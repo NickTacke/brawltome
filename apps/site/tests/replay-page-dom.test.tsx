@@ -33,7 +33,7 @@ const swappedGlobals = [
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 let root: Root
 let container: HTMLElement
-let timelineAnswer: () => Response
+let timelineAnswer: () => Response | Promise<Response>
 let artAnswer: () => Promise<Response>
 
 // the art never arrives, so the viewer waits on its first frame
@@ -77,10 +77,14 @@ afterEach(async () => {
   container.remove()
 })
 
-async function open(shown: MatchDetailContract, timeline: Partial<ReplayTimelineInput> = {}): Promise<void> {
+async function open(
+  shown: MatchDetailContract,
+  timeline: Partial<ReplayTimelineInput> = {},
+  answer: typeof timelineAnswer = () => Response.json({ ...demo.timeline, ...timeline }),
+): Promise<void> {
   const router = createRouter({ routeTree, history: createMemoryHistory() })
 
-  timelineAnswer = () => Response.json({ ...demo.timeline, ...timeline })
+  timelineAnswer = answer
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -125,14 +129,20 @@ describe('the match page with ?page=new', () => {
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     // what was pressed isn't known
-    expect(hasSection('string-tree')).toBe(false)
+    expect(hasSection('string-tree') || hasSection('weapons')).toBe(false)
   })
 
-  test('shows what followed what in a replay that recorded it', async () => {
+  test('shows what was pressed and what followed in a replay that recorded it', async () => {
     await open(match)
 
-    expect(hasSection('string-tree')).toBe(true)
+    expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
     expect(container.querySelectorAll('button[aria-label*=" then "]').length).toBeGreaterThan(0)
+  })
+
+  test('keeps the place of what is read from the replay while that loads', async () => {
+    await open(match, {}, neverAnswers)
+
+    expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
   })
 
   test('has a picture of every KO in the list', async () => {
@@ -158,7 +168,7 @@ describe('the match page with ?page=new', () => {
     // only the time: no picture that never comes, and no damage read from nowhere
     expect(seekLine()?.textContent).toContain('0:00')
     expect(container.querySelector('canvas')).toBeNull()
-    expect(hasSection('string-tree')).toBe(false)
+    expect(hasSection('string-tree') || hasSection('weapons')).toBe(false)
   })
 
   test('leaves no room for pictures while the art fails to load', async () => {
