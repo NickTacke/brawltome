@@ -1202,6 +1202,22 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await claimArtJob(deps, report))?.matchId).toBe(second)
   })
 
+  test('a warm job does not use up the turn of the match that waited longest', async () => {
+    const waiting = await apiMatch()
+    const newer = await parsedMatch()
+
+    await queueWarmJob(deps, '11.00')
+
+    await database.sql`
+      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
+      WHERE name = 'longest-waiting-art'
+    `
+
+    expect((await claimArtJob(deps, report))?.kind).toBe('warm')
+    expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
+  })
+
   test('a warm job stores its maps without a manifest', async () => {
     await queueWarmJob(deps, '11.00')
 
