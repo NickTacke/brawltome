@@ -5,19 +5,18 @@ import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { recordHourlyGames } from '../db/record-hourly-games'
 import { createHourlyGamesRecorder, rankingModule } from '../index'
-import type { Board } from './day-board-fixtures'
+import type { Board, Listed } from './day-board-fixtures'
 import { publishBoard } from './day-board-fixtures'
 
 let database: TestDatabase
 
+function scanPlayers(time: string, listed: Listed[], scope: Board['scope'] = 'EU', mode?: Board['mode']) {
+  return publishBoard(database, { scope, windowAt: new Date(`2026-12-20T${time}:00.000Z`), listed, mode })
+}
+
 // one player on the board, with this many games won so far
-function scan(time: string, wins: number, scope: Board['scope'] = 'EU', mode?: Board['mode']) {
-  return publishBoard(database, {
-    scope,
-    windowAt: new Date(`2026-12-20T${time}:00.000Z`),
-    listed: [{ id: 1, rating: 2000, wins }],
-    mode,
-  })
+function scan(time: string, wins: number, scope?: Board['scope'], mode?: Board['mode']) {
+  return scanPlayers(time, [{ id: 1, rating: 2000, wins }], scope, mode)
 }
 
 async function recordedHours() {
@@ -66,6 +65,27 @@ describe('recordHourlyGames', () => {
     await scan('13:00', 15)
 
     expect(await recordHourlyGames(database.sql)).toBe(1)
+    expect(await recordedHours()).toEqual([['EU', '12:00', 5, 60]])
+  })
+
+  test('says how much of the first hour was scanned when that began halfway', async () => {
+    await scan('12:15', 10)
+    await scan('12:30', 12)
+    await scan('13:00', 15)
+    await recordHourlyGames(database.sql)
+
+    expect(await recordedHours()).toEqual([['EU', '12:00', 5, 45]])
+  })
+
+  test('cuts the hours in utc, whatever zone the session is in', async () => {
+    await scan('12:00', 10)
+    await scan('13:00', 15)
+
+    await database.sql.begin(async (sql) => {
+      await sql`SET LOCAL TIME ZONE 'Asia/Kolkata'`
+      await recordHourlyGames(sql)
+    })
+
     expect(await recordedHours()).toEqual([['EU', '12:00', 5, 60]])
   })
 
@@ -137,9 +157,42 @@ describe('recordHourlyGames', () => {
     await scan('12:00', 10)
     await scan('13:00', 15)
 
-    await publishBoard(database, { scope: 'EU', windowAt: new Date('2026-12-20T14:00:00.000Z'), listed: [] })
+    await scanPlayers('14:00', [])
 
     expect(await recordHourlyGames(database.sql)).toBe(1)
+  })
+
+  test('counts wins and losses, but no reset and nobody new on the board', async () => {
+    await scanPlayers('12:00', [
+      { id: 1, rating: 2000, wins: 10, losses: 5 },
+      { id: 2, rating: 2000, wins: 80, losses: 5 },
+    ])
+
+    await scanPlayers('13:00', [
+      { id: 1, rating: 2000, wins: 13, losses: 6 },
+      { id: 2, rating: 2000, wins: 3, losses: 5 },
+      { id: 3, rating: 2000, wins: 70 },
+    ])
+
+    await recordHourlyGames(database.sql)
+
+    expect(await recordedHours()).toEqual([['EU', '12:00', 4, 60]])
+  })
+
+  test('counts a player who was off the board only when they came back within two hours', async () => {
+    const always: Listed = { id: 1, rating: 2000, wins: 10 }
+
+    await scanPlayers('12:00', [always, { id: 2, rating: 2000, wins: 20 }, { id: 3, rating: 2000, wins: 30 }])
+    await scanPlayers('13:00', [always])
+    await scanPlayers('14:00', [always, { id: 2, rating: 2000, wins: 24 }])
+    await scanPlayers('15:00', [always, { id: 2, rating: 2000, wins: 24 }, { id: 3, rating: 2000, wins: 39 }])
+    await recordHourlyGames(database.sql)
+
+    expect(await recordedHours()).toEqual([
+      ['EU', '12:00', 0, 60],
+      ['EU', '13:00', 4, 60],
+      ['EU', '14:00', 0, 60],
+    ])
   })
 
   test('starts over after a longer gap', async () => {

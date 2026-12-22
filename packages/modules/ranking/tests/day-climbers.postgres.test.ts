@@ -120,6 +120,9 @@ beforeAll(async () => {
     crowd.map((index) => ({ id: 41 + index, rating: 1600 - index, wins: 15 })),
   )
 
+  // came back empty, so the one before it still counts as the newest
+  await publishBoard('AUS', new Date(newestScan.getTime() + hourMs / 4), [])
+
   // other boards of the same players
   await publishBoard('all', oldestScan, [{ id: 1, rating: 1000, wins: 1 }])
   await publishBoard('all', newestScan, [{ id: 1, rating: 2500, wins: 40 }])

@@ -1,7 +1,6 @@
 import {
   busiestHoursSchema,
   dayClimbersSchema,
-  hourlyGamesSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -17,7 +16,6 @@ import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
 import { readBusiestHours } from '../db/busiest-hours'
-import { readHourlyGames } from '../db/hourly-games'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { withOfficialValhallanTier } from '../domain/official-tier'
@@ -38,8 +36,6 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
   )
 
   const cachedBusiestHours = createReadCache(() => readBusiestHours(runtime.database.sql), dayScansLifetimeMs)
-
-  const cachedHourlyGames = createReadCache(() => readHourlyGames(runtime.database.sql), dayScansLifetimeMs)
 
   const rankedById = internalProcedure
     .route({
@@ -128,17 +124,6 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .output(dayClimbersSchema)
     .handler(() => cachedDayClimbers())
 
-  const hourlyGames = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/hourly-games',
-      operationId: 'ranking.hourlyGames',
-      summary: "1v1 games the players on each region's board played per hour of the last day",
-      tags: ['ranking'],
-    })
-    .output(hourlyGamesSchema)
-    .handler(() => cachedHourlyGames())
-
   const busiestHours = internalProcedure
     .route({
       method: 'GET',
@@ -157,7 +142,6 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     recentActivityPage,
     recentActivityMovers,
     dayClimbers,
-    hourlyGames,
     busiestHours,
   }
 }

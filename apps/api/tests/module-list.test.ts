@@ -128,7 +128,6 @@ describe('oRPC router built from a module list', () => {
       'recentActivityPage',
       'recentActivityMovers',
       'dayClimbers',
-      'hourlyGames',
       'busiestHours',
     ])
 
