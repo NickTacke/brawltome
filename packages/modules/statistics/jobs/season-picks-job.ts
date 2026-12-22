@@ -8,7 +8,7 @@ import {
   sampleLadderPlayers,
 } from '@brawltome/player'
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
-import { defineJob, sourceRetryAfterMs } from '@brawltome/queue'
+import { defineJob, SourceAdmissionLimitedError, sourceRetryAfterMs } from '@brawltome/queue'
 import { postponePicks, readCheckedPlayers, savePicks } from '../db/season-picks'
 import { pickGamesFloor, pickRatingFloor } from '../domain/pick-sample'
 import { platinumRatingFloor, platinumSampleSizes, playersDue } from '../domain/season-picks-plan'
@@ -56,6 +56,23 @@ type PicksRun = {
 
 type PlayerRead = { evidence: RankedEvidence } | { error: unknown }
 
+// admission itself failed, which is our database and says nothing about the player, so the run is retried
+class AdmissionFailedError extends Error {}
+
+function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitter {
+  return async (domain) => {
+    try {
+      await admitSource(domain)
+    } catch (error) {
+      if (error instanceof SourceAdmissionLimitedError) {
+        throw error
+      }
+
+      throw new AdmissionFailedError(`admit season picks at ${domain}: failed`, { cause: error })
+    }
+  }
+}
+
 async function listPlayers(database: Database, startsAt: string): Promise<LadderPlayer[]> {
   const diamond = { startsAt, ratingFloor: pickRatingFloor, gamesFloor: pickGamesFloor }
   const platinum = { ...diamond, ratingFloor: platinumRatingFloor }
@@ -84,6 +101,10 @@ async function readPlayer(source: SeasonPicksSource, brawlhallaId: number): Prom
 
     return { evidence: decodeRankedEvidence(payload, brawlhallaId) }
   } catch (error) {
+    if (error instanceof AdmissionFailedError) {
+      throw error
+    }
+
     return { error }
   }
 }
@@ -158,7 +179,8 @@ async function runSeasonPicks(
     ])
 
     const due = playersDue(players, checkedPlayers, now())
-    const source = dependencies.createAdmittedSource(tools.createSourceAdmitter(`season-picks:${lease.leaseToken}`))
+    const admitSource = markAdmissionFailures(tools.createSourceAdmitter(`season-picks:${lease.leaseToken}`))
+    const source = dependencies.createAdmittedSource(admitSource)
     const run = { startsAt, source, signal: tools.signal, dependencies }
     const progress = await collectPlayers(run, due.slice(0, seasonPicksPlayersPerRun))
 

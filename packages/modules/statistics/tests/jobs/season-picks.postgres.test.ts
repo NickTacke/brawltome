@@ -3,6 +3,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { SeasonPicks } from '@brawltome/player'
 import { playerModule } from '@brawltome/player'
+import type { SourceAdmissionPort } from '@brawltome/queue'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { statisticsModule } from '../../index'
@@ -30,8 +31,8 @@ class SourceRateLimitError extends Error {
   readonly retryAfterMs = 6_000
 }
 
-const sourceAdmission = {
-  admitSource: async () => ({ outcome: 'admitted' as const }),
+const sourceAdmission: SourceAdmissionPort = {
+  admitSource: async () => ({ outcome: 'admitted' }),
   pauseSource: async () => {},
 }
 
@@ -86,7 +87,11 @@ async function takeLeaseOver() {
 }
 
 // runs the job once, the way the worker would, and answers who was read
-async function collect(answerFor: (brawlhallaId: number) => Answer = () => [legend(3, 20)], at = thisSeason) {
+async function collect(
+  answerFor: (brawlhallaId: number) => Answer = () => [legend(3, 20)],
+  at = thisSeason,
+  admission = sourceAdmission,
+) {
   const readIds: number[] = []
   const events: string[] = []
 
@@ -137,7 +142,7 @@ async function collect(answerFor: (brawlhallaId: number) => Answer = () => [lege
   })
 
   await queue.materializeDueSchedules()
-  const outcome = await runJobOnce(queue, job, { sourceAdmission, renewEveryMs: 20 })
+  const outcome = await runJobOnce(queue, job, { sourceAdmission: admission, renewEveryMs: 20 })
 
   return { readIds, events, outcome }
 }
@@ -352,6 +357,34 @@ describe('season picks job', () => {
     expect(limited.readIds).toHaveLength(1)
     expect(await storedPicks()).toHaveLength(2)
     expect(next.readIds).toHaveLength(2)
+  })
+
+  test('stops when our own limit is reached, without holding it against the player', async () => {
+    await insertStandings([1, 2])
+
+    const { outcome } = await collect(undefined, thisSeason, {
+      ...sourceAdmission,
+      admitSource: async () => ({ outcome: 'rate-limited', retryAfterSeconds: 60 }),
+    })
+
+    expect(outcome).toBe('succeeded')
+    expect(await storedPicks()).toEqual([])
+  })
+
+  test('tries the run again when admission fails, without holding it against the player', async () => {
+    await insertStandings([1, 2])
+
+    const { outcome, readIds } = await collect(undefined, thisSeason, {
+      ...sourceAdmission,
+      admitSource: async () => {
+        throw new Error('lock timeout')
+      },
+    })
+
+    expect({ outcome, readIds }).toEqual({ outcome: 'retry', readIds: [] })
+    expect(await storedPicks()).toEqual([])
+
+    await database.sql`DELETE FROM queue.operations WHERE kind = 'season-picks' AND status <> 'succeeded'`
   })
 
   test('stops when another worker takes over', async () => {

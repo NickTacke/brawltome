@@ -34,6 +34,7 @@ export function platinumSampleSizes(playersByRegion: ReadonlyMap<RankedRegion, n
 // seen this season stay on the list when they leave the ladder's top, or they would count as diamond for good
 export function playersDue(players: LadderPlayer[], checkedPlayers: CheckedPlayer[], now: Date): LadderPlayer[] {
   const msSince = (date: Date) => now.getTime() - date.getTime()
+  const onLadder = new Map(players.map((player) => [player.brawlhallaId, player]))
   const checkedIds = new Set(checkedPlayers.map(({ brawlhallaId }) => brawlhallaId))
   const neverChecked = players.filter(({ brawlhallaId }) => !checkedIds.has(brawlhallaId))
   const retryable = checkedPlayers.filter(({ checkedAt }) => msSince(checkedAt) >= retryAfterMs)
@@ -43,5 +44,8 @@ export function playersDue(players: LadderPlayer[], checkedPlayers: CheckedPlaye
     .filter(({ observedAt }) => observedAt !== null && msSince(observedAt) >= refreshAfterMs)
     .toSorted((left, right) => left.checkedAt.getTime() - right.checkedAt.getTime())
 
-  return [...neverChecked, ...neverSeen, ...outdated]
+  // the ladder knows when somebody has moved to another region
+  const readBefore = [...neverSeen, ...outdated].map((player) => onLadder.get(player.brawlhallaId) ?? player)
+
+  return [...neverChecked, ...readBefore]
 }

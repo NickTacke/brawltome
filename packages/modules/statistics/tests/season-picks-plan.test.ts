@@ -41,6 +41,17 @@ describe('playersDue', () => {
     expect(idsDue([1, 2, 3, 4], [never, earlier, ...tooSoon])).toEqual([1, 2])
   })
 
+  test('takes the region from the ladder, and the last known one of a player who left it', () => {
+    const moved = checked(1, { hoursAgo: 200, seenHoursAgo: 200 })
+    const gone = checked(2, { hoursAgo: 150, seenHoursAgo: 150 })
+    const due = playersDue([{ brawlhallaId: 1, region: 'US-E' }], [moved, gone], now)
+
+    expect(due.map(({ brawlhallaId, region }) => [brawlhallaId, region])).toEqual([
+      [1, 'US-E'],
+      [2, 'EU'],
+    ])
+  })
+
   test('puts new players first, then those who failed, then the oldest picks', () => {
     const old = checked(1, { hoursAgo: 200, seenHoursAgo: 200 })
     const oldest = checked(2, { hoursAgo: 300, seenHoursAgo: 300 })
