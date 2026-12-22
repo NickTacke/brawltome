@@ -2,17 +2,17 @@ import type {
   BusiestHoursContract,
   DayClimberContract,
   DayClimbersContract,
+  LegendPicksContract,
+  PickedLegendContract,
   RankedLadderContract,
   RankedLaddersContract,
-  SeasonLegendContract,
-  SeasonLegendsContract,
 } from '@brawltome/contracts'
 import type { Ladder } from '../src/components/stats/ladder'
 import { regionLadderOf } from '../src/components/stats/ladder'
 import type { Ladders } from '../src/components/stats/stats-regions'
 
 type Hours = NonNullable<BusiestHoursContract>
-type SeasonLegends = NonNullable<SeasonLegendsContract>
+type SeasonLegends = NonNullable<LegendPicksContract>
 
 const ladderSteps = 230
 const startsAt = '2026-12-16T14:00:00.000Z'
@@ -52,7 +52,7 @@ export function laddersOf(ladders: RankedLadderContract[]): Ladders {
   return { season: 43, startsAt, ladders: ladders.map(regionLadderOf) }
 }
 
-export function legendOf(legendNameKey: string, changes: Partial<SeasonLegendContract> = {}): SeasonLegendContract {
+export function legendOf(legendNameKey: string, changes: Partial<PickedLegendContract> = {}): PickedLegendContract {
   return {
     legendNameKey,
     weapons: ['Axe', 'Hammer'],
@@ -61,18 +61,20 @@ export function legendOf(legendNameKey: string, changes: Partial<SeasonLegendCon
     winRate: 0.6,
     winEdge: 0,
     winEdgeMargin: 0.01,
-    picks: [{ scope: 'all', share: 0.05, lastShare: 0.05, changeMargin: 0.01 }],
+    picks: [{ scope: 'all', share: 0.05 }],
+    changes: [{ scope: 'all', from: 0.05, to: 0.05, margin: 0.01 }],
     ...changes,
   }
 }
 
-export function seasonOf(legends: SeasonLegendContract[], changes: Partial<SeasonLegends> = {}): SeasonLegends {
+export function seasonOf(legends: PickedLegendContract[], changes: Partial<SeasonLegends> = {}): SeasonLegends {
   return {
     season: 43,
     startsAt,
     ratingFloor: 2000,
     gamesFloor: 10,
-    scopes: [{ scope: 'all', players: 1304 }],
+    scopes: [{ scope: 'all', players: 1304, ladderPlayers: 2426 }],
+    changeScopes: [{ scope: 'all', players: 814 }],
     legends,
     ...changes,
   }
