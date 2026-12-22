@@ -123,8 +123,8 @@ tests:
   - name: a planner that keeps failing fires, a one-off failure does not, and it recovers once it stops
     interval: 1m
     input_series:
-      # statistics-cohort fails once a minute for half an hour, then stops
-      - series: 'worker_planner_failures_total{job="operations-worker",planner="statistics-cohort"}'
+      # discovery fails once a minute for half an hour, then stops
+      - series: 'worker_planner_failures_total{job="operations-worker",planner="discovery"}'
         values: "0+1x30 30x40"
       - series: 'worker_planner_failures_total{job="operations-worker",planner="freshness"}'
         values: "0 1x70"
@@ -136,12 +136,12 @@ tests:
         alertname: WorkerPlannerFailing
         exp_alerts:
           - exp_labels:
-              planner: statistics-cohort
+              planner: discovery
               severity: warning
               service: brawltome
               signal: planner-failures
             exp_annotations:
-              summary: "statistics-cohort planner keeps failing"
+              summary: "discovery planner keeps failing"
               description: "The worker planner failed more than five times in 15 minutes. The other planners and schedules keep running, but this planner's work is not being done."
               runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#workerplannerfailing"
       - eval_time: 50m
@@ -350,7 +350,7 @@ tests:
         values: "0 1 2 3x17"
       - series: 'refresh_failures_total{kind="clan-refresh",failure_category="execution"}'
         values: "0 1 2 3x17"
-      - series: 'refresh_failures_total{kind="statistics-publication",failure_category="lease_lost"}'
+      - series: 'refresh_failures_total{kind="season-picks",failure_category="lease_lost"}'
         values: "0 1 2 3x17"
     alert_rule_test:
       - eval_time: 2m
@@ -380,13 +380,13 @@ tests:
               description: "More than two refresh attempts failed in the last 15 minutes."
               runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#refreshfailureselevated"
           - exp_labels:
-              kind: statistics-publication
+              kind: season-picks
               failure_category: lease_lost
               severity: warning
               service: brawltome
               signal: refresh-failures
             exp_annotations:
-              summary: "statistics-publication refresh failures detected"
+              summary: "season-picks refresh failures detected"
               description: "More than two refresh attempts failed in the last 15 minutes."
               runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#refreshfailureselevated"
       - eval_time: 19m
@@ -826,72 +826,25 @@ tests:
         alertname: FilesystemSpaceCritical
         exp_alerts: []
 
-  - name: routine statistics collection failures stay quiet
+  - name: one season picks dead letter fires at once
     interval: 1m
     input_series:
-      - series: 'refresh_failures_total{kind="statistics-ranked-collection",failure_category="source_unavailable"}'
-        values: "0+1x40"
-      - series: 'operation_attempts_total{work_class="global-statistics",kind="statistics-lifetime-collection",outcome="dead_letter"}'
-        values: "0 0 0 1 1 1 2 2 2 3x31"
-      - series: 'operation_dead_letters{job="api",work_class="global-statistics",kind="statistics-ranked-collection",reason="execution"}'
-        values: "3 3 4 4x40"
-    alert_rule_test:
-      - eval_time: 25m
-        alertname: BrawlhallaSourceUnavailable
-        exp_alerts: []
-      - eval_time: 25m
-        alertname: NewDeadLetters
-        exp_alerts: []
-
-  - name: a burst of statistics collection dead letters still fires
-    interval: 1m
-    input_series:
-      - series: 'operation_attempts_total{work_class="global-statistics",kind="statistics-ranked-collection",outcome="dead_letter"}'
-        values: "0+1x40"
-    alert_rule_test:
-      - eval_time: 31m
-        alertname: NewDeadLetters
-        exp_alerts:
-          - exp_labels:
-              work_class: global-statistics
-              kind: statistics-ranked-collection
-              severity: warning
-              service: brawltome
-              signal: dead-letters
-            exp_annotations:
-              summary: "statistics-ranked-collection produced new dead letters"
-              description: "At least one global-statistics operation was dead-lettered in the last 30 minutes. Inspect it with the operations:dead-letters CLI."
-              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#newdeadletters"
-
-  - name: a statistics publication dead letter still fires at once
-    interval: 1m
-    input_series:
-      - series: 'operation_attempts_total{work_class="maintenance",kind="statistics-publication",outcome="dead_letter"}'
+      - series: 'operation_attempts_total{work_class="global-statistics",kind="season-picks",outcome="dead_letter"}'
         values: "0 0 1 1x38"
     alert_rule_test:
       - eval_time: 5m
         alertname: NewDeadLetters
         exp_alerts:
           - exp_labels:
-              work_class: maintenance
-              kind: statistics-publication
+              work_class: global-statistics
+              kind: season-picks
               severity: warning
               service: brawltome
               signal: dead-letters
             exp_annotations:
-              summary: "statistics-publication produced new dead letters"
-              description: "At least one maintenance operation was dead-lettered in the last 30 minutes. Inspect it with the operations:dead-letters CLI."
+              summary: "season-picks produced new dead letters"
+              description: "At least one global-statistics operation was dead-lettered in the last 30 minutes. Inspect it with the operations:dead-letters CLI."
               runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#newdeadletters"
-
-  - name: one statistics collection player failing stays quiet
-    interval: 1m
-    input_series:
-      - series: 'refresh_failures_total{kind="statistics-ranked-collection",failure_category="execution"}'
-        values: "0 1 2 3 3x20"
-    alert_rule_test:
-      - eval_time: 5m
-        alertname: RefreshFailuresElevated
-        exp_alerts: []
 
   - name: replay queue stuck fires after an hour of waiting and recovers
     interval: 1m
