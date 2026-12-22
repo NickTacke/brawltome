@@ -11,7 +11,7 @@ const publishedReader: Record<string, string> = {
   'compose-sheet.ts': '0901464b4afd22f0',
   'compose.ts': '6ba5790d8b231150',
   'draw.ts': 'cf328f2e42bfc05b',
-  'format.ts': 'fbf5aa1091a1e870',
+  'format.ts': 'f4bedd6c8f206063',
   'groups.ts': 'bb5a257c701b5b17',
   'load.ts': '81961b34720dd7c6',
   'map-art.ts': 'fa617cba16b4be74',
