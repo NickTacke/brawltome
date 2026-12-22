@@ -2,9 +2,10 @@ import type { RankedLaddersContract } from '@brawltome/contracts'
 import type { FilterOption } from '../FilterSelect'
 import { formatGrouped } from '../player/player-format'
 import { regionOptions } from '../regions'
+import type { RegionLadder } from './ladder'
 import { ladderOf, sum } from './ladder'
 
-export type Ladders = NonNullable<RankedLaddersContract>
+export type Ladders = Pick<NonNullable<RankedLaddersContract>, 'season' | 'startsAt'> & { ladders: RegionLadder[] }
 export type RankedRegion = Ladders['ladders'][number]['region']
 export type RegionChoice = RankedRegion | 'all'
 
