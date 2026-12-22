@@ -47,7 +47,7 @@ const options = {
 'no-art' // not a ranked game, so it isn't drawn
 'no-timeline' // a custom room records none
 'art-failed' // drawing the match failed
-'expired' // an unranked game, sent over 7 days ago
+'expired' // the data was deleted, 7 days or more after the last read
 ```
 
 ---
