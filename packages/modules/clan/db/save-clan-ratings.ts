@@ -1,10 +1,12 @@
 import type { Database } from '@brawltome/foundation'
+import { lt } from 'drizzle-orm'
 import type { ClanRatings } from '../domain/clan-ratings'
 import { excluded } from './excluded'
 import { ratings } from './tables'
 
 type RatedClan = ClanRatings & { clanId: number }
 
+// keeps newer ratings, which another worker can have saved in the meantime
 export async function saveClanRatings(database: Database, ratedAt: Date, ratedClans: RatedClan[]): Promise<void> {
   if (ratedClans.length === 0) {
     return
@@ -28,5 +30,6 @@ export async function saveClanRatings(database: Database, ratedAt: Date, ratedCl
         topRating: excluded(ratings.topRating),
         topLegend: excluded(ratings.topLegend),
       },
+      setWhere: lt(ratings.ratedAt, excluded(ratings.ratedAt)),
     })
 }

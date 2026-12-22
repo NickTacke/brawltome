@@ -16,6 +16,7 @@ export type RateClansDependencies = {
 
 // reads our own data only, so it goes on when V1 is down. returns how many clans it rated
 export async function rateClans({ database, readMemberRatings, now }: RateClansDependencies): Promise<number> {
+  const ratedAt = now()
   const rosters = await listClansToRate(database, clansRatedPerRun)
   const memberRatings = await readMemberRatings(rosters.flatMap(({ memberIds }) => memberIds))
   const ratingsByPlayer = new Map(memberRatings.map((rating) => [rating.brawlhallaId, rating]))
@@ -26,7 +27,7 @@ export async function rateClans({ database, readMemberRatings, now }: RateClansD
     return { clanId, ...rateClan(ratings) }
   })
 
-  await saveClanRatings(database, now(), ratedClans)
+  await saveClanRatings(database, ratedAt, ratedClans)
 
   return ratedClans.length
 }

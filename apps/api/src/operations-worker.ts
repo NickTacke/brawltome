@@ -36,9 +36,9 @@ import {
   createRankedCoveragePlanner,
   createRankedCoverageRefreshes,
   createRecentlyViewedRefreshes,
+  createSeasonRatingsReader,
   createSteamPlayerEvidenceResolver,
   readPlayerConfig,
-  readSeasonRatings,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
 import type { Lease } from '@brawltome/queue'
@@ -230,7 +230,7 @@ const workerJobs = createWorkerJobs({
       wait: waitForRenewal,
       now: () => new Date(),
       logger: telemetry.logger,
-      readMemberRatings: (playerIds) => readSeasonRatings(databases.main, playerIds),
+      readMemberRatings: createSeasonRatingsReader(databases.main),
     },
   },
   accounts: {

@@ -126,7 +126,7 @@ export const weeklySnapshots = clansSchema.table(
 )
 
 // the game's own weekly guild ranking, as V1's guild leaderboard last listed it on that day; previous_rank is the rank
-// of the week before, null when the guild wasn't on that week's last board
+// of the week before, null when it isn't known
 export const leaderboardRanks = clansSchema.table(
   'leaderboard_ranks',
   {

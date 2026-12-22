@@ -33,6 +33,13 @@ describe('addPreviousRanks', () => {
     expect(previousRanks(entries, [lastWeek])).toEqual(guilds.map((clanId) => clanId + 1))
   })
 
+  test('takes a board on which a few guilds moved for one of the same week', () => {
+    const entries = board(0).map((entry) => (entry.clanId <= 5 ? { ...entry, rank: entry.rank + 1 } : entry))
+    const sameWeek = { collectedOn: '2026-12-24', entries: board(0) }
+
+    expect(previousRanks(entries, [sameWeek, twoWeeksAgo])).toEqual(guilds.map((clanId) => clanId + 2))
+  })
+
   test('has no previous rank for a guild that was not on that board', () => {
     const newcomer = { clanId: 99, rank: 40 }
 
