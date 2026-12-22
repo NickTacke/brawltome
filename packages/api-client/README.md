@@ -69,16 +69,16 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | --- | --- |
 | `patch-not-supported` | the parser doesn't play this patch yet; try again after an update |
 | `parse-failed` | the file couldn't be read |
-| `expired` | nobody read the data for a while, so it was deleted; send the file again |
+| `expired` | the data was deleted, see [Limits](#limits) |
 | `no-timeline` | a custom room records no timeline |
 | `no-art` | BrawlTome draws only ranked games |
-| `art-failed` | drawing the match failed |
+| `art-failed` | drawing the match failed, or public keys used up today's drawings; those start over at 00:00 UTC |
 
 Within one process the client keeps the match of the last 200 replays it read, so a poll while the art is drawn
 costs one request, and concurrent calls for one replay share one read. A new process, such as a fresh serverless
 instance, starts empty.
 
-The first `getReplay` of a match starts its drawing, so call it when somebody opens the replay. To store a result right
+`getReplay` starts the drawing of a match once it's read, so call it when somebody opens the replay. To store a result right
 after an upload, `waitForParse` and `getData` are enough.
 
 A `ready` replay's match and timeline don't change, but its art moves when BrawlTome redraws it: cache the answer
@@ -94,7 +94,7 @@ for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeAp
 | `waitForParse(id, { intervalMs?, timeoutMs?, signal? })` | the parse once it's `done`, `failed` or `expired` |
 | `getData(id)` | `ReplayData`: players and end-of-match stats |
 | `getTimeline(id)` | `ReplayTimeline`: every step of the players and game objects |
-| `getArt(id)` | `ReplayArt`: where the match's art is. The first call starts the drawing; until then `art` on a `done` parse is null |
+| `getArt(id)` | `ReplayArt`: where the match's art is. The first call for a ranked match starts the drawing; `art` on its `done` parse is null while nobody asked for it |
 | `getReplay(id)` | `Replay`: `parsing`, `drawing`, `ready` or `failed` |
 | `waitForReplay(id, { intervalMs?, timeoutMs?, signal? })` | the replay once it's `ready` or `failed` |
 
@@ -161,9 +161,11 @@ try {
 
 - Requests per 15 minutes and uploads per day are set per key. Uploads reset at 00:00 UTC.
 - At most 50 parses pending at once, and 2 MiB a file.
-- Uploading a file again returns its existing parse and doesn't count toward the daily limit.
-- Ranked replays are kept 30 days after the last read, and 90 days after somebody watched them. Read later, they are
-  parsed again by themselves for as long as BrawlTome runs their patch, then the parse is `expired`.
+- Uploading a file again on the same day returns its existing parse and doesn't count toward the daily limit.
+- Ranked replays are kept 30 days after the last read, and 90 days after somebody watched them. After that,
+  `getParse`, `waitForParse`, `getReplay` and `waitForReplay` have the file parsed again, which counts as an upload.
+  `getData`, `getTimeline` and `getArt` throw `NOT_DONE` until it is. Once BrawlTome no longer runs their patch, or while
+  your daily limit is used up, the parse is `expired`.
 - Unranked and custom replays are kept 7 days after the last upload, then the parse is `expired` and the file can be
   uploaded again.
 
