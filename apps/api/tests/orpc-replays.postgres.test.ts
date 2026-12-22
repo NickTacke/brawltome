@@ -102,6 +102,39 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     ])
   })
 
+  test('a multipart upload may say when each file was last changed', async () => {
+    const form = new FormData()
+    const played = [Date.parse('2026-11-20T18:30:00.000Z'), Date.parse('2026-11-21T19:45:00.000Z')]
+
+    for (const [index, timeMs] of played.entries()) {
+      form.append(`files[${index}]`, new File([replayBytes()], `${timeMs}.replay`))
+      form.append(`lastModifiedMs[${index}]`, String(timeMs))
+    }
+
+    const response = await app.fetch(
+      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+    )
+
+    const uploads = await database.sql<Array<{ playedAt: Date }>>`
+      SELECT played_at AS "playedAt" FROM replays.uploads WHERE played_at IS NOT NULL ORDER BY played_at
+    `
+
+    expect(response.status).toBe(200)
+    expect(uploads.map((upload) => upload.playedAt.getTime())).toEqual(played)
+  })
+
+  test('a match list reads its queue and limit from the address, and refuses ones it does not know', async () => {
+    const statusOf = async (query: string) => {
+      const response = await app.fetch(new Request(`http://api.test/v1/matches?${query}`, { headers: siteHeaders() }))
+
+      return response.status
+    }
+
+    expect(await statusOf('queue=2v2&limit=50')).toBe(200)
+    expect(await statusOf('limit=51')).toBe(400)
+    expect(await statusOf('queue=3v3')).toBe(400)
+  })
+
   test('the replay file downloads with its name', async () => {
     const bytes = replayBytes()
     const form = new FormData()

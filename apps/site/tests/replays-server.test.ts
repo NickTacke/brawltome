@@ -70,7 +70,7 @@ describe('uploading replays for a visitor', () => {
   test('forwards the files as multipart with the session and the internal secret', async () => {
     const calls = stubApi(() => Response.json({ outcomes: [outcome] }))
 
-    const answer = await uploadForVisitor([replay()], signedIn)
+    const answer = await uploadForVisitor({ files: [replay()] }, signedIn)
 
     expect(answer).toEqual({ kind: 'uploaded', outcomes: [outcome] })
     expect(calls[0]?.path).toBe('/replays')
@@ -80,10 +80,34 @@ describe('uploading replays for a visitor', () => {
     expect((calls[0]?.body as FormData | undefined)?.get('files[0]')).toBeInstanceOf(File)
   })
 
+  test('sends when each file was last changed along, in the order of the files', async () => {
+    const calls = stubApi(() => Response.json({ outcomes: [outcome, outcome] }))
+    const batch = { files: [replay(), replay()], lastModifiedMs: [1_795_032_000_000, 1_795_035_600_000] }
+
+    await uploadForVisitor(batch, signedIn)
+
+    const form = calls[0]?.body as FormData | undefined
+
+    expect(form?.get('files[1]')).toBeInstanceOf(File)
+    expect(form?.get('lastModifiedMs[0]')).toBe('1795032000000')
+    expect(form?.get('lastModifiedMs[1]')).toBe('1795035600000')
+  })
+
+  test('a batch without those times is sent as before', async () => {
+    const calls = stubApi(() => Response.json({ outcomes: [outcome] }))
+
+    await uploadForVisitor({ files: [replay()] }, signedIn)
+
+    expect([...((calls[0]?.body as FormData | undefined)?.keys() ?? [])]).toEqual(['files[0]'])
+  })
+
   test('refuses a request from another site without calling the api', async () => {
     const calls = stubApi(() => Response.json({ outcomes: [] }))
 
-    expect(await uploadForVisitor([replay()], { ...signedIn, isSameOrigin: false })).toEqual({ kind: 'failed' })
+    expect(await uploadForVisitor({ files: [replay()] }, { ...signedIn, isSameOrigin: false })).toEqual({
+      kind: 'failed',
+    })
+
     expect(calls).toEqual([])
   })
 
@@ -91,7 +115,10 @@ describe('uploading replays for a visitor', () => {
     stubApi(() => Response.json({ outcomes: [] }))
 
     expect(
-      await uploadForVisitor([replay()], { ...signedIn, session: { token: undefined, drop: () => undefined } }),
+      await uploadForVisitor(
+        { files: [replay()] },
+        { ...signedIn, session: { token: undefined, drop: () => undefined } },
+      ),
     ).toEqual({
       kind: 'signedOut',
     })
@@ -100,7 +127,7 @@ describe('uploading replays for a visitor', () => {
   test('an account without a verified player is told to link Steam', async () => {
     stubApi(() => new Response(JSON.stringify({ code: 'FORBIDDEN' }), { status: 403 }))
 
-    expect(await uploadForVisitor([replay()], signedIn)).toEqual({ kind: 'notVerified' })
+    expect(await uploadForVisitor({ files: [replay()] }, signedIn)).toEqual({ kind: 'notVerified' })
   })
 })
 
@@ -287,8 +314,8 @@ describe('the matches page for a signed-in visitor', () => {
       '/replays/access': { isOpen: false, canSee: true, canUpload: true },
       '/account': { status: 'signedIn', account, sessionExpiresAt: '2026-11-20T12:00:00.000Z' },
       '/me/replays': { replays: [] },
-      '/me/matches': { player: null, record: emptyRecord, matches: [], nextCursor: null },
-      '/matches': { matches: [], nextCursor: null },
+      '/me/matches?limit=50': { player: null, record: emptyRecord, matches: [], nextCursor: null },
+      '/matches?limit=50': { matches: [], nextCursor: null },
     }
 
     stubApi((path) => Response.json(answers[path] ?? {}))
@@ -305,12 +332,25 @@ describe('the matches page for a signed-out visitor', () => {
 
     const answers: Record<string, unknown> = {
       '/replays/access': { isOpen: true, canSee: true, canUpload: false },
-      '/matches': { matches: [], nextCursor: 'next-page' },
+      '/matches?limit=50': { matches: [], nextCursor: 'next-page' },
     }
 
     const calls = stubApi((path) => Response.json(answers[path] ?? {}))
 
     expect(await loadMatchesPage(undefined)).toMatchObject({ kind: 'signedOut', recent: { nextCursor: 'next-page' } })
-    expect(calls.map((call) => call.path)).toEqual(['/replays/access', '/matches'])
+    expect(calls.map((call) => call.path)).toEqual(['/replays/access', '/matches?limit=50'])
+  })
+
+  test('asks for one queue when the visitor picked one', async () => {
+    process.env.PUBLIC_API_URL = 'https://api.test'
+
+    const answers: Record<string, unknown> = {
+      '/replays/access': { isOpen: true, canSee: true, canUpload: false },
+      '/matches?limit=50&queue=2v2': { matches: [], nextCursor: null },
+    }
+
+    stubApi((path) => Response.json(answers[path] ?? {}))
+
+    expect(await loadMatchesPage(undefined, { queue: '2v2' })).toMatchObject({ kind: 'signedOut' })
   })
 })
