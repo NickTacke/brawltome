@@ -13,7 +13,9 @@ files the art bucket lacks, downloads the art groups and map file it has (the re
 for the rest. A warm job runs `warm` for a whole patch instead. Every new file other matches can share goes up through
 the api, sheets first and map files last, since the api refuses a map file before the sheets it names. The files only
 this match draws with (its animation packs, the art groups cut down for it and its manifest) then go up as one art pack
-(`src/art-pack.ts`), so the api has to know `/packed-result` before this worker is rolled out. Files
+(`src/art-pack.ts`), so the api has to know `/packed-result` before this worker is
+rolled out. To go back to an api without it, roll the worker back first, then draw the matches again that have a pack
+(`replays.matches.art_manifest_key` ends in `art.pack`): that api can't serve them. Files
 are read and sent eight at once, as each spends about 0.2 s waiting for the bucket, and the last 100 MB read stay in
 memory, as matches share most of them. While the export draws a match without sets or warms a patch, only
 `REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export has the memory. The worker never holds storage

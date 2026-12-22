@@ -27,8 +27,9 @@ import { isRecord, isStringArray } from './json'
 import type { ProcessPool } from './process-pool'
 
 // beside the parse loop: claims an art job, has the export plan and draw only what the art bucket lacks, sends the
-// new files other matches can share through the api, then the match's own files and manifest in one pack. a warm job draws a patch's base looks and maps instead of a match, and
-// a predraw job a patch's pre-drawn sets and their index. a match job of a patch with an index is drawn from its sets
+// new files other matches can share through the api, then the match's own files and manifest in one pack. a warm job
+// draws a patch's base looks and maps instead of a match, and a predraw job a patch's pre-drawn sets and their index. a
+// match job of a patch with an index is drawn from its sets
 
 // half the 1.2 a skin is drawn at, for effects and for the class art that isn't a body or weapon: it's soft or moves
 // fast, and takes half the bytes this way

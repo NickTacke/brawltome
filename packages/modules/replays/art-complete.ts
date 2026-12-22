@@ -361,7 +361,8 @@ async function storeMatchArt(
     return marked.isOutdated ? 'run-again' : 'done'
   })
 
-  // an accepted manifest replaces the ones before it; a refused one goes itself
+  // an accepted one replaces the ones before it; a refused one goes itself. a page still loading a replaced pack loses
+  // the files it hasn't read yet, which a reload mends
   const unusedKeys = outcome === 'completed' ? replacedKeys : [key]
 
   for (const unusedKey of unusedKeys) {

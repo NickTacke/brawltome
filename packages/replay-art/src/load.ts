@@ -2,7 +2,7 @@
 // tables, the animation packs and the sprite sheets. browser only (createImageBitmap); no Node APIs
 //
 // the manifest is the match's own file. every path inside it (art/, sheets/, anims/, maps/) is relative to the art
-// store's root, baseUrl, which is shared by every match and can live on another domain
+// store's root, baseUrl, which can be the match's own address, redirect to another one and live on another domain
 
 import type { Matrix } from '@brawltome/replay-core'
 import type { WeightedImages } from './compose-sheet.ts'
