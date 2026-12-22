@@ -66,8 +66,22 @@ describe('the level before the art', () => {
     expect(stage.pieces).toEqual([])
   })
 
+  test('finds the map file in the manifest of art that is stored, when the answer names none', async () => {
+    const art = { manifestUrl: `${store}matches/m/manifest.json`, baseUrl: 'https://art.example/store' }
+
+    const withManifest = (url: string) =>
+      url === art.manifestUrl ? Promise.resolve(Response.json({ map: { layout: map.url } })) : storeFetch(url)
+
+    const stage = await loadStandInStage({ map: null, art, pictureUrl: null, stepMs: 16 }, withManifest, signal())
+    const unread = await loadStandInStage({ map: null, art, pictureUrl, stepMs: 16 }, gone, signal())
+
+    expect(stage.pieces.map((part) => sourceOf(part.image))).toEqual([`${store}art/aaa111.webp`])
+    expect(isStageDrawn(unread)).toBe(false)
+  })
+
   test('is nothing, and no error, when no file loads or none is known', async () => {
     expect(isStageDrawn(await loadStandInStage({ map, pictureUrl, stepMs: 16 }, gone, signal()))).toBe(false)
+
     expect(
       isStageDrawn(await loadStandInStage({ map: null, pictureUrl: null, stepMs: 16 }, storeFetch, signal())),
     ).toBe(false)
@@ -143,12 +157,14 @@ describe('a match played before its art', () => {
       url.endsWith('.json') ? Promise.resolve(Response.json(moving)) : storeFetch(url)
 
     const art = standInArt({ players: [], map, fetch: movingFetch })
+
     const source = {
       assetUrl: (path: string) => `${store}${path}`,
       mapPath: map.url,
       background: undefined,
       stepMs: 16,
     }
+
     const drawnByArt = canvas()
     const drawnBefore = canvas()
     const atStep = { ...stageFrame, step: 50.5 } as StageDrawing
@@ -160,6 +176,7 @@ describe('a match played before its art', () => {
     const [, platform] = imagesOf(drawnBefore)
 
     expect(platform?.transform).toEqual([1, 0, 0, 1, 140.4, 50])
+
     expect(imagesOf(drawnBefore).map((drawn) => drawn.transform)).toEqual(
       imagesOf(drawnByArt).map((drawn) => drawn.transform),
     )

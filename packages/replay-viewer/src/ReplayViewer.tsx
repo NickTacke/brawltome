@@ -1,7 +1,8 @@
 import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ArtAdapter } from './art-adapter'
-import type { ArtProgress } from './brawltome-art/art-options'
+import type { ArtFetch, ArtProgress } from './brawltome-art/art-options'
+import { askingOnce } from './brawltome-art/ask-once'
 import { brawltomeArt } from './brawltome-art/brawltome-art'
 import type { PreloadState } from './hooks/use-preload'
 import { lateErrors } from './late-errors'
@@ -51,7 +52,14 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined):
 }
 
 // the art adapter for a replay's art, made again only when the art moves or is asked for again; none without art
-function useReplayArt(art: ReplayArtInput | null, attempt: number, onError: ((error: Error) => void) | undefined) {
+type ReplayArtOptions = {
+  art: ReplayArtInput | null
+  attempt: number
+  get: ArtFetch
+  onError: ((error: Error) => void) | undefined
+}
+
+function useReplayArt({ art, attempt, get, onError }: ReplayArtOptions) {
   const [progress, setProgress] = useState<ArtProgress | null>(null)
   const manifestUrl = art?.manifestUrl
   const baseUrl = art?.baseUrl
@@ -66,10 +74,10 @@ function useReplayArt(art: ReplayArtInput | null, attempt: number, onError: ((er
       return { attempt, adapter: undefined }
     }
 
-    const adapter = brawltomeArt({ manifestUrl, baseUrl, onProgress: setProgress, onError: errors.report })
+    const options = { manifestUrl, baseUrl, fetch: get, onProgress: setProgress, onError: errors.report }
 
-    return { attempt, adapter }
-  }, [manifestUrl, baseUrl, attempt, errors])
+    return { attempt, adapter: brawltomeArt(options) }
+  }, [manifestUrl, baseUrl, attempt, get, errors])
 
   const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
 
@@ -77,8 +85,10 @@ function useReplayArt(art: ReplayArtInput | null, attempt: number, onError: ((er
 }
 
 // what stands in for the art, made again only when one of its pictures moves
-function useStandIn(match: ReplayMatchInput): ArtAdapter {
+function useStandIn(match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): ArtAdapter {
   const options = {
+    art,
+    fetch: get,
     players: match.players.map((player) => ({ slot: player.slot, portraitUrl: player.portraitUrl })),
     map: match.map,
     pictureUrl: match.mapPictureUrl,
@@ -123,8 +133,10 @@ function Player(props: PlayerProps) {
   const { playable, viewerRef, onAskAgain, playerColors: pageColors, ...view } = props
   const [artAttempt, setArtAttempt] = useState(0)
   const retryArt = useCallback(() => setArtAttempt((count) => count + 1), [])
-  const { adapter, loaded } = useReplayArt(playable.art, artAttempt, props.onError)
-  const standIn = useStandIn(playable.match)
+  const manifestUrl = playable.art?.manifestUrl
+  const get = useMemo(() => askingOnce(manifestUrl), [manifestUrl])
+  const { adapter, loaded } = useReplayArt({ art: playable.art, attempt: artAttempt, get, onError: props.onError })
+  const standIn = useStandIn(playable.match, playable.art, get)
   const timeline = useHeld(playable.id, playable.timeline)
   // the match player keys its players by content, so a new object with the same colours changes nothing
   const players = useMemo(() => playersOf(playable.match, pageColors), [playable.match, pageColors])

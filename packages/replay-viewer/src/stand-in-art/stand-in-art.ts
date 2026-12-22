@@ -9,7 +9,7 @@ import { drawBubbleRing } from '../brawltome-art/bubble-ring'
 import type { StageArt } from '../brawltome-art/stage-art'
 import { imageAt, noStageArt } from '../brawltome-art/stage-art'
 import { drawPortrait } from './portrait'
-import type { StandInMap } from './stand-in-stage'
+import type { StandInManifest, StandInMap } from './stand-in-stage'
 import { drawStandInStage, loadStandInStage } from './stand-in-stage'
 
 export type StandInPlayer = { slot: number; portraitUrl?: string | null }
@@ -17,6 +17,8 @@ export type StandInPlayer = { slot: number; portraitUrl?: string | null }
 export type StandInOptions = {
   players: StandInPlayer[]
   map?: StandInMap | null
+  // the match's stored art, whose manifest names the map file when the answer doesn't
+  art?: StandInManifest | null
   // the map's background, for a match whose map file isn't known
   pictureUrl?: string | null
   fetch?: ArtFetch
@@ -67,7 +69,7 @@ export function standInArt(options: StandInOptions): ArtAdapter {
   }
 
   const loadStage = async (stepMs: number, signal: AbortSignal) => {
-    const source = { map: options.map, pictureUrl: options.pictureUrl, stepMs }
+    const source = { map: options.map, art: options.art, pictureUrl: options.pictureUrl, stepMs }
     const loaded = await loadStandInStage(source, get, signal)
 
     if (!signal.aborted) {
