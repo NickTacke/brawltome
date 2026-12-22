@@ -120,13 +120,13 @@ describe('loading the level', () => {
 
     expect(stage.pieces.map((part) => sourceOf(part.image))).toEqual(['art/aaa111.webp'])
     expect(isStageDrawn(stage)).toBe(true)
-    expect(stage.isMissingArt).toBe(true)
+    expect(stage.missing).toEqual([expect.stringMatching(/ccc333\.webp$/)])
   })
 
   test('misses nothing when every image it can ask for arrived', async () => {
     mapPieces = [piece(), piece({ file: 'Outside.png' })]
 
-    expect((await loadStage()).isMissingArt).toBe(false)
+    expect((await loadStage()).missing).toEqual([])
   })
 
   test('keeps the pieces when only the background fails', async () => {
@@ -136,6 +136,7 @@ describe('loading the level', () => {
     const stage = await loadStageArt(source, noBackground, new AbortController().signal)
 
     expect(stage.background).toBeUndefined()
+    expect(stage.missing).toContain('sheets/bbb111.webp')
     expect(stage.pieces.map((part) => sourceOf(part.image))).toEqual(['art/aaa111.webp'])
   })
 

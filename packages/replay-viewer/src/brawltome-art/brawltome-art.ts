@@ -262,9 +262,9 @@ async function loadStage(
   try {
     const stage = await loadStageArt(source, options.fetch ?? fetch, signal)
 
-    if (stage.isMissingArt) {
+    if (stage.missing.length > 0) {
       onStoppedShort?.()
-      options.onError?.(new Error(`load every image of the level of ${options.manifestUrl}`))
+      options.onError?.(new Error(`load the level of ${options.manifestUrl}: no ${stage.missing.join(', ')}`))
     }
 
     return stage

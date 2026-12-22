@@ -80,7 +80,7 @@ answer with nothing to try again, given from the start, is half as high and has 
 | another error before any answer | a line and Try again |
 | art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
 | art that fails to load | the same, with Try again in the control bar |
-| a map that fails to load | the match without it, or without the images that failed, with Try again in the control bar |
+| a map that fails to load, or some of its images | the match without them once its art is there, with Try again in the control bar |
 
 ### Pictures of your own
 

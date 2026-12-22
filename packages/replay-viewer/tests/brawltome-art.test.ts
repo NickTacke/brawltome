@@ -760,6 +760,37 @@ describe('over a stand-in', () => {
     expect(waits).toEqual([true])
   })
 
+  test('keeps saying so when the players are drawn in another order', async () => {
+    const waits: boolean[] = []
+    const { behind } = standIn()
+    const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
+    const draw = (slot: number) => art.drawPlayer(ctx(), playerDrawing({ slot }))
+
+    replay.players.set('3', { slot: '3', animations: packOf([0]), missing: undefined })
+
+    // a frame with both, one with the second alone, and then both again with the first one's art on its way
+    draw(1)
+    draw(3)
+    draw(3)
+    draw(3)
+
+    const drawFrame = (order: number[]) => {
+      for (const slot of order) {
+        isPlayerDrawn = slot === 3
+        animationOnItsWay = slot === 3 ? undefined : 0
+        draw(slot)
+      }
+    }
+
+    drawFrame([1, 3])
+    nowMs += 3000
+    drawFrame([1, 3])
+    drawFrame([3, 1])
+    drawFrame([3, 1])
+
+    expect(waits).toEqual([true])
+  })
+
   test('says so when the level is gone, or some of its images are', async () => {
     const background = { asset: 'sheets/gone.webp', width: 10, height: 10 }
 

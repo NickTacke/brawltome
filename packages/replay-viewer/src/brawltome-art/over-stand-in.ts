@@ -88,8 +88,9 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
   // a match that begins with a legend still waiting says so at once, with no gap after the first load's own note
   let hasBeenWhole = false
 
-  // counted in frames and not in time: a paused match draws one only when some of its art arrives
-  const isStillDrawn = (wait: { seenFrame: number }) => frame - wait.seenFrame <= 1
+  // counted in frames and not in time: a paused match draws one only when some of its art arrives. two of them, as
+  // players drawn in another order than the frame before can end two frames between two draws of one player
+  const isStillDrawn = (wait: { seenFrame: number }) => frame - wait.seenFrame <= 2
 
   const startDraw = (slot: number) => {
     if (drawnThisFrame.has(slot)) {
