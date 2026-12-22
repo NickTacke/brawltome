@@ -167,7 +167,7 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
   }
 }
 
-// the refresh starts ten minutes after the first board, once there are new guilds to work through
+// the board is due before the refresh, so its new guilds are there to work through
 export function clanLeaderboardScheduleDefinition(): CreateClanLeaderboardSchedule {
   return {
     scheduleKey: 'clans:leaderboard:v1',
