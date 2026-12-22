@@ -17,6 +17,7 @@ The `clans` schema. The tables are described in `db/tables.ts`:
 - `discovery_outbox`: one event per changed clan, for the discovery projection
 - `weekly_snapshot_runs`: one row per week the weekly snapshot job has started, and how far it got
 - `weekly_snapshots`: each clan's guild points in each week
+- `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day
 
 `db/tables.ts` has every column of each table the code uses, because `tests/tables.test.ts` compares each column
 with the database. The migrations in `migrations/` own the defaults, checks, indexes and triggers.
@@ -37,7 +38,9 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
   snapshot job, `clan-weekly-snapshot-contract.ts` its kind and empty payload, and `clan-weekly-snapshot-schedule.ts`
   its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
-  and `weekly-snapshot-failure.ts` decides what a failed attempt does.
+  and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
+  `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
+  and their schedules in `clan-leaderboard-schedules.ts`.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -51,10 +54,12 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `toClanProfileContract`: turns a stored clan into its public shape, for the API's clan refresh
 - `createPostgresClans` and the `ClanQueries` type: the old closure, for the refresh paths until the queue is replaced
 - `createPostgresClanDiscoverySource`, for the operations worker
-- `createClanJobs`: the clan refresh and weekly snapshot jobs, for the operations worker's job list, and
+- `createClanJobs`: the clan refresh, weekly snapshot and leaderboard jobs, for the operations worker's job list, and
   `clanJobContracts`, their contracts, for the app's list of job kinds
 - `createPostgresWeeklySnapshots`, `reconcileClanWeeklySnapshotSchedule` and the `CreateClanWeeklySnapshotSchedule`
   type, for the operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
+- `reconcileClanLeaderboardSchedule`, `reconcileClanLeaderboardRefreshSchedule` and the
+  `CreateClanLeaderboardSchedule` type, for the operations worker, and the two contracts, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
 - `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
   refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
@@ -93,6 +98,21 @@ Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `
    retryable failure is also thrown back to the worker, which retries it.
 4. Triggers write the change to `discovery_outbox`, and the worker delivers it through
    `createPostgresClanDiscoverySource`.
+
+## Leaderboard
+
+Two jobs keep the guilds at the top of the game's weekly ranking stored, whether or not anyone looks them up here:
+
+- `clan-leaderboard` reads the first 200 pages of V1's guild leaderboard every three hours, which is 2,000 guilds. It
+  saves their ranks in `leaderboard_ranks` under the UTC day, over what an earlier run saved that day, and adds the
+  guilds it didn't know. Ranks have gaps and ties, as the game sends them. Only a complete board is saved. If a page
+  still fails after 2, 10 and 20 s, the last board stands until the next run
+- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds of the newest board whose profile is
+  older than 12 hours or whose roster is older than a day, the longest unchecked first. It publishes the way a refresh
+  does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row that fail
+  end the run, since V1 is down then
+
+A rate limit ends either run too. Neither spends an attempt on a failing source or pauses V1 for other callers.
 
 ## Weekly snapshot
 

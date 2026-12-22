@@ -124,3 +124,14 @@ export const weeklySnapshots = clansSchema.table(
   },
   (table) => [primaryKey({ columns: [table.weekStarting, table.clanId] })],
 )
+
+// the game's own weekly guild ranking, as V1's guild leaderboard last listed it on that day
+export const leaderboardRanks = clansSchema.table(
+  'leaderboard_ranks',
+  {
+    collectedOn: date('collected_on', { mode: 'string' }).notNull(),
+    clanId: integer('clan_id').notNull(),
+    rank: integer('rank').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.collectedOn, table.clanId] })],
+)

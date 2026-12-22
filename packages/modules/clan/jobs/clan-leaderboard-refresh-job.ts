@@ -1,0 +1,132 @@
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
+import type { DueClan } from '../db/list-due-leaderboard-clans'
+import { listDueLeaderboardClans } from '../db/list-due-leaderboard-clans'
+import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
+import { clanLeaderboardRefreshContract } from './clan-leaderboard-contracts'
+import type { ClanLeaderboardJobDependencies } from './clan-leaderboard-job'
+import type { ClanSectionStore, ClanSource } from './refresh-clan'
+import { processRefreshClanSection } from './refresh-clan'
+import { isRateLimited } from './weekly-snapshot-fetch'
+
+// 7,200 guilds a day, where the 2,000 on the board take 4,000. it is about 2% of the calls V1 allows
+export const clanLeaderboardRefreshGuilds = 25
+export const clanLeaderboardRefreshIntervalMs = 5 * 60 * 1000
+
+const hourMs = 60 * 60 * 1000
+const profileStaleMs = 12 * hourMs
+const rosterStaleMs = 24 * hourMs
+const restAfterCheckMs = hourMs
+const guildDelayMs = 250
+
+// guilds in a row that fail before the run takes V1 to be down and leaves the rest to the next one
+const outageGuilds = 3
+
+export type ClanLeaderboardRefreshJobDependencies = Omit<
+  ClanLeaderboardJobDependencies,
+  'createAdmittedSource' | 'logger'
+> & {
+  clans: ClanSectionStore
+  // the Brawlhalla client, with every call going through this attempt's admission
+  createAdmittedSource: (admitSource: SourceAdmitter) => ClanSource
+  logger: Pick<ClanLeaderboardJobDependencies['logger'], 'info'>
+}
+
+type RefreshRun = {
+  dependencies: ClanLeaderboardRefreshJobDependencies
+  source: ClanSource
+  signal: AbortSignal
+}
+
+function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies): Promise<DueClan[]> {
+  const nowMs = now().getTime()
+
+  return listDueLeaderboardClans(database, {
+    profileStaleBefore: new Date(nowMs - profileStaleMs),
+    rosterStaleBefore: new Date(nowMs - rosterStaleMs),
+    restedBefore: new Date(nowMs - restAfterCheckMs),
+    limit: clanLeaderboardRefreshGuilds,
+  })
+}
+
+async function refreshClan(run: RefreshRun, due: DueClan): Promise<'refreshed' | 'failed' | 'rate-limited'> {
+  const { clans, now } = run.dependencies
+  let isRefreshed = true
+
+  for (const section of due.sections) {
+    try {
+      const result = await processRefreshClanSection(clans, run.source, due.clanId, section, 'background', now())
+
+      isRefreshed &&= result.outcome === 'published'
+    } catch (error) {
+      if (isRateLimited(error)) {
+        return 'rate-limited'
+      }
+
+      throw error
+    }
+  }
+
+  return isRefreshed ? 'refreshed' : 'failed'
+}
+
+async function refreshClans(run: RefreshRun, dueClans: DueClan[]) {
+  let refreshed = 0
+  let failed = 0
+  let failedInARow = 0
+
+  for (const due of dueClans) {
+    const outcome = await refreshClan(run, due)
+
+    if (outcome === 'rate-limited') {
+      break
+    }
+
+    if (outcome === 'refreshed') {
+      refreshed += 1
+      failedInARow = 0
+    } else {
+      failed += 1
+      failedInARow += 1
+    }
+
+    if (failedInARow === outageGuilds) {
+      break
+    }
+
+    await run.dependencies.wait(guildDelayMs, run.signal)
+
+    if (run.signal.aborted) {
+      break
+    }
+  }
+
+  return { refreshed, failed }
+}
+
+// writes aren't fenced by the lease: a publication is ordered by its check time, so a worker that lost it can't put
+// older data over newer
+async function runClanLeaderboardRefresh(
+  dependencies: ClanLeaderboardRefreshJobDependencies,
+  lease: Lease<ClanLeaderboardPayload>,
+  tools: JobTools,
+): Promise<AttemptOutcome> {
+  const admitSource = tools.createSourceAdmitter(`clan-leaderboard-refresh:${lease.leaseToken}`)
+  const source = dependencies.createAdmittedSource(admitSource)
+  const dueClans = await listDueClans(dependencies)
+  const progress = await refreshClans({ dependencies, source, signal: tools.signal }, dueClans)
+
+  dependencies.logger.info('clan.leaderboard_refresh.run', { due: dueClans.length, ...progress })
+
+  return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'
+}
+
+export function createClanLeaderboardRefreshJob(
+  dependencies: ClanLeaderboardRefreshJobDependencies,
+): JobDefinition<ClanLeaderboardPayload> {
+  return defineJob<ClanLeaderboardPayload>({
+    ...clanLeaderboardRefreshContract,
+    failureCode: 'clan_leaderboard_refresh_failed',
+    run: (lease, tools) => runClanLeaderboardRefresh(dependencies, lease, tools),
+  })
+}

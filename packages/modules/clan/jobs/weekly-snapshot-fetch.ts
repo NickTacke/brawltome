@@ -15,7 +15,7 @@ export type GuildStatsFetch = { payload: unknown } | { error: unknown }
 
 // V1's guild pages drop out, mostly for 10 to 30 seconds, and answer 404 or 500 for every guild meanwhile, so the
 // waits together outlast that. each retry is a new call, so it goes through admission again
-const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
+export const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
 
 // a 429 or an admission limit means the whole source needs a rest, so the run waits instead of this guild retrying
 export function isRateLimited(error: unknown): boolean {
