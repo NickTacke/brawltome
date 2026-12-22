@@ -1,4 +1,5 @@
 import { UploadMinimalistic } from '@solar-icons/react'
+import type { ReactNode } from 'react'
 import type { MatchesPage } from '../matches-model'
 import { FileInput } from '../upload/FileInput'
 import type { ReplayUpload } from '../upload/use-replay-upload'
@@ -12,6 +13,11 @@ const quiet = `${action} border border-line font-semibold text-strong transition
 // the match page's download button, with words
 const loud = `${action} cursor-pointer gap-2 bg-raised font-semibold text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary`
 
+// words the narrowest phones have no room for beside the menu button
+function NotOnNarrow({ children }: { children: ReactNode }) {
+  return <span className="max-[374px]:hidden">{children}</span>
+}
+
 type HeadActionProps = { page: Exclude<MatchesPage, { kind: 'comingSoon' }> }
 
 // the next step for a visitor who can't upload yet
@@ -19,14 +25,18 @@ export function HeadAction({ page }: HeadActionProps) {
   if (page.kind === 'signedOut') {
     return (
       <a href={page.signInUrl} className={quiet}>
-        Sign in to upload
+        <span>
+          Sign in<NotOnNarrow> to upload</NotOnNarrow>
+        </span>
       </a>
     )
   }
 
   return (
     <a href="/account" className={quiet}>
-      Link Steam to upload
+      <span>
+        Link Steam<NotOnNarrow> to upload</NotOnNarrow>
+      </span>
     </a>
   )
 }
@@ -35,7 +45,13 @@ export function UploadAction({ upload }: { upload: ReplayUpload }) {
   return (
     <label className={`${loud} ${upload.isUploading ? 'cursor-default opacity-70' : ''}`}>
       <UploadMinimalistic className="size-5 max-sm:size-4.5" aria-hidden />
-      {upload.isUploading ? 'Uploading…' : 'Upload replays'}
+      {upload.isUploading ? (
+        'Uploading…'
+      ) : (
+        <span>
+          Upload<NotOnNarrow> replays</NotOnNarrow>
+        </span>
+      )}
       <FileInput upload={upload} />
     </label>
   )
