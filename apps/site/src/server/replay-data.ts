@@ -1,5 +1,5 @@
 import '@tanstack/react-start/server-only'
-import type { MatchDetailContract, MyReplayContract, ReplayUploadResultContract } from '@brawltome/contracts'
+import type { MatchDetailContract, MyReplaysContract, ReplayUploadResultContract } from '@brawltome/contracts'
 import { matchDetailSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
 import type { ReplayBatch } from '../components/matches/upload/replay-form'
 import type { AccountWriteRequest } from './account-writes'
@@ -63,12 +63,10 @@ function apiFormOf({ files, lastModifiedMs = [] }: ReplayBatch): FormData {
   return form
 }
 
-export async function loadMyReplays(sessionToken: string): Promise<MyReplayContract[]> {
-  const answer = await readApi('/me/replays', myReplaysSchema, 'load your replays', {
+export function loadMyReplays(sessionToken: string): Promise<MyReplaysContract> {
+  return readApi('/me/replays', myReplaysSchema, 'load your replays', {
     headers: { 'x-visitor-session': sessionToken },
   })
-
-  return answer.replays
 }
 
 function visitorHeaders(sessionToken: string | undefined) {

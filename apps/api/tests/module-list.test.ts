@@ -115,6 +115,7 @@ describe('oRPC router built from a module list', () => {
       'playback',
       'timeline',
       'mine',
+      'myOlderMatches',
     ])
 
     expect(Object.keys(router['replay-api'])).toEqual(['submit', 'parse', 'setVisibility', 'data', 'timeline', 'art'])

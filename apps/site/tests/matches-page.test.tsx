@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
-import type { MatchesPage } from '../src/components/matches/matches-model'
+import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
 import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
 
 async function renderInRouter(element: ReactNode, address = '/matches'): Promise<string> {
@@ -132,6 +132,7 @@ function signedInPage(overrides: Partial<Extract<MatchesPage, { kind: 'signedIn'
     replays: [],
     mine: yourMatches,
     recent: { matches: [summary()], nextCursor: 'next' },
+    older: null,
     loadedAt,
     ...overrides,
   }
@@ -296,6 +297,159 @@ describe('the matches page', () => {
     expect(html).toContain('Small Brawlhaven')
     expect(html.match(/Open match/g)).toHaveLength(1)
     expect(html.match(new RegExp(`href="/match/${old}"`, 'g'))).toHaveLength(2)
+  })
+})
+
+type OlderPlayer = { name: string; deaths: number; isWinner: boolean; team?: number }
+
+function olderMatch(place: number, players: OlderPlayer[], overrides: Partial<OlderMatch> = {}): OlderMatch {
+  const [template] = summary().players
+
+  if (!template) {
+    throw new Error('the match has players')
+  }
+
+  return {
+    ...summary(),
+    id: `6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5f0${place}`,
+    patch: '9.05',
+    players: players.map((player, index) => ({ ...template, team: 0, ...player, slot: index + 1, brawlhallaId: null })),
+    ...overrides,
+  }
+}
+
+const lost = { name: 'Marrow', deaths: 3, isWinner: false }
+const won = { name: 'Fenwick', deaths: 1, isWinner: true }
+
+describe('the visitor’s older replays', () => {
+  const listed = (...matches: OlderMatch[]) => ({ matches, nextCursor: null })
+  const tabsOf = (html: string) => [...html.matchAll(/<a[^>]*href="\/matches[^>]*>([^<]*)</g)].map(([, label]) => label)
+  const queueTabs = ['All', '1v1', '2v2', 'FFA']
+
+  // what each line says, without its tags
+  const textsOf = (html: string) =>
+    [...html.matchAll(/<li data-match.*?<\/li>/g)].map(([line]) =>
+      line
+        .replaceAll(/<[^>]+>/g, '|')
+        .replaceAll(/\|+/g, '|')
+        .replaceAll('&amp;', '&'),
+    )
+
+  test('are a third list for whoever has some', async () => {
+    const page = signedInPage({ older: listed(olderMatch(1, [lost, won])) })
+    const yours = await renderInRouter(<MatchesView page={page} />)
+    const older = await renderInRouter(<MatchesView page={page} list="older" />, '/matches?list=older')
+
+    expect(tabsOf(yours)).toEqual(['Yours', 'Everyone', 'Older replays', ...queueTabs])
+    expect(yours).not.toContain('Fenwick')
+    expect(older).toContain('Fenwick')
+    expect(older).not.toContain('Mishima Dojo</h2>')
+  })
+
+  test('stand beside everyone’s for a visitor without matches of their own', async () => {
+    const mine = { ...yourMatches, record: emptyRecord, matches: [] }
+    const page = signedInPage({ mine, older: listed(olderMatch(1, [lost, won])) })
+
+    expect(tabsOf(await renderInRouter(<MatchesView page={page} />))).toEqual([
+      'Everyone',
+      'Older replays',
+      ...queueTabs,
+    ])
+  })
+
+  test('leave the page as it is for a visitor who has none, also at the address of the list', async () => {
+    const signedOut: MatchesPage = {
+      kind: 'signedOut',
+      signInUrl: 'https://api.test/auth/discord/login',
+      recent: { matches: [summary()], nextCursor: null },
+      loadedAt,
+    }
+
+    for (const page of [signedInPage(), signedOut]) {
+      const asked = await renderInRouter(<MatchesView page={page} list="older" />)
+
+      expect(asked).toBe(await renderInRouter(<MatchesView page={page} />))
+      expect(asked).not.toContain('Older replays')
+    }
+  })
+
+  test('have the winners first and a score for neither side, with nobody linked', async () => {
+    const older = listed(olderMatch(1, [lost, won]))
+    const html = await renderInRouter(<MatchesView page={signedInPage({ older })} list="older" />)
+
+    expect(html.indexOf('Fenwick')).toBeLessThan(html.indexOf('Marrow'))
+    expect(html).toContain('>3–1<')
+    expect(html).not.toMatch(/text-record-(win|loss)">/)
+    expect(html).not.toContain('href="/player/')
+    expect(html).not.toMatch(/>\d+[WL]</)
+  })
+
+  test('show a patch on the first line of its run', async () => {
+    const matches = ['9.05', '9.05', '8.03'].map((patch, place) => olderMatch(place, [lost, won], { patch }))
+    const html = await renderInRouter(<MatchesView page={signedInPage({ older: listed(...matches) })} list="older" />)
+    const patches = [...html.matchAll(/class="([^"]*)">Patch ([\d.]+)</g)]
+
+    expect(patches.map(([, look, patch]) => [patch, look?.includes('opacity-0')])).toEqual([
+      ['9.05', false],
+      ['9.05', true],
+      ['8.03', false],
+    ])
+  })
+
+  test('read a draw as one', async () => {
+    const drawn = olderMatch(1, [
+      { name: 'Marrow', deaths: 2, isWinner: true },
+      { name: 'Fenwick', deaths: 2, isWinner: true },
+    ])
+
+    const html = await renderInRouter(<MatchesView page={signedInPage({ older: listed(drawn) })} list="older" />)
+
+    expect(html).toContain('>2–2<')
+  })
+
+  test('name partners together, and everyone in a free for all apart', async () => {
+    const four = ['Marrow', 'Fenwick', 'Wren', 'Plinth']
+
+    const matchOf = (place: number, winners: string[], overrides: Partial<OlderMatch> = {}, team = (_: number) => 0) =>
+      olderMatch(
+        place,
+        four.map((name, index) => ({ name, deaths: 1, isWinner: winners.includes(name), team: team(index) })),
+        overrides,
+      )
+
+    const older = listed(
+      matchOf(1, ['Wren', 'Plinth'], { hasTeams: true }, (index) => (index < 2 ? 1 : 2)),
+      matchOf(2, ['Wren']),
+      matchOf(3, ['Fenwick', 'Plinth']),
+      matchOf(4, four),
+    )
+
+    const html = await renderInRouter(<MatchesView page={signedInPage({ older })} list="older" />)
+    const [doubles, freeForAll, twoWon, allWon] = textsOf(html)
+
+    expect(doubles).toMatch(/Wren & Plinth\|.*\|2–2\|.*Marrow & Fenwick\|/)
+    expect(freeForAll).toMatch(/\|Wren\|.*\|FFA\|.*Marrow, Fenwick, Plinth\|/)
+    expect(twoWon).toMatch(/\|Fenwick, Plinth\|.*\|Draw\|.*Marrow, Wren\|/)
+    expect(allWon).toMatch(/\|Marrow\|.*\|Draw\|.*Fenwick, Wren, Plinth\|/)
+  })
+
+  test('say so when a queue has none, and offer more when there are', async () => {
+    const none = await renderInRouter(<MatchesView page={signedInPage({ older: listed() })} list="older" queue="ffa" />)
+    const older = { matches: [olderMatch(1, [lost, won])], nextCursor: 'next' }
+    const more = await renderInRouter(<MatchesView page={signedInPage({ older })} list="older" />)
+
+    expect(none).toContain('No older FFA replays.')
+    expect(more).toContain('Show more')
+  })
+
+  test('have a link above the other lists right after the upload', async () => {
+    const older = listed(olderMatch(1, [lost, won]))
+    const id = older.matches[0]?.id ?? null
+    const replays = [upload({ status: 'done', matchId: id, createdAt: '2026-11-18T21:59:00.000Z' })]
+    const page = signedInPage({ older, replays })
+
+    expect(await renderInRouter(<MatchesView page={page} />)).toContain('Open match')
+    expect(await renderInRouter(<MatchesView page={page} list="older" />)).not.toContain('Open match')
   })
 })
 

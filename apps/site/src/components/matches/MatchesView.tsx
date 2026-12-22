@@ -3,8 +3,9 @@ import { ComingSoonPage } from '../coming-soon/ComingSoonPage'
 import { HeadAction, UploadAction } from './head/HeadActions'
 import { MatchesHead } from './head/MatchesHead'
 import { PagedMatches } from './list/PagedMatches'
-import type { ListName, MatchesPage, Queue } from './matches-model'
-import { hiddenInList, readyMatchesOf, uploadsInView } from './matches-model'
+import type { MatchesPage, Queue, ViewName } from './matches-model'
+import { hiddenInList, readyMatchesOf, uploadsInView, viewsOf } from './matches-model'
+import { OlderMatches } from './older/OlderMatches'
 import { DropHere } from './upload/DropHere'
 import { DropZone } from './upload/DropZone'
 import { PendingUploads } from './upload/PendingUploads'
@@ -19,7 +20,7 @@ const widePage =
 type SignedInPage = Extract<MatchesPage, { kind: 'signedIn' }>
 type VisitorPage = Exclude<MatchesPage, { kind: 'comingSoon' }>
 
-type MatchesViewProps<Page> = { page: Page; list?: ListName | undefined; queue?: Queue | undefined }
+type MatchesViewProps<Page> = { page: Page; list?: ViewName | undefined; queue?: Queue | undefined }
 
 export function MatchesView({ page: routePage, list, queue }: MatchesViewProps<MatchesPage>) {
   const { page, refresh } = useFreshPage(routePage, queue, getMatchesPage)
@@ -43,11 +44,13 @@ export function MatchesView({ page: routePage, list, queue }: MatchesViewProps<M
 function VisitorMatches({ page, queue }: MatchesViewProps<VisitorPage>) {
   return (
     <>
-      <MatchesHead action={<HeadAction page={page} />} current="everyone" hasOwn={false} queue={queue} />
+      <MatchesHead action={<HeadAction page={page} />} views={['everyone']} current="everyone" queue={queue} />
       <PagedMatches name="everyone" first={page.recent} queue={queue} yourId={null} loadedAt={page.loadedAt} />
     </>
   )
 }
+
+const noMatches = { matches: [], nextCursor: null }
 
 type UploaderMatchesProps = MatchesViewProps<SignedInPage> & { refresh: () => Promise<void> }
 
@@ -55,27 +58,29 @@ function UploaderMatches({ page, list, queue, refresh }: UploaderMatchesProps) {
   const upload = useReplayUpload(refresh)
   const loadedAt = new Date(page.loadedAt)
   const uploads = uploadsInView(page.replays, loadedAt)
-  const { record, player } = page.mine
-  const hasOwn = (record?.games ?? 0) > 0 && player !== null
-  const current = hasOwn ? (list ?? 'yours') : 'everyone'
-  const isYours = current === 'yours'
-  const first = isYours ? page.mine : page.recent
-  const ready = hiddenInList([...upload.known, ...readyMatchesOf(page.replays, loadedAt)], first.matches)
+  const views = viewsOf(page)
+  const current = views.find((view) => view === list) ?? views[0] ?? 'everyone'
+  const lists = { yours: page.mine, everyone: page.recent, older: page.older ?? noMatches }
+  const ready = hiddenInList([...upload.known, ...readyMatchesOf(page.replays, loadedAt)], lists[current].matches)
 
   useChecksWhileReading(page.replays, refresh)
 
   return (
     <DropZone upload={upload}>
-      <MatchesHead action={<UploadAction upload={upload} />} current={current} hasOwn={hasOwn} queue={queue} />
+      <MatchesHead action={<UploadAction upload={upload} />} views={views} current={current} queue={queue} />
       <PendingUploads uploads={uploads} ready={ready} message={upload.message} refusals={upload.refusals} />
-      {hasOwn ? null : <DropHere upload={upload} />}
-      <PagedMatches
-        name={current}
-        first={first}
-        queue={queue}
-        yourId={isYours ? (player?.brawlhallaId ?? null) : null}
-        loadedAt={page.loadedAt}
-      />
+      {views.includes('yours') ? null : <DropHere upload={upload} />}
+      {current === 'older' ? (
+        <OlderMatches first={lists.older} queue={queue} />
+      ) : (
+        <PagedMatches
+          name={current}
+          first={lists[current]}
+          queue={queue}
+          yourId={current === 'yours' ? (page.mine.player?.brawlhallaId ?? null) : null}
+          loadedAt={page.loadedAt}
+        />
+      )}
     </DropZone>
   )
 }

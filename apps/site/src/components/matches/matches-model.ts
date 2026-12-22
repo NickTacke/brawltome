@@ -1,6 +1,15 @@
-import type { MatchListQueue, MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
+import type {
+  MatchListQueue,
+  MatchSummaryContract,
+  MyMatchesContract,
+  MyReplayContract,
+  OlderMatchContract,
+} from '@brawltome/contracts'
 
 export type ListName = 'yours' | 'everyone'
+
+// what the visitor can pick: one of the lists, or their replays from before patch 10.09
+export type ViewName = ListName | 'older'
 
 export type Queue = MatchListQueue
 
@@ -11,7 +20,10 @@ export const queueNames: Record<Queue, string> = { '1v1': '1v1', '2v2': '2v2', f
 
 export type ListMatch = MatchSummaryContract
 
-export type MatchList = { matches: ListMatch[]; nextCursor: string | null }
+// a match whose players may have no id, so nobody can be linked to or marked in it
+export type OlderMatch = OlderMatchContract
+
+export type MatchList<Match = ListMatch> = { matches: Match[]; nextCursor: string | null }
 
 export type MatchesPage =
   | { kind: 'comingSoon' }
@@ -23,8 +35,17 @@ export type MatchesPage =
       replays: MyReplayContract[]
       mine: MyMatchesContract
       recent: MatchList
+      // null for a visitor who has none, and with an older api
+      older: MatchList<OlderMatch> | null
       loadedAt: string
     }
+
+// the lists there is something in for the visitor, the one the page opens with first. everyone's is always there
+export function viewsOf({ mine, older }: Extract<MatchesPage, { kind: 'signedIn' }>): ViewName[] {
+  const hasOwn = (mine.record?.games ?? 0) > 0 && mine.player !== null
+
+  return [...(hasOwn ? (['yours'] as const) : []), 'everyone', ...(older ? (['older'] as const) : [])]
+}
 
 // a failed upload stays in view for a day, long enough to be seen and not so long it clutters the page
 const failedUploadShownMs = 24 * 60 * 60 * 1000
@@ -56,7 +77,7 @@ export function readyMatchesOf(replays: MyReplayContract[], now: Date): ReadyMat
 }
 
 // each once, without those that lead the list: only a match further down is hard to find
-export function hiddenInList(ready: ReadyMatch[], list: ListMatch[]): ReadyMatch[] {
+export function hiddenInList(ready: ReadyMatch[], list: Array<{ id: string }>): ReadyMatch[] {
   const byId = new Map(ready.map((match) => [match.matchId, match]))
 
   for (const { id } of list) {

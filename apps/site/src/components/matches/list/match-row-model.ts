@@ -1,6 +1,9 @@
-import type { MatchSummaryContract } from '@brawltome/contracts'
+import type { OlderMatchContract } from '@brawltome/contracts'
 
-export type RowPlayer = MatchSummaryContract['players'][number]
+// any listed match reads as one whose players may have no id
+export type RowMatch = OlderMatchContract
+
+export type RowPlayer = RowMatch['players'][number]
 
 export type RowResult = { kind: 'won' } | { kind: 'lost' } | { kind: 'draw' } | { kind: 'place'; place: number }
 
@@ -8,16 +11,21 @@ export type RowView =
   | { kind: 'versus'; first: RowPlayer[]; second: RowPlayer[]; firstScore: number; secondScore: number }
   | { kind: 'freeForAll'; placed: RowPlayer[] }
 
-export function sideOf(match: MatchSummaryContract, player: RowPlayer): number {
+export function sideOf(match: RowMatch, player: RowPlayer): number {
   return match.hasTeams ? player.team : player.slot
 }
 
 // a player can stand in a match twice under one id; what is told of them is all told of the first
-export function entryOf(match: MatchSummaryContract, playerId: number | null): RowPlayer | null {
+export function entryOf(match: RowMatch, playerId: number | null): RowPlayer | null {
+  // null is nobody, not the players without an id
+  if (playerId === null) {
+    return null
+  }
+
   return match.players.find((player) => player.brawlhallaId === playerId) ?? null
 }
 
-function sidesOf(match: MatchSummaryContract): RowPlayer[][] {
+function sidesOf(match: RowMatch): RowPlayer[][] {
   const bySide = new Map<number, RowPlayer[]>()
 
   for (const player of match.players) {
@@ -29,7 +37,7 @@ function sidesOf(match: MatchSummaryContract): RowPlayer[][] {
   return [...bySide.values()]
 }
 
-function isTimed(match: MatchSummaryContract): boolean {
+function isTimed(match: RowMatch): boolean {
   return match.players.length > 0 && match.players.every((player) => player.score !== null)
 }
 
@@ -55,7 +63,7 @@ function placeOrder(left: RowPlayer, right: RowPlayer): number {
 }
 
 // one more than the sides that scored more, so a tie shares a place, as teammates do
-function placeOf(match: MatchSummaryContract, player: RowPlayer): number {
+function placeOf(match: RowMatch, player: RowPlayer): number {
   const scores = sidesOf(match).map((side) => ({ side, score: total(side, scoreOf) }))
   const own = scores.find(({ side }) => side.includes(player))?.score ?? 0
 
@@ -75,7 +83,7 @@ function fallsOf(player: RowPlayer): number {
 }
 
 // the visitor's side first in a match they played, the winners first otherwise
-export function rowViewOf(match: MatchSummaryContract, yourId: number | null): RowView {
+export function rowViewOf(match: RowMatch, yourId: number | null): RowView {
   const sides = sidesOf(match)
 
   if (sides.length !== 2) {
@@ -109,7 +117,7 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
   }
 }
 
-export function resultFor(match: MatchSummaryContract, yourId: number | null): RowResult | null {
+export function resultFor(match: RowMatch, yourId: number | null): RowResult | null {
   const you = entryOf(match, yourId)
 
   if (!you) {
@@ -133,7 +141,7 @@ export function resultFor(match: MatchSummaryContract, yourId: number | null): R
 }
 
 // as players say it: `Ranked 2v2`, `Custom FFA`
-export function queueLabel(match: MatchSummaryContract): string {
+export function queueLabel(match: RowMatch): string {
   const sides = sidesOf(match)
   const size = sides.length === 2 ? `${sides[0]?.length ?? 1}v${sides[1]?.length ?? 1}` : 'FFA'
 

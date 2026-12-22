@@ -1,10 +1,11 @@
 import type { ListMatch } from '../matches-model'
-import type { RowPlayer } from './match-row-model'
 import { entryOf } from './match-row-model'
 import { playedAtOf } from './played-at'
 
+type Player = ListMatch['players'][number]
+
 // whose sitting it is, with the legend they played in most of it
-export type SittingPlayer = RowPlayer & { mostPlayedKey: string }
+export type SittingPlayer = Player & { mostPlayedKey: string }
 
 // one or two players and the matches they played in a row, the newest first
 export type Sitting = {
@@ -77,7 +78,7 @@ function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
 }
 
 // the side that is in every match, the winners of the newest when both are
-function playersOf({ matches, ids }: Open): RowPlayer[] {
+function playersOf({ matches, ids }: Open): Player[] {
   const newest = matches[0]
 
   if (!newest) {
@@ -91,7 +92,7 @@ function playersOf({ matches, ids }: Open): RowPlayer[] {
 }
 
 // the latest of two played as often
-function mostPlayedKeyOf(matches: ListMatch[], player: RowPlayer): string {
+function mostPlayedKeyOf(matches: ListMatch[], player: Player): string {
   const counts = new Map<string, number>()
 
   for (const match of matches) {

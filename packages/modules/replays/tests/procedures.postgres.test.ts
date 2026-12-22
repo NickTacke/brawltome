@@ -334,6 +334,41 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(await errorCode(call(procedures.myMatches, {}, visitor()))).toBe('UNAUTHORIZED')
   })
 
+  test('older replays are listed for the account that uploaded them, and for no one else', async () => {
+    const uploader = await signIn()
+    const other = await signIn()
+
+    await verify(uploader.account.id, ++brawlhallaIds)
+    await verify(other.account.id, ++brawlhallaIds)
+    await call(procedures.upload, { files: [replayFile()] }, visitor(uploader.sessionToken))
+
+    expect(await call(procedures.mine, undefined, visitor(uploader.sessionToken))).not.toHaveProperty('hasOlderMatches')
+
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
+    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
+
+    const players = [
+      { slot: 1, brawlhallaId: 0, name: 'Alpha' },
+      { slot: 2, brawlhallaId: 0, name: 'Bravo' },
+    ]
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine({ players }),
+    })
+
+    const mine = await call(procedures.mine, undefined, visitor(uploader.sessionToken))
+    const older = await call(procedures.myOlderMatches, {}, visitor(uploader.sessionToken))
+
+    expect(mine.hasOlderMatches).toBe(true)
+    expect(older.matches.map((match) => match.id)).toEqual([mine.replays[0]?.matchId as string])
+
+    expect(await call(procedures.mine, undefined, visitor(other.sessionToken))).toEqual({ replays: [] })
+    expect((await call(procedures.myOlderMatches, {}, visitor(other.sessionToken))).matches).toEqual([])
+    expect(await errorCode(call(procedures.myOlderMatches, {}, visitor()))).toBe('UNAUTHORIZED')
+  })
+
   test('a malformed cursor starts from the first page instead of failing', async () => {
     const matchId = await parsedMatch()
 
@@ -507,6 +542,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     expect(await errorCode(call(closed.playerMatches, { brawlhallaId: 1002 }, visitor()))).toBe('NOT_FOUND')
     expect(await errorCode(call(closed.mine, undefined, visitor(visitorSession)))).toBe('FORBIDDEN')
+    expect(await errorCode(call(closed.myOlderMatches, {}, visitor(visitorSession)))).toBe('FORBIDDEN')
     expect((await call(closed.match, { id: matchId }, visitor(operator.sessionToken))).id).toBe(matchId)
   })
 

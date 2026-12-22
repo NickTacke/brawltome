@@ -1,10 +1,12 @@
 # Matches
 
-The `/matches` page: the visitor's own matches session by session, everyone's by who uploaded them, and uploading.
+The `/matches` page: the visitor's own matches session by session, everyone's by who uploaded them, the visitor's
+replays from old patches, and uploading.
 
 - `MatchesView.tsx` is the page, for every kind of visitor. `matches-model.ts` holds what the server hands it, and
   `use-fresh-page.ts` takes over newer versions of it without going through the route, so a failed one costs nothing.
-- `head/` is the title with the page's one action, and the choices under it.
+- `head/` is the title with the page's one action, and the choices under it. `viewsOf` in `matches-model.ts` says which
+  lists are offered: only those with something in them for the visitor.
 - `upload/` sends replay files, picked or dropped, and lists the ones still being read, those that weren't taken, and
   for an hour a link to each match that didn't end up at the top of the list. A file that was a match already keeps its
   link until the next upload, or until the visitor leaves the page.
@@ -17,7 +19,11 @@ The `/matches` page: the visitor's own matches session by session, everyone's by
   `use-match-pages.ts` holds the pages opened with Show more. When the first page or the visitor's record changes, it
   reads them again, far enough to keep the matches in the window where they are. At the top of the page new matches
   just show up.
+- `older/` is the list of replays from before patch 10.09, for a visitor who uploaded any. Those name their players
+  without ids, so `line-of.ts` reads them through nobody: the winners first, a score in neither side's colour, no links
+  to profiles and no record. A line shows its patch, on the first one of a run. The api says with the visitor's uploads
+  whether there are any, and only then is the list asked for.
 - `MatchView.tsx` is the plain page of a match the review page isn't made for, such as a free for all.
 
 An older api leaves out a player's best string and when a match was played: a line then has no string, and counts from
-its upload.
+its upload. One that doesn't know of older replays has the page do without that list.

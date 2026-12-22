@@ -4,7 +4,7 @@ import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { readReplayForm } from '../components/matches/upload/replay-form'
 import { loadMatchesPage } from './load-matches-page'
-import { loadMyMatches, loadRecentMatches } from './match-lists'
+import { loadMyMatches, loadOlderMatches, loadRecentMatches } from './match-lists'
 import { loadMatch, uploadForVisitor } from './replay-data'
 import { currentSession } from './session-cookie'
 import { currentWriteRequest } from './write-request'
@@ -69,4 +69,24 @@ export const getMoreMatches = createServerFn({ method: 'GET' })
     const page = await loadMyMatches(token, options)
 
     return { matches: page.matches, nextCursor: page.nextCursor }
+  })
+
+const moreOlderInputSchema = listOptionsSchema.extend({ cursor: z.string() })
+
+export const getMoreOlderMatches = createServerFn({ method: 'GET' })
+  .validator((data: unknown) => {
+    const parsed = moreOlderInputSchema.safeParse(data)
+
+    if (!parsed.success) {
+      throw new Error('load more older replays: expected a cursor')
+    }
+
+    return parsed.data
+  })
+  .handler(({ data }) => {
+    setResponseHeader('cache-control', 'private, no-store')
+
+    const token = currentSession().token
+
+    return token ? loadOlderMatches(token, data) : { matches: [], nextCursor: null }
   })

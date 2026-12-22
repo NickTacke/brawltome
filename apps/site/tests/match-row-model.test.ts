@@ -41,6 +41,14 @@ const oneVsOne = matchOf([
   { slot: 2, id: 22, deaths: 1, isWinner: true },
 ])
 
+test('nobody is not one of the players without an id', () => {
+  const players = oneVsOne.players.map((player) => ({ ...player, brawlhallaId: null }))
+  const unnamed = { ...oneVsOne, players }
+
+  expect(resultFor(unnamed, null)).toBeNull()
+  expect(rowViewOf(unnamed, null)).toMatchObject({ kind: 'versus', first: [{ isWinner: true }] })
+})
+
 describe('a match row', () => {
   test('puts the winners first when the visitor didn’t play, with the stocks each side took', () => {
     const view = rowViewOf(oneVsOne, null)

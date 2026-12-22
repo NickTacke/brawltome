@@ -6,6 +6,6 @@ export function playedAtOf(match: ListMatch): string | null {
 }
 
 // what stands for a match's time when nobody knows it
-export function patchLabel(match: ListMatch): string {
+export function patchLabel(match: Pick<ListMatch, 'patch'>): string {
   return `Patch ${match.patch}`
 }

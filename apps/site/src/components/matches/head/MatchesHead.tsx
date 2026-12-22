@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { ListName, Queue } from '../matches-model'
+import type { Queue, ViewName } from '../matches-model'
 import { queueNames } from '../matches-model'
 
 const queues: Array<{ value: Queue | undefined; label: string }> = [
@@ -10,10 +10,7 @@ const queues: Array<{ value: Queue | undefined; label: string }> = [
   { value: 'ffa', label: queueNames.ffa },
 ]
 
-const listNames: Array<{ value: ListName; label: string }> = [
-  { value: 'yours', label: 'Yours' },
-  { value: 'everyone', label: 'Everyone' },
-]
+const viewNames: Record<ViewName, string> = { yours: 'Yours', everyone: 'Everyone', older: 'Older replays' }
 
 // the router marks a link current too, and unless it is exact a link that asks for less than the address counts
 const exactly = { exact: true }
@@ -27,19 +24,19 @@ function choice(isCurrent: boolean): string {
   return `flex h-full items-center justify-center rounded-md px-3.5 text-sm font-semibold whitespace-nowrap transition-colors max-sm:flex-1 max-sm:px-2 ${tone}`
 }
 
-function WhoseChoices({ current }: Pick<MatchesHeadProps, 'current'>) {
+function WhoseChoices({ views, current }: Pick<MatchesHeadProps, 'views' | 'current'>) {
   return (
     <nav aria-label="Whose matches" className={`${choices} max-sm:flex-1`}>
-      {listNames.map(({ value, label }) => (
+      {views.map((view) => (
         <Link
-          key={value}
+          key={view}
           to="/matches"
-          search={(search) => ({ ...search, list: value })}
+          search={(search) => ({ ...search, list: view })}
           activeOptions={exactly}
-          aria-current={value === current ? 'page' : undefined}
-          className={choice(value === current)}
+          aria-current={view === current ? 'page' : undefined}
+          className={choice(view === current)}
         >
-          {label}
+          {viewNames[view]}
         </Link>
       ))}
     </nav>
@@ -67,15 +64,15 @@ function QueueChoices({ queue }: Pick<MatchesHeadProps, 'queue'>) {
 
 type MatchesHeadProps = {
   action: ReactNode
-  current: ListName
-  // false leaves out the choice between two lists of which one is empty
-  hasOwn: boolean
+  // the lists to choose from. a single one is no choice, and isn't offered
+  views: ViewName[]
+  current: ViewName
   queue: Queue | undefined
 }
 
 // the leaderboard's head: the title with the page's one action in its corner, and a bar of choices under it.
 // a phone has its menu button in that corner, and the narrowest of them a line for each choice
-export function MatchesHead({ action, current, hasOwn, queue }: MatchesHeadProps) {
+export function MatchesHead({ action, views, current, queue }: MatchesHeadProps) {
   return (
     <header>
       <div className="flex items-center justify-between gap-x-3 max-md:pr-12">
@@ -83,7 +80,7 @@ export function MatchesHead({ action, current, hasOwn, queue }: MatchesHeadProps
         {action}
       </div>
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-3 max-sm:mt-4 max-sm:gap-2">
-        {hasOwn ? <WhoseChoices current={current} /> : null}
+        {views.length > 1 ? <WhoseChoices views={views} current={current} /> : null}
         <QueueChoices queue={queue} />
       </div>
     </header>

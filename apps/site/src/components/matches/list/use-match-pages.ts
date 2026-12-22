@@ -1,12 +1,12 @@
 import type { RefObject } from 'react'
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import type { MatchList } from '../matches-model'
+import type { ListMatch, MatchList } from '../matches-model'
 import { holdLine, matchesInView } from './hold-line'
-import type { FirstPage, LaterPages } from './match-pages'
+import type { FirstPage, LaterPages, LoadPage } from './match-pages'
 import { joinPages, openPages, versionOf } from './match-pages'
 
-export type MatchPages = {
-  list: MatchList
+export type MatchPages<Match = ListMatch> = {
+  list: MatchList<Match>
   isLoading: boolean
   hasFailed: boolean
   showMore: () => void
@@ -14,23 +14,21 @@ export type MatchPages = {
   showMoreCount: number
 }
 
-type Shown = { first: FirstPage; later: LaterPages; showMoreCount: number }
+type Shown<Match> = { first: FirstPage<Match>; later: LaterPages<Match>; showMoreCount: number }
 
-export type LoadPage = (cursor: string) => Promise<MatchList>
-
-function alone(first: FirstPage): LaterPages {
+function alone<Match extends { id: string }>(first: FirstPage<Match>): LaterPages<Match> {
   return { version: versionOf(first), pages: [] }
 }
 
 // the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, far
 // enough to keep the matches in the window. until they are there the list stays as it was: a shorter one would move
 // what the visitor is looking at
-export function useMatchPages(
-  first: FirstPage,
-  loadPage: LoadPage,
+export function useMatchPages<Match extends { id: string }>(
+  first: FirstPage<Match>,
+  loadPage: LoadPage<Match>,
   listElement: RefObject<HTMLElement | null>,
-): MatchPages {
-  const [shown, setShown] = useState<Shown>(() => ({ first, later: alone(first), showMoreCount: 0 }))
+): MatchPages<Match> {
+  const [shown, setShown] = useState<Shown<Match>>(() => ({ first, later: alone(first), showMoreCount: 0 }))
   const [isLoading, setIsLoading] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
   // how many pages after the first the visitor asked for
@@ -74,7 +72,7 @@ export function useMatchPages(
     setHasFailed(isAskedFor || opened.length > 0)
   }
 
-  function show(later: LaterPages) {
+  function show(later: LaterPages<Match>) {
     holdLine(listElement.current, () => setShown({ first, later, showMoreCount: pressCount.current }))
   }
 

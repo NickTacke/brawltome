@@ -300,27 +300,59 @@ describe('the matches page while replays are closed', () => {
 describe('the matches page for a signed-in visitor', () => {
   useApiSettings()
 
+  const account = {
+    id: '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295',
+    displayName: 'Ada',
+    avatarUrl: null,
+    createdAt: '2025-03-12T10:00:00.000Z',
+  }
+
+  const answers: Record<string, unknown> = {
+    '/replays/access': { isOpen: false, canSee: true, canUpload: true },
+    '/account': { status: 'signedIn', account, sessionExpiresAt: '2026-11-20T12:00:00.000Z' },
+    '/me/replays': { replays: [] },
+    '/me/matches?limit=50': { player: null, record: emptyRecord, matches: [], nextCursor: null },
+    '/me/matches?limit=50&queue=2v2': { player: null, record: emptyRecord, matches: [], nextCursor: null },
+    '/matches?limit=50': { matches: [], nextCursor: null },
+    '/matches?limit=50&queue=2v2': { matches: [], nextCursor: null },
+  }
+
   test('shows the upload form when the api says they may upload, Steam link or not', async () => {
     process.env.PUBLIC_API_URL = 'https://api.test'
-
-    const account = {
-      id: '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295',
-      displayName: 'Ada',
-      avatarUrl: null,
-      createdAt: '2025-03-12T10:00:00.000Z',
-    }
-
-    const answers: Record<string, unknown> = {
-      '/replays/access': { isOpen: false, canSee: true, canUpload: true },
-      '/account': { status: 'signedIn', account, sessionExpiresAt: '2026-11-20T12:00:00.000Z' },
-      '/me/replays': { replays: [] },
-      '/me/matches?limit=50': { player: null, record: emptyRecord, matches: [], nextCursor: null },
-      '/matches?limit=50': { matches: [], nextCursor: null },
-    }
-
     stubApi((path) => Response.json(answers[path] ?? {}))
 
     expect(await loadMatchesPage('raw-session-token')).toMatchObject({ kind: 'signedIn', canUpload: true })
+  })
+
+  test('asks nothing more for one without older replays, or when an older api doesn’t say', async () => {
+    process.env.PUBLIC_API_URL = 'https://api.test'
+    const calls = stubApi((path) => Response.json(answers[path] ?? {}))
+
+    expect(await loadMatchesPage('raw-session-token')).toMatchObject({ older: null })
+
+    expect(calls.map((call) => call.path)).toEqual([
+      '/replays/access',
+      '/account',
+      '/me/replays',
+      '/me/matches?limit=50',
+      '/matches?limit=50',
+    ])
+  })
+
+  test('brings their older replays of the queue they picked', async () => {
+    process.env.PUBLIC_API_URL = 'https://api.test'
+
+    const withOlder: Record<string, unknown> = {
+      ...answers,
+      '/me/replays': { replays: [], hasOlderMatches: true },
+      '/me/replays/older?limit=50&queue=2v2': { matches: [], nextCursor: 'next-page' },
+    }
+
+    const calls = stubApi((path) => Response.json(withOlder[path] ?? {}))
+    const page = await loadMatchesPage('raw-session-token', { queue: '2v2' })
+
+    expect(page).toMatchObject({ older: { matches: [], nextCursor: 'next-page' } })
+    expect(calls.at(-1)?.headers.get('x-visitor-session')).toBe('raw-session-token')
   })
 })
 
