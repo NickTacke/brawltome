@@ -36,8 +36,8 @@ by when they were read.
 
 The best strings are worked out with the insights, right after a match is stored. `best_string_timeline_key` names the
 line they came from, so a match where it isn't the current `timeline_key` still needs them; until then the lists show
-the ones from the parse before. The worker's claims start the upkeep that fills these in, five a minute
-(`match-list-upkeep.ts`). A match that fails is tried again every hour. A `best_string` that is null was never
+the ones from the parse before. The worker's claims start the upkeep that fills these in, five a minute and next to the
+claim (`match-list-upkeep.ts`). A match that fails is tried again every hour. A `best_string` that is null was never
 worked out; json's own `null` is a player who landed none. They aren't worked out again for a new `INSIGHTS_VERSION`: if
 it reads punishes differently, empty `best_string_timeline_key` and `best_string_tried_at` in a migration.
 

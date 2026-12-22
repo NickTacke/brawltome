@@ -9,7 +9,14 @@ import type { ReplaysDeps } from './model'
 // even when every try runs into its timeout, a run is over before the next one is due
 const STRINGS_PER_RUN = 5
 
-// at most once a minute; claims call this
+// not awaited by the claim that starts it: the worker gives up on a slow answer, and the job it was given stays leased
+export function startMatchListUpkeep(deps: ReplaysDeps): void {
+  fillMatchListsIfDue(deps, new Date()).catch((error: unknown) => {
+    deps.logger.error('replays.match_lists.failed', error)
+  })
+}
+
+// at most once a minute
 export async function fillMatchListsIfDue(deps: ReplaysDeps, now: Date): Promise<void> {
   const due = await deps.database.sql`
     UPDATE replays.maintenance SET last_run_at = ${now}

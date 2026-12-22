@@ -7,7 +7,7 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { tryBestStrings } from '../best-strings'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
-import { claimJob, completeJob } from '../jobs'
+import { claimJob, completeJob, createReplayJobs } from '../jobs'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
 import { createMemoryObjectStore } from '../testing'
@@ -98,6 +98,13 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
 
   async function letAnHourPass(): Promise<void> {
     await database.sql`UPDATE replays.matches SET best_string_tried_at = best_string_tried_at - interval '61 minutes'`
+  }
+
+  // the claim doesn't wait for the upkeep, so a test has to
+  async function untilFilled(matchId: string): Promise<void> {
+    while ((await stringsOf(matchId)).includes(null)) {
+      await Bun.sleep(10)
+    }
   }
 
   // as text, so json's own null (landed none) reads apart from a null column (not worked out)
@@ -298,15 +305,50 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   })
 
   test('a claim starts the upkeep, at most once a minute', async () => {
+    const { claim } = createReplayJobs(deps)
     const first = await parsedMatch()
 
     await forget(first)
-    await claimJob(deps, report)
+    await claim(report)
+    await Bun.sleep(100)
     expect(await stringsOf(first)).toEqual([null, null])
 
     await letAMinutePass()
-    await claimJob(deps, report)
+    await claim(report)
+    await untilFilled(first)
     expect(await stringsOf(first)).toEqual(['44', '55'])
+  })
+
+  test('a claim is answered while the upkeep still waits for the store', async () => {
+    const waiting = await parsedMatch()
+    const { objectStore } = deps
+    const asked = Promise.withResolvers<void>()
+    const answer = Promise.withResolvers<void>()
+
+    await forget(waiting)
+    await queueReparse(waiting)
+    await letAMinutePass()
+
+    const slowStore = {
+      ...objectStore,
+      get: async (key: string) => {
+        if (!key.startsWith('replays/')) {
+          asked.resolve()
+          await answer.promise
+        }
+
+        return objectStore.get(key)
+      },
+    }
+
+    const claimed = await createReplayJobs({ ...deps, objectStore: slowStore }).claim(report)
+
+    expect(claimed?.kind).toBe('reparse')
+    await asked.promise
+    expect(await stringsOf(waiting)).toEqual([null, null])
+
+    answer.resolve()
+    await untilFilled(waiting)
   })
 
   test('a reparse works the best strings out again', async () => {

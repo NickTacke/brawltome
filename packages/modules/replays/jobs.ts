@@ -11,7 +11,7 @@ import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
 import { noteListQueues } from './list-queue'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
-import { fillMatchListsIfDue } from './match-list-upkeep'
+import { startMatchListUpkeep } from './match-list-upkeep'
 import type { ReplaysDeps, WorkerReport } from './model'
 import type { WaitingUpload } from './ownership'
 import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
@@ -63,7 +63,6 @@ const exitFailures: Record<number, JobFailureCode> = {
 export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedJob | null> {
   await noteWorkerReport(deps, report)
   await cleanupIfDue(deps, new Date())
-  await fillMatchListsIfDue(deps, new Date())
   await failExhaustedJobs(deps.database.sql)
 
   for (;;) {
@@ -505,7 +504,11 @@ export type ReplayJobs = {
 
 export function createReplayJobs(deps: ReplaysDeps): ReplayJobs {
   return {
-    claim: (report) => claimJob(deps, report),
+    claim: (report) => {
+      startMatchListUpkeep(deps)
+
+      return claimJob(deps, report)
+    },
     complete: (input) => completeJob(deps, input),
     fail: (input) => failJob(deps, input),
     renew: (jobId, leaseToken) => renewLease(deps, jobId, leaseToken),
