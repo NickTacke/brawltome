@@ -8,8 +8,7 @@ import { AccuracyFigure, BestFigure, DamageFigure, KosFigure, OpeningsFigure } f
 import { PlayerName } from './PlayerName'
 import { sectionRoom } from './StatSection'
 
-const columns =
-  'sm:grid-cols-[9rem_minmax(0,1fr)_2.25rem_4.5rem_4.75rem_minmax(0,2.8fr)] sm:items-center sm:gap-x-4 xl:max-2xl:grid-cols-[7.5rem_minmax(0,1fr)_2.25rem_4.5rem_4.75rem_minmax(0,3.4fr)] xl:max-2xl:gap-x-3'
+const columns = 'sm:grid-cols-[9rem_minmax(0,1fr)_2.25rem_4.5rem_4.75rem_minmax(0,2.8fr)] sm:items-center sm:gap-x-4'
 
 const labels = ['Damage', 'KOs', 'Openings', 'Accuracy', 'Best string']
 
