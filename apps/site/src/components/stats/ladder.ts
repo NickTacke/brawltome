@@ -1,11 +1,18 @@
+import type { RankedLadderContract } from '@brawltome/contracts'
 import { ratingBands } from '../player/player-format'
 import type { Ladders, RegionChoice } from './stats-regions'
 
-type RegionLadder = Ladders['ladders'][number]
-export type LadderMode = RegionLadder['mode']
+export type LadderMode = RankedLadderContract['mode']
 
-// one entry per 10 elo from 200 up, the last one holds everyone above
-export type Ladder = Pick<RegionLadder, 'players' | 'games' | 'wins'>
+export type Ladder = {
+  // one entry per 10 elo from 200 up, the last one holds everyone above
+  players: number[]
+  // one entry per tier, in the order of ratingBands
+  tierGames: number[]
+  tierWins: number[]
+}
+
+export type RegionLadder = Ladder & Pick<RankedLadderContract, 'mode' | 'region'>
 
 export const lowestRating = 200
 const highestTypedRating = 3000
@@ -34,8 +41,8 @@ export function ladderOf({ ladders }: Ladders, mode: LadderMode, choice: RegionC
 
   return {
     players: addUp(shown.map(({ players }) => players)),
-    games: addUp(shown.map(({ games }) => games)),
-    wins: addUp(shown.map(({ wins }) => wins)),
+    tierGames: addUp(shown.map(({ tierGames }) => tierGames)),
+    tierWins: addUp(shown.map(({ tierWins }) => tierWins)),
   }
 }
 
@@ -82,24 +89,35 @@ export function ratingOfPlace({ players }: Ladder, place: number): number | null
   return null
 }
 
-export function ladderTiers(ladder: Ladder): LadderTier[] {
-  const highestRating = lowestRating + ladder.players.length * ratingStep
+function tierRanges(steps: number) {
+  const highestRating = lowestRating + steps * ratingStep
 
-  return ratingBands
-    .map((band, index) => {
-      const from = Math.max(band.rating, lowestRating)
-      const to = ratingBands[index - 1]?.rating ?? highestRating
-      const within = (values: number[]) => sum(values.slice(stepOf(from), stepOf(to)))
+  return ratingBands.map(({ name, colour, rating }, index) => ({
+    name,
+    colour,
+    from: Math.max(rating, lowestRating),
+    to: ratingBands[index - 1]?.rating ?? highestRating,
+  }))
+}
 
-      return {
-        name: band.name,
-        colour: band.colour,
-        from,
-        to,
-        players: within(ladder.players),
-        winRate: within(ladder.wins) / Math.max(within(ladder.games), 1),
-      }
-    })
+function sumPerTier(values: number[]): number[] {
+  return tierRanges(values.length).map(({ from, to }) => sum(values.slice(stepOf(from), stepOf(to))))
+}
+
+// games and wins are only shown per tier, and every step of them would be a third of the page's weight
+export function regionLadderOf({ mode, region, players, games, wins }: RankedLadderContract): RegionLadder {
+  return { mode, region, players, tierGames: sumPerTier(games), tierWins: sumPerTier(wins) }
+}
+
+export function ladderTiers({ players, tierGames, tierWins }: Ladder): LadderTier[] {
+  const tierPlayers = sumPerTier(players)
+
+  return tierRanges(players.length)
+    .map((range, index) => ({
+      ...range,
+      players: tierPlayers[index] ?? 0,
+      winRate: (tierWins[index] ?? 0) / Math.max(tierGames[index] ?? 0, 1),
+    }))
     .reverse()
 }
 

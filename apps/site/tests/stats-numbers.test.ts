@@ -15,6 +15,7 @@ import {
   placeText,
   playersFrom,
   ratingOfPlace,
+  regionLadderOf,
   typedRating,
 } from '../src/components/stats/ladder'
 import { likelyRegion } from '../src/components/stats/visitor-region'
@@ -61,6 +62,30 @@ describe('ladder', () => {
 
     expect(ladderBars(ladder).reduce((total, bar) => total + bar.players, 0)).toBe(3)
     expect(ladderTiers(ladder)[0]).toMatchObject({ name: 'Tin', players: 10, winRate: 0.5 })
+  })
+
+  test('gives each tier the win rate of its own steps', () => {
+    const { players, games, wins, ...ladder } = regionLadder('1v1', 'EU', { 1670: 1, 1680: 1, 1990: 1, 2490: 1 })
+
+    const won = (rating: number, count: number) => {
+      wins[(rating - 200) / 10] = count
+    }
+
+    won(1670, 1)
+    won(1680, 6)
+    won(1990, 8)
+    won(2490, 9)
+
+    const tiers = ladderTiers(regionLadderOf({ ...ladder, players, games, wins }))
+
+    expect(tiers.map(({ name, from, players: count, winRate }) => [name, from, count, winRate])).toEqual([
+      ['Tin', 200, 0, 0],
+      ['Bronze', 910, 0, 0],
+      ['Silver', 1130, 0, 0],
+      ['Gold', 1390, 1, 0.1],
+      ['Platinum', 1680, 2, 0.7],
+      ['Diamond', 2000, 1, 0.9],
+    ])
   })
 
   test('adds up the regions of one mode', () => {

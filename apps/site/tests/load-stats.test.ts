@@ -2,15 +2,26 @@ import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { createStatsLoader } from '../src/server/load-stats'
 import type { StubAnswer } from './api-stub'
 import { apiUrl, stubFetch, useApiSettings } from './api-stub'
-import { climberOf, climbersIn, hoursOf, laddersOf, legendOf, regionLadder, seasonOf } from './stats-fixtures'
+import {
+  climberOf,
+  climbersIn,
+  hoursOf,
+  laddersAnswerOf,
+  laddersOf,
+  legendOf,
+  regionLadder,
+  seasonOf,
+} from './stats-fixtures'
 
-const ladders = laddersOf([regionLadder('1v1', 'EU', { 1500: 40 })])
+const listed = [regionLadder('1v1', 'EU', { 1500: 40, 1700: 10 }), regionLadder('2v2', 'BRZ', { 1200: 7 })]
+const answer = laddersAnswerOf(listed)
+const ladders = laddersOf(listed)
 const legends = seasonOf([legendOf('teros')])
 const hours = [hoursOf('EU')]
 const climbers = [climbersIn('EU', [climberOf(1, 100)])]
 
 const answers: Record<string, unknown> = {
-  '/ladders': ladders,
+  '/ladders': answer,
   '/legends/season': legends,
   '/hourly-games': hours,
   '/climbers': climbers,
@@ -90,8 +101,8 @@ describe('loadStats', () => {
     await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
   })
 
-  test('has no page on ladders in other steps than it counts in', async () => {
-    answerWith({ '/ladders': { status: 200, body: { ...ladders, ratingStep: 20 } } })
+  test.each([{ ratingStep: 20 }, { lowestRating: 0 }])('has no page on ladders counted with %p', async (change) => {
+    answerWith({ '/ladders': { status: 200, body: { ...answer, ...change } } })
 
     await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
   })
