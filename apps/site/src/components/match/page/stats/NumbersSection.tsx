@@ -8,7 +8,7 @@ import { DamageBar } from './DamageBar'
 import type { MatchNumbers, PlayerNumbers } from './match-numbers'
 import { hasTeamDamage, readMatchNumbers } from './match-numbers'
 import { Figure, KosFigure, OpeningsFigure } from './NumberFigures'
-import { sectionRoom } from './StatSection'
+import { StatSection } from './StatSection'
 import { TeamHits } from './TeamHits'
 
 // a player's block: the face, the name over the bar, and the figures beside them. on a phone the figures go under
@@ -61,13 +61,12 @@ function isIn(side: StorySide, slot: number): boolean {
 
 type NumbersSectionProps = { story: MatchStory; players: MatchPlayer[]; replay: MatchReplay | null }
 
-// who did what, a block for each player and the teams side by side. there is no heading, as the first thing under the
-// replay needs none
+// who did what, a block for each player and the teams side by side
 export function NumbersSection({ story, players, replay }: NumbersSectionProps) {
   const match = useMemo(() => readMatchNumbers(players, story, replay?.teamHits), [players, story, replay])
 
   return (
-    <section aria-label="The match in numbers" data-title="the numbers" className={sectionRoom}>
+    <StatSection id="numbers" title="Damage dealt" className="pt-14 max-lg:pt-9">
       <div className="grid gap-x-14 gap-y-6 xl:grid-cols-2">
         {story.sides.map((side) => (
           <div key={side.side} className="grid min-w-0 content-start gap-y-6">
@@ -85,6 +84,6 @@ export function NumbersSection({ story, players, replay }: NumbersSectionProps) 
           </div>
         ))}
       </div>
-    </section>
+    </StatSection>
   )
 }

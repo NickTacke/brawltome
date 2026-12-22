@@ -4,17 +4,19 @@ import { formatDamage, momentClock } from '../../match-format'
 import { clipOfKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryKo } from '../match-story'
+import { isFall } from '../match-story'
 import { LaneStack } from './DamageLanes'
 import type { DamageLane } from './damage-lanes'
 
 type KoMarkProps = { ko: StoryKo; at: number; story: MatchStory; isTabStop: boolean }
 
-// who took the stock, where the life ends: in the time its player takes to come back
+// who took the stock, or who fell, where the life ends: in the time its player takes to come back
 function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
   const mark = useClipMarks()
+  const by = isFall(ko) ? ko.victim : ko.killer
   const nameOf = (slot: number | null) => story.players.find((player) => player.slot === slot)?.name
-  const killer = story.players.find((player) => player.slot === ko.killer)
-  const byWhom = killer && ko.killer !== ko.victim ? `, by ${killer.name}` : ''
+  const actor = story.players.find((player) => player.slot === by)
+  const byWhom = isFall(ko) ? ', a fall' : `, by ${nameOf(by)}`
 
   return (
     <button
@@ -25,10 +27,10 @@ function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
       style={{ left: `${at * 100}%` }}
       {...mark([clipOfKo(story, ko)])}
     >
-      {killer ? (
+      {actor ? (
         <LegendMark
-          player={killer}
-          slot={killer.slot}
+          player={actor}
+          slot={actor.slot}
           className="size-5 rounded transition-[scale] duration-100 group-hover:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
           isDecorative
         />

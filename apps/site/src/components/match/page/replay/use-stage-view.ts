@@ -22,6 +22,12 @@ function isAtTop(share: number): boolean {
   return share > 0 && window.scrollY <= 0
 }
 
+function isOffScreen(stage: HTMLElement): boolean {
+  const { top, bottom, height } = stage.getBoundingClientRect()
+
+  return height > 0 && (bottom <= 0 || top >= window.innerHeight)
+}
+
 // knows whether the replay can be seen. a replay nobody sees is stopped, and one asked for from further down the page
 // begins once the page has got to it
 export function useStageView({ stageRef, onLeave }: StageView) {
@@ -39,6 +45,19 @@ export function useStageView({ stageRef, onLeave }: StageView) {
       return
     }
 
+    const arrive = () => {
+      isSeenRef.current = true
+      waitingRef.current?.()
+      waitingRef.current = null
+    }
+
+    // the last pixels to the top of a low window may cross no threshold, so nothing else would tell of them
+    const onScroll = () => {
+      if (waitingRef.current && window.scrollY <= 0 && !isOffScreen(stage)) {
+        arrive()
+      }
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries.at(-1)
@@ -51,9 +70,7 @@ export function useStageView({ stageRef, onLeave }: StageView) {
         const wasSeen = isSeenRef.current
 
         if (share >= seenShare || isAtTop(share)) {
-          isSeenRef.current = true
-          waitingRef.current?.()
-          waitingRef.current = null
+          arrive()
         } else if (share === 0) {
           isSeenRef.current = false
 
@@ -66,14 +83,23 @@ export function useStageView({ stageRef, onLeave }: StageView) {
     )
 
     observer.observe(stage)
+    window.addEventListener('scroll', onScroll, { passive: true })
 
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [stageRef, onLeaveRef, isFullscreen])
 
   const isSeen = useCallback(() => isFullscreen() || isSeenRef.current, [isFullscreen])
 
   const whenSeen = useCallback(
     (run: () => void) => {
+      // the observer tells of a scroll a frame late, and a press within it would count as one with the stage in view
+      if (stageRef.current && isOffScreen(stageRef.current)) {
+        isSeenRef.current = false
+      }
+
       if (isSeen()) {
         waitingRef.current = null
         run()
@@ -83,7 +109,7 @@ export function useStageView({ stageRef, onLeave }: StageView) {
 
       waitingRef.current = run
     },
-    [isSeen],
+    [isSeen, stageRef],
   )
 
   const forgetWaiting = useCallback(() => {

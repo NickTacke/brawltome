@@ -3,12 +3,14 @@ import { useRef } from 'react'
 import type { ViewerClock } from '../../viewer/use-viewer-review'
 import { stepOfTime } from '../../viewer/use-viewer-review'
 
-// a stop is made this long after the last hit, once it has been seen to land
-const holdMs = 450
+// a stop is made a few frames after the hit, so the hit itself is on screen
+const holdMs = 60
+// the last stretch before it plays slowed, so the eye is there when it lands
+const easeMs = 450
 
 export type ReplayAccess = { viewer: ReplayViewerHandle | null; clock: ViewerClock | null }
 
-// plays the replay on from a time, or up to a stop. it does nothing until the replay is there
+// plays the replay up to a stop. it does nothing until the replay is there
 export function useReplayRun({ viewer, clock }: ReplayAccess) {
   // read by the viewer's callbacks, which can fire before the page has drawn the new state
   const isHeadingRef = useRef(false)
@@ -22,8 +24,8 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
 
   const stepNow = () => (movedRef.current?.viewer === viewer ? movedRef.current.step : (viewer?.getStep() ?? 0))
 
-  // plays until the hit at endMs has been seen, from where the replay is when no start is given
-  const headFor = (endMs: number, fromMs?: number) => {
+  // plays until the hit at hitMs lands, from where the replay is when no start is given
+  const headFor = (hitMs: number, fromMs?: number) => {
     if (!viewer || !clock) {
       return
     }
@@ -32,25 +34,15 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
 
     isHeadingRef.current = true
 
-    void viewer.playTo(stepOfTime(clock, endMs + holdMs), { from }).then((result) => {
+    void viewer.playTo(stepOfTime(clock, hitMs + holdMs), { from, slowMs: easeMs }).then((result) => {
       if (result === 'arrived') {
         isHeadingRef.current = false
       }
     })
   }
 
-  const playFrom = (timeMs: number) => {
-    if (!viewer || !clock) {
-      return
-    }
-
-    // play first, so a replay at its end doesn't start the match again
-    viewer.play()
-    viewer.seek(stepOfTime(clock, timeMs))
-  }
-
-  // whether the stop after endMs is still to come. by step, as a stop lies between two of them
-  const isAhead = (endMs: number) => clock !== null && stepOfTime(clock, endMs + holdMs) > stepNow()
+  // whether the stop on hitMs is still to come. by step, as a stop lies between two of them
+  const isAhead = (hitMs: number) => clock !== null && stepOfTime(clock, hitMs + holdMs) > stepNow()
 
   // a seek to where it is ends the way to the stop and lets the replay play on
   const letGo = () => {
@@ -75,7 +67,6 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
 
   return {
     headFor,
-    playFrom,
     isAhead,
     letGo,
     forgetStop,

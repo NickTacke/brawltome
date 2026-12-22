@@ -19,6 +19,7 @@ import { moveEffectTables } from './migrations/0005-move-effect-tables'
 import { dropEffectTableCompatibility } from './migrations/0006-drop-effect-table-compatibility'
 import { dropInsufficientCohortMembers } from './migrations/0007-drop-insufficient-cohort-members'
 import { indexOperationKeys } from './migrations/0008-index-operation-keys'
+import { addSeasonPicks } from './migrations/0009-add-season-picks'
 import type { CellCollectionProgress, PublicationDecisionEvidence, PublicationProduct } from './publication'
 import type { LifetimeEvidence, RankedEvidence } from './source'
 
@@ -53,6 +54,9 @@ export {
   selectLaunchCohortCell,
 } from './cohort'
 export { MAX_QUEUED_STATISTICS_COLLECTIONS, reconcileStatisticsCohort } from './cohort-reconciliation'
+export { seasonPicksContract } from './jobs/season-picks-contract'
+export { type SeasonPicksSource, seasonPicksIntervalMs } from './jobs/season-picks-job'
+export { type CreateSeasonPicksSchedule, reconcileSeasonPicksSchedule } from './jobs/season-picks-schedule'
 export { type StatisticsCollectionLease, StatisticsSourceOutageError } from './jobs/statistics-collection-job'
 export {
   type StatisticsCollectionKind,
@@ -364,6 +368,7 @@ const migrations = [
   dropEffectTableCompatibility,
   dropInsufficientCohortMembers,
   indexOperationKeys,
+  addSeasonPicks,
 ] as const
 
 // statistics tables reference queue.operations, and its writes are fenced by lease functions

@@ -22,7 +22,7 @@ export function MomentCard({ moment, clips, index, caption, replay }: MomentMark
     <button
       type="button"
       tabIndex={index === 0 ? 0 : -1}
-      aria-label={spokenMoment(moment, caption)}
+      aria-label={spokenMoment(moment, hits, caption)}
       className={`group min-w-0 self-start text-left max-lg:w-64 max-lg:shrink-0 max-lg:snap-start ${cardPress}`}
       {...mark(clip ? [clip] : [], { clips, index })}
     >

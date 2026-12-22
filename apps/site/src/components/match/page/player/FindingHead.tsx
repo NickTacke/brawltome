@@ -41,12 +41,12 @@ export function FindingFigure({ count, koDamage }: Pick<Finding, 'count' | 'koDa
   )
 }
 
-export function spokenFinding({ title, count, koDamage }: Finding): string {
+export function spokenFinding({ title, count, damage, koDamage }: Finding): string {
   if (koDamage !== null) {
     return `${title}, at ${formatDamage(koDamage)}`
   }
 
-  return `${title}, ${count === 1 ? 'once' : `${count} times`}`
+  return `${title}, ${count === 1 ? 'once' : `${count} times`}, ${formatDamage(damage)} damage`
 }
 
 // plays every time of a finding in the replay, one after the other

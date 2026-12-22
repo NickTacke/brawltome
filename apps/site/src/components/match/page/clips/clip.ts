@@ -1,5 +1,5 @@
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
-import { killingHitsOf, koAfter } from '../match-story'
+import { isFall, killingHitsOf, koAfter } from '../match-story'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
 import type { LandedString } from '../strings/landed-strings'
 import type { StringRun } from '../strings/string-run'
@@ -17,8 +17,13 @@ export type Clip = {
   hits: StoryHit[]
   damage: number
   ko: StoryKo | null
-  // said in place of the hits when there are none
-  label: string | null
+  // where the replay halts when that isn't the first hit
+  haltMs?: number
+}
+
+// the hit a clip is about, which the replay halts on
+export function haltOf({ startMs, hits, haltMs }: Clip): number {
+  return haltMs ?? startMs + (hits[0]?.offsetMs ?? 0)
 }
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
@@ -33,7 +38,6 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
     hits: opening.hits,
     damage: opening.damage,
     ko,
-    label: null,
   }
 }
 
@@ -52,7 +56,6 @@ export function clipOfRun(story: MatchStory, run: StringRun): Clip {
     hits,
     damage,
     ko,
-    label: null,
   }
 }
 
@@ -97,10 +100,13 @@ export function clipOfString(story: MatchStory, string: LandedString): Clip | nu
   }
 }
 
-// a KO from the opening that led to it, or from the hit alone when none is credited
+// a KO from the opening that led to it, or from the hit alone when none is credited. it is about the hit that sent them
+// out, or the fall when there was none
 export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
+  const haltMs = isFall(ko) ? ko.timeMs : ko.flightFromMs
+
   if (ko.opening) {
-    return clipOfOpening(story, ko.opening)
+    return { ...clipOfOpening(story, ko.opening), haltMs }
   }
 
   return {
@@ -112,7 +118,7 @@ export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
     hits: killingHitsOf(ko),
     damage: 0,
     ko,
-    label: null,
+    haltMs,
   }
 }
 
@@ -138,7 +144,6 @@ export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, dama
     hits: [{ code, weapon, damage, offsetMs: 0, isTrue: false }],
     damage,
     ko: null,
-    label: null,
   }
 }
 

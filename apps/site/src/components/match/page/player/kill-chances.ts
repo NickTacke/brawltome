@@ -9,15 +9,13 @@ export type KillChances = { all: StoryMoment[]; missed: StoryMoment[] }
 
 // a player's openings on an enemy in the red, and the ones of them that took no stock
 export function killChancesOf(story: MatchStory, slot: number): KillChances {
-  const openingOf = ({ key }: StoryMoment) => story.openings.find(({ index }) => `punish-${index}` === key)
+  const chances = momentsWonBy(story, slot).flatMap((moment) => {
+    const opening = story.openings.find(({ index }) => `punish-${index}` === moment.key)
 
-  const all = momentsWonBy(story, slot).filter((moment) => (openingOf(moment)?.damageFrom ?? 0) >= redFromDamage)
-
-  const missed = all.filter((moment) => {
-    const opening = openingOf(moment)
-
-    return moment.ko === null && (!opening || koAfter(story, opening) === null)
+    return opening && opening.damageFrom >= redFromDamage ? [{ moment, opening }] : []
   })
 
-  return { all, missed }
+  const missed = chances.filter(({ moment, opening }) => moment.ko === null && koAfter(story, opening) === null)
+
+  return { all: chances.map(({ moment }) => moment), missed: missed.map(({ moment }) => moment) }
 }

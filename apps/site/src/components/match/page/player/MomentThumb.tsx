@@ -2,8 +2,8 @@ import { use } from 'react'
 import { formatDamage, momentClock } from '../../match-format'
 import type { Clip } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
-import type { StoryMoment } from '../match-story'
-import { killingHitsOf } from '../match-story'
+import type { StoryHit, StoryMoment } from '../match-story'
+import { isFall, killingHitsOf } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
 import { StillPicture } from '../replay/StillPicture'
@@ -23,10 +23,24 @@ export type MomentMarkProps = {
   replay: MatchReplay | null
 }
 
-export function spokenMoment({ startMs, damage, ko }: StoryMoment, caption: string): string {
-  const said = [momentClock(startMs), caption, `${formatDamage(damage)} damage`, ko ? 'KO' : '']
+export function spokenMoment(moment: StoryMoment, hits: StoryHit[], caption: string): string {
+  const { startMs, damage, ko } = moment
 
-  return said.filter(Boolean).join(', ')
+  if (ko && isFall(ko)) {
+    return `${momentClock(startMs)}, fell out at ${formatDamage(ko.damage)}`
+  }
+
+  const parts = [momentClock(startMs), caption, hits.map(({ code }) => code).join(', ')]
+
+  if (damage > 0) {
+    parts.push(`${formatDamage(damage)} damage`)
+  }
+
+  if (ko) {
+    parts.push(`KO at ${formatDamage(ko.damage)}`)
+  }
+
+  return parts.filter(Boolean).join(', ')
 }
 
 // one time it happened, small enough for all of them to stand side by side: the first hit as the replay drew it and
@@ -43,7 +57,7 @@ export function MomentThumb({ moment, clips, index, caption, detail = '', replay
     <button
       type="button"
       tabIndex={-1}
-      aria-label={spokenMoment(moment, caption)}
+      aria-label={spokenMoment(moment, hits, caption)}
       className={`group min-w-0 text-left max-sm:w-36 max-sm:shrink-0 max-sm:snap-start ${cardPress}`}
       {...mark(clip ? [clip] : [], { clips, index })}
     >

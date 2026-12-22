@@ -4,7 +4,7 @@ import { createStatisticsJobs } from '../../jobs/statistics-jobs'
 import { statisticsLease } from './job-fixtures'
 
 describe('createStatisticsJobs', () => {
-  test('builds the four jobs, and collection reaches the given source admission and evidence collector', async () => {
+  test('builds the five jobs, and collection reaches the given source admission and evidence collector', async () => {
     const collected: string[] = []
     const reservationKeys: string[] = []
 
@@ -30,6 +30,7 @@ describe('createStatisticsJobs', () => {
         return {} as never
       },
       collectionPace: { waitMsForTurn: () => 0 },
+      seasonPicks: {} as StatisticsJobDependencies['seasonPicks'],
     })
 
     expect(jobs.map((job) => job.kind)).toEqual([
@@ -37,6 +38,7 @@ describe('createStatisticsJobs', () => {
       'statistics-lifetime-collection',
       'statistics-publication',
       'statistics-legend-meta-publication',
+      'season-picks',
     ])
 
     expect(jobs.every((job) => job.workClasses.length === 1 && job.workClasses[0] === 'global-statistics')).toBe(true)

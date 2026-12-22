@@ -7,21 +7,19 @@ import {
   hasEnoughGames,
   hasLastSeason,
   legendsByShare,
-  pickRateNote,
-  pickScope,
+  pickSampleText,
   risesAndFalls,
+  scopeFor,
   winRateNote,
 } from '../src/components/stats/season-legends'
 import { regionsBySize } from '../src/components/stats/stats-regions'
 import { climberOf, climbersIn, laddersOf, legendOf, regionLadder, seasonOf } from './stats-fixtures'
 
-function moved(legendNameKey: string, lastShare: number, share: number, changeMargin = 0.005) {
-  return legendOf(legendNameKey, { picks: [{ scope: 'all', share, lastShare, changeMargin }] })
+function moved(legendNameKey: string, from: number, to: number, margin = 0.005) {
+  return legendOf(legendNameKey, { changes: [{ scope: 'all', from, to, margin }] })
 }
 
-const firstSeason = seasonOf([
-  legendOf('teros', { picks: [{ scope: 'all', share: 0.05, lastShare: null, changeMargin: null }] }),
-])
+const firstSeason = seasonOf([legendOf('teros', { changes: [] })], { changeScopes: [] })
 
 describe('season legends', () => {
   test('only legends that moved by more than their margin rose or fell, the biggest first', () => {
@@ -38,22 +36,17 @@ describe('season legends', () => {
     expect(falls.map(({ legendNameKey }) => legendNameKey)).toEqual(['diana'])
   })
 
-  test('shows the global picks for a region without enough players', () => {
-    const season = seasonOf([], {
-      scopes: [
-        { scope: 'all', players: 1000 },
-        { scope: 'EU', players: 500 },
-      ],
-    })
+  test('shows the global numbers for a region without enough players', () => {
+    const scopes = [{ scope: 'all' as const }, { scope: 'EU' as const }]
 
-    expect(pickScope(season, 'EU')).toBe('EU')
-    expect(pickScope(season, 'JPN')).toBe('all')
+    expect(scopeFor(scopes, 'EU')).toBe('EU')
+    expect(scopeFor(scopes, 'JPN')).toBe('all')
   })
 
   test('sorts by the picks of the region', () => {
     const scopes = (all: number, europe: number) => [
-      { scope: 'all' as const, share: all, lastShare: null, changeMargin: null },
-      { scope: 'EU' as const, share: europe, lastShare: null, changeMargin: null },
+      { scope: 'all' as const, share: all },
+      { scope: 'EU' as const, share: europe },
     ]
 
     const season = seasonOf([
@@ -65,10 +58,14 @@ describe('season legends', () => {
     expect(legendsByShare(season, 'EU')[0]?.legendNameKey).toBe('teros')
   })
 
-  test('says what the pick rate was, and when the change is too close to call', () => {
-    expect(pickRateNote(moved('teros', 0.02, 0.05), 'all')).toBe('was 2.0%')
-    expect(pickRateNote(moved('teros', 0.02, 0.021), 'all')).toBe('was 2.0%, too close to call')
-    expect(pickRateNote(firstSeason.legends[0] ?? legendOf('teros'), 'all')).toBe('this season')
+  test('says how many of the Diamond players it has', () => {
+    const withPlayers = (players: number) =>
+      pickSampleText(seasonOf([], { scopes: [{ scope: 'all', players, ladderPlayers: 2426 }] }), 'all')
+
+    expect(withPlayers(1315)).toBe('1,315 of 2,426 Diamond players')
+    expect(withPlayers(2426)).toBe('all 2,426 Diamond players')
+    // some reached diamond after the ladder was read
+    expect(withPlayers(2430)).toBe('all 2,430 Diamond players')
   })
 
   test('reads a win rate against what the same players usually win', () => {
@@ -82,12 +79,12 @@ describe('season legends', () => {
     expect(winRateNote(legendOf('teros', { players: 29 }))).toBe('too few games to compare yet')
   })
 
-  test('goes straight to pick rates without a last season', () => {
+  test('has only pick rates without a last season', () => {
     expect(hasLastSeason(firstSeason)).toBe(false)
 
     const markup = renderToStaticMarkup(<LegendsSection season={firstSeason} region="all" />)
 
-    expect(markup).toContain('1v1 pick rate this season')
+    expect(markup).toContain('1,304 of 2,426 Diamond players')
     expect(markup).not.toContain('Changes')
   })
 
@@ -99,17 +96,26 @@ describe('season legends', () => {
 })
 
 describe('LegendDetail', () => {
-  const picksIn = (scope: 'all' | 'EU' | 'US-E') => ({ scope, share: 0.05, lastShare: 0.05, changeMargin: 0.01 })
+  const season = seasonOf([])
+  const picksIn = (scope: 'all' | 'EU' | 'US-E') => ({ scope, share: 0.05 })
 
-  function detailOf(picks: Array<ReturnType<typeof picksIn>>): string {
-    return renderToStaticMarkup(
-      <LegendDetail legend={legendOf('teros', { picks })} region="all" onClose={() => undefined} />,
-    )
+  function detailOf(legend: ReturnType<typeof legendOf>): string {
+    return renderToStaticMarkup(<LegendDetail season={season} legend={legend} region="all" onClose={() => undefined} />)
   }
 
   test('compares regions once there are two to compare', () => {
-    expect(detailOf([picksIn('all'), picksIn('US-E')])).not.toContain('US East')
-    expect(detailOf([picksIn('all'), picksIn('US-E'), picksIn('EU')])).toContain('US East')
+    expect(detailOf(legendOf('teros', { picks: [picksIn('all'), picksIn('US-E')] }))).not.toContain('US East')
+
+    expect(detailOf(legendOf('teros', { picks: [picksIn('all'), picksIn('US-E'), picksIn('EU')] }))).toContain(
+      'US East',
+    )
+  })
+
+  test('says how the same players changed, and when that is too close to call', () => {
+    expect(detailOf(moved('teros', 0.02, 0.05))).toContain('2.0 → 5.0%')
+    expect(detailOf(moved('teros', 0.02, 0.05))).toContain('among the same players')
+    expect(detailOf(moved('teros', 0.02, 0.021))).toContain('same players, too close to call')
+    expect(detailOf(legendOf('teros', { changes: [] }))).not.toContain('Since last season')
   })
 })
 

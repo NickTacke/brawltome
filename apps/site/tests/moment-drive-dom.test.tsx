@@ -32,7 +32,7 @@ function momentOf(index: number, attacker: number, ko: StoryKo | null = null): S
 }
 
 function clipFrom(attacker: number, startMs: number): Clip {
-  return { key: '', startMs, endMs: startMs + 500, slots: [1, 2], attacker, hits: [], damage: 5, ko: null, label: null }
+  return { key: '', startMs, endMs: startMs + 500, slots: [1, 2], attacker, hits: [], damage: 5, ko: null }
 }
 
 const moments = [momentOf(0, 1), momentOf(1, 2), momentOf(2, 1, {} as StoryKo)]
@@ -141,27 +141,48 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()))
 
 describe('playing the match moment by moment', () => {
-  test('a click plays a moment from a little before its first hit, and on', () => {
+  test('a click plays a moment from a little before its first hit, and halts on it', () => {
     open()
     act(() => drive.goTo(moments[1]))
 
-    expect(calls).toEqual(['play', 'seek 1890'])
+    expect(calls).toEqual(['play to 2006 from 1850'])
     expect(drive.target).toBe(1)
     expect(drive.hasStarted).toBe(true)
 
     playOnTo(2000)
     expect(drive.target).toBeNull()
+
+    // the reader plays on from there, and nothing stops the match any more
+    haltAt(2006)
+    expect(drive.stop).toBe(1)
+    act(() => drive.onPlaying(true))
+    expect(calls).toHaveLength(1)
+    expect(drive.stop).toBeNull()
   })
 
-  test('with stops on it halts once the last hit has been seen', () => {
+  test('a pause on the way to a hit keeps the halt, and a seek gives it up', () => {
+    open()
+    act(() => drive.goTo(moments[1]))
+    haltAt(1950)
+    act(() => drive.onPlaying(true))
+    expect(calls.at(-1)).toBe('play to 2006 from here')
+
+    act(() => drive.seekTo(12_000))
+    act(() => drive.onPlaying(false))
+    act(() => drive.onPlaying(true))
+    expect(calls.at(-1)).toBe('seek 1200')
+    expect(drive.stop).toBeNull()
+  })
+
+  test('with stops on it halts as the first hit lands', () => {
     open()
     act(() => drive.switchStopping())
-    expect(calls).toEqual(['play to 1095 from 890'])
+    expect(calls).toEqual(['play to 1006 from 850'])
 
     // the reader plays on from the stop
-    haltAt(1095)
+    haltAt(1006)
     act(() => drive.onPlaying(true))
-    expect(calls.at(-1)).toBe('play to 2095 from here')
+    expect(calls.at(-1)).toBe('play to 2006 from here')
   })
 
   test('turning the stops off lets the replay play on', () => {
@@ -188,13 +209,18 @@ describe('playing the match moment by moment', () => {
     act(() => drive.setFilter({ slot: 1, isKosOnly: false }))
     act(() => drive.playClip(clipFrom(2, 20_030)))
 
-    expect(calls.at(-1)).toBe('seek 1893')
+    expect(calls.at(-1)).toBe('play to 2009 from 1853')
     expect(drive.target).toBe(1)
     expect(drive.shown).toHaveLength(3)
 
     act(() => drive.playClip(clipFrom(2, 24_000)))
-    expect(calls.at(-1)).toBe('seek 2290')
+    expect(calls.at(-1)).toBe('play to 2406 from 2250')
     expect(drive.target).toBeNull()
+
+    // it is watched again although the list doesn't hold it
+    haltAt(2406)
+    press('r')
+    expect(calls.at(-1)).toBe('play to 2406 from 2250')
   })
 
   test('N, P and R step through it, and Space plays, while the replay can be seen', () => {
@@ -203,7 +229,7 @@ describe('playing the match moment by moment', () => {
     press('n')
     press('p')
     press('r')
-    expect(calls.filter((call) => call.startsWith('seek'))).toEqual(['seek 890', 'seek 1890', 'seek 890', 'seek 890'])
+    expect(calls.map((call) => call.split(' from ')[1])).toEqual(['850', '1850', '850', '850'])
 
     press(' ')
     expect(calls.at(-1)).toBe('toggle')
@@ -231,7 +257,7 @@ describe('playing the match moment by moment', () => {
     playOnTo(950)
     act(() => drive.seekTo(15_000))
 
-    expect(calls.slice(-2)).toEqual(['seek 1500', 'play to 2095 from here'])
+    expect(calls.slice(-2)).toEqual(['seek 1500', 'play to 2006 from here'])
     expect(step).toBe(1500)
   })
 
@@ -252,7 +278,7 @@ describe('playing the match moment by moment', () => {
 
     // the space bar at the end starts again
     press(' ')
-    expect(calls.at(-1)).toBe('play to 1095 from here')
+    expect(calls.at(-1)).toBe('play to 1006 from here')
 
     playOnTo(3500)
     calls.length = 0
@@ -262,31 +288,31 @@ describe('playing the match moment by moment', () => {
       drive.onSeek()
     })
 
-    expect(calls).toEqual(['play to 1095 from here'])
+    expect(calls).toEqual(['play to 1006 from here'])
     expect(step).toBe(0)
   })
 
-  test('with stops on it halts for a moment that ends inside an earlier one', () => {
+  test('with stops on it halts for a moment that begins inside an earlier one', () => {
     const long = { ...momentOf(0, 1), endMs: 12_000 }
     const inside = { ...momentOf(1, 2), startMs: 10_200, endMs: 10_700 }
 
     open(viewer, [long, inside, momentOf(2, 1)])
     act(() => drive.switchStopping())
     act(() => drive.seekTo(9000))
-    expect(calls.at(-1)).toBe('play to 1115 from here')
+    expect(calls.at(-1)).toBe('play to 1006 from here')
 
-    haltAt(1115)
+    haltAt(1006)
     act(() => drive.onPlaying(true))
-    expect(calls.at(-1)).toBe('play to 1245 from here')
+    expect(calls.at(-1)).toBe('play to 1026 from here')
   })
 
-  test('N steps from the moment it halted after, not past one that began meanwhile', () => {
+  test('N steps from the moment it halted on, not past one that began meanwhile', () => {
     const [first, second] = [momentOf(0, 1), momentOf(1, 2)]
-    const overlapping = { ...second, startMs: first.startMs + 200, endMs: first.endMs + 100 }
+    const overlapping = { ...second, startMs: first.startMs + 40, endMs: first.endMs + 100 }
 
     open(viewer, [first, overlapping, momentOf(2, 1)])
     act(() => drive.switchStopping())
-    haltAt(1095)
+    haltAt(1006)
     expect(drive.stop).toBe(0)
 
     press('n')

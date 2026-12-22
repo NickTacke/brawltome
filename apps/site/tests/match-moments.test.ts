@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Clip } from '../src/components/match/page/clips/clip'
 import type { StoryMoment } from '../src/components/match/page/match-story'
-import { readMatchStory } from '../src/components/match/page/match-story'
+import { haltOfMoment, readMatchStory } from '../src/components/match/page/match-story'
 import { momentLabel } from '../src/components/match/page/moments/MomentRow'
 import {
   isShown,
@@ -9,6 +9,7 @@ import {
   momentOf as ownMoment,
   progressAt,
 } from '../src/components/match/page/moments/moment-progress'
+import { clipOfMoment } from '../src/components/match/page/player/moment-clip'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
 
@@ -75,10 +76,35 @@ describe('the moments of a match', () => {
 
   test('are found for a clip by who hit whom, and when', () => {
     const [onSecond, onThird] = [momentOf(0, 1000, [0]), { ...momentOf(1, 1000, [0]), victim: 3 }]
-    const clip = { attacker: 1, startMs: 1016, slots: [1, 3] } as Clip
+    const clip = { attacker: 1, startMs: 1016, slots: [1, 3], hits: [] as Clip['hits'] } as Clip
 
     expect(ownMoment([onSecond, onThird], clip)).toBe(onThird)
     expect(ownMoment([onSecond, onThird], { ...clip, startMs: 1200 })).toBeNull()
+  })
+
+  test('are found for the clip of every card, which begins before the first hit', () => {
+    for (const name of ['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const) {
+      const own = readMatchStory(readInsights(name))
+
+      const missed = own.moments.filter((moment) => {
+        const clip = clipOfMoment(own, moment)
+
+        return clip === null || ownMoment(own.moments, clip) !== moment
+      })
+
+      expect(missed).toEqual([])
+    }
+  })
+
+  test('without an opening begin and halt on the hit that took the stock, and a fall halts where it ends', () => {
+    const team = readMatchStory(readInsights('doubles-b'))
+
+    for (const moment of team.moments.filter(({ hits }) => hits.length === 0)) {
+      const { ko } = moment
+
+      expect(moment.startMs).toBe(ko?.flightFromMs ?? 0)
+      expect(haltOfMoment(moment)).toBe(ko?.killer === null ? ko.timeMs : moment.startMs)
+    }
   })
 
   test('step to the next one of the list, also from one that is not in it', () => {
@@ -117,7 +143,7 @@ describe('what a screen reader says for a moment', () => {
 
   test('names a fall, a KO without an opening and an opening', () => {
     expect(labels.some((label) => /^1:02, Player A falls out at \d+$/.test(label))).toBe(true)
-    expect(labels.some((label) => /^0:39, Player D knocks out Player C: nlight, at \d+$/.test(label))).toBe(true)
+    expect(labels.some((label) => /^0:38, Player D knocks out Player C: nlight, at \d+$/.test(label))).toBe(true)
     expect(labels.some((label) => /^\d:\d\d, Player \w hits Player \w: \w.*, \d+, KO$/.test(label))).toBe(true)
     expect(labels.join()).not.toMatch(/sd|Nobody/)
   })
