@@ -1,5 +1,5 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { isBeingRead } from './match-page-model'
 import { repeatCheck } from './repeat-check'
 
@@ -8,10 +8,13 @@ const checkEveryMs = 5000
 
 type ReadMatch = (matchId: string) => Promise<MatchDetailContract | null>
 
-// a match nobody opened for a while has its file read again when somebody does. asks until that is done, and then has
-// the page load the match anew
-export function useFreshMatch(match: MatchDetailContract, readMatch: ReadMatch, reload: () => Promise<void>): void {
-  const { id } = match
+// the match as loaded, or as it is once its file is read again: one nobody opened for a while is read again when
+// somebody does, and this asks until that is done
+export function useFreshMatch(loaded: MatchDetailContract, readMatch: ReadMatch): MatchDetailContract {
+  const [fresh, setFresh] = useState<MatchDetailContract | null>(null)
+  const { id } = loaded
+  // one read for another match says nothing about this one
+  const match = isBeingRead(loaded) && fresh?.id === id ? fresh : loaded
   const isWaiting = isBeingRead(match)
 
   useEffect(() => {
@@ -19,15 +22,14 @@ export function useFreshMatch(match: MatchDetailContract, readMatch: ReadMatch, 
       return
     }
 
-    // a reload that fails is tried again with the next check
-    async function reloadOnceRead(signal: AbortSignal): Promise<boolean> {
+    async function takeMatchOnceRead(signal: AbortSignal): Promise<boolean> {
       const next = await readMatch(id)
 
       if (signal.aborted || !next || isBeingRead(next)) {
         return false
       }
 
-      await reload()
+      setFresh(next)
 
       return true
     }
@@ -35,7 +37,9 @@ export function useFreshMatch(match: MatchDetailContract, readMatch: ReadMatch, 
     return repeatCheck({
       everyMs: checkEveryMs,
       name: `check whether match ${id} is read again`,
-      check: reloadOnceRead,
+      check: takeMatchOnceRead,
     })
-  }, [id, isWaiting, readMatch, reload])
+  }, [id, isWaiting, readMatch])
+
+  return match
 }

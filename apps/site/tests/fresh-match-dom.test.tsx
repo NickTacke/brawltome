@@ -21,6 +21,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   jest.useFakeTimers()
+  shown.length = 0
   container = document.createElement('div')
   root = createRoot(container)
 })
@@ -35,25 +36,23 @@ const beingRead: MatchDetailContract = { ...read, timelinePath: null }
 
 type ReadMatch = Parameters<typeof useFreshMatch>[1]
 
-function Page({
-  match,
-  readMatch,
-  reload,
-}: {
-  match: MatchDetailContract
-  readMatch: ReadMatch
-  reload: () => Promise<void>
-}) {
-  useFreshMatch(match, readMatch, reload)
+const shown: MatchDetailContract[] = []
+
+function Page({ match, readMatch }: { match: MatchDetailContract; readMatch: ReadMatch }) {
+  shown.push(useFreshMatch(match, readMatch))
 
   return null
+}
+
+async function show(match: MatchDetailContract, readMatch: ReadMatch): Promise<void> {
+  await act(async () => root.render(<Page match={match} readMatch={readMatch} />))
 }
 
 async function pass(ms: number): Promise<void> {
   await act(async () => {
     jest.advanceTimersByTime(ms)
 
-    // a check reads, reloads and starts the next wait one after the other
+    // a check reads, shows and starts the next wait one after the other
     for (let turn = 0; turn < 10; turn++) {
       await Promise.resolve()
     }
@@ -68,60 +67,67 @@ async function passInSteps(ms: number): Promise<void> {
 }
 
 describe('a match whose file is read again', () => {
-  test('is loaded anew once the file is read, and not before', async () => {
+  test('is shown once the file is read, and not before', async () => {
     const answers = [beingRead, null, read]
     const readMatch = mock(async () => answers.shift() ?? null)
-    const reload = mock(async () => {})
 
-    await act(async () => root.render(<Page match={beingRead} readMatch={readMatch} reload={reload} />))
-    await pass(5000)
-    await pass(5000)
+    await show(beingRead, readMatch)
+    await passInSteps(10_000)
 
     expect(readMatch).toHaveBeenCalledTimes(2)
-    expect(reload).not.toHaveBeenCalled()
+    expect(shown.at(-1)).toBe(beingRead)
 
-    await pass(5000)
-    await pass(60_000)
+    await passInSteps(60_000)
 
     expect(readMatch).toHaveBeenCalledTimes(3)
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(shown.at(-1)).toBe(read)
   })
 
-  test('is still loaded anew when the worker takes an hour, asked for less often by then', async () => {
+  test('is still shown when the worker takes an hour, asked for less often by then', async () => {
     let answer = beingRead
     const readMatch = mock(async () => answer)
-    const reload = mock(async () => {})
 
-    await act(async () => root.render(<Page match={beingRead} readMatch={readMatch} reload={reload} />))
+    await show(beingRead, readMatch)
     await passInSteps(60 * 60_000)
 
     // 30 checks in the first two and a half minutes, then one every 30 seconds
     expect(readMatch).toHaveBeenCalledTimes(30 + 115)
-    expect(reload).not.toHaveBeenCalled()
+    expect(shown.at(-1)).toBe(beingRead)
 
     answer = read
     await passInSteps(30_000)
 
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(shown.at(-1)).toBe(read)
   })
 
-  test('a reload that fails is tried again', async () => {
-    const reload = mock(async () => {})
+  test('is asked for again after a check that fails', async () => {
+    const readMatch = mock(async () => read)
 
-    reload.mockRejectedValueOnce(new Error('offline'))
+    readMatch.mockRejectedValueOnce(new Error('offline'))
 
-    await act(async () => root.render(<Page match={beingRead} readMatch={async () => read} reload={reload} />))
-    await passInSteps(20_000)
+    await show(beingRead, readMatch)
+    await passInSteps(10_000)
 
-    expect(reload).toHaveBeenCalledTimes(2)
+    expect(shown.at(-1)).toBe(read)
+  })
+
+  test('gives way to another match the page moves on to', async () => {
+    const other = { ...beingRead, id: 'other' }
+
+    await show(beingRead, async () => read)
+    await passInSteps(5000)
+    await show(other, async () => null)
+
+    expect(shown.at(-1)).toBe(other)
   })
 
   test('is not asked for when its timeline is there', async () => {
     const readMatch = mock(async () => read)
 
-    await act(async () => root.render(<Page match={read} readMatch={readMatch} reload={async () => {}} />))
-    await pass(60_000)
+    await show(read, readMatch)
+    await passInSteps(60_000)
 
     expect(readMatch).not.toHaveBeenCalled()
+    expect(shown.at(-1)).toBe(read)
   })
 })
