@@ -57,7 +57,6 @@ export {
   discoverySearchOutputSchema,
 } from './discovery'
 export { type PlayerEsportsContract, playerEsportsSchema } from './esports'
-export { type HourlyGamesContract, hourlyGamesSchema } from './hourly-games'
 export {
   type LeaderboardEntry,
   type LeaderboardIdentity,
