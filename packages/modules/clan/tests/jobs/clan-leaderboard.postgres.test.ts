@@ -186,6 +186,7 @@ async function refresh(
 ) {
   const calls: string[] = []
   const failures: unknown[] = []
+  let summary: unknown
 
   const answer = async (section: string, clanId: number, payload: unknown) => {
     calls.push(`${section} ${clanId}`)
@@ -217,7 +218,9 @@ async function refresh(
     wait: async () => {},
     now: () => new Date(Date.parse(at) + calls.length * callMs),
     logger: {
-      info: () => {},
+      info: (_event, fields) => {
+        summary = fields
+      },
       error: (_event, error, fields) => void failures.push({ error: String(error), ...fields }),
     },
     readMemberRatings: async (playerIds) =>
@@ -226,7 +229,7 @@ async function refresh(
 
   const outcome = await runScheduled(job, reconcileClanLeaderboardRefreshSchedule)
 
-  return { outcome, calls, failures }
+  return { outcome, calls, failures, summary }
 }
 
 function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
@@ -491,16 +494,29 @@ describe('clan leaderboard refresh job', () => {
   })
 
   test('lets a guild that failed rest for an hour and puts it behind the ones not checked yet', async () => {
-    const waiting = Array.from({ length: clanLeaderboardRefreshGuilds }, (_, index) => 100 + index)
+    await saveGuilds([10])
+    await refresh(() => 'missing')
 
-    await saveGuilds([10, ...waiting])
-    await refresh((clanId) => (clanId === 10 ? 'missing' : 'found'))
+    await saveGuilds([10, 20])
+    expect((await refresh(undefined, hoursAfterNoon(0.5))).calls).toEqual(['profile 20', 'roster 20'])
 
-    const soon = await refresh(undefined, hoursAfterNoon(0.5))
-    const later = await refresh(undefined, hoursAfterNoon(2))
+    await saveGuilds([10, 20, 30])
 
-    expect(soon.calls).toEqual([`profile ${waiting.at(-1)}`, `roster ${waiting.at(-1)}`])
-    expect(later.calls).toEqual(['profile 10', 'roster 10'])
+    expect((await refresh(undefined, hoursAfterNoon(2))).calls).toEqual([
+      'profile 30',
+      'roster 30',
+      'profile 10',
+      'roster 10',
+    ])
+  })
+
+  test('leaves the guilds past the limit to the next run', async () => {
+    await saveGuilds(Array.from({ length: clanLeaderboardRefreshGuilds + 1 }, (_, index) => index + 1))
+
+    // the run stops at its first call, fetching every guild would take seconds
+    const { summary } = await refresh(() => 'rate-limited')
+
+    expect(summary).toMatchObject({ due: clanLeaderboardRefreshGuilds })
   })
 
   test('takes the guilds longest unchecked first, by the section that is due', async () => {

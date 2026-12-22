@@ -28,7 +28,7 @@ function boardPage(page: number, entryCount: number, totalRows: number): BoardPa
   return { entries: body.entries as LeaderboardEntry[], totalRows, pageSize: 30, highGames: 200 }
 }
 
-type RowChanges = Partial<Pick<LeaderboardEntry, 'region' | 'dayChange' | 'identity'>>
+type RowChanges = Partial<Pick<LeaderboardEntry, 'region' | 'tier' | 'dayChange' | 'identity'>>
 
 function boardWith(changes: RowChanges): BoardPage {
   const board = boardPage(1, 1, 1)
@@ -60,6 +60,18 @@ describe('leaderboard page', () => {
     expect(html.match(/id="row-\d+"/g)).toHaveLength(30)
     expect(html).toContain('href="/player/31"')
     expect(html).toContain('31–60 of 200')
+  })
+
+  test('marks a Valhallan, and nobody else', () => {
+    expect(renderBoard(boardWith({ tier: 'Valhallan' }))).toContain('aria-label="Valhallan"')
+    expect(renderBoard(boardWith({ tier: 'Valhallan 1' }))).toContain('aria-label="Valhallan"')
+    expect(renderBoard(boardWith({ tier: 'Diamond' }))).not.toContain('aria-label="Valhallan"')
+  })
+
+  test('marks a Valhallan team once', () => {
+    const html = renderBoard(boardWith({ tier: 'Valhallan', identity: team(null, null) }), { isTeams: true })
+
+    expect(html.match(/aria-label="Valhallan"/g)).toHaveLength(1)
   })
 
   test('is titled player rankings and links to the guild rankings', () => {
@@ -121,8 +133,8 @@ describe('leaderboard page', () => {
     expect(renderBoard(coast, { isRegionShown: false })).not.toContain('aria-label="US East"')
   })
 
-  test('a player without a known legend shows their rank instead', () => {
-    expect(renderBoard(boardWith({}))).toContain('/images/banners/Diamond.png')
+  test('a player without a known legend shows the random legend', () => {
+    expect(renderBoard(boardWith({}))).toContain('/images/legends/random.svg')
   })
 
   test('a failed read says so, without a pager', () => {
