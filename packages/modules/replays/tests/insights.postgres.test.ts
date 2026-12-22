@@ -204,7 +204,7 @@ describe.skipIf(!connectionString)('match insights', () => {
 
   test('the match names the map file of its patch and map once that is drawn', async () => {
     const matchId = await storedMatch()
-    const readDeps = { ...deps, artBaseUrl, mapPictures: noPictures }
+    const readDeps = { ...deps, artHosts, mapPictures: noPictures }
 
     expect((await getMatch(readDeps, matchId))?.mapFileUrl).toBeNull()
 
