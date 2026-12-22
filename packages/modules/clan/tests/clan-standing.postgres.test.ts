@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { readClanStanding } from '../db/read-clan-standing'
+import { readClanStanding } from '../api/read-clan-standing'
 import { clanModule } from '../index'
 
 type StoredGuild = {
@@ -225,6 +225,8 @@ describe('reading the last week of a guild', () => {
       lifetimeXpRank: 1,
       lastWeekPoints: null,
       lastWeekRank: null,
+      tier: 1,
+      weekRank: null,
     })
   })
 })

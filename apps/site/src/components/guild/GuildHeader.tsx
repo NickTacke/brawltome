@@ -1,5 +1,7 @@
-import type { ClanProfileContract } from '@brawltome/contracts'
+import type { ClanProfileContract, ClanStandingContract } from '@brawltome/contracts'
 import { fixEncoding, formatDay, formatWhole, timeAgo } from '../../lib'
+import { guildNameColour, rankBesideName } from '../guilds/guild-styles'
+import { LastWeekRank } from '../guilds/WeeklyRank'
 import type { RefreshStatusProps } from '../refresh/RefreshStatus'
 import { UpdatedTime } from '../refresh/RefreshStatus'
 import { socialLinks } from '../social-links'
@@ -47,17 +49,29 @@ function DiscordLink({ url }: { url: string }) {
   )
 }
 
-export function GuildHeader({ clan, refresh }: { clan: ClanProfileContract; refresh: RefreshStatusProps }) {
+type GuildHeaderProps = {
+  clan: ClanProfileContract
+  standing: ClanStandingContract | null
+  refresh: RefreshStatusProps
+}
+
+export function GuildHeader({ clan, standing, refresh }: GuildHeaderProps) {
   const message = fixEncoding(clan.notice).trim()
   const updatedAt = clan.profile.lastSuccessAt
   const discordUrl = discordInviteUrl(clan.discordInviteCode)
   const memberCount = clan.members.length
+  const weekRank = rankBesideName(standing ?? {})
 
   return (
     <div className="min-w-0">
-      <h1 className="min-w-0 pr-11 text-3xl font-bold tracking-tight text-strong [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:h-14 sm:truncate sm:text-5xl md:pr-0">
-        {fixEncoding(clan.clanName)}
-      </h1>
+      <div className="flex items-center gap-4 pr-11 md:pr-0">
+        <h1
+          className={`min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:h-14 sm:truncate sm:text-5xl ${guildNameColour(standing?.tier)}`}
+        >
+          {fixEncoding(clan.clanName)}
+        </h1>
+        {weekRank !== null && <LastWeekRank rank={weekRank} sizeStyle="text-base sm:text-2xl" />}
+      </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-soft">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

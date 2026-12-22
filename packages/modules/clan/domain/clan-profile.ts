@@ -41,4 +41,6 @@ export type PlayerClanMembership = {
   clanXp: string
   clanLifetimeXp: string
   personalXp: string
+  // the clan's rank on the game's newest weekly board, null outside its top 2,000
+  weekRank: number | null
 }

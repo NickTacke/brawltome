@@ -51,7 +51,7 @@ async function renderPlayer(status: RefreshStatus): Promise<string> {
 }
 
 function renderGuild(status: RefreshStatus): string {
-  return renderToStaticMarkup(<GuildHeader clan={clan} refresh={{ status, onRetry: () => {} }} />)
+  return renderToStaticMarkup(<GuildHeader clan={clan} standing={null} refresh={{ status, onRetry: () => {} }} />)
 }
 
 describe('updated time', () => {

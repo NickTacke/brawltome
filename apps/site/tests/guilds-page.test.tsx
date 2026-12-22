@@ -117,6 +117,11 @@ describe('guilds page', () => {
     }
   })
 
+  test("a guild's name has the colour of its tier", () => {
+    expect(renderBoard(boardWith({ tier: 5 }))).toContain('text-[#b98aff]')
+    expect(renderBoard(boardWith({ tier: 1 }))).toContain('text-[#70c9d3]')
+  })
+
   test('only a guild of the top tier wears the wreath', () => {
     expect(renderBoard(boardWith({ tier: 5 }))).toContain(wreath)
     expect(renderBoard(boardWith({ tier: 4 }))).not.toContain(wreath)

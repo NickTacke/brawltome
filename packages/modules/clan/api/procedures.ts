@@ -13,9 +13,9 @@ import {
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
-import { readClanStanding } from '../db/read-clan-standing'
 import { findClansOnBoard, readClanBoard } from './read-clan-board'
 import { readClanProfile } from './read-clan-profile'
+import { readClanStanding } from './read-clan-standing'
 import { readPlayerClanMembership } from './read-player-clan-membership'
 import { readRankedClans } from './read-ranked-clans'
 
