@@ -16,7 +16,7 @@ type NamedState<Name extends StateName> = { name: Name; note: string }
 
 export const waysThere: ReadonlyArray<NamedState<Exclude<StateName, ReplayFailureReason>>> = [
   { name: 'parsing', note: 'The file is being read, for about 10 seconds.' },
-  { name: 'drawing', note: 'The legends and the map are being drawn, for about a minute.' },
+  { name: 'drawing', note: 'The legends and the map are being drawn, for 10 to 20 seconds or longer when busy.' },
   { name: 'ready', note: 'Everything it takes to play the match.' },
 ]
 
@@ -26,7 +26,7 @@ export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
   { name: 'no-art', note: 'Only ranked games are drawn.' },
   { name: 'no-timeline', note: 'A custom room records no timeline.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },
-  { name: 'expired', note: 'The data was deleted because nobody read it for a while. Send the file again.' },
+  { name: 'expired', note: 'The data was deleted, a week after the upload or, if ranked, once its patch is gone.' },
 ]
 
 export const noteOf = (state: StateName): string | undefined =>

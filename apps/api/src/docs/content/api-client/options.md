@@ -47,7 +47,7 @@ const options = {
 'no-art' // not a ranked game, so it isn't drawn
 'no-timeline' // a custom room records none
 'art-failed' // drawing the match failed
-'expired' // deleted: 7 days after the upload, or if ranked 30 days after the last read
+'expired' // deleted: 7 days after the upload, or if ranked once its patch is gone
 ```
 
 ---
@@ -58,7 +58,7 @@ const options = {
 'queued' // waiting, or being read
 'done' // the match is there
 'failed' // `failure` says why
-'expired' // the data is gone, send the file again
+'expired' // the data was deleted
 ```
 
 ## Error
