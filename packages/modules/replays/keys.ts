@@ -12,9 +12,17 @@ export function lineKey(digest: string, build: string, leaseToken: string): stri
   return `lines/${digest.replace(/^sha256:/, '')}/${build}-${leaseToken}.json.gz`
 }
 
+export const MATCH_ART_FOLDER = 'matches'
+export const ART_PACK_FILE = 'art.pack'
+
 // one per export attempt, named by its lease, so an attempt that lost its lease never overwrites the manifest in use
 export function manifestKey(matchId: string, build: string, leaseToken: string): string {
-  return `matches/${matchId}/${build}-${leaseToken}/manifest.json`
+  return `${MATCH_ART_FOLDER}/${matchId}/${build}-${leaseToken}/manifest.json`
+}
+
+// the manifest and the match's other own files in one object, in the same place
+export function artPackKey(matchId: string, build: string, leaseToken: string): string {
+  return `${MATCH_ART_FOLDER}/${matchId}/${build}-${leaseToken}/${ART_PACK_FILE}`
 }
 
 // a new version or a layout that appears later gives a new key, so stale insights are never read again

@@ -7,6 +7,7 @@ import { addParses } from './migrations/0002-add-parses'
 import { addClientRequestLimits } from './migrations/0003-add-client-request-limits'
 import { addPublicClients } from './migrations/0004-add-public-clients'
 
+export { acceptsGzip } from './accept-encoding'
 export type { ApiClientAdmission, ReplayApiRuntime } from './api/runtime'
 
 const migrations = [createReplayApi, addParses, addClientRequestLimits, addPublicClients] as const

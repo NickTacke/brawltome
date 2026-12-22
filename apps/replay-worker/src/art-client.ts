@@ -5,7 +5,7 @@ import { isRecord, isStringArray } from './json'
 // the worker holds no storage keys: every art file goes through the api, which checks it before it reaches the bucket
 
 const REQUEST_TIMEOUT_MS = 30_000
-// a result writes the manifest to the bucket before it answers, so it gets longer
+// a result writes the match's art to the bucket before it answers, so it gets longer
 const RESULT_TIMEOUT_MS = 120_000
 // as many paths as the api answers in one missing call
 const PATHS_PER_CALL = 2000
@@ -45,6 +45,8 @@ export type ArtResult = {
   // the set index a predraw job drew; none for any other job
   setIndex?: string
 }
+// a match's answer: the pack holds its manifest
+export type PackedArtResult = { pack: Uint8Array; maps: ArtMap[]; artFormat: number }
 export type ArtFailureCode = 'no-animations' | 'export-failed' | 'worker-error'
 
 // 409: the attempt lost its lease, so nothing more it sends about the job counts
@@ -54,7 +56,7 @@ export class LeaseLostError extends Error {}
 // lease running out settles it
 export class ResultUnansweredError extends Error {}
 
-// 422: the api won't store a file or manifest the export made
+// 422: the api won't store a file, manifest or pack the export made
 export class ArtRefusedError extends Error {}
 
 export type ArtClient = {
@@ -63,12 +65,21 @@ export type ArtClient = {
   readFile(job: ArtJob, path: string): Promise<Uint8Array>
   putFile(job: ArtJob, path: string, bytes: Uint8Array): Promise<'stored' | 'held' | 'unanswered'>
   result(job: ArtJob, result: ArtResult): Promise<void>
+  packedResult(job: ArtJob, result: PackedArtResult): Promise<void>
   failure(job: ArtJob, code: ArtFailureCode, message: string): Promise<void>
   renew(job: ArtJob): Promise<boolean>
   wait(job: ArtJob): Promise<void>
 }
 
-type RequestInit = { method?: string; lease?: string; json?: unknown; bytes?: Uint8Array; timeoutMs?: number }
+type RequestInit = {
+  method?: string
+  lease?: string
+  // sent beside bytes, as x-art-result
+  result?: unknown
+  json?: unknown
+  bytes?: Uint8Array
+  timeoutMs?: number
+}
 
 export type ArtClientConfig = { apiUrl: string; token: string; requestTimeoutMs?: number; resultTimeoutMs?: number }
 
@@ -82,6 +93,10 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
       headers['x-art-lease'] = init.lease
     }
 
+    if (init.result !== undefined) {
+      headers['x-art-result'] = JSON.stringify(init.result)
+    }
+
     if (init.json !== undefined) {
       headers['content-type'] = 'application/json'
     }
@@ -93,6 +108,17 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
       redirect: 'error',
       signal: AbortSignal.timeout(init.timeoutMs ?? config.requestTimeoutMs ?? REQUEST_TIMEOUT_MS),
     })
+  }
+
+  async function sendResult(job: ArtJob, path: string, init: RequestInit): Promise<void> {
+    const timeoutMs = config.resultTimeoutMs ?? RESULT_TIMEOUT_MS
+    const request = { ...init, lease: job.leaseToken, timeoutMs }
+
+    const response = await send(`/${job.jobId}/${path}`, request).catch((error: unknown) => {
+      throw new ResultUnansweredError(`send the art of job ${job.jobId}: no answer: ${String(error)}`)
+    })
+
+    await expectOk(response, `send the art of job ${job.jobId}`)
   }
 
   return {
@@ -147,16 +173,9 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
       return 'stored'
     },
 
-    async result(job, result) {
-      const timeoutMs = config.resultTimeoutMs ?? RESULT_TIMEOUT_MS
-      const request = { lease: job.leaseToken, json: result, timeoutMs }
+    result: (job, result) => sendResult(job, 'result', { json: result }),
 
-      const response = await send(`/${job.jobId}/result`, request).catch((error: unknown) => {
-        throw new ResultUnansweredError(`send the art of job ${job.jobId}: no answer: ${String(error)}`)
-      })
-
-      await expectOk(response, `send the art of job ${job.jobId}`)
-    },
+    packedResult: (job, { pack, ...result }) => sendResult(job, 'packed-result', { bytes: pack, result }),
 
     async failure(job, code, message) {
       const response = await send(`/${job.jobId}/failure`, { lease: job.leaseToken, json: { code, message } })

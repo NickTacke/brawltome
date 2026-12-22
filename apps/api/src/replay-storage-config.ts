@@ -1,17 +1,21 @@
+import type { ArtHosts } from '@brawltome/replays'
 import type { S3ObjectStoreOptions } from '@brawltome/s3'
 
 export type ReplayConfig = {
   workerToken: string
   // null when no R2 setting is given at all: local development without a bucket, where replays stay off
   storage: S3ObjectStoreOptions | null
-  // the public art bucket and the address it is served at; null when no ART_ setting is given, and then no art is
-  // exported
-  art: { storage: S3ObjectStoreOptions; baseUrl: string } | null
+  // the public art bucket and the addresses its files and matches' art packs are served at; null when no ART_ setting
+  // is given, and then no art is exported
+  art: { storage: S3ObjectStoreOptions; hosts: ArtHosts } | null
 }
 
 type Env = Record<string, string | undefined>
 
 const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const
+// where the api serves art packs, under PUBLIC_API_URL
+export const MATCH_ART_PATH = '/match-art'
+
 const artNames = ['ART_R2_BUCKET', 'ART_R2_ACCESS_KEY_ID', 'ART_R2_SECRET_ACCESS_KEY', 'ART_BASE_URL'] as const
 
 export function readReplayStorageConfig(env: Env): ReplayConfig {
@@ -72,12 +76,17 @@ function readArt(env: Env, storage: S3ObjectStoreOptions | null): ReplayConfig['
       accessKeyId: requireSetting(env, 'ART_R2_ACCESS_KEY_ID'),
       secretAccessKey: requireSetting(env, 'ART_R2_SECRET_ACCESS_KEY'),
     },
-    baseUrl: readArtBaseUrl(requireSetting(env, 'ART_BASE_URL')),
+    hosts: {
+      files: readHttpsUrl('ART_BASE_URL', requireSetting(env, 'ART_BASE_URL')),
+      packs: `${readHttpsUrl('PUBLIC_API_URL', requireSetting(env, 'PUBLIC_API_URL'))}${MATCH_ART_PATH}`,
+    },
   }
 }
 
+type SettingName = (typeof storageNames)[number] | (typeof artNames)[number] | 'PUBLIC_API_URL'
+
 // readStorage and readArt check their whole group is set before they read it
-function requireSetting(env: Env, name: (typeof storageNames)[number] | (typeof artNames)[number]): string {
+function requireSetting(env: Env, name: SettingName): string {
   const value = env[name]
 
   if (!value) {
@@ -87,9 +96,9 @@ function requireSetting(env: Env, name: (typeof storageNames)[number] | (typeof 
   return value
 }
 
-function readArtBaseUrl(value: string): string {
+function readHttpsUrl(name: SettingName, value: string): string {
   if (!URL.canParse(value) || new URL(value).protocol !== 'https:') {
-    throw new Error(`ART_BASE_URL must be an https address, not ${value}`)
+    throw new Error(`${name} must be an https address, not ${value}`)
   }
 
   // the api joins art paths to it with a slash of its own

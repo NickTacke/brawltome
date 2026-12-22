@@ -18,6 +18,7 @@ import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL
 const artBaseUrl = 'https://art.brawltome.app'
+const artHosts = { files: artBaseUrl, packs: 'https://api.brawltome.app/match-art' }
 const mapPath = `maps/${'4'.repeat(32)}.json`
 
 // a map file as the art export writes it; the insights read its layout
@@ -192,7 +193,7 @@ describe.skipIf(!connectionString)('match insights', () => {
 
   test('the match carries its insights, its art and where its playback is served', async () => {
     const matchId = await storedMatch()
-    const readDeps = { ...deps, artBaseUrl, mapPictures: noPictures }
+    const readDeps = { ...deps, artHosts, mapPictures: noPictures }
 
     const match = await getMatch(readDeps, matchId)
 
@@ -211,7 +212,7 @@ describe.skipIf(!connectionString)('match insights', () => {
       WHERE id = ${matchId}
     `
 
-    const match = await getMatch({ ...deps, mapPictures: noPictures, artBaseUrl }, matchId)
+    const match = await getMatch({ ...deps, mapPictures: noPictures, artHosts }, matchId)
 
     expect(match?.art).toEqual({ state: 'failed', manifestUrl: `${artBaseUrl}/${manifestKey}`, baseUrl: artBaseUrl })
   })
@@ -219,7 +220,7 @@ describe.skipIf(!connectionString)('match insights', () => {
   test('without an art bucket the art has no addresses', async () => {
     const matchId = await storedMatch()
 
-    const match = await getMatch({ ...deps, mapPictures: noPictures, artStore: null, artBaseUrl: null }, matchId)
+    const match = await getMatch({ ...deps, mapPictures: noPictures, artStore: null, artHosts: null }, matchId)
 
     expect(match?.art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: null })
   })
@@ -227,7 +228,7 @@ describe.skipIf(!connectionString)('match insights', () => {
   test('a timed match has no insights and no playback', async () => {
     const matchId = await storedMatch(timedLine())
 
-    const match = await getMatch({ ...deps, mapPictures: noPictures, artBaseUrl }, matchId)
+    const match = await getMatch({ ...deps, mapPictures: noPictures, artHosts }, matchId)
 
     expect(match?.insights).toBeNull()
     expect(match?.playbackPath).toBeNull()

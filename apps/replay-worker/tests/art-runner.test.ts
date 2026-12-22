@@ -8,6 +8,7 @@ import { createExporter } from '../src/art-export'
 import type { ArtRunnerDeps } from '../src/art-runner'
 import { ArtRunner } from '../src/art-runner'
 import {
+  fakeCutGroup,
   fakeDrawnAhead,
   fakeEffect,
   fakeGameFile,
@@ -54,7 +55,8 @@ type Received = {
   storedBefore: Map<string, number>
   // the paths of each missing request
   asked: string[][]
-  results: Array<{ manifest: unknown; maps: unknown[]; artFormat: number; setIndex?: string }>
+  // packed: the files a match's pack holds beside its manifest
+  results: Array<{ manifest: unknown; maps: unknown[]; artFormat: number; setIndex?: string; packed?: string[] }>
   failures: Array<{ code: string; message: string }>
   renewals: number
   authorizations: string[]
@@ -197,6 +199,13 @@ describe('the art runner', () => {
       await Bun.sleep(resultDelayMs)
     }
 
+    if (action === 'packed-result') {
+      const result = JSON.parse(request.headers.get('x-art-result') ?? '')
+
+      received.results.push({ ...result, ...packOf(new Uint8Array(await request.arrayBuffer())) })
+      await Bun.sleep(resultDelayMs)
+    }
+
     if (action === 'failure') {
       received.failures.push(await request.json())
     }
@@ -212,6 +221,28 @@ describe('the art runner', () => {
     }
 
     return new Response(null, { status: 204 })
+  }
+
+  // the layout the api reads: a length, an index of that length, then each file gzipped
+  function packOf(bytes: Uint8Array): { manifest: unknown; packed: string[] } {
+    const indexEnd = 4 + new DataView(bytes.buffer).getUint32(0)
+    const index = JSON.parse(new TextDecoder().decode(bytes.subarray(4, indexEnd))) as {
+      files: Array<[string, number]>
+    }
+    const files = new Map<string, Uint8Array>()
+    let offset = indexEnd
+
+    for (const [path, byteLength] of index.files) {
+      files.set(path, Bun.gunzipSync(bytes.slice(offset, offset + byteLength)))
+      offset += byteLength
+    }
+
+    expect(offset).toBe(bytes.byteLength)
+    expect(files.get(fakePack().path)).toEqual(new Uint8Array(fakePack().bytes))
+
+    const manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json')))
+
+    return { manifest, packed: [...files.keys()].filter((path) => path !== 'manifest.json') }
   }
 
   function claimed(report: unknown): Response {
@@ -384,7 +415,7 @@ describe('the art runner', () => {
     bucket.set(path, new TextEncoder().encode(JSON.stringify(value)))
   }
 
-  test('exports a match: it plans, asks, renders only what is missing, sends it, then the manifest', async () => {
+  test('exports a match: it plans, asks, renders only what is missing, sends it, then its pack', async () => {
     const [presentGroup, newGroup] = fakeGroups as [string, string]
 
     storedJson(presentGroup, { sheets: [] })
@@ -403,10 +434,10 @@ describe('the art runner', () => {
       'unlimit',
       'missing',
       ...received.puts.map(() => 'put'),
-      'result',
+      'packed-result',
     ])
 
-    const expectedPuts = [newGroup, fakeSheet(newGroup).path, fakeMap, fakeSheet(fakeMap).path, fakePack().path]
+    const expectedPuts = [newGroup, fakeSheet(newGroup).path, fakeMap, fakeSheet(fakeMap).path]
 
     expect(received.puts.sort()).toEqual(expectedPuts.sort())
 
@@ -415,6 +446,7 @@ describe('the art runner', () => {
         manifest: { format: 3, map: { layout: fakeMap }, art: fakeGroups },
         maps: [{ patch: '11.00', mapId: fakeMapId, path: fakeMap }],
         artFormat: 3,
+        packed: [fakePack().path],
       },
     ])
 
@@ -425,15 +457,15 @@ describe('the art runner', () => {
   })
 
   // the api refuses a map file whose sheets it doesn't hold yet
-  test('sends the files that name others after them: sheets and packs, then art groups, then map files', async () => {
+  test('sends the files that name others after them: sheets, then art groups, then map files', async () => {
     nextJob = { kind: 'match', fake: 'ok' }
 
     await runner().runOnce()
 
     const folders = received.puts.map((path) => path.slice(0, path.indexOf('/')))
 
-    expect(folders.slice(0, 4).sort()).toEqual(['anims', 'sheets', 'sheets', 'sheets'])
-    expect(folders.slice(4)).toEqual(['art', 'art', 'maps'])
+    expect(folders.slice(0, 3)).toEqual(['sheets', 'sheets', 'sheets'])
+    expect(folders.slice(3)).toEqual(['art', 'art', 'maps'])
   })
 
   test('sends several files at once, and none before the ones it names are stored', async () => {
@@ -442,10 +474,10 @@ describe('the art runner', () => {
 
     await runner({ transfersAtOnce: 3 }).runOnce()
 
-    // three sheets and a pack, then two art groups, then the map file: a file starts once the round before has ended
+    // three sheets, then two art groups, then the map file: a file starts once the round before has ended
     expect(received.mostSends).toBe(3)
-    expect(received.storedBefore.get(fakeMap)).toBe(6)
-    expect(fakeGroups.map((path) => received.storedBefore.get(path))).toEqual([4, 4])
+    expect(received.storedBefore.get(fakeMap)).toBe(5)
+    expect(fakeGroups.map((path) => received.storedBefore.get(path))).toEqual([3, 3])
     expect(received.results).toHaveLength(1)
   })
 
@@ -856,7 +888,7 @@ describe('the art runner', () => {
         'render',
         'missing',
         ...received.puts.map(() => 'put'),
-        'result',
+        'packed-result',
       ])
 
       expect(reads.slice(1).sort()).toEqual(fakeMatchSets.map((path) => `get ${path}`).sort())
@@ -864,17 +896,19 @@ describe('the art runner', () => {
       expect(argsOf('plan').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
       expect(argsOf('render').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
 
-      // the render reads the sets' files to cut them down, but they aren't offered for upload
+      // the render reads the sets' files to cut them down, but they aren't offered for upload, and neither are the
+      // files only this match draws with, which go up in its pack
       const offered = received.asked.at(-1) ?? []
 
       expect(offered.length).toBeGreaterThan(0)
-      expect(offered.filter((path) => fakeMatchSets.includes(path))).toEqual([])
+      expect(offered.filter((path) => [...fakeMatchSets, fakeCutGroup, fakePack().path].includes(path))).toEqual([])
 
       expect(received.results).toEqual([
         {
-          manifest: { format: 4, map: { layout: fakeMap }, art: [...fakeMatchSets, ...fakeGroups] },
+          manifest: { format: 4, map: { layout: fakeMap }, art: [fakeCutGroup, ...fakeGroups] },
           maps: [{ patch: '11.00', mapId: fakeMapId, path: fakeMap }],
           artFormat: 4,
+          packed: [fakePack().path, fakeCutGroup],
         },
       ])
 
@@ -939,6 +973,7 @@ describe('the art runner', () => {
           manifest: { format: 3, map: { layout: fakeMap }, art: fakeGroups },
           maps: [{ patch: '11.00', mapId: fakeMapId, path: fakeMap }],
           artFormat: 3,
+          packed: [fakePack().path],
         },
       ])
     }
@@ -1213,7 +1248,7 @@ describe('the art runner', () => {
         'limit 1',
         'render',
         'unlimit',
-        'result',
+        'packed-result',
         'predraw draw',
         'predraw merge',
         'result',

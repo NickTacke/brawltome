@@ -4,7 +4,8 @@
 // long reason. a predraw names four sets, one merged group of the two class sets and one effect; its draw for 11.01
 // draws the first and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a
 // draw run without --shard writes the merged group itself, as the export's does. with --sets, plan and render name
-// every set of the index but the class sets, which their merged group stands in for, and refuse an index of another set
+// every set of the index but the class sets, which their merged group stands in for, the render cuts them down to one
+// group of the match's own, and both refuse an index of another set
 // format or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -42,6 +43,9 @@ export const fakeDrawnAhead = [...fakeSets, fakeEffect]
 
 // the sets plan and render with --sets name: like the export's, the merged group in place of its class sets
 export const fakeMatchSets = [...fakeSets.slice(0, 2), fakeMerge]
+
+// the group a render from sets cuts out of them for its match, which the plan doesn't name
+export const fakeCutGroup = `art/${'9'.repeat(32)}.json`
 
 // the set format the fake export draws, and the game file each test game folder holds, which an index is named from
 export const fakeSetFormat = 4
@@ -220,8 +224,12 @@ function render(store: string, haveFile: string, manifestPath: string, sets: str
 
   write(store, pack.path, pack.bytes)
 
+  if (sets) {
+    write(store, fakeCutGroup, new TextEncoder().encode(JSON.stringify({ format: 4, from: sets, sheets: [] })))
+  }
+
   const manifest = sets
-    ? { format: 4, map: { layout: fakeMap }, art: [...sets, ...fakeGroups] }
+    ? { format: 4, map: { layout: fakeMap }, art: [fakeCutGroup, ...fakeGroups] }
     : { format: 3, map: { layout: fakeMap }, art: fakeGroups }
 
   writeFileSync(manifestPath, JSON.stringify(manifest))

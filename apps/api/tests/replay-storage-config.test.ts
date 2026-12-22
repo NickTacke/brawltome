@@ -32,6 +32,7 @@ describe('replay settings', () => {
       ART_R2_ACCESS_KEY_ID: 'art-key-id',
       ART_R2_SECRET_ACCESS_KEY: 'art-secret',
       ART_BASE_URL: 'https://art.brawltome.app',
+      PUBLIC_API_URL: 'https://api.brawltome.app',
     }
 
     expect(readReplayStorageConfig(withArt).art).toEqual({
@@ -41,12 +42,24 @@ describe('replay settings', () => {
         accessKeyId: 'art-key-id',
         secretAccessKey: 'art-secret',
       },
-      baseUrl: 'https://art.brawltome.app',
+      hosts: { files: 'https://art.brawltome.app', packs: 'https://api.brawltome.app/match-art' },
     })
   })
 
   test('half an art bucket setup is refused', () => {
     expect(() => readReplayStorageConfig({ ...complete, ART_R2_BUCKET: 'brawltome-art' })).toThrow('ART_BASE_URL')
+  })
+
+  test('an art bucket without the api address that serves its packs is refused', () => {
+    const withArt = {
+      ...complete,
+      ART_R2_BUCKET: 'brawltome-art',
+      ART_R2_ACCESS_KEY_ID: 'art-key-id',
+      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
+      ART_BASE_URL: 'https://art.brawltome.app',
+    }
+
+    expect(() => readReplayStorageConfig(withArt)).toThrow('PUBLIC_API_URL')
   })
 
   test('an art bucket without the replays bucket is refused', () => {
@@ -56,6 +69,7 @@ describe('replay settings', () => {
       ART_R2_ACCESS_KEY_ID: 'art-key-id',
       ART_R2_SECRET_ACCESS_KEY: 'art-secret',
       ART_BASE_URL: 'https://art.brawltome.app',
+      PUBLIC_API_URL: 'https://api.brawltome.app',
     }
 
     expect(() => readReplayStorageConfig(artOnly)).toThrow('R2_ENDPOINT')
@@ -68,9 +82,13 @@ describe('replay settings', () => {
       ART_R2_ACCESS_KEY_ID: 'art-key-id',
       ART_R2_SECRET_ACCESS_KEY: 'art-secret',
       ART_BASE_URL: 'https://art.brawltome.app/',
+      PUBLIC_API_URL: 'https://api.brawltome.app/',
     }
 
-    expect(readReplayStorageConfig(withArt).art?.baseUrl).toBe('https://art.brawltome.app')
+    expect(readReplayStorageConfig(withArt).art?.hosts).toEqual({
+      files: 'https://art.brawltome.app',
+      packs: 'https://api.brawltome.app/match-art',
+    })
   })
 
   test('an art base url that is not https is refused', () => {
@@ -80,6 +98,7 @@ describe('replay settings', () => {
       ART_R2_ACCESS_KEY_ID: 'art-key-id',
       ART_R2_SECRET_ACCESS_KEY: 'art-secret',
       ART_BASE_URL: 'art.brawltome.app',
+      PUBLIC_API_URL: 'https://api.brawltome.app',
     }
 
     expect(() => readReplayStorageConfig(withArt)).toThrow('ART_BASE_URL')

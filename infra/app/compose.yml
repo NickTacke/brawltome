@@ -148,6 +148,8 @@ services:
       # match art the worker exports, served from art.brawltome.app; its key pair is limited to this bucket and address
       ART_R2_BUCKET: brawltome-art
       ART_BASE_URL: https://art.brawltome.app
+      # this api's own address, where it serves the art packs of matches
+      PUBLIC_API_URL: https://api.brawltome.app
       # everyone can upload replays and see match pages, not only the operators below
       REPLAYS_OPEN: "true"
       # accounts that may upload any replay, for testing; Nick's

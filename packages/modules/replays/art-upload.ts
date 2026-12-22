@@ -81,7 +81,7 @@ export async function storeArtFile(
 
 // a map file and a format 4 art group name sheets of their own, which the bucket must hold first: the worker sends a
 // match's or a set's sheets before the files naming them. null for any other file
-async function unstoredSheetsProblem(sql: Sql, path: string, bytes: Uint8Array): Promise<string | null> {
+export async function unstoredSheetsProblem(sql: Sql, path: string, bytes: Uint8Array): Promise<string | null> {
   const kind = parseArtPath(path)?.kind
 
   if (kind !== 'map' && kind !== 'art') {

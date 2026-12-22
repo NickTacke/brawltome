@@ -265,6 +265,10 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
       violations.push('api must point pages at art.brawltome.app for match art')
     }
 
+    if (readPath(api, 'environment', 'PUBLIC_API_URL') !== 'https://api.brawltome.app') {
+      violations.push('api must point pages at its own public address for art packs')
+    }
+
     if (readPath(api, 'environment', 'STEAM_RETURN_URL') !== 'https://api.brawltome.app/auth/steam/callback') {
       violations.push('api must use the public Steam OpenID callback')
     }

@@ -139,6 +139,7 @@ const route = [
   'overlay',
   'desktop',
   'events',
+  'match_art',
   'other',
 ] as const
 
@@ -1396,6 +1397,10 @@ export function normalizeHttpRoute(pathname: string): (typeof route)[number] {
 
   if (pathname.startsWith('/events/')) {
     return 'events'
+  }
+
+  if (pathname.startsWith('/match-art/')) {
+    return 'match_art'
   }
 
   return 'other'

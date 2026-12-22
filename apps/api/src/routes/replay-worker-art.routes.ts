@@ -1,5 +1,5 @@
 import type { ArtFailureCode, CompleteOutcome, ReplayArtJobs, StoreArtOutcome } from '@brawltome/replays'
-import { MAX_ART_FILE_BYTES, MAX_ART_PATHS_PER_CALL, parseArtPath } from '@brawltome/replays'
+import { MAX_ART_FILE_BYTES, MAX_ART_PACK_BYTES, MAX_ART_PATHS_PER_CALL, parseArtPath } from '@brawltome/replays'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -7,7 +7,7 @@ import type { Lease } from './replay-worker-requests'
 import { leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
 
 // after a match is stored the replay worker exports its art: it claims an art job, asks which files the art bucket
-// lacks, sends those, then the manifest. a predraw job ends with its patch's set index instead, and a match
+// lacks, sends those, then the match's art pack: its manifest and the files no other match draws with. a predraw job ends with its patch's set index instead, and a match
 // job waiting for its patch's sets is put back for later. mounted under the parse routes, so their token check covers
 // these
 
@@ -20,12 +20,18 @@ const MAX_RESULT_BODY_BYTES = MAX_ART_FILE_BYTES + 1024 * 1024
 
 const missingSchema = z.object({ paths: z.array(z.string().max(64)).max(MAX_ART_PATHS_PER_CALL) })
 
+const mapSchema = z.object({ patch: z.string().max(16), mapId: z.number().int(), path: z.string().max(64) })
+const artFormatSchema = z.number().int().min(1).max(32767)
+
 const resultSchema = z.object({
   manifest: z.record(z.string(), z.unknown()).nullable(),
-  maps: z.array(z.object({ patch: z.string().max(16), mapId: z.number().int(), path: z.string().max(64) })).max(1000),
-  artFormat: z.number().int().min(1).max(32767),
+  maps: z.array(mapSchema).max(1000),
+  artFormat: artFormatSchema,
   setIndex: z.string().max(64).nullable().optional(),
 })
+
+// sent in a header beside the pack, so a match's one map at most
+const packedResultSchema = z.object({ maps: z.array(mapSchema).max(1), artFormat: artFormatSchema })
 
 const failureCodes = ['no-animations', 'export-failed', 'worker-error'] as const satisfies readonly ArtFailureCode[]
 
@@ -152,6 +158,25 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
     return c.body(null, statusOf(outcome))
   })
 
+  app.post('/:id/packed-result', async (c) => {
+    const lease = leaseFrom(c)
+    const result = packedResultSchema.safeParse(parseJson(c.req.header('x-art-result') ?? ''))
+
+    if (!lease || !result.success) {
+      return c.body(null, 400)
+    }
+
+    const pack = await readBounded(c.req.raw, MAX_ART_PACK_BYTES)
+
+    if (!pack) {
+      return c.body(null, 413)
+    }
+
+    const outcome = await art.completePacked(lease.jobId, lease.leaseToken, { ...result.data, pack })
+
+    return c.body(null, statusOf(outcome))
+  })
+
   app.post('/:id/failure', async (c) => {
     const lease = leaseFrom(c)
     const failure = failureSchema.safeParse(await c.req.json().catch(() => null))
@@ -219,10 +244,14 @@ async function readJson(request: Request, limit: number): Promise<{ json: unknow
     return null
   }
 
+  return { json: parseJson(new TextDecoder().decode(bytes)) }
+}
+
+function parseJson(text: string): unknown {
   try {
-    return { json: JSON.parse(new TextDecoder().decode(bytes)) }
+    return JSON.parse(text)
   } catch {
-    return { json: undefined }
+    return undefined
   }
 }
 
