@@ -1,5 +1,5 @@
 import { REPLAY_TIMELINE_TRIM } from './keys'
-import { findMatchRow } from './match-row'
+import { findShownMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
 import { readTrimmedTimeline } from './replay-timeline'
 
@@ -21,7 +21,7 @@ export async function readMatchTimeline(
     return null
   }
 
-  const match = await findMatchRow(deps.database.sql, matchId)
+  const match = await findShownMatchRow(deps.database.sql, matchId)
 
   if (!match?.timelineKey || !match.hasTimeline || match.build !== wanted.build) {
     return null

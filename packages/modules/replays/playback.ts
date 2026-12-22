@@ -1,7 +1,7 @@
 import { isInsightMatch } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { playbackKey } from './keys'
-import { findMatchRow } from './match-row'
+import { findShownMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
 import { gzipJson, readStoredLine } from './stored-json'
 
@@ -85,7 +85,7 @@ export async function readPlaybackFor(
     return null
   }
 
-  const match = await findMatchRow(deps.database.sql, matchId)
+  const match = await findShownMatchRow(deps.database.sql, matchId)
 
   if (!match?.timelineKey || match.build !== wanted.build) {
     return null
