@@ -10,14 +10,22 @@ import { prefersStill } from '../motion'
 // player has no art
 export type Drawn = 'drawn' | 'coming' | 'never' | 'nothing' | 'no-art'
 
-// what draws a player the art can't, and hears of each player it draws for the whole match
-export type ArtStandIn = { art: ArtAdapter; onStoodIn?: (slot: number) => void }
+// what draws a player the art can't, and what it hears: of each player it draws for the whole match, and of a player
+// who has waited for their art long enough to say so (and of the wait being over)
+export type ArtStandIn = {
+  art: ArtAdapter
+  onStoodIn?: (slot: number) => void
+  onWaitingChange?: (isWaiting: boolean) => void
+}
 
 type DrawArt = (drawing: PlayerDrawing) => Drawn
 type Pose = Pick<PlayerDrawing, 'animation' | 'weapon' | 'look'>
 type Arrived = { atMs: number; pose: Pose }
 
 const arriveMs = 280
+// a sheet on its way is the usual start of a match. one that still isn't there after this is worth a word
+const lateMs = 2500
+const staleMs = 500
 
 const poseOf = ({ animation, weapon, look }: PlayerDrawing): Pose => ({ animation, weapon, look })
 
@@ -61,9 +69,33 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     onFading()
   }
 
+  // since when each player has waited for art that is on its way, and whether anyone has for long
+  const waits = new Map<number, { sinceMs: number; seenMs: number }>()
+  let isLate = false
+
+  const noteWaiting = (slot: number, isComing: boolean) => {
+    const now = performance.now()
+
+    if (isComing) {
+      waits.set(slot, { sinceMs: waits.get(slot)?.sinceMs ?? now, seenMs: now })
+    } else {
+      waits.delete(slot)
+    }
+
+    // a player who is no longer drawn, knocked out while they waited, is not waiting for anything
+    const isLateNow = [...waits.values()].some((wait) => now - wait.seenMs < staleMs && now - wait.sinceMs > lateMs)
+
+    if (isLateNow !== isLate) {
+      isLate = isLateNow
+      standIn.onWaitingChange?.(isLate)
+    }
+  }
+
   const draw = (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt) => {
     const before = arrived.get(drawing.slot)
     const drawn = drawOne(ctx, () => drawArt(drawing))
+
+    noteWaiting(drawing.slot, drawn === 'coming')
 
     if (drawn === 'drawn') {
       const now = { atMs: before?.atMs ?? performance.now(), pose: poseOf(drawing) }
@@ -89,7 +121,13 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     standIn.art.drawPlayer(ctx, drawing)
   }
 
-  return { draw, reset: () => arrived.clear() }
+  const reset = () => {
+    arrived.clear()
+    waits.clear()
+    isLate = false
+  }
+
+  return { draw, reset }
 }
 
 // a picture of one moment, for the page's own canvas: nothing fades and nothing is remembered. false while the

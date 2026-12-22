@@ -533,7 +533,7 @@ describe('over a stand-in', () => {
     return { drawn, stoodIn, behind: { art, onStoodIn: (slot: number) => stoodIn.push(slot) } }
   }
 
-  async function loadedOver(behind: ReturnType<typeof standIn>['behind']) {
+  async function loadedOver(behind: Parameters<typeof brawltomeArtOver>[0]) {
     const art = brawltomeArtOver(behind, { ...options, fetch: fetchOf(okMapFile).get })
 
     await art.preload?.(timeline, new AbortController().signal)
@@ -638,6 +638,29 @@ describe('over a stand-in', () => {
 
     expect(drawnPlayers).toHaveLength(2)
     expect(stoodIn).toEqual([])
+  })
+
+  test('says when a legend has waited long for art still on its way, and when the wait is over', async () => {
+    const waits: boolean[] = []
+    const { behind } = standIn()
+    const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 1000
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([])
+
+    nowMs += 2000
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true])
+
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true, false])
   })
 
   test('says nothing of a step the art was never drawn for', async () => {

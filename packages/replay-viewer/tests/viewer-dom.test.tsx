@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
@@ -2470,6 +2470,30 @@ describe('the public viewer', () => {
     await act(async () => button('Try again').click())
 
     expect(statusText()).toBe('Loading legends 0%')
+  })
+
+  test('a legend still waiting for their art long after the match began says it is loading', async () => {
+    const { files } = legendStore()
+    const onlyFirst = timeline.positions.slots.filter((slot) => slot.slot === 1)
+    const alone = { ...timeline, positions: { ...timeline.positions, slots: onlyFirst } }
+    const now = performance.now.bind(performance)
+
+    answerWith((url) => files[url]?.() ?? Response.json(emptyMapFile))
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline: alone, art: storedArt } })
+    await act(() => Bun.sleep(5))
+    runFrames(2)
+
+    expect(statusText()).toBe('')
+
+    await act(async () => button('Play').click())
+    act(() => runFrames(2))
+
+    const later = spyOn(performance, 'now').mockImplementation(() => now() + 3000)
+
+    act(() => runFrames(2))
+    later.mockRestore()
+
+    expect(statusText()).toStartWith('Loading legends')
   })
 
   test('the next match starts without what the last one said of its legends', async () => {

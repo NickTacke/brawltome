@@ -65,10 +65,19 @@ type ReplayArtOptions = {
 
 // what one load of the art has told so far. a new load starts from nothing, so the next match or the next try never
 // shows the last one's percentage or its missing legends
-type Told = { load: string; progress: ArtProgress | null; stoodIn: number[] }
+type Told = {
+  load: string
+  progress: ArtProgress | null
+  // the players who keep their portrait because their art failed
+  stoodIn: number[]
+  // a legend has waited long for art that is still on its way
+  isWaiting: boolean
+}
+
+const nothingTold = { progress: null, stoodIn: [], isWaiting: false }
 
 function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
-  const [told, setTold] = useState<Told>({ load, progress: null, stoodIn: noSlots })
+  const [told, setTold] = useState<Told>({ load, ...nothingTold })
   const manifestUrl = art?.manifestUrl
   const baseUrl = art?.baseUrl
   // the page may pass a new onError each render, which must not load the art again
@@ -83,7 +92,7 @@ function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
     }
 
     const tell = (change: (before: Told) => Told) => {
-      setTold((before) => change(before.load === load ? before : { load, progress: null, stoodIn: noSlots }))
+      setTold((before) => change(before.load === load ? before : { load, ...nothingTold }))
     }
 
     // told while a frame is drawn, of the same player at every frame
@@ -91,19 +100,19 @@ function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
       tell((before) => (before.stoodIn.includes(slot) ? before : { ...before, stoodIn: [...before.stoodIn, slot] }))
     }
 
+    const onWaitingChange = (isWaiting: boolean) => tell((before) => ({ ...before, isWaiting }))
     const onProgress = (progress: ArtProgress) => tell((before) => ({ ...before, progress }))
     const options = { manifestUrl, baseUrl, fetch: get, onProgress, onError: errors.report }
 
-    return brawltomeArtOver({ art: standIn, onStoodIn }, options)
+    return brawltomeArtOver({ art: standIn, onStoodIn, onWaitingChange }, options)
   }, [manifestUrl, baseUrl, load, get, standIn, errors])
 
-  const progress = told.load === load ? told.progress : null
+  const current = told.load === load ? told : { load, ...nothingTold }
+  const { progress } = current
   const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
 
-  return { adapter, loaded, stoodInSlots: told.load === load ? told.stoodIn : noSlots }
+  return { adapter, loaded, told: current }
 }
-
-const noSlots: number[] = []
 
 // what stands in for the art, made again only for another match or when one of its pictures moves. the art it is
 // first made with names the map for a match whose answer doesn't; art that arrives later finds the level already there
@@ -183,9 +192,14 @@ function Player(props: PlayerProps) {
     }
 
     if (artState === 'ready') {
-      const copy = stoodInNote(playable.match, art.stoodInSlots)
+      const copy = stoodInNote(playable.match, art.told.stoodIn)
 
-      return copy ? { copy, onRetry: retryArt } : undefined
+      if (copy) {
+        return { copy, onRetry: retryArt }
+      }
+
+      // a legend still waiting for their art long after the match began says so, as the first load did
+      return art.told.isWaiting ? { copy: playable.note, loaded } : undefined
     }
 
     return artState === 'failed' ? { copy: LOAD_FAILED_NOTE, onRetry: retryArt } : { copy: playable.note, loaded }
