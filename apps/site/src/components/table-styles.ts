@@ -6,7 +6,12 @@ const stripedRowBase =
 
 export const stripedRowStyle = `h-14 sm:h-12 ${stripedRowBase}`
 
-export const stripedTallRowStyle = `h-14 ${stripedRowBase}`
+export const columnLabelStyle =
+  'h-10 px-3 align-middle text-[0.6875rem] leading-none font-bold tracking-wide whitespace-nowrap text-soft uppercase'
+
+// the link covers its whole row
+export const nameLinkStyle =
+  'block truncate text-base font-semibold text-strong transition-colors group-hover:text-primary after:absolute after:inset-0'
 
 export const skeletonBarStyle = 'block h-3 animate-pulse rounded-sm bg-white/[0.06]'
 

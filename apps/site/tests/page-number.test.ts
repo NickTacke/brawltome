@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { pageCount, parsePage, rankWidthStyle } from '../src/components/page-number'
+import { pageCount, parsePage } from '../src/components/page-number'
 
 describe('parsePage', () => {
   test('keeps a page number from the address', () => {
@@ -28,17 +28,5 @@ describe('pageCount', () => {
 
   test('stops at the last page the api serves', () => {
     expect(pageCount(30_000, 30, 500)).toBe(500)
-  })
-})
-
-describe('rankWidthStyle', () => {
-  test.each([
-    [5, 'w-12'],
-    [999, 'w-12'],
-    [1000, 'w-14'],
-    [10_000, 'w-16'],
-    [100_000, 'w-20'],
-  ])('rank %p fits %p', (rank, style) => {
-    expect(rankWidthStyle(rank)).toBe(style)
   })
 })
