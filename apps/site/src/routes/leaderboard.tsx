@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import type { BoardRegion } from '../components/home/home-filters'
 import { defaultMode, parseRegion } from '../components/home/home-filters'
 import { rememberRegion } from '../components/home/region-cookie'
@@ -8,7 +8,12 @@ import { rowKey } from '../components/leaderboard/board-row'
 import { PlayerFind } from '../components/leaderboard/find/PlayerFind'
 import { LeaderboardBoard } from '../components/leaderboard/LeaderboardBoard'
 import type { BoardPage } from '../components/leaderboard/leaderboard-search'
-import { defaultPageSize, parseLeaderboardSearch } from '../components/leaderboard/leaderboard-search'
+import {
+  defaultPageSize,
+  lastLeaderboardPage,
+  parseLeaderboardSearch,
+} from '../components/leaderboard/leaderboard-search'
+import { usePickedSearch } from '../components/leaderboard/use-picked-search'
 import { useShowRow } from '../components/leaderboard/use-show-row'
 import { useSlowNavigation } from '../components/use-slow-navigation'
 import type { FoundRow } from '../server/board-find'
@@ -24,9 +29,8 @@ export const Route = createFileRoute('/leaderboard')({
 
 // a new bracket or region starts again from the first page
 function useBoardFilters(shownRegion: BoardRegion) {
-  // the location changes as soon as a filter is picked, the route's own search only once the board has loaded
-  const locationSearch = useRouterState({ select: (state) => state.location.search })
-  const search = parseLeaderboardSearch(locationSearch)
+  const shown = Route.useSearch()
+  const search = usePickedSearch({ path: Route.fullPath, shown, parse: parseLeaderboardSearch })
   const mode = search.mode ?? defaultMode
   const region = search.region ?? shownRegion
   const navigate = Route.useNavigate()
@@ -95,7 +99,17 @@ function Leaderboard() {
       onMode={onMode}
       onRegion={onRegion}
       find={<PlayerFind mode={mode} region={region} onFind={openRow} />}
-      range={board && <BoardRange page={page} pageSize={pageSize} totalRows={board.totalRows} onPage={openPage} />}
+      range={
+        board && (
+          <BoardRange
+            page={page}
+            pageSize={pageSize}
+            totalRows={board.totalRows}
+            lastPage={lastLeaderboardPage}
+            onPage={openPage}
+          />
+        )
+      }
     />
   )
 
