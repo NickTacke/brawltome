@@ -9,10 +9,10 @@ import {
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import type { ObjectStore } from '@brawltome/replays'
 import {
-  countLowPriorityArtToday,
   peekParseArt,
   readExtract,
   readParseArt,
+  readPublicParseArt,
   readReplayData,
   readReplayTimeline,
 } from '@brawltome/replays'
@@ -129,15 +129,6 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     const art = state.status === 'done' ? await peekParseArt(artDeps, digest) : null
 
     return describeParse(parseId, state, art)
-  }
-
-  // only art nobody asked for yet has to be drawn, so the rest is answered at the limit too
-  async function isPublicArtUsedUp(digest: string): Promise<boolean> {
-    if ((await peekParseArt(artDeps, digest)) !== null) {
-      return false
-    }
-
-    return (await countLowPriorityArtToday(database.sql)) >= PUBLIC_DAILY_ART_TOTAL
   }
 
   // every request of a client counts against the burst budget its key carries, reads included
@@ -330,13 +321,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.NOT_DONE()
       }
 
-      const { isPublic } = context.client
-
-      if (isPublic && (await isPublicArtUsedUp(digest))) {
-        return artOverLimit
+      if (!context.client.isPublic) {
+        return readParseArt(artDeps, digest)
       }
 
-      return readParseArt(artDeps, digest, { isLowPriority: isPublic })
+      const art = await readPublicParseArt(artDeps, digest, PUBLIC_DAILY_ART_TOTAL)
+
+      return art === 'total-used-up' ? artOverLimit : art
     })
 
   return { submit, parse, data, timeline, art }
