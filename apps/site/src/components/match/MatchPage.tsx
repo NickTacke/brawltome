@@ -15,7 +15,7 @@ import { usePickedPlayer } from './use-picked-player'
 import { useStickyTop } from './use-sticky-top'
 import { WatchProvider } from './watch-moment'
 
-// only ?player=viewer plays in the replay viewer, so nobody else downloads it
+// of this page only ?player=viewer plays in the replay viewer, so the rest doesn't wait for it
 const ViewerReplay = lazy(() => import('./viewer/ViewerReplay').then((module) => ({ default: module.ViewerReplay })))
 
 // past the content column on wide screens, as the replay wants the room; the rail is 3.5625rem

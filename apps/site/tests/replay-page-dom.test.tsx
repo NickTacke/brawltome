@@ -10,7 +10,6 @@ import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { MatchByKind } from '../src/components/match/MatchByKind'
-import { LazyReplayPage } from '../src/components/match/page/lazy-replay-page'
 import { routeTree } from '../src/routeTree.gen'
 import { matchDetailOf } from './match-fixtures'
 
@@ -56,8 +55,6 @@ beforeAll(async () => {
     requestAnimationFrame: () => 0,
     cancelAnimationFrame: () => undefined,
   })
-
-  await LazyReplayPage.preload?.()
 })
 
 afterAll(async () => {
@@ -92,7 +89,7 @@ async function open(
   await act(async () => {
     root.render(
       <RouterContextProvider router={router}>
-        <MatchByKind match={shown} isNewPage />
+        <MatchByKind match={shown} />
       </RouterContextProvider>,
     )
 
@@ -103,7 +100,12 @@ async function open(
 const hasSection = (id: string) => container.querySelector(`section[aria-labelledby="${id}"]`) !== null
 const seekLine = () => container.querySelector('[aria-label="Seek"]')
 
-describe('the match page with ?page=new', () => {
+const buttonOf = (text: string) =>
+  [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
+
+const stockMarks = () => [...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="stocks"] button')]
+
+describe('the match page', () => {
   test('plays the replay with the stocks as its only seek line', async () => {
     await open(match)
 
@@ -147,6 +149,26 @@ describe('the match page with ?page=new', () => {
 
     await act(async () => allStrings?.click())
     expect(followed()).toBeGreaterThan(0)
+  })
+
+  test("draws a move's bar as long as its tries", async () => {
+    await open(match)
+    await act(async () => buttonOf('2 more')?.click())
+
+    const bars = [...container.querySelectorAll<HTMLElement>('section[aria-labelledby="weapons"] div[style*="width"]')]
+
+    const shares = bars.map((bar) => ({
+      tries: Number(bar.parentElement?.textContent?.match(/ of (\d+)$/)?.[1]),
+      share: Number(bar.getAttribute('style')?.match(/\* ([\d.]+)\)/)?.[1]),
+    }))
+
+    const [first] = shares
+
+    expect(shares.length).toBeGreaterThan(1)
+
+    for (const { tries, share } of shares) {
+      expect(share / tries).toBeCloseTo((first?.share ?? 0) / (first?.tries ?? 1), 5)
+    }
   })
 
   test('keeps the place of what is read from the replay while that loads', async () => {
@@ -214,6 +236,39 @@ describe('the match page with ?page=new', () => {
 
     await open({ ...match, art: { state: 'failed', manifestUrl: null, baseUrl: null } })
     expect(container.textContent).toContain("Couldn't draw this match.")
+  })
+
+  test('plays the clip of a pressed mark, steps through its others and leads back', async () => {
+    await open(match)
+
+    const header = () => container.querySelector('header')?.textContent
+    const mark = stockMarks().find((button) => button.textContent?.includes('kill chances'))
+
+    await act(async () => mark?.click())
+    expect(header()).toMatch(/1 of \d+Back to Stocks/)
+
+    await act(async () => container.querySelector<HTMLElement>('[aria-label="Next one"]')?.click())
+    expect(header()).toMatch(/2 of \d+/)
+
+    await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
+    await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
+    expect(header()).toMatch(/(\d+) of \1Back/)
+
+    await act(async () => buttonOf('Back to Stocks')?.click())
+    expect(header()).not.toContain('Back to')
+  })
+
+  test('offers no clip while the match is still being drawn', async () => {
+    await open({ ...match, art: { state: 'queued', manifestUrl: null, baseUrl: null } })
+
+    expect(stockMarks().length).toBeGreaterThan(0)
+    await act(async () => stockMarks()[0]?.click())
+    expect(container.querySelector('header')?.textContent).not.toContain('Back to')
+  })
+
+  test('says when the numbers of a match may be off', async () => {
+    await open({ ...match, isReliable: false })
+    expect(container.querySelector('[role="note"]')?.textContent).toContain('Some numbers in this match may be off')
   })
 
   test('keeps the page when the replay fails to download', async () => {

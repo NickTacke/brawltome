@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { LazyMatchPage } from '../src/components/match/lazy-match-page'
 import { MatchByKind } from '../src/components/match/MatchByKind'
 import { slotColour } from '../src/components/match/match-styles'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
@@ -37,7 +38,7 @@ const swappedGlobals = ['fetch', 'requestAnimationFrame', 'cancelAnimationFrame'
 
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 
-beforeAll(() => {
+beforeAll(async () => {
   globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
 
   GlobalRegistrator.register()
@@ -52,6 +53,8 @@ beforeAll(() => {
 
   globalThis.requestAnimationFrame = () => 0
   globalThis.cancelAnimationFrame = () => undefined
+
+  await LazyMatchPage.preload?.()
 })
 
 afterAll(async () => {
@@ -144,8 +147,8 @@ describe('the match page with ?player=viewer', () => {
     await unmount()
   })
 
-  test('without the flag the page plays the old stage', async () => {
-    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} />)
+  test('without it the old page plays the old stage', async () => {
+    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isOldPage />)
 
     expect(container.querySelector('.btv')).toBeNull()
     expect(asked).toContain('/match/6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f/playback/main-1/1')

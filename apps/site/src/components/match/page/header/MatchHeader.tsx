@@ -1,6 +1,7 @@
 import type { MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { WipBadge } from '../../../page-stage'
 import { smallCaps } from '../../../player/player-styles'
 import { LegendMark } from '../../LegendMark'
 import { momentClock } from '../../match-format'
@@ -21,7 +22,7 @@ function PlayerLink({ player }: { player: SummaryPlayer }) {
     <Link
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
-      className="group flex min-w-0 items-center gap-2.5"
+      className="group flex max-w-full min-w-0 items-center gap-2.5"
     >
       <LegendMark player={player} slot={player.slot} className="size-8 rounded-md" isDecorative />
       <span className="min-w-0 leading-tight">
@@ -34,7 +35,7 @@ function PlayerLink({ player }: { player: SummaryPlayer }) {
 
 function Side({ side }: { side: StorySide }) {
   return (
-    <div className="flex min-w-0 items-center gap-5 max-lg:flex-col max-lg:items-start max-lg:gap-1.5">
+    <div className="flex min-w-0 items-center gap-5 max-lg:flex-col max-lg:items-start max-lg:gap-1.5 @max-[58rem]:flex-col @max-[58rem]:items-start @max-[58rem]:gap-1.5">
       {side.players.map((player) => (
         <PlayerLink key={player.slot} player={player} />
       ))}
@@ -61,28 +62,46 @@ function Score({ story }: { story: MatchStory }) {
   )
 }
 
+// where it was played, in the room that is left. with too little of it the line wraps out of sight, past the empty
+// piece before it
+function Facts({ facts }: { facts: string[] }) {
+  return (
+    <span className="flex h-5 w-0 flex-1 flex-wrap overflow-hidden before:h-5 before:w-px lg:text-right">
+      <span className="min-w-36 flex-1 truncate">{facts.join(' · ')}</span>
+    </span>
+  )
+}
+
 // who won, who played and where, in one line over the replay
 export function MatchHeader({ match, insights, story, wayBack }: MatchHeaderProps) {
   const [winners, losers] = story.sides
   const facts = [queueName(insights), insights.summary.mapName, momentClock(story.durationMs)]
+  // beside the replay the way back comes first, where there is no room for all of it
+  const extrasWidth = wayBack ? 'lg:@max-[68rem]:hidden' : ''
 
+  // no container on a phone: older browsers would fix the way back to it instead of to the window
   return (
-    <header className="flex min-h-16 items-center gap-6 px-6 py-2 max-lg:flex-wrap max-lg:gap-x-5 max-lg:gap-y-2 max-lg:px-4 max-lg:pt-0">
-      {winners ? <Side side={winners} /> : null}
-      <Score story={story} />
-      {losers ? <Side side={losers} /> : null}
-      <div className="ml-auto flex min-w-0 shrink-[9999] items-center gap-5 text-sm whitespace-nowrap text-soft max-lg:ml-0 max-lg:w-full max-lg:justify-between max-lg:gap-3 max-lg:text-[0.8125rem]">
-        {wayBack}
-        <span className="min-w-0 truncate">{facts.join(' · ')}</span>
-        {match.replay.available ? (
-          <a
-            href={`/match/${match.id}/replay`}
-            download={match.replay.fileName}
-            className="shrink-0 font-semibold text-text hover:text-strong hover:underline"
-          >
-            Download
-          </a>
-        ) : null}
+    <header className="lg:@container">
+      <div className="flex min-h-16 items-center gap-6 px-6 py-2 max-lg:flex-wrap max-lg:gap-x-5 max-lg:gap-y-2 max-lg:px-4 max-lg:pt-0">
+        {winners ? <Side side={winners} /> : null}
+        <Score story={story} />
+        {losers ? <Side side={losers} /> : null}
+        <div className="flex min-w-min flex-1 items-center justify-end gap-5 text-sm whitespace-nowrap text-soft max-lg:basis-full max-lg:gap-3 max-lg:text-[0.8125rem]">
+          {wayBack}
+          <span className={`shrink-0 ${extrasWidth}`}>
+            <WipBadge isSmall />
+          </span>
+          <Facts facts={facts} />
+          {match.replay.available ? (
+            <a
+              href={`/match/${match.id}/replay`}
+              download={match.replay.fileName}
+              className={`shrink-0 font-semibold text-text hover:text-strong hover:underline ${extrasWidth}`}
+            >
+              Download
+            </a>
+          ) : null}
+        </div>
       </div>
     </header>
   )

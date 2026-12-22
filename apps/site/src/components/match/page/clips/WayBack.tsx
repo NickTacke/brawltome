@@ -31,7 +31,11 @@ export function WayBack({ title, goBack, index, count, step }: WayBackProps) {
       ) : null}
       <button type="button" onClick={goBack} className={`${part} gap-1.5 pr-3.5 pl-2.5 whitespace-nowrap`}>
         <AltArrowDown className="size-5" aria-hidden />
-        Back to {title}
+        <span>
+          Back
+          {/* the names beside it need the room more */}
+          <span className="lg:@max-[44rem]:sr-only"> to {title}</span>
+        </span>
       </button>
     </div>
   )

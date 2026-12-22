@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { LazyMatchPage } from '../src/components/match/lazy-match-page'
 import { MatchByKind } from '../src/components/match/MatchByKind'
 import { formatClock } from '../src/components/match/match-format'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
@@ -113,7 +114,7 @@ const swappedGlobals = [
 
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 
-beforeAll(() => {
+beforeAll(async () => {
   globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
 
   GlobalRegistrator.register()
@@ -135,6 +136,8 @@ beforeAll(() => {
     }
     disconnect() {}
   } as unknown as typeof IntersectionObserver
+
+  await LazyMatchPage.preload?.()
 })
 
 afterAll(async () => {
@@ -171,7 +174,7 @@ describe('the stage in a browser', () => {
 
     console.error = () => undefined
 
-    await mount(<MatchByKind match={matchNamed('broken')} />)
+    await mount(<MatchByKind match={matchNamed('broken')} isOldPage />)
 
     console.error = errorBefore
 
@@ -188,7 +191,7 @@ describe('the stage in a browser', () => {
 
     console.error = (...parts: unknown[]) => reported.push(parts)
 
-    await mount(<MatchByKind match={matchNamed('missing')} />)
+    await mount(<MatchByKind match={matchNamed('missing')} isOldPage />)
 
     console.error = errorBefore
 
@@ -208,7 +211,7 @@ describe('the stage in a browser', () => {
 
     HTMLElement.prototype.requestFullscreen = () => Promise.reject(new TypeError('fullscreen is not allowed'))
 
-    await mount(<MatchByKind match={matchNamed('first')} />)
+    await mount(<MatchByKind match={matchNamed('first')} isOldPage />)
 
     const press = async (label: string) => {
       await act(async () => container.ownerDocument.querySelector<HTMLElement>(`[aria-label="${label}"]`)?.click())
@@ -236,13 +239,13 @@ describe('the stage in a browser', () => {
   })
 
   test('another match never shows the art of the one before', async () => {
-    await mount(<MatchByKind match={matchNamed('first')} />)
+    await mount(<MatchByKind match={matchNamed('first')} isOldPage />)
 
     expect(drawnReplays).toContain(firstReplay)
 
     drawnReplays.length = 0
 
-    await act(async () => root.render(withTools(<MatchByKind match={matchNamed('second')} />)))
+    await act(async () => root.render(withTools(<MatchByKind match={matchNamed('second')} isOldPage />)))
     await settle()
 
     expect(drawnReplays).not.toContain(firstReplay)
@@ -585,7 +588,7 @@ describe('the match page in a browser', () => {
     const insights = readInsights('duel-a')
     const openingsOf = (slot: number) => insights.insights.players.find((entry) => entry.slot === slot)?.neutral
 
-    await mount(<MatchByKind match={match} />)
+    await mount(<MatchByKind match={match} isOldPage />)
     await press('Review')
     await pressLabelled(`Review: Key moments · ${stopTimes(2, 'key').length}`)
     await press(`Hits taken · ${stopTimes(2, 'taken').length}`)
@@ -607,7 +610,7 @@ describe('the match page in a browser', () => {
   })
 
   test('picking another player closes an opened way of opening, which was about the player before', async () => {
-    await mount(<MatchByKind match={matchNamed('first')} />)
+    await mount(<MatchByKind match={matchNamed('first')} isOldPage />)
 
     const openings = () => container.querySelector('section[aria-labelledby="openings"]')
     const openedRows = () => openings()?.querySelectorAll('button[aria-expanded="true"]').length ?? 0
@@ -668,7 +671,7 @@ describe('a match whose legends are still being drawn', () => {
     artChecks.length = 0
     drawnReplays.length = 0
 
-    await mount(<MatchByKind match={pendingMatch()} />)
+    await mount(<MatchByKind match={pendingMatch()} isOldPage />)
 
     expect(stageText()).toContain('Drawing legends…')
 
@@ -697,7 +700,7 @@ describe('a match whose legends are still being drawn', () => {
   test('says they are unavailable once drawing them failed, and stops checking', async () => {
     artChecks.length = 0
 
-    await mount(<MatchByKind match={pendingMatch()} />)
+    await mount(<MatchByKind match={pendingMatch()} isOldPage />)
     await answerArtCheck(failedArt)
 
     expect(stageText()).toContain('Legends unavailable for this match')
@@ -710,7 +713,7 @@ describe('a match whose legends are still being drawn', () => {
   test('stops checking after five minutes of checks', async () => {
     artChecks.length = 0
 
-    await mount(<MatchByKind match={pendingMatch()} />)
+    await mount(<MatchByKind match={pendingMatch()} isOldPage />)
 
     for (let check = 0; check < 30; check++) {
       await answerArtCheck(queuedArt)
