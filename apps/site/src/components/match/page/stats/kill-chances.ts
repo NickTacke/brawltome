@@ -1,15 +1,11 @@
 import type { MatchStory, StoryKo, StoryOpening } from '../match-story'
+import { koAfter } from '../match-story'
 
 // from here on the game draws a player's damage in red, the insights' own mark for a kill chance
 export const killDamage = 150
 
 // an opening on someone already past kill range, as the insights count them: it took the stock, or they lived
 export type KillChance = { opening: StoryOpening; ko: StoryKo | null }
-
-// the KO an opening led to. one long after its last hit counts too, as nothing else took the stock
-export function koAfter({ kos }: MatchStory, { index }: StoryOpening): StoryKo | null {
-  return kos.find(({ lastOpening }) => lastOpening?.index === index) ?? null
-}
 
 export function readKillChances(story: MatchStory): KillChance[] {
   return story.openings

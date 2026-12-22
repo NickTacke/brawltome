@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { matchPlayersOf } from '../src/components/match/match-players'
-import { landedAt } from '../src/components/match/page/clips/clip'
+import { clipOfString, landedAt } from '../src/components/match/page/clips/clip'
 import type { StoryKo, StoryOpening } from '../src/components/match/page/match-story'
 import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
 import type { MatchReplay } from '../src/components/match/page/replay/match-replay'
@@ -11,7 +11,6 @@ import { punishOf } from '../src/components/match/page/stats/habit-punish'
 import { chanceCountOf, earlyKosOf, killDamage, readKillChances } from '../src/components/match/page/stats/kill-chances'
 import { rangeEndOf, readRangeRows } from '../src/components/match/page/stats/kill-range'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
-import { clipOfBest } from '../src/components/match/page/stats/NumberFigures'
 import { killDiOf, readStockEnds } from '../src/components/match/page/stats/stock-ends'
 import { readTeamDamage } from '../src/components/match/page/stats/team-damage'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
@@ -56,7 +55,7 @@ describe('the match in numbers', () => {
       { ...opening, target: 4, startMs: 5000, endMs: 6000, damage: 70 },
     ]
 
-    expect(bestStringOf({ ...story, openings }, 1)).toMatchObject({ opening, targets: [2, 4], damage: 110 })
+    expect(bestStringOf({ ...story, openings }, 1)).toMatchObject({ openings: openings.slice(0, 2), damage: 110 })
   })
 
   test('shows every move behind its damage, and one that hit both enemies once', () => {
@@ -92,7 +91,11 @@ describe('the match in numbers', () => {
       throw new Error('there is a best string')
     }
 
-    const clip = clipOfBest({ ...story, openings, kos: [] }, best)
+    const clip = clipOfString({ ...story, openings, kos: [] }, best)
+
+    if (!clip) {
+      throw new Error('a string has a clip')
+    }
 
     expect(clip).toMatchObject({ startMs: 1000, endMs: 2800, slots: [1, 2, 4], damage: 52 })
     expect([landedAt(clip, 1000), landedAt(clip, 1900), landedAt(clip, 2800)]).toEqual([1, 2, 3])

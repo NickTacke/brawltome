@@ -1,7 +1,8 @@
 import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
-import { killingHitsOf } from '../match-story'
+import { killingHitsOf, koAfter } from '../match-story'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
+import type { LandedString } from '../strings/landed-strings'
 import type { StringRun } from '../strings/string-run'
 
 // a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
@@ -71,6 +72,33 @@ export function clipToKo(story: MatchStory, opening: StoryOpening, ko: StoryKo |
   const clip = clipOfOpening(story, opening)
 
   return ko ? { ...clip, ko, endMs: ko.timeMs } : clip
+}
+
+// the stocks a string took, the last one out last
+export function kosOfString(story: MatchStory, { openings }: LandedString): StoryKo[] {
+  return openings
+    .flatMap((opening) => koAfter(story, opening) ?? [])
+    .toSorted((left, right) => left.timeMs - right.timeMs)
+}
+
+// a string on every enemy it hit, on to the KO that came of it
+export function clipOfString(story: MatchStory, string: LandedString): Clip | null {
+  const [opening] = string.openings
+
+  if (!opening) {
+    return null
+  }
+
+  const clip = clipToKo(story, opening, kosOfString(story, string).at(-1) ?? null)
+  const lastHitMs = opening.startMs + (string.hits.at(-1)?.offsetMs ?? 0)
+
+  return {
+    ...clip,
+    endMs: Math.max(clip.endMs, lastHitMs),
+    slots: [...new Set([opening.attacker, ...string.openings.map(({ target }) => target)])],
+    hits: string.hits,
+    damage: string.damage,
+  }
 }
 
 // a KO from the opening that led to it, or from the hit alone when none is credited

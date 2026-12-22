@@ -2,8 +2,9 @@ import type { MatchPlayer } from '../../match-players'
 import type { Clip } from '../clips/clip'
 import { clipOfHit, clipToKo } from '../clips/clip'
 import type { MatchStory, StoryOpening } from '../match-story'
+import { koAfter } from '../match-story'
 import type { TeamHit } from '../replay/team-hits'
-import { killDamage, koAfter } from './kill-chances'
+import { killDamage } from './kill-chances'
 import { readStockEnds } from './stock-ends'
 
 // early: before kill range. lived: they were past it and survived. took: the stock. team: a teammate's hit
