@@ -1,37 +1,44 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { PlayerTableHead, playerColumnCount } from './PlayerTableHead'
-import { RankedTable, TableMessage } from './RankedTable'
+import { BoardRowSkeleton } from '../leaderboard/row/BoardRowSkeleton'
 import { SectionHeader, viewAllStyle } from './SectionHeader'
 import { TopPlayerRow } from './TopPlayerRow'
-import { TopPlayerSkeleton } from './TopPlayerSkeleton'
+import { TopPlayersHead } from './TopPlayersHead'
+import { TopTable, TopTableMessage } from './TopTable'
+import { topPlayersGridStyle } from './top-columns'
 
 type TopPlayersProps = {
   // null when the board couldn't be read
   entries: LeaderboardEntry[] | null
   filters: ReactNode
   isLoading: boolean
-  avatarCount: number
+  isTeams: boolean
+  // a board of one region would repeat the same flag on every row
+  isRegionShown: boolean
 }
 
-function TableBody({ entries, isLoading, avatarCount }: Omit<TopPlayersProps, 'filters'>) {
+const skeletonRows = [0, 1, 2, 3, 4]
+
+function TableBody({ entries, isLoading, isTeams, isRegionShown }: Omit<TopPlayersProps, 'filters'>) {
   if (isLoading) {
-    return <TopPlayerSkeleton avatarCount={avatarCount} />
+    return skeletonRows.map((index) => (
+      <BoardRowSkeleton key={index} index={index} avatarCount={isTeams ? 2 : 1} gridStyle={topPlayersGridStyle} />
+    ))
   }
 
   if (entries === null) {
-    return <TableMessage columnCount={playerColumnCount} text="The leaderboard couldn't be loaded" />
+    return <TopTableMessage text="The leaderboard couldn't be loaded" />
   }
 
   if (entries.length === 0) {
-    return <TableMessage columnCount={playerColumnCount} text="Nobody on this board yet" />
+    return <TopTableMessage text="Nobody on this board yet" />
   }
 
-  return entries.map((entry) => <TopPlayerRow key={entry.standing} entry={entry} />)
+  return entries.map((entry) => <TopPlayerRow key={entry.standing} entry={entry} isRegionShown={isRegionShown} />)
 }
 
-export function TopPlayers({ entries, filters, isLoading, avatarCount }: TopPlayersProps) {
+export function TopPlayers({ filters, ...body }: TopPlayersProps) {
   // the leaderboard reads the same address, so it opens on the board picked here
   const viewAll = (
     <Link
@@ -55,9 +62,9 @@ export function TopPlayers({ entries, filters, isLoading, avatarCount }: TopPlay
           </div>
         }
       />
-      <RankedTable head={<PlayerTableHead />}>
-        <TableBody entries={entries} isLoading={isLoading} avatarCount={avatarCount} />
-      </RankedTable>
+      <TopTable head={<TopPlayersHead isTeams={body.isTeams} />}>
+        <TableBody {...body} />
+      </TopTable>
     </section>
   )
 }

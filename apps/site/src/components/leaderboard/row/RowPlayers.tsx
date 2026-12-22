@@ -7,10 +7,11 @@ import { RegionFlag } from './RegionFlag'
 import { RowFaces } from './RowFaces'
 import { RowNames } from './RowNames'
 
-type RowPlayersProps = { entry: LeaderboardEntry; isRegionShown: boolean; isDayShown: boolean }
+type PhoneRecordProps = { entry: LeaderboardEntry; isRegionShown: boolean; isDayShown: boolean }
+type RowPlayersProps = PhoneRecordProps & { isStacked?: boolean }
 
 // the second line on a phone, which has no room for the columns
-function PhoneRecord({ entry, isRegionShown, isDayShown }: RowPlayersProps) {
+function PhoneRecord({ entry, isRegionShown, isDayShown }: PhoneRecordProps) {
   const day = isDayShown ? dayRecord(entry) : null
 
   return (
@@ -30,7 +31,7 @@ function PhoneRecord({ entry, isRegionShown, isDayShown }: RowPlayersProps) {
   )
 }
 
-export function RowPlayers({ entry, isRegionShown, isDayShown }: RowPlayersProps) {
+export function RowPlayers({ entry, isRegionShown, isDayShown, isStacked }: RowPlayersProps) {
   const players = entryPlayers(entry)
 
   return (
@@ -40,7 +41,7 @@ export function RowPlayers({ entry, isRegionShown, isDayShown }: RowPlayersProps
         <RowFaces players={players} tier={entry.tier} />
       </span>
       <span className="min-w-0 flex-1">
-        <RowNames players={players} />
+        <RowNames players={players} isStacked={isStacked} />
         <PhoneRecord entry={entry} isRegionShown={isRegionShown} isDayShown={isDayShown} />
       </span>
     </div>

@@ -15,6 +15,11 @@ export const columnsStyle =
 
 export const guildColumnStyle = 'hidden pl-6 min-[87.5rem]:block'
 
+// two names under each other, and the record below them on a phone
+export function rowHeightStyle(playerCount: number): string {
+  return playerCount > 1 ? 'h-20 md:h-14 lg:h-12' : 'h-14 md:h-12'
+}
+
 const lastThreeDigitPlace = 999
 
 export function boardColumns(largestPlace: number): CSSProperties {

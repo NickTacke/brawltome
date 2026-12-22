@@ -1,91 +1,44 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
-import { Link } from '@tanstack/react-router'
-import { fixEncoding, formatWhole } from '../../lib'
-import { knownLegendKeys, legendAvatarUrl } from '../guild/legend-avatar-url'
-import { tierName, winPercent, winRateColour } from '../player/player-format'
-import { stripedTallRowStyle } from '../table-styles'
+import { useState } from 'react'
+import { rowHeightStyle } from '../leaderboard/board-columns'
+import { DayElo } from '../leaderboard/row/DayElo'
+import { PhoneElo } from '../leaderboard/row/PhoneElo'
+import { PlaceCell } from '../leaderboard/row/PlaceCell'
+import { Rating } from '../leaderboard/row/Rating'
+import { RowPlayers } from '../leaderboard/row/RowPlayers'
+import { winPercent } from '../player/player-format'
 import { entryPlayers } from './entry-players'
-import { legendDisplayName } from './legend-display-name'
-import { nameLinkStyle, Place, statCellStyle } from './RankedTable'
+import { recordColumnStyle, topPlayersGridStyle, winRateColumnStyle } from './top-columns'
 
-function WinRate({ entry }: { entry: LeaderboardEntry }) {
-  const cellStyle = 'hidden w-20 px-2 text-right numeric font-bold sm:table-cell'
+const statStyle = 'text-right numeric text-sm whitespace-nowrap'
 
-  if (entry.games === 0) {
-    return <td className={`${cellStyle} text-soft`}>—</td>
-  }
-
-  const percent = winPercent(entry.wins, entry.games)
-
-  return <td className={`${cellStyle} ${winRateColour(percent)}`}>{percent.toFixed(1)}%</td>
-}
-
-// the placeholder stands in for a legend the site doesn't know yet, so it isn't named as one
-function avatarAlt(legendKey: string | null): string {
-  if (legendKey === null || !knownLegendKeys.has(legendKey)) {
-    return ''
-  }
-
-  return legendDisplayName(legendKey)
-}
-
-function Avatars({ entry }: { entry: LeaderboardEntry }) {
-  return (
-    <div className="flex shrink-0 gap-1">
-      {entryPlayers(entry).map((player) => (
-        <div key={player.brawlhallaId} className="size-9 overflow-hidden rounded-md bg-raised">
-          <img
-            src={legendAvatarUrl(player.bestLegendNameKey ?? null)}
-            alt={avatarAlt(player.bestLegendNameKey ?? null)}
-            className="size-full object-cover object-top"
-          />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function NameAndTier({ entry }: { entry: LeaderboardEntry }) {
-  const players = entryPlayers(entry)
-  const name = players.map((player) => fixEncoding(player.name)).join(' & ')
+export function TopPlayerRow({ entry, isRegionShown }: { entry: LeaderboardEntry; isRegionShown: boolean }) {
+  const [isDayShown, setIsDayShown] = useState(false)
+  const heightStyle = rowHeightStyle(entryPlayers(entry).length)
 
   return (
-    <div className="min-w-0 flex-1">
-      {/* each preloaded player page is six internal reads */}
-      <Link
-        to="/player/$id"
-        params={{ id: String(players[0].brawlhallaId) }}
-        preload={false}
-        title={name}
-        className={nameLinkStyle}
-      >
-        {name}
-      </Link>
-      <div className="mt-0.5 truncate text-xs text-soft">
-        {entry.region} · {tierName(entry.tier)}
-      </div>
-    </div>
-  )
-}
-
-export function TopPlayerRow({ entry }: { entry: LeaderboardEntry }) {
-  const peakRating = entry.peakRating === null ? '—' : formatWhole(entry.peakRating)
-
-  return (
-    <tr className={stripedTallRowStyle}>
-      <Place place={entry.standing} />
-      <td className="max-w-0 pr-3">
-        <div className="flex items-center gap-3">
-          <Avatars entry={entry} />
-          <NameAndTier entry={entry} />
-        </div>
+    <tr
+      className={`group/row rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] ${heightStyle} ${topPlayersGridStyle}`}
+    >
+      <td>
+        <PlaceCell place={entry.standing} dayChange={entry.dayChange} isFound={false} />
       </td>
-      <td className="w-20 pr-3 pl-2 text-right numeric font-semibold text-strong sm:pr-2">
-        {formatWhole(entry.rating)}
+      <td className="min-w-0">
+        <RowPlayers entry={entry} isRegionShown={isRegionShown} isDayShown={isDayShown} isStacked />
       </td>
-      <td className={`w-16 ${statCellStyle}`}>{peakRating}</td>
-      <WinRate entry={entry} />
-      <td className={`w-16 ${statCellStyle} sm:pr-3`}>{formatWhole(entry.games)}</td>
+      <td className="max-md:h-full">
+        <Rating rating={entry.rating} peakRating={entry.peakRating} />
+        <PhoneElo entry={entry} isDayShown={isDayShown} onDayShown={setIsDayShown} />
+      </td>
+      <td className="relative flex justify-end max-md:hidden">
+        <DayElo entry={entry} />
+      </td>
+      <td className={`${statStyle} text-soft ${recordColumnStyle}`}>
+        {entry.wins}W {entry.losses}L
+      </td>
+      <td className={`${statStyle} text-text ${winRateColumnStyle}`}>
+        {Math.round(winPercent(entry.wins, entry.games))}%
+      </td>
     </tr>
   )
 }
