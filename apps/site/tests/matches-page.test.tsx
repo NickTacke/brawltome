@@ -225,7 +225,7 @@ describe('the matches page', () => {
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
     expect(html.match(/>12m</g)).toHaveLength(2)
-    expect(html.match(/class="sr-only">12m</g)).toHaveLength(1)
+    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
   })
 
   test('a queue without matches says which one', async () => {

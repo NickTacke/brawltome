@@ -60,6 +60,10 @@ function DamageCell({ leadDamage, otherDamage }: Pick<Line, 'leadDamage' | 'othe
 const look =
   'group -mx-2 h-16 rounded-md px-2 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07] focus-visible:-outline-offset-2'
 
+// still read out. sr-only would take it out of the flow, and the browser then lets go of the visitor's place whenever
+// a line above theirs comes or goes
+const unseen = 'opacity-0'
+
 type MatchLineProps = {
   line: Line
   // whose list it stands in
@@ -87,8 +91,8 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
           <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
           <DamageCell {...line} />
-          <span className="numeric w-8 shrink-0 text-right text-sm text-soft">
-            <span className={mark?.isRepeated ? 'sr-only' : undefined}>{mark?.ago}</span>
+          <span className={`numeric w-8 shrink-0 text-right text-sm text-soft ${mark?.isRepeated ? unseen : ''}`}>
+            {mark?.ago}
           </span>
         </span>
       </Link>
