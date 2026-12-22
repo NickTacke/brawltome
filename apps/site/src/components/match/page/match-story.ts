@@ -20,6 +20,7 @@ export type StoryKo = {
   timeMs: number
   victim: number
   killer: number | null
+  isByTeammate: boolean
   damage: number
   // the move's code, or sd when nobody is credited. null while it isn't known: a teammate's move is only in the replay
   code: string | null
@@ -118,6 +119,7 @@ function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit
       timeMs: knockout.timeMs,
       victim: knockout.victim,
       killer: knockout.killer,
+      isByTeammate: knockout.isByTeammate,
       damage: knockout.damage,
       ...killingMoveOf(knockout, teamHit),
       opening: knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null),
