@@ -22,6 +22,7 @@ const insights = readMatchInsights(line, layout) // layout: LevelLayout | null
 - `readMatchInsights(line, layout)` returns null for any other line, and throws when the line says it is one but its
   timeline isn't the shape format 1 promises. Without a layout the stage box is traced from where players stood and no
   platforms are drawn.
+- `legendIdsNamed(text)` finds legends by the name the site shows them with, for a search.
 - `INSIGHTS_VERSION` goes up whenever a figure is worked out differently, so stored insights can be worked out again.
 
 ## Layout

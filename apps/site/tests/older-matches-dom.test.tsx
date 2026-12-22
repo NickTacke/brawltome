@@ -4,12 +4,12 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import type { MatchList, OlderMatch, Queue } from '../src/components/matches/matches-model'
+import type { ListFilter, MatchList, OlderMatch } from '../src/components/matches/matches-model'
 
 type PageOfOlder = MatchList<OlderMatch>
 
 const server = await import('../src/server/replays')
-const getMoreOlderMatches = mock(async (_: { data: { cursor: string; queue?: Queue } }) => pageOf(['third'], null))
+const getMoreOlderMatches = mock(async (_: { data: ListFilter & { cursor: string } }) => pageOf(['third'], null))
 
 await mock.module('../src/server/replays', () => ({ ...server, getMoreOlderMatches }))
 
@@ -45,8 +45,8 @@ function pageOf(ids: string[], nextCursor: string | null): PageOfOlder {
   return { matches, nextCursor }
 }
 
-async function show(first: PageOfOlder, queue?: Queue): Promise<void> {
-  const rootRoute = createRootRoute({ component: () => <OlderMatches first={first} queue={queue} /> })
+async function show(first: PageOfOlder, filter: ListFilter): Promise<void> {
+  const rootRoute = createRootRoute({ component: () => <OlderMatches first={first} filter={filter} /> })
   const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ['/matches'] }) })
 
   await act(async () => root.render(<RouterProvider router={router as never} />))
@@ -59,11 +59,12 @@ async function showMore(): Promise<void> {
 }
 
 describe('Show more under the older replays', () => {
-  test('reads on from where the page ended, in the queue they picked', async () => {
-    await show(pageOf(['first', 'second'], 'after-second'), '2v2')
+  test('reads on from where the page ended, in the queue they picked and for the text they searched for', async () => {
+    await show(pageOf(['first', 'second'], 'after-second'), { queue: '2v2', q: 'kelpo' })
     await showMore()
 
-    expect(getMoreOlderMatches.mock.calls).toEqual([[{ data: { cursor: 'after-second', queue: '2v2' } }]])
+    expect(getMoreOlderMatches.mock.calls).toEqual([[{ data: { cursor: 'after-second', queue: '2v2', q: 'kelpo' } }]])
+
     expect(shownIds()).toEqual(['first', 'second', 'third'])
     expect(container.querySelector('button')).toBeNull()
   })

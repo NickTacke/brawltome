@@ -4,7 +4,7 @@ import type { AgoMark } from '../list/ago-marks'
 import { patchLabel } from '../list/played-at'
 import { ShowMore } from '../list/ShowMore'
 import { useMatchPages } from '../list/use-match-pages'
-import type { MatchList, OlderMatch, Queue } from '../matches-model'
+import type { ListFilter, MatchList, OlderMatch } from '../matches-model'
 import { queueNames } from '../matches-model'
 import { OlderLine } from './OlderLine'
 
@@ -16,24 +16,30 @@ function patchMarksOf(matches: OlderMatch[]): AgoMark[] {
   }))
 }
 
-type OlderMatchesProps = { first: MatchList<OlderMatch>; queue: Queue | undefined }
+type OlderMatchesProps = { first: MatchList<OlderMatch>; filter: ListFilter }
 
-// the visitor's replays from before patch 10.09. another queue starts from its own first page
+// the visitor's replays from before patch 10.09. another queue or search starts from its own first page
 export function OlderMatches(props: OlderMatchesProps) {
-  return <Pages key={props.queue} {...props} />
+  return <Pages key={`${props.filter.queue}-${props.filter.q}`} {...props} />
 }
 
-function Pages({ first, queue }: OlderMatchesProps) {
+function emptyText({ queue, q }: ListFilter): string {
+  if (q) {
+    return 'No matches found.'
+  }
+
+  return queue ? `No older ${queueNames[queue]} replays.` : 'No older replays.'
+}
+
+function Pages({ first, filter }: OlderMatchesProps) {
   const listElement = useRef<HTMLUListElement>(null)
-  const loadPage = (cursor: string) => getMoreOlderMatches({ data: { cursor, queue } })
+  const loadPage = (cursor: string) => getMoreOlderMatches({ data: { ...filter, cursor } })
   const pages = useMatchPages(first, loadPage, listElement)
   const { matches, nextCursor } = pages.list
   const marks = patchMarksOf(matches)
 
   if (matches.length === 0) {
-    const kind = queue ? `${queueNames[queue]} replays` : 'replays'
-
-    return <p className="border-t border-line/60 py-10 text-soft">No older {kind}.</p>
+    return <p className="border-t border-line/60 py-10 text-soft">{emptyText(filter)}</p>
   }
 
   return (

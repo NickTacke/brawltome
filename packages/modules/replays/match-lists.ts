@@ -1,9 +1,11 @@
-import type { MatchPageInput, MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
+import type { MatchListInput, MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
 import { sideOf, winningSlots } from './match-result'
+import type { MatchFilter } from './match-search'
+import { isInFilter } from './match-search'
 import type { ListedRow } from './match-summary'
 import { listedMatchOf, listedPlayersOf } from './match-summary'
 import { isHidden } from './match-visibility'
@@ -29,12 +31,12 @@ function namesEveryPlayer(sql: Sql) {
 export function listPlayerMatches(
   deps: MatchListDeps,
   brawlhallaId: number,
-  input: MatchPageInput,
+  input: MatchListInput,
 ): Promise<MatchPage> {
   return listMatches(deps, playedBy(deps.sql, brawlhallaId), input)
 }
 
-export function listRecentMatches(deps: MatchListDeps, input: MatchPageInput): Promise<MatchPage> {
+export function listRecentMatches(deps: MatchListDeps, input: MatchListInput): Promise<MatchPage> {
   return listMatches(deps, namesEveryPlayer(deps.sql), input)
 }
 
@@ -42,7 +44,7 @@ export function listRecentMatches(deps: MatchListDeps, input: MatchPageInput): P
 export async function listMatches(
   deps: MatchListDeps,
   isListed: ReturnType<typeof playedBy>,
-  { cursor: cursorValue, queue, limit }: MatchPageInput,
+  { cursor: cursorValue, limit, ...filter }: MatchListInput,
 ): Promise<MatchPage> {
   const { sql } = deps
   const cursor = decodeCursor(cursorValue)
@@ -53,8 +55,7 @@ export async function listMatches(
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",
       match.played_at AS "playedAt", (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
     FROM replays.matches AS match
-    WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND ${isListed}
-      ${queue ? sql`AND match.list_queue = ${queue}` : sql``}
+    WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND ${isListed} AND ${isInFilter(sql, filter)}
       ${cursor ? sql`AND (match.listed_at, match.id) < (${cursorTime(sql, cursor)}, ${cursor.id}::uuid)` : sql``}
     ORDER BY match.listed_at DESC, match.id DESC
     LIMIT ${limit + 1}
@@ -94,7 +95,7 @@ type RecordLine = {
   legendName: string
 }
 
-export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<MatchRecord> {
+export async function readMatchRecord(sql: Sql, brawlhallaId: number, filter: MatchFilter = {}): Promise<MatchRecord> {
   const lines = await sql<RecordLine[]>`
     SELECT player.match_id AS "matchId", match.has_teams AS "hasTeams", match.parsed_at AS "parsedAt", player.slot,
       player.brawlhalla_id AS "brawlhallaId", player.team, player.deaths, player.score, player.legend_id AS "legendId",
@@ -103,7 +104,7 @@ export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<M
     JOIN replays.matches AS match ON match.id = player.match_id
     WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND player.match_id IN (
       SELECT match_id FROM replays.match_players WHERE brawlhalla_id = ${brawlhallaId}
-    )
+    ) AND ${isInFilter(sql, filter)}
   `
 
   return recordOf(

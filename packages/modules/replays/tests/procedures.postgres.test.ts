@@ -230,6 +230,9 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(ids.indexOf(newer)).toBeLessThan(ids.indexOf(older))
     expect(recent.matches[0]?.mapPictureUrl).toBeNull()
     expect(recent.matches[0]?.players.some((player) => player.isWinner)).toBe(true)
+
+    expect((await call(procedures.recentMatches, { q: 'bravo' }, visitor())).matches).not.toEqual([])
+    expect((await call(procedures.recentMatches, { q: 'nobody' }, visitor())).matches).toEqual([])
   })
 
   test('the next page starts right after the last match, even one microseconds before it', async () => {
@@ -305,6 +308,35 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(next.record).toBeNull()
   })
 
+  test('a search of your matches says on its first page what all it found adds up to', async () => {
+    const { account, sessionToken } = await signIn()
+    const yourId = ++brawlhallaIds
+
+    await verify(account.id, yourId)
+    await parsedMatch(yourId)
+    await parsedMatch(yourId)
+
+    const search = { q: 'bravo temple', limit: 1 }
+    const first = await call(procedures.myMatches, search, visitor(sessionToken))
+    const cursor = first.nextCursor ?? undefined
+    const second = await call(procedures.myMatches, { ...search, cursor }, visitor(sessionToken))
+    const none = await call(procedures.myMatches, { q: 'nobody' }, visitor(sessionToken))
+    const blank = await call(procedures.myMatches, { q: ' ' }, visitor(sessionToken))
+
+    expect(first.matches).toHaveLength(1)
+    expect(first.found?.games).toBe(2)
+    expect(second.matches).toHaveLength(1)
+    expect(second).not.toHaveProperty('found')
+    expect(none).toMatchObject({ matches: [], found: { games: 0, wins: 0, draws: 0 }, record: { games: 2 } })
+    // an older site reads these strictly, and doesn't know the field
+    expect(blank).not.toHaveProperty('found')
+
+    const ofQueue = async (queue: '1v1' | 'ffa') =>
+      (await call(procedures.myMatches, { q: 'bravo', queue }, visitor(sessionToken))).found?.games
+
+    expect([await ofQueue('1v1'), await ofQueue('ffa')]).toEqual([2, 0])
+  })
+
   test('a listed match says when its file was last changed and each player’s best string; the match page does not', async () => {
     const { account, sessionToken } = await signIn()
     const played = Date.parse('2026-11-10T18:30:00.000Z')
@@ -363,6 +395,11 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     expect(mine.hasOlderMatches).toBe(true)
     expect(older.matches.map((match) => match.id)).toEqual([mine.replays[0]?.matchId as string])
+
+    const searched = async (q: string) =>
+      (await call(procedures.myOlderMatches, { q }, visitor(uploader.sessionToken))).matches.length
+
+    expect([await searched('bravo'), await searched('nobody')]).toEqual([1, 0])
 
     expect(await call(procedures.mine, undefined, visitor(other.sessionToken))).toEqual({ replays: [] })
     expect((await call(procedures.myOlderMatches, {}, visitor(other.sessionToken))).matches).toEqual([])

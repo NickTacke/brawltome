@@ -177,6 +177,21 @@ export const matchPageInputSchema = z.object({
   limit: z.coerce.number().pipe(z.number().int().min(1).max(MAX_MATCHES_PER_PAGE)).default(defaultMatchesPerPage),
 })
 
+export const MAX_SEARCH_LENGTH = 100
+export const MAX_SEARCH_WORDS = 6
+
+// typed text as its words. postgres can't take a null character
+const searchWordsSchema = z
+  .string()
+  .max(MAX_SEARCH_LENGTH)
+  .refine((text) => !text.includes('\0'))
+  .transform((text) => [...new Set(text.split(/\s+/).filter(Boolean))])
+  .pipe(z.array(z.string()).max(MAX_SEARCH_WORDS))
+
+// a match is found when each word is in a player's name, a legend's or the map's. like the queue, it goes with the
+// cursor
+export const matchListInputSchema = matchPageInputSchema.extend({ q: searchWordsSchema.optional() })
+
 // how a player has done in their uploaded matches, all of them, not just the page shown. a draw counts as a game
 // but neither a win nor a loss
 const matchRecordSchema = z
@@ -206,6 +221,8 @@ export const myMatchesSchema = z
     player: z.object({ brawlhallaId: brawlhallaIdSchema, name: z.string().nullable() }).strict().nullable(),
     // only on the first page: it covers every match, not just the page
     record: matchRecordSchema.nullable(),
+    // only on the first page of a search: what everything it found adds up to, not just the page
+    found: matchRecordSchema.pick({ games: true, wins: true, draws: true }).optional(),
     matches: z.array(matchSummarySchema),
     nextCursor: z.string().nullable(),
   })
@@ -277,6 +294,7 @@ export type OlderMatchesContract = z.infer<typeof olderMatchesSchema>
 export type RecentMatchesContract = z.infer<typeof recentMatchesSchema>
 export type MatchListQueue = (typeof matchListQueues)[number]
 export type MatchPageInput = z.infer<typeof matchPageInputSchema>
+export type MatchListInput = z.infer<typeof matchListInputSchema>
 export type MatchStringContract = z.infer<typeof matchStringSchema>
 export type MyMatchesContract = z.infer<typeof myMatchesSchema>
 export type MyReplayContract = z.infer<typeof myReplaySchema>

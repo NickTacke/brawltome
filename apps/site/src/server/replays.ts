@@ -1,7 +1,8 @@
-import { matchIdSchema, matchListQueues } from '@brawltome/contracts'
+import { MAX_SEARCH_LENGTH, matchIdSchema, matchListQueues } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import type { ListFilter } from '../components/matches/matches-model'
 import { readReplayForm } from '../components/matches/upload/replay-form'
 import { loadMatchesPage } from './load-matches-page'
 import { loadMyMatches, loadOlderMatches, loadRecentMatches } from './match-lists'
@@ -9,7 +10,12 @@ import { loadMatch, uploadForVisitor } from './replay-data'
 import { currentSession } from './session-cookie'
 import { currentWriteRequest } from './write-request'
 
-const listOptionsSchema = z.object({ queue: z.enum(matchListQueues).optional() })
+const filterShape = {
+  queue: z.enum(matchListQueues).optional(),
+  q: z.string().max(MAX_SEARCH_LENGTH).optional(),
+} satisfies Record<keyof ListFilter, z.ZodType>
+
+const listOptionsSchema = z.object(filterShape)
 
 export const getMatchesPage = createServerFn({ method: 'GET' })
   .validator((data: unknown) => listOptionsSchema.parse(data ?? {}))

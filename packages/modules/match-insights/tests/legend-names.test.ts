@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readMatchInsights } from '../index'
+import { legendIdsNamed, readMatchInsights } from '../index'
 import { readFixtureLine } from './fixtures'
 
 type Legend = { id: number; name: string }
@@ -42,5 +42,18 @@ describe('the legend each player played', () => {
       legendName: 'New Legend',
       legendKey: 'new legend',
     })
+  })
+})
+
+describe('the legends with a text in their name', () => {
+  test('are found in any case, by the name the page shows', () => {
+    expect(legendIdsNamed('morgw').named).toEqual([73])
+    expect(legendIdsNamed('OATHBREAKER').named).toEqual([])
+    expect(legendIdsNamed('oathbreaker').known).toContain(73)
+  })
+
+  test('are found with and without the dots of an ö', () => {
+    expect(legendIdsNamed('Bodvar').named).toEqual([3])
+    expect(legendIdsNamed('bödvar').named).toEqual([3])
   })
 })

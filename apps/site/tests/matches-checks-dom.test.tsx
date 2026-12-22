@@ -4,7 +4,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act, useEffect } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import type { MatchesPage, Queue } from '../src/components/matches/matches-model'
+import type { ListFilter, MatchesPage, Queue } from '../src/components/matches/matches-model'
 import { useChecksWhileReading } from '../src/components/matches/upload/use-checks-while-reading'
 import { useFreshPage } from '../src/components/matches/use-fresh-page'
 
@@ -64,7 +64,7 @@ function pageWith(status: MyReplayContract['status']): SignedInPage {
 }
 
 function Checks({ routePage, loadPage }: { routePage: SignedInPage; loadPage: LoadPage }) {
-  const { page, refresh } = useFreshPage(routePage, undefined, loadPage)
+  const { page, refresh } = useFreshPage(routePage, {}, loadPage)
   const replays = page.kind === 'signedIn' ? page.replays : []
 
   useChecksWhileReading(replays, refresh)
@@ -132,14 +132,15 @@ describe('while a replay is read', () => {
   })
 })
 
+type StatusesProps = { routePage: SignedInPage; filter: ListFilter; loadPage: LoadPage }
 type Refresh = ReturnType<typeof useFreshPage>['refresh']
 
-describe('a refresh from before another queue was picked', () => {
+describe('a refresh from before another queue or text was picked', () => {
   // as an upload does, this keeps the refresh it began with
   let firstRefresh: Refresh | undefined
 
-  function Statuses({ routePage, queue, loadPage }: { routePage: SignedInPage; queue: Queue; loadPage: LoadPage }) {
-    const { page, refresh } = useFreshPage(routePage, queue, loadPage)
+  function Statuses({ routePage, filter, loadPage }: StatusesProps) {
+    const { page, refresh } = useFreshPage(routePage, filter, loadPage)
 
     useEffect(() => {
       firstRefresh ??= refresh
@@ -148,10 +149,13 @@ describe('a refresh from before another queue was picked', () => {
     return page.kind === 'signedIn' ? page.replays.map((replay) => replay.status).join(' ') : ''
   }
 
-  async function pick(queue: Queue, loadPage: LoadPage): Promise<void> {
+  const pick = (queue: Queue, loadPage: LoadPage) => narrow({ queue }, loadPage)
+  const search = (q: string, loadPage: LoadPage) => narrow({ q }, loadPage)
+
+  async function narrow(filter: ListFilter, loadPage: LoadPage): Promise<void> {
     const routePage = { ...pageWith('done'), loadedAt: startedAt.toISOString() }
 
-    await act(async () => root.render(<Statuses routePage={routePage} queue={queue} loadPage={loadPage} />))
+    await act(async () => root.render(<Statuses routePage={routePage} filter={filter} loadPage={loadPage} />))
   }
 
   beforeEach(() => {
@@ -173,6 +177,26 @@ describe('a refresh from before another queue was picked', () => {
     await act(async () => firstRefresh?.())
 
     expect([asked, container.textContent]).toEqual([['1v1'], 'waiting'])
+  })
+
+  test('never puts the answer for an older text over the newer one', async () => {
+    const answers: Array<() => void> = []
+
+    const loadPage: LoadPage = ({ data }) =>
+      new Promise((resolve) => {
+        answers.push(() => resolve(pageWith(data.q === 'kelpo' ? 'waiting' : 'parsing')))
+      })
+
+    await search('kel', loadPage)
+    await pass(1000)
+    await act(async () => void firstRefresh?.())
+
+    await search('kelpo', loadPage)
+    await act(async () => answers[0]?.())
+    expect(container.textContent).toBe('done')
+
+    await act(async () => answers[1]?.())
+    expect(container.textContent).toBe('waiting')
   })
 
   test('asks again when the queue changed before its answer came', async () => {

@@ -242,7 +242,10 @@ export {
 export {
   MAX_MATCHES_PER_PAGE,
   MAX_REPLAYS_PER_UPLOAD,
+  MAX_SEARCH_LENGTH,
+  MAX_SEARCH_WORDS,
   type MatchDetailContract,
+  type MatchListInput,
   type MatchListQueue,
   type MatchPageInput,
   type MatchStringContract,
@@ -252,6 +255,7 @@ export {
   type MyReplaysContract,
   matchDetailSchema,
   matchIdSchema,
+  matchListInputSchema,
   matchListQueues,
   matchPageInputSchema,
   matchSummarySchema,

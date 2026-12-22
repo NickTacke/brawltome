@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  MAX_SEARCH_LENGTH,
+  MAX_SEARCH_WORDS,
   matchDetailSchema,
+  matchListInputSchema,
   matchPageInputSchema,
   matchSummarySchema,
   myMatchesSchema,
@@ -264,6 +267,25 @@ describe('uploading replays', () => {
     const upload = replayUploadInputSchema.parse({ files, lastModifiedMs: ['1795032000000'] })
 
     expect(upload.lastModifiedMs).toEqual([1_795_032_000_000])
+  })
+})
+
+describe('the text a list of matches is searched for', () => {
+  const wordsOf = (q: string) => matchListInputSchema.parse({ q }).q
+
+  test('is read as its words, each once', () => {
+    expect(wordsOf('  Kelpo  mammoth Kelpo ')).toEqual(['Kelpo', 'mammoth'])
+    expect(wordsOf(' ')).toEqual([])
+    expect(matchListInputSchema.parse({}).q).toBeUndefined()
+  })
+
+  test('is refused when it is too long, has too many words or a character the database can’t take', () => {
+    const words = (count: number) => Array.from({ length: count }, (_, index) => `w${index}`).join(' ')
+    const isTaken = (q: string) => matchListInputSchema.safeParse({ q }).success
+
+    expect([isTaken('a'.repeat(MAX_SEARCH_LENGTH)), isTaken('a'.repeat(MAX_SEARCH_LENGTH + 1))]).toEqual([true, false])
+    expect([isTaken(words(MAX_SEARCH_WORDS)), isTaken(words(MAX_SEARCH_WORDS + 1))]).toEqual([true, false])
+    expect(isTaken('a\0b')).toBe(false)
   })
 })
 
