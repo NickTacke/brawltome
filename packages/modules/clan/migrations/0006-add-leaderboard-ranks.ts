@@ -1,4 +1,6 @@
-const sql = `CREATE TABLE clans.leaderboard_ranks (
+const sql = `SET LOCAL lock_timeout = '5s';
+
+CREATE TABLE clans.leaderboard_ranks (
   collected_on date NOT NULL,
   clan_id integer NOT NULL REFERENCES clans.clans(clan_id) ON DELETE CASCADE,
   rank integer NOT NULL CHECK (rank > 0),
@@ -9,6 +11,6 @@ const sql = `CREATE TABLE clans.leaderboard_ranks (
 export const addClanLeaderboardRanks = {
   identity: 'clans/0006',
   predecessor: 'clans/0005',
-  checksum: '081509dbae96703490120dece13addb6aa6cd489fe705f607b2e8d5bd5e7b84a',
+  checksum: '4b9a736b271fa418f663c13c77c5532dd76bf4c4a191ede99031068cc5e6d926',
   sql,
 } as const

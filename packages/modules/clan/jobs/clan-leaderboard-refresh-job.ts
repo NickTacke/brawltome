@@ -7,7 +7,7 @@ import { clanLeaderboardRefreshContract } from './clan-leaderboard-contracts'
 import type { ClanLeaderboardJobDependencies } from './clan-leaderboard-job'
 import type { ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
-import { isRateLimited } from './weekly-snapshot-fetch'
+import { isRateLimited } from './source-admission'
 
 // 7,200 guilds a day, where the 2,000 on the board take 4,000. it is about 2% of the calls V1 allows
 export const clanLeaderboardRefreshGuilds = 25
@@ -22,14 +22,10 @@ const guildDelayMs = 250
 // guilds in a row that fail before the run takes V1 to be down and leaves the rest to the next one
 const outageGuilds = 3
 
-export type ClanLeaderboardRefreshJobDependencies = Omit<
-  ClanLeaderboardJobDependencies,
-  'createAdmittedSource' | 'logger'
-> & {
+export type ClanLeaderboardRefreshJobDependencies = Omit<ClanLeaderboardJobDependencies, 'createAdmittedSource'> & {
   clans: ClanSectionStore
   // the Brawlhalla client, with every call going through this attempt's admission
   createAdmittedSource: (admitSource: SourceAdmitter) => ClanSource
-  logger: Pick<ClanLeaderboardJobDependencies['logger'], 'info'>
 }
 
 type RefreshRun = {
@@ -49,15 +45,20 @@ function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies):
   })
 }
 
-async function refreshClan(run: RefreshRun, due: DueClan): Promise<'refreshed' | 'failed' | 'rate-limited'> {
-  const { clans, now } = run.dependencies
-  let isRefreshed = true
+// how many of the due sections failed, or 'rate-limited' when V1 needs a rest
+async function refreshClan(run: RefreshRun, due: DueClan): Promise<number | 'rate-limited'> {
+  const { clans, now, logger } = run.dependencies
+  const { clanId } = due
+  let failedSections = 0
 
   for (const section of due.sections) {
     try {
-      const result = await processRefreshClanSection(clans, run.source, due.clanId, section, 'background', now())
+      const result = await processRefreshClanSection(clans, run.source, clanId, section, 'background', now())
 
-      isRefreshed &&= result.outcome === 'published'
+      if (result.outcome === 'preserved') {
+        failedSections += 1
+        logger.error('clan.leaderboard_refresh.failed', new Error(result.error), { clanId, section })
+      }
     } catch (error) {
       if (isRateLimited(error)) {
         return 'rate-limited'
@@ -67,7 +68,7 @@ async function refreshClan(run: RefreshRun, due: DueClan): Promise<'refreshed' |
     }
   }
 
-  return isRefreshed ? 'refreshed' : 'failed'
+  return failedSections
 }
 
 async function refreshClans(run: RefreshRun, dueClans: DueClan[]) {
@@ -76,19 +77,20 @@ async function refreshClans(run: RefreshRun, dueClans: DueClan[]) {
   let failedInARow = 0
 
   for (const due of dueClans) {
-    const outcome = await refreshClan(run, due)
+    const failedSections = await refreshClan(run, due)
 
-    if (outcome === 'rate-limited') {
+    if (failedSections === 'rate-limited') {
       break
     }
 
-    if (outcome === 'refreshed') {
+    if (failedSections === 0) {
       refreshed += 1
-      failedInARow = 0
     } else {
       failed += 1
-      failedInARow += 1
     }
+
+    // a section that did answer shows V1 is up
+    failedInARow = failedSections === due.sections.length ? failedInARow + 1 : 0
 
     if (failedInARow === outageGuilds) {
       break

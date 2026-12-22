@@ -40,7 +40,8 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
   and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
   `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
-  and their schedules in `clan-leaderboard-schedules.ts`.
+  and their schedules in `clan-leaderboard-schedules.ts`. `source-admission.ts` tells a failed admission from a failing
+  source.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -106,13 +107,14 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
 - `clan-leaderboard` reads the first 200 pages of V1's guild leaderboard every three hours, which is 2,000 guilds. It
   saves their ranks in `leaderboard_ranks` under the UTC day, over what an earlier run saved that day, and adds the
   guilds it didn't know. Ranks have gaps and ties, as the game sends them. Only a complete board is saved. If a page
-  still fails after 2, 10 and 20 s, the last board stands until the next run
+  still fails after 2, 10 and 20 s, or the pages take over 10 minutes, the last board stands until the next run. With no
+  board for a whole day the run fails instead, so the dead-letter alert goes off
 - `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds of the newest board whose profile is
   older than 12 hours or whose roster is older than a day, the longest unchecked first. It publishes the way a refresh
-  does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row that fail
-  end the run, since V1 is down then
+  does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
+  answer at all end the run, since V1 is down then
 
-A rate limit ends either run too. Neither spends an attempt on a failing source or pauses V1 for other callers.
+A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.
 
 ## Weekly snapshot
 

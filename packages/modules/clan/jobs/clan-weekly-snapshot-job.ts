@@ -11,9 +11,10 @@ import { withoutNulCharacters } from '../domain/source-values'
 import type { ClanWeeklySnapshotPayload } from './clan-weekly-snapshot-contract'
 import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanSource } from './refresh-clan'
+import { markAdmissionFailures } from './source-admission'
 import { ClanWeeklySnapshotSourceDown, ClanWeeklySnapshotYield, decideSnapshotFailure } from './weekly-snapshot-failure'
 import type { GuildStatsFetcher } from './weekly-snapshot-fetch'
-import { fetchGuildStats, fetchGuildStatsOnce, markAdmissionFailures } from './weekly-snapshot-fetch'
+import { fetchGuildStats, fetchGuildStatsOnce } from './weekly-snapshot-fetch'
 
 export const defaultClanWeeklySnapshotSliceGuilds = 100
 

@@ -8,7 +8,7 @@ import { createPostgresClans } from '../../db/postgres-clans'
 import { saveLeaderboard } from '../../db/save-leaderboard'
 import { clanModule } from '../../index'
 import type { ClanLeaderboardPayload } from '../../jobs/clan-leaderboard-contracts'
-import { clanLeaderboardPages, createClanLeaderboardJob } from '../../jobs/clan-leaderboard-job'
+import { clanLeaderboardLimitMs, clanLeaderboardPages, createClanLeaderboardJob } from '../../jobs/clan-leaderboard-job'
 import { clanLeaderboardRefreshGuilds, createClanLeaderboardRefreshJob } from '../../jobs/clan-leaderboard-refresh-job'
 import {
   reconcileClanLeaderboardRefreshSchedule,
@@ -37,6 +37,7 @@ function hoursAfterNoon(hours: number): string {
 async function runScheduled(
   job: JobDefinition<ClanLeaderboardPayload>,
   reconcile: typeof reconcileClanLeaderboardSchedule,
+  admission = sourceAdmission,
 ) {
   const queue = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [job] })
 
@@ -54,7 +55,7 @@ async function runScheduled(
 
   await queue.materializeDueSchedules()
 
-  return runJobOnce(queue, job, { sourceAdmission, renewEveryMs: 20 })
+  return runJobOnce(queue, job, { sourceAdmission: admission, renewEveryMs: 20 })
 }
 
 // another worker claims the run, and this one has had time to notice
@@ -73,7 +74,7 @@ function guildOnPage(page: number) {
   return { guilds: [{ guild_id: 1_000 + page, rank: page }] }
 }
 
-async function collect(answer: PageAnswer = guildOnPage, at = noon) {
+async function collect(answer: PageAnswer = guildOnPage, { pageMs = 0, admission = sourceAdmission } = {}) {
   const pages: number[] = []
   const waits: number[] = []
   const events: string[] = []
@@ -89,11 +90,11 @@ async function collect(answer: PageAnswer = guildOnPage, at = noon) {
       },
     }),
     wait: async (delayMs) => void waits.push(delayMs),
-    now: () => new Date(at),
+    now: () => new Date(Date.parse(noon) + pages.length * pageMs),
     logger: { info: (event) => void events.push(event), error: (event) => void events.push(event) },
   })
 
-  const outcome = await runScheduled(job, reconcileClanLeaderboardSchedule)
+  const outcome = await runScheduled(job, reconcileClanLeaderboardSchedule, admission)
 
   return { outcome, pages, waits, events }
 }
@@ -127,13 +128,14 @@ function guildMembers(clanId: number) {
 
 type RefreshAnswer = 'found' | 'missing' | 'rate-limited' | 'lease-lost'
 
-async function refresh(answerFor: (clanId: number) => RefreshAnswer = () => 'found', at = noon) {
+async function refresh(answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found', at = noon) {
   const calls: string[] = []
+  const failures: unknown[] = []
 
   const answer = async (section: string, clanId: number, payload: unknown) => {
     calls.push(`${section} ${clanId}`)
 
-    const kind = answerFor(clanId)
+    const kind = answerFor(clanId, section)
 
     if (kind === 'rate-limited') {
       throw new SourceRateLimitError('slow down')
@@ -159,12 +161,15 @@ async function refresh(answerFor: (clanId: number) => RefreshAnswer = () => 'fou
     }),
     wait: async () => {},
     now: () => new Date(at),
-    logger: { info: () => {} },
+    logger: {
+      info: () => {},
+      error: (_event, error, fields) => void failures.push({ error: String(error), ...fields }),
+    },
   })
 
   const outcome = await runScheduled(job, reconcileClanLeaderboardRefreshSchedule)
 
-  return { outcome, calls }
+  return { outcome, calls, failures }
 }
 
 function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
@@ -239,7 +244,50 @@ describe('clan leaderboard job', () => {
     expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
   })
 
+  test('fails the run when there has been no board for a whole day, so the alert goes off', async () => {
+    await saveGuilds([5], '2026-12-21')
+    expect((await collect(() => null)).outcome).toBe('succeeded')
+
+    await database.sql`UPDATE clans.leaderboard_ranks SET collected_on = '2026-12-20'`
+    expect((await collect(() => null)).outcome).toBe('retry')
+  })
+
+  test('gives the slot back when V1 is too slow to finish', async () => {
+    await saveGuilds([5])
+
+    const { outcome, pages } = await collect(guildOnPage, { pageMs: clanLeaderboardLimitMs / 10 })
+
+    expect(outcome).toBe('succeeded')
+    expect(pages).toHaveLength(10)
+    expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
+  })
+
+  test('retries when admission fails, since that is not V1', async () => {
+    await saveGuilds([5])
+
+    const admitSource = async () => {
+      throw new Error('admission database is down')
+    }
+
+    const { outcome, waits } = await collect(guildOnPage, { admission: { ...sourceAdmission, admitSource } })
+
+    expect(outcome).toBe('retry')
+    expect(waits).toEqual([])
+  })
+
+  test('retries when the board can not be saved', async () => {
+    await saveGuilds([5])
+
+    // larger than a Postgres integer
+    const { outcome } = await collect((page) => ({ guilds: [{ guild_id: page, rank: 3_000_000_000 }] }))
+
+    expect(outcome).toBe('retry')
+    expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
+  })
+
   test('stops at once when it is rate limited', async () => {
+    await saveGuilds([5])
+
     const { outcome, pages } = await collect((page) => {
       if (page === 2) {
         throw new SourceRateLimitError('slow down')
@@ -250,7 +298,7 @@ describe('clan leaderboard job', () => {
 
     expect(outcome).toBe('succeeded')
     expect(pages).toEqual([1, 2])
-    expect(await readRanks('2026-12-22')).toEqual([])
+    expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
   })
 
   test('saves nothing once another worker has taken the run over', async () => {
@@ -312,6 +360,42 @@ describe('clan leaderboard refresh job', () => {
 
     expect(soon.calls).toEqual(['profile 124', 'roster 124'])
     expect(later.calls).toEqual(['profile 10', 'roster 10'])
+  })
+
+  test('takes the guilds longest unchecked first, by the section that is due', async () => {
+    await saveGuilds([1, 2, 3])
+
+    // guild 1 was checked last, and the fresh roster of guild 3 doesn't put its old profile behind
+    await database.sql`
+      INSERT INTO clans.profile_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT clan_id, checked_at::timestamptz, '{}', checked_at::timestamptz, '{}'
+      FROM (VALUES (1, '2026-12-21T12:00Z'), (2, '2026-12-21T06:00Z'), (3, '2026-12-20T12:00Z')) AS state (clan_id, checked_at)
+    `
+
+    await database.sql`
+      INSERT INTO clans.roster_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT clan_id, '2026-12-22T10:00Z', '{}', '2026-12-22T10:00Z', '{}' FROM clans.clans
+    `
+
+    expect((await refresh()).calls).toEqual(['profile 3', 'profile 2', 'profile 1'])
+  })
+
+  test('goes on when only one of the two guild pages is broken, and says why', async () => {
+    await saveGuilds([1, 2, 3, 4])
+
+    const { calls, failures } = await refresh((_clanId, section) => (section === 'roster' ? 'missing' : 'found'))
+
+    expect(calls.filter((call) => call.startsWith('profile'))).toHaveLength(4)
+    expect(failures).toHaveLength(4)
+    expect(failures[0]).toEqual({ error: 'Error: ambiguous guild members 404', clanId: 1, section: 'roster' })
+  })
+
+  test('only counts guilds that fail in a row', async () => {
+    await saveGuilds([1, 2, 3, 4, 5])
+
+    const { calls } = await refresh((clanId) => (clanId === 3 ? 'found' : 'missing'))
+
+    expect(calls.filter((call) => call.startsWith('profile'))).toHaveLength(5)
   })
 
   test('takes V1 to be down after three failing guilds in a row', async () => {
