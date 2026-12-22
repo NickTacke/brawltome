@@ -621,6 +621,25 @@ describe('over a stand-in', () => {
     expect(fades).toEqual([])
   })
 
+  test('a fade asked for before the viewer listens is drawn on once it does', async () => {
+    let redraws = 0
+    const art = await loadedOver(standIn().behind)
+
+    waitingFrames.length = 0
+    art.takeOver?.()
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waitingFrames).toHaveLength(0)
+
+    art.subscribe?.(() => {
+      redraws++
+    })
+
+    runFrame()
+
+    expect(redraws).toBe(1)
+  })
+
   test('keeps the portrait of a player whose sheet is still on its way, and holds no clock', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)

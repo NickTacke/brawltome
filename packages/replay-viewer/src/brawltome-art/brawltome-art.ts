@@ -57,13 +57,28 @@ function redraws() {
   const listen = (onChange: () => void) => {
     listeners.add(onChange)
 
+    if (isOwed) {
+      isOwed = false
+      notify()
+    }
+
     return () => {
       listeners.delete(onChange)
     }
   }
 
+  // asked for before anyone listens, a redraw waits for the first listener: the viewer draws its first frame before
+  // it listens, and what that frame asked for must not be lost
+  let isOwed = false
+
   const notify = () => {
-    if (isQueued || listeners.size === 0) {
+    if (listeners.size === 0) {
+      isOwed = true
+
+      return
+    }
+
+    if (isQueued) {
       return
     }
 
