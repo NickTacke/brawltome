@@ -8,6 +8,9 @@ export type Written = { text: string; x: number; y: number; color: string }
 // a roundRect() or strokeRect() call: its box, and the fill or stroke colour that drew it
 export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color: string }
 
+// a fill() or stroke() call: the colour it used and how see-through it was
+export type Painted = { color: string; alpha: number }
+
 type Counter = {
   depth: number
   moves: Array<[number, number]>
@@ -18,6 +21,8 @@ type Counter = {
   images: Drawn[]
   texts: Written[]
   rects: Outlined[]
+  fills: Painted[]
+  strokes: Painted[]
 }
 
 const counters = new WeakMap<CanvasRenderingContext2D, Counter>()
@@ -46,6 +51,8 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     images: [],
     texts: [],
     rects: [],
+    fills: [],
+    strokes: [],
   }
 
   const state: Record<string | symbol, unknown> = {
@@ -100,6 +107,12 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     strokeRect: (...box: number[]) => {
       counter.rects.push({ kind: 'strokeRect', box, color: String(state.strokeStyle) })
+    },
+    fill: () => {
+      counter.fills.push({ color: String(state.fillStyle), alpha: Number(state.globalAlpha ?? 1) })
+    },
+    stroke: () => {
+      counter.strokes.push({ color: String(state.strokeStyle), alpha: Number(state.globalAlpha ?? 1) })
     },
     fillText: (text: string, x: number, y: number) => {
       counter.texts.push({ text, x, y, color: String(state.fillStyle) })
@@ -172,4 +185,14 @@ export function textsOf(ctx: CanvasRenderingContext2D): Written[] {
 // every roundRect() and strokeRect() call, in order
 export function rectsOf(ctx: CanvasRenderingContext2D): Outlined[] {
   return counters.get(ctx)?.rects ?? []
+}
+
+// every fill() call, in order
+export function fillsOf(ctx: CanvasRenderingContext2D): Painted[] {
+  return counters.get(ctx)?.fills ?? []
+}
+
+// every stroke() call, in order
+export function strokesOf(ctx: CanvasRenderingContext2D): Painted[] {
+  return counters.get(ctx)?.strokes ?? []
 }

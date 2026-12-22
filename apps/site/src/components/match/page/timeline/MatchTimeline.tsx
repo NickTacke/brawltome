@@ -14,7 +14,8 @@ type MatchTimelineProps = {
   story: MatchStory
   replay: MatchReplay | null
   time: TimeStore
-  onSeek: (timeMs: number) => void
+  // null on a match without a replay: the lanes then only show the match
+  onSeek: ((timeMs: number) => void) | null
 }
 
 // moves the playhead without drawing the timeline again
@@ -80,10 +81,33 @@ const laneRoom = 'pr-11 pl-13 max-lg:pr-7 max-lg:pl-10'
 // the match as the damage everyone carried and the KOs that ended it. it is the replay's seek line, and shows any
 // moment as a picture on the way there
 export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProps) {
+  const sides = useMemo(() => damageLanesOf(story), [story])
+
+  if (!onSeek) {
+    return (
+      <div className="relative">
+        <div className={`pb-4 ${laneRoom}`}>
+          <DamageLanes sides={sides} />
+        </div>
+        <div className={`pointer-events-none absolute inset-x-0 top-0 ${laneRoom}`}>
+          <KoMarks sides={sides} story={story} />
+        </div>
+      </div>
+    )
+  }
+
+  return <SeekLine story={story} replay={replay} time={time} onSeek={onSeek} sides={sides} />
+}
+
+type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & {
+  onSeek: (timeMs: number) => void
+  sides: ReturnType<typeof damageLanesOf>
+}
+
+function SeekLine({ story, replay, time, onSeek, sides }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
-  const sides = useMemo(() => damageLanesOf(story), [story])
 
   const onKeyDown = (event: KeyboardEvent) => {
     const isShortcut = event.altKey || event.ctrlKey || event.metaKey

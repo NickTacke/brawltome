@@ -18,7 +18,9 @@ const gameShape = 16 / 9
 // the stage runs to its column's edges, so it has no corners of its own, and lies on the page's ground
 const stageTheme = { ...viewerTheme, '--btv-radius': '0', '--btv-background': 'transparent' } as CSSProperties
 // the timeline shows a picture over itself, which the viewer's own scrolling would cut off in fullscreen
-const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
+const pageInFullscreen = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
+// the map and the kind of match stand in the header right over the stage
+const stageLook = `${pageInFullscreen} [&_.btv-lineup-about]:hidden!`
 
 type MatchStageProps = {
   ref: Ref<ReplayViewerHandle>
@@ -29,6 +31,7 @@ type MatchStageProps = {
   drive: MomentDrive
   time: TimeStore
   onArtStateChange: ReplayViewerProps['onArtStateChange']
+  onRetry: ReplayViewerProps['onRetry']
   // the seek line. keep it the same between renders
   children: ReactNode
 }
@@ -43,6 +46,7 @@ export function MatchStage({
   drive,
   time,
   onArtStateChange,
+  onRetry,
   children,
 }: MatchStageProps) {
   // the viewer keeps one set of callbacks, so the page drawing again never draws it again
@@ -76,6 +80,7 @@ export function MatchStage({
       drawOverlay={drawOverlay}
       onStepChange={followStep}
       onArtStateChange={onArtStateChange}
+      onRetry={onRetry}
       onPlayingChange={onPlayingChange}
       onSeek={onSeek}
       className={stageLook}

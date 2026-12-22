@@ -1,12 +1,13 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { OverlayName, ReplayAnswer, ReplayFailureReason, ReplayMarker } from '../src'
+import type { OverlayName, ReplayAnswer, ReplayFailureReason, ReplayMarker, ReplayMatchInput } from '../src'
 import { OVERLAY_NAMES, ReplayViewer } from '../src'
 import { readReplayAnswer } from '../src/source/replay-answer'
 
 // ?match=duel plays the 1v1 instead of the 2v2. ?wait=<seconds> has the route answer drawing that long first.
 // ?state=parsing|drawing|failed|missing|broken shows a replay that can't play; ?reason=<failure reason> picks the
-// failure. ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing.
+// failure, and ?early gives a drawing or failed replay its timeline, which plays it before its art.
+// ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing.
 // ?markers=3000:Opening,5200:Edgeguard:green marks steps on the track. ?page puts a block of page content in the
 // frame, ?buttons a button of the page's own, and ?theme=cream gives the viewer a page's colours
 const params = new URLSearchParams(window.location.search)
@@ -64,6 +65,22 @@ function srcOf(): string {
   return waitSec > 0 ? `/replay/${name}?readyAt=${Date.now() + waitSec * 1000}` : `/replay/${name}`
 }
 
+// where an art manifest says the match's map file is
+function mapFileIn(manifest: unknown): string | undefined {
+  const map = typeof manifest === 'object' && manifest !== null && 'map' in manifest ? manifest.map : undefined
+  const layout = typeof map === 'object' && map !== null && 'layout' in map ? map.layout : undefined
+
+  return typeof layout === 'string' ? layout : undefined
+}
+
+// the match with its map's own file, read from the art's manifest, which draws the level before the art
+async function withMap(ready: Extract<ReplayAnswer, { state: 'ready' }>): Promise<ReplayMatchInput> {
+  const response = await fetch(ready.art.manifestUrl)
+  const layout = mapFileIn(await response.json())
+
+  return { ...ready.match, map: layout ? { url: layout, baseUrl: ready.art.baseUrl } : null }
+}
+
 // a replay that stays in one state, built from the fixture's match
 async function stuckAnswer(wanted: string): Promise<ReplayAnswer> {
   const response = await fetch(`/replay/${name}`)
@@ -79,11 +96,13 @@ async function stuckAnswer(wanted: string): Promise<ReplayAnswer> {
     return { state: 'parsing', id: ready.id }
   }
 
+  const early = params.has('early') ? { timeline: ready.timeline, match: await withMap(ready) } : {}
+
   if (wanted === 'failed') {
-    return { state: 'failed', id: ready.id, reason, match: ready.match }
+    return { state: 'failed', id: ready.id, reason, match: ready.match, ...early }
   }
 
-  return { state: 'drawing', id: ready.id, match: ready.match }
+  return { state: 'drawing', id: ready.id, match: ready.match, ...early }
 }
 
 // stands in for what a page puts under the bar, such as notes on the moment shown
@@ -132,6 +151,10 @@ function Demo() {
     onMarkerSelect: setActiveMarker,
     children: pageContent(),
     className: params.get('theme') ?? undefined,
+    // the stills are taken once the art is there
+    onArtStateChange: (artState: string) => {
+      document.body.dataset.art = artState
+    },
   }
 
   if (isStuck) {

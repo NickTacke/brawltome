@@ -14,7 +14,7 @@ type StillCanvasProps = {
 
 // draws the picture once it is near the screen, and again when its size changes
 function StillCanvas({ picture, label }: StillCanvasProps) {
-  const { viewer } = use(StillsContext)
+  const { viewer, artState } = use(StillsContext)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const isNear = useNearView(canvasRef)
 
@@ -45,7 +45,7 @@ function StillCanvas({ picture, label }: StillCanvasProps) {
       observer.disconnect()
       clearTimeout(timer)
     }
-  }, [viewer, picture, isNear])
+  }, [viewer, picture, isNear, artState])
 
   return <canvas ref={canvasRef} role="img" aria-label={label} className="block size-full" />
 }

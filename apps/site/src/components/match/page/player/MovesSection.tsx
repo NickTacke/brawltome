@@ -71,7 +71,7 @@ function StringMark({ string, slot, story }: StringMarkProps) {
     <button
       type="button"
       aria-label={`${hits.map(({ code }) => code).join(', ')}, ${formatDamage(damage)} damage, ${often}`}
-      className={`flex min-h-9 w-full items-center gap-3 text-left transition-[filter] duration-100 hover:brightness-125 ${cardPress}`}
+      className={`flex min-h-9 w-full items-center gap-3 text-left transition-[filter] duration-100 enabled:hover:brightness-125 ${cardPress}`}
       {...mark(clips)}
     >
       <span className="w-9 shrink-0 text-right text-xl font-bold tracking-tight text-strong tabular-nums">

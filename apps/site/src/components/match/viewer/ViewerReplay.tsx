@@ -54,7 +54,7 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
   // state, not a ref, so a watch asked for before the replay is ready plays once it is
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
   const [time] = useState(createTimeStore)
-  const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
+  const { answer, clock, readTimeline, playerColors, retryTimeline } = useReplayAnswer(match, insights, art)
   const review = useViewerReview({ insights, selectedSlot, viewer, clock })
   const lanes = useMemo(() => lanePlayersOf(insights), [insights])
 
@@ -91,6 +91,7 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
       <ViewerStage
         ref={setViewer}
         answer={answer}
+        onRetry={retryTimeline}
         playerColors={playerColors}
         insights={insights}
         clock={clock}
@@ -124,6 +125,7 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
 type ViewerStageProps = {
   ref: Ref<ReplayViewerHandle>
   answer: ReplayAnswer | undefined
+  onRetry: (() => void) | undefined
   playerColors: Record<number, string>
   insights: MatchInsights
   clock: ViewerClock | null
@@ -132,7 +134,8 @@ type ViewerStageProps = {
   children: ReactNode
 }
 
-function ViewerStage({ ref, answer, playerColors, insights, clock, time, review, children }: ViewerStageProps) {
+function ViewerStage(props: ViewerStageProps) {
+  const { ref, answer, onRetry, playerColors, insights, clock, time, review, children } = props
   const { release, stop, explained } = review
   const markers = useMemo(() => markersOf(review.stops, clock), [review.stops, clock])
   const drawOverlay = useMemo(() => reviewMarksOf(insights, stop, explained), [insights, stop, explained])
@@ -146,6 +149,7 @@ function ViewerStage({ ref, answer, playerColors, insights, clock, time, review,
     <Viewer
       ref={ref}
       replay={answer}
+      onRetry={onRetry}
       playerColors={playerColors}
       onStepChange={followStep}
       markers={markers}

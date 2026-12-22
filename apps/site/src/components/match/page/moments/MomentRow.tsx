@@ -19,7 +19,8 @@ type MomentRowProps = {
   landed: number | null
   // one that took a stock always has its picture
   hasPicture: boolean
-  onPlay: (moment: StoryMoment) => void
+  // null on a match without a replay, where the row only says what happened
+  onPlay: ((moment: StoryMoment) => void) | null
 }
 
 function hitsOf({ hits, ko }: StoryMoment): StoryHit[] {
@@ -69,16 +70,10 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
   const { moment, players, isCurrent, landed, onPlay } = props
   const isPictured = props.hasPicture || moment.ko !== null
   const actor = players.find((player) => player.slot === (moment.attacker ?? moment.victim))
+  const room = `block w-full rounded-md px-2 text-left ${isPictured ? 'py-2' : 'py-1.5'}`
 
-  return (
-    <button
-      type="button"
-      data-moment={moment.index}
-      aria-current={isCurrent}
-      aria-label={momentLabel(moment, players)}
-      onClick={() => onPlay(moment)}
-      className={`block w-full cursor-pointer rounded-md px-2 text-left transition-colors ${isPictured ? 'py-2' : 'py-1.5'} ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
-    >
+  const said = (
+    <>
       {isPictured ? <MomentPicture moment={moment} replay={props.replay} /> : null}
       <span className="flex items-start gap-2.5">
         <span
@@ -98,6 +93,27 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
           )}
         </span>
       </span>
+    </>
+  )
+
+  if (!onPlay) {
+    return (
+      <div role="group" aria-label={momentLabel(moment, players)} className={room}>
+        {said}
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      data-moment={moment.index}
+      aria-current={isCurrent}
+      aria-label={momentLabel(moment, players)}
+      onClick={() => onPlay(moment)}
+      className={`cursor-pointer transition-colors ${room} ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
+    >
+      {said}
     </button>
   )
 })

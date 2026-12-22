@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract } from '@brawltome/contracts'
 import type { ReplayTimelineInput } from '@brawltome/replay-viewer'
-import { viewerAnswerOf, viewerMatchOf } from '../src/components/match/viewer/viewer-answer'
+import { isPlayable, viewerAnswerOf, viewerMatchOf } from '../src/components/match/viewer/viewer-answer'
 import { readInsights } from './match-fixtures'
 
 type Art = MatchDetailContract['art']
@@ -29,9 +29,34 @@ describe('the answer the viewer plays', () => {
     })
   })
 
-  test('waits on the timeline with nothing, and shows the lineup while the art is drawn', () => {
-    expect(viewerAnswerOf(id, match, { state: 'loading' }, ready)).toBeUndefined()
-    expect(viewerAnswerOf(id, match, { state: 'loading' }, drawing)).toEqual({ state: 'drawing', id, match })
+  test('is being read while the timeline downloads, whatever the state of the art', () => {
+    expect(viewerAnswerOf(id, match, { state: 'loading' }, ready)).toEqual({ state: 'parsing', id, match })
+    expect(viewerAnswerOf(id, match, { state: 'loading' }, drawing)).toEqual({ state: 'parsing', id, match })
+  })
+
+  test('plays from its timeline while the art is drawn', () => {
+    const answer = viewerAnswerOf(id, match, { state: 'ready', timeline }, drawing)
+
+    expect(answer).toEqual({ state: 'drawing', id, match, timeline })
+    expect(isPlayable(answer)).toBe(true)
+  })
+
+  test('gives the viewer the pictures it plays the match in before the art', () => {
+    const kind = { queue: '2v2', isRanked: true, hasTeams: true }
+    const mapFileUrl = 'https://art.test/maps/0123.json'
+
+    const pictured = viewerMatchOf(readInsights('doubles-a'), {
+      ...kind,
+      mapFileUrl,
+      mapPictureUrl: 'https://art.test/sheets/a.webp',
+    })
+
+    expect(pictured.players.every((player) => player.portraitUrl?.startsWith('/images/legends/'))).toBe(true)
+    expect(pictured.map).toEqual({ url: mapFileUrl, baseUrl: 'https://art.test/' })
+    expect(pictured.mapPictureUrl).toBe('https://art.test/sheets/a.webp')
+    expect(pictured.weaponPictureUrls).toMatchObject({ Pistol: '/images/weapons/Blasters.svg' })
+    expect(pictured.weaponPictureUrls).not.toHaveProperty('Unarmed')
+    expect(match.map).toBeNull()
   })
 
   test('art drawn again over an earlier export plays the earlier one meanwhile', () => {
@@ -41,12 +66,20 @@ describe('the answer the viewer plays', () => {
   })
 
   test('says why a match cannot be played', () => {
+    const unplayed = viewerAnswerOf(id, match, { state: 'none' }, ready)
+
+    expect(unplayed).toMatchObject({ reason: 'no-timeline' })
+    expect(isPlayable(unplayed)).toBe(false)
+    expect(viewerAnswerOf(id, match, { state: 'failed' }, ready)).toMatchObject({ reason: 'parse-failed' })
+  })
+
+  test('a match whose art failed or never comes still plays from its timeline', () => {
     const failedArt: Art = { state: 'failed', manifestUrl: null, baseUrl: null }
     const noArt: Art = { state: 'none', manifestUrl: null, baseUrl: null }
+    const undrawn = viewerAnswerOf(id, match, { state: 'ready', timeline }, failedArt)
 
-    expect(viewerAnswerOf(id, match, { state: 'none' }, ready)).toMatchObject({ reason: 'no-timeline' })
-    expect(viewerAnswerOf(id, match, { state: 'failed' }, ready)).toMatchObject({ reason: 'parse-failed' })
-    expect(viewerAnswerOf(id, match, { state: 'ready', timeline }, failedArt)).toMatchObject({ reason: 'art-failed' })
-    expect(viewerAnswerOf(id, match, { state: 'ready', timeline }, noArt)).toMatchObject({ reason: 'no-art' })
+    expect(undrawn).toMatchObject({ reason: 'art-failed', timeline })
+    expect(isPlayable(undrawn)).toBe(true)
+    expect(viewerAnswerOf(id, match, { state: 'ready', timeline }, noArt)).toMatchObject({ reason: 'no-art', timeline })
   })
 })

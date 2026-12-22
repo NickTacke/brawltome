@@ -2,7 +2,7 @@ import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
-import type { ArtAdapter } from '../art-adapter'
+import type { ViewerArt } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import type { StillOptions } from '../draw/draw-still'
 import { drawStill } from '../draw/draw-still'
@@ -14,12 +14,14 @@ import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
+import { useHasStage } from '../hooks/use-has-stage'
 import { useIdleControls } from '../hooks/use-idle-controls'
-import { useLatest } from '../hooks/use-latest'
+import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
-import { usePreload } from '../hooks/use-preload'
+import type { ShownArt } from '../hooks/use-shown-art'
+import { useShownArt } from '../hooks/use-shown-art'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
@@ -35,6 +37,8 @@ import { FrameState } from '../ui/FrameState'
 import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
+import type { StageNoteContent } from '../ui/StageNote'
+import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
 
 // everything a page sets about how the match plays and what it shows
@@ -94,11 +98,20 @@ export type ViewOptions = {
 
 export type MatchPlayerProps = ViewOptions & {
   timeline: ReplayTimelineInput
-  // keep it the same object between renders
-  art: ArtAdapter
+  // the match's own art; left out while it is still drawn, or when it never will be. keep it the same object between
+  // renders
+  art?: ViewerArt
+  // plays the match until its art has loaded, and for good when that fails. keep it the same object too
+  standIn?: ViewerArt
+  // how long the art may load before the stand-in plays instead
+  standInAfterMs?: number
+  // false for a match whose art never comes
+  isArtComing?: boolean
   players: PlayerInfo[]
-  // how much of the art has arrived, 0 to 1, while it loads
-  artLoaded?: number
+  // the map's picture, which the stage shows until the level can be drawn
+  mapPictureUrl?: string | null
+  // what the stage says while the match plays, given whether the art is loading, there or failed
+  noteFor?: (artState: PreloadState) => StageNoteContent | undefined
   // loads the art again after it failed
   onRetry?: () => void
 }
@@ -126,6 +139,8 @@ export type ReplayViewerHandle = {
 const defaultTrailSteps = 60
 const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
+// while nothing can draw the match yet, nothing is drawn
+const noArt: ViewerArt = { drawPlayer: () => undefined }
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
@@ -280,7 +295,7 @@ function DrawFailed(props: MatchPlayerProps) {
       className={props.className}
       style={props.style}
       aspectRatio={props.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} />}
+      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} hasBar={props.controls !== false} />}
       bar={bar}
     >
       {props.children}
@@ -295,7 +310,9 @@ type PlayerStageProps = {
   match: Match
   hasControls: boolean
   isReady: boolean
-  artLoaded: number | undefined
+  // behind what a canvas draws while its level isn't drawn yet
+  pictureUrl: string | null
+  note: StageNoteContent | undefined
   isShowingInputs: boolean
   // the controls over a fullscreen stage have gone
   isIdle: boolean
@@ -305,7 +322,6 @@ type PlayerStageProps = {
 // controls
 function PlayerStage(props: PlayerStageProps) {
   const { playback, match, hasControls } = props
-  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
@@ -337,12 +353,14 @@ function PlayerStage(props: PlayerStageProps) {
       <canvas
         ref={props.canvasRef}
         className="btv-canvas"
+        // the canvas's own background, so the picture can never lie over what is drawn on it or take its presses
+        style={props.pictureUrl ? { backgroundImage: `url(${JSON.stringify(props.pictureUrl)})` } : undefined}
         aria-label="Match replay"
         data-clickable={hasControls}
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
-      {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
+      {props.note ? <StageNote {...props.note} /> : null}
       {isShowingStart ? (
         <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
           <PlayIcon />
@@ -354,6 +372,21 @@ function PlayerStage(props: PlayerStageProps) {
   )
 }
 
+// tells art that takes the match over from the stand-in, before its first frame is drawn, that the stand-in's players
+// are what is on the canvas
+function useTakeOver(shown: ShownArt): void {
+  const wasStandInRef = useRef(false)
+  const { drawn, isStandIn } = shown
+
+  useIsomorphicLayoutEffect(() => {
+    if (wasStandInRef.current && !isStandIn) {
+      drawn?.takeOver?.()
+    }
+
+    wasStandInRef.current = isStandIn
+  }, [drawn, isStandIn])
+}
+
 function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle>) {
   const { timeline, art, controls = true, keyboard = true } = props
   const rootRef = useRef<HTMLDivElement>(null)
@@ -361,7 +394,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const size = useCanvasSize(stageRef)
   const match = useMatch(timeline, props.players)
-  const preload = usePreload(art, timeline, props.onError)
+  const { standIn, standInAfterMs = 0 } = props
+  const shown = useShownArt({ art, standIn, standInAfterMs, timeline, onError: props.onError })
+  const drawingArt = shown.drawn ?? shown.stageOnly
+  const artState = art || props.isArtComing !== false ? shown.artState : 'failed'
   const fullscreen = useFullscreen(rootRef)
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
   // fullscreen fills the screen, whatever its shape, and the camera shows as much more of the level as fits
@@ -372,7 +408,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     ...props,
     timeline: match.timeline,
     resetKey: timeline,
-    isLoading: preload === 'loading',
+    isLoading: shown.drawn === null,
   })
 
   const byHand = useHandPlayback(playback, props.onSeek)
@@ -383,13 +419,17 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
   const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
-  useArtStateReport(preload, props.onArtStateChange)
+  const hasStage = useHasStage(drawingArt)
+
+  useTakeOver(shown)
+
+  useArtStateReport(artState, props.onArtStateChange)
 
   useFrameDrawing({
     canvasRef,
     size,
     match,
-    art,
+    art: drawingArt ?? noArt,
     step: playback.step,
     camera,
     cameraTrack,
@@ -397,7 +437,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     paths,
     trailSteps: props.trailSteps ?? defaultTrailSteps,
     drawOverlay: props.drawOverlay,
-    isReady: preload === 'ready',
+    isReady: drawingArt !== null,
+    isStageOnly: shown.drawn === null,
+    arePortraits: shown.isStandIn,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })
@@ -410,7 +452,21 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     const cameraView = cameraTrack.at(options.step) ?? match.bounds
     const onError = (error: Error) => reportError(props.onError, error)
 
-    return preload === 'ready' && drawStill(canvas, { match, art, cameraView, onError }, options)
+    if (shown.drawn === null) {
+      return false
+    }
+
+    // art that plays a match never says a sheet is on its way, which a picture has to
+    const art = shown.drawn.forStills ?? shown.drawn
+
+    const isWhole = drawStill(canvas, { match, art, cameraView, onError }, options)
+
+    if (options.isMoving) {
+      return isWhole
+    }
+
+    // a match starts without a map or a portrait that is slow, and a picture of it is drawn again once that is there
+    return isWhole && !shown.drawn.arePicturesComing?.()
   })
 
   useImperativeHandle(
@@ -442,9 +498,13 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     })
   })
 
-  if (preload === 'failed') {
+  // art that failed with nothing to stand in for it leaves the match with nothing to draw it
+  if (shown.artState === 'failed' && !standIn) {
     return <DrawFailed {...props} />
   }
+
+  // beside the time in the bar, or on the stage for a viewer without one
+  const note = shown.drawn ? props.noteFor?.(shown.artState) : undefined
 
   const stage = (
     <PlayerStage
@@ -453,8 +513,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       playback={byHand}
       match={match}
       hasControls={controls}
-      isReady={preload === 'ready'}
-      artLoaded={props.artLoaded}
+      isReady={shown.drawn !== null}
+      pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}
+      note={controls ? undefined : note}
       isShowingInputs={overlays.inputs}
       isIdle={isIdle}
     />
@@ -472,6 +533,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       overlays={overlays}
       onOverlaysChange={setOverlays}
       hasTrack={props.track ?? true}
+      note={note}
     />
   ) : null
 

@@ -4,12 +4,43 @@ import { useStageTools } from './stage-tools'
 
 type Art = MatchDetailContract['art']
 
-// about five minutes at ten seconds apart; art that takes longer shows on the next visit
-const artChecks = 30
+// half of all matches are drawn within 79 s and nine in ten within 17 minutes, so the first five minutes are checked
+// often and the rest of the wait a sixth as often, for as long as the page is open
+const quickChecks = 30
+const slowEvery = 6
 
 // a queued export with an earlier manifest already has art to show
 function isBeingDrawn(art: Art): boolean {
   return art.state === 'queued' && !art.manifestUrl
+}
+
+export function artCheckInMs(checksDone: number, everyMs: number): number {
+  return checksDone < quickChecks ? everyMs : everyMs * slowEvery
+}
+
+// calls check when the wait is over and the tab is shown, which a tab in the background is not: it checks when it is
+// looked at again
+function whenShownAfter(waitMs: number, check: () => void): () => void {
+  let isDue = false
+
+  const onVisibilityChange = () => {
+    if (isDue && document.visibilityState === 'visible') {
+      isDue = false
+      check()
+    }
+  }
+
+  const timer = setTimeout(() => {
+    isDue = true
+    onVisibilityChange()
+  }, waitMs)
+
+  document.addEventListener('visibilitychange', onVisibilityChange)
+
+  return () => {
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  }
 }
 
 // polls while the replay worker draws the art, so the legends show up without a reload
@@ -24,8 +55,8 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
     }
 
     let isStopped = false
-    let checksLeft = artChecks
-    let timer = setTimeout(startCheck, artCheckEveryMs)
+    let checksDone = 0
+    let stopWaiting = whenShownAfter(artCheckInMs(checksDone, artCheckEveryMs), startCheck)
 
     // check never rejects, a failed read just counts as a check
     function startCheck() {
@@ -33,7 +64,7 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
     }
 
     async function check() {
-      checksLeft--
+      checksDone++
 
       const next = await readMatchArt(matchId).catch((error: unknown) => {
         console.error(`check the art of match ${matchId}:`, error)
@@ -49,14 +80,12 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
         return setArt(next)
       }
 
-      if (checksLeft > 0) {
-        timer = setTimeout(startCheck, artCheckEveryMs)
-      }
+      stopWaiting = whenShownAfter(artCheckInMs(checksDone, artCheckEveryMs), startCheck)
     }
 
     return () => {
       isStopped = true
-      clearTimeout(timer)
+      stopWaiting()
     }
   }, [isWaiting, matchId, readMatchArt, artCheckEveryMs])
 

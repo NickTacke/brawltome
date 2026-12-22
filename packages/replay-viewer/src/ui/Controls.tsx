@@ -8,6 +8,8 @@ import { OVERLAY_NAMES } from '../overlays'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
 import { SpeedMenu } from './SpeedMenu'
+import type { StageNoteContent } from './StageNote'
+import { BarNote } from './StageNote'
 import type { TrackMarkers } from './Track'
 import { Track } from './Track'
 import { ViewMenu } from './ViewMenu'
@@ -43,6 +45,8 @@ type ControlsProps = {
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
   hasTrack: boolean
+  // what isn't there yet, said beside the time
+  note?: StageNoteContent
 }
 
 function Clock({ match, playback }: Pick<ControlsProps, 'match' | 'playback'>) {
@@ -88,6 +92,7 @@ export function Controls(props: ControlsProps) {
         {playback.playing ? <PauseIcon /> : <PlayIcon />}
       </button>
       <Clock match={props.match} playback={playback} />
+      {props.note ? <BarNote {...props.note} /> : null}
       {props.hasTrack ? (
         <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
       ) : (

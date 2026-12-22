@@ -13,10 +13,13 @@ export type StageSource = {
   // takes a path in the manifest to its url in the art store, and throws for one that leaves the store
   assetUrl: (path: string) => string
   mapPath: string
-  background: { asset: string; width: number; height: number } | undefined
+  // the manifest's own; without it the map file's is drawn
+  background: StageBackground | undefined
   // the length of a step of the match, which the platforms move by
   stepMs: number
 }
+
+type StageBackground = { asset: string; width: number; height: number }
 
 // a piece of platform art: where its top left goes, its drawn size and its turn in degrees about that corner. one of a
 // platform that moves is where the match starts it
@@ -38,6 +41,15 @@ export type StageArt = {
 }
 
 export const noStageArt: StageArt = { background: undefined, pieces: [] }
+
+// releaseStageArt gives a level's images back; the level is never drawn again
+export function releaseStageArt(stage: StageArt): void {
+  stage.background?.image.close()
+
+  for (const image of new Set(stage.pieces.map((piece) => piece.image))) {
+    image.close()
+  }
+}
 
 export const isStageDrawn = (stage: StageArt) => stage.background !== undefined || stage.pieces.length > 0
 
@@ -98,7 +110,7 @@ function artAssetsOf(map: unknown): Record<string, string> {
   return named
 }
 
-async function imageAt(url: string, get: ArtFetch, signal: AbortSignal): Promise<ImageBitmap> {
+export async function imageAt(url: string, get: ArtFetch, signal: AbortSignal): Promise<ImageBitmap> {
   const response = await get(url, { signal })
 
   if (!response.ok) {
@@ -107,14 +119,33 @@ async function imageAt(url: string, get: ArtFetch, signal: AbortSignal): Promise
 
   const image = await createImageBitmap(await response.blob())
 
+  if (signal.aborted) {
+    image.close()
+  }
+
   signal.throwIfAborted()
 
   return image
 }
 
-async function backgroundOf(source: StageSource, get: ArtFetch, signal: AbortSignal): Promise<StageArt['background']> {
-  const background = source.background
+function backgroundIn(map: unknown): StageBackground | undefined {
+  const background = isRecord(map) ? map.background : undefined
 
+  if (!isRecord(background)) {
+    return undefined
+  }
+
+  const { asset, width, height } = background
+
+  return typeof asset === 'string' && isNumber(width) && isNumber(height) ? { asset, width, height } : undefined
+}
+
+async function backgroundOf(
+  source: StageSource,
+  background: StageBackground | undefined,
+  get: ArtFetch,
+  signal: AbortSignal,
+): Promise<StageArt['background']> {
   if (!background) {
     return undefined
   }
@@ -185,7 +216,12 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 
   const mapPieces = mapPiecesOf(map, source.stepMs)
   const urls = urlsOf(source, mapPieces, artAssetsOf(map))
-  const [background, images] = await Promise.all([backgroundOf(source, get, signal), imagesOf(urls, get, signal)])
+  const wanted = source.background ?? backgroundIn(map)
+
+  const [background, images] = await Promise.all([
+    backgroundOf(source, wanted, get, signal),
+    imagesOf(urls, get, signal),
+  ])
 
   // an image that was aborted counts as one that failed, so the signal is what says the level is no longer wanted
   signal.throwIfAborted()

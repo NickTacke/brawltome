@@ -279,24 +279,25 @@ describe('the match page', () => {
     expect(container.querySelectorAll('aside canvas[aria-label^="KO at"]')).toHaveLength(kos.length)
   })
 
-  test('keeps the page round a replay that cannot be played', async () => {
+  test('keeps the page round a replay that cannot be played, with nothing to press that plays', async () => {
     await open({ ...match, timelinePath: null })
 
     expect(container.textContent).toContain("Custom games can't be played back.")
     expect(container.textContent).toContain('Player A')
-    expect(seekLine()).not.toBeNull()
-
-    await act(async () => {
-      seekLine()?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 0 }))
-    })
-
-    // only the time: no picture that never comes, and no damage read from nowhere
-    expect(seekLine()?.textContent).toContain('0:00')
-    expect(container.querySelector('canvas')).toBeNull()
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
+
+    // the lanes show the match and seek nothing, the list says what happened and plays nothing
+    expect(seekLine()).toBeNull()
+    expect(koMarks().length).toBeGreaterThan(0)
+    expect(koMarks().every((mark) => mark.disabled)).toBe(true)
+    expect(container.querySelector('button[data-moment]')).toBeNull()
+    expect(container.querySelector('section[aria-label="Openings"] [role="group"]')).not.toBeNull()
+    expect(buttonOf('Review')).toBeUndefined()
+    expect(container.querySelector('.btv button:not(:disabled)')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
   })
 
-  test('leaves no room for pictures while the art fails to load', async () => {
+  test('plays on with the portraits when the art fails to load, and draws its pictures with them', async () => {
     const report = spyOn(globalThis, 'reportError').mockImplementation(() => {})
 
     const hover = () =>
@@ -309,25 +310,23 @@ describe('the match page', () => {
     await hover()
     report.mockRestore()
 
-    expect(container.textContent).toContain("Couldn't draw this match.")
-    expect(seekLine()?.querySelector('canvas')).toBeNull()
-
-    artAnswer = neverAnswers
-    await act(async () => container.querySelector<HTMLElement>('.btv-retry')?.click())
-    await hover()
-
+    expect(container.textContent).toContain("Legends didn't load")
     expect(seekLine()?.querySelector('canvas')).not.toBeNull()
+    expect(container.querySelector<HTMLElement>('.btv-controls .btv-raised')).not.toBeNull()
   })
 
-  test('says so while the match is drawn, and when that failed', async () => {
+  test('says so while the legends are drawn, and when that failed', async () => {
+    // no map file and no portraits: the match plays without waiting for them
+    artAnswer = async () => new Response('', { status: 404 })
+
     await open({ ...match, art: { state: 'queued', manifestUrl: null, baseUrl: null } })
-    expect(container.textContent).toContain('Drawing the match.')
+    expect(container.textContent).toContain('Drawing legends')
 
     await act(async () => root.unmount())
     container.remove()
 
     await open({ ...match, art: { state: 'failed', manifestUrl: null, baseUrl: null } })
-    expect(container.textContent).toContain("Couldn't draw this match.")
+    expect(container.textContent).toContain("Legends couldn't be drawn")
   })
 
   test('plays the clip of a pressed mark, steps through its others and leads back', async () => {
@@ -360,12 +359,12 @@ describe('the match page', () => {
     expect(container.textContent).not.toContain('Back to')
   })
 
-  test('offers no clip while the match is still being drawn', async () => {
+  test('plays a clip while the match is still being drawn', async () => {
     await open({ ...match, art: { state: 'queued', manifestUrl: null, baseUrl: null } })
 
     expect(koMarks().length).toBeGreaterThan(0)
     await act(async () => koMarks()[0]?.click())
-    expect(seekLine()?.getAttribute('aria-valuenow')).toBe('0')
+    expect(seekLine()?.getAttribute('aria-valuenow')).not.toBe('0')
   })
 
   test('says when the numbers of a match may be off', async () => {
@@ -382,6 +381,33 @@ describe('the match page', () => {
 
     expect(container.querySelector('.btv canvas')).toBeNull()
     expect(container.textContent).toContain('Player A')
+  })
+
+  test('downloads a replay that failed again on try again, and plays it', async () => {
+    const report = spyOn(console, 'error').mockImplementation(() => {})
+
+    await open(match, { stepMs: undefined })
+    report.mockRestore()
+
+    expect(container.textContent).toContain("Couldn't read this replay.")
+    expect(seekLine()).toBeNull()
+
+    timelineAnswer = () => Response.json(demo.timeline)
+
+    await act(async () => {
+      container.querySelector<HTMLElement>('.btv-state-line .btv-raised')?.click()
+      await Bun.sleep(20)
+    })
+
+    expect(container.querySelector('.btv canvas')).not.toBeNull()
+    expect(seekLine()).not.toBeNull()
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
+  })
+
+  test('offers no try again for a match without a replay to download', async () => {
+    await open({ ...match, timelinePath: null })
+
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
   test('leaves a match without insights, as a free-for-all, on the plain page', async () => {

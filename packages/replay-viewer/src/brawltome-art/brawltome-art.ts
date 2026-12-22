@@ -8,22 +8,27 @@ import type { Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
+import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
+import type { ArtStandIn, Drawn } from './over-stand-in'
+import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
 import type { StageArt, StageSource } from './stage-art'
-import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from './stage-art'
+import { drawStageArt, isStageDrawn, loadStageArt, noStageArt, releaseStageArt } from './stage-art'
 
 type LoadedArt = {
   replay: Replay
   playerAnimations: ArtAnimations
   objectAnimations: ArtAnimations
   objectLooks: Array<number | null>
-  // true once the rest of the art has settled: from then on, art that is missing is art that never arrives
-  isDone: boolean
+  // how the rest of the art went: still loading, all there, or stopped short by a file that failed
+  rest: 'loading' | 'whole' | 'broken'
 }
+
+// what a load tells while it runs: that the frame is worth drawing again, and that the rest of the art stopped short
+type LoadHooks = { onChange: () => void; onStoppedShort?: () => void }
 
 // leaving a match aborts what it still loads, which is nothing to report
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
@@ -52,13 +57,28 @@ function redraws() {
   const listen = (onChange: () => void) => {
     listeners.add(onChange)
 
+    if (isOwed) {
+      isOwed = false
+      notify()
+    }
+
     return () => {
       listeners.delete(onChange)
     }
   }
 
+  // asked for before anyone listens, a redraw waits for the first listener: the viewer draws its first frame before
+  // it listens, and what that frame asked for must not be lost
+  let isOwed = false
+
   const notify = () => {
-    if (isQueued || listeners.size === 0) {
+    if (listeners.size === 0) {
+      isOwed = true
+
+      return
+    }
+
+    if (isQueued) {
       return
     }
 
@@ -69,22 +89,25 @@ function redraws() {
   return { listen, notify }
 }
 
-// the match plays from its first seconds while the rest of the art loads. once that settles the art is as complete as
-// it will ever be, which is what lets a draw call stop waiting; a failure there happens after preload resolved, so
-// the viewer's own onError never hears of it
-function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: AbortSignal, onChange: () => void): void {
-  const done = () => {
-    art.isDone = true
-    onChange()
+// the match plays from its first seconds while the rest of the art loads. once that settles a draw call stops
+// waiting. a failure there happens after preload resolved, so the viewer's own onError never hears of it
+function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: AbortSignal, hooks: LoadHooks): void {
+  const settle = (rest: LoadedArt['rest']) => {
+    art.rest = rest
+    hooks.onChange()
   }
 
-  art.replay.loaded.then(done, (error: unknown) => {
-    done()
+  art.replay.loaded.then(
+    () => settle('whole'),
+    (error: unknown) => {
+      settle('broken')
 
-    if (!signal.aborted && !isAbort(error)) {
-      options.onError?.(new Error(`load the rest of the art at ${options.manifestUrl}`, { cause: error }))
-    }
-  })
+      if (!signal.aborted && !isAbort(error)) {
+        hooks.onStoppedShort?.()
+        options.onError?.(new Error(`load the rest of the art at ${options.manifestUrl}`, { cause: error }))
+      }
+    },
+  )
 }
 
 // loadArt resolves once the match's first seconds can be drawn; the rest keeps loading and onChange asks for the
@@ -93,7 +116,7 @@ async function loadArt(
   options: BrawltomeArtOptions,
   timeline: ReplayTimelineInput,
   signal: AbortSignal,
-  onChange: () => void,
+  hooks: LoadHooks,
 ): Promise<LoadedArt> {
   const replay = await loadReplay(options.manifestUrl, {
     baseUrl: options.baseUrl,
@@ -101,7 +124,7 @@ async function loadArt(
     fetch: options.fetch,
     onProgress: (progress) => {
       options.onProgress?.(progress)
-      onChange()
+      hooks.onChange()
     },
     // a player whose art fails is left out from then on, and the replay still loads, so this is the only word of it
     onMissing: (slot, error) => {
@@ -116,10 +139,10 @@ async function loadArt(
     playerAnimations: artAnimations(replay.manifest.animations),
     objectAnimations: artAnimations(replay.manifest.objectAnimations),
     objectLooks: objectLooksOf(timeline),
-    isDone: false,
+    rest: 'loading',
   }
 
-  watchTheRest(art, options, signal, onChange)
+  watchTheRest(art, options, signal, hooks)
 
   return art
 }
@@ -153,18 +176,33 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
 }
 
-// a player whose art is still on its way holds the clock. one the match has no art for, or whose art never came
-// once the rest has settled, is left out, since holding the clock would hold it for good
-function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): boolean {
+function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): Drawn {
   const player = art.replay.players.get(String(drawing.slot))
 
   if (!player || player.missing) {
-    return true
+    return 'no-art'
   }
 
-  const isDrawn = drawPlayer(ctx, art.replay, player, playerPoseOf(drawing, art.playerAnimations), levelToCanvas(ctx))
+  const pose = playerPoseOf(drawing, art.playerAnimations)
 
-  return isDrawn || art.isDone
+  if (drawPlayer(ctx, art.replay, player, pose, levelToCanvas(ctx))) {
+    return 'drawn'
+  }
+
+  if (art.rest === 'loading') {
+    return 'coming'
+  }
+
+  // a load that stopped short never brings the sheets it had left, so a pose the legend's packs do have is one that
+  // never arrives. after a whole load nothing is lost: the art has no drawing for this step, or the browser took
+  // the sheets away and they are being loaded again
+  return art.rest === 'broken' && player.animations.has(pose.animationIndex) ? 'never' : 'nothing'
+}
+
+// a player whose art is still on its way holds the clock, and one whose art never comes is left out, since holding
+// the clock for them would hold it for good
+function drawLegendOrWait(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: PlayerDrawing): boolean {
+  return art ? drawLegend(ctx, art, drawing) !== 'coming' : false
 }
 
 function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: ObjectDrawing): boolean {
@@ -176,7 +214,7 @@ function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefine
   const isDrawn = drawObject(ctx, art.replay, pose, levelToCanvas(ctx))
 
   // an object whose art never arrives is left out of the match, rather than the match waiting on it
-  return isDrawn || art.isDone
+  return isDrawn || art.rest !== 'loading'
 }
 
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the
@@ -233,7 +271,18 @@ async function loadStage(source: StageSource, options: BrawltomeArtOptions, sign
 // the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
 // viewer passes to onError
 export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
+  return artOver(undefined, options)
+}
+
+// the same art over a stand-in, for a match that already plays with one: a player whose art isn't there keeps the
+// stand-in's drawing of them, and the match never waits for a sheet
+export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptions): ViewerArt {
+  return artOver(standIn, options)
+}
+
+function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ViewerArt {
   const changes = redraws()
+  const players = standIn ? playersOver(standIn, changes.notify) : undefined
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
 
@@ -241,23 +290,67 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
     // a second match starts from nothing, so one whose art fails is never drawn in the last match's art
     art = undefined
     stage = noStageArt
+    players?.reset()
 
-    art = await loadArt(options, timeline, signal, changes.notify)
+    art = await loadArt(options, timeline, signal, {
+      onChange: changes.notify,
+      onStoppedShort: standIn?.onStoppedShort,
+    })
+
     changes.notify()
 
     // the level loads after the players, so a map file that fails still leaves a match that plays
-    stage = await loadStage(stageSourceOf(art.replay, stepMsOf(timeline)), options, signal)
+    const loaded = await loadStage(stageSourceOf(art.replay, stepMsOf(timeline)), options, signal)
+
+    stage = loaded
     changes.notify()
+
+    // a match the viewer has left gives its level back
+    signal.addEventListener('abort', () => {
+      releaseStageArt(loaded)
+
+      if (stage === loaded) {
+        stage = noStageArt
+      }
+    })
   }
 
-  return {
-    preload,
+  const legendOf = (ctx: CanvasRenderingContext2D) => {
+    const loaded = art
+
+    return (pose: PlayerDrawing) => (loaded ? drawLegend(ctx, loaded, pose) : 'coming')
+  }
+
+  const shared: ArtAdapter = {
+    drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
     drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
-    drawPlayer: (ctx, drawing) => (art ? drawLegend(ctx, art, drawing) : false),
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,
+  }
+
+  if (!standIn || !players) {
+    return { ...shared, preload, hasStage: () => isStageDrawn(stage) }
+  }
+
+  return {
+    ...shared,
+    preload,
+    hasStage: () => isStageDrawn(stage),
+    drawPlayer: (ctx, drawing) => {
+      players.draw(ctx, drawing, legendOf(ctx))
+
+      return true
+    },
+    // an object whose art is on its way is left out for now: the match never waits for it
+    drawObject: (ctx, drawing) => {
+      drawGameObject(ctx, art, drawing)
+
+      return true
+    },
+    takeOver: players.takeOver,
+    forStills: { ...shared, drawPlayer: (ctx, drawing) => drawPlayerStill(ctx, standIn, drawing, legendOf(ctx)) },
   }
 }

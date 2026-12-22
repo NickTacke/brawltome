@@ -4,6 +4,7 @@
 <ReplayViewer
   src="/replays/123" // your route that answers with `getReplay`
   replay={answer} // or that answer, if you have it
+  onRetry={getAgain} // with `replay`: Try again on a failed answer
   onError={report} // something failed to load or draw
   onArtStateChange={(state) => {}} // 'loading', 'ready' or 'failed'
 />
