@@ -7,7 +7,7 @@ import type { ArtAdapter } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import { drawBubbleRing } from '../brawltome-art/bubble-ring'
 import type { StageArt } from '../brawltome-art/stage-art'
-import { imageAt, noStageArt } from '../brawltome-art/stage-art'
+import { imageAt, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
 import { drawPortrait } from './portrait'
 import type { StandInManifest, StandInMap } from './stand-in-stage'
 import { drawStandInStage, loadStandInStage } from './stand-in-stage'
@@ -42,6 +42,16 @@ function within(work: Promise<unknown>, waitMs: number, signal: AbortSignal): Pr
   })
 }
 
+function releaseOnAbort(loading: Map<number, ImageBitmap>, signal: AbortSignal): void {
+  signal.addEventListener('abort', () => {
+    for (const image of loading.values()) {
+      image.close()
+    }
+
+    loading.clear()
+  })
+}
+
 export function standInArt(options: StandInOptions): ArtAdapter {
   const get = options.fetch ?? fetch
   const listeners = new Set<() => void>()
@@ -62,7 +72,7 @@ export function standInArt(options: StandInOptions): ArtAdapter {
 
     const image = await imageAt(player.portraitUrl, get, signal).catch(() => undefined)
 
-    if (image && !signal.aborted) {
+    if (image) {
       into.set(player.slot, image)
       redraw()
     }
@@ -72,10 +82,23 @@ export function standInArt(options: StandInOptions): ArtAdapter {
     const source = { map: options.map, art: options.art, pictureUrl: options.pictureUrl, stepMs }
     const loaded = await loadStandInStage(source, get, signal)
 
-    if (!signal.aborted) {
-      stage = loaded
-      redraw()
+    if (signal.aborted) {
+      releaseStageArt(loaded)
+
+      return
     }
+
+    stage = loaded
+    redraw()
+
+    // a match the viewer has left gives its pictures back
+    signal.addEventListener('abort', () => {
+      releaseStageArt(loaded)
+
+      if (stage === loaded) {
+        stage = noStageArt
+      }
+    })
   }
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
@@ -83,6 +106,7 @@ export function standInArt(options: StandInOptions): ArtAdapter {
 
     portraits = loading
     stage = noStageArt
+    releaseOnAbort(loading, signal)
 
     const pictures = [
       loadStage(stepMsOf(timeline), signal),

@@ -29,13 +29,31 @@ export function useTakeOver(
       return
     }
 
+    // a canvas without a size holds no picture, which gives the copied frame back once it has faded
+    const release = () => {
+      fade.width = 0
+      fade.height = 0
+    }
+
     fade.width = canvas.width
     fade.height = canvas.height
     fade.getContext('2d')?.drawImage(canvas, 0, 0)
 
     const fading = fade.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: fadeMs, easing: 'ease-out' })
 
+    if (!fading) {
+      release()
+
+      return
+    }
+
+    fading.onfinish = release
+
     // ended, not cancelled: a cancelled animation rejects a promise nobody holds
-    return () => fading?.finish()
+    return () => {
+      fading.onfinish = null
+      fading.finish()
+      release()
+    }
   }, [canvasRef, fadeRef, drawn])
 }

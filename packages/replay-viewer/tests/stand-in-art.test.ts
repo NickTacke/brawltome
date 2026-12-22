@@ -35,15 +35,17 @@ const signal = () => new AbortController().signal
 const canvas = () => fakeContext({ width: 1920, height: 1080 } as HTMLCanvasElement)
 
 let madeBitmaps: typeof globalThis.createImageBitmap
+// the pictures given back, by where they came from
+const closed: string[] = []
 
 beforeAll(() => {
   madeBitmaps = globalThis.createImageBitmap
 
-  globalThis.createImageBitmap = (async (blob: Blob) => ({
-    source: await blob.text(),
-    width: 256,
-    height: 512,
-  })) as never
+  globalThis.createImageBitmap = (async (blob: Blob) => {
+    const source = await blob.text()
+
+    return { source, width: 256, height: 512, close: () => closed.push(source) }
+  }) as never
 })
 
 afterAll(() => {
@@ -244,5 +246,20 @@ describe('a match played before its art', () => {
 
     expect(redraws).toBe(redrawsAtStart + 1)
     expect(imagesOf(ctx)).toHaveLength(1)
+  })
+
+  test('gives its pictures back when the viewer leaves the match, and draws none of them after', async () => {
+    const leaving = new AbortController()
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], map, fetch: storeFetch })
+    const ctx = canvas()
+
+    closed.length = 0
+    await art.preload?.(timeline, leaving.signal)
+    leaving.abort()
+    art.drawStage?.(ctx, stageFrame as StageDrawing)
+    art.drawPlayer(ctx, player())
+
+    expect(new Set(closed)).toEqual(new Set([portraitUrl, `${store}art/aaa111.webp`, `${store}sheets/bbb111.webp`]))
+    expect(imagesOf(ctx)).toEqual([])
   })
 })

@@ -42,6 +42,15 @@ export type StageArt = {
 
 export const noStageArt: StageArt = { background: undefined, pieces: [] }
 
+// releaseStageArt gives a level's images back; the level is never drawn again
+export function releaseStageArt(stage: StageArt): void {
+  stage.background?.image.close()
+
+  for (const image of new Set(stage.pieces.map((piece) => piece.image))) {
+    image.close()
+  }
+}
+
 export const isStageDrawn = (stage: StageArt) => stage.background !== undefined || stage.pieces.length > 0
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
@@ -109,6 +118,10 @@ export async function imageAt(url: string, get: ArtFetch, signal: AbortSignal): 
   }
 
   const image = await createImageBitmap(await response.blob())
+
+  if (signal.aborted) {
+    image.close()
+  }
 
   signal.throwIfAborted()
 

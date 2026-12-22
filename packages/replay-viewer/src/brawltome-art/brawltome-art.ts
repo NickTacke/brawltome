@@ -14,7 +14,7 @@ import { drawBubbleRing } from './bubble-ring'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
 import type { StageArt, StageSource } from './stage-art'
-import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from './stage-art'
+import { drawStageArt, isStageDrawn, loadStageArt, noStageArt, releaseStageArt } from './stage-art'
 
 type LoadedArt = {
   replay: Replay
@@ -293,8 +293,19 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     changes.notify()
 
     // the level loads after the players, so a map file that fails still leaves a match that plays
-    stage = await loadStage(stageSourceOf(art.replay, stepMsOf(timeline)), options, signal)
+    const loaded = await loadStage(stageSourceOf(art.replay, stepMsOf(timeline)), options, signal)
+
+    stage = loaded
     changes.notify()
+
+    // a match the viewer has left gives its level back
+    signal.addEventListener('abort', () => {
+      releaseStageArt(loaded)
+
+      if (stage === loaded) {
+        stage = noStageArt
+      }
+    })
   }
 
   return {
