@@ -42,7 +42,7 @@ export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayC
 }
 
 // short enough to sit beside a file name on a phone
-const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
+const rejectionTexts: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
   'not-your-match': 'Not your match',
   'patch-not-supported': 'Patch too old',
   'not-a-replay': 'Not a replay',
@@ -50,6 +50,10 @@ const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, 
   'too-many-pending': 'Too many waiting',
   'daily-limit': 'Daily limit reached',
   'never-ended': 'Not a full match',
+}
+
+export function rejectionText(rejection: MyReplayContract['rejection']): string {
+  return (rejection && rejectionTexts[rejection]) ?? 'Couldn’t read it'
 }
 
 export function replayStatusText(replay: MyReplayContract): string {
@@ -65,7 +69,7 @@ export function replayStatusText(replay: MyReplayContract): string {
     return 'Ready'
   }
 
-  return (replay.rejection && rejectionText[replay.rejection]) ?? 'Couldn’t read it'
+  return rejectionText(replay.rejection)
 }
 
 // 187000 → "3:07"

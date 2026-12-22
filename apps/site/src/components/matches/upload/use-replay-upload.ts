@@ -1,17 +1,46 @@
-import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts'
 import { useState } from 'react'
 import { uploadReplays } from '../../../server/replays'
 import { writeReplayForm } from './replay-form'
+import type { Refusal, SendResult } from './send-replays'
+import { sendReplays } from './send-replays'
 
-export type ReplayUpload = { isUploading: boolean; message: string | null; upload: (files: File[]) => Promise<void> }
+export type ReplayUpload = {
+  isUploading: boolean
+  // why nothing more was sent
+  message: string | null
+  // the files of the last drop the api didn't take
+  refusals: Refusal[]
+  upload: (files: File[]) => Promise<void>
+}
 
-// sends in batches the api takes, then refreshes the page to show them
+const waitForRoomMs = 5000
+
+const stopTexts: Record<NonNullable<SendResult['stoppedBy']>, string> = {
+  notVerified: 'Link your account with Steam first.',
+  signedOut: 'The upload didn’t go through.',
+  failed: 'The upload didn’t go through.',
+}
+
+function send(files: File[]) {
+  return uploadReplays({ data: writeReplayForm(files) }).catch(() => ({ kind: 'failed' }) as const)
+}
+
+function waitForRoom(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, waitForRoomMs)
+  })
+}
+
+// sends the files, and refreshes the page to show them
 export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
   const [isUploading, setIsUploading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [refusals, setRefusals] = useState<Refusal[]>([])
 
   async function upload(files: File[]) {
     const replays = files.filter((file) => file.name.endsWith('.replay'))
+
+    setRefusals([])
 
     if (replays.length === 0) {
       setMessage('Only .replay files can be uploaded.')
@@ -22,22 +51,13 @@ export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
     setIsUploading(true)
     setMessage(null)
 
-    for (let start = 0; start < replays.length; start += MAX_REPLAYS_PER_UPLOAD) {
-      const form = writeReplayForm(replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD))
-      const answer = await uploadReplays({ data: form }).catch(() => ({ kind: 'failed' }) as const)
+    const result = await sendReplays(replays, { send, waitForRoom, onTaken: () => void refresh() })
 
-      if (answer.kind !== 'uploaded') {
-        setMessage(
-          answer.kind === 'notVerified' ? 'Link your account with Steam first.' : 'The upload didn’t go through.',
-        )
-
-        break
-      }
-    }
-
+    setRefusals(result.refusals)
+    setMessage(result.stoppedBy && stopTexts[result.stoppedBy])
     setIsUploading(false)
     await refresh()
   }
 
-  return { isUploading, message, upload }
+  return { isUploading, message, refusals, upload }
 }

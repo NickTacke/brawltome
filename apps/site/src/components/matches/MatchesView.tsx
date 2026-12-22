@@ -64,7 +64,7 @@ function UploaderMatches({ page, list, queue, refresh }: UploaderMatchesProps) {
   return (
     <DropZone upload={upload}>
       <MatchesHead action={<UploadAction upload={upload} />} current={current} hasOwn={hasOwn} queue={queue} />
-      <PendingUploads uploads={uploads} message={upload.message} />
+      <PendingUploads uploads={uploads} message={upload.message} refusals={upload.refusals} />
       {hasOwn ? null : <DropHere upload={upload} />}
       <PagedMatches
         name={current}
