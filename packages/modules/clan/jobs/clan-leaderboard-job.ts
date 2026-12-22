@@ -1,10 +1,11 @@
 import type { Database } from '@brawltome/foundation'
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
 import { defineJob, JobLeaseLostError } from '@brawltome/queue'
-import { readNewestLeaderboardDay } from '../db/read-newest-leaderboard-day'
+import { readNewestLeaderboard, readNewestLeaderboardDay } from '../db/read-newest-leaderboard'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { ClanLeaderboardEntry } from '../domain/guild-leaderboard'
 import { parseGuildLeaderboardPage } from '../domain/guild-leaderboard'
+import { addPreviousRanks } from '../domain/previous-ranks'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
 import { clanLeaderboardContract } from './clan-leaderboard-contracts'
 import { ClanSourceAdmissionFailed, isRateLimited, markAdmissionFailures } from './source-admission'
@@ -144,21 +145,33 @@ async function tryReadBoard(
   }
 }
 
+async function saveBoard(dependencies: ClanLeaderboardJobDependencies, entries: ClanLeaderboardEntry[]): Promise<void> {
+  const { database, now, logger } = dependencies
+  const collectedOn = utcDay(now())
+  const rankedEntries = addPreviousRanks({ collectedOn, entries }, await readNewestLeaderboard(database))
+
+  if (!rankedEntries) {
+    await leaveToNextRun(dependencies, new Error('the guild leaderboard mixes the ranks of two weeks'))
+
+    return
+  }
+
+  await saveLeaderboard(database, { collectedOn, entries: rankedEntries })
+  logger.info('clan.leaderboard.collected', { collectedOn, guilds: entries.length })
+}
+
 async function runClanLeaderboard(
   dependencies: ClanLeaderboardJobDependencies,
   lease: Lease<ClanLeaderboardPayload>,
   tools: JobTools,
 ): Promise<AttemptOutcome> {
-  const { database, createAdmittedSource, wait, now, logger } = dependencies
+  const { createAdmittedSource, wait, now } = dependencies
   const admitSource = markAdmissionFailures(tools.createSourceAdmitter(`clan-leaderboard:${lease.leaseToken}`))
   const source = createAdmittedSource(admitSource)
   const entries = await tryReadBoard(dependencies, { source, wait, now, signal: tools.signal })
 
   if (entries) {
-    const collectedOn = utcDay(now())
-
-    await saveLeaderboard(database, { collectedOn, entries })
-    logger.info('clan.leaderboard.collected', { collectedOn, guilds: entries.length })
+    await saveBoard(dependencies, entries)
   }
 
   return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'

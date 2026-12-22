@@ -125,13 +125,15 @@ export const weeklySnapshots = clansSchema.table(
   (table) => [primaryKey({ columns: [table.weekStarting, table.clanId] })],
 )
 
-// the game's own weekly guild ranking, as V1's guild leaderboard last listed it on that day
+// the game's own weekly guild ranking, as V1's guild leaderboard last listed it on that day; previous_rank is the rank
+// of the week before, null when the guild wasn't on that week's last board
 export const leaderboardRanks = clansSchema.table(
   'leaderboard_ranks',
   {
     collectedOn: date('collected_on', { mode: 'string' }).notNull(),
     clanId: integer('clan_id').notNull(),
     rank: integer('rank').notNull(),
+    previousRank: integer('previous_rank'),
   },
   (table) => [primaryKey({ columns: [table.collectedOn, table.clanId] })],
 )

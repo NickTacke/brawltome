@@ -107,6 +107,21 @@ async function readRanks(collectedOn: string) {
   return [...rows]
 }
 
+async function readPreviousRanks(collectedOn: string) {
+  const rows = await database.sql<Array<{ previousRank: number | null }>>`
+    SELECT previous_rank AS "previousRank" FROM clans.leaderboard_ranks WHERE collected_on = ${collectedOn} ORDER BY rank
+  `
+
+  return rows.map(({ previousRank }) => previousRank)
+}
+
+// the board of the week before: every guild one place lower than on the pages
+function saveLastWeek(collectedOn: string) {
+  const clanIds = Array.from({ length: clanLeaderboardPages }, (_, index) => 1_001 + index)
+
+  return saveGuilds([5, ...clanIds], collectedOn)
+}
+
 function guildStats(clanId: number) {
   return {
     guild_id: clanId,
@@ -173,7 +188,7 @@ async function refresh(answerFor: (clanId: number, section: string) => RefreshAn
 }
 
 function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
-  const entries = clanIds.map((clanId, index) => ({ clanId, rank: index + 1 }))
+  const entries = clanIds.map((clanId, index) => ({ clanId, rank: index + 1, previousRank: null }))
 
   return saveLeaderboard(database, { collectedOn, entries })
 }
@@ -214,6 +229,29 @@ describe('clan leaderboard job', () => {
     ])
 
     expect(await readRanks('2026-12-22')).toHaveLength(clanLeaderboardPages)
+  })
+
+  test('keeps the ranks of the week before, also on the later boards of a week', async () => {
+    const lastWeekRanks = Array.from({ length: clanLeaderboardPages }, (_, index) => index + 2)
+
+    await saveLastWeek('2026-12-21')
+    await collect()
+    expect(await readPreviousRanks('2026-12-22')).toEqual(lastWeekRanks)
+
+    await collect()
+    expect(await readPreviousRanks('2026-12-22')).toEqual(lastWeekRanks)
+  })
+
+  test('leaves a board that mixes two weeks to the next run', async () => {
+    await saveLastWeek('2026-12-21')
+
+    const { outcome, events } = await collect((page) => ({
+      guilds: [{ guild_id: 1_000 + page, rank: page <= clanLeaderboardPages / 2 ? page + 1 : page }],
+    }))
+
+    expect(outcome).toBe('succeeded')
+    expect(events).toEqual(['clan.leaderboard.failed'])
+    expect(await readRanks('2026-12-22')).toEqual([])
   })
 
   test('counts a guild that moved to a later page while reading only once', async () => {

@@ -17,7 +17,8 @@ The `clans` schema. The tables are described in `db/tables.ts`:
 - `discovery_outbox`: one event per changed clan, for the discovery projection
 - `weekly_snapshot_runs`: one row per week the weekly snapshot job has started, and how far it got
 - `weekly_snapshots`: each clan's guild points in each week
-- `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day
+- `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day, each with its rank
+  of the week before
 
 `db/tables.ts` has every column of each table the code uses, because `tests/tables.test.ts` compares each column
 with the database. The migrations in `migrations/` own the defaults, checks, indexes and triggers.
@@ -108,7 +109,10 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   saves their ranks in `leaderboard_ranks` under the UTC day, over what an earlier run saved that day, and adds the
   guilds it didn't know. Ranks have gaps and ties, as the game sends them. Only a complete board is saved. If a page
   still fails after 2, 10 and 20 s, or the pages take over 10 minutes, the last board stands until the next run. With no
-  board for a whole day the run fails instead, so the dead-letter alert goes off
+  board for a whole day the run fails instead, so the dead-letter alert goes off. The game sets the ranks once a week
+  and they stay put until the next, so a board on which nearly every rank differs from the last saved one starts a new
+  week, and the last ranks become its `previous_rank`. A board in between was read while the week turned over and isn't
+  saved
 - `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds of the newest board whose profile is
   older than 12 hours or whose roster is older than a day, the longest unchecked first. It publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
