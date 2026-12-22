@@ -56,15 +56,15 @@ export function StepBar({ story, drive, index }: StepBarProps) {
         <StepButton label="Watch it again" keyName="R" onPress={drive.replay}>
           <Restart className="size-[1.125rem]" aria-hidden />
         </StepButton>
-        <label className="mr-2 ml-auto flex h-8 cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold text-text">
-          <input
-            type="checkbox"
-            checked={isStopping}
-            onChange={drive.switchStopping}
-            className="size-4 accent-primary"
-          />
-          Stop at each
-        </label>
+        <button
+          type="button"
+          aria-pressed={isStopping}
+          title="Stop at every opening"
+          onClick={drive.switchStopping}
+          className={`mr-1 ml-auto h-8 cursor-pointer rounded-md border px-3 text-[0.8125rem] font-semibold transition-colors max-lg:h-10 ${isStopping ? 'border-transparent bg-raised text-strong' : 'border-line text-soft hover:text-strong'}`}
+        >
+          Review
+        </button>
       </div>
     </div>
   )

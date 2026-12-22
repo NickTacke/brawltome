@@ -249,10 +249,10 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-background` | `#0f1012` | behind the stage and controls. Fullscreen fades its bar into it, so give it a solid colour |
 | `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the play button and input panels over the stage |
 | `--btv-text` | `#e8e9ec` | |
-| `--btv-muted` | `#9a9ea8` | the total time, labels |
+| `--btv-muted` | `#9a9ea8` | the total time, labels, and the bar's buttons at rest |
 | `--btv-line` | `#2a2d33` | borders |
-| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | the View menu, and buttons under the pointer |
-| `--btv-accent` | `#e8e9ec` | the played part of the track, and ticked boxes |
+| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | the menus over the bar, and buttons under the pointer |
+| `--btv-accent` | `#e8e9ec` | the played part of the track, and the ticks in the View menu |
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |

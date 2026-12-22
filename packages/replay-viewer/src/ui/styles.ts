@@ -76,11 +76,13 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-under:empty { display: none; }
 .btv:fullscreen .btv-under > * { pointer-events: auto; }
 .btv:fullscreen .btv-page { max-height: 40vh; overflow-y: auto; }
-.btv:fullscreen .btv-button:hover, .btv:fullscreen .btv-select:hover {
+.btv:fullscreen .btv-button:hover {
   background: color-mix(in srgb, var(--btv-text) 14%, transparent);
 }
 /* the muted colour is made for the plain background, not for a stage that shows through it */
-.btv:fullscreen .btv-time-total { color: color-mix(in srgb, var(--btv-text), var(--btv-muted)); }
+.btv:fullscreen :is(.btv-time-total, .btv-icon-button, .btv-menu-button):not(:hover, [aria-expanded='true']) {
+  color: color-mix(in srgb, var(--btv-text), var(--btv-muted));
+}
 .btv:fullscreen .btv-inputs {
   bottom: max(0px, calc(var(--btv-reserved) - 40px)); transition: bottom 180ms ease-out;
 }
@@ -129,23 +131,23 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-keys { display: flex; gap: 3px; height: 18px; margin-top: 3px; overflow: hidden; }
 .btv-key { padding: 1px 5px; border-radius: 3px; font-size: 11px; line-height: 16px; background: var(--btv-held); }
 .btv-controls { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; box-sizing: border-box; }
-.btv-bar-end { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
-.btv-button, .btv-select {
-  appearance: none; height: 32px; box-sizing: border-box; border: 0; background: transparent; color: var(--btv-text);
-  font: inherit; border-radius: 4px; padding: 0 10px; cursor: pointer;
+.btv-bar-end { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
+.btv-button {
+  appearance: none; height: 2.5em; min-width: 2.5em; box-sizing: border-box; border: 0; background: transparent;
+  color: var(--btv-muted); font: inherit; border-radius: 6px; padding: 0 10px; cursor: pointer;
+  transition: color 150ms, background-color 150ms;
 }
-.btv-button:hover, .btv-select:hover { background: var(--btv-control-hover); }
+.btv-button:hover, .btv-button[aria-expanded='true'] { background: var(--btv-control-hover); color: var(--btv-text); }
 .btv-button:disabled { cursor: default; color: var(--btv-muted); opacity: 0.5; }
 .btv-button:disabled:hover { background: transparent; }
-.btv-button:focus-visible, .btv-select:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible,
-.btv-toggle input:focus-visible {
+.btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-toggle:has(:focus-visible) {
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
-.btv-button[aria-expanded='true'] { background: var(--btv-control-hover); }
-.btv-icon-button { width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.btv-icon { width: 16px; height: 16px; display: block; }
-.btv-speed { min-width: 44px; text-align: center; }
-.btv-select option { background: var(--btv-control); color: var(--btv-text); }
+.btv-icon-button, .btv-menu-button { padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btv-play, .btv-retry, .btv:fullscreen .btv-play:not(:hover) { color: var(--btv-text); }
+.btv-icon { width: 1.35em; height: 1.35em; display: block; }
+/* as wide as its longest speed, so the track beside it keeps its length */
+.btv-speed .btv-menu-button { min-width: 4.1em; padding: 0 0.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .btv-time { font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 8px; }
 .btv-time-total { color: var(--btv-muted); }
 .btv-track {
@@ -175,29 +177,53 @@ export const VIEWER_CSS = withFallbacks(`
   background: var(--btv-control); color: var(--btv-text); font-size: 12px; font-variant-numeric: tabular-nums;
   white-space: nowrap; pointer-events: none;
 }
-.btv-view { position: relative; }
-.btv-view-panel {
-  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 1; min-width: 200px; padding: 10px 12px;
-  display: flex; flex-direction: column; gap: 12px; background: var(--btv-control); border: 1px solid var(--btv-line);
-  border-radius: var(--btv-radius);
+.btv-menu { position: relative; }
+.btv-menu-panel {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 1; padding: 4px; display: flex;
+  flex-direction: column; background: var(--btv-control); border: 1px solid var(--btv-line);
+  border-radius: var(--btv-radius); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
 }
+.btv-view .btv-menu-panel { min-width: 17em; }
 /* up to the top of the screen, from the bar's top edge */
-.btv:fullscreen .btv-view-panel {
+.btv:fullscreen .btv-menu-panel {
   max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; box-sizing: border-box;
 }
-.btv-view-group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.btv-view-group legend { padding: 0; margin-bottom: 6px; color: var(--btv-muted); font-size: 12px; }
-.btv-view-speed { display: none; }
-.btv-choices { display: flex; flex-wrap: wrap; gap: 2px; }
-.btv-choice {
-  appearance: none; border: 0; border-radius: 4px; padding: 4px 8px; background: transparent;
-  color: var(--btv-muted); font: inherit; white-space: nowrap; cursor: pointer;
+.btv-menu-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 8px;
+  color: var(--btv-muted);
 }
-.btv-choice:hover { color: var(--btv-text); }
-.btv-choice[aria-pressed='true'] { background: var(--btv-line); color: var(--btv-text); }
-.btv-view-toggles { display: flex; flex-direction: column; gap: 6px; }
-.btv-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.btv-toggle input { margin: 0; accent-color: var(--btv-accent); }
+.btv-view-speed { display: none; }
+.btv-choices { display: flex; }
+.btv-speed .btv-choices { flex-direction: column; min-width: 5.5em; }
+.btv-choice, .btv-toggle {
+  min-height: 2.3em; box-sizing: border-box; padding: 0 8px; border-radius: 4px; color: var(--btv-muted);
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms;
+}
+.btv-choice {
+  appearance: none; border: 0; background: transparent; font-variant-numeric: tabular-nums; text-align: left;
+}
+.btv-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.btv-choice:hover, .btv-toggle:hover {
+  background: color-mix(in srgb, var(--btv-text) 6%, transparent); color: var(--btv-text);
+}
+.btv-choice[aria-pressed='true'] { background: color-mix(in srgb, var(--btv-text) 9%, transparent); color: var(--btv-text); }
+.btv-toggle:has(input:checked) { color: var(--btv-text); }
+.btv-toggles {
+  display: flex; flex-direction: column; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--btv-line);
+}
+/* the row is what is seen and pressed, the box itself only carries the keyboard and the screen reader */
+.btv-toggle input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.btv-check { flex: none; width: 1.2em; height: 1.2em; color: var(--btv-accent); opacity: 0; }
+@media (hover: hover) {
+  .btv-toggle:hover .btv-check { opacity: 0.3; }
+}
+.btv-toggle input:checked ~ .btv-check { opacity: 1; }
+/* in two columns before the stage gets too low for all of them under each other */
+@container (max-width: 680px) {
+  .btv-view .btv-menu-panel { min-width: 28em; }
+  .btv-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+  .btv-toggle { white-space: normal; }
+}
 @container (max-width: 560px) {
   .btv-state { gap: 10px; padding: 8px; }
   .btv-lineup { gap: 8px; }
@@ -209,18 +235,16 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
   .btv-view-speed { display: flex; }
+  .btv-view-speed .btv-choices { flex-wrap: wrap; justify-content: flex-end; }
+  .btv-view-speed .btv-choice { padding: 0 6px; }
   .btv-inputs { gap: 4px; padding: 4px; font-size: 11px; }
   .btv-input-player { padding: 3px 5px; }
   .btv-input-head { gap: 5px; }
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
-  .btv-view { position: static; }
-  .btv-view-panel {
-    left: 8px; right: 8px; bottom: 56px; max-height: calc(100% - 64px); overflow-y: auto; gap: 8px;
-    box-sizing: border-box;
+  .btv-menu { position: static; }
+  .btv-view .btv-menu-panel {
+    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
   }
-  .btv:fullscreen .btv-view-panel { bottom: calc(100% - 48px); }
-  .btv-view-group { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-  .btv-view-group legend { float: left; margin: 0 8px 0 0; }
-  .btv-view-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; width: 100%; }
+  .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
 `)

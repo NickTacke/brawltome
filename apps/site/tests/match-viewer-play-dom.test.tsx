@@ -110,7 +110,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
     await settleFor(20)
     await act(async () => buttonNamed(container, 'Review')?.click())
 
-    const view = container.querySelector<HTMLButtonElement>('.btv-view-button')
+    const view = container.querySelector<HTMLButtonElement>('.btv-view .btv-menu-button')
 
     await act(async () => view?.click())
 
@@ -140,7 +140,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
     await act(async () => buttonNamed(container, 'Review')?.click())
 
     // a click doesn't focus a button on Safari, so focus stays on the page
-    const view = container.querySelector<HTMLButtonElement>('.btv-view-button')
+    const view = container.querySelector<HTMLButtonElement>('.btv-view .btv-menu-button')
 
     await act(async () => {
       view?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
