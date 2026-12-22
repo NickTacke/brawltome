@@ -63,7 +63,10 @@ export function OlderLine({ match, mark }: OlderLineProps) {
       {/* opening a match has its art drawn, so a hover must not */}
       <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${olderGrid}`}>
         <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
-          <MapCell match={match} />
+          {/* two long names would take the picture's room */}
+          <span className="flex min-w-16 flex-1 max-md:hidden lg:min-w-20">
+            <MapCell match={match} />
+          </span>
           <PhoneSide players={lead} title={leadWords.title} isLead />
           <WideLead players={lead} {...leadWords} />
         </span>
