@@ -66,12 +66,20 @@ export const ratingBands = [
 const valhallanColour = '#e9a8f5'
 const unrankedColour = '#3b4252'
 
-export function tierColour(tier: string | null | undefined): string {
-  const base = tier?.split(' ')[0]
+function tierBase(tier: string | null | undefined): string | undefined {
+  return tier?.split(' ')[0]
+}
 
-  if (base === 'Valhallan') {
+export function isValhallan(tier: string | null | undefined): boolean {
+  return tierBase(tier) === 'Valhallan'
+}
+
+export function tierColour(tier: string | null | undefined): string {
+  if (isValhallan(tier)) {
     return valhallanColour
   }
+
+  const base = tierBase(tier)
 
   return ratingBands.find(({ name }) => name === base)?.colour ?? unrankedColour
 }
