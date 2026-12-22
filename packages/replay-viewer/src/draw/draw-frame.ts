@@ -60,6 +60,9 @@ export type FrameInput = {
   hasPlayers?: boolean
   // false draws nobody for a player out of view, instead of the bubble at the edge
   hasBubbles?: boolean
+  // the players are drawn as portraits, which can't show a move: its reach is drawn under them, and whoever acts
+  // lies on top where two share a spot
+  arePortraits?: boolean
   trailSteps: number
   paths: Map<number, StockPath[]> | undefined
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
@@ -449,6 +452,38 @@ function drawOverlay(frame: Frame): boolean {
 
 const noBubbles = new Map<string, Bubble>()
 
+// fuller than the hitbox overlay, which lies over art that shows the move itself
+const reachFillAlpha = 0.5
+
+// where each move out at this step can hit, as the game measures it
+function drawReach(frame: Frame): void {
+  const parts = hitboxPartsAt(frame.match.source.hitboxes ?? [], frame.step)
+
+  const { ctx, match, scale } = frame
+
+  inLevel(frame, 'the reach of a move', () => drawHitboxParts(ctx, parts, match.colors, scale, reachFillAlpha))
+}
+
+// the players in the order they are drawn when each covers the ones before: a player in a move last, one who was
+// just hit first, the rest between them in their own order
+function actingLast(frame: Frame, poses: Map<number, PlayerPose>): Map<number, PlayerPose> {
+  const rankOf = (slot: number) => {
+    const state = playerStateAt(frame.match.timeline, slot, frame.step)
+
+    if (state?.move) {
+      return 2
+    }
+
+    return state?.hitstun ? 0 : 1
+  }
+
+  const ranked = [...poses].map(([slot, pose]) => ({ slot, pose, rank: rankOf(slot) }))
+
+  ranked.sort((one, other) => one.rank - other.rank)
+
+  return new Map(ranked.map(({ slot, pose }) => [slot, pose]))
+}
+
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
 function drawMatch(frame: Frame): boolean {
   const { timeline } = frame.match
@@ -459,7 +494,12 @@ function drawMatch(frame: Frame): boolean {
   drawPaths(frame)
 
   const isBehindWhole = drawObjects(frame, objects, true)
-  const arePlayersWhole = drawPlayers(frame, poses, bubbles)
+
+  if (frame.arePortraits && !frame.overlays.hitboxes) {
+    drawReach(frame)
+  }
+
+  const arePlayersWhole = drawPlayers(frame, frame.arePortraits ? actingLast(frame, poses) : poses, bubbles)
   const isFrontWhole = drawObjects(frame, objects, false)
 
   drawBoxOverlays(frame, poses)

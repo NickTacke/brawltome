@@ -28,6 +28,8 @@ export type FrameDrawingOptions = {
   isReady: boolean
   // the level alone, without the match on it
   isStageOnly?: boolean
+  // the players are drawn as portraits
+  arePortraits?: boolean
   onWaitingChange: (isWaiting: boolean) => void
   onError: ((error: Error) => void) | undefined
 }
@@ -53,7 +55,7 @@ function fitCanvas(canvas: HTMLCanvasElement, size: CanvasSize): boolean {
 export function useFrameDrawing(options: FrameDrawingOptions): void {
   const [retry, setRetry] = useState(0)
   const { canvasRef, size, match, art, step, camera, cameraTrack, overlays, paths, trailSteps, drawOverlay } = options
-  const { isReady, isStageOnly = false } = options
+  const { isReady, isStageOnly = false, arePortraits = false } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
   // read once per canvas size, since reading a computed style every frame makes the browser work out the page's
@@ -103,7 +105,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
       }
 
       const fontFamily = fontRef.current.font
-      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, onError, fontFamily }
+      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, onError, fontFamily, arePortraits }
       const shown = { hasPlayers: !isStageOnly, drawOverlay: isStageOnly ? undefined : drawOverlay }
 
       isWhole = drawFrame({
@@ -141,6 +143,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     drawOverlay,
     isReady,
     isStageOnly,
+    arePortraits,
     retry,
     onErrorRef,
     onWaitingChange,

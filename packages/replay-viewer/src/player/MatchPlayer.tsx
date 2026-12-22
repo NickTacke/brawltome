@@ -424,6 +424,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     drawOverlay: props.drawOverlay,
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
+    arePortraits: shown.isStandIn,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })

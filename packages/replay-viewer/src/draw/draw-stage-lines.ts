@@ -63,6 +63,7 @@ export function drawHitboxParts(
   parts: HitboxPart[],
   colors: Map<number, string>,
   scale: number,
+  fillAlpha = 0.25,
 ): void {
   ctx.lineWidth = 2 / scale
 
@@ -79,7 +80,7 @@ export function drawHitboxParts(
     ctx.strokeStyle = color
     ctx.beginPath()
     ctx.roundRect(part.x - part.radiusX, part.y - part.radiusY, part.radiusX * 2, part.radiusY * 2, radius)
-    ctx.globalAlpha = 0.25
+    ctx.globalAlpha = fillAlpha
     ctx.fill()
     ctx.globalAlpha = 1
     ctx.stroke()

@@ -1,16 +1,20 @@
 // an art adapter that plays a match before its art is drawn: the map, and each player as their legend's portrait in
 // their colour at the place the timeline records. the level is the art's own, so its platforms move as they will
-// once the art has the match. objects and effects are left out
+// once the art has the match. of the objects only the weapons are shown, as the game's badges; effects are left out
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { ArtAdapter } from '../art-adapter'
+import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import { drawBubbleRing } from '../brawltome-art/bubble-ring'
 import type { StageArt } from '../brawltome-art/stage-art'
 import { imageAt, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
+import type { FightSigns } from './fight-signs'
+import { fightSigns, noFightSigns } from './fight-signs'
 import { drawPortrait } from './portrait'
 import type { StandInManifest, StandInMap } from './stand-in-stage'
 import { drawStandInStage, loadStandInStage } from './stand-in-stage'
+import type { WeaponPictureUrls } from './weapon-pictures'
+import { loadWeaponPictures, weaponOfObject } from './weapon-pictures'
 
 export type StandInPlayer = { slot: number; portraitUrl?: string | null }
 
@@ -21,12 +25,15 @@ export type StandInOptions = {
   art?: StandInManifest | null
   // the map's background, for a match whose map file isn't known
   pictureUrl?: string | null
+  // the weapon badges, by the weapon's game name; without them a portrait holds nothing
+  weaponPictures?: WeaponPictureUrls | null
   fetch?: ArtFetch
   // the match starts without a picture that takes longer than this, and shows it when it comes
   waitForPicturesMs?: number
 }
 
 const defaultWaitForPicturesMs = 2500
+const lyingWeaponSize = 64
 
 function within(work: Promise<unknown>, waitMs: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -56,7 +63,9 @@ export function standInArt(options: StandInOptions): ArtAdapter {
   const get = options.fetch ?? fetch
   const listeners = new Set<() => void>()
   let portraits = new Map<number, ImageBitmap>()
+  let weapons = new Map<string, CanvasImageSource>()
   let stage: StageArt = noStageArt
+  let signs: FightSigns = noFightSigns
 
   const redraw = () => {
     for (const listener of listeners) {
@@ -103,24 +112,48 @@ export function standInArt(options: StandInOptions): ArtAdapter {
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
     const loading = new Map<number, ImageBitmap>()
+    const badges = new Map<string, CanvasImageSource>()
 
     portraits = loading
+    weapons = badges
     stage = noStageArt
+    signs = fightSigns(timeline)
     releaseOnAbort(loading, signal)
+    signal.addEventListener('abort', () => badges.clear())
 
     const pictures = [
       loadStage(stepMsOf(timeline), signal),
       ...options.players.map((player) => loadPortrait(player, loading, signal)),
+      loadWeaponPictures(options.weaponPictures ?? {}, badges, { get, signal, onLoaded: redraw }),
     ]
 
     await within(Promise.allSettled(pictures), options.waitForPicturesMs ?? defaultWaitForPicturesMs, signal)
     signal.throwIfAborted()
   }
 
+  const drawPlayer = (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing) => {
+    const pictures = { portrait: portraits.get(drawing.slot), weapon: weapons.get(drawing.weapon) }
+
+    drawPortrait(ctx, drawing, pictures, { hit: signs.hitOf(drawing.slot, drawing.step) })
+  }
+
+  // a weapon that lies on the level or flies through it, where the game has it
+  const drawObject = (ctx: CanvasRenderingContext2D, drawing: ObjectDrawing) => {
+    const badge = weapons.get(weaponOfObject(drawing.className) ?? '')
+
+    if (badge) {
+      const [, , , , x, y] = drawing.matrix
+
+      ctx.globalAlpha = drawing.alpha
+      ctx.drawImage(badge, x - lyingWeaponSize / 2, y - lyingWeaponSize, lyingWeaponSize, lyingWeaponSize)
+    }
+  }
+
   return {
     preload,
     drawStage: (ctx, drawing) => drawStandInStage(ctx, stage, drawing),
-    drawPlayer: (ctx, drawing) => drawPortrait(ctx, drawing, portraits.get(drawing.slot)),
+    drawPlayer,
+    drawObject,
     drawBubble: drawBubbleRing,
     subscribe: (onChange) => {
       listeners.add(onChange)

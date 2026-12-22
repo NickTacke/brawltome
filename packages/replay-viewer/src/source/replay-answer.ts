@@ -33,6 +33,8 @@ export type ReplayMatchInput = {
   map?: ReplayMapInput | null
   // the map's background, for a match whose map file isn't known
   mapPictureUrl?: string | null
+  // a picture of each weapon by its game name (Sword, Hammer, RocketLance and so on), which a portrait then holds
+  weaponPictureUrls?: Record<string, string> | null
 }
 
 export type ReplayArtInput = { manifestUrl: string; baseUrl: string }

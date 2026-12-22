@@ -1,11 +1,11 @@
 // what plays a match before its art is drawn: the level from the map's own file or its picture, and each player as
 // their portrait where the timeline has them
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { PlayerDrawing, StageDrawing } from '../src/art-adapter'
+import type { ObjectDrawing, PlayerDrawing, StageDrawing } from '../src/art-adapter'
 import { drawStageArt, isStageDrawn, loadStageArt } from '../src/brawltome-art/stage-art'
 import { standInArt } from '../src/stand-in-art/stand-in-art'
 import { loadStandInStage } from '../src/stand-in-art/stand-in-stage'
-import { fakeContext, imagesOf, linesOf, rectsOf } from './fake-canvas'
+import { fakeContext, fillsOf, imagesOf, linesOf, rectsOf, strokesOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 const store = 'https://art.example/store/'
@@ -31,10 +31,36 @@ function storeFetch(url: string): Promise<Response> {
 }
 
 const sourceOf = (image: unknown) => (image as { source: string }).source
+
+const weaponPictures = {
+  Sword: 'https://site.example/weapons/sword.svg',
+  Hammer: 'https://site.example/weapons/hammer.svg',
+}
+
+// a weapon badge is a vector picture read through an image element, which says here which file it was made from
+class BadgeImage {
+  src = ''
+
+  decode(): Promise<void> {
+    return Promise.resolve()
+  }
+}
+
+const badgeOf = (image: unknown) => (image instanceof BadgeImage ? image.src : undefined)
+
+function siteFetch(url: string): Promise<Response> {
+  if (url.endsWith('.svg')) {
+    return Promise.resolve(new Response(new Blob(['<svg/>'], { type: `image/svg+xml;from=${url}` })))
+  }
+
+  return storeFetch(url)
+}
+
 const signal = () => new AbortController().signal
 const canvas = () => fakeContext({ width: 1920, height: 1080 } as HTMLCanvasElement)
 
 let madeBitmaps: typeof globalThis.createImageBitmap
+const browser = { Image: globalThis.Image, createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
 // the pictures given back, by where they came from
 const closed: string[] = []
 
@@ -46,10 +72,17 @@ beforeAll(() => {
 
     return { source, width: 256, height: 512, close: () => closed.push(source) }
   }) as never
+
+  globalThis.Image = BadgeImage as never
+  URL.createObjectURL = (blob: Blob) => blob.type.replace('image/svg+xml;from=', '')
+  URL.revokeObjectURL = () => {}
 })
 
 afterAll(() => {
   globalThis.createImageBitmap = madeBitmaps
+  globalThis.Image = browser.Image
+  URL.createObjectURL = browser.createObjectURL
+  URL.revokeObjectURL = browser.revokeObjectURL
 })
 
 describe('the level before the art', () => {
@@ -116,7 +149,18 @@ describe('a match played before its art', () => {
   const stageFrame = { width: 1920, height: 1080, levelToCanvas: [1, 0, 0, 1, 0, 0], scale: 1, step: 0, stage: level }
 
   const player = (over: Partial<PlayerDrawing> = {}) =>
-    ({ slot: 1, color: '#4c9aff', x: 400, y: 600, scale: 1, facingRight: true, ...over }) as PlayerDrawing
+    ({
+      slot: 1,
+      color: '#4c9aff',
+      x: 400,
+      y: 600,
+      scale: 1,
+      facingRight: true,
+      weapon: 'Unarmed',
+      state: { move: '', dodging: false, hitstun: false },
+      step: 0,
+      ...over,
+    }) as PlayerDrawing
 
   test('shows the ground as lines over a level that has only its picture', async () => {
     const art = standInArt({ players: [], pictureUrl, fetch: storeFetch })
@@ -221,6 +265,113 @@ describe('a match played before its art', () => {
     expect(rectsOf(ctx).map((rect) => rect.color)).toContain('#4c9aff')
   })
 
+  test('points a wedge of their colour the way the player faces', async () => {
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const right = canvas()
+    const left = canvas()
+
+    await art.preload?.(timeline, signal())
+    art.drawPlayer(right, player())
+    art.drawPlayer(left, player({ facingRight: false }))
+
+    expect(linesOf(right)).toContainEqual([89, 0])
+    expect(linesOf(left)).toContainEqual([-89, 0])
+    expect(fillsOf(right)).toContainEqual({ color: '#4c9aff', alpha: 1 })
+  })
+
+  test('lets the level show through a player who dodges, all but their ring', async () => {
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const ctx = canvas()
+
+    await art.preload?.(timeline, signal())
+    art.drawPlayer(ctx, player({ state: { move: '', dodging: true, hitstun: false } } as Partial<PlayerDrawing>))
+
+    expect(fillsOf(ctx)).toContainEqual({ color: '#17191d', alpha: 0.45 })
+    expect(strokesOf(ctx)).toContainEqual({ color: '#4c9aff', alpha: 1 })
+  })
+
+  test("shows a hit in the ring, in the game's own flash colour, and leaves the face as it is", async () => {
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const ctx = canvas()
+    const flash = { multiply: [1, 1, 1], add: [255, 255, 0] }
+
+    await art.preload?.(timeline, signal())
+    art.drawPlayer(ctx, player({ tint: flash } as Partial<PlayerDrawing>))
+
+    expect(strokesOf(ctx)).toContainEqual({ color: 'rgb(255, 255, 0)', alpha: 1 })
+    expect(strokesOf(ctx).map((stroke) => stroke.color)).not.toContain('#4c9aff')
+    expect(fillsOf(ctx).map((fill) => fill.color)).not.toContain('rgb(255, 255, 0)')
+    expect(imagesOf(ctx).map((drawn) => sourceOf(drawn.image))).toEqual([portraitUrl])
+  })
+
+  test('throws a player who was hit the way they are sent, and brings them back as the stun runs out', async () => {
+    const launch = { step: 100, attacker: 2, victim: 1, move: 'SwordSide', strength: 40, angle: 0, stunMs: 320 }
+    const hitTimeline = { ...timeline, launches: [{ ...launch, di: '', angleBeforeDi: null }] }
+    const both = [1, 2].map((slot) => ({ slot, portraitUrl }))
+    const art = standInArt({ players: both, fetch: storeFetch })
+    const atHit = canvas()
+    const atEnd = canvas()
+    const other = canvas()
+
+    await art.preload?.(hitTimeline, signal())
+    art.drawPlayer(atHit, player({ step: 100 }))
+    art.drawPlayer(atEnd, player({ step: 120 }))
+    art.drawPlayer(other, player({ slot: 2, step: 100 }))
+
+    const [, lean, , , x, y] = imagesOf(atHit)[0]?.transform ?? []
+
+    expect([x, y]).toEqual([426, 520])
+    expect(lean).toBeCloseTo(Math.sin(0.32))
+    expect(imagesOf(atEnd)[0]?.transform).toEqual([1, 0, 0, 1, 400, 520])
+    expect(imagesOf(other)[0]?.transform).toEqual([1, 0, 0, 1, 400, 520])
+  })
+
+  test("holds the game's badge of the weapon a player carries, larger and further out while they use it", async () => {
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], weaponPictures, fetch: siteFetch })
+    const carrying = canvas()
+    const swinging = canvas()
+    const unarmed = canvas()
+
+    await art.preload?.(timeline, signal())
+    art.drawPlayer(carrying, player({ weapon: 'Sword' }))
+    art.drawPlayer(swinging, player({ weapon: 'Sword', state: { move: 'SwordSide' } } as Partial<PlayerDrawing>))
+    art.drawPlayer(unarmed, player())
+
+    const badge = imagesOf(carrying)[1]
+
+    expect(badgeOf(badge?.image)).toBe(weaponPictures.Sword)
+    expect(badge?.box).toEqual([37, 29, 58, 58])
+    expect(imagesOf(swinging)[1]?.box).toEqual([42, 22, 72, 72])
+    expect(imagesOf(unarmed)).toHaveLength(1)
+  })
+
+  test('shows a weapon on the level as its badge, a crate as a sword, and no other object', async () => {
+    const art = standInArt({ players: [], weaponPictures, fetch: siteFetch })
+    const ctx = canvas()
+
+    const object = (className: string) =>
+      ({ className, matrix: [1, 0, 0, 1, 250, -100], alpha: 1, behind: true }) as ObjectDrawing
+
+    await art.preload?.(timeline, signal())
+    art.drawObject?.(ctx, object('a__AnimationWeaponHammer'))
+    art.drawObject?.(ctx, object('a__AnimationWeaponCrate'))
+    art.drawObject?.(ctx, object('a__AnimationHitSpark'))
+
+    expect(imagesOf(ctx).map((drawn) => badgeOf(drawn.image))).toEqual([weaponPictures.Hammer, weaponPictures.Sword])
+    expect(imagesOf(ctx)[0]?.box).toEqual([218, -164, 64, 64])
+  })
+
+  test('plays on without a badge that fails to load', async () => {
+    const noBadges = (url: string) => (url.endsWith('.svg') ? gone() : storeFetch(url))
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], weaponPictures, fetch: noBadges })
+    const ctx = canvas()
+
+    await art.preload?.(timeline, signal())
+    art.drawPlayer(ctx, player({ weapon: 'Sword' }))
+
+    expect(imagesOf(ctx).map((drawn) => sourceOf(drawn.image))).toEqual([portraitUrl])
+  })
+
   test('starts without a picture that is slow, and says so when it has come', async () => {
     let answerPortrait: (response: Response) => void = () => {}
 
@@ -250,14 +401,14 @@ describe('a match played before its art', () => {
 
   test('gives its pictures back when the viewer leaves the match, and draws none of them after', async () => {
     const leaving = new AbortController()
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], map, fetch: storeFetch })
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], map, weaponPictures, fetch: siteFetch })
     const ctx = canvas()
 
     closed.length = 0
     await art.preload?.(timeline, leaving.signal)
     leaving.abort()
     art.drawStage?.(ctx, stageFrame as StageDrawing)
-    art.drawPlayer(ctx, player())
+    art.drawPlayer(ctx, player({ weapon: 'Sword' }))
 
     expect(new Set(closed)).toEqual(new Set([portraitUrl, `${store}art/aaa111.webp`, `${store}sheets/bbb111.webp`]))
     expect(imagesOf(ctx)).toEqual([])

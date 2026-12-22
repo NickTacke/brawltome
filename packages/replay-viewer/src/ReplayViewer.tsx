@@ -107,6 +107,7 @@ function useStandIn(match: ReplayMatchInput, art: ReplayArtInput | null, get: Ar
     players: match.players.map((player) => ({ slot: player.slot, portraitUrl: player.portraitUrl })),
     map: match.map,
     pictureUrl: match.mapPictureUrl,
+    weaponPictures: match.weaponPictureUrls,
   }
 
   const key = JSON.stringify(pictures)
