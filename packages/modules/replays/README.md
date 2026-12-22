@@ -27,7 +27,8 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   pre-drawn sets, and its match jobs are drawn from them only while an operator has switched it on
   (`switchSets`). It starts off, and a predraw in a new set format switches it off again; a redraw in the same
   format keeps it. Switched off, new art is drawn per match as before, jobs already running finish as they started,
-  and stored art stays.
+  and stored art stays. A match names the map file of its patch and map (`mapFileUrl`), so its page can draw the
+  level before the match's own art is there.
 
 A match's art is stored in two parts. Files other matches can share (sheets, map files, sets and the objects' art
 groups) are single objects in the art bucket, listed in `art_files`. What only that match draws with (its manifest, the

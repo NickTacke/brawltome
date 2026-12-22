@@ -9,6 +9,7 @@ import { replayKey } from './keys'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
 import { noteOpened, reviveMatch } from './match-expiry'
+import { mapFileUrlOf } from './match-map-file'
 import { winningSlots } from './match-result'
 import type { StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
@@ -95,6 +96,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
     replay: { available: !row.fileDeleted, patch: row.patch, fileName: replayFileName(row.patch, row.mapName) },
     insights,
     art: isBeingRead ? artWaitingOnRead(row, deps.artHosts) : await artFor(deps, row),
+    mapFileUrl: await mapFileUrlOf(deps, row),
     playbackPath,
     timelinePath,
   }

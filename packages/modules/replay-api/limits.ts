@@ -9,8 +9,8 @@ export const DEFAULT_DAILY_PARSE_LIMIT = 500
 export const DEFAULT_PUBLIC_DAILY_PARSE_LIMIT = 100
 
 // all public keys together. raise these with what the replay server and the storage bill can carry
-export const PUBLIC_DAILY_PARSE_TOTAL = 2000
-export const PUBLIC_DAILY_ART_TOTAL = 2000
+export const PUBLIC_DAILY_PARSE_TOTAL = 5000
+export const PUBLIC_DAILY_ART_TOTAL = 5000
 
 // a client may have this many files waiting on their parse; more wait until some are done
 export const MAX_PENDING_PARSES = 50
