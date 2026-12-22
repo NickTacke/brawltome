@@ -4,8 +4,8 @@ import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { FixSection } from './FixSection'
+import { NeutralSection } from './NeutralSection'
 import { NumbersSection } from './NumbersSection'
-import { OpeningsSection } from './OpeningsSection'
 import { PlayerBar } from './PlayerBar'
 import { StocksSection } from './StocksSection'
 import { StringsSection } from './StringsSection'
@@ -29,7 +29,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
       {players.length > 2 ? <TeamDamageSection story={story} players={players} replay={replay} /> : null}
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={pick} />
-        <OpeningsSection story={story} players={players} picked={picked} />
+        <NeutralSection key={picked.slot} story={story} players={players} picked={picked} />
         <StringsSection story={story} replay={replay} picked={picked} />
         <WeaponsSection story={story} replay={replay} picked={picked} />
         <FixSection story={story} replay={replay} picked={picked} />
