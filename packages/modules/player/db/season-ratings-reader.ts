@@ -1,6 +1,6 @@
 import type { Database } from '@brawltome/foundation'
 import { createReadCache } from '@brawltome/foundation'
-import { firstDetectedSeason } from '../ranked/season-starts'
+import { firstDetectedSeason, ladderResetBy } from '../ranked/season-starts'
 import { readSeasonStarts } from './read-season-starts'
 
 export type SeasonRating = {
@@ -39,7 +39,7 @@ export function createSeasonRatingsReader(database: Database): (playerIds: numbe
       FROM players.leaderboard_ranked_observations observation
       LEFT JOIN players.ranked_profiles profile USING (brawlhalla_id)
       WHERE observation.brawlhalla_id = ANY(${playerIds}::int[])
-        AND observation.observed_at >= ${current.startsAt}
+        AND observation.observed_at >= ${ladderResetBy(current.startsAt)}
     `
   }
 }
