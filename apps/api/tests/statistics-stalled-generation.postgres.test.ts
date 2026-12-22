@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import type { CohortCandidateSnapshot } from '@brawltome/statistics'
 import { createPostgresStatistics, launchCohortRegions, statisticsModule } from '@brawltome/statistics'
@@ -10,7 +11,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_stalled_generation',
-    modules: [queueModule, statisticsModule],
+    modules: [queueModule, playerModule, statisticsModule],
   })
 })
 
