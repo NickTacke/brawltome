@@ -491,13 +491,13 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     await database.sql`
       INSERT INTO replay_api.parses (client_id, digest)
-      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 2000) AS number
+      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 5000) AS number
       WHERE key_prefix = ${other.slice(0, 8)} AND is_public
     `
 
     await database.sql`
       INSERT INTO replays.art_jobs (kind, patch, status, is_public)
-      SELECT 'warm', '11.00', 'completed', true FROM generate_series(1, 2000)
+      SELECT 'warm', '11.00', 'completed', true FROM generate_series(1, 5000)
     `
   }
 
