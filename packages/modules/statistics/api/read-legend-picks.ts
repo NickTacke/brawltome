@@ -29,12 +29,12 @@ const pickPlayersFloor = 400
 // picks can be six days old, so the ladder says who is in diamond now, and in which region
 async function readCurrentPlayers(database: Database, startsAt: string, ladder: LadderPlayer[]) {
   const season = { from: startsAt, to: new Date().toISOString() }
-  const knownIds = ladder.map(({ brawlhallaId }) => brawlhallaId)
+  const playerIds = ladder.map(({ brawlhallaId }) => brawlhallaId)
 
   const [stored, collected, refreshed] = await Promise.all([
     readStoredPicks(database, season),
     readCollectedPicks(database, season),
-    readSeasonPicks(database, { startsAt, ratingFloor: pickRatingFloor, knownIds }),
+    readSeasonPicks(database, { startsAt, playerIds }),
   ])
 
   return playersOnLadder(ladder, countedPlayers(stored, collected, refreshed))

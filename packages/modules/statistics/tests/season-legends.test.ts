@@ -21,7 +21,7 @@ function player(region: Region, played: Played): SeasonPicks {
 
   const legends = played.map(([legendId, games, wins]) => ({ legendId, games, wins }))
 
-  return { brawlhallaId: nextId, region, rating: 2100, observedAt: monday, legends }
+  return { brawlhallaId: nextId, region, observedAt: monday, legends }
 }
 
 function crowd(region: Region, count: number, played: Played): SeasonPicks[] {
