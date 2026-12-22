@@ -117,6 +117,21 @@ describe('leaderboard contract', () => {
     expect(() => leaderboardPageInputSchema.parse({ mode: '1v1', region: 'all', page: 1, extra: true })).toThrow()
   })
 
+  test("takes a player's guild, their change over a day and the board's high number of games", () => {
+    const guild = { id: 7, name: 'Valhalla' }
+    const dayChange = { placesClimbed: -3, rating: 12, wins: 4, losses: 0 }
+    const identity = { type: 'one-vs-one-player' as const, player: { ...player, guild } }
+    const newcomer = { ...entries['1v1'][0], dayChange: null }
+    const output = { ...common, mode: '1v1' as const, highGames: 900, entries: [{ ...metrics, identity, dayChange }] }
+
+    expect(parseLeaderboardOutput(output)).toEqual(output)
+    expect(parseLeaderboardOutput({ ...output, entries: [newcomer] })).toEqual({ ...output, entries: [newcomer] })
+
+    const lostWins = { ...metrics, identity, dayChange: { ...dayChange, wins: -1 } }
+
+    expect(() => parseLeaderboardOutput({ ...output, entries: [lostWins] })).toThrow()
+  })
+
   test('round-trips official same-account couch teams as distinct slots', () => {
     const output = {
       ...common,
