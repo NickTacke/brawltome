@@ -11,6 +11,8 @@ import { stepMsOf } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
+import type { ArtStandIn, Drawn } from './over-stand-in'
+import { playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
 import type { StageArt, StageSource } from './stage-art'
@@ -153,10 +155,6 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
 }
 
-// what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing for this step
-// because its sheet never came, or nothing for the whole match because the player has no art
-type Drawn = 'drawn' | 'coming' | 'never' | 'no-art'
-
 function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): Drawn {
   const player = art.replay.players.get(String(drawing.slot))
 
@@ -174,34 +172,10 @@ function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: Play
   return art.isDone ? 'never' : 'coming'
 }
 
-// what draws a player the art can't, and hears of each player it draws for the whole match
-export type ArtStandIn = { art: ArtAdapter; onStoodIn?: (slot: number) => void }
-
 // a player whose art is still on its way holds the clock, and one whose art never comes is left out, since holding
-// the clock for them would hold it for good. with a stand-in neither happens: it draws them and the match plays on
-function drawLegendOr(
-  standIn: ArtStandIn | undefined,
-  ctx: CanvasRenderingContext2D,
-  art: LoadedArt | undefined,
-  drawing: PlayerDrawing,
-): boolean {
-  const drawn = art ? drawLegend(ctx, art, drawing) : 'coming'
-
-  if (drawn === 'drawn') {
-    return true
-  }
-
-  if (!standIn) {
-    return drawn !== 'coming'
-  }
-
-  standIn.art.drawPlayer(ctx, drawing)
-
-  if (drawn === 'no-art') {
-    standIn.onStoodIn?.(drawing.slot)
-  }
-
-  return true
+// the clock for them would hold it for good
+function drawLegendOrWait(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: PlayerDrawing): boolean {
+  return art ? drawLegend(ctx, art, drawing) !== 'coming' : false
 }
 
 function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: ObjectDrawing): boolean {
@@ -281,6 +255,7 @@ export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptio
 
 function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ArtAdapter {
   const changes = redraws()
+  const players = standIn ? playersOver(standIn, changes.notify) : undefined
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
 
@@ -288,6 +263,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     // a second match starts from nothing, so one whose art fails is never drawn in the last match's art
     art = undefined
     stage = noStageArt
+    players?.reset()
 
     art = await loadArt(options, timeline, signal, changes.notify)
     changes.notify()
@@ -312,7 +288,17 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     preload,
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
     drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
-    drawPlayer: (ctx, drawing) => drawLegendOr(standIn, ctx, art, drawing),
+    drawPlayer: (ctx, drawing) => {
+      if (!players) {
+        return drawLegendOrWait(ctx, art, drawing)
+      }
+
+      const loaded = art
+
+      players.draw(ctx, drawing, (pose) => (loaded ? drawLegend(ctx, loaded, pose) : 'coming'))
+
+      return true
+    },
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing) || standIn !== undefined,
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),

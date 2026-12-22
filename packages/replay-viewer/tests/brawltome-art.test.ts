@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Matrix, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { PlayerDrawing } from '../src/art-adapter'
 import { arcsOf, fakeContext } from './fake-canvas'
@@ -37,6 +37,8 @@ let replay: FakeReplay
 let loadFails: Error | undefined
 // what the match's art has loaded so far: false is replay-art saying the frame isn't there yet
 let isPlayerDrawn = true
+// an animation whose sheet has not arrived, while the others draw
+let animationOnItsWay: number | undefined
 let isObjectDrawn = true
 let rest: Rest
 let onProgressCalls: number
@@ -120,9 +122,13 @@ await mock.module('@brawltome/replay-art', () => ({
       return realPlayer.drawPlayer(ctx, from as never, drawable as never, pose, levelToCanvas)
     }
 
+    if (!isPlayerDrawn || pose.animationIndex === animationOnItsWay) {
+      return false
+    }
+
     drawnPlayers.push({ slot: drawable.slot, pose, levelToCanvas, replay: from })
 
-    return isPlayerDrawn
+    return true
   },
   isReady: (from: FakeReplay, drawable: unknown, animationIndex: number, look?: string) => {
     if (!isFaked) {
@@ -224,6 +230,7 @@ beforeEach(() => {
   waitingFrames.length = 0
   loadFails = undefined
   isPlayerDrawn = true
+  animationOnItsWay = undefined
   isObjectDrawn = true
   onProgressCalls = 0
   abortOnLoad = undefined
@@ -482,10 +489,25 @@ describe('art that never arrives', () => {
 
 // a match that already plays with portraits never stops for its art, and never loses a player to it
 describe('over a stand-in', () => {
+  let nowMs = 0
+
+  beforeEach(() => {
+    nowMs = 1000
+    spyOn(performance, 'now').mockImplementation(() => nowMs)
+  })
+
+  afterEach(() => {
+    mock.restore()
+  })
+
   function standIn() {
-    const drawn: number[] = []
+    const drawn: Array<{ slot: number; alpha: number }> = []
     const stoodIn: number[] = []
-    const art = { drawPlayer: (_: CanvasRenderingContext2D, player: PlayerDrawing) => void drawn.push(player.slot) }
+
+    const art = {
+      drawPlayer: (ctx: CanvasRenderingContext2D, player: PlayerDrawing) =>
+        void drawn.push({ slot: player.slot, alpha: ctx.globalAlpha }),
+    }
 
     return { drawn, stoodIn, behind: { art, onStoodIn: (slot: number) => stoodIn.push(slot) } }
   }
@@ -498,15 +520,30 @@ describe('over a stand-in', () => {
     return art
   }
 
-  const ctx = () => contextAt([1, 0, 0, 1, 0, 0])
+  const ctx = () => {
+    const context = contextAt([1, 0, 0, 1, 0, 0])
 
-  test('draws its own art where it has it, and nothing of the stand-in', async () => {
+    context.globalAlpha = 1
+
+    return context
+  }
+
+  const idle = { index: 1, class: 'a__AnimationJaeyun', name: 'Idle', frame: 0 }
+
+  test('fades the art of a player in over their portrait, once', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)
 
     expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
-    expect(drawnPlayers).toHaveLength(1)
-    expect([drawn, stoodIn]).toEqual([[], []])
+
+    nowMs += 140
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(3)
+    expect(drawn.map((portrait) => portrait.alpha)).toEqual([1, 0.25])
+    expect(stoodIn).toEqual([])
   })
 
   test('keeps the portrait of a player whose sheet is still on its way, and holds no clock', async () => {
@@ -516,7 +553,24 @@ describe('over a stand-in', () => {
     isPlayerDrawn = false
 
     expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
-    expect([drawn, stoodIn]).toEqual([[1], []])
+    expect(drawn).toEqual([{ slot: 1, alpha: 1 }])
+    expect(stoodIn).toEqual([])
+  })
+
+  test('holds the pose it drew last for a step whose sheet is not there, where the player is now', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    animationOnItsWay = 1
+
+    expect(art.drawPlayer(ctx(), playerDrawing({ animation: idle, x: 300 }))).toBe(true)
+
+    const held = drawnPlayers.at(-1)?.pose
+
+    expect([held?.animationIndex, held?.frame, held?.x]).toEqual([0, 2, 300])
+    expect(drawn).toHaveLength(1)
   })
 
   test('keeps the portrait of a player whose art failed or was never drawn, and says who', async () => {
@@ -525,22 +579,22 @@ describe('over a stand-in', () => {
 
     expect(art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))).toBe(true)
     expect(art.drawPlayer(ctx(), playerDrawing({ slot: 7 }))).toBe(true)
-
-    expect([drawn, stoodIn]).toEqual([
-      [2, 7],
-      [2, 7],
-    ])
+    expect(drawn.map((portrait) => portrait.slot)).toEqual([2, 7])
+    expect(stoodIn).toEqual([2, 7])
   })
 
-  test('keeps the portrait for a step whose sheet never came, without counting the player out', async () => {
-    const { drawn, stoodIn, behind } = standIn()
+  test('a second match starts with its players on their portraits again', async () => {
+    const { drawn, behind } = standIn()
     const art = await loadedOver(behind)
 
-    isPlayerDrawn = false
-    await finishLoading()
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    await art.preload?.(timeline, new AbortController().signal)
+    animationOnItsWay = 1
+    art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
 
-    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
-    expect([drawn, stoodIn]).toEqual([[1], []])
+    expect(drawnPlayers).toHaveLength(1)
+    expect(drawn).toHaveLength(2)
   })
 
   test('plays on past an object whose sheet is not there yet', async () => {
