@@ -3,13 +3,15 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
 import { queueMatchArt, raiseWaitingArt } from './art-queue'
+import { tryBestStrings } from './best-strings'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
-import { logInsightsFailure, readMatchInsightsFor } from './insights'
 import { lineKey, replayKey } from './keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './limits'
 import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
+import { noteListQueues } from './list-queue'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
+import { startMatchListUpkeep } from './match-list-upkeep'
 import type { ReplaysDeps, WorkerReport } from './model'
 import type { WaitingUpload } from './ownership'
 import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
@@ -206,10 +208,8 @@ async function storeLine(
     await deps.objectStore.delete(existing.timelineKey)
   }
 
-  // best effort, outside the transaction: a match whose insights fail is still stored, and its next read tries again
-  await readMatchInsightsFor(deps, stored.matchId).catch((error: unknown) =>
-    logInsightsFailure(deps.logger, stored.matchId, error),
-  )
+  // best effort, outside the transaction: a match whose insights fail is still stored, and the upkeep tries again
+  await tryBestStrings(deps, stored.matchId)
 
   return 'completed'
 }
@@ -350,24 +350,36 @@ async function writeMatch(
       is_custom = excluded.is_custom, has_teams = excluded.has_teams, has_team_damage = excluded.has_team_damage,
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
-      has_timeline = excluded.has_timeline
+      has_timeline = excluded.has_timeline, best_string_tried_at = NULL
   `
 
-  await transaction`DELETE FROM replays.match_players WHERE match_id = ${matchId}`
+  const bestStrings = await takeOutPlayers(transaction, matchId)
 
   for (const player of line.players) {
     await transaction`
       INSERT INTO replays.match_players (match_id, slot, brawlhalla_id, name, team, legend_id, legend_name,
         damage_dealt, damage_taken, kos, deaths, suicides, team_kos, clashes, dodges, air_dodges, jumps, air_jumps,
-        dashes, dash_jumps, time_in_air_ms, time_on_ground_ms, time_on_wall_ms, score, weapons)
+        dashes, dash_jumps, time_in_air_ms, time_on_ground_ms, time_on_wall_ms, score, weapons, best_string)
       VALUES (${matchId}, ${player.slot}, ${player.brawlhallaId}, ${player.name.slice(0, 64)}, ${player.team},
         ${player.legendId}, ${player.legendName.slice(0, 64)}, ${player.damageDealt}, ${player.damageTaken},
         ${player.kos}, ${player.deaths}, ${player.suicides}, ${player.teamKos}, ${player.clashes}, ${player.dodges},
         ${player.airDodges}, ${player.jumps}, ${player.airJumps}, ${player.dashes}, ${player.dashJumps},
         ${player.timeInAirMs}, ${player.timeOnGroundMs}, ${player.timeOnWallMs}, ${player.score},
-        ${JSON.stringify(player.weapons)}::text::jsonb)
+        ${JSON.stringify(player.weapons)}::text::jsonb, ${bestStrings.get(player.slot) ?? null}::text::jsonb)
     `
   }
+
+  await noteListQueues(transaction, [matchId])
+}
+
+// the players of an earlier parse, by slot, with the best string each keeps until the new line's is worked out. as
+// text, which tells json's own null from one never worked out
+async function takeOutPlayers(transaction: TransactionSql, matchId: string): Promise<Map<number, string | null>> {
+  const players = await transaction<Array<{ slot: number; bestString: string | null }>>`
+    DELETE FROM replays.match_players WHERE match_id = ${matchId} RETURNING slot, best_string::text AS "bestString"
+  `
+
+  return new Map(players.map((player) => [player.slot, player.bestString]))
 }
 
 async function findLiveJob(sql: Sql, jobId: string, leaseToken: string): Promise<LiveJob | 'not-found' | 'lease-lost'> {
@@ -496,7 +508,11 @@ export type ReplayJobs = {
 
 export function createReplayJobs(deps: ReplaysDeps): ReplayJobs {
   return {
-    claim: (report) => claimJob(deps, report),
+    claim: (report) => {
+      startMatchListUpkeep(deps)
+
+      return claimJob(deps, report)
+    },
     complete: (input) => completeJob(deps, input),
     fail: (input) => failJob(deps, input),
     renew: (jobId, leaseToken) => renewLease(deps, jobId, leaseToken),

@@ -23,6 +23,15 @@ export const replayUploadRejectionSchema = z.enum([
   'worker-error',
 ])
 
+// the hardest string a player landed: at least two hits before the target got away, in order, and what they did in all.
+// a move is named as the match's insights name it, and its weapon is the game's own name
+const matchStringSchema = z
+  .object({
+    damage: z.number().int().nonnegative(),
+    moves: z.array(z.object({ move: z.string(), weapon: z.string() }).strict()),
+  })
+  .strict()
+
 const matchPlayerSummarySchema = z
   .object({
     slot: z.number().int().min(1),
@@ -43,6 +52,14 @@ const matchPlayerSummarySchema = z
   })
   .strict()
 
+// a field the lists gained later is optional too: the site reads answers strictly, and it may be newer than the api
+const listedPlayerSchema = matchPlayerSummarySchema
+  .extend({
+    // null for a player who landed none, and until it is worked out
+    bestString: matchStringSchema.nullable().optional(),
+  })
+  .strict()
+
 export const matchSummarySchema = z
   .object({
     id: matchIdSchema,
@@ -56,9 +73,11 @@ export const matchSummarySchema = z
     stocks: z.number().int().nullable(),
     durationMs: z.number().int().nonnegative(),
     parsedAt: dateTimeSchema,
+    // when the match ended, by the time on an uploaded file; null when no upload said
+    playedAt: dateTimeSchema.nullable().optional(),
     // the level's background from the match art, once the replay worker has drawn its map
     mapPictureUrl: z.string().url().nullable(),
-    players: z.array(matchPlayerSummarySchema),
+    players: z.array(listedPlayerSchema),
   })
   .strict()
   .meta({ id: 'MatchSummary' })
@@ -96,7 +115,9 @@ const matchArtSchema = z
   })
   .strict()
 
+// the fields only a list sends stay out of it
 export const matchDetailSchema = matchSummarySchema
+  .omit({ playedAt: true })
   .extend({
     hasTeamDamage: z.boolean(),
     isReliable: z.boolean(),
@@ -124,7 +145,19 @@ export const recentMatchesSchema = z
   .strict()
   .meta({ id: 'RecentMatches' })
 
-export const matchPageInputSchema = z.object({ cursor: z.string().max(200).optional() })
+// what a list can be narrowed to, counted from who played, so custom rooms are in it too. 1v1 is two players without
+// teams, 2v2 two teams of two, and ffa any match with more than two sides
+export const matchListQueues = ['1v1', '2v2', 'ffa'] as const
+
+export const MAX_MATCHES_PER_PAGE = 50
+const defaultMatchesPerPage = 20
+
+// a cursor carries on the list it came from, so it goes with the same queue; the limit may change between pages
+export const matchPageInputSchema = z.object({
+  cursor: z.string().max(200).optional(),
+  queue: z.enum(matchListQueues).optional(),
+  limit: z.coerce.number().pipe(z.number().int().min(1).max(MAX_MATCHES_PER_PAGE)).default(defaultMatchesPerPage),
+})
 
 // how a player has done in their uploaded matches, all of them, not just the page shown. a draw counts as a game
 // but neither a win nor a loss
@@ -161,9 +194,8 @@ export const myMatchesSchema = z
   .strict()
   .meta({ id: 'MyMatches' })
 
-export const playerMatchesInputSchema = z.object({
+export const playerMatchesInputSchema = matchPageInputSchema.extend({
   brawlhallaId: z.coerce.number().pipe(brawlhallaIdSchema),
-  cursor: z.string().max(200).optional(),
 })
 
 export const myReplaySchema = z
@@ -198,7 +230,12 @@ export const replayUploadResultSchema = z
 // one request carries at most this many files; the site sends a dropped batch in chunks of it
 export const MAX_REPLAYS_PER_UPLOAD = 20
 
-export const replayUploadInputSchema = z.object({ files: z.array(z.file()).min(1).max(MAX_REPLAYS_PER_UPLOAD) })
+export const replayUploadInputSchema = z.object({
+  files: z.array(z.file()).min(1).max(MAX_REPLAYS_PER_UPLOAD),
+  // when each file was last changed on the uploader's computer, in ms since 1970 and in the order of the files, as
+  // multipart doesn't carry it. the game writes a replay as its match ends, so it says when the match was played
+  lastModifiedMs: z.array(z.coerce.number()).max(MAX_REPLAYS_PER_UPLOAD).optional(),
+})
 
 // whether the visitor may see replays and match pages (everyone once they're open, operators before that), and
 // whether they may upload: a player verified with Steam, or an operator
@@ -212,6 +249,9 @@ export type MatchSummaryContract = z.infer<typeof matchSummarySchema>
 export type MatchDetailContract = z.infer<typeof matchDetailSchema>
 export type PlayerMatchesContract = z.infer<typeof playerMatchesSchema>
 export type RecentMatchesContract = z.infer<typeof recentMatchesSchema>
+export type MatchListQueue = (typeof matchListQueues)[number]
+export type MatchPageInput = z.infer<typeof matchPageInputSchema>
+export type MatchStringContract = z.infer<typeof matchStringSchema>
 export type MyMatchesContract = z.infer<typeof myMatchesSchema>
 export type MyReplayContract = z.infer<typeof myReplaySchema>
 export type ReplayUploadResultContract = z.infer<typeof replayUploadResultSchema>

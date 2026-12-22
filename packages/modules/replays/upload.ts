@@ -3,7 +3,8 @@ import { queueUploadedArt } from './art-queue'
 import { raiseWaitingJob } from './job-priority'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
-import { owningUploads, settleUploads, waitingUploads } from './ownership'
+import { notePlayedAt, owningUploads, settleUploads, waitingUploads } from './ownership'
+import { believedPlayedAt } from './played-time'
 import type { ReplayRejection } from './rejection'
 import { storedRejection } from './rejection'
 import type { ReplayFile, UploadFile } from './replay-files'
@@ -11,7 +12,7 @@ import { readReplayFile, storeReplayFile, trackReplayFile } from './replay-files
 
 export type { UploadFile } from './replay-files'
 
-type NamedFile = ReplayFile & { name: string }
+type NamedFile = ReplayFile & { name: string; playedAt: Date | null }
 
 export type UploadRejectionCode = 'too-large' | 'not-a-replay' | 'too-many-pending' | 'daily-limit' | 'not-your-match'
 
@@ -23,32 +24,47 @@ export type UploadOutcome = {
   rejection: ReplayRejection | null
 }
 
-type UploadInput = { accountId: string; isOperator: boolean; files: UploadFile[] }
+type UploadInput = {
+  accountId: string
+  isOperator: boolean
+  files: UploadFile[]
+  // when each file was last changed on the uploader's computer, in the order of the files
+  lastModifiedMs?: number[]
+}
 
 // stores each file once and queues one parse job per distinct file; one outcome per file, in order
 export async function uploadReplays(deps: ReplaysDeps, input: UploadInput): Promise<UploadOutcome[]> {
   const outcomes: UploadOutcome[] = []
 
   // one at a time, so each file's limit check sees the files before it
-  for (const file of input.files) {
-    outcomes.push(await uploadOne(deps, input, file))
+  for (const [index, file] of input.files.entries()) {
+    const playedAt = believedPlayedAt(input.lastModifiedMs?.[index], new Date())
+
+    outcomes.push(await uploadOne(deps, input, file, playedAt))
   }
 
   return outcomes
 }
 
-async function uploadOne(deps: ReplaysDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
+async function uploadOne(
+  deps: ReplaysDeps,
+  input: UploadInput,
+  upload: UploadFile,
+  playedAt: Date | null,
+): Promise<UploadOutcome> {
   const read = await readReplayFile(upload)
 
   if ('rejection' in read) {
     return rejected(upload.name, read.rejection)
   }
 
-  const file: NamedFile = { ...read.file, name: upload.name }
+  const file: NamedFile = { ...read.file, name: upload.name, playedAt }
   const { digest } = file
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
   if (existing) {
+    await noteEarlierTime(deps, existing, playedAt)
+
     return { ...existing, fileName: file.name }
   }
 
@@ -76,6 +92,32 @@ async function uploadOne(deps: ReplaysDeps, input: UploadInput, upload: UploadFi
   }
 
   return { ...recorded, fileName: file.name }
+}
+
+// a file sent again may be the first to say when it was played, or the original of a copy sent before. the match is
+// locked before its upload, the order a re-parse takes them in
+async function noteEarlierTime(
+  deps: ReplaysDeps,
+  { uploadId, matchId }: Pick<UploadOutcome, 'uploadId' | 'matchId'>,
+  playedAt: Date | null,
+): Promise<void> {
+  if (!uploadId || !playedAt) {
+    return
+  }
+
+  await deps.database.sql.begin(async (transaction) => {
+    if (matchId) {
+      await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
+    }
+
+    await transaction`
+      UPDATE replays.uploads SET played_at = least(played_at, ${playedAt}::timestamptz) WHERE id = ${uploadId}
+    `
+
+    if (matchId) {
+      await notePlayedAt(transaction, new Set([uploadId]), matchId)
+    }
+  })
 }
 
 // a file that was already parsed needs no job: its new uploader joins the match if they played in it
@@ -184,8 +226,9 @@ async function recordUpload(
     await trackReplayFile(deps.objectStore, transaction, file)
 
     await transaction`
-      INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator)
-      VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator})
+      INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator, played_at)
+      VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator},
+        ${file.playedAt})
     `
 
     // a file that already has a match or an active job doesn't need another parse

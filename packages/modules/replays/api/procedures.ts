@@ -118,7 +118,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
 
       const outcomes = await uploadReplays(
         { database: runtime.database, objectStore: objectStore(), artStore, accounts, logger },
-        { accountId: account.id, isOperator, files: input.files },
+        { accountId: account.id, isOperator, files: input.files, lastModifiedMs: input.lastModifiedMs },
       )
 
       return { outcomes }
@@ -156,7 +156,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
     .handler(async ({ context, input }) => {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
 
-      return listPlayerMatches(lists, input.brawlhallaId, input.cursor)
+      return listPlayerMatches(lists, input.brawlhallaId, input)
     })
 
   const recentMatches = internalProcedure
@@ -166,7 +166,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
     .handler(async ({ context, input }) => {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
 
-      return listRecentMatches(lists, input.cursor)
+      return listRecentMatches(lists, input)
     })
 
   // the matches of the visitor's verified player, whoever uploaded them; an operator without one has none
@@ -185,10 +185,10 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
         return { player: null, record: emptyRecord, matches: [], nextCursor: null }
       }
 
-      // the record covers every match, so only the first page carries it
+      // the record covers every match whatever the queue asked for, so only the first page carries it
       const [record, page] = await Promise.all([
         input.cursor ? null : readMatchRecord(runtime.database.sql, primaryPlayer.brawlhallaId),
-        listPlayerMatches(lists, primaryPlayer.brawlhallaId, input.cursor),
+        listPlayerMatches(lists, primaryPlayer.brawlhallaId, input),
       ])
 
       const player = { brawlhallaId: primaryPlayer.brawlhallaId, name: primaryPlayer.name }
