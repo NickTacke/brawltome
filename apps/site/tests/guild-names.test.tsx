@@ -1,13 +1,22 @@
 import { describe, expect, test } from 'bun:test'
 import type { ClanProfileContract, ClanStandingContract } from '@brawltome/contracts'
-import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+  RouterProvider,
+} from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildHeader } from '../src/components/guild/GuildHeader'
 import { guildNameColour, rankBesideName } from '../src/components/guilds/guild-styles'
 import { TopGuildRow } from '../src/components/home/TopGuildRow'
 import { Identity } from '../src/components/player/Identity'
+import { Route as GuildRoute } from '../src/routes/guild.$id'
 import { routeTree } from '../src/routeTree.gen'
+import type { GuildPage } from '../src/server/load-guild'
 import type { PlayerData } from '../src/server/load-player'
 
 const purple = 'text-[#b98aff]'
@@ -26,6 +35,9 @@ const clan = {
   clanId: 77,
   clanName: 'Valhalla',
   clanCreateDate: '2020-01-01T00:00:00.000Z',
+  clanXp: '5',
+  clanLifetimeXp: '5',
+  guildPoints: '5',
   notice: null,
   discordInviteCode: null,
   isRecruiting: false,
@@ -52,6 +64,19 @@ function renderPlayer(guild: PlayerData['clan']): string {
   }
 
   return render(<Identity player={player} loadedAt={updatedAt} refresh={refresh} />)
+}
+
+// the real page of the route, with a loader that answers at once
+async function renderGuildRoute(page: GuildPage): Promise<string> {
+  const rootRoute = createRootRoute()
+  const { component } = GuildRoute.options
+  const guildRoute = createRoute({ getParentRoute: () => rootRoute, path: '/guild/$id', loader: () => page, component })
+  const history = createMemoryHistory({ initialEntries: [`/guild/${page.clan.clanId}`] })
+  const router = createRouter({ routeTree: rootRoute.addChildren([guildRoute]), history })
+
+  await router.load()
+
+  return renderToStaticMarkup(<RouterProvider router={router as never} />)
 }
 
 describe('guild names', () => {
@@ -82,6 +107,19 @@ describe('guild names', () => {
     expect(top).toMatch(/Rank last week<\/span>.*>4</)
     expect(small).toContain(teal)
     expect(small).not.toContain(wreath)
+  })
+
+  test('the guild route hands the standing to its header', async () => {
+    const html = await renderGuildRoute({
+      clan,
+      standing: { ...ranks, tier: 5, weekRank: 4 },
+      summaries: [],
+      hasAllSummaries: true,
+      loadedAt: updatedAt,
+    })
+
+    expect(html).toMatch(/<h1[^>]*text-\[#b98aff\][^>]*>Valhalla/)
+    expect(html).toContain(wreath)
   })
 
   test('a guild page without a standing keeps its name', () => {
