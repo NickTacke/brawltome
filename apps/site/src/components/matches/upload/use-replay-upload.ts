@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { uploadReplays } from '../../../server/replays'
 import { writeReplayForm } from './replay-form'
 import type { UploadRun, UploadState } from './upload-run'
@@ -42,8 +42,16 @@ export function useReplayUpload(refresh: () => Promise<void>, run: UploadRun = t
     }
   }, [newsCount, refresh])
 
-  // how an upload went was read once the visitor leaves
-  useEffect(() => run.clear, [run])
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // how an upload went was read once the visitor leaves. react's strict mode also leaves, and comes straight back
+  useEffect(() => {
+    clearTimeout(leaving.current)
+
+    return () => {
+      leaving.current = setTimeout(run.clear)
+    }
+  }, [run])
 
   return { ...state, upload: run.upload }
 }

@@ -41,7 +41,7 @@ export function HeadAction({ page }: HeadActionProps) {
   )
 }
 
-// a single file is gone before a count could be read
+// a single file is gone before a count could be read. the count alone fits beside a phone's menu button
 function UploadProgress({ sentCount, totalCount }: Pick<ReplayUpload, 'sentCount' | 'totalCount'>) {
   if (totalCount === 1) {
     return 'Uploading…'
@@ -49,7 +49,7 @@ function UploadProgress({ sentCount, totalCount }: Pick<ReplayUpload, 'sentCount
 
   return (
     <span className="tabular-nums">
-      <NotOnNarrow>Uploading </NotOnNarrow>
+      <span className="max-[419px]:sr-only">Uploading </span>
       {`${sentCount} of ${totalCount}`}
     </span>
   )

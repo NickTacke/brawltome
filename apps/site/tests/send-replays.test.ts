@@ -64,6 +64,14 @@ describe('sending replays', () => {
     expect(refusalLinesOf(refusals)).toEqual([{ files: '30 replays', reason: 'Too many waiting' }])
   })
 
+  test('those turned away don’t count as sent until they are taken', async () => {
+    const counts: number[] = []
+
+    await sendReplays(filesOf(50), { ...queueingApi(15), onSent: (count) => counts.push(count) })
+
+    expect(counts).toEqual([20, 35, 50])
+  })
+
   test('refused files are kept with their reason and not sent again', async () => {
     const sent: number[] = []
 

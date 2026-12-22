@@ -1,10 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act } from 'react'
+import { act, StrictMode } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { UploadAction } from '../src/components/matches/head/HeadActions'
 import type { UploadRun } from '../src/components/matches/upload/upload-run'
-import { createUploadRun } from '../src/components/matches/upload/upload-run'
+import { createUploadRun, noUpload } from '../src/components/matches/upload/upload-run'
 import type { ReplayUpload } from '../src/components/matches/upload/use-replay-upload'
 import { useReplayUpload } from '../src/components/matches/upload/use-replay-upload'
 import type { UploadAnswer } from '../src/server/replay-data'
@@ -97,8 +99,20 @@ function keep(latest: ReplayUpload): void {
   upload = latest
 }
 
-const openPage = (run: UploadRun) => act(async () => root.render(<Page run={run} onRender={keep} />))
-const leavePage = () => act(async () => root.render(null))
+const openPage = (run: UploadRun) =>
+  act(async () =>
+    root.render(
+      <StrictMode>
+        <Page run={run} onRender={keep} />
+      </StrictMode>,
+    ),
+  )
+
+const leavePage = () =>
+  act(async () => {
+    root.render(null)
+    await Bun.sleep(1)
+  })
 
 describe('an upload', () => {
   test('goes on while the visitor is on another page, and is there when they come back', async () => {
@@ -148,5 +162,37 @@ describe('an upload', () => {
 
     await answerNext()
     expect(upload.isUploading).toBe(false)
+  })
+
+  test('that breaks off can be started again', async () => {
+    let warnings = 0
+
+    const run = createUploadRun({
+      send: async () => {
+        throw new Error('no form')
+      },
+      waitForRoom: async () => {},
+      warnBeforeClosing: () => {
+        warnings += 1
+
+        return () => {
+          warnings -= 1
+        }
+      },
+    })
+
+    await expect(run.upload(filesOf(2))).rejects.toThrow('no form')
+    expect(run.get().isUploading).toBe(false)
+    expect(warnings).toBe(0)
+  })
+
+  test('counts on its button, and one file does without', async () => {
+    const show = (totalCount: number) =>
+      renderToStaticMarkup(
+        <UploadAction upload={{ ...noUpload, isUploading: true, sentCount: 1, totalCount, upload: async () => {} }} />,
+      )
+
+    expect(show(90)).toContain('1 of 90')
+    expect(show(1)).toContain('Uploading…')
   })
 })

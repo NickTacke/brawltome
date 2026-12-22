@@ -68,7 +68,7 @@ export function createUploadRun({ send, waitForRoom, warnBeforeClosing }: Upload
 
   function clear() {
     if (!state.isUploading) {
-      change({ ...noUpload, newsCount: state.newsCount })
+      change(noUpload)
     }
   }
 
@@ -91,16 +91,14 @@ export function createUploadRun({ send, waitForRoom, warnBeforeClosing }: Upload
 
     change({ isUploading: true, totalCount: replays.length })
 
-    const result = await sendReplays(replays, {
-      send,
-      waitForRoom,
-      onSent: (sentCount) => change({ sentCount, newsCount: state.newsCount + 1 }),
+    const onSent = (sentCount: number) => change({ sentCount, newsCount: state.newsCount + 1 })
+
+    const result = await sendReplays(replays, { send, waitForRoom, onSent }).finally(() => {
+      stopWarning()
+      change({ isUploading: false })
     })
 
-    stopWarning()
-
     change({
-      isUploading: false,
       message: stopTextOf(result),
       refusals: result.refusals,
       known: result.known,
