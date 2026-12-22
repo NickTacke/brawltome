@@ -183,5 +183,7 @@ describe('how long ago', () => {
     expect(shortAgo('2026-11-18T19:00:00.000Z', now)).toBe('3h')
     expect(shortAgo('2026-11-16T22:00:00.000Z', now)).toBe('2d')
     expect(shortAgo('2026-10-28T22:00:00.000Z', now)).toBe('3w')
+    expect(shortAgo('2025-11-19T22:00:00.000Z', now)).toBe('52w')
+    expect(shortAgo('2023-12-24T22:00:00.000Z', now)).toBe('2y')
   })
 })

@@ -2,8 +2,9 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueUploadedArt } from './art-queue'
 import { raiseWaitingJob } from './job-priority'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
+import { noteTimeSentAgain } from './match-times'
 import type { ReplaysDeps } from './model'
-import { notePlayedAt, owningUploads, settleUploads, waitingUploads } from './ownership'
+import { owningUploads, settleUploads, waitingUploads } from './ownership'
 import { believedPlayedAt } from './played-time'
 import type { ReplayRejection } from './rejection'
 import { storedRejection } from './rejection'
@@ -105,18 +106,17 @@ async function noteEarlierTime(
     return
   }
 
-  await deps.database.sql.begin(async (transaction) => {
-    if (matchId) {
-      await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
-    }
-
-    await transaction`
+  if (!matchId) {
+    await deps.database.sql`
       UPDATE replays.uploads SET played_at = least(played_at, ${playedAt}::timestamptz) WHERE id = ${uploadId}
     `
 
-    if (matchId) {
-      await notePlayedAt(transaction, new Set([uploadId]), matchId)
-    }
+    return
+  }
+
+  await deps.database.sql.begin(async (transaction) => {
+    await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
+    await noteTimeSentAgain(transaction, { matchId, uploadId, playedAt })
   })
 }
 

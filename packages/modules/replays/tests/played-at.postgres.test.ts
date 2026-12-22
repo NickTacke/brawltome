@@ -8,6 +8,7 @@ import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob } from '../jobs'
 import type { ReplaysDeps } from '../model'
+import { listMyReplays } from '../reads'
 import { storeReplayFile } from '../replay-files'
 import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
@@ -16,10 +17,9 @@ import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL
 const hourMs = 60 * 60 * 1000
-const played = new Date('2026-12-20T18:30:00.000Z')
+// the made-up match is on 11.00, which was out from 14 October to 18 November
+const played = new Date('2026-11-05T18:30:00.000Z')
 const laterCopy = new Date(played.getTime() + 24 * hourMs)
-// the made-up match is on 11.00
-const patchFirstReported = new Date('2026-12-10T12:00:00.000Z')
 
 type Replay = ReturnType<typeof fakeReplay>
 type SentFile = { replay: Replay; lastModified?: Date }
@@ -45,10 +45,6 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     await database.sql`
       TRUNCATE replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads,
         replays.extracts, replays.replay_files, replays.art_jobs, replays.worker_reports
-    `
-
-    await database.sql`
-      INSERT INTO replays.worker_reports (patch, first_reported_at) VALUES ('11.00', ${patchFirstReported})
     `
 
     verifiedPlayers = new Map()
@@ -86,13 +82,13 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     })
   }
 
-  async function parse(): Promise<void> {
+  async function parse(patch = '11.00'): Promise<void> {
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
     const outcome = await completeJob(deps, {
       jobId: claimed?.jobId as string,
       leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
+      line: makeLine({ patch }),
     })
 
     expect(outcome).toBe('completed')
@@ -120,6 +116,17 @@ describe.skipIf(!connectionString)('when a match was played', () => {
 
     expect(await playedAt(first)).toEqual(played)
     expect(await playedAt(second)).toEqual(laterCopy)
+  })
+
+  test('a drop of more replays than the list’s limit is listed whole for an hour', async () => {
+    const files = Array.from({ length: 5 }, () => ({ replay: fakeReplay() }))
+    const accountId = await send(1001, files)
+
+    expect(await listMyReplays(database.sql, accountId, 2)).toHaveLength(5)
+
+    await database.sql`UPDATE replays.uploads SET created_at = created_at - interval '2 hours'`
+
+    expect(await listMyReplays(database.sql, accountId, 2)).toHaveLength(2)
   })
 
   test('is unknown for an upload that does not say', async () => {
@@ -173,6 +180,31 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toEqual(played)
   })
 
+  test('is kept when the same file is sent again with a time that can’t be right', async () => {
+    const replay = fakeReplay()
+    const accountId = await send(1001, [{ replay, lastModified: laterCopy }])
+
+    await parse()
+    await sendAs(accountId, [{ replay, lastModified: new Date('2019-06-01T00:00:00.000Z') }])
+
+    expect(await playedAt(replay)).toEqual(laterCopy)
+
+    await sendAs(accountId, [{ replay, lastModified: played }])
+
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('is learned from the right file after one from a clock that is years behind', async () => {
+    const replay = fakeReplay()
+    const accountId = await send(1001, [{ replay, lastModified: new Date('2019-06-01T00:00:00.000Z') }])
+
+    await parse()
+    expect(await playedAt(replay)).toBeNull()
+
+    await sendAs(accountId, [{ replay, lastModified: played }])
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
   test('is learned from a file sent again while it still waits', async () => {
     const replay = fakeReplay()
     const accountId = await send(1001, [{ replay }])
@@ -196,20 +228,19 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toBeNull()
   })
 
-  test('can be from the 30 days before the worker first ran its patch, and no earlier', async () => {
-    const early = fakeReplay()
-    const tooEarly = fakeReplay()
+  test.each([
+    ['11.01', '2026-11-20T18:30:00.000Z', '2026-11-20T18:30:00.000Z'],
+    ['8.03', '2024-01-05T18:30:00.000Z', '2024-01-05T18:30:00.000Z'],
+    ['8.03, on the day the next one came out', '2024-01-31T18:30:00.000Z', '2024-01-31T18:30:00.000Z'],
+    ['8.03, from before it', '2023-12-20T18:30:00.000Z', null],
+    ['8.03, copied later', '2026-11-20T18:30:00.000Z', null],
+  ])('counts within the period of the match’s patch: %s', async (patch, lastModified, expected) => {
+    const replay = fakeReplay()
 
-    await send(1001, [
-      { replay: early, lastModified: new Date(patchFirstReported.getTime() - 29 * 24 * hourMs) },
-      { replay: tooEarly, lastModified: new Date(patchFirstReported.getTime() - 31 * 24 * hourMs) },
-    ])
+    await send(1001, [{ replay, lastModified: new Date(lastModified) }])
+    await parse(patch.split(',')[0])
 
-    await parse()
-    await parse()
-
-    expect(await playedAt(early)).toEqual(new Date('2026-11-11T12:00:00.000Z'))
-    expect(await playedAt(tooEarly)).toBeNull()
+    expect((await playedAt(replay))?.toISOString() ?? null).toBe(expected)
   })
 
   test('is not moved by an uploader whose clock is years behind', async () => {

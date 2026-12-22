@@ -4,7 +4,7 @@ import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { MatchListQueue, MatchPageInput } from '@brawltome/contracts'
 import { matchSummarySchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { noteListQueues } from '../list-queue'
 import type { MatchPage } from '../match-lists'
@@ -22,6 +22,7 @@ type StoredMatch = {
   hasTeams?: boolean
   parsedAt?: Date
   playedAt?: Date | null
+  listedAt?: Date
   gameQueue?: string | null
 }
 
@@ -48,6 +49,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     hasTeams = false,
     parsedAt = day(1),
     playedAt = null,
+    listedAt = playedAt ?? parsedAt,
     gameQueue = null,
   }: StoredMatch = {}) {
     const { digest } = fakeReplay()
@@ -58,9 +60,10 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     await database.sql`
       INSERT INTO replays.matches (id, digest, candidate_key, patch, format, build, map_id, map_name, mode_name, queue,
         is_ranked, is_custom, has_teams, has_team_damage, stocks, duration_ms, is_reliable, failed_checks, unchecked,
-        parsed_at, played_at)
+        parsed_at, played_at, listed_at)
       VALUES (${id}, ${digest}, 'key', '11.02', 1, 'dev-1', 1, 'Map', 'Stock', ${gameQueue}, false, ${gameQueue === null},
-        ${hasTeams}, false, 3, 180000, true, '[]', '[]', ${parsedAt}, ${playedAt})
+        ${hasTeams}, false, 3, 180000, true, '[]', '[]', ${parsedAt}, ${playedAt},
+        ${listedAt})
     `
 
     for (const [index, team] of teams.entries()) {
@@ -142,13 +145,13 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     expect((await everyones({ limit: 2 })).matches).toHaveLength(2)
   })
 
-  test('your matches go by when they were played, or first read when nobody knows; everyone’s by when they were read', async () => {
+  test('your matches and everyone’s go by the time each is listed at, not by when it was read', async () => {
     const oldGameSentLast = await stored({ parsedAt: day(10), playedAt: day(1) })
-    const unknown = await stored({ parsedAt: day(5) })
+    const unknown = await stored({ parsedAt: day(11), listedAt: day(5) })
     const playedLast = await stored({ parsedAt: day(4), playedAt: day(8) })
 
     expect(await pagesOf(yours, { limit: 1 })).toEqual([[playedLast], [unknown], [oldGameSentLast]])
-    expect(await pagesOf(everyones, { limit: 1 })).toEqual([[oldGameSentLast], [unknown], [playedLast]])
+    expect(await pagesOf(everyones, { limit: 1 })).toEqual([[playedLast], [unknown], [oldGameSentLast]])
   })
 
   test('matches with the same time are each listed once, whatever the page size', async () => {
@@ -164,9 +167,8 @@ describe.skipIf(!connectionString)('pages of matches', () => {
 
     for (const limit of [1, 2, 3, 5]) {
       expect((await pagesOf(yours, { limit })).flat()).toEqual(newestIdFirst)
+      expect((await pagesOf(everyones, { limit })).flat()).toEqual(newestIdFirst)
     }
-
-    expect((await pagesOf(everyones, { limit: 2 })).flat().sort()).toEqual([...same].sort())
   })
 
   test('a match carries when it was played and each player’s best string, null for what is unknown', async () => {
@@ -195,6 +197,42 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     expect(matches[0]?.players.map((player) => player.bestString)).toEqual([bestString, null])
     expect(matches[1]?.players.map((player) => player.bestString)).toEqual([null, null])
     expect(matches.every((match) => matchSummarySchema.safeParse(match).success)).toBe(true)
+  })
+
+  test("a page of everyone's list reads an index in its order, however many matches there are", async () => {
+    await database.sql`
+      INSERT INTO replays.replay_files (digest, byte_size)
+      SELECT 'sha256:' || lpad(to_hex(n), 64, '0'), 64 FROM generate_series(1, 10000) AS n
+    `
+
+    await database.sql`
+      INSERT INTO replays.matches (id, digest, candidate_key, patch, format, build, map_id, map_name, mode_name,
+        is_ranked, is_custom, has_teams, has_team_damage, duration_ms, is_reliable, failed_checks, unchecked, parsed_at,
+        listed_at, list_queue)
+      SELECT gen_random_uuid(), 'sha256:' || lpad(to_hex(n), 64, '0'), 'key', '11.02', 1, 'dev-1', 1, 'Map', 'Stock',
+        true, false, false, false, 180000, true, '[]', '[]', ${day(0)}, ${day(0)}::timestamptz - n * interval '1 hour',
+        CASE WHEN n % 100 = 0 THEN 'ffa' ELSE '1v1' END
+      FROM generate_series(1, 10000) AS n
+    `
+
+    await database.sql`ANALYZE replays.matches`
+
+    const { nextCursor } = await everyones()
+
+    const indexesOf = async (queue?: MatchListQueue) => {
+      const [statement] = await captureStatements(database.connectionString, ({ sql }) =>
+        listRecentMatches({ ...lists(), sql }, { limit: 20, queue, cursor: nextCursor ?? undefined }),
+      )
+
+      const nodes = await genericPlanNodes(database.sql, statement)
+
+      expect(nodes.filter((node) => /Seq Scan|Sort/.test(node['Node Type']))).toEqual([])
+
+      return nodes.map((node) => node['Index Name'])
+    }
+
+    expect(await indexesOf()).toContain('replays_matches_listed_idx')
+    expect(await indexesOf('ffa')).toContain('replays_matches_queue_listed_idx')
   })
 
   test('your record covers every queue', async () => {

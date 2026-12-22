@@ -16,6 +16,7 @@ import { brokenLine, insightLine, timedLine } from './fixtures/insight-lines'
 import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL
+const readPatchNotes = async () => []
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 
 describe.skipIf(!connectionString)('what the match lists keep with a match', () => {
@@ -305,7 +306,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   })
 
   test('a claim starts the upkeep, at most once a minute', async () => {
-    const { claim } = createReplayJobs(deps)
+    const { claim } = createReplayJobs({ ...deps, readPatchNotes })
     const first = await parsedMatch()
 
     await forget(first)
@@ -341,7 +342,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
       },
     }
 
-    const claimed = await createReplayJobs({ ...deps, objectStore: slowStore }).claim(report)
+    const claimed = await createReplayJobs({ ...deps, objectStore: slowStore, readPatchNotes }).claim(report)
 
     expect(claimed?.kind).toBe('reparse')
     await asked.promise

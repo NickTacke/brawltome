@@ -148,6 +148,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       artStore: null,
       accounts: createPostgresAccounts(database).accounts,
       logger: silentLogger,
+      readPatchNotes: async () => [],
     })
 
     // finish every queued job with a made-up line, so a match exists
@@ -184,6 +185,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       artStore: null,
       accounts: createPostgresAccounts(database).accounts,
       logger: silentLogger,
+      readPatchNotes: async () => [],
     })
 
     const claimed = await jobs.claim({ build: 'dev-1', patches: ['11.00'], artFormat: null })

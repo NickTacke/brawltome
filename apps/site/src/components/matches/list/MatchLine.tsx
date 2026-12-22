@@ -92,8 +92,10 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
           <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
           <DamageCell {...line} />
-          <span className={`numeric w-8 shrink-0 text-right text-sm text-soft ${mark?.isRepeated ? unseen : ''}`}>
-            {mark?.ago}
+          <span
+            className={`numeric w-11 shrink-0 text-right text-sm leading-tight text-soft ${mark?.isRepeated ? unseen : ''}`}
+          >
+            {mark?.text}
           </span>
         </span>
       </Link>

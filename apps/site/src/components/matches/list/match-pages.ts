@@ -7,8 +7,8 @@ export type FirstPage = MatchList & Partial<Pick<MyMatchesContract, 'record'>>
 // the pages opened after the first, and the version of the first page they follow
 export type LaterPages = { version: string; pages: MatchList[] }
 
-// changes whenever matches came in or moved. an older match lands on a later page and leaves the first as it was, but
-// not the visitor's record
+// changes whenever a match came in or moved on the first page. an older one lands on a later page: the visitor's own
+// still change their record, but everyone's show it only after a reload
 export function versionOf({ matches, nextCursor, record }: FirstPage): string {
   const ids = matches.map((match) => match.id)
 

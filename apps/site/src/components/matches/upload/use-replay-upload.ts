@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { uploadReplays } from '../../../server/replays'
+import type { ReadyMatch } from '../matches-model'
 import { writeReplayForm } from './replay-form'
 import type { Refusal, SendResult } from './send-replays'
 import { sendReplays } from './send-replays'
@@ -10,6 +11,8 @@ export type ReplayUpload = {
   message: string | null
   // the files of the last drop the api didn't take
   refusals: Refusal[]
+  // the files of the last drop that were a match already
+  known: ReadyMatch[]
   upload: (files: File[]) => Promise<void>
 }
 
@@ -42,11 +45,13 @@ export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
   const [isUploading, setIsUploading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [refusals, setRefusals] = useState<Refusal[]>([])
+  const [known, setKnown] = useState<ReadyMatch[]>([])
 
   async function upload(files: File[]) {
     const replays = files.filter((file) => file.name.endsWith('.replay'))
 
     setRefusals([])
+    setKnown([])
 
     if (replays.length === 0) {
       setMessage('Only .replay files can be uploaded.')
@@ -60,10 +65,11 @@ export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
     const result = await sendReplays(replays, { send, waitForRoom, onTaken: () => void refresh() })
 
     setRefusals(result.refusals)
+    setKnown(result.known)
     setMessage(stopTextOf(result))
     setIsUploading(false)
     await refresh()
   }
 
-  return { isUploading, message, refusals, upload }
+  return { isUploading, message, refusals, known, upload }
 }

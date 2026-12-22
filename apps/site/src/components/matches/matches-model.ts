@@ -41,6 +41,33 @@ export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayC
   })
 }
 
+// long enough to look at a batch that just came in
+const readyUploadShownMs = 60 * 60 * 1000
+
+// an upload that became a match, or was one already
+export type ReadyMatch = { matchId: string; fileName: string | null }
+
+export function readyMatchesOf(replays: MyReplayContract[], now: Date): ReadyMatch[] {
+  return replays.flatMap(({ matchId, fileName, createdAt }) => {
+    const isRecent = now.getTime() - new Date(createdAt).getTime() < readyUploadShownMs
+
+    return matchId && isRecent ? [{ matchId, fileName }] : []
+  })
+}
+
+// each once, without those that lead the list: only a match further down is hard to find
+export function hiddenInList(ready: ReadyMatch[], list: ListMatch[]): ReadyMatch[] {
+  const byId = new Map(ready.map((match) => [match.matchId, match]))
+
+  for (const { id } of list) {
+    if (!byId.delete(id)) {
+      break
+    }
+  }
+
+  return [...byId.values()]
+}
+
 // short enough to sit beside a file name on a phone
 const rejectionTexts: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
   'not-your-match': 'Not your match',

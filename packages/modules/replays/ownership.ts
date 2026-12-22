@@ -1,6 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
+import { settleMatchTime } from './match-times'
 import type { ReplaysDeps } from './model'
-import { DAYS_BEFORE_FIRST_REPORT } from './played-time'
 
 export type WaitingUpload = { id: string; accountId: string; byOperator: boolean }
 
@@ -35,7 +35,7 @@ export async function owningUploads(
   return owners
 }
 
-// all inside the caller's transaction. the match is updated before its uploads, the order a re-parse takes them in, so
+// all inside the caller's transaction. the match is locked before its uploads, the order a re-parse takes them in, so
 // neither waits on the other
 export async function settleUploads(
   transaction: TransactionSql,
@@ -43,7 +43,7 @@ export async function settleUploads(
   owners: Set<string>,
   matchId: string,
 ): Promise<void> {
-  await notePlayedAt(transaction, owners, matchId)
+  await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
 
   for (const upload of uploads) {
     if (owners.has(upload.id)) {
@@ -57,23 +57,8 @@ export async function settleUploads(
       WHERE id = ${upload.id}
     `
   }
-}
 
-// the earliest time any of the match's uploads says, as a copied or downloaded file only ever has a later one; times
-// from before the match's patch don't count
-export async function notePlayedAt(transaction: TransactionSql, owners: Set<string>, matchId: string): Promise<void> {
-  await transaction`
-    UPDATE replays.matches AS match SET played_at = least(match.played_at, owned.played_at)
-    FROM (
-      SELECT min(upload.played_at) AS played_at
-      FROM replays.uploads AS upload
-      JOIN replays.matches AS played ON played.id = ${matchId}
-      JOIN replays.worker_reports AS report ON report.patch = played.patch
-      WHERE upload.id = ANY(${[...owners]}::uuid[])
-        AND upload.played_at >= report.first_reported_at - ${DAYS_BEFORE_FIRST_REPORT} * interval '1 day'
-    ) AS owned
-    WHERE match.id = ${matchId} AND owned.played_at IS NOT NULL
-  `
+  await settleMatchTime(transaction, matchId)
 }
 
 export async function rejectWaitingUploads(sql: Sql | TransactionSql, digest: string, code: string): Promise<void> {

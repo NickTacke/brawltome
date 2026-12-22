@@ -5,12 +5,16 @@ The `/matches` page: the visitor's own matches session by session, everyone's by
 - `MatchesView.tsx` is the page, for every kind of visitor. `matches-model.ts` holds what the server hands it, and
   `use-fresh-page.ts` takes over newer versions of it without going through the route, so a failed one costs nothing.
 - `head/` is the title with the page's one action, and the choices under it.
-- `upload/` sends replay files, picked or dropped, and lists the ones still being read and those that weren't taken.
+- `upload/` sends replay files, picked or dropped, and lists the ones still being read, those that weren't taken, and
+  for an hour a link to each match that didn't end up at the top of the list. A file that was a match already keeps its
+  link until the next upload.
   `send-replays.ts` waits for room when the api holds as many unread ones as it may.
 - `list/` is the matches. `line-of.ts` reads a match through one player, `MatchLine.tsx` draws it: their side, the
   score, the other side. `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
-  `sittings.ts` does it for everyone's, by upload and by the players who keep coming back.
-  `use-match-pages.ts` holds the pages opened with Show more and reads them again once a match came in or moved.
+  `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back. A match nobody knows
+  the time of shows its patch instead.
+  `use-match-pages.ts` holds the pages opened with Show more and reads them again once the first page or the visitor's
+  record changed.
 - `MatchView.tsx` is the plain page of a match the review page isn't made for, such as a free for all.
 
 An older api leaves out a player's best string and when a match was played: a line then has no string, and counts from

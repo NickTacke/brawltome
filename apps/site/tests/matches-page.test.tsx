@@ -277,6 +277,26 @@ describe('the matches page', () => {
     expect(html).toContain('Patch too old')
     expect(html).not.toContain('last-week.replay')
   })
+
+  test('a match just uploaded has a link above the list, unless it leads the list anyway', async () => {
+    const [leading, old, lastWeeks] = ['1', '2', '3'].map((digit) => `6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e7${digit}`)
+
+    const done = (matchId: string | undefined, fileName: string, createdAt: string) =>
+      upload({ uploadId: matchId, matchId: matchId ?? null, fileName, status: 'done', createdAt })
+
+    const replays = [
+      done(leading, '[11.02] Leading.replay', '2026-11-18T21:59:00.000Z'),
+      done(old, '[8.03] SmallBrawlhaven.replay', '2026-11-18T21:59:00.000Z'),
+      done(lastWeeks, '[11.02] LastWeek.replay', '2026-11-10T21:59:00.000Z'),
+    ]
+
+    const mine = { ...yourMatches, matches: [summary({ id: leading }), summary(), summary({ id: old })] }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ replays, mine })} />)
+
+    expect(html).toContain('Small Brawlhaven')
+    expect(html.match(/Open match/g)).toHaveLength(1)
+    expect(html.match(new RegExp(`href="/match/${old}"`, 'g'))).toHaveLength(2)
+  })
 })
 
 describe('a match page', () => {

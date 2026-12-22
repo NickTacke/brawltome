@@ -50,7 +50,7 @@ describe('sending replays', () => {
     const files = filesOf(70)
     const api = queueingApi(15)
 
-    expect(await sendReplays(files, api)).toEqual({ refusals: [], unsentCount: 0, stoppedBy: null })
+    expect(await sendReplays(files, api)).toEqual({ refusals: [], known: [], unsentCount: 0, stoppedBy: null })
     expect(api.taken).toEqual(files.map((file) => file.name))
   })
 
@@ -83,6 +83,23 @@ describe('sending replays', () => {
     ])
   })
 
+  test('a file that was a match already is told with its match', async () => {
+    const send = async (files: File[]): Promise<UploadAnswer> => ({
+      kind: 'uploaded',
+      outcomes: files.map((file, index) => ({
+        uploadId: null,
+        fileName: file.name,
+        status: index === 0 ? ('done' as const) : ('queued' as const),
+        matchId: index === 0 ? 'known-match' : null,
+        rejection: null,
+      })),
+    })
+
+    const { known } = await sendReplays(filesOf(2), { ...queueingApi(0), send })
+
+    expect(known).toEqual([{ matchId: 'known-match', fileName: '1.replay' }])
+  })
+
   test('a failed send stops the rest, and says how many that were', async () => {
     let sends = 0
 
@@ -94,6 +111,7 @@ describe('sending replays', () => {
 
     expect(await sendReplays(filesOf(60), { ...queueingApi(0), send })).toEqual({
       refusals: [],
+      known: [],
       unsentCount: 40,
       stoppedBy: 'failed',
     })

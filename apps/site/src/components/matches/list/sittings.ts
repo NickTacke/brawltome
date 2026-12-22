@@ -1,6 +1,7 @@
 import type { ListMatch } from '../matches-model'
 import type { RowPlayer } from './match-row-model'
 import { entryOf } from './match-row-model'
+import { playedAtOf } from './played-at'
 
 // whose sitting it is, with the legend they played in most of it
 export type SittingPlayer = RowPlayer & { mostPlayedKey: string }
@@ -14,7 +15,7 @@ export type Sitting = {
   isWhole: boolean
 }
 
-// longer than this without an upload and it is another sitting
+// longer than this between two matches and it is another sitting
 const breakMs = 45 * 60_000
 
 type Open = { matches: ListMatch[]; ids: Set<number> }
@@ -32,7 +33,47 @@ function shared(ids: Set<number>, match: ListMatch): Set<number> {
 function isInReach(sitting: Open, match: ListMatch): boolean {
   const last = sitting.matches.at(-1)
 
-  return last !== undefined && Date.parse(last.parsedAt) - Date.parse(match.parsedAt) <= breakMs
+  if (!last) {
+    return false
+  }
+
+  const areTimesKnown = playedAtOf(last) !== null && playedAtOf(match) !== null
+
+  if (!areTimesKnown && last.patch !== match.patch) {
+    return false
+  }
+
+  // without a time it goes by when it was read: one player's come in together, and on the current patch soon after
+  const lastAt = playedAtOf(last) ?? last.parsedAt
+  const matchAt = playedAtOf(match) ?? match.parsedAt
+
+  return Math.abs(Date.parse(lastAt) - Date.parse(matchAt)) <= breakMs
+}
+
+// whether the list may go on with matches of this sitting
+function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
+  const last = sitting.matches.at(-1)
+  const oldest = matches.at(-1)
+
+  if (!last || !oldest) {
+    return false
+  }
+
+  const isOldestUnknown = playedAtOf(oldest) === null
+
+  // it stands at the end of an older patch, and what follows is older still
+  if (isOldestUnknown && oldest.patch !== last.patch) {
+    return false
+  }
+
+  if (playedAtOf(last) !== null) {
+    const oldestKnown = matches.findLast((match) => playedAtOf(match) !== null)
+
+    return oldestKnown !== undefined && isInReach(sitting, oldestKnown)
+  }
+
+  // those of an old patch all stand at its end, in no order
+  return isOldestUnknown || isInReach(sitting, oldest)
 }
 
 // the side that is in every match, the winners of the newest when both are
@@ -81,14 +122,12 @@ export function sittingsOf(matches: ListMatch[], isCut: boolean): Sitting[] {
     }
   }
 
-  const oldest = matches.at(-1)
-
   return open.map((sitting) => ({
     players: playersOf(sitting).map((player) => ({
       ...player,
       mostPlayedKey: mostPlayedKeyOf(sitting.matches, player),
     })),
     matches: sitting.matches,
-    isWhole: !isCut || !oldest || !isInReach(sitting, oldest),
+    isWhole: !isCut || !mayGoOn(sitting, matches),
   }))
 }
