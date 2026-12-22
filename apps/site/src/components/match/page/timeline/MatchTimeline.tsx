@@ -1,24 +1,19 @@
-import type { MatchInsights } from '@brawltome/contracts'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
 import type { TimeStore } from '../../viewer/time-store'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import { DamageWave } from './DamageWave'
 import { HoverPicture } from './HoverPicture'
-import { StockRow } from './StockRow'
 import { shareOf, timeAfterKey } from './timeline-place'
 
 type MatchTimelineProps = {
-  insights: MatchInsights
   story: MatchStory
   replay: MatchReplay | null
   time: TimeStore
   onSeek: (timeMs: number) => void
 }
-
-// where the rows' portraits end and time begins
-const gutter = '1.75rem'
 
 // moves the playhead without drawing the timeline again
 function usePlayhead(time: TimeStore, durationMs: number) {
@@ -77,9 +72,9 @@ function useTimePointer(durationMs: number, onSeek: (timeMs: number) => void) {
   }
 }
 
-// the match as each player's stocks. it is the replay's seek line, and shows any moment as a picture on the way there
-export function MatchTimeline({ insights, story, replay, time, onSeek }: MatchTimelineProps) {
-  const { durationMs, players, kos } = story
+// the match as its damage and its KOs. it is the replay's seek line, and shows any moment as a picture on the way there
+export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProps) {
+  const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
 
@@ -106,21 +101,8 @@ export function MatchTimeline({ insights, story, replay, time, onSeek }: MatchTi
       onKeyDown={onKeyDown}
       {...handlers}
     >
-      {players.map((player) => (
-        <StockRow
-          key={player.slot}
-          player={player}
-          stocks={insights.insights.players.find((entry) => entry.slot === player.slot)?.stocks ?? []}
-          kos={kos}
-          durationMs={durationMs}
-          isDense={players.length > 2}
-        />
-      ))}
-      <div
-        ref={trackRef}
-        className="pointer-events-none absolute top-1 right-4 bottom-2"
-        style={{ left: `calc(1rem + ${gutter})` }}
-      >
+      <div ref={trackRef} className="pointer-events-none relative h-32 max-lg:h-26">
+        <DamageWave story={story} />
         <span
           className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-strong"
           style={{ left: 'calc(var(--played, 0) * 100%)' }}

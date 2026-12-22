@@ -1,4 +1,4 @@
-import type { HabitMoment, Stock } from '@brawltome/contracts'
+import type { HabitMoment } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf, koAfter } from '../match-story'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
@@ -21,9 +21,6 @@ export type Clip = {
   // said in place of the hits when there are none
   label: string | null
 }
-
-// a stock that never ended is shown in its last moments
-const stillUpMs = 2500
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   const ko = story.kos.find((entry) => entry.opening === opening) ?? null
@@ -189,20 +186,6 @@ export function clipOfSwing(story: MatchStory, swing: Swing): Clip {
   const ko = story.kos.find((entry) => entry.victim === victim && entry.timeMs >= timeMs) ?? null
 
   return { ...clip, slots: [attacker, ...targets], ko: clip.ko ?? ko, endMs: ko?.timeMs ?? clip.endMs }
-}
-
-export function clipOfLastMoments(stock: Stock): Clip {
-  return {
-    key: `up-${stock.slot}`,
-    startMs: Math.max(stock.endMs - stillUpMs, stock.startMs),
-    endMs: stock.endMs,
-    slots: [stock.slot],
-    attacker: null,
-    hits: [],
-    damage: 0,
-    ko: null,
-    label: 'Still up',
-  }
 }
 
 // a habit and what it was punished with, or only its cost when no opening holds that

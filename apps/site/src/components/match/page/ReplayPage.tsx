@@ -69,8 +69,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
 
   const timeline = useMemo(
-    () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
-    [insights, story, replay, time, seekTo],
+    () => <MatchTimeline story={story} replay={replay} time={time} onSeek={seekTo} />,
+    [story, replay, time, seekTo],
   )
 
   return (
@@ -79,13 +79,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
         <div className={fullBleed}>
           <div className={heroColumns}>
             <div className="min-w-0">
-              <MatchHeader
-                match={match}
-                insights={insights}
-                story={story}
-                wayBack={wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
-              />
-              <div ref={stageRef}>
+              <MatchHeader match={match} insights={insights} story={story} />
+              <div ref={stageRef} className="relative">
                 <MatchStage
                   ref={setViewer}
                   answer={answer}
@@ -98,6 +93,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 >
                   {timeline}
                 </MatchStage>
+                {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
               </div>
             </div>
             {/* the list is as tall as the replay beside it, however many openings it holds */}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { largeStatLabel } from '../../../player/player-styles'
+import { statLabel } from '../../../player/player-styles'
 import { formatDamage, momentClock } from '../../match-format'
 import { slotColour } from '../../match-styles'
 import type { Clip } from '../clips/clip'
@@ -16,7 +16,7 @@ type FigureProps = { label: string; className?: string; children: ReactNode }
 function Figure({ label, className = '', children }: FigureProps) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <span className={`mb-1.5 block truncate lg:hidden ${largeStatLabel}`}>{label}</span>
+      <span className={`mb-1 block truncate sm:hidden ${statLabel}`}>{label}</span>
       {children}
     </div>
   )
@@ -25,7 +25,7 @@ function Figure({ label, className = '', children }: FigureProps) {
 function Big({ isMost, children }: { isMost: boolean; children: ReactNode }) {
   return (
     <span
-      className={`block text-4xl leading-none font-bold tracking-tight tabular-nums max-lg:text-2xl ${isMost ? 'text-strong' : 'text-soft'}`}
+      className={`block text-2xl leading-none font-bold tracking-tight tabular-nums ${isMost ? 'text-strong' : 'text-soft'}`}
     >
       {children}
     </span>
@@ -42,8 +42,9 @@ export function DamageFigure({ numbers, most }: OwnFigureProps) {
   return (
     <Figure label="Damage">
       <Big isMost={damage === most}>{formatDamage(damage)}</Big>
+      {/* under the number on its own line, so it stands level with the others */}
       <span
-        className="mt-3 block h-1.5 max-lg:mt-2"
+        className="mt-1.5 -mb-2.5 block h-1"
         style={{ width: `${(damage / Math.max(most, 1)) * 100}%`, background: slotColour(slot) }}
       />
     </Figure>
@@ -93,6 +94,9 @@ export function AccuracyFigure({ numbers: { accuracy }, most }: OwnFigureProps) 
   )
 }
 
+// what fits on a player's line; the mini player shows the whole string
+const mostChips = 3
+
 export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
   const mark = useClipMarks()
   const { best, slot } = numbers
@@ -100,22 +104,27 @@ export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
 
   if (!clip) {
     return (
-      <Figure label="Best string" className="max-lg:col-span-4">
+      <Figure label="Best string" className="max-sm:col-span-4">
         <Big isMost={false}>–</Big>
       </Figure>
     )
   }
 
   return (
-    <Figure label="Best string" className="max-lg:col-span-4">
+    <Figure label="Best string" className="max-sm:col-span-4">
       <button
         type="button"
         aria-label={`Best string, ${formatDamage(clip.damage)} at ${momentClock(clip.startMs)}`}
-        className={`-m-2 flex max-w-full items-center gap-4 p-2 text-left transition-[background-color] duration-100 hover:bg-white/[0.06] max-lg:gap-3 ${cardPress}`}
+        className={`-m-2 flex max-w-[calc(100%+1rem)] items-center gap-3 p-2 text-left transition-[background-color] duration-100 hover:bg-white/[0.06] ${cardPress}`}
         {...mark([clip])}
       >
         <Big isMost={clip.damage === most}>{formatDamage(clip.damage)}</Big>
-        <MoveChips hits={clip.hits} attacker={slot} look="plain" />
+        <span className="flex min-w-0 items-center gap-1.5">
+          <MoveChips hits={clip.hits.slice(0, mostChips)} attacker={slot} look="small" />
+          {clip.hits.length > mostChips ? (
+            <span className="text-sm font-semibold text-soft">+{clip.hits.length - mostChips}</span>
+          ) : null}
+        </span>
       </button>
     </Figure>
   )

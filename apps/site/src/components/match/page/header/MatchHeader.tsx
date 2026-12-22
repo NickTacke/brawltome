@@ -1,10 +1,9 @@
 import type { MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import { DownloadMinimalistic } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
 import { WipBadge } from '../../../page-stage'
 import { smallCaps } from '../../../player/player-styles'
 import { LegendMark } from '../../LegendMark'
-import { momentClock } from '../../match-format'
 import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
 import { scoreOf } from './score'
@@ -13,8 +12,6 @@ type MatchHeaderProps = {
   match: MatchDetailContract
   insights: MatchInsights
   story: MatchStory
-  // back to where a mark was pressed, once there is somewhere to go back to
-  wayBack: ReactNode
 }
 
 function PlayerLink({ player }: { player: SummaryPlayer }) {
@@ -62,45 +59,44 @@ function Score({ story }: { story: MatchStory }) {
   )
 }
 
-// where it was played, in the room that is left. with too little of it the line wraps out of sight, past the empty
-// piece before it
-function Facts({ facts }: { facts: string[] }) {
+// where and how it was played, as a player's name and legend are shown
+function Place({ insights }: { insights: MatchInsights }) {
   return (
-    <span className="flex h-5 w-0 flex-1 flex-wrap overflow-hidden before:h-5 before:w-px lg:text-right">
-      <span className="min-w-36 flex-1 truncate">{facts.join(' · ')}</span>
+    <span className="min-w-0 leading-tight lg:text-right">
+      <span className="block truncate font-bold text-strong">{insights.summary.mapName}</span>
+      <span className="block truncate text-[0.8125rem] text-soft">{queueName(insights)}</span>
     </span>
   )
 }
 
-// who won, who played and where, in one line over the replay
-export function MatchHeader({ match, insights, story, wayBack }: MatchHeaderProps) {
-  const [winners, losers] = story.sides
-  const facts = [queueName(insights), insights.summary.mapName, momentClock(story.durationMs)]
-  // beside the replay the way back comes first, where there is no room for all of it
-  const extrasWidth = wayBack ? 'lg:@max-[68rem]:hidden' : ''
+function DownloadLink({ match }: { match: MatchDetailContract }) {
+  return (
+    <a
+      href={`/match/${match.id}/replay`}
+      download={match.replay.fileName}
+      aria-label="Download the replay"
+      title="Download the replay"
+      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-raised text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] max-lg:size-11"
+    >
+      <DownloadMinimalistic className="size-5" aria-hidden />
+    </a>
+  )
+}
 
-  // no container on a phone: older browsers would fix the way back to it instead of to the window
+// who won, who played and where, in one line over the replay
+export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
+  const [winners, losers] = story.sides
+
   return (
     <header className="lg:@container">
       <div className="flex min-h-16 items-center gap-6 px-6 py-2 max-lg:flex-wrap max-lg:gap-x-5 max-lg:gap-y-2 max-lg:px-4 max-lg:pt-0">
         {winners ? <Side side={winners} /> : null}
         <Score story={story} />
         {losers ? <Side side={losers} /> : null}
-        <div className="flex min-w-min flex-1 items-center justify-end gap-5 text-sm whitespace-nowrap text-soft max-lg:basis-full max-lg:gap-3 max-lg:text-[0.8125rem]">
-          {wayBack}
-          <span className={`shrink-0 ${extrasWidth}`}>
-            <WipBadge isSmall />
-          </span>
-          <Facts facts={facts} />
-          {match.replay.available ? (
-            <a
-              href={`/match/${match.id}/replay`}
-              download={match.replay.fileName}
-              className={`shrink-0 font-semibold text-text hover:text-strong hover:underline ${extrasWidth}`}
-            >
-              Download
-            </a>
-          ) : null}
+        <div className="flex min-w-min flex-1 items-center justify-end gap-4 max-lg:basis-full max-lg:justify-start">
+          <WipBadge isSmall />
+          <Place insights={insights} />
+          <span className="max-lg:ml-auto">{match.replay.available ? <DownloadLink match={match} /> : null}</span>
         </div>
       </div>
     </header>

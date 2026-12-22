@@ -103,10 +103,10 @@ const seekLine = () => container.querySelector('[aria-label="Seek"]')
 const buttonOf = (text: string) =>
   [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
 
-const stockMarks = () => [...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="stocks"] button')]
+const koMarks = () => [...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="kos"] button')]
 
 describe('the match page', () => {
-  test('plays the replay with the stocks as its only seek line', async () => {
+  test('plays the replay with the damage and KOs as its only seek line', async () => {
     await open(match)
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
@@ -241,29 +241,38 @@ describe('the match page', () => {
   test('plays the clip of a pressed mark, steps through its others and leads back', async () => {
     await open(match)
 
-    const header = () => container.querySelector('header')?.textContent
-    const mark = stockMarks().find((button) => button.textContent?.includes('kill chances'))
+    const shown = () => container.textContent
+    const mark = container.querySelector<HTMLElement>('button[aria-label^="Openings:"]')
 
     await act(async () => mark?.click())
-    expect(header()).toMatch(/1 of \d+Back to Stocks/)
+    expect(shown()).toMatch(/1 of \d+Back to the numbers/)
 
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Next one"]')?.click())
-    expect(header()).toMatch(/2 of \d+/)
+    expect(shown()).toMatch(/2 of \d+Back/)
 
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
-    expect(header()).toMatch(/(\d+) of \1Back/)
+    expect(shown()).toMatch(/(\d+) of \1Back/)
 
-    await act(async () => buttonOf('Back to Stocks')?.click())
-    expect(header()).not.toContain('Back to')
+    await act(async () => buttonOf('Back to the numbers')?.click())
+    expect(shown()).not.toContain('Back to')
+  })
+
+  test('shows every KO of the match as a picture that plays it', async () => {
+    await open(match)
+
+    expect(koMarks()).toHaveLength(4)
+
+    await act(async () => koMarks()[0]?.click())
+    expect(container.textContent).toContain('Back to KOs')
   })
 
   test('offers no clip while the match is still being drawn', async () => {
     await open({ ...match, art: { state: 'queued', manifestUrl: null, baseUrl: null } })
 
-    expect(stockMarks().length).toBeGreaterThan(0)
-    await act(async () => stockMarks()[0]?.click())
-    expect(container.querySelector('header')?.textContent).not.toContain('Back to')
+    expect(koMarks().length).toBeGreaterThan(0)
+    await act(async () => koMarks()[0]?.click())
+    expect(container.textContent).not.toContain('Back to')
   })
 
   test('says when the numbers of a match may be off', async () => {

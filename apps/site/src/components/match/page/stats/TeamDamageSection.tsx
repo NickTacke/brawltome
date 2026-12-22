@@ -63,7 +63,7 @@ function Row({ own, story }: { own: TeamDamage; story: MatchStory }) {
 
 type TeamDamageSectionProps = { story: MatchStory; players: MatchPlayer[]; replay: MatchReplay | null }
 
-// what teammates did to each other, a line for each player who hit one
+// what teammates did to each other, a line for each player who hit one and the teams side by side
 export function TeamDamageSection({ story, players, replay }: TeamDamageSectionProps) {
   const read = useMemo(() => readTeamDamage(players, story, replay?.teamHits ?? []), [players, story, replay])
   const dealt = read.filter(({ damage }) => Math.round(damage) > 0)
@@ -72,8 +72,14 @@ export function TeamDamageSection({ story, players, replay }: TeamDamageSectionP
     <StatSection id="team-damage" title="Team damage">
       {dealt.length === 0 ? <p className="text-soft">Nobody hit their teammate</p> : null}
       <div className="grid gap-x-14 gap-y-4 xl:grid-cols-2">
-        {dealt.map((own) => (
-          <Row key={own.player.slot} own={own} story={story} />
+        {story.sides.map(({ side, players: team }) => (
+          <div key={side} className="grid min-w-0 content-start gap-y-4">
+            {dealt
+              .filter((own) => team.some(({ slot }) => slot === own.player.slot))
+              .map((own) => (
+                <Row key={own.player.slot} own={own} story={story} />
+              ))}
+          </div>
         ))}
       </div>
     </StatSection>
