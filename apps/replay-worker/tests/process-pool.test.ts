@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { PlayAnswer } from '../src/process-pool'
 import { ProcessPool } from '../src/process-pool'
 
 const fake = ['bun', join(import.meta.dir, 'fake-bhnative.ts')]
@@ -10,6 +11,8 @@ const folders: string[] = []
 
 afterEach(async () => {
   delete process.env.FAKE_READY_DELAY_MS
+  delete process.env.FAKE_KNOWS_NO_LIBRARY
+
   for (const pool of pools.splice(0)) {
     pool.close()
   }
@@ -55,12 +58,37 @@ async function untilReady(pool: ProcessPool): Promise<void> {
   }
 }
 
-async function startPool(gameRoot: string, newestProcesses = 1, previousProcesses = 1) {
+async function untilRunning(pool: ProcessPool, count: number): Promise<void> {
+  for (let waited = 0; pool.runningCount() < count && waited < 5000; waited += 20) {
+    await Bun.sleep(20)
+  }
+}
+
+// bh-native's library with these patches, each in its folder of the game root
+function addLibrary(gameRoot: string, patches: string[]): void {
+  const games = patches.map((patch) => ({ patch, folder: realpathSync(join(gameRoot, patch)) }))
+
+  writeFileSync(join(gameRoot, 'library.json'), JSON.stringify({ format: 1, games }))
+}
+
+// as the worker does: the newest patch first
+async function play(pool: ProcessPool, replayPath: string): Promise<PlayAnswer> {
+  const answer = await pool.playOnNewest(replayPath)
+
+  return answer.kind === 'older-patch' ? pool.playOnOlder(replayPath, answer.replayVersion) : answer
+}
+
+function patchOf(answer: PlayAnswer): unknown {
+  return JSON.parse(answer.kind === 'line' ? answer.raw : '{}').patch
+}
+
+async function startPool(gameRoot: string, newestProcesses = 1, olderProcesses = 1) {
   const pool = await ProcessPool.start({
     command: fake,
     gameRoot,
     newestProcesses,
-    previousProcesses,
+    libraryPath: join(gameRoot, 'library.json'),
+    olderProcesses,
     build: 'dev-test',
     replayTimeoutMs: 1000,
     restartDelayMs: 100,
@@ -88,8 +116,8 @@ describe('the bh-native process pool', () => {
     const pool = await startPool(gameRoot)
 
     const [first, second] = await Promise.all([
-      pool.play(replay('a.replay', 'slow')),
-      pool.play(replay('b.replay', 'ok')),
+      play(pool, replay('a.replay', 'slow')),
+      play(pool, replay('b.replay', 'ok')),
     ])
 
     expect(first).toMatchObject({ kind: 'line' })
@@ -101,7 +129,7 @@ describe('the bh-native process pool', () => {
     const { gameRoot, replay } = setup(['11.00', '10.09'])
     const pool = await startPool(gameRoot)
 
-    const answer = await pool.play(replay('old.replay', 'old'))
+    const answer = await play(pool, replay('old.replay', 'old'))
 
     expect(answer.kind).toBe('line')
     expect(JSON.parse(answer.kind === 'line' ? answer.raw : '{}').patch).toBe('10.09')
@@ -111,18 +139,175 @@ describe('the bh-native process pool', () => {
     const { gameRoot, replay } = setup(['11.00'])
     const pool = await startPool(gameRoot)
 
-    const answer = await pool.play(replay('old.replay', 'old'))
+    const answer = await play(pool, replay('old.replay', 'old'))
 
     expect(answer).toMatchObject({ kind: 'failure', code: 'patch-not-supported' })
+  })
+
+  test('with a library, a replay of any of its patches goes to the one process for older patches', async () => {
+    const { gameRoot, replay } = setup(['11.00', '10.09', '8.15'])
+
+    addLibrary(gameRoot, ['11.00', '10.09', '8.15'])
+
+    const pool = await startPool(gameRoot)
+
+    expect(patchOf(await play(pool, replay('old.replay', 'old')))).toBe('10.09')
+    expect(patchOf(await play(pool, replay('ancient.replay', 'ancient')))).toBe('8.15')
+    expect(patchOf(await play(pool, replay('new.replay', 'ok')))).toBe('11.00')
+    expect(pool.runningCount()).toBe(2)
+  })
+
+  test('a replay of a patch the library lacks answers patch-not-supported', async () => {
+    const { gameRoot, replay } = setup(['11.00', '10.09'])
+
+    addLibrary(gameRoot, ['11.00', '10.09'])
+
+    const pool = await startPool(gameRoot)
+
+    expect(await play(pool, replay('ancient.replay', 'ancient'))).toEqual({
+      kind: 'failure',
+      code: 'patch-not-supported',
+      message: 'no game plays replay version 244',
+    })
+  })
+
+  test('the library’s patches are reported apart from those with their own process, whatever it played last', async () => {
+    const { gameRoot, replay } = setup(['11.00', '10.09', '8.15'])
+    const libraryPatches = ['11.00', '10.09', '8.15']
+
+    addLibrary(gameRoot, libraryPatches)
+
+    const pool = await startPool(gameRoot)
+
+    await play(pool, replay('old.replay', 'old'))
+
+    expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00'], libraryPatches })
+  })
+
+  test('without processes for older patches the library is left alone', async () => {
+    const { gameRoot } = setup(['11.00', '10.09'])
+
+    addLibrary(gameRoot, ['11.00', '10.09'])
+
+    const pool = await startPool(gameRoot, 1, 0)
+
+    expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] })
+  })
+
+  test('a stuck replay of an older patch fails alone: the library starts again', async () => {
+    const { gameRoot, replay } = setup(['11.00', '10.09'])
+
+    addLibrary(gameRoot, ['11.00', '10.09'])
+
+    const pool = await startPool(gameRoot)
+    const stuck = play(pool, replay('stuck.replay', 'hang-old'))
+
+    expect(await stuck).toMatchObject({ kind: 'failure', code: 'worker-error' })
+    await untilRunning(pool, 2)
+    expect(patchOf(await play(pool, replay('old.replay', 'old')))).toBe('10.09')
+  })
+
+  test('keeps one of the library’s games loaded, so it takes the memory of one process', async () => {
+    const { gameRoot } = setup(['11.00', '10.09'])
+
+    addLibrary(gameRoot, ['11.00', '10.09'])
+    await startPool(gameRoot)
+
+    const commands = Bun.spawnSync(['pgrep', '-af', join(gameRoot, 'library.json')]).stdout.toString()
+
+    expect(commands).toContain('--games-kept 1')
+  })
+
+  test('a limit stops the library too, and its replay waits for the limit to lift', async () => {
+    const { gameRoot, replay } = setup(['11.00', '10.09'])
+
+    addLibrary(gameRoot, ['11.00', '10.09'])
+
+    const pool = await startPool(gameRoot)
+
+    await pool.limitTo(1)
+
+    const answer = play(pool, replay('old.replay', 'old'))
+
+    expect(pool.runningCount()).toBe(1)
+    pool.unlimit()
+    expect(patchOf(await answer)).toBe('10.09')
+  })
+
+  test('a game that did not start is the worker’s fault, so the api tries the replay again', async () => {
+    const { gameRoot, replay } = setup(['11.00', '10.09'])
+
+    addLibrary(gameRoot, ['11.00', '10.09'])
+
+    const pool = await startPool(gameRoot)
+
+    expect(await play(pool, replay('old.replay', 'old-not-ready'))).toMatchObject({
+      kind: 'failure',
+      code: 'worker-error',
+      message: expect.stringContaining('add it again'),
+    })
+  })
+
+  describe('a library that can’t be used leaves the newest and the previous patch playing', () => {
+    async function expectWithoutLibrary(gameRoot: string, replay: (name: string, content: string) => string) {
+      const pool = await startPool(gameRoot)
+
+      expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00', '10.09'], libraryPatches: [] })
+      expect(patchOf(await play(pool, replay('new.replay', 'ok')))).toBe('11.00')
+      expect(patchOf(await play(pool, replay('old.replay', 'old')))).toBe('10.09')
+    }
+
+    test('when it isn’t JSON', async () => {
+      const { gameRoot, replay } = setup(['11.00', '10.09'])
+
+      writeFileSync(join(gameRoot, 'library.json'), '{"games": [')
+
+      await expectWithoutLibrary(gameRoot, replay)
+    })
+
+    test('when one of its folders is gone', async () => {
+      const { gameRoot, replay } = setup(['11.00', '10.09', '8.15'])
+
+      addLibrary(gameRoot, ['11.00', '10.09', '8.15'])
+      rmSync(join(gameRoot, '8.15'), { recursive: true })
+
+      await expectWithoutLibrary(gameRoot, replay)
+    })
+
+    test('when a game is outside the game root', async () => {
+      const { gameRoot, replay } = setup(['11.00', '10.09'])
+      const games = [{ patch: '10.09', folder: '/elsewhere/10.09' }]
+
+      writeFileSync(join(gameRoot, 'library.json'), JSON.stringify({ format: 1, games }))
+
+      await expectWithoutLibrary(gameRoot, replay)
+    })
+
+    test('when nobody added the previous patch to it', async () => {
+      const { gameRoot, replay } = setup(['11.00', '10.09', '8.15'])
+
+      addLibrary(gameRoot, ['8.15'])
+
+      await expectWithoutLibrary(gameRoot, replay)
+    })
+
+    test('when bh-native is too old to know libraries', async () => {
+      const { gameRoot, replay } = setup(['11.00', '10.09'])
+
+      addLibrary(gameRoot, ['11.00', '10.09'])
+      process.env.FAKE_KNOWS_NO_LIBRARY = '1'
+
+      await expectWithoutLibrary(gameRoot, replay)
+    })
   })
 
   test('a crashed process fails its replay with worker-error and is started again', async () => {
     const { gameRoot, replay } = setup(['11.00'])
     const pool = await startPool(gameRoot)
 
-    expect(await pool.play(replay('boom.replay', 'crash'))).toMatchObject({ kind: 'failure', code: 'worker-error' })
+    expect(await play(pool, replay('boom.replay', 'crash'))).toMatchObject({ kind: 'failure', code: 'worker-error' })
     await untilReady(pool)
-    expect((await pool.play(replay('next.replay', 'ok'))).kind).toBe('line')
+    expect((await play(pool, replay('next.replay', 'ok'))).kind).toBe('line')
   })
 
   test('reports the build and the patches of its running processes from the start', async () => {
@@ -130,16 +315,16 @@ describe('the bh-native process pool', () => {
     const pool = await startPool(gameRoot)
 
     // before any replay, so a restarted worker keeps its previous patch's files from expiring
-    expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00', '10.09'] })
+    expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00', '10.09'], libraryPatches: [] })
   })
 
   test('a replay that never gets an answer fails with worker-error and its process is replaced', async () => {
     const { gameRoot, replay } = setup(['11.00'])
     const pool = await startPool(gameRoot)
 
-    expect(await pool.play(replay('stuck.replay', 'hang'))).toMatchObject({ kind: 'failure', code: 'worker-error' })
+    expect(await play(pool, replay('stuck.replay', 'hang'))).toMatchObject({ kind: 'failure', code: 'worker-error' })
     await untilReady(pool)
-    expect((await pool.play(replay('next.replay', 'ok'))).kind).toBe('line')
+    expect((await play(pool, replay('next.replay', 'ok'))).kind).toBe('line')
   })
 
   test('the timeout counts from when the process starts a replay, not while it waits behind another', async () => {
@@ -147,7 +332,7 @@ describe('the bh-native process pool', () => {
     // one process and a 1 s timeout; the second replay waits 0.7 s behind the first, then takes 0.7 s itself
     const pool = await startPool(gameRoot, 1, 0)
 
-    const answers = await Promise.all([pool.play(replay('a.replay', 'slow')), pool.play(replay('b.replay', 'slow'))])
+    const answers = await Promise.all([play(pool, replay('a.replay', 'slow')), play(pool, replay('b.replay', 'slow'))])
 
     expect(answers.map((answer) => answer.kind)).toEqual(['line', 'line'])
   })
@@ -158,7 +343,7 @@ describe('the bh-native process pool', () => {
 
     // the folder disappears, so the restart after the crash fails
     renameSync(join(gameRoot, '11.00'), join(gameRoot, 'moved'))
-    await pool.play(replay('boom.replay', 'crash'))
+    await play(pool, replay('boom.replay', 'crash'))
     await Bun.sleep(300)
 
     expect(pool.isReady()).toBe(false)
@@ -176,13 +361,11 @@ describe('the bh-native process pool', () => {
     await pool.limitTo(1)
 
     expect(pool.runningCount()).toBe(1)
-    expect((await pool.play(replay('a.replay', 'ok'))).kind).toBe('line')
+    expect((await play(pool, replay('a.replay', 'ok'))).kind).toBe('line')
 
     pool.unlimit()
 
-    for (let waited = 0; pool.runningCount() < 3 && waited < 5000; waited += 20) {
-      await Bun.sleep(20)
-    }
+    await untilRunning(pool, 3)
 
     expect(pool.runningCount()).toBe(3)
   })
@@ -191,7 +374,7 @@ describe('the bh-native process pool', () => {
     const { gameRoot, replay } = setup(['11.00'])
     const pool = await startPool(gameRoot, 2, 0)
 
-    const playing = Promise.all([pool.play(replay('a.replay', 'slow')), pool.play(replay('b.replay', 'slow'))])
+    const playing = Promise.all([play(pool, replay('a.replay', 'slow')), play(pool, replay('b.replay', 'slow'))])
 
     await Bun.sleep(50)
     await pool.limitTo(1)
@@ -208,7 +391,7 @@ describe('the bh-native process pool', () => {
 
     let isAnswered = false
 
-    const answer = pool.play(replay('old.replay', 'old')).finally(() => {
+    const answer = play(pool, replay('old.replay', 'old')).finally(() => {
       isAnswered = true
     })
 
@@ -229,7 +412,7 @@ describe('the bh-native process pool', () => {
 
     await pool.limitTo(1)
 
-    expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00', '10.09'] })
+    expect(pool.report()).toEqual({ build: 'dev-test', patches: ['11.00', '10.09'], libraryPatches: [] })
   })
 
   test('a limit set while a stopped process is starting again waits for that start and stops it', async () => {
@@ -256,7 +439,7 @@ describe('the bh-native process pool', () => {
     process.env.FAKE_READY_DELAY_MS = '500'
     pool.unlimit()
 
-    const answer = await pool.play(replay('old.replay', 'old'))
+    const answer = await play(pool, replay('old.replay', 'old'))
 
     expect(answer.kind).toBe('line')
     expect(JSON.parse(answer.kind === 'line' ? answer.raw : '{}').patch).toBe('10.09')

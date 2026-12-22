@@ -6,10 +6,15 @@ export type WorkerConfig = {
   token: string
   bhnativePath: string
   gameRoot: string
+  // bh-native's library of the patches in gameRoot; without the file only the previous patch plays beside the newest
+  libraryPath: string
   workDir: string
-  // bh-native processes for the newest patch (replays played at once) and for the previous one
+  // bh-native processes for the newest patch (replays played at once) and for older ones
   newestProcesses: number
-  previousProcesses: number
+  olderProcesses: number
+  // replays of older patches held while others play. twice what one player may have unread, so new replays only wait
+  // on old ones once more than that are queued
+  mostOlderWaiting: number
   pollMs: number
   // the api's lease is 600 s; renewing every two minutes keeps a slow replay's lease with room to spare
   renewEveryMs: number
@@ -50,14 +55,18 @@ export function readConfig(env: Env): WorkerConfig {
     throw new Error('REPLAY_WORKER_TOKEN must be set and at least 32 bytes')
   }
 
+  const gameRoot = env.REPLAY_GAME_ROOT ?? '/srv/brawlhalla'
+
   return {
     apiUrl: env.REPLAY_API_URL ?? 'https://api.brawltome.app',
     token,
     bhnativePath: env.REPLAY_BHNATIVE_PATH ?? '/opt/bhnative/current/bhnative',
-    gameRoot: env.REPLAY_GAME_ROOT ?? '/srv/brawlhalla',
+    gameRoot,
+    libraryPath: env.REPLAY_LIBRARY_PATH ?? join(gameRoot, 'library.json'),
     workDir: env.REPLAY_WORK_DIR ?? '/work',
     newestProcesses: count(env.REPLAY_NEWEST_PROCESSES, 3, 'REPLAY_NEWEST_PROCESSES'),
-    previousProcesses: count(env.REPLAY_PREVIOUS_PROCESSES, 1, 'REPLAY_PREVIOUS_PROCESSES'),
+    olderProcesses: count(env.REPLAY_PREVIOUS_PROCESSES, 1, 'REPLAY_PREVIOUS_PROCESSES'),
+    mostOlderWaiting: 40,
     pollMs: 2000,
     renewEveryMs: 120_000,
     replayTimeoutMs: 300_000,

@@ -1,15 +1,20 @@
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
+import type { ReplayAnswer } from './bhnative-process'
 import { BhnativeProcess } from './bhnative-process'
 import { listPatches } from './game-folders'
+import type { GameSource } from './game-source'
+import { gameFolderSource, librarySource, readLibraryPatches } from './game-source'
 
 // the bh-native processes the worker plays replays on: a few for the newest patch, which nearly every replay is
-// from, and one for the previous patch, for replays recorded just before an update
+// from, and one for older patches: any patch in the library, or only the previous one without a library
 
 export type PoolConfig = {
   command: string[]
   gameRoot: string
+  // where bh-native's library of patches would be
+  libraryPath: string
   newestProcesses: number
-  previousProcesses: number
+  olderProcesses: number
   build: string
   // a replay with no answer by then fails, and its process is replaced
   replayTimeoutMs: number
@@ -24,7 +29,7 @@ export type PlayAnswer =
 // isParked: stopped by limitTo, so nothing plays on it and it isn't started again until unlimit. isRecovering: started
 // again by unlimit and not running yet, so a replay for its patch waits for it
 type Slot = {
-  gameFolder: string
+  source: GameSource
   live: BhnativeProcess | null
   inFlight: number
   isParked: boolean
@@ -38,9 +43,85 @@ const IDLE_POLL_MS = 50
 // as long as a game may take to say it's ready
 const RESTART_WAIT_MS = 300_000
 
-type RawAnswer =
-  | { kind: 'answer'; exit: number; raw: string; replayVersion?: string }
-  | Extract<PlayAnswer, { kind: 'failure' }>
+type RawAnswer = ({ kind: 'answer' } & ReplayAnswer) | Extract<PlayAnswer, { kind: 'failure' }>
+
+// bh-native's exit codes that say nothing about the replay itself; the api reads the others off the line
+const exitOtherPatch = 3
+const exitGameNotReady = 7
+
+// a game that didn't start is the worker's fault, so the api tries the replay again
+function toPlayAnswer(answer: RawAnswer): PlayAnswer {
+  if (answer.kind === 'failure') {
+    return answer
+  }
+
+  if (answer.exit === exitGameNotReady) {
+    return { kind: 'failure', code: 'worker-error', message: answer.raw.slice(0, 500) }
+  }
+
+  return { kind: 'line', raw: answer.raw }
+}
+
+function notSupported(replayVersion: string): PlayAnswer {
+  return {
+    kind: 'failure',
+    code: 'patch-not-supported',
+    message: `no game plays replay version ${replayVersion}`,
+  }
+}
+
+type OlderSlots = {
+  slots: Slot[]
+  // empty when only the previous patch plays
+  libraryPatches: string[]
+}
+
+async function startSlots(config: PoolConfig, source: GameSource, count: number): Promise<Slot[]> {
+  const starting = Array.from({ length: count }, () => BhnativeProcess.start(config.command, source))
+  const processes = await Promise.all(starting)
+
+  return processes.map((process) => ({
+    source,
+    live: process,
+    inFlight: 0,
+    isParked: false,
+    isRecovering: false,
+    isRestarting: false,
+    starting: null,
+  }))
+}
+
+// from the library, else the previous patch from its folder. nearly every replay is from those two patches, so a
+// broken library is only logged, and never stops the worker
+async function startOlder(config: PoolConfig, previous: string | undefined): Promise<OlderSlots> {
+  if (config.olderProcesses === 0) {
+    return { slots: [], libraryPatches: [] }
+  }
+
+  try {
+    const libraryPatches = readLibraryPatches(config.libraryPath, config.gameRoot)
+
+    if (libraryPatches && previous !== undefined && !libraryPatches.includes(previous)) {
+      throw new Error(`${config.libraryPath} lacks patch ${previous}, the one before the newest: add it`)
+    }
+
+    if (libraryPatches) {
+      const slots = await startSlots(config, librarySource(config.libraryPath), config.olderProcesses)
+
+      return { slots, libraryPatches }
+    }
+  } catch (error) {
+    console.error(`no older patches but ${previous ?? 'none'}, as the library can't be used:`, error)
+  }
+
+  if (previous === undefined) {
+    return { slots: [], libraryPatches: [] }
+  }
+
+  const slots = await startSlots(config, gameFolderSource(join(config.gameRoot, previous)), config.olderProcesses)
+
+  return { slots, libraryPatches: [] }
+}
 
 export class ProcessPool {
   private isClosing = false
@@ -50,8 +131,10 @@ export class ProcessPool {
 
   private constructor(
     private readonly config: PoolConfig,
-    // newest patch first; each group is the slots of one patch folder
-    private readonly groups: Slot[][],
+    private readonly newest: Slot[],
+    private readonly older: Slot[],
+    // what the older slots can play from the library
+    private readonly libraryPatches: string[],
   ) {}
 
   static async start(config: PoolConfig): Promise<ProcessPool> {
@@ -61,93 +144,84 @@ export class ProcessPool {
       throw new Error(`no game folders in ${config.gameRoot}`)
     }
 
-    const plan: Array<[string, number]> = [[newest, config.newestProcesses]]
+    const [newestSlots, older] = await Promise.all([
+      startSlots(config, gameFolderSource(join(config.gameRoot, newest)), config.newestProcesses),
+      startOlder(config, previous),
+    ])
 
-    if (previous && config.previousProcesses > 0) {
-      plan.push([previous, config.previousProcesses])
+    const pool = new ProcessPool(config, newestSlots, older.slots, older.libraryPatches)
+
+    for (const slot of pool.slots()) {
+      if (slot.live) {
+        pool.watch(slot, slot.live)
+      }
     }
-
-    const groups = plan.map(([patch, count]) =>
-      Array.from(
-        { length: count },
-        (): Slot => ({
-          gameFolder: join(config.gameRoot, patch),
-          live: null,
-          inFlight: 0,
-          isParked: false,
-          isRecovering: false,
-          isRestarting: false,
-          starting: null,
-        }),
-      ),
-    )
-
-    const pool = new ProcessPool(config, groups)
-
-    await Promise.all(
-      groups.flat().map(async (slot) => {
-        pool.watch(slot, await BhnativeProcess.start(config.command, slot.gameFolder))
-      }),
-    )
 
     return pool
   }
 
   // whether a process for the newest patch is running
   isReady(): boolean {
-    return this.groups[0]?.some((slot) => slot.live !== null) ?? false
+    return this.newest.some((slot) => slot.live !== null)
   }
 
-  // on the newest patch, and on the previous one when bh-native says it's from there
-  async play(replayPath: string): Promise<PlayAnswer> {
-    let lastVersion = 'unknown'
+  // older-patch: bh-native says the replay isn't from the newest one, so playOnOlder is next
+  async playOnNewest(replayPath: string): Promise<PlayAnswer | { kind: 'older-patch'; replayVersion: string }> {
+    await this.untilUsable(this.newest)
 
-    for (const group of this.groups) {
-      await this.untilUsable(group)
+    const answer = await this.playOn(this.newest, replayPath)
 
-      const answer = await this.playOn(group, replayPath)
-
-      if (answer.kind === 'failure') {
-        return answer
-      }
-
-      if (answer.exit !== 3) {
-        return { kind: 'line', raw: answer.raw }
-      }
-
-      lastVersion = answer.replayVersion ?? lastVersion
+    if (answer.kind === 'answer' && answer.exit === exitOtherPatch) {
+      return { kind: 'older-patch', replayVersion: answer.replayVersion ?? 'unknown' }
     }
 
-    return {
-      kind: 'failure',
-      code: 'patch-not-supported',
-      message: `no game folder plays replay version ${lastVersion}`,
-    }
+    return toPlayAnswer(answer)
   }
 
-  // a process that hasn't answered yet counts by its folder's name, so a restarted worker still reports the patch it
-  // can play
-  report(): { build: string; patches: string[] } {
+  async playOnOlder(replayPath: string, replayVersion: string): Promise<PlayAnswer> {
+    if (this.older.length === 0) {
+      return notSupported(replayVersion)
+    }
+
+    await this.untilUsable(this.older)
+
+    const answer = await this.playOn(this.older, replayPath)
+
+    if (answer.kind === 'answer' && answer.exit === exitOtherPatch) {
+      return notSupported(answer.replayVersion ?? replayVersion)
+    }
+
+    return toPlayAnswer(answer)
+  }
+
+  // patches: those with a process of their own. libraryPatches: those loaded when a replay needs them. a process that
+  // hasn't answered yet counts by its folder's name, so a restarted worker still reports the patch it can play
+  report(): { build: string; patches: string[]; libraryPatches: string[] } {
     const patches = new Set<string>()
 
     // a process stopped by the limit still counts: it starts again once the limit lifts
-    for (const slot of this.groups.flat()) {
-      if (slot.live || slot.isParked) {
-        patches.add(slot.live?.patch ?? basename(slot.gameFolder))
+    for (const slot of this.slots()) {
+      if (slot.source.patch !== null && (slot.live || slot.isParked)) {
+        patches.add(slot.live?.patch ?? slot.source.patch)
       }
     }
 
-    return { build: this.config.build, patches: [...patches] }
+    return { build: this.config.build, patches: [...patches], libraryPatches: this.libraryPatches }
+  }
+
+  // the newest patch's first, the order a limit leaves them running in
+  private slots(): Slot[] {
+    return [...this.newest, ...this.older]
   }
 
   runningCount(): number {
-    return this.groups.flat().filter((slot) => slot.live !== null).length
+    return this.slots().filter((slot) => slot.live !== null).length
   }
 
   // stops every process past the first count, newest patch first, once its replays are answered, so an art export has
   // the memory. a replay for a patch left with no process waits until unlimit
   async limitTo(count: number): Promise<void> {
-    const stopped = this.groups.flat().slice(count)
+    const stopped = this.slots().slice(count)
 
     this.limitLifted = new Promise((resolve) => {
       this.liftLimit = resolve
@@ -161,7 +235,7 @@ export class ProcessPool {
   }
 
   unlimit(): void {
-    for (const slot of this.groups.flat()) {
+    for (const slot of this.slots()) {
       if (!slot.isParked) {
         continue
       }
@@ -179,7 +253,7 @@ export class ProcessPool {
   close(): void {
     this.isClosing = true
 
-    for (const slot of this.groups.flat()) {
+    for (const slot of this.slots()) {
       slot.live?.close()
     }
   }
@@ -301,7 +375,7 @@ export class ProcessPool {
   // once, and the loop above starts another should the limit lift meanwhile
   private async startIn(slot: Slot): Promise<boolean> {
     try {
-      const process = await BhnativeProcess.start(this.config.command, slot.gameFolder)
+      const process = await BhnativeProcess.start(this.config.command, slot.source)
 
       if (slot.isParked) {
         process.close()
@@ -314,7 +388,7 @@ export class ProcessPool {
 
       return true
     } catch (error) {
-      console.error(`bh-native for ${slot.gameFolder} didn't start again:`, error)
+      console.error(`bh-native for ${slot.source.path} didn't start again:`, error)
 
       return false
     }

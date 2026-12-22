@@ -4,14 +4,17 @@ export type ClaimedReplay = { jobId: string; leaseToken: string; kind: string; b
 
 export type FailureCode = 'patch-not-supported' | 'worker-error'
 
-// artFormat is the art export format the worker runs, null when it has no export
-export type WorkerReport = { build: string; patches: string[]; artFormat: number | null }
+// patches have a process running, libraryPatches are loaded when a replay needs them. artFormat is the art export
+// format the worker runs, null when it has no export
+export type WorkerReport = { build: string; patches: string[]; libraryPatches: string[]; artFormat: number | null }
 
 export type ApiClient = {
   claim(report: WorkerReport): Promise<ClaimedReplay | null>
   result(jobId: string, leaseToken: string, line: string): Promise<void>
   failure(jobId: string, leaseToken: string, code: FailureCode, message: string): Promise<void>
   renew(jobId: string, leaseToken: string): Promise<boolean>
+  // gives back a job that wasn't started, without it counting as an attempt
+  release(jobId: string, leaseToken: string): Promise<void>
 }
 
 export function createApiClient(config: { apiUrl: string; token: string }): ApiClient {
@@ -79,6 +82,14 @@ export function createApiClient(config: { apiUrl: string; token: string }): ApiC
       const response = await post(`/${jobId}/renew`, { headers: { 'x-replay-lease': leaseToken } })
 
       return response.ok
+    },
+
+    async release(jobId, leaseToken) {
+      const response = await post(`/${jobId}/release`, { headers: { 'x-replay-lease': leaseToken } })
+
+      if (!response.ok && response.status !== 409) {
+        throw new Error(`give back job ${jobId}: ${response.status}`)
+      }
     },
   }
 }

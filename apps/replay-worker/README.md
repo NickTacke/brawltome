@@ -5,7 +5,25 @@ private `ax42-infra` repo installs bh-native, the game folders and this worker's
 
 It claims a job from the api's `/internal/replays` routes, writes the replay to `/work`, plays it with
 `bhnative replay <game folder> --stdin`, and posts the line bh-native prints back, gzipped. A few bh-native processes
-run for the newest patch and one for the previous patch; a replay from the previous patch goes to that one.
+run for the newest patch. One more plays every older patch in bh-native's library: it keeps one game loaded, so a
+replay of another patch than the last one waits 14 to 26 s for its game. Up to forty old replays wait for it in a queue
+of their own (`src/older-replays.ts`), while the loops go on with new ones; a worker that stops gives them back.
+
+The library is `library.json` in the game root, made on the machine with
+`bhnative library /srv/brawlhalla/library.json add /srv/brawlhalla/<patch>` for each patch, and read once, when the
+worker starts.
+
+- Each patch has to be in a folder named after it, where the art export looks for it too.
+- The patch before the newest has to be in it, so add each new patch to it when its folder comes.
+- When the library is missing or can't be used, the worker says why in its log and plays the previous patch from its
+  folder, as it does with a bh-native too old for `--library`. With bh-native before its #127 a
+  game of the library that doesn't start costs its replay for good; since then the api tries the replay again.
+
+Every claim names the library's patches, so the api keeps their replay files. A patch no claim has named for 7 days
+loses them, also when the library was only broken for that long. No warm job is queued for them: a whole patch's art
+takes 11 minutes, and an old patch has few matches. Each of those is drawn by itself, with one bh-native process left
+running for one or two minutes. The export bundle has to be brawlhalla-anims 2604b79 or later for the patches before
+9.05, whose animation files are laid out differently.
 
 With the brawlhalla-anims export bundle mounted, one more loop draws art. It claims an art job from
 `/internal/replays/art`, runs the bundle's `export.ts plan` on the match's line, asks the api which of the planned
@@ -49,8 +67,9 @@ later), the worker reports the sets' format with each claim, and the api hands i
 | `REPLAY_API_URL` | `https://api.brawltome.app` |
 | `REPLAY_BHNATIVE_PATH` | `/opt/bhnative/current/bhnative` (its folder name is the build it reports) |
 | `REPLAY_GAME_ROOT` | `/srv/brawlhalla`, one folder per patch |
+| `REPLAY_LIBRARY_PATH` | `library.json` in the game root |
 | `REPLAY_WORK_DIR` | `/work` |
-| `REPLAY_NEWEST_PROCESSES` / `REPLAY_PREVIOUS_PROCESSES` | `3` / `1`; each takes about 1.5 GB |
+| `REPLAY_NEWEST_PROCESSES` / `REPLAY_PREVIOUS_PROCESSES` | `3` / `1`, for the newest patch and for older ones; each takes about 1.5 GB |
 | `REPLAY_ANIMS_PATH` | `/opt/anims/current`, the export bundle; art is off without its `scripts/export.ts` |
 | `REPLAY_PROCESSES_DURING_ART` | `1`, the bh-native processes left running while the export draws a match without sets or warms a patch |
 | `REPLAY_ART_WARM_TIMEOUT_MS` | `3600000`; a plan or render is stopped after 15 minutes, a warm after this |

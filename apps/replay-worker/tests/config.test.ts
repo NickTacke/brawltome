@@ -13,9 +13,11 @@ describe('worker settings', () => {
       token,
       bhnativePath: '/opt/bhnative/current/bhnative',
       gameRoot: '/srv/brawlhalla',
+      libraryPath: '/srv/brawlhalla/library.json',
       workDir: '/work',
       newestProcesses: 3,
-      previousProcesses: 1,
+      olderProcesses: 1,
+      mostOlderWaiting: 40,
       pollMs: 2000,
       renewEveryMs: 120_000,
       replayTimeoutMs: 300_000,
@@ -42,8 +44,15 @@ describe('worker settings', () => {
       readConfig({ REPLAY_WORKER_TOKEN: token, REPLAY_NEWEST_PROCESSES: '2', REPLAY_PREVIOUS_PROCESSES: '0' }),
     ).toMatchObject({
       newestProcesses: 2,
-      previousProcesses: 0,
+      olderProcesses: 0,
     })
+  })
+
+  test('the library is in the game root, unless its own setting says otherwise', () => {
+    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_GAME_ROOT: '/games' }
+
+    expect(readConfig(env).libraryPath).toBe('/games/library.json')
+    expect(readConfig({ ...env, REPLAY_LIBRARY_PATH: '/other/library.json' }).libraryPath).toBe('/other/library.json')
   })
 
   test('the export bundle and the processes left during an export can be changed', () => {

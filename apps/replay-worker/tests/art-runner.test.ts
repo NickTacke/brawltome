@@ -392,7 +392,7 @@ describe('the art runner', () => {
     return new ArtRunner({
       art: createArtClient({ apiUrl: `http://localhost:${server.port}`, token }),
       pool: {
-        report: () => ({ build: 'dev-test', patches: ['11.00'] }),
+        report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
         limitTo: async (count) => {
           received.calls.push(`limit ${count}`)
         },
@@ -458,7 +458,10 @@ describe('the art runner', () => {
       },
     ])
 
-    expect(received.claims).toEqual([{ build: 'dev-test', patches: ['11.00'], artFormat: 3, setFormat: null }])
+    expect(received.claims).toEqual([
+      { build: 'dev-test', patches: ['11.00'], libraryPatches: [], artFormat: 3, setFormat: null },
+    ])
+
     expect(received.authorizations.every((value) => value === `Bearer ${token}`)).toBe(true)
     expect(argsOf('plan')).not.toContain('--sets')
     expect(argsOf('render')).not.toContain('--sets')
@@ -731,7 +734,7 @@ describe('the art runner', () => {
     nextJob = { kind: 'match', fake: 'ok' }
 
     const pool = {
-      report: () => ({ build: 'dev-test', patches: ['11.00'] }),
+      report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
       limitTo: async () => {
         throw new Error('the pool could not stop a process')
       },
@@ -929,7 +932,9 @@ describe('the art runner', () => {
         },
       ])
 
-      expect(received.claims).toEqual([{ build: 'dev-test', patches: ['11.00'], artFormat: 3, setFormat: 4 }])
+      expect(received.claims).toEqual([
+        { build: 'dev-test', patches: ['11.00'], libraryPatches: [], artFormat: 3, setFormat: 4 },
+      ])
     })
 
     test('the next match of the patch reads neither the index nor the sets again', async () => {
