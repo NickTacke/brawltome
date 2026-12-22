@@ -86,9 +86,14 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
   // since when each player has waited for art that is on its way, and whether anyone has for long
   const waits = new Map<number, { sinceMs: number; seenMs: number }>()
   let isLate = false
+  // a match that begins with a legend still waiting says so at once, with no gap after the first load's own note
+  let hasBeenWhole = false
+
+  const isWaited = (now: number) => [...waits.values()].some((wait) => now - wait.seenMs < staleMs)
 
   const startDraw = (slot: number) => {
     if (drawnThisFrame.has(slot)) {
+      hasBeenWhole = hasBeenWhole || !isWaited(performance.now())
       drawnThisFrame.clear()
       frame += 1
     }
@@ -106,7 +111,11 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     }
 
     // a player who is no longer drawn, knocked out while they waited, is not waiting for anything
-    const isLateNow = [...waits.values()].some((wait) => now - wait.seenMs < staleMs && now - wait.sinceMs > lateMs)
+    const lateAfterMs = hasBeenWhole ? lateMs : 0
+
+    const isLateNow = [...waits.values()].some(
+      (wait) => now - wait.seenMs < staleMs && now - wait.sinceMs >= lateAfterMs,
+    )
 
     if (isLateNow !== isLate) {
       isLate = isLateNow
@@ -161,6 +170,7 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     stoodInFrame.clear()
     tookOverFrame = -1
     isLate = false
+    hasBeenWhole = false
   }
 
   return { draw, takeOver, reset }

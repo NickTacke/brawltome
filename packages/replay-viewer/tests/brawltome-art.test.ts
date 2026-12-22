@@ -701,11 +701,25 @@ describe('over a stand-in', () => {
     expect(stoodIn).toEqual([])
   })
 
+  test('a match that begins with a legend waiting for their art says so at once', async () => {
+    const waits: boolean[] = []
+    const { behind } = standIn()
+    const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true])
+  })
+
   test('says when a legend has waited long for art still on its way, and when the wait is over', async () => {
     const waits: boolean[] = []
     const { behind } = standIn()
     const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
 
+    // two frames with everyone drawn: the match has begun
+    art.drawPlayer(ctx(), playerDrawing())
+    art.drawPlayer(ctx(), playerDrawing())
     isPlayerDrawn = false
     art.drawPlayer(ctx(), playerDrawing())
     nowMs += 1000
