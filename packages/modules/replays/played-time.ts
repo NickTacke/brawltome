@@ -7,9 +7,9 @@ const earliestPlayedAtMs = Date.UTC(2014, 0, 1)
 // a computer's clock may run a little ahead of ours
 const clockSlackMs = 5 * 60 * 1000
 
-// the worker runs a new patch within days of its release, so a match can't be much older than the first report of its
+// the worker runs a new patch within weeks of its release (11.02 took twelve days), so a match can't be much older than the first report of its
 // patch. a match goes by the earliest time any uploader says, so one far too early would push it down the others' lists
-export const DAYS_BEFORE_FIRST_REPORT = 14
+export const DAYS_BEFORE_FIRST_REPORT = 30
 
 // null for a time that can't be right
 export function believedPlayedAt(lastModifiedMs: number | undefined, now: Date): Date | null {

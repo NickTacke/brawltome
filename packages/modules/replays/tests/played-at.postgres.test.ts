@@ -153,19 +153,19 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toEqual(played)
   })
 
-  test('can be from the two weeks before the worker first ran its patch, and no earlier', async () => {
+  test('can be from the 30 days before the worker first ran its patch, and no earlier', async () => {
     const early = fakeReplay()
     const tooEarly = fakeReplay()
 
     await send(1001, [
-      { replay: early, lastModified: new Date(patchFirstReported.getTime() - 13 * 24 * hourMs) },
-      { replay: tooEarly, lastModified: new Date(patchFirstReported.getTime() - 15 * 24 * hourMs) },
+      { replay: early, lastModified: new Date(patchFirstReported.getTime() - 29 * 24 * hourMs) },
+      { replay: tooEarly, lastModified: new Date(patchFirstReported.getTime() - 31 * 24 * hourMs) },
     ])
 
     await parse()
     await parse()
 
-    expect(await playedAt(early)).toEqual(new Date('2026-11-27T12:00:00.000Z'))
+    expect(await playedAt(early)).toEqual(new Date('2026-11-11T12:00:00.000Z'))
     expect(await playedAt(tooEarly)).toBeNull()
   })
 
