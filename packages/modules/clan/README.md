@@ -34,8 +34,9 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `db/`: `tables.ts` and one file per use case, for example `get-clan-profile.ts` and `publish-roster.ts`.
   `postgres-clans.ts` binds them to a database.
 - `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts`,
-  `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and turn the result into the public shape.
-  `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has already read.
+  `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and turn the result into
+  the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
+  already read.
 - `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
   the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
   `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
@@ -87,8 +88,9 @@ need the internal secret.
 rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`.
 
 `clan.board` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
-are, with the game's gaps and ties. All-time and xp rank every stored clan, and average elo those with at least 20
-members on this season's ladder. A clan whose profile was never fetched has no name yet, so it is left out.
+are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
+elo those with at least 20 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
+it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing.
 
 `clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows.
 

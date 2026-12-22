@@ -30,12 +30,25 @@ export type ClanBoardRow = {
 type Fragment = ReturnType<Queryable>
 
 // a guild with fewer players on the ladder would lead the board with one good player
-export const averageEloMinimumMembers = 20
+const averageEloMinimumMembers = 20
 
 function newestBoardRanks(sql: Queryable): Fragment {
   return sql`
     SELECT clan_id, rank, previous_rank FROM clans.leaderboard_ranks
     WHERE collected_on = (SELECT max(collected_on) FROM clans.leaderboard_ranks)
+  `
+}
+
+// a snapshot over 7 days older than the newest board counted an earlier week than the one the board ranks, which happens
+// once a weekly snapshot was missed. nobody has points then, since they would contradict the ranks beside them
+function rankedWeekPoints(sql: Queryable): Fragment {
+  return sql`
+    SELECT clan_id, points FROM (${lastWeekPoints(sql)}) AS last_week
+    WHERE COALESCE(
+      (SELECT max(week_starting) FROM clans.weekly_snapshot_runs WHERE completed_at IS NOT NULL)
+        >= (SELECT max(collected_on) FROM clans.leaderboard_ranks) - 7,
+      true
+    )
   `
 }
 
@@ -54,7 +67,9 @@ function rankedClans(sql: Queryable, order: ClanBoardOrder): Fragment {
     case 'averageElo':
       return sql`
         SELECT clan_id, rank() OVER (ORDER BY average_rating DESC) AS place
-        FROM clans.ratings WHERE rated_members >= ${averageEloMinimumMembers}
+        FROM clans.ratings
+        JOIN clans.profiles USING (clan_id)
+        WHERE rated_members >= ${averageEloMinimumMembers}
       `
   }
 }
@@ -76,7 +91,7 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
   return sql<ClanBoardRow[]>`
     WITH picked AS MATERIALIZED (${picked}),
     week AS (${newestBoardRanks(sql)}),
-    last_week AS (${lastWeekPoints(sql)})
+    last_week AS (${rankedWeekPoints(sql)})
     SELECT
       picked.position,
       picked.place,
