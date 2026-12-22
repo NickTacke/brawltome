@@ -25,6 +25,7 @@ describe('worker settings', () => {
       exportTimeoutMs: 900_000,
       warmTimeoutMs: 3_600_000,
       predrawTimeoutMs: 43_200_000,
+      predrawParts: 30,
       isPredrawChecked: false,
       uploadRetryDelaysMs: [2000, 4000, 8000, 16_000],
     })

@@ -29,6 +29,7 @@ import {
 
 const token = 'replay-worker-token-for-tests-32-bytes-long'
 const jobId = '1b2f7508-8e9c-4b1a-950f-d60fabe27176'
+const matchJobId = '7c2f1a90-3d4e-4b5f-8a6b-1c2d3e4f5a6b'
 const leaseToken = '9d3c1f0e-0a51-4f6c-9a43-5d1e2f3a4b5c'
 const matchId = '4a6d0c55-2b0e-4f7e-9d1a-3c5b7e9f1a2b'
 const fakeExport = ['bun', join(import.meta.dir, 'fake-export.ts')]
@@ -148,7 +149,7 @@ describe('the art runner', () => {
       return claimed(await request.json())
     }
 
-    expect(first).toBe(jobId)
+    expect([jobId, matchJobId]).toContain(first ?? '')
     expect(request.headers.get('x-art-lease')).toBe(leaseToken)
 
     if (action === 'missing') {
@@ -329,6 +330,7 @@ describe('the art runner', () => {
       exportTimeoutMs: 10_000,
       warmTimeoutMs: 10_000,
       predrawTimeoutMs: 10_000,
+      predrawParts: 1,
       isPredrawChecked: false,
       uploadRetryDelaysMs: [10, 10, 10, 10],
       ...overrides,
@@ -858,15 +860,12 @@ describe('the art runner', () => {
 
       expect(received.calls).toEqual([
         'claim',
-        'limit 1',
         'predraw name',
-        'unlimit',
         'missing',
-        'limit 1',
         'predraw draw',
-        'unlimit',
         'missing',
         ...setFiles(fakeDrawnAhead).map(() => 'put'),
+        'claim',
         'missing',
         'predraw merge',
         'missing',
@@ -1003,6 +1002,93 @@ describe('the art runner', () => {
       expect(received.puts.sort()).toEqual(setFiles([finished]).sort())
       expect(received.results).toEqual([])
       expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('1500 ms') }])
+    })
+
+    test('draws in parts, sends each part once, and draws a match that waits between two of them', async () => {
+      nextJob = { kind: 'predraw' }
+
+      const exporter = createExporter({ command: fakeExport })
+      let parts = 0
+
+      const matchDuringFirstPart: Exporter = {
+        run: (args, options) => {
+          if (args[1] === 'draw') {
+            parts += 1
+            claimedJobId = matchJobId
+            nextJob = parts === 1 ? { kind: 'match', fake: 'ok' } : null
+          }
+
+          return exporter.run(args, options)
+        },
+      }
+
+      await runner({ setFormat: 4, predrawParts: 2, exporter: recorded(matchDuringFirstPart) }).runOnce()
+
+      const steps = received.calls.filter((call) => !/^(claim|missing|put|get .*)$/.test(call))
+
+      const shards = received.exports
+        .filter((args) => args[1] === 'draw')
+        .map((args) => args[args.indexOf('--shard') + 1])
+
+      expect(steps).toEqual([
+        'predraw name',
+        'predraw draw',
+        'plan',
+        'limit 1',
+        'render',
+        'unlimit',
+        'result',
+        'predraw draw',
+        'predraw merge',
+        'result',
+      ])
+
+      expect(shards).toEqual(['1/2', '2/2'])
+      expect(received.puts).toHaveLength(new Set(received.puts).size)
+      expect(received.puts).toEqual(expect.arrayContaining([...setFiles(fakeDrawnAhead), fakeMerge, index.path]))
+      expect(received.results.map((result) => result.setIndex)).toEqual([undefined, index.path])
+      expect(received.failures).toEqual([])
+    })
+
+    test('a part that fails some sets does not stop the parts after it', async () => {
+      const failed = fakeDrawnAhead.at(-1) as string
+      const failedPart = ((fakeDrawnAhead.length - 1) % 3) + 1
+
+      nextJob = { kind: 'predraw', patch: '11.03' }
+
+      const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+
+      await runner({ setFormat: 4, predrawParts: 3 }).runOnce()
+
+      const logged = errors.mock.calls.map((call) => String(call[0]))
+
+      errors.mockRestore()
+
+      expect(received.calls.filter((call) => call === 'predraw draw')).toHaveLength(3)
+      expect(received.puts.sort()).toEqual(setFiles(fakeDrawnAhead.slice(0, -1)).sort())
+      expect(logged).toEqual([expect.stringContaining(`part ${failedPart} of 3`)])
+      expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining(failed) }])
+    })
+
+    test('goes on when the claim between two parts fails', async () => {
+      nextJob = { kind: 'predraw' }
+
+      const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+      const art = createArtClient({ apiUrl: `http://localhost:${server.port}`, token })
+      let claims = 0
+
+      const claim: typeof art.claim = (report) => {
+        claims += 1
+
+        return claims === 1 ? art.claim(report) : Promise.reject(new Error('the api is down'))
+      }
+
+      await runner({ setFormat: 4, predrawParts: 2, art: { ...art, claim } }).runOnce()
+
+      errors.mockRestore()
+
+      expect(claims).toBe(3)
+      expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
     })
 
     test('a draw is checked when the worker is set to', async () => {

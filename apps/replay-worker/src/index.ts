@@ -75,6 +75,7 @@ async function artLoop(format: number): Promise<void> {
     exportTimeoutMs: config.exportTimeoutMs,
     warmTimeoutMs: config.warmTimeoutMs,
     predrawTimeoutMs: config.predrawTimeoutMs,
+    predrawParts: config.predrawParts,
     isPredrawChecked: config.isPredrawChecked,
     uploadRetryDelaysMs: config.uploadRetryDelaysMs,
   })

@@ -45,8 +45,10 @@ export type ArtRunnerDeps = {
   renewEveryMs: number
   exportTimeoutMs: number
   warmTimeoutMs: number
-  // how long naming a patch's sets may take, and how long drawing them may
+  // how long naming a patch's sets may take, and how long drawing them may, all parts together
   predrawTimeoutMs: number
+  // how many draws a patch's sets are split over; matches that wait for their art are drawn between them
+  predrawParts: number
   // whether predraw checks each set against the look baked in (`predraw draw --check`)
   isPredrawChecked: boolean
   // the waits between tries of a file another attempt is uploading, or whose send got no answer
@@ -314,6 +316,8 @@ export class ArtRunner {
     await this.deps.art.wait(job)
   }
 
+  // takes hours, so unlike the other kinds it stops no game process: a replay of the previous patch would wait for its
+  // end, and a few of those would hold every parse loop. a predraw process takes about the memory of one of them.
   // names the patch's sets and effects, draws those the art bucket lacks and sends them, merges the class sets into the
   // index's merged groups and sends those, then the index once every file it names is stored. a match's manifest names
   // a merged group in place of its class sets, so a patch with one missing gets no index. a draw that failed some sets
@@ -322,7 +326,7 @@ export class ArtRunner {
     const { job, files } = attempt
     const effectSize = ['--effect-pixels-per-unit', EFFECT_PIXELS_PER_UNIT]
     const nameArgs = ['predraw', 'name', gameFolder, '--patch', job.patch, '--index', files.index, ...effectSize]
-    const named = await this.whileLimited(() => this.step(attempt, nameArgs, this.deps.predrawTimeoutMs))
+    const named = await this.step(attempt, nameArgs, this.deps.predrawTimeoutMs)
 
     if (named.kind === 'failure') {
       return named
@@ -371,8 +375,9 @@ export class ArtRunner {
     return { kind: 'result', result }
   }
 
-  // one shard of one, so the draw leaves the merged groups to predraw merge, which can be handed the class sets an
-  // earlier run sent. the sets drawn are sent even when the draw failed
+  // a draw of one shard leaves the merged groups to predraw merge, which can be handed the class sets an earlier run
+  // sent. a part's sets are sent even when it failed, and the parts after it are drawn all the same, so running the job
+  // again has only the failed ones left
   private async drawSets(attempt: Attempt, gameFolder: string, setPaths: string[]): Promise<StepOutput> {
     const { job, files } = attempt
 
@@ -380,12 +385,38 @@ export class ArtRunner {
 
     const checkArgs = this.deps.isPredrawChecked ? ['--check'] : []
     const drawArgs = ['predraw', 'draw', gameFolder, files.store, '--index', files.index, '--have', files.have]
-    const allArgs = [...drawArgs, '--shard', '1/1', ...checkArgs]
-    const drawn = await this.whileLimited(() => this.step(attempt, allArgs, this.deps.predrawTimeoutMs))
+    const parts = this.deps.predrawParts
+    const partTimeoutMs = Math.ceil(this.deps.predrawTimeoutMs / parts)
+    let firstFailure: Failure | null = null
 
-    await this.upload(attempt, [])
+    for (let part = 1; part <= parts; part++) {
+      const sent = listStore(files.store)
+      const partArgs = [...drawArgs, '--shard', `${part}/${parts}`, ...checkArgs]
+      const drawn = await this.step(attempt, partArgs, partTimeoutMs)
 
-    return drawn
+      await this.upload(attempt, sent)
+
+      if (drawn.kind === 'failure') {
+        console.error(`art job ${job.jobId}: part ${part} of ${parts}: ${drawn.message}`)
+        firstFailure ??= drawn
+      }
+
+      await this.runWaitingJobs(attempt)
+    }
+
+    return firstFailure ?? { kind: 'done', stdout: '' }
+  }
+
+  // the api hands out no job twice, so the predraw itself isn't claimed again here. a failed claim is only logged: the
+  // predraw doesn't depend on it
+  private async runWaitingJobs(attempt: Attempt): Promise<void> {
+    try {
+      while (!attempt.leaseLost.aborted && (await this.runOnce()) === 'done') {
+        // the next one
+      }
+    } catch (error) {
+      console.error(`art jobs waiting for predraw ${attempt.job.jobId}:`, error)
+    }
   }
 
   // predraw merge writes a merged group from its class sets' files in the store, so those of a group still to write

@@ -12,17 +12,19 @@ With the brawlhalla-anims export bundle mounted, one more loop draws art. It cla
 files the art bucket lacks, downloads the art groups and map file it has (the render reads them), then runs `render`
 for the rest. A warm job runs `warm` for a whole patch instead. Every new file goes up through the api, sheets and
 packs first and map files last, since the api refuses a map file before the sheets it names; then the manifest. While
-the export draws, only `REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export has the memory. The worker
-never holds storage keys.
+the export draws a match or warms a patch, only `REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export
+has the memory. The worker never holds storage keys.
 
 With a bundle that has `render --sets`, `predraw merge` and effects drawn ahead (brawlhalla-anims a6915aa or
 later), the worker reports the sets' format with each claim, and the api hands it two more things:
 
 - A predraw job draws a patch's pre-drawn sets and effects. It runs `predraw name`, with effects and props at half a
-  skin's pixels, asks which files the art bucket lacks, runs `predraw draw --shard 1/1` with those it has in
-  `--have`, and sends the sheets, then the set and effect files. Then `predraw merge` writes the index's merged class
-  groups from the class sets, after downloading those an earlier run sent, and the worker sends them and the index once
-  every file it names is stored. A merge that exits 3 fails the job and the patch gets no index. A draw that fails some
+  skin's pixels, asks which files the art bucket lacks, runs `predraw draw` with those it has in `--have`, and
+  sends the sheets, then the set and effect files. The draw is split into thirty parts (`--shard`) of about six
+  minutes; each part is sent when it ends, and matches that wait for their art are drawn before the next. No bh-native
+  process stops for a predraw, so replays are parsed as usual meanwhile. After the last part `predraw merge` writes
+  the index's merged class groups from the class sets, after downloading those an earlier run sent, and the worker
+  sends them and the index once every file it names is stored. A merge that exits 3 fails the job and the patch gets no index. A draw that fails some
   files or runs out of time still sends those it finished, so running the job again draws only the rest. The api keeps
   the index as the patch's once the job ends.
 - A match job of a patch with an index in the worker's set format, switched on for that patch, carries the index's
@@ -43,9 +45,9 @@ later), the worker reports the sets' format with each claim, and the api hands i
 | `REPLAY_WORK_DIR` | `/work` |
 | `REPLAY_NEWEST_PROCESSES` / `REPLAY_PREVIOUS_PROCESSES` | `3` / `1`; each takes about 1.5 GB |
 | `REPLAY_ANIMS_PATH` | `/opt/anims/current`, the export bundle; art is off without its `scripts/export.ts` |
-| `REPLAY_PROCESSES_DURING_ART` | `1`, the bh-native processes left running while the export draws |
+| `REPLAY_PROCESSES_DURING_ART` | `1`, the bh-native processes left running while the export draws a match or warms a patch |
 | `REPLAY_ART_WARM_TIMEOUT_MS` | `3600000`; a plan or render is stopped after 15 minutes, a warm after this |
-| `REPLAY_ART_PREDRAW_TIMEOUT_MS` | `43200000`, for `predraw name` and for `predraw draw` each |
+| `REPLAY_ART_PREDRAW_TIMEOUT_MS` | `43200000`, for `predraw name` and for all parts of `predraw draw` each |
 | `REPLAY_PREDRAW_CHECK` | off; `1` runs `predraw draw --check`, which leaves out a set further than its limit from the look baked in |
 
 Tests use a fake bh-native (`tests/fake-bhnative.ts`) and a fake export (`tests/fake-export.ts`):
