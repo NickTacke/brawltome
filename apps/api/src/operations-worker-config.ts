@@ -1,5 +1,9 @@
-import type { CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
-import { clanWeeklySnapshotIntervalMs } from '@brawltome/clan'
+import type { CreateClanLeaderboardSchedule, CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
+import {
+  clanLeaderboardIntervalMs,
+  clanLeaderboardRefreshIntervalMs,
+  clanWeeklySnapshotIntervalMs,
+} from '@brawltome/clan'
 import { parseBoundedInteger, parsePositiveInteger } from '@brawltome/foundation'
 import type { AdmissionConfig, BackgroundWorkClass, WorkClass } from '@brawltome/queue'
 import { validateAdmissionConfig } from '@brawltome/queue'
@@ -160,6 +164,32 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
     payload: {},
     provenance: { source: 'clan-weekly-snapshot-schedule', requestedBy: 'guild-last-week' },
     maxAttempts: 20,
+  }
+}
+
+// both clan leaderboard jobs start hours after the release that adds them, so the old worker, which doesn't know the
+// kinds, is gone by then. the refresh starts later still, once there is a board to work through
+export function clanLeaderboardScheduleDefinition(): CreateClanLeaderboardSchedule {
+  return {
+    scheduleKey: 'clans:leaderboard:v1',
+    operationKeyPrefix: 'clans:leaderboard',
+    workClass: 'maintenance',
+    intervalMs: clanLeaderboardIntervalMs,
+    firstDueAt: '2026-12-22T21:00:00.000Z',
+    payload: {},
+    provenance: { source: 'clan-leaderboard-schedule', requestedBy: 'guild-rankings' },
+  }
+}
+
+export function clanLeaderboardRefreshScheduleDefinition(): CreateClanLeaderboardSchedule {
+  return {
+    scheduleKey: 'clans:leaderboard-refresh:v1',
+    operationKeyPrefix: 'clans:leaderboard-refresh',
+    workClass: 'maintenance',
+    intervalMs: clanLeaderboardRefreshIntervalMs,
+    firstDueAt: '2026-12-22T21:10:00.000Z',
+    payload: {},
+    provenance: { source: 'clan-leaderboard-refresh-schedule', requestedBy: 'guild-rankings' },
   }
 }
 

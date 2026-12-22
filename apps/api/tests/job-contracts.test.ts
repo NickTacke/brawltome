@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { primaryPlayerVerificationContract } from '@brawltome/accounts'
-import { clanRefreshContract, clanWeeklySnapshotContract } from '@brawltome/clan'
+import {
+  clanLeaderboardContract,
+  clanLeaderboardRefreshContract,
+  clanRefreshContract,
+  clanWeeklySnapshotContract,
+} from '@brawltome/clan'
 import {
   clanDiscoveryProjectionContract,
   discoveryReconciliationContract,
@@ -102,6 +107,24 @@ const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sa
   },
   {
     job: clanWeeklySnapshotContract,
+    accepted: [{ name: 'an empty payload', workClass: 'maintenance', payload: {} }],
+    rejected: [
+      { name: 'extra field', workClass: 'maintenance', payload: { clanId: 1 } },
+      { name: 'other work class', workClass: 'leaderboard', payload: {} },
+      { name: 'no payload', workClass: 'maintenance', payload: null },
+    ],
+  },
+  {
+    job: clanLeaderboardContract,
+    accepted: [{ name: 'an empty payload', workClass: 'maintenance', payload: {} }],
+    rejected: [
+      { name: 'extra field', workClass: 'maintenance', payload: { clanId: 1 } },
+      { name: 'other work class', workClass: 'leaderboard', payload: {} },
+      { name: 'no payload', workClass: 'maintenance', payload: null },
+    ],
+  },
+  {
+    job: clanLeaderboardRefreshContract,
     accepted: [{ name: 'an empty payload', workClass: 'maintenance', payload: {} }],
     rejected: [
       { name: 'extra field', workClass: 'maintenance', payload: { clanId: 1 } },

@@ -241,6 +241,10 @@ describe('v1 client', () => {
           return new Response(JSON.stringify(V1_GUILD_MEMBERS), { headers: { 'content-type': 'application/json' } })
         }
 
+        if (p === '/v1/leaderboard/guilds') {
+          return Response.json({ guilds: [{ guild_id: GUILD_ID, rank: Number(u.searchParams.get('page')) }] })
+        }
+
         return new Response(null, { status: 404 })
       },
     })
@@ -301,6 +305,18 @@ describe('v1 client', () => {
       const result = await client.getGuildMembersV1(GUILD_ID)
 
       expect(result).toMatchObject({ guild_members: [{ brawlhalla_id: PLAYER_ID }] })
+    } finally {
+      await v1.stop()
+    }
+  })
+
+  it('getGuildLeaderboardV1 asks for one page of the guild ranking', async () => {
+    const v1 = makeV1Server()
+
+    try {
+      const client = new BhApiClient({ apiKey: 'test', baseUrl: `http://localhost:${v1.port}` })
+
+      expect(await client.getGuildLeaderboardV1(7)).toEqual({ guilds: [{ guild_id: GUILD_ID, rank: 7 }] })
     } finally {
       await v1.stop()
     }

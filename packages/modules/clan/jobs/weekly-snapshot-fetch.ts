@@ -1,8 +1,6 @@
-import type { SourceAdmitter } from '@brawltome/queue'
 import { JobLeaseLostError } from '@brawltome/queue'
-import { classifySourceFailure } from '../domain/source-failure'
 import type { ClanSource } from './refresh-clan'
-import { ClanWeeklySnapshotAdmissionFailed } from './weekly-snapshot-failure'
+import { ClanSourceAdmissionFailed, isRateLimited } from './source-admission'
 
 export type GuildStatsFetcher = {
   source: Pick<ClanSource, 'getGuildStatsV1'>
@@ -15,33 +13,11 @@ export type GuildStatsFetch = { payload: unknown } | { error: unknown }
 
 // V1's guild pages drop out, mostly for 10 to 30 seconds, and answer 404 or 500 for every guild meanwhile, so the
 // waits together outlast that. each retry is a new call, so it goes through admission again
-const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
-
-// a 429 or an admission limit means the whole source needs a rest, so the run waits instead of this guild retrying
-export function isRateLimited(error: unknown): boolean {
-  return classifySourceFailure(error).isRetryable
-}
+export const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
 
 // a rate limit, a failed admission or a lost lease is about the whole run rather than the guild being fetched
 function isRunFailure(error: unknown): boolean {
-  return (
-    error instanceof JobLeaseLostError || error instanceof ClanWeeklySnapshotAdmissionFailed || isRateLimited(error)
-  )
-}
-
-// so a failed admission isn't taken for V1 failing the guild; a rate limit stays as it is
-export function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitter {
-  return async (domain) => {
-    try {
-      await admitSource(domain)
-    } catch (error) {
-      if (isRateLimited(error)) {
-        throw error
-      }
-
-      throw new ClanWeeklySnapshotAdmissionFailed(error)
-    }
-  }
+  return error instanceof JobLeaseLostError || error instanceof ClanSourceAdmissionFailed || isRateLimited(error)
 }
 
 export async function fetchGuildStatsOnce(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
