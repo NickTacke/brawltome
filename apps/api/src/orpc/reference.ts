@@ -5,6 +5,7 @@ import { OpenAPIGenerator } from '@orpc/openapi'
 import type { Router } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { Hono } from 'hono'
+import type { ReadArt } from '../docs/player/example-replay'
 import { createDocsRoutes } from '../docs/routes'
 import type { OrpcContext } from './context'
 import type { JsonObject } from './readable-document'
@@ -93,6 +94,7 @@ export function createReferenceRoutes(options: {
   router: Router<AnyContractRouter, OrpcContext>
   sections: readonly NamedPublicApiSection[]
   serverUrl: string
+  readArt: ReadArt
 }): Hono {
   const routes = new Hono()
   let publicDocument: Promise<JsonObject> | undefined
@@ -116,6 +118,7 @@ export function createReferenceRoutes(options: {
     createDocsRoutes({
       readDocument: readPublicDocument,
       baseUrl: PUBLIC_BASE_URL,
+      readArt: options.readArt,
     }),
   )
 

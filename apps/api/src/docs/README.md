@@ -11,10 +11,11 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: a match you can try the package on, how to set it
     up, and the `tasks.md` and `options.md` in `content/<package>/`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
-- Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
+- Depends on: the OpenAPI document it is handed, and `readArt`, which says where the art of a replay file's match is
+  now. `marked` for markdown and `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
   The pages load nothing from another host, but for the match on the package pages: its art comes from
-  `art.brawltome.app` once a reader plays it.
+  `art.brawltome.app` or the API's `/match-art` once a reader plays it.
 - Depends, for the package pages only, on `@brawltome/replay-viewer`, `@brawltome/replay-core` and React.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
@@ -55,8 +56,9 @@ The match on them (`player/`) is a React component drawn on the server over a st
 the image needs no build step. What the server worked out for a component is JSON on the page next to it.
 
 The match, about 13 MB with its art, loads on the first click. It is the viewer demo's 1v1 with stand-in names, and
-`firstStep` in `settings.ts` has to be the step of the `viewer` still. A new match also needs new steps in `moments`,
-a new `slot`, `platform` and `step` in `calls.ts`, and new KOs in the client's `tasks.md`.
+`firstStep` in `settings.ts` has to be the step of the `viewer` still. Its art moves whenever the match is drawn again,
+so `example-replay.ts` looks the address up by the digest of the replay file. A new match also needs its digest there,
+new steps in `moments`, a new `slot`, `platform` and `step` in `calls.ts`, and new KOs in the client's `tasks.md`.
 
 The code beside the viewer says what a page would write to get it as it is set, with only what differs from the
 defaults. Beside the core it is one of its calls and what that answers at the step on screen (`calls.ts`), and beside

@@ -20,7 +20,13 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
-import { createMatchArt, createReplayJobs, inspectReplayQueue, readReplaysConfig } from '@brawltome/replays'
+import {
+  createMatchArt,
+  createReplayJobs,
+  inspectReplayQueue,
+  readParseArt,
+  readReplaysConfig,
+} from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { createS3ObjectStore } from '@brawltome/s3'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
@@ -283,6 +289,8 @@ app.route(
     discordInternalSecret: process.env.DISCORD_INTERNAL_API_SECRET,
     router: orpcRouter,
     publicSections: listPublicApiSections(apiModules),
+    readArt: (digest) =>
+      readParseArt({ database, artStore: replayArt?.store ?? null, artHosts: replayArt?.hosts ?? null }, digest),
   }),
 )
 
