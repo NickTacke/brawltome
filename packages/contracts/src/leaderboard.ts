@@ -184,6 +184,31 @@ const unavailableSchema = z
 
 export const leaderboardOutputSchema = z.union([availableOutputSchema, unavailableSchema])
 
+export const leaderboardFindCount = 7
+export const leaderboardFindInputSchema = leaderboardPageInputSchema
+  .pick({ mode: true, region: true })
+  .extend({
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      // postgres refuses the character in any text
+      .refine((text) => !text.includes('\0'), 'Must not contain a NUL character'),
+  })
+  .strict()
+
+const foundRowSchema = z
+  .object({
+    standing: positiveInt32,
+    region: leaderboardRegionSchema,
+    rating: nonnegativeInt32,
+    identity: leaderboardIdentitySchema,
+  })
+  .strict()
+
+export const leaderboardFindOutputSchema = z.array(foundRowSchema).max(leaderboardFindCount)
+
 const activityMetrics = {
   // place on the whole board by rating, as on the leaderboard
   standing: positiveInt32,
@@ -319,6 +344,7 @@ export const playerBoardRanksSchema = z
 export type LeaderboardIdentity = z.infer<typeof leaderboardIdentitySchema>
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>
 export type LeaderboardDayChange = z.infer<typeof dayChangeSchema>
+export type LeaderboardFindOutput = z.infer<typeof leaderboardFindOutputSchema>
 export type LeaderboardOutput = z.infer<typeof leaderboardOutputSchema>
 export type LeaderboardRecentActivityEntry = z.infer<typeof leaderboardRecentActivityEntrySchema>
 export type LeaderboardRecentActivityOutput = z.infer<typeof leaderboardRecentActivityOutputSchema>
