@@ -54,18 +54,20 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined):
 // the art adapter for a replay's art, made again only when the art moves or is asked for again; none without art
 type ReplayArtOptions = {
   art: ReplayArtInput | null
-  attempt: number
+  // one load of one match's art: the match and how often it was asked for
+  load: string
   get: ArtFetch
   // draws the players the art has nothing for
   standIn: ArtAdapter
   onError: ((error: Error) => void) | undefined
 }
 
-type StoodIn = { attempt: number; slots: number[] }
+// what one load of the art has told so far. a new load starts from nothing, so the next match or the next try never
+// shows the last one's percentage or its missing legends
+type Told = { load: string; progress: ArtProgress | null; stoodIn: number[] }
 
-function useReplayArt({ art, attempt, get, standIn, onError }: ReplayArtOptions) {
-  const [progress, setProgress] = useState<ArtProgress | null>(null)
-  const [stoodIn, setStoodIn] = useState<StoodIn>({ attempt, slots: [] })
+function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
+  const [told, setTold] = useState<Told>({ load, progress: null, stoodIn: noSlots })
   const manifestUrl = art?.manifestUrl
   const baseUrl = art?.baseUrl
   // the page may pass a new onError each render, which must not load the art again
@@ -73,36 +75,38 @@ function useReplayArt({ art, attempt, get, standIn, onError }: ReplayArtOptions)
 
   useEffect(() => errors.listen(onError), [errors, onError])
 
-  // an attempt is part of what the adapter is made from, so asking again loads the art afresh
-  const made = useMemo(() => {
+  // the load is part of what the adapter is made from, so asking again loads the art afresh
+  const adapter = useMemo(() => {
     if (manifestUrl === undefined || baseUrl === undefined) {
-      return { attempt, adapter: undefined }
+      return undefined
+    }
+
+    const tell = (change: (before: Told) => Told) => {
+      setTold((before) => change(before.load === load ? before : { load, progress: null, stoodIn: noSlots }))
     }
 
     // told while a frame is drawn, of the same player at every frame
     const onStoodIn = (slot: number) => {
-      setStoodIn((before) => {
-        const slots = before.attempt === attempt ? before.slots : []
-
-        return slots.includes(slot) ? before : { attempt, slots: [...slots, slot] }
-      })
+      tell((before) => (before.stoodIn.includes(slot) ? before : { ...before, stoodIn: [...before.stoodIn, slot] }))
     }
 
-    const options = { manifestUrl, baseUrl, fetch: get, onProgress: setProgress, onError: errors.report }
+    const onProgress = (progress: ArtProgress) => tell((before) => ({ ...before, progress }))
+    const options = { manifestUrl, baseUrl, fetch: get, onProgress, onError: errors.report }
 
-    return { attempt, adapter: brawltomeArtOver({ art: standIn, onStoodIn }, options) }
-  }, [manifestUrl, baseUrl, attempt, get, standIn, errors])
+    return brawltomeArtOver({ art: standIn, onStoodIn }, options)
+  }, [manifestUrl, baseUrl, load, get, standIn, errors])
 
+  const progress = told.load === load ? told.progress : null
   const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
 
-  return { adapter: made.adapter, loaded, stoodInSlots: stoodIn.attempt === attempt ? stoodIn.slots : noSlots }
+  return { adapter, loaded, stoodInSlots: told.load === load ? told.stoodIn : noSlots }
 }
 
 const noSlots: number[] = []
 
-// what stands in for the art, made again only when one of its pictures moves. the art it is first made with names the
-// map for a match whose answer doesn't; art that arrives later finds the level already there
-function useStandIn(match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): ArtAdapter {
+// what stands in for the art, made again only for another match or when one of its pictures moves. the art it is
+// first made with names the map for a match whose answer doesn't; art that arrives later finds the level already there
+function useStandIn(id: string, match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): ArtAdapter {
   const pictures = {
     players: match.players.map((player) => ({ slot: player.slot, portraitUrl: player.portraitUrl })),
     map: match.map,
@@ -110,7 +114,8 @@ function useStandIn(match: ReplayMatchInput, art: ReplayArtInput | null, get: Ar
     weaponPictures: match.weaponPictureUrls,
   }
 
-  const key = JSON.stringify(pictures)
+  // the match is part of the key: two matches without pictures of their own still play on different maps
+  const key = JSON.stringify([id, pictures])
   const [held, setHeld] = useState(() => ({ key, art: standInArt({ ...pictures, art, fetch: get }) }))
 
   if (held.key === key) {
@@ -163,8 +168,9 @@ function Player(props: PlayerProps) {
   const manifestUrl = playable.art?.manifestUrl
   // asked once per attempt, so trying again never reads an answer that arrived broken a second time
   const get = useHeld(`${artAttempt} ${manifestUrl}`, askingOnce(manifestUrl))
-  const standIn = useStandIn(playable.match, playable.art, get)
-  const art = useReplayArt({ art: playable.art, attempt: artAttempt, get, standIn, onError: props.onError })
+  const standIn = useStandIn(playable.id, playable.match, playable.art, get)
+  const load = `${artAttempt} ${playable.id}`
+  const art = useReplayArt({ art: playable.art, load, get, standIn, onError: props.onError })
   const { adapter, loaded } = art
   const timeline = useHeld(playable.id, playable.timeline)
   // the match player keys its players by content, so a new object with the same colours changes nothing
