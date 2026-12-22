@@ -1,36 +1,62 @@
-import type { LadderModeContract } from '@brawltome/contracts'
+import type {
+  LadderModeContract,
+  RankedLadderContract,
+  RankedLaddersContract,
+  SeasonStartContract,
+} from '@brawltome/contracts'
+import { ladderModes } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { firstDetectedSeason } from '../ranked/season-starts'
+import type { LadderStep } from './read-ladder-steps'
+import { ladderLowestRating, ladderRatingStep, ladderStepCount, readLadderSteps } from './read-ladder-steps'
 
-// ten elo a step, so the last one starts at 2490
-export const ladderLowestRating = 200
-export const ladderRatingStep = 10
-export const ladderStepCount = 230
+function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderStep[]): RankedLadderContract {
+  const ladder = {
+    mode,
+    region,
+    players: Array.from({ length: ladderStepCount }, () => 0),
+    games: Array.from({ length: ladderStepCount }, () => 0),
+    wins: Array.from({ length: ladderStepCount }, () => 0),
+  }
 
-export type LadderStep = { region: RankedRegion; step: number; players: number; games: number; wins: number }
+  for (const { step, players, games, wins } of steps) {
+    ladder.players[step] = players
+    ladder.games[step] = games
+    ladder.wins[step] = wins
+  }
 
-const observationTables = {
-  '1v1': 'players.leaderboard_ranked_observations',
-  '2v2': 'players.leaderboard_team_observations',
-  solo2v2: 'players.leaderboard_solo_queue_observations',
-} as const satisfies Record<LadderModeContract, string>
+  return ladder
+}
 
-// only the steps somebody stands on. a row observed before startsAt holds last season's standing
-export function readLadderSteps(database: Database, mode: LadderModeContract, startsAt: string): Promise<LadderStep[]> {
-  const { sql } = database
+// null until a season start has been detected, because before that any standing could be from an older season
+export async function readRankedLadders(
+  database: Database,
+  seasons: SeasonStartContract[],
+): Promise<RankedLaddersContract> {
+  const current = seasons.at(-1)
 
-  return sql<LadderStep[]>`
-    SELECT region,
-           least(greatest((rating - ${ladderLowestRating}::int) / ${ladderRatingStep}::int, 0), ${ladderStepCount - 1}::int)
-             AS step,
-           count(*)::int AS players,
-           sum(games)::int AS games,
-           sum(wins)::int AS wins
-    FROM ${sql(observationTables[mode])}
-    WHERE observed_at >= ${startsAt}
-      AND games > 0
-      AND region = ANY(${[...rankedRegions]}::text[])
-    GROUP BY 1, 2
-  `
+  if (!current || current.season < firstDetectedSeason) {
+    return null
+  }
+
+  const ladders: RankedLadderContract[] = []
+
+  // one mode at a time, as each read scans a whole table and holds one of the pool's connections
+  for (const mode of ladderModes) {
+    const steps = await readLadderSteps(database, mode, current.startsAt)
+
+    for (const region of rankedRegions) {
+      ladders.push(
+        ladderOf(
+          mode,
+          region,
+          steps.filter((step) => step.region === region),
+        ),
+      )
+    }
+  }
+
+  return { ...current, lowestRating: ladderLowestRating, ratingStep: ladderRatingStep, ladders }
 }

@@ -13,6 +13,16 @@ player discovery facts. The migrations in `migrations/` own it.
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
 reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 
+## Ladder days
+
+`players.ladder_days` holds each ladder as it stood once a day: players, games and wins per rating step. A player's
+observation row is overwritten once they play in the next season, so a finished season can only be counted from here.
+`planners/ladder-day-recorder.ts` writes them at 13:00 UTC, an hour before seasons start.
+
+To read a finished season, take the row dated on the day the next season started: it was written an hour before the
+start, so it is the old season's last ladder. Skip the later rows that still carry the old season's number. A new season
+is only noticed once enough game counts have fallen, and until then the rows count players of both seasons.
+
 ## Career legends
 
 `career/legend-reference.ts` matches each legend in career data to our game data. The id and the name key both have to
