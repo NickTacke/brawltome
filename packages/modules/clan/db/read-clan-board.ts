@@ -2,6 +2,7 @@ import type { ClanBoardOrder } from '@brawltome/contracts'
 import type { Database, Queryable } from '@brawltome/foundation'
 import type { BoardFind } from '../domain/board-find'
 import { lastWeekPoints } from './last-week-points'
+import { newestBoardRanks } from './newest-board-ranks'
 
 export type ClanBoardRow = {
   position: number
@@ -31,13 +32,6 @@ type Fragment = ReturnType<Queryable>
 
 // a guild with fewer players on the ladder would lead the board with one good player
 const averageEloMinimumMembers = 20
-
-function newestBoardRanks(sql: Queryable): Fragment {
-  return sql`
-    SELECT clan_id, rank, previous_rank FROM clans.leaderboard_ranks
-    WHERE collected_on = (SELECT max(collected_on) FROM clans.leaderboard_ranks)
-  `
-}
 
 // a snapshot over 7 days older than the newest board counted an earlier week than the one the board ranks, which happens
 // once a weekly snapshot was missed. nobody has points then, since they would contradict the ranks beside them

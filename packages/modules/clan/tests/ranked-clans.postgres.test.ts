@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
+import { readClanStanding } from '../api/read-clan-standing'
 import { readRankedClans } from '../api/read-ranked-clans'
-import { readClanStanding } from '../db/read-clan-standing'
 import { clanModule } from '../index'
 
 type StoredGuild = { clanId: number; guildPoints: string | null; clanLifetimeXp: string; memberCount: number }
@@ -95,6 +95,7 @@ describe('reading the ranked guild list', () => {
       guildPoints: first.guildPoints,
       lifetimeXp: first.clanLifetimeXp,
       memberCount: 2,
+      tier: 1,
     })
 
     expect(entries[1]).toMatchObject({ rank: 2, clanId: second.clanId })

@@ -4,6 +4,7 @@ export type RankedClanRow = {
   rank: number | null
   clanId: number
   clanName: string
+  clanXp: string
   guildPoints: string | null
   lifetimeXp: string
   memberCount: number
@@ -29,6 +30,7 @@ export async function listRankedClans(database: Database, input: ListRankedClans
         SELECT
           clan.clan_id,
           clan.clan_name,
+          clan.clan_xp,
           clan.guild_points,
           clan.clan_lifetime_xp,
           rank() OVER (ORDER BY clan.guild_points DESC NULLS LAST)::integer AS points_rank
@@ -40,6 +42,7 @@ export async function listRankedClans(database: Database, input: ListRankedClans
         CASE WHEN ranked.guild_points IS NOT NULL THEN ranked.points_rank END AS rank,
         ranked.clan_id AS "clanId",
         ranked.clan_name AS "clanName",
+        ranked.clan_xp::text AS "clanXp",
         ranked.guild_points::text AS "guildPoints",
         ranked.clan_lifetime_xp::text AS "lifetimeXp",
         (SELECT count(*)::integer FROM clans.members AS member WHERE member.clan_id = ranked.clan_id) AS "memberCount"
