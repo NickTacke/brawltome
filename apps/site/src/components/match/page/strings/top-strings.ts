@@ -5,7 +5,7 @@ import type { LandedString } from './landed-strings'
 export type TopString = {
   key: string
   hits: StoryHit[]
-  // on average
+  // the most it did in one go
   damage: number
   times: LandedString[]
 }
@@ -19,10 +19,16 @@ function totalOf({ times }: TopString): number {
 }
 
 function groupByMoves(strings: LandedString[]): TopString[] {
-  const byMoves = Map.groupBy(strings, keyOf)
+  const byMoves = new Map<string, LandedString[]>()
+
+  for (const string of strings) {
+    const key = keyOf(string)
+
+    byMoves.set(key, [...(byMoves.get(key) ?? []), string])
+  }
 
   return [...byMoves].map(([key, times]) => {
-    const damage = times.reduce((total, string) => total + string.damage, 0) / times.length
+    const damage = Math.max(...times.map((string) => string.damage))
 
     return { key, hits: times[0]?.hits ?? [], damage, times }
   })

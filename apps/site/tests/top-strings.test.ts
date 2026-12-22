@@ -40,11 +40,11 @@ const shown = (strings: TopString[]) =>
   strings.map(({ hits, damage, times }) => [hits.map(({ code }) => code).join('>'), damage, times.length])
 
 describe('the top strings', () => {
-  test('count the same moves in the same order as one, with the damage on average, and leave a lone hit out', () => {
+  test('count the same moves in the same order as one, with the most damage it did, and leave a lone hit out', () => {
     expect(shown(topStringsOf(readStrings({ ...story, openings }, 1), 9))).toEqual([
       ['slight>nsig', 55, 1],
       ['slight>rec', 40, 1],
-      ['slight>sair', 25, 2],
+      ['slight>sair', 30, 2],
       ['slight>dair', 10, 1],
     ])
   })
@@ -52,7 +52,7 @@ describe('the top strings', () => {
   test('are the hardest one and the ones that did the most over the match', () => {
     expect(shown(topStringsOf(readStrings({ ...story, openings }, 1), 2))).toEqual([
       ['slight>nsig', 55, 1],
-      ['slight>sair', 25, 2],
+      ['slight>sair', 30, 2],
     ])
   })
 
@@ -70,6 +70,7 @@ describe('the top strings', () => {
         const [first] = topStringsOf(readStrings(own, slot), 4)
 
         expect(first?.times ?? []).toEqual(best ? expect.arrayContaining([best]) : [])
+        expect(first?.damage ?? 0).toBe(best?.damage ?? 0)
       }
     },
   )

@@ -42,7 +42,7 @@ function StringCard({ string, slot, story }: { string: TopString; slot: number; 
       <span className="flex items-baseline gap-2 text-sm text-soft tabular-nums">
         <span className="text-2xl leading-none font-bold tracking-tight text-strong">{formatDamage(damage)}</span>
         <span>damage</span>
-        <Times count={times.length} />
+        {times.length > 1 ? <span>best of {times.length}</span> : null}
         {kos > 0 ? <span className="font-bold text-strong">{kos > 1 ? `${kos} KOs` : 'KO'}</span> : null}
       </span>
     </button>
