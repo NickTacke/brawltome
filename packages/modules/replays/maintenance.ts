@@ -12,8 +12,8 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a patch never
-// warmed queues its warm job and a new art format re-exports the matches drawn in another
+// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a patch
+// never warmed queues its warm job and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
@@ -101,7 +101,7 @@ export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> 
 }
 
 // files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a match, once they
-// and their extract's last request are as old. matches and their timelines stay. returns how many files went
+// and their extract's last request are as old. matches stay, and match-expiry.ts says how long their lines do. returns how many files went
 export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - FILE_GRACE_DAYS * 24 * 60 * 60 * 1000)
   const keptPatches = await newestPatches(deps.database.sql)

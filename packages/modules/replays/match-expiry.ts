@@ -67,7 +67,7 @@ export async function expireMatches(deps: ReplaysDeps): Promise<number> {
     const dropped = await dropLine(sql, candidate)
 
     if (dropped) {
-      await deleteFiles(deps, dropped)
+      await tryDeleteFiles(deps, dropped)
       expired += 1
     }
   }
@@ -122,6 +122,23 @@ function isExpired(sql: Sql | TransactionSql) {
     AND NOT EXISTS (
       SELECT 1 FROM replays.art_jobs WHERE match_id = match.id AND status IN ('pending', 'processing'))
   `
+}
+
+// nothing names the files once the row let go of them, so what a failed store leaves behind is logged by its keys
+async function tryDeleteFiles(deps: ReplaysDeps, match: DroppedMatch): Promise<void> {
+  try {
+    await deleteFiles(deps, match)
+  } catch (error) {
+    const { id, digest, build, timelineKey, manifestKey } = match
+
+    deps.logger.error('replays.match_expiry.files_left', error, {
+      matchId: id,
+      digest,
+      build,
+      timelineKey,
+      manifestKey,
+    })
+  }
 }
 
 // art shared with other matches stays

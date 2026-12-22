@@ -5,7 +5,7 @@ import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueMatchArt } from '../art-queue'
-import { readParseArt } from '../art-read'
+import { readParseArt, readPublicParseArt } from '../art-read'
 import { queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
@@ -15,6 +15,7 @@ import { noteWorkerReport } from '../maintenance'
 import { expireMatches, expireMatchesIfDue, noteOpened, reviveMatch } from '../match-expiry'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
+import { PLAYBACK_VERSION, readPlaybackFor } from '../playback'
 import { getMatch } from '../reads'
 import { readReplayData } from '../replay-data'
 import { storeReplayFile } from '../replay-files'
@@ -159,6 +160,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     const match = await apiMatch()
 
     await readReplayTimeline(deps, match.digest)
+    await readPlaybackFor(deps, match.id, { build: 'dev-1', version: PLAYBACK_VERSION })
 
     const artKey = await giveArt(match)
 
@@ -168,6 +170,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
     expect(before.some((key) => key.startsWith('lines/'))).toBe(true)
     expect(before.some((key) => key.startsWith('replay-timeline/'))).toBe(true)
+    expect(before.some((key) => key.startsWith('playback/'))).toBe(true)
     expect(await expireMatches(deps)).toBe(1)
 
     const after = deps.objectStore.keys()
@@ -206,6 +209,10 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     await letDaysPass(60)
     await readParseArt({ ...deps, artHosts }, match.digest)
     expect(await daysKept(match)).toBe(90)
+
+    await letDaysPass(60)
+    await readPublicParseArt({ ...deps, artHosts }, match.digest, 0)
+    expect(await daysKept(match)).toBe(90)
   })
 
   test('a read never waits for a parse that holds the match', async () => {
@@ -230,6 +237,69 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect((await readExtract(database.sql, match.digest)).status).toBe('done')
   })
 
+  test('one a player is sending right now waits', async () => {
+    const match = await apiMatch()
+    const accountId = randomUUID()
+
+    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+
+    await database.sql`
+      INSERT INTO replays.uploads (account_id, digest, byte_size) VALUES (${accountId}, ${match.digest}, 64)
+    `
+
+    await letDaysPass(8)
+
+    expect(await expireMatches(deps)).toBe(0)
+  })
+
+  test('a merged match and the one it became stay', async () => {
+    const survivor = await apiMatch()
+    const merged = await apiMatch()
+
+    await database.sql`UPDATE replays.matches SET merged_into = ${survivor.id} WHERE id = ${merged.id}`
+    await letDaysPass(8)
+
+    expect(await expireMatches(deps)).toBe(0)
+  })
+
+  test('one opened after the cleanup listed it stays', async () => {
+    const match = await apiMatch()
+
+    await letDaysPass(8)
+
+    let cleanup: Promise<number> | undefined
+
+    // the cleanup lists the match, then waits for its file's row while somebody opens it
+    await database.sql.begin(async (transaction) => {
+      await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${match.digest} FOR UPDATE`
+
+      cleanup = expireMatches(deps)
+
+      await untilSomebodyWaits()
+      await noteOpened(database.sql, match.digest, 'watched')
+    })
+
+    expect(await cleanup).toBe(0)
+    expect((await readExtract(database.sql, match.digest)).status).toBe('done')
+  })
+
+  test('a store that fails leaves the rest of the run going, and logs what stayed behind', async () => {
+    const logged: string[] = []
+
+    await apiMatch()
+    await apiMatch()
+    await letDaysPass(8)
+
+    const failing = {
+      ...deps,
+      objectStore: { ...deps.objectStore, delete: () => Promise.reject(new Error('store is down')) },
+      logger: { ...silentLogger, error: (event: string) => void logged.push(event) },
+    }
+
+    expect(await expireMatches(failing)).toBe(2)
+    expect(logged).toEqual(['replays.match_expiry.files_left', 'replays.match_expiry.files_left'])
+  })
+
   test('one being drawn or parsed waits', async () => {
     const drawn = await apiMatch()
     const parsed = await apiMatch()
@@ -241,20 +311,24 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
-  test('the first visitor has its file played again, and the page says so until it is read', async () => {
+  test('the first visitor has its file played again, and its art waits on that', async () => {
     const match = await expiredMatch()
     const opened = await openPage(match)
+    const waiting = { timelinePath: null, playbackPath: null, art: { state: 'queued', manifestUrl: null } }
 
-    expect(opened).toMatchObject({ isReading: true, timelinePath: null, playbackPath: null, art: { state: 'none' } })
+    expect(opened).toMatchObject(waiting)
     expect(opened?.insights).not.toBeNull()
-    expect(await openPage(match)).toMatchObject({ isReading: true })
+    expect(await openPage(match)).toMatchObject(waiting)
+    // nothing to draw yet
+    expect(await artJobs()).toBe(0)
 
     await playNext()
 
     const read = await openPage(match)
 
-    expect(read).toMatchObject({ isReading: false, art: { state: 'queued' } })
+    expect(read?.art.state).toBe('queued')
     expect(read?.timelinePath).not.toBeNull()
+    expect(await artJobs()).toBe(1)
     expect(await claimJob(deps, report)).toBeNull()
   })
 
@@ -263,7 +337,9 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
     await database.sql`UPDATE replays.replay_files SET deleted_at = clock_timestamp()`
 
-    expect(await openPage(match)).toMatchObject({ isReading: false, timelinePath: null })
+    expect(await openPage(match)).toMatchObject({ timelinePath: null, art: { state: 'none' } })
+    expect(await queueMatchArt(database.sql, match.id)).toBe(false)
+    expect(await artJobs()).toBe(0)
     expect((await readExtract(database.sql, match.digest)).status).toBe('gone')
     expect(await claimJob(deps, report)).toBeNull()
   })
@@ -281,8 +357,31 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
       WHERE id = ${claimed?.jobId as string}
     `
 
-    expect(await openPage(match)).toMatchObject({ isReading: false })
+    expect(await openPage(match)).toMatchObject({ timelinePath: null, art: { state: 'none' } })
     expect(await claimJob(deps, report)).toBeNull()
+  })
+
+  test('one read again for a partner is kept another 7 days', async () => {
+    const match = await expiredMatch()
+
+    await revive(match)
+    await playNext()
+
+    expect(await daysKept(match)).toBe(7)
+    expect(await expireMatches(deps)).toBe(0)
+  })
+
+  test('its insights stay when its map gets a layout afterwards', async () => {
+    const match = await expiredMatch()
+
+    await database.sql`
+      INSERT INTO replays.map_files (patch, map_id, path)
+      SELECT patch, map_id, ${`maps/${'1'.repeat(32)}.json`} FROM replays.matches WHERE id = ${match.id}
+    `
+
+    expect((await openPage(match))?.insights).not.toBeNull()
+
+    await database.sql`TRUNCATE replays.map_files`
   })
 
   test('sending the file again reads it again, whether a partner or a player sends it', async () => {
@@ -305,13 +404,20 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
     expect((await readExtract(database.sql, fromPartner.digest)).status).toBe('done')
     expect((await readExtract(database.sql, fromPlayer.digest)).status).toBe('done')
+    // the player's art is drawn up front, and the partner's still waits until somebody asks
+    expect(await artJobs()).toBe(1)
   })
 
   test('neither a new parser build nor the list upkeep brings one back', async () => {
     const match = await expiredMatch()
 
+    await database.sql`UPDATE replays.matches SET best_string_tried_at = NULL`
     await noteWorkerReport(deps, { ...report, build: 'dev-2' })
     await fillMatchLists(deps)
+
+    const [tried] = await database.sql`SELECT 1 FROM replays.matches WHERE best_string_tried_at IS NOT NULL`
+
+    expect(tried).toBeUndefined()
 
     expect(await claimJob(deps, { ...report, build: 'dev-2' })).toBeNull()
     expect((await readExtract(database.sql, match.digest)).status).toBe('gone')
@@ -327,6 +433,28 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     await expireMatchesIfDue(deps, new Date(Date.now() + 2 * 60 * 1000))
     expect(await linesLeft()).toBe(0)
   })
+
+  async function artJobs(): Promise<number> {
+    const [row] = await database.sql<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match'
+    `
+
+    return row?.count
+  }
+
+  async function untilSomebodyWaits(): Promise<void> {
+    const isWaiting = async () => {
+      const waiting = await database.sql`
+        SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
+      `
+
+      return waiting.length > 0
+    }
+
+    while (!(await isWaiting())) {
+      await Bun.sleep(5)
+    }
+  }
 
   async function linesLeft(): Promise<number> {
     const [row] = await database.sql<Array<{ count: number }>>`

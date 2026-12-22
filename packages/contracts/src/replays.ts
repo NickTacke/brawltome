@@ -106,7 +106,9 @@ const matchPlayerSchema = matchPlayerSummarySchema
 
 // the art the replay worker exported for a match, served by the api for art kept in one file a match and from the
 // public art bucket before that. a queued or failed export keeps
-// the last good manifest, so its address is there whatever the state; both addresses are null without a bucket
+// the last good manifest, so its address is there whatever the state; both addresses are null without a bucket. queued
+// with no timelinePath: the timeline was deleted after nobody opened the match for a while, and its file is being read
+// again, which the drawing waits for
 const matchArtSchema = z
   .object({
     state: z.enum(replayArtStates),
@@ -124,8 +126,6 @@ export const matchDetailSchema = matchSummarySchema
     failedChecks: z.array(z.string()),
     players: z.array(matchPlayerSchema),
     replay: z.object({ available: z.boolean(), patch: z.string(), fileName: z.string() }).strict(),
-    // its timeline was deleted after nobody opened it for a while, and is being read from the replay file again
-    isReading: z.boolean(),
     // null for a match the page isn't designed for: anything but a stock 1v1 or 2v2 with a timeline
     insights: matchInsightsSchema.nullable(),
     art: matchArtSchema,

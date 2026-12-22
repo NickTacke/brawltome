@@ -42,9 +42,11 @@ export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Prom
     return stored
   }
 
-  // a match that gave up its line keeps the insights worked out before
+  // a match that gave up its line keeps the insights worked out before, also when its map had no layout yet then
   if (!match.timelineKey) {
-    return null
+    const withoutLayout = layoutPath ? await storedInsights(deps.objectStore, match, null) : 'missing'
+
+    return withoutLayout === 'missing' ? null : withoutLayout
   }
 
   const layout = layoutPath ? await readLayout(deps, layoutPath) : null

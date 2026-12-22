@@ -23,6 +23,11 @@ function artOf(row: StoredMatchRow, state: ArtState, artHosts: ArtHosts | null):
   return { state, ...artAddressesOf(row.artManifestKey, artHosts) }
 }
 
+// its file is being played again, and the drawing waits for that
+export function artWaitingOnRead(row: StoredMatchRow, artHosts: ArtHosts | null): MatchDetailContract['art'] {
+  return artOf(row, 'queued', artHosts)
+}
+
 // a match nobody asked art of yet, such as one the replay api brought in, is queued by whoever asks first: the
 // visitor opening the page, or a client reading its art. the legends show once the worker is through
 export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {

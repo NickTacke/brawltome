@@ -2,7 +2,7 @@ import type { MatchDetailContract, MyReplayContract } from '@brawltome/contracts
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import type { ArtReadDeps } from './art-read'
-import { artFor } from './art-read'
+import { artFor, artWaitingOnRead } from './art-read'
 import { readExtract } from './extracts'
 import { insightsOf, logInsightsFailure } from './insights'
 import { replayKey } from './keys'
@@ -71,7 +71,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
 
   await noteOpened(sql, row.digest, 'watched')
 
-  const isReading = !row.timelineKey && (await isPlayedAgain(sql, row.digest))
+  const isBeingRead = !row.timelineKey && (await isPlayedAgain(sql, row.digest))
   const players = await playersOf(sql, [row.id])
   const insights = await insightsOrNull(deps, row)
   // the page only plays back the matches it has insights for
@@ -93,9 +93,8 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
       isWinner: winners.has(player.slot),
     })),
     replay: { available: !row.fileDeleted, patch: row.patch, fileName: replayFileName(row.patch, row.mapName) },
-    isReading,
     insights,
-    art: await artFor(deps, row),
+    art: isBeingRead ? artWaitingOnRead(row, deps.artHosts) : await artFor(deps, row),
     playbackPath,
     timelinePath,
   }

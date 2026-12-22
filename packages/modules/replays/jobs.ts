@@ -314,7 +314,12 @@ async function isArtWanted(transaction: TransactionSql, matchId: string, isUploa
     return true
   }
 
-  const [match] = await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state <> 'none'`
+  // an upload of a match that gave up its line was settled before this parse
+  const [match] = await transaction`
+    SELECT 1 FROM replays.matches AS match
+    WHERE id = ${matchId}
+      AND (art_state <> 'none' OR EXISTS (SELECT 1 FROM replays.match_uploads WHERE match_id = match.id))
+  `
 
   return match !== undefined
 }

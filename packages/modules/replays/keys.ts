@@ -42,7 +42,7 @@ export function playbackKey(matchId: string, build: string, version: number): st
 export const REPLAY_TIMELINE_TRIM = 6
 
 // the replay api's data was kept like its timeline until 22 december 2026, in trims 1 and 2. nothing reads those
-// copies, but they still go with their extract
+// copies, but they still go with their extract or match
 export const KEPT_DATA_TRIMS = [1, 2]
 
 export function replayDataKey(digest: string, build: string, trim: number): string {
