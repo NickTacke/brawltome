@@ -309,7 +309,7 @@ function PlayerStage(props: PlayerStageProps) {
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
-  // a click that closes the View menu only closes it, as it does on a video, and a finger on a stage without its
+  // a click that closes a menu only closes it, as it does on a video, and a finger on a stage without its
   // controls only brings them back
   const isForControlsRef = useRef(false)
 

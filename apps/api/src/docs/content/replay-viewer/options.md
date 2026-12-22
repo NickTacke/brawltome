@@ -81,11 +81,11 @@ viewer.current?.drawStill(canvas, { step: 3592 }) // a picture of a step, on you
   --btv-background: #0f1012; // behind the stage and the bar
   --btv-surface: rgba(15, 16, 18, 0.78); // panels over the stage
   --btv-text: #e8e9ec; // text and icons
-  --btv-muted: #9a9ea8; // the total time, labels
+  --btv-muted: #9a9ea8; // the total time, labels, the bar's buttons at rest
   --btv-line: #2a2d33; // borders
-  --btv-control: #1d1f24; // the View menu
+  --btv-control: #1d1f24; // the menus over the bar
   --btv-control-hover: #272a30; // buttons under the pointer
-  --btv-accent: #e8e9ec; // the played part of the track
+  --btv-accent: #e8e9ec; // the played part of the track, the ticks in the View menu
   --btv-held: rgba(255, 255, 255, 0.18); // a held button
   --btv-focus: #8ab4f8; // the focus outline
   --btv-radius: 6px; // the corners

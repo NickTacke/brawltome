@@ -5,10 +5,15 @@ import { Choices } from './Choices'
 
 type SpeedProps = { playback: Playback }
 
-export function SpeedChoices({ playback }: SpeedProps) {
+export function SpeedChoices({ playback, onChosen }: SpeedProps & { onChosen?: () => void }) {
   const options = speedOptions(playback.speed).map((speed) => ({ value: speed, label: `${speed}x` }))
 
-  return <Choices label="Speed" options={options} chosen={playback.speed} onChoose={playback.setSpeed} />
+  const choose = (speed: number) => {
+    playback.setSpeed(speed)
+    onChosen?.()
+  }
+
+  return <Choices label="Speed" options={options} chosen={playback.speed} onChoose={choose} />
 }
 
 export function SpeedMenu({ playback }: SpeedProps) {
@@ -16,7 +21,7 @@ export function SpeedMenu({ playback }: SpeedProps) {
 
   return (
     <BarMenu name="Speed" value={speed} face={speed} className="btv-speed">
-      <SpeedChoices playback={playback} />
+      {(done) => <SpeedChoices playback={playback} onChosen={done} />}
     </BarMenu>
   )
 }

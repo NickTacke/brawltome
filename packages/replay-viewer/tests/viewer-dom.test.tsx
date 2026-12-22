@@ -885,7 +885,19 @@ test('a speed picked in the menu is told to the page', () => {
   act(() => button('0.5x').click())
 
   expect(speeds).toEqual([0.5])
-  expect(button('Speed, 0.5x')).toBeDefined()
+  expect(container.querySelector('.btv-menu-panel')).toBeNull()
+  expect(document.activeElement).toBe(button('Speed, 0.5x'))
+})
+
+test('a menu closes when the focus moves on to another', () => {
+  render()
+  act(() => button('View').click())
+
+  expect(container.querySelector('.btv-view .btv-menu-panel')).not.toBeNull()
+
+  act(() => button('Speed, 1x').focus())
+
+  expect(container.querySelector('.btv-menu-panel')).toBeNull()
 })
 
 test('a controlled step the page never moves stays where it is', () => {

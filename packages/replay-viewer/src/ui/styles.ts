@@ -80,7 +80,9 @@ export const VIEWER_CSS = withFallbacks(`
   background: color-mix(in srgb, var(--btv-text) 14%, transparent);
 }
 /* the muted colour is made for the plain background, not for a stage that shows through it */
-.btv:fullscreen .btv-time-total { color: color-mix(in srgb, var(--btv-text), var(--btv-muted)); }
+.btv:fullscreen :is(.btv-time-total, .btv-icon-button, .btv-menu-button):not(:hover, [aria-expanded='true']) {
+  color: color-mix(in srgb, var(--btv-text), var(--btv-muted));
+}
 .btv:fullscreen .btv-inputs {
   bottom: max(0px, calc(var(--btv-reserved) - 40px)); transition: bottom 180ms ease-out;
 }
@@ -142,9 +144,10 @@ export const VIEWER_CSS = withFallbacks(`
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
 .btv-icon-button, .btv-menu-button { padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.btv-play { color: var(--btv-text); }
+.btv-play, .btv-retry, .btv:fullscreen .btv-play:not(:hover) { color: var(--btv-text); }
 .btv-icon { width: 1.35em; height: 1.35em; display: block; }
-.btv-speed .btv-menu-button { padding: 0 0.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* as wide as its longest speed, so the track beside it keeps its length */
+.btv-speed .btv-menu-button { min-width: 4.1em; padding: 0 0.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .btv-time { font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 8px; }
 .btv-time-total { color: var(--btv-muted); }
 .btv-track {
@@ -211,8 +214,16 @@ export const VIEWER_CSS = withFallbacks(`
 /* the row is what is seen and pressed, the box itself only carries the keyboard and the screen reader */
 .btv-toggle input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .btv-check { flex: none; width: 1.2em; height: 1.2em; color: var(--btv-accent); opacity: 0; }
-.btv-toggle:hover .btv-check { opacity: 0.3; }
+@media (hover: hover) {
+  .btv-toggle:hover .btv-check { opacity: 0.3; }
+}
 .btv-toggle input:checked ~ .btv-check { opacity: 1; }
+/* in two columns before the stage gets too low for all of them under each other */
+@container (max-width: 680px) {
+  .btv-view .btv-menu-panel { min-width: 28em; }
+  .btv-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+  .btv-toggle { white-space: normal; }
+}
 @container (max-width: 560px) {
   .btv-state { gap: 10px; padding: 8px; }
   .btv-lineup { gap: 8px; }
@@ -224,6 +235,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
   .btv-view-speed { display: flex; }
+  .btv-view-speed .btv-choices { flex-wrap: wrap; justify-content: flex-end; }
   .btv-view-speed .btv-choice { padding: 0 6px; }
   .btv-inputs { gap: 4px; padding: 4px; font-size: 11px; }
   .btv-input-player { padding: 3px 5px; }
@@ -231,9 +243,8 @@ export const VIEWER_CSS = withFallbacks(`
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
   .btv-menu { position: static; }
   .btv-view .btv-menu-panel {
-    left: 8px; right: 8px; bottom: 56px; max-height: calc(100% - 64px); overflow-y: auto;
+    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
-  .btv-toggles { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
 }
 `)
