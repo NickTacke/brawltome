@@ -229,7 +229,7 @@ describe('readClanBoard', () => {
     const third = await readClanBoard(database, { order: 'lastWeek', page: 3 })
 
     expect(second.entries.map(({ place }) => place)).toEqual([77, 78, 79])
-    expect(third).toMatchObject({ totalRows: 33, entries: [] })
+    expect(third).toMatchObject({ totalRows: 33, mostRatedMembers: 20, entries: [] })
   })
 
   test('drops a best player who has left the guild', async () => {

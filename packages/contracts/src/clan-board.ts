@@ -56,6 +56,8 @@ export const clanBoardSchema = z
     page: z.int().min(1),
     pageSize: z.int().min(1),
     totalRows: countSchema,
+    // of any guild, so a page can draw every guild's ranks on one scale
+    mostRatedMembers: countSchema,
     entries: z.array(z.object(clanBoardEntryShape).strict()),
   })
   .strict()

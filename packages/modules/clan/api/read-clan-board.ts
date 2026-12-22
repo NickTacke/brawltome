@@ -44,9 +44,9 @@ export async function readClanBoard(
   database: Database,
   { order, page }: { order: ClanBoardOrder; page: number },
 ): Promise<ClanBoardContract> {
-  const { totalRows, rows } = await readClanBoardPage(database, { order, page, pageSize: clanBoardPageSize })
+  const { rows, ...totals } = await readClanBoardPage(database, { order, page, pageSize: clanBoardPageSize })
 
-  return { page, pageSize: clanBoardPageSize, totalRows, entries: rows.map(toEntry) }
+  return { page, pageSize: clanBoardPageSize, ...totals, entries: rows.map(toEntry) }
 }
 
 export async function findClansOnBoard(
