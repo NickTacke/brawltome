@@ -58,6 +58,16 @@ describe('a match row', () => {
     expect(resultFor(oneVsOne, 99)).toBeNull()
   })
 
+  test('a player on both sides under one id leads with the side their result is told of', () => {
+    const twice = matchOf([
+      { slot: 1, id: 11, deaths: 3, isWinner: false },
+      { slot: 2, id: 11, deaths: 1, isWinner: true },
+    ])
+
+    expect(rowViewOf(twice, 11)).toMatchObject({ kind: 'versus', firstScore: 1, secondScore: 3 })
+    expect(resultFor(twice, 11)).toEqual({ kind: 'lost' })
+  })
+
   test('keeps a 2v2 team together on one side', () => {
     const twos = matchOf(
       [

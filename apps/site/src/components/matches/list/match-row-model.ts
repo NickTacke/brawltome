@@ -82,8 +82,8 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
     return { kind: 'freeForAll', placed: [...match.players].sort(placeOrder) }
   }
 
-  const isYours = (side: RowPlayer[]) => side.some((player) => player.brawlhallaId === yourId)
-  const leadsFirst = (side: RowPlayer[]) => (yourId !== null && sides.some(isYours) ? isYours(side) : isWinning(side))
+  const you = entryOf(match, yourId)
+  const leadsFirst = (side: RowPlayer[]) => (you ? side.includes(you) : isWinning(side))
   const [first, second] = leadsFirst(sides[0] ?? []) ? sides : [...sides].reverse()
 
   const firstSide = first ?? []
