@@ -5,6 +5,7 @@ import {
   queueExtract,
   readExtract,
   readReplayFile,
+  reviveMatch,
   storeReplayFile,
   trackReplayFile,
 } from '@brawltome/replays'
@@ -70,6 +71,24 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
     await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
 
     return { parseId, digest: file.digest }
+  })
+}
+
+// a client reads a parse whose match gave up its line, so its file is played again. that counts as a file sent today,
+// and past the client's limits the parse stays expired
+export async function reviveParse(database: Database, client: ApiClient, digest: string): Promise<void> {
+  await database.sql.begin(async (transaction) => {
+    await lockClient(transaction, client.id)
+
+    if (await checkLimits(transaction, client, digest)) {
+      return
+    }
+
+    const isRevived = await reviveMatch(transaction, digest, { isLowPriority: client.isPublic })
+
+    if (isRevived) {
+      await recordParse(transaction, client.id, digest)
+    }
   })
 }
 

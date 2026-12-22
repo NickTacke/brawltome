@@ -9,8 +9,10 @@ import { lineKey, replayKey } from './keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './limits'
 import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
+import { deleteLineAndCopies } from './line-copies'
 import { noteListQueues } from './list-queue'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
+import { startMatchExpiry } from './match-expiry'
 import { startMatchListUpkeep } from './match-list-upkeep'
 import type { ReplaysDeps, WorkerReport } from './model'
 import type { WaitingUpload } from './ownership'
@@ -177,8 +179,8 @@ async function storeLine(
   line: PlayedLine,
   rawLine: string,
 ): Promise<CompleteOutcome> {
-  const [existing] = await deps.database.sql<Array<{ id: string; timelineKey: string | null }>>`
-    SELECT id, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
+  const [existing] = await deps.database.sql<Array<{ id: string; build: string; timelineKey: string | null }>>`
+    SELECT id, build, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
   `
 
   const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, job.leaseToken) }
@@ -207,7 +209,9 @@ async function storeLine(
   }
 
   if (existing?.timelineKey) {
-    await deps.objectStore.delete(existing.timelineKey)
+    const { id: matchId, build, timelineKey } = existing
+
+    await deleteLineAndCopies(deps.objectStore, { digest: job.digest, build, lineKey: timelineKey, matchId })
   }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and the upkeep tries again
@@ -315,7 +319,12 @@ async function isArtWanted(transaction: TransactionSql, matchId: string, isUploa
     return true
   }
 
-  const [match] = await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state <> 'none'`
+  // an upload of a match that gave up its line was settled before this parse
+  const [match] = await transaction`
+    SELECT 1 FROM replays.matches AS match
+    WHERE id = ${matchId}
+      AND (art_state <> 'none' OR EXISTS (SELECT 1 FROM replays.match_uploads WHERE match_id = match.id))
+  `
 
   return match !== undefined
 }
@@ -352,7 +361,8 @@ async function writeMatch(
       is_custom = excluded.is_custom, has_teams = excluded.has_teams, has_team_damage = excluded.has_team_damage,
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
-      has_timeline = excluded.has_timeline, best_string_tried_at = NULL
+      has_timeline = excluded.has_timeline, insights_key = NULL, best_string_tried_at = NULL,
+      kept_until = greatest(replays.matches.kept_until, excluded.kept_until)
   `
 
   const bestStrings = await takeOutPlayers(transaction, matchId)
@@ -512,6 +522,7 @@ export function createReplayJobs(deps: ReplaysDeps & PatchReleaseDeps): ReplayJo
   return {
     claim: (report) => {
       startMatchListUpkeep(deps)
+      startMatchExpiry(deps)
       startPatchReleaseUpkeep(deps)
 
       return claimJob(deps, report)

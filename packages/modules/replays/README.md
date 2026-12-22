@@ -17,8 +17,13 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
   played and the time it is listed by.
+  A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
+  was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
+  stay, the insights (`insights_key`) until `INSIGHTS_VERSION` goes up. Whoever opens it again has its file parsed again
+  (`reviveMatch`), while the file is kept. An uploaded match keeps everything.
 - `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
+  A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
   pre-drawn sets, and its match jobs are drawn from them only while an operator has switched it on
   (`switchSets`). It starts off, and a predraw in a new set format switches it off again; a redraw in the same

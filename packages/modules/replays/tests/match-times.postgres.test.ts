@@ -4,7 +4,7 @@ import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
-import { addListedAt } from '../migrations/0013-add-listed-at'
+import { addListedAt } from '../migrations/0014-add-listed-at'
 import type { PatchReleaseDeps } from '../patch-release-upkeep'
 import { settlePatchesIfDue } from '../patch-release-upkeep'
 import { fakeReplay } from './fixtures/replays'
@@ -236,7 +236,7 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
   })
 })
 
-describe.skipIf(!connectionString)('replays 0013 add listed_at migration', () => {
+describe.skipIf(!connectionString)('replays 0014 add listed_at migration', () => {
   let database: TestDatabase
 
   beforeAll(async () => {

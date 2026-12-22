@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { DEFAULT_OVERLAYS } from '@brawltome/replay-viewer'
 import { viewerCode } from '../src/docs/player/code'
 import { exampleReplayPath } from '../src/docs/player/element'
+import type { ReadArt } from '../src/docs/player/example-replay'
 import { createExampleReplayLoader } from '../src/docs/player/example-replay'
 import { defaultSettings, moments } from '../src/docs/player/settings'
 import { labelledCode, readReadme, sectionNamed } from '../src/docs/readme-sections'
@@ -71,13 +72,18 @@ describe('the docs player', () => {
   })
 
   test('keeps the art it knew while the match has none to name, and packs once for readers who come together', async () => {
-    let manifestUrl: string | null = 'https://art.test/first/manifest.json'
-    const load = createExampleReplayLoader(async () => ({ manifestUrl, baseUrl: 'https://art.test' }))
+    const baseUrl = 'https://art.test'
+    let art: Awaited<ReturnType<ReadArt>> = { manifestUrl: `${baseUrl}/first/manifest.json`, baseUrl }
+    const load = createExampleReplayLoader(async () => art)
     const [first, second] = await Promise.all([load(), load()])
 
     expect(second).toBe(first)
 
-    manifestUrl = null
+    art = { manifestUrl: null, baseUrl }
+
+    expect(await load()).toBe(first)
+
+    art = 'not-done'
 
     expect(await load()).toBe(first)
   })

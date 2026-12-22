@@ -9,9 +9,9 @@ import { createRoot } from 'react-dom/client'
 import { LazyMatchPage } from '../src/components/match/lazy-match-page'
 import { MatchByKind } from '../src/components/match/MatchByKind'
 import { formatClock } from '../src/components/match/match-format'
+import { checkInMs } from '../src/components/match/repeat-check'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
 import { StageToolsContext } from '../src/components/match/stage/stage-tools'
-import { artCheckInMs } from '../src/components/match/stage/use-match-art'
 import { matchDetailOf, readInsights, readPlayback } from './match-fixtures'
 import { ReplayWithArt } from './replay-with-art'
 
@@ -721,9 +721,9 @@ describe('a match whose legends are still being drawn', () => {
     }
 
     expect(await waitForArtCheck()).toBe(true)
-    expect(artCheckInMs(29, 10_000)).toBe(10_000)
-    expect(artCheckInMs(30, 10_000)).toBe(60_000)
-    expect(artCheckInMs(500, 10_000)).toBe(60_000)
+    expect(checkInMs(29, 10_000)).toBe(10_000)
+    expect(checkInMs(30, 10_000)).toBe(60_000)
+    expect(checkInMs(500, 10_000)).toBe(60_000)
 
     await unmount()
   })

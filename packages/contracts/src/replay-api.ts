@@ -243,7 +243,7 @@ export const replayArtSchema = z
   .meta({ id: 'ReplayArt' })
 
 // one file a site sent. patch, build and isReliable are set once it's done, failure once it failed. expired: its
-// data is kept for 7 days after the file was last sent; sending the file again parses it again
+// data was deleted because nobody read or sent it for a while; sending the file again parses it again
 export const replayParseSchema = z
   .object({
     id: z.uuid(),

@@ -96,7 +96,7 @@ The viewer says what it waits for and asks your route again by itself, for up to
 
 | Being read | Being drawn | Failed |
 | --- | --- | --- |
-| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
+| ![The line "Reading replay" in the bar, under an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
 
 ## Use the keyboard
 

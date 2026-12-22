@@ -45,8 +45,8 @@ INSERT INTO replays.maintenance (name, last_run_at) VALUES ('patch-releases', 'e
 `
 
 export const addListedAt = {
-  identity: 'replays/0013',
-  predecessor: 'replays/0012',
+  identity: 'replays/0014',
+  predecessor: 'replays/0013',
   checksum: '045fa19ad2fee8e9e927c0cc02b83f0b62edee5d8bd8e2a11baad0e704153e15',
   requires: [],
   sql,

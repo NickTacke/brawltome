@@ -1,7 +1,10 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { MatchByKind } from '../components/match/MatchByKind'
+import { useFreshMatch } from '../components/match/use-fresh-match'
 import { NotFound } from '../components/NotFound'
 import { getMatch } from '../server/replays'
+
+const readMatch = (id: string) => getMatch({ data: id })
 
 type MatchSearch = { player?: 'viewer'; page?: 'old' }
 
@@ -26,7 +29,7 @@ export const Route = createFileRoute('/match/$id')({
 })
 
 function MatchRoute() {
-  const match = Route.useLoaderData()
+  const match = useFreshMatch(Route.useLoaderData(), readMatch)
   const { player, page } = Route.useSearch()
 
   return <MatchByKind match={match} isViewer={player === 'viewer'} isOldPage={page === 'old'} />

@@ -1,7 +1,8 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
-import { KEPT_DATA_TRIMS, REPLAY_TIMELINE_TRIM, replayDataKey, replayKey, replayTimelineKey } from './keys'
+import { replayKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
+import { deleteLineAndCopies } from './line-copies'
 import type { ReplaysDeps, WorkerReport } from './model'
 import { comparePatchesNewestFirst } from './patches'
 
@@ -12,8 +13,8 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-// a build never seen before queues a re-parse of every match whose file is kept; with an art bucket, a patch never
-// warmed queues its warm job and a new art format re-exports the matches drawn in another
+// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a patch
+// never warmed queues its warm job and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
@@ -83,6 +84,7 @@ async function queueReparses(transaction: TransactionSql, build: string): Promis
     FROM replays.matches AS match
     JOIN replays.replay_files AS file ON file.digest = match.digest
     WHERE file.deleted_at IS NULL AND match.merged_into IS NULL AND match.build <> ${build}
+      AND match.timeline_key IS NOT NULL
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
 }
@@ -100,7 +102,7 @@ export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> 
 }
 
 // files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a match, once they
-// and their extract's last request are as old. matches and their timelines stay. returns how many files went
+// and their extract's last request are as old. matches stay, and match-expiry.ts says how long their lines do. returns how many files went
 export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - FILE_GRACE_DAYS * 24 * 60 * 60 * 1000)
   const keptPatches = await newestPatches(deps.database.sql)
@@ -184,16 +186,7 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
       continue
     }
 
-    await deps.objectStore.delete(lineKey)
-
-    // an extract read before a trim went up keeps the older trim's copy too
-    for (const trim of KEPT_DATA_TRIMS) {
-      await deps.objectStore.delete(replayDataKey(digest, build, trim))
-    }
-
-    for (let trim = 1; trim <= REPLAY_TIMELINE_TRIM; trim++) {
-      await deps.objectStore.delete(replayTimelineKey(digest, build, trim))
-    }
+    await deleteLineAndCopies(deps.objectStore, { digest, build, lineKey, matchId: null })
   }
 }
 

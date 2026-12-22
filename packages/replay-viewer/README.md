@@ -65,13 +65,16 @@ is ready:
 
 | `parsing` | `drawing` | `failed` |
 | --- | --- | --- |
-| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
+| ![The line "Reading replay" in the bar, under an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
 | the file is being read | the art is being made | why, with the players when known |
 
 A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds. A
 match that is drawn for more than two minutes says it is busy, and after ten that it is still in line. After ten
 minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state but one: a `failed`
 answer with nothing to try again, given from the start, is half as high and has no control bar.
+
+A `drawing` answer, or a `failed` one for `art-failed` or `no-art`, that carries a `timeline` plays right away, each
+player a tile in their colour. `getReplay` sends the timeline with `ready` only, so this is for a page that adds its own.
 
 | Answer | Shows |
 | --- | --- |
@@ -115,7 +118,7 @@ headers, as the viewer fetches them itself.
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
-| `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer then shows Try again, which calls this |
+| `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer without a `timeline` then shows Try again, which calls this |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 

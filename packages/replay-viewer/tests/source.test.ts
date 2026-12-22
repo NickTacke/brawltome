@@ -113,6 +113,13 @@ describe('the frame', () => {
     expect(answered({ state: 'failed', id: 'a', reason: 'art-failed', match })?.copy).toBe("Couldn't draw this match.")
   })
 
+  // a ranked replay expires once its patch is gone, and sending it again wouldn't bring it back
+  test('never tells a visitor to upload an expired replay again', () => {
+    expect(answered({ state: 'failed', id: 'a', reason: 'expired', match })?.copy).toBe(
+      'This replay is no longer available.',
+    )
+  })
+
   test('offers to try again where trying again can help', () => {
     const gaveUp: ReplaySource = { status: 'gave-up', answer: { state: 'drawing', id: 'a', match } }
 

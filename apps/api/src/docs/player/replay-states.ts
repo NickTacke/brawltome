@@ -26,7 +26,7 @@ export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
   { name: 'no-art', note: 'Only ranked games are drawn.' },
   { name: 'no-timeline', note: 'A custom room records no timeline.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },
-  { name: 'expired', note: "An unranked game's data is kept 7 days. Send the file again." },
+  { name: 'expired', note: 'The data was deleted because nobody read it for a while. Send the file again.' },
 ]
 
 export const noteOf = (state: StateName): string | undefined =>

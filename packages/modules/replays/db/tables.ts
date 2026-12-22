@@ -102,6 +102,10 @@ export const matches = replaysSchema.table('matches', {
   listedAt: timestamp('listed_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   parsedAt: timestamp('parsed_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  // until when it keeps its line without being opened, unless somebody uploaded it
+  keptUntil: timestamp('kept_until', { withTimezone: true }).notNull(),
+  // the insights of a match that gave up its line; null while it has one
+  insightsKey: varchar('insights_key', { length: 200 }),
   artState: varchar('art_state', { length: 8 }).notNull().default('none'),
   artManifestKey: varchar('art_manifest_key', { length: 200 }),
   artFormat: smallint('art_format'),

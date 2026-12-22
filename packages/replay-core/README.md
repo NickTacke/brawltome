@@ -166,7 +166,7 @@ camera moves differently at each frame rate and speed. A track is for one of eac
 each player whose feet are past it: while they are in play (status `live`), and for 146 ms after a KO while it fades
 out.
 
-![Teros past the right edge, drawn inside a grey bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
+![Teros past the right edge, drawn inside a pale bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
 
 - Draw the player at `bubble.player` instead of their own position: the game moves the sprite into the bubble, at
   the world's scale, with their weapon and tint. Objects stay where they are.
