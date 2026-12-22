@@ -65,16 +65,20 @@ is ready:
 
 | `parsing` | `drawing` | `failed` |
 | --- | --- | --- |
-| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match. About a minute."](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
+| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
 | the file is being read | the art is being made | why, with the players when known |
 
-After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state.
+A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds. A
+match that is drawn for more than two minutes says it is busy, and after ten that it is still in line. After ten
+minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state.
 
 | Answer | Shows |
 | --- | --- |
-| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading holds the clock |
+| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading is a tile in their colour until it is there |
 | a 404 from the route | "Replay not found." |
-| another error before any answer, or art that fails to load | a line and Try again |
+| another error before any answer | a line and Try again |
+| art that takes more than a second to load | the match playing already, each player a tile in their colour on the level, with how much has loaded. The art takes over in place, at the same step |
+| art that fails to load | the same, with Try again in the corner |
 
 ## Props
 
@@ -84,6 +88,7 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
+| `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer then shows Try again, which calls this |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 

@@ -130,11 +130,11 @@ async function takeStill(page: Page, name: string, still: Still): Promise<Size> 
   await page.goto(addressOf(still))
 
   if (still.state) {
-    await page.locator('#root > *').waitFor()
+    // the line a state shows, which a short wait holds back at first
+    await page.locator('.btv-state-line').waitFor()
     await page.waitForLoadState('networkidle')
   } else {
-    await page.locator('canvas').first().waitFor()
-    await page.locator('.btv-progress').waitFor({ state: 'detached' })
+    await page.locator('body[data-art="ready"] canvas').first().waitFor()
   }
 
   if (still.isWholeStage) {
