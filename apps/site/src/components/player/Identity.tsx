@@ -4,7 +4,7 @@ import { Fragment } from 'react'
 import { fixEncoding, timeAgo } from '../../lib'
 import type { PlayerData } from '../../server/load-player'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
-import { guildNameColour, rankBesideName } from '../guilds/guild-styles'
+import { guildNameColour, rankInWreath } from '../guilds/guild-styles'
 import { LastWeekRank } from '../guilds/WeeklyRank'
 import { isVerifiedPlayer } from '../rail/rail-account'
 import { useRailAccount } from '../rail/use-rail-account'
@@ -108,7 +108,7 @@ function PlaytimeAndFreshness({ player, loadedAt, refresh }: IdentityProps) {
 }
 
 function PlayerGuild({ guild }: { guild: NonNullable<PlayerData['clan']> }) {
-  const weekRank = rankBesideName(guild)
+  const weekRank = rankInWreath(guild)
 
   return (
     <div className="mt-1 flex items-center gap-2">

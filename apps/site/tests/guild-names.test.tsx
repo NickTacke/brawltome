@@ -11,7 +11,7 @@ import {
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildHeader } from '../src/components/guild/GuildHeader'
-import { guildNameColour, rankBesideName } from '../src/components/guilds/guild-styles'
+import { guildNameColour, rankInWreath } from '../src/components/guilds/guild-styles'
 import { TopGuildRow } from '../src/components/home/TopGuildRow'
 import { Identity } from '../src/components/player/Identity'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
@@ -96,7 +96,7 @@ describe('guild names', () => {
     [{ tier: 4, weekRank: 1 }, null],
     [{}, null],
   ])('%j has the rank %p beside its name', (guild, rank) => {
-    expect(rankBesideName(guild)).toBe(rank)
+    expect(rankInWreath(guild)).toBe(rank)
   })
 
   test('a guild page shows the tier colour, and the rank of a purple guild', () => {
