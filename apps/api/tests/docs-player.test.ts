@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { DEFAULT_OVERLAYS } from '@brawltome/replay-viewer'
 import { viewerCode } from '../src/docs/player/code'
 import { exampleReplayPath } from '../src/docs/player/element'
+import { createExampleReplayLoader } from '../src/docs/player/example-replay'
 import { defaultSettings, moments } from '../src/docs/player/settings'
 import { labelledCode, readReadme, sectionNamed } from '../src/docs/readme-sections'
 import { createPublicApiApp } from './fixtures/public-api-app'
@@ -45,6 +46,50 @@ describe('the docs player', () => {
         ],
       },
     })
+  })
+
+  test('plays the match with the art it has now, also once that has moved', async () => {
+    const asked: string[] = []
+    let attempt = 'first'
+
+    const load = createExampleReplayLoader(async (digest) => {
+      asked.push(digest)
+
+      return { manifestUrl: `https://art.test/${attempt}/manifest.json`, baseUrl: 'https://art.test' }
+    })
+
+    const artOf = (packed: Uint8Array<ArrayBuffer>) => JSON.parse(new TextDecoder().decode(Bun.gunzipSync(packed))).art
+    const first = await load()
+
+    expect(artOf(first)).toEqual({ manifestUrl: 'https://art.test/first/manifest.json', baseUrl: 'https://art.test' })
+    expect(await load()).toBe(first)
+
+    attempt = 'second'
+
+    expect(artOf(await load()).manifestUrl).toBe('https://art.test/second/manifest.json')
+    expect(asked[0]).toMatch(/^sha256:[0-9a-f]{64}$/)
+  })
+
+  test('keeps the art it knew while the match has none to name, and packs once for readers who come together', async () => {
+    let manifestUrl: string | null = 'https://art.test/first/manifest.json'
+    const load = createExampleReplayLoader(async () => ({ manifestUrl, baseUrl: 'https://art.test' }))
+    const [first, second] = await Promise.all([load(), load()])
+
+    expect(second).toBe(first)
+
+    manifestUrl = null
+
+    expect(await load()).toBe(first)
+  })
+
+  test('still plays the match when its art cannot be looked up', async () => {
+    const failing = createPublicApiApp({
+      readArt: async () => {
+        throw new Error('the database is away')
+      },
+    })
+
+    expect((await failing.fetch(new Request(`http://api.test${exampleReplayPath}`))).status).toBe(200)
   })
 
   test('only loads its script and styles on the pages that play a match', async () => {

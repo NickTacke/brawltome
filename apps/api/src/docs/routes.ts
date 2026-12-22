@@ -5,7 +5,8 @@ import { renderDocsPages } from './pages'
 import { fontPaths, logoPath, referenceIndexPath } from './paths'
 import { loadPlayerScript } from './player/bundle'
 import { exampleReplayPath } from './player/element'
-import { loadExampleReplay } from './player/example-replay'
+import type { ReadArt } from './player/example-replay'
+import { createExampleReplayLoader } from './player/example-replay'
 import { stills } from './stills'
 
 // the site's own logo, scaled down, its typeface and the viewer's stills, served here so the pages load nothing from
@@ -18,8 +19,13 @@ const assets = [
 ]
 
 // the pages follow from the code, so they're rendered once, on first use; a failure isn't kept
-export function createDocsRoutes(options: { readDocument: () => Promise<unknown>; baseUrl: string }): Hono {
+export function createDocsRoutes(options: {
+  readDocument: () => Promise<unknown>
+  baseUrl: string
+  readArt: ReadArt
+}): Hono {
   const routes = new Hono()
+  const loadExampleReplay = createExampleReplayLoader(options.readArt)
   let docsPages: Promise<DocsPages> | undefined
 
   function readPages(): Promise<DocsPages> {
