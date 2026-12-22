@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { PageColors } from '../slot-colors'
 import type { FrameMessage } from '../source/frame-message'
 import { Lineup } from './Lineup'
+import { retryKeepingFocus } from './StageNote'
 
 // a replay that can't play yet, in the same frame the match plays in: its map with who plays standing on it
 type FrameStateProps = {
@@ -32,7 +33,11 @@ export function FrameState({ message, playerColors, onRetry, hasBar }: FrameStat
         <div className="btv-state-line" role="status" data-late={isPassing}>
           {message.copy}
           {message.canRetry ? (
-            <button type="button" className="btv-button btv-raised" onClick={onRetry}>
+            <button
+              type="button"
+              className="btv-button btv-raised"
+              onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry)}
+            >
               Try again
             </button>
           ) : null}

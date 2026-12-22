@@ -7,6 +7,16 @@ export type StageNoteContent = {
   onRetry?: () => void
 }
 
+// the button goes once it is pressed, and the keyboard's focus with it, so the play button takes that: the viewer's
+// own keys keep working and the next tab starts in the bar
+export function retryKeepingFocus(button: HTMLElement, onRetry: () => void): void {
+  const viewer = button.closest<HTMLElement>('.btv')
+
+  onRetry()
+
+  viewer?.querySelector<HTMLElement>('.btv-play:not(:disabled)')?.focus()
+}
+
 // isLate holds the line back for a wait that is usually over before it could be read
 type StageNoteProps = StageNoteContent & { isLate?: boolean }
 
@@ -24,7 +34,11 @@ export function StageNote({ copy, loaded, onRetry, isLate = false }: StageNotePr
         )}
       </span>
       {onRetry ? (
-        <button type="button" className="btv-button btv-raised" onClick={onRetry}>
+        <button
+          type="button"
+          className="btv-button btv-raised"
+          onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry)}
+        >
           Try again
         </button>
       ) : null}
@@ -46,7 +60,11 @@ export function BarNote({ copy, loaded, onRetry, isLate = false }: StageNoteProp
         )}
       </span>
       {onRetry ? (
-        <button type="button" className="btv-button btv-raised" onClick={onRetry}>
+        <button
+          type="button"
+          className="btv-button btv-raised"
+          onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry)}
+        >
           Try again
         </button>
       ) : null}
