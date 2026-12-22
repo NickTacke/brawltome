@@ -12,6 +12,7 @@ export type {
   ReplayAnswer,
   ReplayArtInput,
   ReplayFailureReason,
+  ReplayMapInput,
   ReplayMatchInput,
   ReplayPlayerInput,
 } from './source/replay-answer'

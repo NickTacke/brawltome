@@ -11,7 +11,17 @@ export type ReplayFailureReason =
   | 'no-art'
   | 'art-failed'
 
-export type ReplayPlayerInput = { slot: number; side: number; name: string; legendDisplayName: string }
+export type ReplayPlayerInput = {
+  slot: number
+  side: number
+  name: string
+  legendDisplayName: string
+  // the legend's portrait, which stands in for the player until the match's art is drawn
+  portraitUrl?: string | null
+}
+
+// the map's own file in the art store, which draws the level before the match's art is there
+export type ReplayMapInput = { url: string; baseUrl: string }
 
 export type ReplayMatchInput = {
   mapName: string
@@ -20,15 +30,25 @@ export type ReplayMatchInput = {
   hasTeams: boolean
   durationMs: number
   players: ReplayPlayerInput[]
+  map?: ReplayMapInput | null
+  // the map's background, for a match whose map file isn't known
+  mapPictureUrl?: string | null
 }
 
 export type ReplayArtInput = { manifestUrl: string; baseUrl: string }
 
+// a timeline before the art is there, or without it, plays the match with the players' portraits
 export type ReplayAnswer =
-  | { state: 'parsing'; id: string }
-  | { state: 'drawing'; id: string; match: ReplayMatchInput }
+  | { state: 'parsing'; id: string; match?: ReplayMatchInput }
+  | { state: 'drawing'; id: string; match: ReplayMatchInput; timeline?: ReplayTimelineInput }
   | { state: 'ready'; id: string; match: ReplayMatchInput; timeline: ReplayTimelineInput; art: ReplayArtInput }
-  | { state: 'failed'; id: string; reason: ReplayFailureReason; match: ReplayMatchInput | null }
+  | {
+      state: 'failed'
+      id: string
+      reason: ReplayFailureReason
+      match: ReplayMatchInput | null
+      timeline?: ReplayTimelineInput
+    }
 
 const failureReasons: readonly ReplayFailureReason[] = [
   'patch-not-supported',
@@ -77,11 +97,13 @@ export function readReplayAnswer(value: unknown): ReplayAnswer | undefined {
 
   const { id } = value
 
+  const timeline = isTimeline(value.timeline) ? { timeline: value.timeline } : {}
+
   switch (value.state) {
     case 'parsing':
-      return { state: 'parsing', id }
+      return isMatch(value.match) ? { state: 'parsing', id, match: value.match } : { state: 'parsing', id }
     case 'drawing':
-      return isMatch(value.match) ? { state: 'drawing', id, match: value.match } : undefined
+      return isMatch(value.match) ? { state: 'drawing', id, match: value.match, ...timeline } : undefined
     case 'ready':
       return readReady(id, value)
 
@@ -89,7 +111,7 @@ export function readReplayAnswer(value: unknown): ReplayAnswer | undefined {
       const match = isMatch(value.match) ? value.match : null
       const reason = isFailureReason(value.reason) ? value.reason : 'parse-failed'
 
-      return { state: 'failed', id, reason, match }
+      return { state: 'failed', id, reason, match, ...timeline }
     }
 
     default:

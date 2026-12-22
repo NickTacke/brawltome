@@ -6,9 +6,10 @@ import { useLatest } from './use-latest'
 
 export type PreloadState = 'loading' | 'ready' | 'failed'
 
-// runs the adapter's preload for a timeline. a failed preload leaves nothing to draw the match with
+// runs the adapter's preload for a timeline. a failed preload leaves that art with nothing to draw the match with.
+// no adapter is art that is still on its way
 export function usePreload(
-  art: ArtAdapter,
+  art: ArtAdapter | undefined,
   timeline: ReplayTimelineInput,
   onError: ((error: Error) => void) | undefined,
 ): PreloadState {
@@ -21,7 +22,7 @@ export function usePreload(
   const onErrorRef = useLatest(onError)
 
   useEffect(() => {
-    if (!art.preload) {
+    if (!art?.preload) {
       return
     }
 
@@ -48,6 +49,10 @@ export function usePreload(
 
     return () => controller.abort()
   }, [art, timeline, onErrorRef])
+
+  if (!art) {
+    return 'loading'
+  }
 
   if (!art.preload) {
     return 'ready'

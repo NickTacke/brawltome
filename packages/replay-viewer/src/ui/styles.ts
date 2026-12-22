@@ -98,21 +98,49 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-state {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 20px; padding: 16px; text-align: center;
+  gap: 22px; padding: 16px; text-align: center;
 }
+/* the map's background as the game lays it under a level: covering the stage from its top left */
+.btv-state-picture { position: absolute; inset: 0; background: left top / cover no-repeat; }
+.btv-state-picture[data-dimmed='true'] { opacity: 0.22; }
+.btv-state > :not(.btv-state-picture) { position: relative; }
+.btv-state > .btv-note { position: absolute; }
 .btv-state-line {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; color: var(--btv-muted);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font-size: 15px;
+  font-weight: 500;
 }
-.btv-lineup { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 100%; }
+/* a wait that is usually over within a moment says nothing until it isn't */
+.btv-state-line[data-late='true'], .btv-note[data-late='true'] { animation: btv-late 0s 700ms both; }
+@keyframes btv-late { from { visibility: hidden; } to { visibility: visible; } }
+.btv-lineup { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 100%; }
 .btv-lineup-about { margin: 0; color: var(--btv-muted); }
-.btv-lineup-sides { display: grid; gap: 12px 56px; max-width: 100%; }
+.btv-lineup-sides { display: grid; gap: 14px 0; max-width: 100%; }
 .btv-lineup-sides[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.btv-lineup-sides[data-columns='2'] > .btv-lineup-side:first-child { text-align: right; }
-.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.btv-lineup-player { display: flex; flex-direction: column; min-width: 0; }
-.btv-lineup-name { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btv-lineup-sides[data-columns='2'] > .btv-lineup-side { padding: 2px 28px; }
+.btv-lineup-sides[data-columns='2'] > .btv-lineup-side:first-child {
+  text-align: right; border-right: 1px solid var(--btv-line);
+}
+.btv-lineup-sides[data-columns='2'] > .btv-lineup-side:first-child > .btv-lineup-player { flex-direction: row-reverse; }
+.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.btv-lineup-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.btv-lineup-portrait { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: cover; object-position: top; }
+.btv-lineup-who { display: flex; flex-direction: column; min-width: 0; }
+.btv-lineup-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btv-lineup-legend { color: var(--btv-muted); }
-.btv-progress { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--btv-muted); pointer-events: none; }
+/* the frame the art before drew last, faded out over the art that took the match over */
+.btv-canvas-fade { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+/* over the level's art, so it is outlined as the damage over a player is */
+.btv-note {
+  position: absolute; left: 12px; top: 10px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap;
+  align-items: baseline; gap: 2px 10px; color: rgba(255, 255, 255, 0.92); font-size: 13px; font-weight: 600;
+  paint-order: stroke fill; -webkit-text-stroke: 3px rgba(8, 9, 11, 0.9); pointer-events: none;
+}
+.btv-note-share { font-variant-numeric: tabular-nums; }
+.btv-note-retry {
+  appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; pointer-events: auto;
+}
+.btv-note-retry:focus-visible { outline: 2px solid var(--btv-focus); outline-offset: 2px; }
 .btv-start {
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
@@ -226,10 +254,15 @@ export const VIEWER_CSS = withFallbacks(`
 }
 @container (max-width: 560px) {
   .btv-state { gap: 10px; padding: 8px; }
+  .btv-state-line { font-size: 13px; }
   .btv-lineup { gap: 8px; }
-  .btv-lineup-sides { gap: 6px 24px; }
-  .btv-lineup-side { gap: 4px; }
+  .btv-lineup-sides { gap: 6px 0; }
+  .btv-lineup-sides[data-columns='2'] > .btv-lineup-side { padding: 0 14px; }
+  .btv-lineup-side { gap: 5px; }
+  .btv-lineup-player { gap: 6px; }
+  .btv-lineup-portrait { width: 26px; height: 26px; border-radius: 6px; }
   .btv-lineup-name { font-size: 14px; }
+  .btv-note { left: 8px; top: 6px; font-size: 11px; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }

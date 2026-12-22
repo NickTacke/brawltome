@@ -35,10 +35,13 @@ export function Lineup({ match, playerColors }: { match: ReplayMatchInput; playe
           <ul key={players[0]?.slot} className="btv-lineup-side">
             {players.map((player) => (
               <li key={player.slot} className="btv-lineup-player">
-                <span className="btv-lineup-name" style={{ color: colors.get(player.slot) }}>
-                  {player.name}
+                {player.portraitUrl ? <img className="btv-lineup-portrait" src={player.portraitUrl} alt="" /> : null}
+                <span className="btv-lineup-who">
+                  <span className="btv-lineup-name" style={{ color: colors.get(player.slot) }}>
+                    {player.name}
+                  </span>
+                  <span className="btv-lineup-legend">{player.legendDisplayName}</span>
                 </span>
-                <span className="btv-lineup-legend">{player.legendDisplayName}</span>
               </li>
             ))}
           </ul>

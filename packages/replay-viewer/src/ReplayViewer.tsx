@@ -1,7 +1,9 @@
 import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
+import type { ArtAdapter } from './art-adapter'
 import type { ArtProgress } from './brawltome-art/art-options'
 import { brawltomeArt } from './brawltome-art/brawltome-art'
+import type { PreloadState } from './hooks/use-preload'
 import { lateErrors } from './late-errors'
 import type { PlayerInfo } from './match'
 import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
@@ -9,10 +11,15 @@ import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
 import type { PageColors } from './slot-colors'
 import { matchColors } from './slot-colors'
 import { frameMessageOf, isOnItsWay } from './source/frame-message'
+import type { Playable } from './source/playable'
+import { LOAD_FAILED_NOTE, playableOf } from './source/playable'
 import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
+import { useWait, waitingIdOf } from './source/wait'
+import { standInArt } from './stand-in-art/stand-in-art'
 import { FrameState } from './ui/FrameState'
 import { IdleBar } from './ui/IdleBar'
+import type { StageNoteContent } from './ui/StageNote'
 import { ViewerShell } from './ui/ViewerShell'
 
 export type ReplayViewerProps = ViewOptions & {
@@ -26,7 +33,8 @@ export type ReplayViewerProps = ViewOptions & {
   playerColors?: PageColors
 }
 
-type ReadyAnswer = Extract<ReplayAnswer, { state: 'ready' }>
+// art that arrives within this never follows a flash of the players' portraits
+const standInAfterMs = 1200
 
 function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined): PlayerInfo[] {
   const colors = matchColors(match.players, match.hasTeams, pageColors)
@@ -39,46 +47,104 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined):
   }))
 }
 
-// the art adapter for a replay's art, made again only when the art moves
-function useReplayArt(art: ReplayArtInput, onError: ((error: Error) => void) | undefined) {
+// the art adapter for a replay's art, made again only when the art moves or is asked for again; none without art
+function useReplayArt(art: ReplayArtInput | null, attempt: number, onError: ((error: Error) => void) | undefined) {
   const [progress, setProgress] = useState<ArtProgress | null>(null)
-  const { manifestUrl, baseUrl } = art
+  const manifestUrl = art?.manifestUrl
+  const baseUrl = art?.baseUrl
   // the page may pass a new onError each render, which must not load the art again
   const [errors] = useState(lateErrors)
 
   useEffect(() => errors.listen(onError), [errors, onError])
 
-  const adapter = useMemo(
-    () => brawltomeArt({ manifestUrl, baseUrl, onProgress: setProgress, onError: errors.report }),
-    [manifestUrl, baseUrl, errors],
-  )
+  // an attempt is part of what the adapter is made from, so asking again loads the art afresh
+  const made = useMemo(() => {
+    if (manifestUrl === undefined || baseUrl === undefined) {
+      return { attempt, adapter: undefined }
+    }
+
+    const adapter = brawltomeArt({ manifestUrl, baseUrl, onProgress: setProgress, onError: errors.report })
+
+    return { attempt, adapter }
+  }, [manifestUrl, baseUrl, attempt, errors])
 
   const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
 
-  return { adapter, loaded }
+  return { adapter: made.adapter, loaded }
 }
 
-type ReadyPlayerProps = ViewOptions & {
-  answer: ReadyAnswer
+// what stands in for the art, made again only when one of its pictures moves
+function useStandIn(match: ReplayMatchInput): ArtAdapter {
+  const options = {
+    players: match.players.map((player) => ({ slot: player.slot, portraitUrl: player.portraitUrl })),
+    map: match.map,
+    pictureUrl: match.mapPictureUrl,
+  }
+
+  const key = JSON.stringify(options)
+  const [held, setHeld] = useState(() => ({ key, art: standInArt(options) }))
+
+  if (held.key === key) {
+    return held.art
+  }
+
+  const next = { key, art: standInArt(options) }
+
+  setHeld(next)
+
+  return next.art
+}
+
+// the timeline the viewer first got for a replay, so a route that answers with a fresh copy each time never starts
+// the match again
+function useHeld<Value>(id: string, value: Value): Value {
+  const [held, setHeld] = useState({ id, value })
+
+  if (held.id !== id) {
+    setHeld({ id, value })
+
+    return value
+  }
+
+  return held.value
+}
+
+type PlayerProps = ViewOptions & {
+  playable: Playable
   viewerRef: Ref<ReplayViewerHandle>
-  onRetry: () => void
+  onAskAgain: () => void
   playerColors: PageColors | undefined
 }
 
-function ReadyPlayer(props: ReadyPlayerProps) {
-  const { answer, viewerRef, playerColors: pageColors, ...view } = props
-  const { adapter, loaded } = useReplayArt(answer.art, props.onError)
+function Player(props: PlayerProps) {
+  const { playable, viewerRef, onAskAgain, playerColors: pageColors, ...view } = props
+  const [artAttempt, setArtAttempt] = useState(0)
+  const retryArt = useCallback(() => setArtAttempt((count) => count + 1), [])
+  const { adapter, loaded } = useReplayArt(playable.art, artAttempt, props.onError)
+  const standIn = useStandIn(playable.match)
+  const timeline = useHeld(playable.id, playable.timeline)
   // the match player keys its players by content, so a new object with the same colours changes nothing
-  const players = useMemo(() => playersOf(answer.match, pageColors), [answer.match, pageColors])
+  const players = useMemo(() => playersOf(playable.match, pageColors), [playable.match, pageColors])
+
+  const noteFor = (artState: PreloadState): StageNoteContent => {
+    if (!adapter) {
+      return { copy: playable.note, onRetry: playable.canAskAgain ? onAskAgain : undefined }
+    }
+
+    return artState === 'failed' ? { copy: LOAD_FAILED_NOTE, onRetry: retryArt } : { copy: playable.note, loaded }
+  }
 
   return (
     <MatchPlayer
       ref={viewerRef}
       {...view}
-      timeline={answer.timeline}
+      timeline={timeline}
       art={adapter}
+      standIn={standIn}
+      standInAfterMs={adapter ? standInAfterMs : 0}
+      isArtComing={playable.isArtComing}
       players={players}
-      artLoaded={loaded}
+      noteFor={noteFor}
     />
   )
 }
@@ -86,24 +152,14 @@ function ReadyPlayer(props: ReadyPlayerProps) {
 function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHandle>) {
   const { src, replay, playerColors: pageColors, ...view } = props
   const { source, retry } = useReplaySource({ src, replay, onError: props.onError })
-  // a new attempt mounts the player afresh, which loads its art again
-  const [artAttempt, setArtAttempt] = useState(0)
-  const retryArt = useCallback(() => setArtAttempt((count) => count + 1), [])
-  const message = frameMessageOf(source)
+  const wait = useWait(waitingIdOf(source))
+  const playable = playableOf(source, wait)
 
-  if (!message && source.status === 'answered' && source.answer.state === 'ready') {
-    return (
-      <ReadyPlayer
-        key={artAttempt}
-        {...view}
-        answer={source.answer}
-        viewerRef={ref}
-        onRetry={retryArt}
-        playerColors={pageColors}
-      />
-    )
+  if (playable) {
+    return <Player {...view} playable={playable} viewerRef={ref} onAskAgain={retry} playerColors={pageColors} />
   }
 
+  const message = frameMessageOf(source, wait)
   const match = message?.match ?? null
 
   const bar =

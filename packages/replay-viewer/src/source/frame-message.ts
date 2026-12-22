@@ -1,12 +1,23 @@
 import type { ReplayAnswer, ReplayFailureReason, ReplayMatchInput } from './replay-answer'
 import type { ReplaySource } from './use-replay-source'
+import type { Wait } from './wait'
 
 // what the viewer's frame shows before a replay can play: a line of copy, the players when they're known, and a way
 // to ask again where asking again can help
-export type FrameMessage = { copy: string; match: ReplayMatchInput | null; canRetry: boolean }
+export type FrameMessage = {
+  copy: string
+  match: ReplayMatchInput | null
+  canRetry: boolean
+  // the replay is on its way and may be there the next moment, so the line holds back for one that is
+  isPassing?: boolean
+}
 
-// drawing takes about a minute; past two the worker is busy
-const busyAfterMs = 2 * 60_000
+// no promise of how long: the drawing is quick, the line before it is as long as the moment is busy
+const drawingCopy: Record<Wait, string> = {
+  short: 'Drawing the match',
+  long: 'Drawing the match. Busy right now.',
+  'very-long': 'Still in line to be drawn',
+}
 
 const failureCopy: Record<ReplayFailureReason, string> = {
   'patch-not-supported': "This patch isn't supported yet.",
@@ -17,16 +28,12 @@ const failureCopy: Record<ReplayFailureReason, string> = {
   'art-failed': "Couldn't draw this match.",
 }
 
-function waitingMessage(answer: ReplayAnswer, waitedMs: number): FrameMessage | null {
+function waitingMessage(answer: ReplayAnswer, wait: Wait): FrameMessage | null {
   switch (answer.state) {
     case 'parsing':
-      return { copy: 'Reading replay', match: null, canRetry: false }
-    case 'drawing': {
-      const copy = waitedMs < busyAfterMs ? 'Drawing the match. About a minute.' : 'Still drawing. Busy right now.'
-
-      return { copy, match: answer.match, canRetry: false }
-    }
-
+      return { copy: 'Reading replay', match: answer.match ?? null, canRetry: false, isPassing: true }
+    case 'drawing':
+      return { copy: drawingCopy[wait], match: answer.match, canRetry: false }
     case 'failed':
       return { copy: failureCopy[answer.reason], match: answer.match, canRetry: false }
     case 'ready':
@@ -35,16 +42,16 @@ function waitingMessage(answer: ReplayAnswer, waitedMs: number): FrameMessage | 
 }
 
 function matchOf(answer: ReplayAnswer): ReplayMatchInput | null {
-  return answer.state === 'parsing' ? null : answer.match
+  return answer.match ?? null
 }
 
-// frameMessageOf is the message for a source, or null once the replay is ready to play
-export function frameMessageOf(source: ReplaySource): FrameMessage | null {
+// frameMessageOf is the message for a source that has no replay to play, or null for one that is ready
+export function frameMessageOf(source: ReplaySource, wait: Wait): FrameMessage | null {
   switch (source.status) {
     case 'loading':
-      return { copy: '', match: null, canRetry: false }
+      return { copy: 'Loading replay', match: null, canRetry: false, isPassing: true }
     case 'answered':
-      return waitingMessage(source.answer, source.waitedMs)
+      return waitingMessage(source.answer, wait)
     case 'gave-up': {
       const copy =
         source.answer.state === 'parsing' ? 'Still reading. Try again later.' : 'Still drawing. Try again later.'

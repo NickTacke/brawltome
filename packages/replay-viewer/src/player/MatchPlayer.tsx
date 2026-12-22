@@ -19,7 +19,8 @@ import { useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
-import { usePreload } from '../hooks/use-preload'
+import { useShownArt } from '../hooks/use-shown-art'
+import { useTakeOver } from '../hooks/use-take-over'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
@@ -35,6 +36,8 @@ import { FrameState } from '../ui/FrameState'
 import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
+import type { StageNoteContent } from '../ui/StageNote'
+import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
 
 // everything a page sets about how the match plays and what it shows
@@ -94,11 +97,18 @@ export type ViewOptions = {
 
 export type MatchPlayerProps = ViewOptions & {
   timeline: ReplayTimelineInput
-  // keep it the same object between renders
-  art: ArtAdapter
+  // the match's own art; left out while it is still drawn, or when it never will be. keep it the same object between
+  // renders
+  art?: ArtAdapter
+  // plays the match until its art has loaded, and for good when that fails. keep it the same object too
+  standIn?: ArtAdapter
+  // how long the art may load before the stand-in plays instead
+  standInAfterMs?: number
+  // false for a match whose art never comes
+  isArtComing?: boolean
   players: PlayerInfo[]
-  // how much of the art has arrived, 0 to 1, while it loads
-  artLoaded?: number
+  // what the stage says while the stand-in plays, given whether the art is loading or failed
+  noteFor?: (artState: PreloadState) => StageNoteContent | undefined
   // loads the art again after it failed
   onRetry?: () => void
 }
@@ -126,6 +136,8 @@ export type ReplayViewerHandle = {
 const defaultTrailSteps = 60
 const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
+// while nothing can draw the match yet, nothing is drawn
+const noArt: ArtAdapter = { drawPlayer: () => undefined }
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
@@ -293,9 +305,10 @@ type PlayerStageProps = {
   rootRef: RefObject<HTMLDivElement | null>
   playback: Playback
   match: Match
+  fadeRef: RefObject<HTMLCanvasElement | null>
   hasControls: boolean
   isReady: boolean
-  artLoaded: number | undefined
+  note: StageNoteContent | undefined
   isShowingInputs: boolean
   // the controls over a fullscreen stage have gone
   isIdle: boolean
@@ -305,7 +318,6 @@ type PlayerStageProps = {
 // controls
 function PlayerStage(props: PlayerStageProps) {
   const { playback, match, hasControls } = props
-  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
@@ -342,7 +354,8 @@ function PlayerStage(props: PlayerStageProps) {
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
-      {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
+      <canvas ref={props.fadeRef} className="btv-canvas-fade" aria-hidden="true" />
+      {props.note ? <StageNote {...props.note} /> : null}
       {isShowingStart ? (
         <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
           <PlayIcon />
@@ -359,9 +372,13 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const fadeRef = useRef<HTMLCanvasElement>(null)
   const size = useCanvasSize(stageRef)
   const match = useMatch(timeline, props.players)
-  const preload = usePreload(art, timeline, props.onError)
+  const { standIn, standInAfterMs = 0 } = props
+  const shown = useShownArt({ art, standIn, standInAfterMs, timeline, onError: props.onError })
+  const drawingArt = shown.drawn ?? shown.stageOnly
+  const artState = art || props.isArtComing !== false ? shown.artState : 'failed'
   const fullscreen = useFullscreen(rootRef)
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
   // fullscreen fills the screen, whatever its shape, and the camera shows as much more of the level as fits
@@ -372,7 +389,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     ...props,
     timeline: match.timeline,
     resetKey: timeline,
-    isLoading: preload === 'loading',
+    isLoading: shown.drawn === null,
   })
 
   const byHand = useHandPlayback(playback, props.onSeek)
@@ -383,13 +400,14 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
   const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
-  useArtStateReport(preload, props.onArtStateChange)
+  useArtStateReport(artState, props.onArtStateChange)
+  useTakeOver(canvasRef, fadeRef, shown.drawn)
 
   useFrameDrawing({
     canvasRef,
     size,
     match,
-    art,
+    art: drawingArt ?? noArt,
     step: playback.step,
     camera,
     cameraTrack,
@@ -397,7 +415,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     paths,
     trailSteps: props.trailSteps ?? defaultTrailSteps,
     drawOverlay: props.drawOverlay,
-    isReady: preload === 'ready',
+    isReady: drawingArt !== null,
+    isStageOnly: shown.drawn === null,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })
@@ -410,7 +429,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     const cameraView = cameraTrack.at(options.step) ?? match.bounds
     const onError = (error: Error) => reportError(props.onError, error)
 
-    return preload === 'ready' && drawStill(canvas, { match, art, cameraView, onError }, options)
+    return shown.drawn !== null && drawStill(canvas, { match, art: shown.drawn, cameraView, onError }, options)
   })
 
   useImperativeHandle(
@@ -442,7 +461,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     })
   })
 
-  if (preload === 'failed') {
+  // art that failed with nothing to stand in for it leaves the match with nothing to draw it
+  if (shown.artState === 'failed' && !standIn) {
     return <DrawFailed {...props} />
   }
 
@@ -452,9 +472,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       rootRef={rootRef}
       playback={byHand}
       match={match}
+      fadeRef={fadeRef}
       hasControls={controls}
-      isReady={preload === 'ready'}
-      artLoaded={props.artLoaded}
+      isReady={shown.drawn !== null}
+      note={shown.isStandIn ? props.noteFor?.(shown.artState) : undefined}
       isShowingInputs={overlays.inputs}
       isIdle={isIdle}
     />
