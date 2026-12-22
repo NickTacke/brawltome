@@ -2,22 +2,15 @@ import type { SeasonLegendContract, SeasonLegendsContract } from '@brawltome/con
 import type { Database } from '@brawltome/foundation'
 import { legendSlug, normalizeWeaponName } from '@brawltome/game-data'
 import { getLegendById } from '@brawltome/game-data/legends'
-import { countSeasonPlayers, firstDetectedSeason, readSeasonPicks, readSeasonStarts } from '@brawltome/player'
+import { countSeasonPlayers, firstDetectedSeason, readSeasonStarts } from '@brawltome/player'
 import { readCollectedPicks } from '../db/collected-picks'
 import type { SeasonSamples } from '../domain/legend-shares'
 import { legendShares, regionsWithOwnShares } from '../domain/legend-shares'
 import type { LegendWins } from '../domain/legend-wins'
 import { legendWins } from '../domain/legend-wins'
 import { countedPlayers, pickGamesFloor, samplePicks } from '../domain/pick-sample'
-
-type SeasonStart = Awaited<ReturnType<typeof readSeasonStarts>>[number]
-
-// where diamond starts. last season's runs hardly reached platinum in the big regions, and platinum players pick other
-// legends, so a change since then could just be who was seen
-export const pickRatingFloor = 2000
-
-// early in a season the shares swing on the first players seen
-export const pickPlayersFloor = 400
+import type { SeasonStart } from './read-legend-picks'
+import { pickPlayersFloor, pickRatingFloor, readCurrentPlayers } from './read-legend-picks'
 
 // the player tables only hold a player's newest season, so last season comes from the collector alone
 async function readLastSample(database: Database, last: SeasonStart, endsAt: string) {
@@ -29,14 +22,6 @@ async function readLastSample(database: Database, last: SeasonStart, endsAt: str
   const players = countedPlayers(pickRatingFloor, collected)
 
   return players.length < pickPlayersFloor ? null : samplePicks(players)
-}
-
-async function readCurrentPlayers(database: Database, startsAt: string) {
-  const collected = await readCollectedPicks(database, { from: startsAt, to: new Date().toISOString() })
-  const knownIds = collected.map(({ brawlhallaId }) => brawlhallaId)
-  const refreshed = await readSeasonPicks(database, { startsAt, ratingFloor: pickRatingFloor, knownIds })
-
-  return countedPlayers(pickRatingFloor, refreshed, collected)
 }
 
 // null for a legend our game data doesn't know yet, and for its entries that aren't a legend, such as random
@@ -66,7 +51,11 @@ export async function readSeasonLegends(database: Database): Promise<SeasonLegen
   const [players, lastSample, ladderPlayers] = await Promise.all([
     readCurrentPlayers(database, current.startsAt),
     readLastSample(database, last, current.startsAt),
-    countSeasonPlayers(database, { startsAt: current.startsAt, ratingFloor: pickRatingFloor }),
+    countSeasonPlayers(database, {
+      startsAt: current.startsAt,
+      ratingFloor: pickRatingFloor,
+      gamesFloor: 1,
+    }),
   ])
 
   const samples = { current: samplePicks(players), last: lastSample, ladderPlayers }
