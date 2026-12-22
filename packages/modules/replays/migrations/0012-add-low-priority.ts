@@ -10,8 +10,8 @@ CREATE INDEX art_jobs_public_created_at_idx ON replays.art_jobs (created_at) WHE
 `
 
 export const addLowPriority = {
-  identity: 'replays/0011',
-  predecessor: 'replays/0010',
+  identity: 'replays/0012',
+  predecessor: 'replays/0011',
   checksum: '45c4b22182ff585fbf87719276f0ad13227bffb992ab14a571e650d402157c4d',
   requires: [],
   sql,

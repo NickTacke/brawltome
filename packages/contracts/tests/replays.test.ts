@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { matchDetailSchema, matchSummarySchema, myMatchesSchema } from '../src/replays'
+import {
+  matchDetailSchema,
+  matchPageInputSchema,
+  matchSummarySchema,
+  myMatchesSchema,
+  playerMatchesInputSchema,
+  recentMatchesSchema,
+  replayUploadInputSchema,
+} from '../src/replays'
 
 const player = {
   slot: 1,
@@ -152,6 +160,89 @@ describe('match summary', () => {
     const { isWinner: _isWinner, ...withoutResult } = summary.players[0]
 
     expect(matchSummarySchema.safeParse({ ...summary, players: [withoutResult] }).success).toBe(false)
+  })
+})
+
+describe('the fields a match list gained later', () => {
+  const bestString = {
+    damage: 55,
+    moves: [
+      { move: 'Side light', weapon: 'Fists' },
+      { move: 'Recovery', weapon: 'Fists' },
+    ],
+  }
+
+  function listed(strings: Array<typeof bestString | null>, playedAt: string | null) {
+    const players = summary.players.map((listedPlayer, index) => ({ ...listedPlayer, bestString: strings[index] }))
+
+    return { ...summary, playedAt, players }
+  }
+
+  test('a list from an api that does not send them yet still reads', () => {
+    const page = { matches: [summary], nextCursor: null }
+
+    expect(summary).not.toHaveProperty('playedAt')
+    expect(summary.players[0]).not.toHaveProperty('bestString')
+    expect(recentMatchesSchema.parse(page)).toEqual(page)
+  })
+
+  test('a match reads with them, and with null for what nobody knows', () => {
+    const known = listed([bestString, null], '2026-11-18T20:14:00.000Z')
+    const unknown = listed([null, null], null)
+
+    expect(matchSummarySchema.parse(known)).toEqual(known)
+    expect(matchSummarySchema.parse(unknown)).toEqual(unknown)
+  })
+
+  test('a string whose damage is not rounded is refused', () => {
+    const match = listed([{ ...bestString, damage: 55.23 }, null], null)
+
+    expect(matchSummarySchema.safeParse(match).success).toBe(false)
+  })
+
+  test('the match page is not sent them', () => {
+    const detail = { ...earlierMatch, insights: null, art, playbackPath: null, timelinePath: null }
+    const withString = { ...detail, players: [{ ...player, bestString }] }
+
+    expect(matchDetailSchema.safeParse(detail).success).toBe(true)
+    expect(matchDetailSchema.safeParse({ ...detail, playedAt: null }).success).toBe(false)
+    expect(matchDetailSchema.safeParse(withString).success).toBe(false)
+  })
+})
+
+describe('asking for a page of matches', () => {
+  test('a page is 20 matches of every queue unless asked otherwise', () => {
+    expect(matchPageInputSchema.parse({})).toEqual({ limit: 20 })
+    expect(playerMatchesInputSchema.parse({ brawlhallaId: '7' })).toEqual({ brawlhallaId: 7, limit: 20 })
+  })
+
+  test('the queue and the limit read from a query string', () => {
+    const asked = { queue: '2v2', limit: '50', cursor: 'next' }
+
+    expect(matchPageInputSchema.parse(asked)).toEqual({ queue: '2v2', limit: 50, cursor: 'next' })
+    expect(playerMatchesInputSchema.parse({ ...asked, brawlhallaId: '7' })).toMatchObject({ queue: '2v2', limit: 50 })
+  })
+
+  test.each(['0', '51', '1.5', 'many', ''])('a limit of "%s" is refused', (limit) => {
+    expect(matchPageInputSchema.safeParse({ limit }).success).toBe(false)
+  })
+
+  test('a queue the lists do not know is refused', () => {
+    expect(matchPageInputSchema.safeParse({ queue: '3v3' }).success).toBe(false)
+  })
+})
+
+describe('uploading replays', () => {
+  const files = [new File(['x'], 'a.replay')]
+
+  test('the times the files were last changed are optional', () => {
+    expect(replayUploadInputSchema.parse({ files })).toEqual({ files })
+  })
+
+  test('the times read from form data', () => {
+    const upload = replayUploadInputSchema.parse({ files, lastModifiedMs: ['1795032000000'] })
+
+    expect(upload.lastModifiedMs).toEqual([1_795_032_000_000])
   })
 })
 

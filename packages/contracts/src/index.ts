@@ -224,13 +224,18 @@ export {
   replayTimelineSchema,
 } from './replay-timeline'
 export {
+  MAX_MATCHES_PER_PAGE,
   MAX_REPLAYS_PER_UPLOAD,
   type MatchDetailContract,
+  type MatchListQueue,
+  type MatchPageInput,
+  type MatchStringContract,
   type MatchSummaryContract,
   type MyMatchesContract,
   type MyReplayContract,
   matchDetailSchema,
   matchIdSchema,
+  matchListQueues,
   matchPageInputSchema,
   matchSummarySchema,
   myMatchesSchema,
