@@ -5,8 +5,9 @@ import type { MiniControl } from './mini-control'
 
 type ClipMarks = {
   control: MiniControl
-  // plays the clip in the replay at the top of the page. mark is what was pressed, to come back to
-  play: (clip: Clip, mark: HTMLElement, isByKey: boolean) => void
+  // plays a mark's clips in the replay at the top of the page, from the one at index. mark is what was pressed, to come
+  // back to
+  play: (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => void
   // which of a mark's clips the mini player is at
   current: () => Clip | null
 }
@@ -25,9 +26,7 @@ type ClipMarkProps = {
 const noMark: ClipMarkProps = {}
 
 function markPropsOf({ control, play, current }: ClipMarks, clips: Clip[]): ClipMarkProps {
-  const first = clips[0]
-
-  if (!first) {
+  if (clips.length === 0) {
     return noMark
   }
 
@@ -46,11 +45,12 @@ function markPropsOf({ control, play, current }: ClipMarks, clips: Clip[]): Clip
     },
     onBlur: control.leave,
     onClick: (event) => {
-      const seen = clips.find((clip) => clip === current()) ?? first
+      const shown = current()
+      const seenIndex = shown ? clips.indexOf(shown) : 0
 
       control.close()
       // a press by key counts as a click too, without a click count
-      play(seen, event.currentTarget, event.detail === 0)
+      play(clips, Math.max(seenIndex, 0), event.currentTarget, event.detail === 0)
     },
   }
 }

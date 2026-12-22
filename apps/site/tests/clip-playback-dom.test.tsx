@@ -11,7 +11,7 @@ import { useClipPlayback } from '../src/components/match/page/clips/use-clip-pla
 
 const calls: string[] = []
 const viewer = { pause: () => calls.push('pause') } as unknown as ReplayViewerHandle
-const clip = { key: 'nair' } as Clip
+const clips = ['nair', 'sair', 'rec'].map((key) => ({ key }) as Clip)
 
 let root: Root
 let box: HTMLElement
@@ -25,7 +25,7 @@ function Mark() {
   const mark = useClipMarks()
 
   return (
-    <button type="button" id="mark" {...mark([clip])}>
+    <button type="button" id="mark" {...mark(clips)}>
       mark
     </button>
   )
@@ -47,6 +47,12 @@ function Page() {
           {wayBack.title}
         </button>
       )}
+      <button type="button" id="next" onClick={() => wayBack.step(1)}>
+        {wayBack.index + 1} of {wayBack.count}
+      </button>
+      <button type="button" id="previous" onClick={() => wayBack.step(-1)}>
+        previous
+      </button>
       <section data-title="Stocks">
         <Mark />
       </section>
@@ -126,6 +132,22 @@ describe('a pressed mark', () => {
     expect(calls.at(-1)).toBe('scroll to 1400')
     expect(document.activeElement?.id).toBe('mark')
     expect(box.querySelector('#back')).toBeNull()
+  })
+
+  test('has its other clips played one by one, round to the first again', () => {
+    press('#mark')
+    show(1)
+    calls.length = 0
+
+    expect(box.querySelector('#next')?.textContent).toBe('1 of 3')
+
+    press('#next')
+    press('#next')
+    press('#next')
+    press('#previous')
+
+    expect(calls).toEqual(['play sair', 'play rec', 'play nair', 'play rec'])
+    expect(box.querySelector('#next')?.textContent).toBe('3 of 3')
   })
 
   test('is over with the way back, also when the replay was never reached', () => {

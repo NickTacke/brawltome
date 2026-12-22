@@ -23,7 +23,8 @@ const marks = {
     close: () => calls.push('close'),
     scrolled: () => {},
   },
-  play: (clip: Clip, _mark: HTMLElement, isByKey: boolean) => calls.push(`play ${clip.key}${isByKey ? ' by key' : ''}`),
+  play: (played: Clip[], index: number, _mark: HTMLElement, isByKey: boolean) =>
+    calls.push(`play ${played[index]?.key}${isByKey ? ' by key' : ''}`),
   current: () => current,
 }
 

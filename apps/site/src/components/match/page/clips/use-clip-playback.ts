@@ -1,6 +1,6 @@
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import type { RefObject } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useStageView } from '../replay/use-stage-view'
 import type { Clip } from './clip'
 import { useMiniPlayer } from './use-mini-player'
@@ -12,10 +12,14 @@ type ClipPlayback = {
   playClip: (clip: Clip) => void
 }
 
+// the clips of the mark that was pressed, and which of them is on
+type Pressed = { clips: Clip[]; index: number }
+
 // what the marks below the replay do: the mini player beside them, and a press that plays the clip in the replay and
-// offers the way back
+// offers its other clips and the way back
 export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
   const wayBack = useWayBack()
+  const [pressed, setPressed] = useState<Pressed>({ clips: [], index: 0 })
 
   const leaveStage = () => {
     viewer?.pause()
@@ -24,9 +28,18 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
 
   const { isSeen, whenSeen, forgetWaiting } = useStageView({ stageRef, onLeave: leaveStage })
 
-  const playAtTop = (clip: Clip, mark: HTMLElement, isByKey: boolean) => {
+  const playAt = (clips: Clip[], index: number) => {
+    const clip = clips[index]
+
+    if (clip) {
+      setPressed({ clips, index })
+      whenSeen(() => playClip(clip))
+    }
+  }
+
+  const playAtTop = (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => {
     wayBack.goUp(mark, isByKey)
-    whenSeen(() => playClip(clip))
+    playAt(clips, index)
 
     if (isByKey) {
       stageRef.current?.querySelector<HTMLElement>('.btv-play')?.focus({ preventScroll: true })
@@ -52,5 +65,8 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
     }
   }, [isMiniOpen, viewer])
 
-  return { isSeen, wayBack: { title: wayBack.title, goBack }, mini }
+  const { clips, index } = pressed
+  const step = (direction: -1 | 1) => playAt(clips, (index + direction + clips.length) % clips.length)
+
+  return { isSeen, wayBack: { title: wayBack.title, goBack, index, count: clips.length, step }, mini }
 }

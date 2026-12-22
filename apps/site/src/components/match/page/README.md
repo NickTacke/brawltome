@@ -20,7 +20,8 @@ A clip is the stretch of the match a figure stands for: from just before the fir
 figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`, whose props make any button
 
 - open the one small player when it is pointed at or focused, and
-- play the clip in the replay at the top of the page when it is pressed, with a button there that leads back.
+- play the clip in the replay at the top of the page when it is pressed, with a button there that leads back and, for a
+  figure with several clips, a step to the next one.
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 

@@ -7,7 +7,7 @@ import { useReplayAnswer } from '../viewer/use-replay-answer'
 import { ClipMarksContext } from './clips/clip-marks'
 import { MiniPlayer } from './clips/MiniPlayer'
 import { useClipPlayback } from './clips/use-clip-playback'
-import { WayBackButton } from './clips/WayBackButton'
+import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
 import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
@@ -79,9 +79,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 match={match}
                 insights={insights}
                 story={story}
-                wayBack={
-                  wayBack.title === null ? null : <WayBackButton title={wayBack.title} onPress={wayBack.goBack} />
-                }
+                wayBack={wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
               />
               <div ref={stageRef}>
                 <MatchStage

@@ -4,9 +4,9 @@ import type { Clip } from './clip'
 import type { MiniShown } from './mini-control'
 import { createMiniControl } from './mini-control'
 
-type Play = (clip: Clip, mark: HTMLElement, isByKey: boolean) => void
+type Play = (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => void
 
-// what the mini player shows, and what the page's marks need to open it and to play a clip in the replay
+// what the mini player shows, and what the page's marks need to open it and to play its clips in the replay
 export function useMiniPlayer(play: Play) {
   const [shown, setShown] = useState<MiniShown | null>(null)
   const [control] = useState(() => createMiniControl(setShown))
