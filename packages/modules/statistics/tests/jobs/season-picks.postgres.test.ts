@@ -7,7 +7,12 @@ import type { SourceAdmissionPort } from '@brawltome/queue'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { statisticsModule } from '../../index'
-import { createSeasonPicksJob, seasonPicksIntervalMs, seasonPicksPlayersPerRun } from '../../jobs/season-picks-job'
+import {
+  createSeasonPicksJob,
+  readRetryDelaysMs,
+  seasonPicksIntervalMs,
+  seasonPicksPlayersPerRun,
+} from '../../jobs/season-picks-job'
 import { reconcileSeasonPicksSchedule } from '../../jobs/season-picks-schedule'
 import { insertReset } from '../season-legend-fixtures'
 
@@ -16,7 +21,7 @@ const thisSeason = '2026-07-01T12:00:00.000Z'
 const dayMs = 24 * 60 * 60 * 1000
 
 type Legend = { legend_id: number; games: number; wins: number }
-type Answer = Legend[] | 'missing' | 'broken' | 'rate-limited' | 'lease-lost'
+type Answer = Legend[] | 'missing' | 'broken' | 'rate-limited' | 'lease-lost' | 'failed-and-lease-lost'
 
 type StoredPicksRow = {
   id: number
@@ -91,8 +96,10 @@ async function collect(
   answerFor: (brawlhallaId: number) => Answer = () => [legend(3, 20)],
   at = thisSeason,
   admission = sourceAdmission,
+  waitsTakeTime = false,
 ) {
   const readIds: number[] = []
+  const waitsMs: number[] = []
   const events: string[] = []
 
   const job = createSeasonPicksJob({
@@ -115,6 +122,12 @@ async function collect(
           return profile(brawlhallaId, [legend(3, 20)])
         }
 
+        if (answer === 'failed-and-lease-lost') {
+          await takeLeaseOver()
+
+          return null
+        }
+
         if (answer === 'broken') {
           return { brawlhalla_id: brawlhallaId }
         }
@@ -122,8 +135,12 @@ async function collect(
         return answer === 'missing' ? null : profile(brawlhallaId, answer)
       },
     }),
-    waitBetweenPlayers: async () => {},
-    now: () => new Date(at),
+    wait: async (delayMs) => void waitsMs.push(delayMs),
+    now: () => {
+      const waitedMs = waitsMs.reduce((total, waitMs) => total + waitMs, 0)
+
+      return new Date(Date.parse(at) + (waitsTakeTime ? waitedMs : 0))
+    },
     logger: { info: (event) => void events.push(event), error: (event) => void events.push(event) },
   })
 
@@ -144,7 +161,7 @@ async function collect(
   await queue.materializeDueSchedules()
   const outcome = await runJobOnce(queue, job, { sourceAdmission: admission, renewEveryMs: 20 })
 
-  return { readIds, events, outcome }
+  return { readIds, waitsMs, events, outcome }
 }
 
 async function storedPicks() {
@@ -330,22 +347,113 @@ describe('season picks job', () => {
     const outage = await collect(() => 'broken')
     const recovered = await collect()
 
-    expect(outage.readIds).toHaveLength(3)
+    expect(new Set(outage.readIds).size).toBe(3)
     expect(recovered.readIds).toHaveLength(7)
   })
 
   test('goes on when failures do not follow each other', async () => {
     await insertStandings(idRange(1, 10))
 
+    const order: number[] = []
+
+    const { readIds } = await collect((id) => {
+      if (!order.includes(id)) {
+        order.push(id)
+      }
+
+      return order.indexOf(id) % 3 === 2 ? [legend(3, 20)] : 'missing'
+    })
+
+    expect(new Set(readIds).size).toBe(10)
+  })
+
+  test('waits out a drop-out that hits everybody', async () => {
+    await insertStandings([1, 2])
+
+    let reads = 0
+
+    const { readIds, waitsMs, events } = await collect(() => {
+      reads += 1
+
+      return reads <= readRetryDelaysMs.length ? 'missing' : [legend(3, 20)]
+    })
+
+    expect(readIds).toHaveLength(readRetryDelaysMs.length + 2)
+    expect(new Set(readIds.slice(0, -1)).size).toBe(1)
+    expect(waitsMs.slice(0, readRetryDelaysMs.length)).toEqual([...readRetryDelaysMs])
+    expect(events).toEqual(['statistics.season_picks.run'])
+    expect(await storedPicks()).toMatchObject([{ observedAt: thisSeason }, { observedAt: thisSeason }])
+  })
+
+  test('counts a player as failed after the last try', async () => {
+    await insertStandings([1])
+
+    const { readIds } = await collect(() => 'missing')
+
+    expect(readIds).toHaveLength(readRetryDelaysMs.length + 1)
+    expect(await storedPicks()).toMatchObject([{ id: 1, observedAt: null }])
+  })
+
+  test('ends a run that has waited for too long, and the next one goes on', async () => {
+    await insertStandings(idRange(1, 20))
+
+    const order: number[] = []
+
+    // two in three fail, so it never looks like an outage
+    const answerFor = (id: number) => {
+      if (!order.includes(id)) {
+        order.push(id)
+      }
+
+      return order.indexOf(id) % 3 === 2 ? [legend(3, 20)] : 'missing'
+    }
+
+    const flapping = await collect(answerFor, thisSeason, sourceAdmission, true)
+    const next = await collect()
+
+    // each failure takes 62 seconds, so the fourth one is past the four minutes
+    expect(new Set(flapping.readIds).size).toBe(5)
+    expect(next.readIds).toHaveLength(15)
+  })
+
+  test('tries the run again when admission fails between two tries', async () => {
+    await insertStandings([1, 2])
+
+    let admissions = 0
+
+    const { outcome, readIds } = await collect(() => 'missing', thisSeason, {
+      ...sourceAdmission,
+      admitSource: async () => {
+        admissions += 1
+
+        if (admissions > 1) {
+          throw new Error('lock timeout')
+        }
+
+        return { outcome: 'admitted' }
+      },
+    })
+
+    expect(outcome).toBe('retry')
+    expect(readIds).toHaveLength(1)
+    expect(await storedPicks()).toEqual([])
+
+    await database.sql`DELETE FROM queue.operations WHERE kind = 'season-picks' AND status <> 'succeeded'`
+  })
+
+  test('stops trying when a rate limit comes in between', async () => {
+    await insertStandings([1, 2])
+
     let reads = 0
 
     const { readIds } = await collect(() => {
       reads += 1
 
-      return reads % 3 === 0 ? [legend(3, 20)] : 'missing'
+      return reads === 1 ? 'missing' : 'rate-limited'
     })
 
-    expect(readIds).toHaveLength(10)
+    expect(readIds).toHaveLength(2)
+    expect(await storedPicks()).toEqual([])
   })
 
   test('stops at a rate limit without holding it against the player', async () => {
@@ -387,13 +495,16 @@ describe('season picks job', () => {
     await database.sql`DELETE FROM queue.operations WHERE kind = 'season-picks' AND status <> 'succeeded'`
   })
 
-  test('stops when another worker takes over', async () => {
-    await insertStandings(idRange(1, 10))
+  test.each(['lease-lost', 'failed-and-lease-lost'] as const)(
+    'stops when another worker takes over, after a read that is %s',
+    async (answer) => {
+      await insertStandings(idRange(1, 10))
 
-    const { readIds, outcome } = await collect(() => 'lease-lost')
+      const { readIds, outcome } = await collect(() => answer)
 
-    expect(readIds).toHaveLength(1)
-    expect(outcome).toBe('lease_lost')
-    expect(await storedPicks()).toEqual([])
-  })
+      expect(readIds).toHaveLength(1)
+      expect(outcome).toBe('lease_lost')
+      expect(await storedPicks()).toEqual([])
+    },
+  )
 })
