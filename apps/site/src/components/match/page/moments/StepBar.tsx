@@ -61,7 +61,7 @@ export function StepBar({ story, drive, index }: StepBarProps) {
           aria-pressed={isStopping}
           title="Stop at every opening"
           onClick={drive.switchStopping}
-          className={`mr-1 ml-auto h-8 cursor-pointer rounded-md px-3 text-[0.8125rem] font-bold transition-colors max-lg:h-10 ${isStopping ? 'bg-primary text-primary-ink' : 'bg-raised text-strong hover:bg-line'}`}
+          className={`mr-1 ml-auto h-8 cursor-pointer rounded-md border px-3 text-[0.8125rem] font-semibold transition-colors max-lg:h-10 ${isStopping ? 'border-transparent bg-raised text-strong' : 'border-line text-soft hover:text-strong'}`}
         >
           Review
         </button>

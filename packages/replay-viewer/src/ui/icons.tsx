@@ -1,42 +1,56 @@
-// the shapes every video player uses for these buttons
+// drawn on one 24 grid with one round line, so they read as a set beside each other
+
+const line = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.5,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const
 
 export function PlayIcon() {
   return (
-    <svg className="btv-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M4 2.5v11l9-5.5z" fill="currentColor" />
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 5.2v13.6a1 1 0 0 0 1.52.85l11-6.8a1 1 0 0 0 0-1.7l-11-6.8A1 1 0 0 0 7 5.2z" fill="currentColor" />
     </svg>
   )
 }
 
 export function PauseIcon() {
   return (
-    <svg className="btv-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor" />
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor" />
+      <rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor" />
     </svg>
   )
 }
 
 export function ViewIcon() {
   return (
-    <svg className="btv-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path
-        d="M1.5 5h6.75M12.75 5h1.75M1.5 11h1.75M7.75 11h6.75"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-      />
-      <circle cx="10.5" cy="5" r="2" fill="none" stroke="currentColor" strokeWidth="1.75" />
-      <circle cx="5.5" cy="11" r="2" fill="none" stroke="currentColor" strokeWidth="1.75" />
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 8h9M18 8h3M3 16h3M12 16h9" {...line} />
+      <circle cx="15" cy="8" r="3" {...line} />
+      <circle cx="9" cy="16" r="3" {...line} />
     </svg>
   )
 }
 
 export function FullscreenIcon({ isFullscreen }: { isFullscreen: boolean }) {
-  const corners = isFullscreen ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'
+  const corners = isFullscreen
+    ? 'M9 3v4a2 2 0 0 1-2 2H3M15 3v4a2 2 0 0 0 2 2h4M9 21v-4a2 2 0 0 0-2-2H3M15 21v-4a2 2 0 0 1 2-2h4'
+    : 'M9 3H6a3 3 0 0 0-3 3v3M15 3h3a3 3 0 0 1 3 3v3M9 21H6a3 3 0 0 1-3-3v-3M15 21h3a3 3 0 0 0 3-3v-3'
 
   return (
-    <svg className="btv-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d={corners} fill="none" stroke="currentColor" strokeWidth="1.75" />
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={corners} {...line} />
+    </svg>
+  )
+}
+
+export function CheckIcon() {
+  return (
+    <svg className="btv-icon btv-check" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" {...line} strokeWidth={2} />
     </svg>
   )
 }

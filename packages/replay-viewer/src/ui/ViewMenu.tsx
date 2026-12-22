@@ -4,7 +4,7 @@ import { OVERLAY_LABELS } from '../overlays'
 import { BarMenu } from './BarMenu'
 import { Choices } from './Choices'
 import type { CameraMode } from './Controls'
-import { ViewIcon } from './icons'
+import { CheckIcon, ViewIcon } from './icons'
 import { SpeedChoices } from './SpeedMenu'
 
 type ViewMenuProps = {
@@ -21,23 +21,22 @@ const cameras: Array<{ value: CameraMode; label: string }> = [
   { value: 'stage', label: 'Whole stage' },
 ]
 
-function OverlaySwitches({
+function OverlayToggles({
   overlayNames,
   overlays,
   onOverlaysChange,
 }: Pick<ViewMenuProps, 'overlayNames' | 'overlays' | 'onOverlaysChange'>) {
   return (
-    <div className="btv-switches" role="group" aria-label="Show">
+    <div className="btv-toggles" role="group" aria-label="Show">
       {overlayNames.map((name) => (
         <label key={name} className="btv-toggle">
-          {OVERLAY_LABELS[name]}
           <input
             type="checkbox"
-            role="switch"
-            aria-checked={overlays[name]}
             checked={overlays[name]}
             onChange={(event) => onOverlaysChange({ ...overlays, [name]: event.currentTarget.checked })}
           />
+          <span>{OVERLAY_LABELS[name]}</span>
+          <CheckIcon />
         </label>
       ))}
     </div>
@@ -56,7 +55,7 @@ export function ViewMenu(props: ViewMenuProps) {
         <span aria-hidden="true">Speed</span>
         <SpeedChoices playback={props.playback} />
       </div>
-      <OverlaySwitches {...props} />
+      <OverlayToggles {...props} />
     </BarMenu>
   )
 }

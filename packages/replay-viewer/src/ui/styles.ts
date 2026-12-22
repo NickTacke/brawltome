@@ -131,21 +131,20 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-controls { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; box-sizing: border-box; }
 .btv-bar-end { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
 .btv-button {
-  appearance: none; height: 34px; box-sizing: border-box; border: 0; background: transparent; color: var(--btv-text);
-  font: inherit; border-radius: 6px; padding: 0 10px; cursor: pointer;
+  appearance: none; height: 2.5em; min-width: 2.5em; box-sizing: border-box; border: 0; background: transparent;
+  color: var(--btv-muted); font: inherit; border-radius: 6px; padding: 0 10px; cursor: pointer;
+  transition: color 150ms, background-color 150ms;
 }
-.btv-button:hover { background: var(--btv-control-hover); }
+.btv-button:hover, .btv-button[aria-expanded='true'] { background: var(--btv-control-hover); color: var(--btv-text); }
 .btv-button:disabled { cursor: default; color: var(--btv-muted); opacity: 0.5; }
 .btv-button:disabled:hover { background: transparent; }
-.btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-toggle input:focus-visible {
+.btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-toggle:has(:focus-visible) {
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
-.btv-button[aria-expanded='true'] { background: var(--btv-control-hover); }
-.btv-icon-button, .btv-menu-button {
-  min-width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-}
-.btv-icon { width: 16px; height: 16px; display: block; }
-.btv-speed .btv-menu-button { padding: 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.btv-icon-button, .btv-menu-button { padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btv-play { color: var(--btv-text); }
+.btv-icon { width: 1.35em; height: 1.35em; display: block; }
+.btv-speed .btv-menu-button { padding: 0 0.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .btv-time { font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 8px; }
 .btv-time-total { color: var(--btv-muted); }
 .btv-track {
@@ -177,46 +176,43 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-menu { position: relative; }
 .btv-menu-panel {
-  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 1; padding: 6px; display: flex;
-  flex-direction: column; background: var(--btv-control); border-radius: 8px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--btv-text) 10%, transparent), 0 12px 32px rgb(0 0 0 / 0.45);
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 1; padding: 4px; display: flex;
+  flex-direction: column; background: var(--btv-control); border: 1px solid var(--btv-line);
+  border-radius: var(--btv-radius); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
 }
-.btv-view .btv-menu-panel { width: 272px; box-sizing: border-box; }
+.btv-view .btv-menu-panel { min-width: 17em; }
 /* up to the top of the screen, from the bar's top edge */
 .btv:fullscreen .btv-menu-panel {
   max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; box-sizing: border-box;
 }
 .btv-menu-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding-left: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 8px;
+  color: var(--btv-muted);
 }
 .btv-view-speed { display: none; }
-.btv-choices { display: flex; gap: 2px; }
+.btv-choices { display: flex; }
+.btv-speed .btv-choices { flex-direction: column; min-width: 5.5em; }
+.btv-choice, .btv-toggle {
+  min-height: 2.3em; box-sizing: border-box; padding: 0 8px; border-radius: 4px; color: var(--btv-muted);
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms;
+}
 .btv-choice {
-  appearance: none; height: 30px; border: 0; border-radius: 5px; padding: 0 10px; background: transparent;
-  color: var(--btv-muted); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
-  cursor: pointer;
+  appearance: none; border: 0; background: transparent; font-variant-numeric: tabular-nums; text-align: left;
 }
-.btv-choice:hover { color: var(--btv-text); }
-.btv-choice[aria-pressed='true'] { background: color-mix(in srgb, var(--btv-text) 14%, transparent); color: var(--btv-text); }
-.btv-switches {
-  display: flex; flex-direction: column; margin-top: 6px; padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--btv-text) 10%, transparent);
+.btv-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.btv-choice:hover, .btv-toggle:hover {
+  background: color-mix(in srgb, var(--btv-text) 6%, transparent); color: var(--btv-text);
 }
-.btv-toggle {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 0 8px;
-  border-radius: 5px; color: var(--btv-muted); cursor: pointer;
+.btv-choice[aria-pressed='true'] { background: color-mix(in srgb, var(--btv-text) 9%, transparent); color: var(--btv-text); }
+.btv-toggle:has(input:checked) { color: var(--btv-text); }
+.btv-toggles {
+  display: flex; flex-direction: column; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--btv-line);
 }
-.btv-toggle:hover, .btv-toggle:has(input:checked) { color: var(--btv-text); }
-.btv-toggle:hover { background: color-mix(in srgb, var(--btv-text) 6%, transparent); }
-/* a switch: the knob is the box's own background, so it needs no element beside it */
-.btv-toggle input {
-  appearance: none; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; cursor: pointer;
-  background: radial-gradient(circle at center, var(--btv-text) 6.5px, transparent 7px) left 0 top 0 / 18px 18px no-repeat
-    color-mix(in srgb, var(--btv-text) 18%, transparent);
-  transition: background-position 120ms ease-out, background-color 120ms ease-out;
-}
-.btv-toggle input:checked { background-color: var(--btv-accent); background-position: right 0 top 0; }
-@media (prefers-reduced-motion: reduce) { .btv-toggle input { transition: none; } }
+/* the row is what is seen and pressed, the box itself only carries the keyboard and the screen reader */
+.btv-toggle input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.btv-check { flex: none; width: 1.2em; height: 1.2em; color: var(--btv-accent); opacity: 0; }
+.btv-toggle:hover .btv-check { opacity: 0.3; }
+.btv-toggle input:checked ~ .btv-check { opacity: 1; }
 @container (max-width: 560px) {
   .btv-state { gap: 10px; padding: 8px; }
   .btv-lineup { gap: 8px; }
@@ -228,16 +224,16 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
   .btv-view-speed { display: flex; }
-  .btv-view-speed .btv-choice { padding: 0 7px; }
+  .btv-view-speed .btv-choice { padding: 0 6px; }
   .btv-inputs { gap: 4px; padding: 4px; font-size: 11px; }
   .btv-input-player { padding: 3px 5px; }
   .btv-input-head { gap: 5px; }
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
   .btv-menu { position: static; }
   .btv-view .btv-menu-panel {
-    left: 8px; right: 8px; bottom: 56px; width: auto; max-height: calc(100% - 64px); overflow-y: auto;
+    left: 8px; right: 8px; bottom: 56px; max-height: calc(100% - 64px); overflow-y: auto;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
-  .btv-switches { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .btv-toggles { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
 }
 `)
