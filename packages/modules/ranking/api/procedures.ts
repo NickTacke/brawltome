@@ -13,6 +13,7 @@ import {
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
+  recentActivityPageSize,
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
@@ -118,7 +119,9 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     })
     .input(leaderboardPageInputSchema)
     .output(leaderboardRecentActivityOutputSchema)
-    .handler(({ input }) => readNamedRecentActivity(queries, references, { ...input, pageSize: leaderboardPageSize }))
+    .handler(({ input }) =>
+      readNamedRecentActivity(queries, references, { ...input, pageSize: recentActivityPageSize }),
+    )
 
   const recentActivityMovers = internalProcedure
     .route({

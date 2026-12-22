@@ -81,6 +81,7 @@ export {
   parseLeaderboardRecentActivityOutput,
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
+  recentActivityPageSize,
 } from './leaderboard'
 export { type LegendPicksContract, legendPicksSchema, type PickedLegendContract } from './legend-picks'
 export { type LevelArt, type LevelBounds, type LevelLayout, type LevelSegment, levelLayoutSchema } from './level-layout'
