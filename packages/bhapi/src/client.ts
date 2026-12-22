@@ -286,4 +286,9 @@ export class BhApiClient {
   async getGuildMembersV1(guildId: number, opts: CallOptions = {}): Promise<unknown | null> {
     return this.callV1(`/guild/members?guild_id=${guildId}`, opts)
   }
+
+  // 10 guilds a page, in the order of the game's weekly ranking
+  async getGuildLeaderboardV1(page: number, opts: CallOptions = {}): Promise<unknown | null> {
+    return this.callV1(`/leaderboard/guilds?page=${page}`, opts)
+  }
 }

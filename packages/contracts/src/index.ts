@@ -32,6 +32,17 @@ export {
   rankedClanListInputSchema,
   rankedClanListSchema,
 } from './clan'
+export {
+  type ClanBoardContract,
+  type ClanBoardFindContract,
+  type ClanBoardOrder,
+  clanBoardFindCount,
+  clanBoardFindInputSchema,
+  clanBoardFindSchema,
+  clanBoardInputSchema,
+  clanBoardOrderSchema,
+  clanBoardSchema,
+} from './clan-board'
 export { type DayClimberContract, type DayClimbersContract, dayClimbersSchema } from './day-climbers'
 export {
   type DesktopRankedLookupContract,
@@ -224,13 +235,18 @@ export {
   replayTimelineSchema,
 } from './replay-timeline'
 export {
+  MAX_MATCHES_PER_PAGE,
   MAX_REPLAYS_PER_UPLOAD,
   type MatchDetailContract,
+  type MatchListQueue,
+  type MatchPageInput,
+  type MatchStringContract,
   type MatchSummaryContract,
   type MyMatchesContract,
   type MyReplayContract,
   matchDetailSchema,
   matchIdSchema,
+  matchListQueues,
   matchPageInputSchema,
   matchSummarySchema,
   myMatchesSchema,

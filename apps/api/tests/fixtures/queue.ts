@@ -72,6 +72,14 @@ export const idleClanWeeklySnapshotDependencies: WorkerClanDependencies['weeklyS
   telemetry: idleTelemetry,
 }
 
+export const idleClanLeaderboardDependencies: WorkerClanDependencies['leaderboard'] = {
+  database: {} as Database,
+  wait: async () => {},
+  now: () => new Date(),
+  logger: idleTelemetry.logger,
+  readMemberRatings: async () => [],
+}
+
 export const idlePlayerDependencies: WorkerPlayerDependencies = {
   rankedPlayers: {} as WorkerPlayerDependencies['rankedPlayers'],
   careerPlayers: {} as WorkerPlayerDependencies['careerPlayers'],
@@ -174,6 +182,7 @@ function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<Job
       clans: {} as WorkerClanDependencies['clans'],
       createBrawlhallaClient: () => ({}) as ReturnType<WorkerClanDependencies['createBrawlhallaClient']>,
       weeklySnapshot: idleClanWeeklySnapshotDependencies,
+      leaderboard: idleClanLeaderboardDependencies,
     },
     accounts: idleAccounts,
     player: idlePlayerDependencies,

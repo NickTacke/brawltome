@@ -18,7 +18,7 @@ export type WorkerConfig = {
   restartDelayMs: number
   // the brawlhalla-anims export bundle: its own node, scripts/ and src/
   animsPath: string
-  // bh-native processes left running while art exports, so the export has the memory
+  // bh-native processes left running while the export draws a match without sets or warms a patch, so it has the memory
   processesDuringArt: number
   // a 2v2 plan or render with nothing in the store takes about 100 s; past fifteen minutes it is stuck
   exportTimeoutMs: number
@@ -32,6 +32,10 @@ export type WorkerConfig = {
   predrawParts: number
   // whether predraw checks each set it draws against the look baked in, and leaves out the sets that fail
   isPredrawChecked: boolean
+  // art files read or sent at once. each takes about 0.2 s, nearly all of it the api waiting for the bucket
+  transfersAtOnce: number
+  // art files kept in memory between jobs. the ones a match is drawn from are small, all of a patch's about 80 MB
+  cacheBytes: number
   // waits between tries of an art file another attempt is uploading: five tries over 30 s
   uploadRetryDelaysMs: number[]
 }
@@ -65,6 +69,8 @@ export function readConfig(env: Env): WorkerConfig {
     predrawTimeoutMs: milliseconds(env.REPLAY_ART_PREDRAW_TIMEOUT_MS, 43_200_000, 'REPLAY_ART_PREDRAW_TIMEOUT_MS'),
     predrawParts: 30,
     isPredrawChecked: env.REPLAY_PREDRAW_CHECK === '1',
+    transfersAtOnce: 8,
+    cacheBytes: 100_000_000,
     uploadRetryDelaysMs: [2000, 4000, 8000, 16_000],
   }
 }

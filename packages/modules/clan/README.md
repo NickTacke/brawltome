@@ -17,6 +17,10 @@ The `clans` schema. The tables are described in `db/tables.ts`:
 - `discovery_outbox`: one event per changed clan, for the discovery projection
 - `weekly_snapshot_runs`: one row per week the weekly snapshot job has started, and how far it got
 - `weekly_snapshots`: each clan's guild points in each week
+- `ratings`: what each clan's members on this season's 1v1 ladder add up to: average rating, how many hold each rank, and
+  the best player
+- `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day, each with its rank
+  of the week before
 
 `db/tables.ts` has every column of each table the code uses, because `tests/tables.test.ts` compares each column
 with the database. The migrations in `migrations/` own the defaults, checks, indexes and triggers.
@@ -29,15 +33,19 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `domain/`: types and rules (parsing the source, provenance, publication results). No database code.
 - `db/`: `tables.ts` and one file per use case, for example `get-clan-profile.ts` and `publish-roster.ts`.
   `postgres-clans.ts` binds them to a database.
-- `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts` and
-  `read-ranked-clans.ts` call the `db/` use cases with the database and turn the result into the public shape.
-  `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has already read.
+- `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts`,
+  `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and turn the result into
+  the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
+  already read.
 - `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
   the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
   `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
   snapshot job, `clan-weekly-snapshot-contract.ts` its kind and empty payload, and `clan-weekly-snapshot-schedule.ts`
   its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
-  and `weekly-snapshot-failure.ts` decides what a failed attempt does.
+  and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
+  `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
+  and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the rating step
+  of the refresh job. `source-admission.ts` tells a failed admission from a failing source.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -51,10 +59,12 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `toClanProfileContract`: turns a stored clan into its public shape, for the API's clan refresh
 - `createPostgresClans` and the `ClanQueries` type: the old closure, for the refresh paths until the queue is replaced
 - `createPostgresClanDiscoverySource`, for the operations worker
-- `createClanJobs`: the clan refresh and weekly snapshot jobs, for the operations worker's job list, and
+- `createClanJobs`: the clan refresh, weekly snapshot and leaderboard jobs, for the operations worker's job list, and
   `clanJobContracts`, their contracts, for the app's list of job kinds
 - `createPostgresWeeklySnapshots`, `reconcileClanWeeklySnapshotSchedule` and the `CreateClanWeeklySnapshotSchedule`
   type, for the operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
+- `reconcileClanLeaderboardSchedule`, `reconcileClanLeaderboardRefreshSchedule` and the
+  `CreateClanLeaderboardSchedule` type, for the operations worker, and the two contracts, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
 - `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
   refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
@@ -62,18 +72,25 @@ Everything other packages may import is exported from `index.ts`, and only what 
 
 ## oRPC procedures
 
-| Procedure                   | HTTP                          | Returns                                                |
-| --------------------------- | ----------------------------- | ------------------------------------------------------ |
-| `clan.byId`                 | `GET /v1/clans/{id}`          | the clan profile, or null if never fetched             |
-| `clan.membershipByPlayerId` | `GET /v1/players/{id}/clan`   | the player's clan id and name, or null                 |
-| `clan.standingById`         | `GET /v1/clans/{id}/standing` | the clan's guild points and lifetime xp ranks, or null |
-| `clan.rankedList`           | `GET /v1/clans?page=n`        | 30 stored clans per page, ranked by guild points       |
+| Procedure                   | HTTP                                      | Returns                                                |
+| --------------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| `clan.byId`                 | `GET /v1/clans/{id}`                      | the clan profile, or null if never fetched             |
+| `clan.membershipByPlayerId` | `GET /v1/players/{id}/clan`               | the player's clan id and name, or null                 |
+| `clan.standingById`         | `GET /v1/clans/{id}/standing`             | the clan's guild points and lifetime xp ranks, or null |
+| `clan.rankedList`           | `GET /v1/clans?page=n`                    | 30 stored clans per page, ranked by guild points       |
+| `clan.board`                | `GET /v1/clans/board?order=o&page=n`      | 30 guilds per page of the guild leaderboard            |
+| `clan.findOnBoard`          | `GET /v1/clans/board/find?order=o&text=t` | up to 7 guilds of it, by place or name                 |
 
-All four are also served at `/rpc/clan/*`. All four use `internalProcedure` from `@brawltome/foundation`, so they
+All are also served at `/rpc/clan/*`. All use `internalProcedure` from `@brawltome/foundation`, so they
 need the internal secret.
 
 `clan.rankedList` takes its rank over every clan with a profile, and a clan with no guild points comes last with no
 rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`.
+
+`clan.board` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
+are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
+elo those with at least 20 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
+it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing.
 
 `clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows.
 
@@ -93,6 +110,32 @@ Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `
    retryable failure is also thrown back to the worker, which retries it.
 4. Triggers write the change to `discovery_outbox`, and the worker delivers it through
    `createPostgresClanDiscoverySource`.
+
+## Leaderboard
+
+Two jobs keep the guilds at the top of the game's weekly ranking stored, whether or not anyone looks them up here:
+
+- `clan-leaderboard` reads the first 200 pages of V1's guild leaderboard every three hours, which is 2,000 guilds. It
+  saves their ranks in `leaderboard_ranks` under the UTC day, over what an earlier run saved that day, and adds the
+  guilds it didn't know. Ranks have gaps and ties, as the game sends them. Only a complete board is saved. If a page
+  still fails after 2, 10 and 20 s, or the pages take over 10 minutes, the last board stands until the next run. With no
+  board for a whole day the run fails instead, so the dead-letter alert goes off. The game sets the ranks once a week
+  and they stay put until the next. The last page is read before the others too, and a board on which it changed isn't
+  saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest of the 8 days before on
+  which most ranks differ: the last board of the week before. It is null for a guild that wasn't on that board, and for
+  all of them when that board is missing or older. After an outage of nearly a week it can be from two weeks back
+- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds whose profile is older than 12 hours or
+  whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
+  by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
+  does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
+  answer at all end the run, since V1 is down then
+
+After its refreshes, every `clan-leaderboard-refresh` run also rates the 400 stored clans rated longest ago, so each
+clan's `ratings` row is about an hour and a half old at most. That step reads our own data only and goes on when V1 is
+down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module. A new season
+starts everybody over: until it is noticed the numbers mix both seasons, and then few members are rated for a while.
+
+A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.
 
 ## Weekly snapshot
 

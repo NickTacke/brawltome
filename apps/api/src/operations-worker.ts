@@ -13,6 +13,8 @@ import {
   createPostgresClans,
   createPostgresWeeklySnapshots,
   defaultClanWeeklySnapshotSliceGuilds,
+  reconcileClanLeaderboardRefreshSchedule,
+  reconcileClanLeaderboardSchedule,
   reconcileClanWeeklySnapshotSchedule,
 } from '@brawltome/clan'
 import { createDiscoveryPlanner, createPostgresDiscovery, readDiscoveryConfig } from '@brawltome/discovery'
@@ -34,6 +36,7 @@ import {
   createRankedCoveragePlanner,
   createRankedCoverageRefreshes,
   createRecentlyViewedRefreshes,
+  createSeasonRatingsReader,
   createSteamPlayerEvidenceResolver,
   readPlayerConfig,
   reconcilePrimaryMonitoring,
@@ -75,6 +78,8 @@ import { createWorkerDatabases } from './database-pools'
 import { createHealthRoutes } from './health-routes'
 import { checkAdmissionReservingContracts, checkJobKinds, jobContracts } from './job-contracts'
 import {
+  clanLeaderboardRefreshScheduleDefinition,
+  clanLeaderboardScheduleDefinition,
   clanWeeklySnapshotScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
   leaderboardScheduleDefinitions,
@@ -219,6 +224,13 @@ const workerJobs = createWorkerJobs({
       },
       now: () => new Date(),
       telemetry,
+    },
+    leaderboard: {
+      database: databases.main,
+      wait: waitForRenewal,
+      now: () => new Date(),
+      logger: telemetry.logger,
+      readMemberRatings: createSeasonRatingsReader(databases.main),
     },
   },
   accounts: {
@@ -488,12 +500,16 @@ const planners = createPlanners({
       deepCrawl: (schedule) => reconcileLeaderboardDeepCrawlSchedule(databases.main, schedule),
       disableDeepCrawl: (scheduleKey) => disableLeaderboardDeepCrawlSchedule(databases.main, scheduleKey),
       clanWeeklySnapshot: (schedule) => reconcileClanWeeklySnapshotSchedule(databases.main, schedule),
+      clanLeaderboard: (schedule) => reconcileClanLeaderboardSchedule(databases.main, schedule),
+      clanLeaderboardRefresh: (schedule) => reconcileClanLeaderboardRefreshSchedule(databases.main, schedule),
       seasonPicks: (schedule) => reconcileSeasonPicksSchedule(databases.main, schedule),
     },
     leaderboard: leaderboardSchedules,
     rankingRetention: { config: rankingConfig.retention, definition: rankingRetentionSchedule },
     deepCrawl: { config: rankingConfig.deepCrawl, definitions: deepCrawlSchedules },
     clanWeeklySnapshot: clanWeeklySnapshotScheduleDefinition(),
+    clanLeaderboard: clanLeaderboardScheduleDefinition(),
+    clanLeaderboardRefresh: clanLeaderboardRefreshScheduleDefinition(),
     seasonPicks: seasonPicksScheduleDefinition(),
   },
   telemetry,

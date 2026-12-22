@@ -9,6 +9,7 @@ import type {
 } from '../src/worker/job-list'
 import { createWorkerJobs } from '../src/worker/job-list'
 import {
+  idleClanLeaderboardDependencies,
   idleClanWeeklySnapshotDependencies,
   idleEsportsDependencies,
   idleRankingDependencies,
@@ -19,6 +20,7 @@ const idleClanDependencies: WorkerClanDependencies = {
   clans: {} as WorkerClanDependencies['clans'],
   createBrawlhallaClient: () => ({}) as ReturnType<WorkerClanDependencies['createBrawlhallaClient']>,
   weeklySnapshot: idleClanWeeklySnapshotDependencies,
+  leaderboard: idleClanLeaderboardDependencies,
 }
 
 const evidenceResolver = { resolve: async () => null }
@@ -97,6 +99,8 @@ describe('worker job list', () => {
       'interactive-player-refresh',
       'clan-refresh',
       'clan-weekly-snapshot',
+      'clan-leaderboard',
+      'clan-leaderboard-refresh',
       'player-name-verification',
       'leaderboard-1v1',
       'leaderboard-2v2',
@@ -164,8 +168,10 @@ describe('worker job list', () => {
           return null
         },
         getGuildMembersV1: async () => null,
+        getGuildLeaderboardV1: async () => null,
       }),
       weeklySnapshot: idleClanWeeklySnapshotDependencies,
+      leaderboard: idleClanLeaderboardDependencies,
     })
 
     const tools = {

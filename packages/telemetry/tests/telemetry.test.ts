@@ -634,6 +634,8 @@ describe('telemetry foundation', () => {
       'interactive-player-refresh',
       'clan-refresh',
       'clan-weekly-snapshot',
+      'clan-leaderboard',
+      'clan-leaderboard-refresh',
       'player-name-verification',
       'ranking-retention',
       'leaderboard-deep-crawl',

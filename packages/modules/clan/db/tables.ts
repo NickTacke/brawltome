@@ -124,3 +124,33 @@ export const weeklySnapshots = clansSchema.table(
   },
   (table) => [primaryKey({ columns: [table.weekStarting, table.clanId] })],
 )
+
+// the game's own weekly guild ranking, as V1's guild leaderboard last listed it on that day; previous_rank is the rank
+// of the week before, null when it isn't known
+export const leaderboardRanks = clansSchema.table(
+  'leaderboard_ranks',
+  {
+    collectedOn: date('collected_on', { mode: 'string' }).notNull(),
+    clanId: integer('clan_id').notNull(),
+    rank: integer('rank').notNull(),
+    previousRank: integer('previous_rank'),
+  },
+  (table) => [primaryKey({ columns: [table.collectedOn, table.clanId] })],
+)
+
+// what a clan's members who are on this season's 1v1 ladder add up to; without any there is no average or top player.
+// top_legend is that player's main legend, null when it isn't known
+export const ratings = clansSchema.table('ratings', {
+  clanId: integer('clan_id').primaryKey(),
+  ratedAt: timestamp('rated_at', { withTimezone: true }).notNull(),
+  ratedMembers: integer('rated_members').notNull(),
+  averageRating: integer('average_rating'),
+  valhallan: integer('valhallan').notNull(),
+  diamond: integer('diamond').notNull(),
+  platinum: integer('platinum').notNull(),
+  gold: integer('gold').notNull(),
+  silverOrLower: integer('silver_or_lower').notNull(),
+  topPlayerId: integer('top_player_id'),
+  topRating: integer('top_rating'),
+  topLegend: text('top_legend'),
+})

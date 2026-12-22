@@ -5,13 +5,24 @@ import { addClanDiscoveryFacts } from './migrations/0002-add-discovery-facts'
 import { addV2ClanImportEvidence } from './migrations/0003-add-v2-import-evidence'
 import { allowSparseClanMembers } from './migrations/0004-allow-sparse-members'
 import { addClanWeeklySnapshots } from './migrations/0005-add-weekly-snapshots'
+import { addClanLeaderboardRanks } from './migrations/0006-add-leaderboard-ranks'
+import { addClanPreviousRanks } from './migrations/0007-add-previous-ranks'
+import { addClanRatings } from './migrations/0008-add-ratings'
 
 export { toClanProfileContract } from './api/clan-profile-contract'
 export { createPostgresClanDiscoverySource } from './db/postgres-clan-discovery-source'
 export { type ClanQueries, createPostgresClans } from './db/postgres-clans'
 export { createPostgresWeeklySnapshots, type PostgresWeeklySnapshots } from './db/postgres-weekly-snapshots'
 export type { ClanProvenance } from './domain/provenance'
-export { type ClanJobDependencies, clanJobContracts, createClanJobs } from './jobs/clan-jobs'
+export { type ClanJobDependencies, type ClanJobSource, clanJobContracts, createClanJobs } from './jobs/clan-jobs'
+export { clanLeaderboardContract, clanLeaderboardRefreshContract } from './jobs/clan-leaderboard-contracts'
+export { clanLeaderboardIntervalMs } from './jobs/clan-leaderboard-job'
+export { clanLeaderboardRefreshIntervalMs } from './jobs/clan-leaderboard-refresh-job'
+export {
+  type CreateClanLeaderboardSchedule,
+  reconcileClanLeaderboardRefreshSchedule,
+  reconcileClanLeaderboardSchedule,
+} from './jobs/clan-leaderboard-schedules'
 export { clanRefreshContract } from './jobs/clan-refresh-contract'
 export {
   type ClanRefreshReservations,
@@ -34,6 +45,9 @@ const migrations = [
   addV2ClanImportEvidence,
   allowSparseClanMembers,
   addClanWeeklySnapshots,
+  addClanLeaderboardRanks,
+  addClanPreviousRanks,
+  addClanRatings,
 ] as const
 
 export const clanModule = {

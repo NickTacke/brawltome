@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { readRankingConfig } from '@brawltome/ranking'
 import {
+  clanLeaderboardRefreshScheduleDefinition,
+  clanLeaderboardScheduleDefinition,
   clanWeeklySnapshotScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
   leaderboardScheduleDefinitions,
@@ -226,6 +228,27 @@ describe('operations worker configuration', () => {
     })
 
     expect(new Date(definition.firstDueAt).getUTCDay()).toBe(4)
+  })
+
+  test('reads the guild leaderboard every three hours and refreshes its guilds every five minutes', () => {
+    const board = clanLeaderboardScheduleDefinition()
+    const refresh = clanLeaderboardRefreshScheduleDefinition()
+
+    expect(board).toMatchObject({
+      scheduleKey: 'clans:leaderboard:v1',
+      workClass: 'maintenance',
+      intervalMs: 3 * 60 * 60 * 1000,
+      payload: {},
+    })
+
+    expect(refresh).toMatchObject({
+      scheduleKey: 'clans:leaderboard-refresh:v1',
+      workClass: 'maintenance',
+      intervalMs: 5 * 60 * 1000,
+      payload: {},
+    })
+
+    expect(Date.parse(refresh.firstDueAt)).toBeGreaterThan(Date.parse(board.firstDueAt))
   })
 
   test('reads season picks every five minutes', () => {

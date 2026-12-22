@@ -472,9 +472,6 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     const older = await parsedMatch()
     const newer = await parsedMatch()
 
-    await database.sql`UPDATE replays.matches SET played_at = now() - interval '1 day' WHERE id = ${older}`
-    await database.sql`UPDATE replays.matches SET played_at = now() WHERE id = ${newer}`
-
     const waiting = (await claimArtJob(deps, setsReport)) as ClaimedArtJob
 
     expect(waiting.matchId).toBe(newer)

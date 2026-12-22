@@ -27,6 +27,8 @@ describe('worker settings', () => {
       predrawTimeoutMs: 43_200_000,
       predrawParts: 30,
       isPredrawChecked: false,
+      transfersAtOnce: 8,
+      cacheBytes: 100_000_000,
       uploadRetryDelaysMs: [2000, 4000, 8000, 16_000],
     })
   })
