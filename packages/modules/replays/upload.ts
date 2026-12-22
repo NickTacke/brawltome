@@ -231,11 +231,11 @@ async function recordUpload(
         ${file.playedAt})
     `
 
-    // a file that already has a match or an active job doesn't need another parse
+    // a file whose match has its line, or that has an active job, doesn't need another parse
     await transaction`
       INSERT INTO replays.jobs (digest, kind)
       SELECT ${digest}, 'parse'
-      WHERE NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = ${digest})
+      WHERE NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = ${digest} AND timeline_key IS NOT NULL)
       ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
     `
 

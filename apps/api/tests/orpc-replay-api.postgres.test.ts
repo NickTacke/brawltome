@@ -616,6 +616,67 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(key, `${parse.id}/data`)).status).toBe(409)
   })
 
+  // a ranked parse whose match nobody opened for long enough to give up its data
+  async function expiredParse(key: string): Promise<Parse> {
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+    await database.sql`UPDATE replays.matches SET kept_until = clock_timestamp()`
+    await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch' WHERE name = 'match-expiry'`
+    await jobs.claim(report)
+
+    // the claim doesn't wait for the cleanup
+    while (await hasLine()) {
+      await Bun.sleep(5)
+    }
+
+    return parse
+  }
+
+  async function hasLine(): Promise<boolean> {
+    const lines = await database.sql`SELECT 1 FROM replays.matches WHERE timeline_key IS NOT NULL`
+
+    return lines.length > 0
+  }
+
+  test('a ranked parse nobody read for a while is parsed again when it is read', async () => {
+    const key = await clientWithKey()
+    const parse = await expiredParse(key)
+
+    expect((await read(key, `${parse.id}/data`)).status).toBe(409)
+    expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'queued' })
+
+    await finishNext({ line: realLine() })
+
+    expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'done', art: null })
+    expect((await read(key, `${parse.id}/data`)).status).toBe(200)
+  })
+
+  test('five reads at once of a parse that gave up its data all say it is queued', async () => {
+    const key = await clientWithKey()
+    const parse = await expiredParse(key)
+    const answers = await Promise.all(Array.from({ length: 5 }, () => read(key, parse.id)))
+    const parses = await Promise.all(answers.map((answer) => answer.json() as Promise<Parse>))
+
+    expect(parses.map(({ status }) => status)).toEqual(Array.from({ length: 5 }, () => 'queued'))
+  })
+
+  test.each([true, false])('reading it again counts as a file sent today, public key: %p', async (isPublic) => {
+    const key = await clientWithKey({ isPublic, dailyParseLimit: 1 })
+    const parse = await expiredParse(key)
+
+    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '8 days'`
+
+    const other = await sent(key)
+
+    expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'expired' })
+
+    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '1 day' WHERE id = ${other.id}`
+
+    expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'queued' })
+    expect((await send(key)).status).toBe(429)
+  })
+
   test('the OpenAPI document lists the paths behind the bearer key, with the data and timeline as JSON', async () => {
     type Operation = {
       security?: unknown

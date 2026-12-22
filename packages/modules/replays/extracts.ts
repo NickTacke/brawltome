@@ -24,7 +24,7 @@ export async function queueExtract(
   objectStore: ObjectStore,
   transaction: TransactionSql,
   file: ReplayFile,
-  { isLowPriority }: Priority = { isLowPriority: false },
+  priority: Priority = { isLowPriority: false },
 ): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
   await trackReplayFile(objectStore, transaction, file)
@@ -33,8 +33,17 @@ export async function queueExtract(
     return
   }
 
+  await queueLine(transaction, file.digest, priority)
+}
+
+// for a file that is stored, whose row the caller holds
+export async function queueLine(
+  transaction: TransactionSql,
+  digest: string,
+  { isLowPriority }: Priority,
+): Promise<void> {
   const [extract] = await transaction<Array<{ isDone: boolean }>>`
-    INSERT INTO replays.extracts (digest) VALUES (${file.digest})
+    INSERT INTO replays.extracts (digest) VALUES (${digest})
     ON CONFLICT (digest) DO UPDATE SET requested_at = clock_timestamp()
     RETURNING completed_at IS NOT NULL AS "isDone"
   `
@@ -45,12 +54,12 @@ export async function queueExtract(
 
   // an upload's parse of the same file may be queued already; the extract waits on that one
   await transaction`
-    INSERT INTO replays.jobs (digest, kind, is_low_priority) VALUES (${file.digest}, 'extract', ${isLowPriority})
+    INSERT INTO replays.jobs (digest, kind, is_low_priority) VALUES (${digest}, 'extract', ${isLowPriority})
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
 
   if (!isLowPriority) {
-    await raiseWaitingJob(transaction, file.digest)
+    await raiseWaitingJob(transaction, digest)
   }
 }
 

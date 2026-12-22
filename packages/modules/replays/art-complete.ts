@@ -374,7 +374,7 @@ async function storeMatchArt(
 
 // a key may still be in use: a duplicate completion of the same attempt published it, or a merged match still
 // points at a manifest its survivor replaced
-async function deleteUnlessInUse(stores: { sql: Sql; artStore: ObjectStore }, key: string): Promise<void> {
+export async function deleteUnlessInUse(stores: { sql: Sql; artStore: ObjectStore }, key: string): Promise<void> {
   const [inUse] = await stores.sql`SELECT 1 FROM replays.matches WHERE art_manifest_key = ${key} LIMIT 1`
 
   if (inUse) {

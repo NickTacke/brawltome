@@ -308,9 +308,10 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('peeking answers what a read does once the art was asked for', async () => {
     const digest = await digestOf(await apiMatch())
     const asked = await readParseArt(artReadDeps(), digest)
+    const peeked = await peekParseArt(artReadDeps(), digest)
 
-    expect(asked.state).toBe('queued')
-    expect(await peekParseArt(artReadDeps(), digest)).toEqual(asked)
+    expect(asked).toMatchObject({ state: 'queued' })
+    expect<unknown>(peeked).toEqual(asked)
   })
 
   // published clients ask for the art on null, so a match that never gets any has to say none
@@ -379,7 +380,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const reads = await Promise.all([readParseArt(artReadDeps(), digest), readParseArt(artReadDeps(), digest)])
 
-    expect(reads.map((art) => art.state)).toEqual(['queued', 'queued'])
+    expect(reads).toMatchObject([{ state: 'queued' }, { state: 'queued' }])
     expect((await artJobs()).length).toBe(1)
   })
 
@@ -1440,7 +1441,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
       (transaction) => queueMatchArt(transaction, matchId),
     )
 
-    expect(art.state).toBe('queued')
+    expect(art).toMatchObject({ state: 'queued' })
     expect(await artJobs()).toHaveLength(1)
   })
 

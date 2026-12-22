@@ -59,6 +59,10 @@ describe('the answer the viewer plays', () => {
     expect(match.map).toBeNull()
   })
 
+  test('a match whose file is read again waits on that', () => {
+    expect(viewerAnswerOf(id, match, { state: 'none' }, drawing)).toEqual({ state: 'parsing', id, match })
+  })
+
   test('art drawn again over an earlier export plays the earlier one meanwhile', () => {
     const redrawing: Art = { ...ready, state: 'queued' }
 
@@ -66,10 +70,13 @@ describe('the answer the viewer plays', () => {
   })
 
   test('says why a match cannot be played', () => {
-    const unplayed = viewerAnswerOf(id, match, { state: 'none' }, ready)
+    const noArt: Art = { state: 'none', manifestUrl: null, baseUrl: null }
+    const custom = { ...match, isRanked: false }
+    const unplayed = viewerAnswerOf(id, custom, { state: 'none' }, noArt)
 
     expect(unplayed).toMatchObject({ reason: 'no-timeline' })
     expect(isPlayable(unplayed)).toBe(false)
+    expect(viewerAnswerOf(id, match, { state: 'none' }, noArt)).toMatchObject({ reason: 'expired' })
     expect(viewerAnswerOf(id, match, { state: 'failed' }, ready)).toMatchObject({ reason: 'parse-failed' })
   })
 

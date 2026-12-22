@@ -2,11 +2,13 @@ import type { MatchDetailContract, MyReplayContract } from '@brawltome/contracts
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import type { ArtReadDeps } from './art-read'
-import { artFor } from './art-read'
+import { artFor, artWaitingOnRead } from './art-read'
+import { readExtract } from './extracts'
 import { insightsOf, logInsightsFailure } from './insights'
 import { replayKey } from './keys'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
+import { openMatch, reviveMatch } from './match-expiry'
 import { mapFileUrlOf } from './match-map-file'
 import { winningSlots } from './match-result'
 import type { StoredMatchRow } from './match-row'
@@ -62,16 +64,17 @@ async function insightsOrNull(deps: MatchReadDeps, row: StoredMatchRow): Promise
 
 export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDetailContract | null> {
   const sql = deps.database.sql
-  const row = await findMatchRow(sql, id)
+  const row = await openMatch(sql, id)
 
   if (!row) {
     return null
   }
 
+  const isBeingRead = !row.timelineKey && (await isPlayedAgain(sql, row.digest))
   const players = await playersOf(sql, [row.id])
   const insights = await insightsOrNull(deps, row)
   // the page only plays back the matches it has insights for
-  const playbackPath = insights ? playbackPathOf(row) : null
+  const playbackPath = insights && row.timelineKey ? playbackPathOf(row) : null
   // the replay viewer plays any match with a timeline, insights or not
   const timelinePath = row.timelineKey && row.hasTimeline ? matchTimelinePathOf(row) : null
 
@@ -90,11 +93,18 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
     })),
     replay: { available: !row.fileDeleted, patch: row.patch, fileName: replayFileName(row.patch, row.mapName) },
     insights,
-    art: await artFor(deps, row),
+    art: isBeingRead ? artWaitingOnRead(row, deps.artHosts) : await artFor(deps, row),
     mapFileUrl: await mapFileUrlOf(deps, row),
     playbackPath,
     timelinePath,
   }
+}
+
+// a match that gave up its line has its file played again by the first visitor
+async function isPlayedAgain(sql: Sql, digest: string): Promise<boolean> {
+  const isRevived = await sql.begin((transaction) => reviveMatch(transaction, digest))
+
+  return isRevived || (await readExtract(sql, digest)).status === 'queued'
 }
 
 export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Promise<MyReplayContract[]> {

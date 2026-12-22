@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { findStoredLine } from './extracts'
 import type { PlayedLine } from './line'
 import { readReplayLine } from './line'
+import { noteOpened } from './match-expiry'
 import { resultOf, sideOf } from './match-result'
 import type { ReplaysDeps } from './model'
 import { readEvents } from './replay-events'
@@ -170,6 +171,9 @@ export async function readReplayData(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
   digest: string,
 ): Promise<Uint8Array | null> {
+  // first, so the cleanup can't take the line away once it is found
+  await noteOpened(deps.database.sql, digest, 'read')
+
   const stored = await findStoredLine(deps.database.sql, digest)
 
   if (!stored) {

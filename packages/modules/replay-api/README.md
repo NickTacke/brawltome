@@ -49,7 +49,9 @@ key is checked.
   this key and, for a public one, by all of them) and
   the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
   in the transaction that records the parse and queues the file with replays' `queueExtract`.
-- `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`. A done
+- `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`. Reading a
+  ranked parse whose match gave up its data has the file parsed again, so it is `queued`. That counts as a file sent
+  today, and past the client's limits it stays `expired`. A done
   parse carries its `art` too, from replays' `peekParseArt`: null while nobody has asked for the art of a match that
   can have some. `getReplay` in `@brawltome/api-client` answers a null by reading the art, which queues it, so the
   parse must never say `none` there: the client takes that for a match without art.

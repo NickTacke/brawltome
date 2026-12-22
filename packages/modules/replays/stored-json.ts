@@ -9,12 +9,14 @@ export function gunzipJson(bytes: Uint8Array): unknown {
   return JSON.parse(new TextDecoder().decode(Bun.gunzipSync(new Uint8Array(bytes))))
 }
 
+export class LostLineError extends Error {}
+
 // throws when the store doesn't hold it
 export async function readStoredLine(objectStore: ObjectStore, timelineKey: string): Promise<unknown> {
   const bytes = await objectStore.get(timelineKey)
 
   if (!bytes) {
-    throw new Error(`read the line ${timelineKey}: the object store doesn't hold it`)
+    throw new LostLineError(`read the line ${timelineKey}: the object store doesn't hold it`)
   }
 
   return gunzipJson(bytes)
