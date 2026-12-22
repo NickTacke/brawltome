@@ -23,8 +23,8 @@ export function gamesOf({ legends }: Pick<SeasonPicks, 'legends'>): number {
   return legends.reduce((total, { games }) => total + games, 0)
 }
 
-// a player can come from several sources, and then only the newest counts, also when they have dropped since
-export function countedPlayers(ratingFloor: number, ...sources: SeasonPicks[][]): SeasonPicks[] {
+// a player can come from several sources, and then only the newest counts
+export function countedPlayers(...sources: SeasonPicks[][]): SeasonPicks[] {
   const newestById = new Map<number, SeasonPicks>()
 
   for (const picks of sources.flat()) {
@@ -35,7 +35,7 @@ export function countedPlayers(ratingFloor: number, ...sources: SeasonPicks[][])
     }
   }
 
-  return [...newestById.values()].filter((picks) => picks.rating >= ratingFloor && gamesOf(picks) >= pickGamesFloor)
+  return [...newestById.values()].filter((picks) => gamesOf(picks) >= pickGamesFloor)
 }
 
 // a player counts for the region they stand in now, wherever they were last seen
