@@ -1,4 +1,5 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { Priority } from './job-priority'
 import type { ReplaysDeps } from './model'
 
 // art jobs wait here until the worker claims them. a match, or a patch for each kind of patch job, has at most one
@@ -36,11 +37,15 @@ export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStor
 }
 
 // false when an export is active already or the match has nothing to draw
-export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<boolean> {
+export async function queueMatchArt(
+  sql: Sql | TransactionSql,
+  matchId: string,
+  { isLowPriority }: Priority = { isLowPriority: false },
+): Promise<boolean> {
   const queued = await sql`
     WITH queued AS (
-      INSERT INTO replays.art_jobs (kind, match_id, patch)
-      SELECT 'match', id, patch FROM replays.matches WHERE id = ${matchId} AND has_timeline
+      INSERT INTO replays.art_jobs (kind, match_id, patch, is_low_priority)
+      SELECT 'match', id, patch, ${isLowPriority}::boolean FROM replays.matches WHERE id = ${matchId} AND has_timeline
       ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
       RETURNING match_id
     )
@@ -62,6 +67,16 @@ export async function queueUnaskedArt(
   if (unasked) {
     await queueArtJob(deps, matchId)
   }
+}
+
+// since midnight UTC
+export async function countLowPriorityArtToday(sql: Sql): Promise<number> {
+  const [row] = await sql<Array<{ count: number }>>`
+    SELECT count(*)::int AS count FROM replays.art_jobs
+    WHERE is_low_priority AND created_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+  `
+
+  return row?.count ?? 0
 }
 
 export async function queueWarmArt(sql: Sql, patch: string): Promise<void> {

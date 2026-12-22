@@ -53,6 +53,7 @@ export const jobs = replaysSchema.table('jobs', {
   leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
   failure: jsonb<JobFailure>('failure'),
   build: varchar('build', { length: 64 }),
+  isLowPriority: boolean('is_low_priority').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })
@@ -170,6 +171,7 @@ export const artJobs = replaysSchema.table('art_jobs', {
   timelineKey: varchar('timeline_key', { length: 200 }),
   claimedAt: timestamp('claimed_at', { withTimezone: true }),
   failure: jsonb<ArtFailure>('failure'),
+  isLowPriority: boolean('is_low_priority').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   waitUntil: timestamp('wait_until', { withTimezone: true }),

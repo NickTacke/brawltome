@@ -1,6 +1,7 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { queueMatchArt } from './art-queue'
+import type { Priority } from './job-priority'
 import type { ArtState, StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
@@ -20,12 +21,16 @@ function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null):
 
 // a match nobody asked art of yet, such as one the replay api brought in, is queued by whoever asks first: the
 // visitor opening the page, or a client reading its art. the legends show once the worker is through
-export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
+export async function artFor(
+  deps: ArtReadDeps,
+  row: StoredMatchRow,
+  priority?: Priority,
+): Promise<MatchDetailContract['art']> {
   if (!isArtUnasked(deps, row)) {
     return artOf(row, row.artState, deps.artBaseUrl)
   }
 
-  const isQueued = await queueMatchArt(deps.database.sql, row.id)
+  const isQueued = await queueMatchArt(deps.database.sql, row.id, priority)
 
   if (isQueued) {
     return artOf(row, 'queued', deps.artBaseUrl)
@@ -63,7 +68,11 @@ export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<M
 // asks for a parse's art, so it is queued unless it was before. a parse has art once its file is a BrawlTome match,
 // which every ranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
 // process without an art bucket serves nothing, whatever the match row says
-export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
+export async function readParseArt(
+  deps: ArtReadDeps,
+  digest: string,
+  priority?: Priority,
+): Promise<MatchDetailContract['art']> {
   if (!deps.artBaseUrl) {
     return noArt
   }
@@ -74,7 +83,7 @@ export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<M
     return noArt
   }
 
-  return withoutEmptyAddresses(await artFor(deps, row))
+  return withoutEmptyAddresses(await artFor(deps, row, priority))
 }
 
 // none carries no addresses, so a caller can read the state alone

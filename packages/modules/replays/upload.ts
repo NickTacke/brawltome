@@ -1,5 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueUnaskedArt } from './art-queue'
+import { raiseWaitingJob } from './job-priority'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
@@ -194,6 +195,8 @@ async function recordUpload(
       WHERE NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = ${digest})
       ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
     `
+
+    await raiseWaitingJob(transaction, digest)
 
     return null
   })

@@ -7,7 +7,7 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
-import { queueArtJob, queueWarmJob } from '../art-queue'
+import { countLowPriorityArtToday, queueArtJob, queueWarmJob } from '../art-queue'
 import { peekParseArt, readParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
@@ -1203,6 +1203,38 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(claimed?.matchId).toBe(matchId)
     expect(claimed?.line).toEqual(await objectStore.get(newerKey))
     expect((await artOf(matchId))?.state).toBe('queued')
+  })
+
+  test('low priority art is claimed after the rest, and counted for today only', async () => {
+    const low = await apiMatch()
+    const normal = await apiMatch()
+
+    // the newest match goes first otherwise
+    await database.sql`UPDATE replays.matches SET created_at = clock_timestamp() + interval '1 hour' WHERE id = ${low}`
+    await readParseArt(artReadDeps(), await digestOf(low), { isLowPriority: true })
+    await readParseArt(artReadDeps(), await digestOf(normal))
+
+    expect(await countLowPriorityArtToday(database.sql)).toBe(1)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(normal)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(low)
+
+    await database.sql`UPDATE replays.art_jobs SET created_at = created_at - interval '1 day'`
+
+    expect(await countLowPriorityArtToday(database.sql)).toBe(0)
+  })
+
+  test('a match that shows no art yet is claimed before a newer one that is drawn again', async () => {
+    const drawn = await parsedMatch()
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    const first = await parsedMatch()
+
+    await database.sql`UPDATE replays.matches SET created_at = clock_timestamp() + interval '1 hour' WHERE id = ${drawn}`
+    await queueArtJob(deps, drawn)
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(first)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(drawn)
   })
 
   test('warm jobs are claimed first, then the newest match', async () => {
