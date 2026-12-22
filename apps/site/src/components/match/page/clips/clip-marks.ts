@@ -25,7 +25,10 @@ type ClipMarkProps = {
 
 const noMark: ClipMarkProps = {}
 
-function markPropsOf({ control, play, current }: ClipMarks, clips: Clip[]): ClipMarkProps {
+// the clips a mark belongs with, so the replay can step on to the others, and which of them the mark is
+export type ClipSet = { clips: Clip[]; index: number }
+
+function markPropsOf({ control, play, current }: ClipMarks, clips: Clip[], set: ClipSet | undefined): ClipMarkProps {
   if (clips.length === 0) {
     return noMark
   }
@@ -47,22 +50,24 @@ function markPropsOf({ control, play, current }: ClipMarks, clips: Clip[]): Clip
     onClick: (event) => {
       const shown = current()
       const seenIndex = shown ? clips.indexOf(shown) : 0
+      const pressed = set ?? { clips, index: Math.max(seenIndex, 0) }
 
       control.close()
       // a press by key counts as a click too, without a click count
-      play(clips, Math.max(seenIndex, 0), event.currentTarget, event.detail === 0)
+      play(pressed.clips, pressed.index, event.currentTarget, event.detail === 0)
     },
   }
 }
 
-type MarkOf = (clips: Clip[]) => ClipMarkProps
+type MarkOf = (clips: Clip[], set?: ClipSet) => ClipMarkProps
 
 // useClipMarks makes a button stand for one or more clips: pointing at it or focusing it opens the mini player, a
-// press plays the one being shown in the replay
+// press plays the one being shown in the replay. a mark that is one of a set shows its own clip and plays it as part
+// of the set
 export function useClipMarks(): MarkOf {
   const marks = use(ClipMarksContext)
 
-  return useMemo<MarkOf>(() => (clips) => (marks ? markPropsOf(marks, clips) : noMark), [marks])
+  return useMemo<MarkOf>(() => (clips, set) => (marks ? markPropsOf(marks, clips, set) : noMark), [marks])
 }
 
 const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
