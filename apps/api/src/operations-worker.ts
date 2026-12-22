@@ -47,6 +47,7 @@ import {
   waitForRenewal,
 } from '@brawltome/queue'
 import {
+  createHourlyGamesRecorder,
   createLeaderboardDeepCrawlProgress,
   createPostgresRanking,
   defaultDeepCrawlSlicePages,
@@ -466,6 +467,7 @@ const planners = createPlanners({
   nameVerification: nameVerificationPlanner,
   freshness: freshnessPlanner,
   rankedCoverage: rankedCoveragePlanner,
+  hourlyGames: createHourlyGamesRecorder(databases.main),
   operationRetention: operationRetentionPlanner,
   schedules: {
     store: {

@@ -7,6 +7,9 @@ boards and each player's standing.
 
 - The `rankings` schema: generations, snapshots and their rows, collection failures, deep crawl progress, and
   `leaderboard_effects`, one row per closed collection window, written only while the job holds its lease
+- `rankings.hourly_games`: the games played on each region's 1v1 board per hour. The snapshots they are counted from
+  are kept for a day, these rows for good. An hour isn't changed once written, so a scan that is published after a
+  later one adds nothing
 - Its queue jobs: the four leaderboard collections (`leaderboard-1v1`, `leaderboard-2v2`, `leaderboard-solo-2v2`,
   `leaderboard-3v3`), `leaderboard-deep-crawl` and `ranking-retention`. The payload types and their parse functions
   are in `jobs/leaderboard-payloads.ts` and `jobs/ranking-retention-contract.ts`. Each schedule type sits with the
@@ -24,10 +27,11 @@ runtime code uses them, but the retention function `rankings.expire_v1_generatio
   - reads: `leaderboard-page.ts`, `recent-activity.ts`, `recent-movers.ts`, `valhallan-evidence.ts` and
     `regional-boards.ts`
   - writes: `publish-generation.ts`, `collection-failures.ts` and `expire-generations.ts`
-- `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/hourly-games.ts`, `db/leaderboard-effects.ts` and
-  `db/deep-crawl-progress.ts` are called directly
+- `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/hourly-games.ts`, `db/record-hourly-games.ts`,
+  `db/leaderboard-effects.ts` and `db/deep-crawl-progress.ts` are called directly
 - `api/`: the oRPC procedures, which put current player names on the boards
 - `jobs/`: the queue jobs, their contracts and schedules
+- `planners/`: `hourly-games-recorder.ts`, which counts each hour once it is over
 
 The leaderboard page, recent activity and recent movers each read in one repeatable-read transaction, so retention
 can't delete a board halfway through a read.
@@ -41,6 +45,7 @@ The main groups in `index.ts`:
 - `readRankingConfig`, `createPostgresRanking` and `createRankingJobs`, for the operations worker, and
   `rankingJobContracts`, for the app's list of job kinds
 - `fetchLeaderboardPage` and `createLeaderboardDeepCrawlProgress`, which the worker passes to those jobs
+- `createHourlyGamesRecorder`, which the worker ticks
 - `readPlayerBoardRanks`, for the desktop lobby in the API
 - the schedule types and their `reconcile...` and `disable...` functions, for the worker's planners
 - `leaderboardDeepCrawlRegions` and the `LeaderboardDeepCrawlMode` type, for the worker's deep crawl schedules
