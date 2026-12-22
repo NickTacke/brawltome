@@ -1,4 +1,4 @@
-import type { Knockout, Lead, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { Knockout, Lead, MatchInsights, PunishCause, SummaryPlayer } from '@brawltome/contracts'
 import { comparePlayers } from '../review/lane-players'
 import { insightCode } from './replay/cast-code'
 import type { TeamHit } from './replay/team-hits'
@@ -13,6 +13,9 @@ export type StoryOpening = {
   startMs: number
   endMs: number
   damage: number
+  cause: PunishCause
+  // the replay's step of the first hit, which the insights know an opening by
+  startStep: number
   // the target's damage before the first hit
   damageFrom: number
   hits: StoryHit[]
@@ -79,6 +82,8 @@ function readOpenings(insights: Insights): StoryOpening[] {
     startMs: punish.startMs,
     endMs: punish.endMs,
     damage: punish.damage,
+    cause: punish.cause,
+    startStep: punish.startStep,
     damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
       code: insightCode(hit.move),
