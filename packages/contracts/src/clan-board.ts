@@ -1,4 +1,4 @@
-import { clanIdSchema, decimalLifetimeXpSchema, decimalXpSchema } from './clan'
+import { clanIdSchema, clanTierSchema, decimalLifetimeXpSchema, decimalXpSchema } from './clan'
 import { brawlhallaIdSchema } from './player-reference'
 import { z } from './zod'
 
@@ -24,7 +24,7 @@ const clanBoardEntryShape = {
   clanId: clanIdSchema,
   clanName: z.string().min(1).max(256),
   // the game's guild tier, from 1 up to the purple 5
-  tier: z.int().min(1).max(5),
+  tier: clanTierSchema,
   memberCount: countSchema,
   memberLimit: countSchema,
   // the game's own ranks, null for a guild outside its top 2,000 of that week
