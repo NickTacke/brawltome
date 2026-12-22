@@ -1,131 +1,93 @@
 import type { ReactNode } from 'react'
-import { statLabel } from '../../../player/player-styles'
+import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
-import { slotColour } from '../../match-styles'
 import type { Clip } from '../clips/clip'
-import { clipOfKo, clipOfOpening, clipOfString } from '../clips/clip'
-import { useClipMarks } from '../clips/clip-marks'
-import type { MatchStory } from '../match-story'
-import { MoveChips } from '../moments/MoveChips'
-import { cardPress } from './mark-look'
-import type { PlayerNumbers } from './match-numbers'
+import { clipOfKo } from '../clips/clip'
+import { useClipMarks, walkMarks } from '../clips/clip-marks'
+import type { MatchStory, StoryKo } from '../match-story'
+import { cardPress, markPress } from './mark-look'
 
-type FigureProps = { label: string; className?: string; children: ReactNode }
+type FigureProps = { isMost: boolean; word: string; className?: string; children: ReactNode }
 
-// one number of a player. on a phone the columns have no heads, so each has its name over it
-function Figure({ label, className = '', children }: FigureProps) {
+// a number with its word beside it. the highest of the match stands out
+export function Figure({ isMost, word, className = '', children }: FigureProps) {
   return (
-    <div className={`min-w-0 ${className}`}>
-      <span className={`mb-1 block truncate sm:hidden ${statLabel}`}>{label}</span>
-      {children}
-    </div>
-  )
-}
-
-function Big({ isMost, children }: { isMost: boolean; children: ReactNode }) {
-  return (
-    <span
-      className={`block text-2xl leading-none font-bold tracking-tight tabular-nums ${isMost ? 'text-strong' : 'text-soft'}`}
-    >
-      {children}
+    <span className={`flex items-baseline gap-1.5 whitespace-nowrap ${className}`}>
+      <span className={`text-lg leading-none font-bold tabular-nums ${isMost ? 'text-strong' : 'text-soft'}`}>
+        {children}
+      </span>
+      <span className="text-sm text-soft">{word}</span>
     </span>
   )
 }
 
-// most is the highest of all players, which stands out
-type OwnFigureProps = { numbers: PlayerNumbers; most: number }
+type OpeningsFigureProps = { clips: Clip[]; isMost: boolean; className?: string }
 
-// the bar is as long as the damage beside the most of the match, and leaves the most its number's room
-export function DamageBar({ numbers, most }: OwnFigureProps) {
-  const { damage, slot } = numbers
-  const share = damage / Math.max(most, 1)
-
-  return (
-    <span className="flex items-center gap-2.5">
-      <span
-        className="h-3 rounded-r-[3px]"
-        style={{ width: `calc((100% - 3.75rem) * ${share})`, background: slotColour(slot) }}
-      />
-      <Big isMost={damage === most}>{formatDamage(damage)}</Big>
-    </span>
-  )
-}
-
-// a number of moments, which plays them
-function CountFigure({ label, clips, most }: { label: string; clips: Clip[]; most: number }) {
+// how many openings a player won, which plays them from the biggest
+export function OpeningsFigure({ clips, isMost, className = '' }: OpeningsFigureProps) {
   const mark = useClipMarks()
-  const number = <Big isMost={clips.length === most}>{clips.length}</Big>
 
-  if (clips.length === 0) {
-    return <Figure label={label}>{number}</Figure>
+  return (
+    <button
+      type="button"
+      disabled={clips.length === 0}
+      aria-label={`Openings: ${clips.length}`}
+      className={`-my-1 py-1 text-left transition-[filter] duration-100 enabled:hover:brightness-125 disabled:cursor-default ${cardPress} ${className}`}
+      {...mark(clips)}
+    >
+      <Figure isMost={isMost} word="openings">
+        {clips.length}
+      </Figure>
+    </button>
+  )
+}
+
+type KoFaceProps = { ko: StoryKo; story: MatchStory; isTabStop: boolean }
+
+function KoFace({ ko, story, isTabStop }: KoFaceProps) {
+  const mark = useClipMarks()
+  const victim = story.players.find(({ slot }) => slot === ko.victim)
+
+  if (!victim) {
+    return null
   }
 
   return (
-    <Figure label={label}>
-      <button
-        type="button"
-        aria-label={`${label}: ${clips.length}`}
-        className={`-m-2 block p-2 transition-[background-color] duration-100 hover:bg-white/[0.06] ${cardPress}`}
-        {...mark(clips)}
-      >
-        {number}
-      </button>
-    </Figure>
+    <button
+      type="button"
+      tabIndex={isTabStop ? 0 : -1}
+      aria-label={`${momentClock(ko.timeMs)}, KO on ${victim.name} at ${formatDamage(ko.damage)}`}
+      className={`rounded-md p-0.5 ${markPress}`}
+      {...mark([clipOfKo(story, ko)])}
+    >
+      <LegendMark player={victim} slot={victim.slot} className="size-6 rounded" isDecorative />
+    </button>
   )
 }
 
-type PlayedFigureProps = OwnFigureProps & { story: MatchStory }
+type KosFigureProps = { name: string; kos: StoryKo[]; story: MatchStory }
 
-export function KosFigure({ numbers, most, story }: PlayedFigureProps) {
-  return <CountFigure label="KOs" clips={numbers.kos.map((ko) => clipOfKo(story, ko))} most={most} />
-}
-
-export function OpeningsFigure({ numbers, most, story }: PlayedFigureProps) {
-  const clips = numbers.openings.map((opening) => clipOfOpening(story, opening))
-
-  return <CountFigure label="Openings" clips={clips} most={most} />
-}
-
-export function AccuracyFigure({ numbers: { accuracy }, most }: OwnFigureProps) {
-  return (
-    <Figure label="Accuracy">
-      <Big isMost={accuracy === most}>{Math.round(accuracy * 100)}%</Big>
-    </Figure>
-  )
-}
-
-// what fits on a player's line; the mini player shows the whole string
-const mostChips = 3
-
-export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
-  const mark = useClipMarks()
-  const { best, slot } = numbers
-  const clip = best && clipOfString(story, best)
-
-  if (!clip) {
+// the stocks a player took, as the faces of who went out
+export function KosFigure({ name, kos, story }: KosFigureProps) {
+  if (kos.length === 0) {
     return (
-      <Figure label="Best string" className="max-sm:col-span-3">
-        <Big isMost={false}>–</Big>
+      <Figure isMost={false} word="KOs" className="flex-none">
+        0
       </Figure>
     )
   }
 
   return (
-    <Figure label="Best string" className="max-sm:col-span-3">
-      <button
-        type="button"
-        aria-label={`Best string, ${formatDamage(clip.damage)} at ${momentClock(clip.startMs)}`}
-        className={`-m-2 flex max-w-[calc(100%+1rem)] items-center gap-3 p-2 text-left transition-[background-color] duration-100 hover:bg-white/[0.06] ${cardPress}`}
-        {...mark([clip])}
-      >
-        <Big isMost={clip.damage === most}>{formatDamage(clip.damage)}</Big>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <MoveChips hits={clip.hits.slice(0, mostChips)} attacker={slot} look="small" />
-          {clip.hits.length > mostChips ? (
-            <span className="text-sm font-semibold text-soft">+{clip.hits.length - mostChips}</span>
-          ) : null}
-        </span>
-      </button>
-    </Figure>
+    <span
+      role="toolbar"
+      tabIndex={-1}
+      aria-label={`${name}, KOs: ${kos.length}`}
+      onKeyDown={walkMarks}
+      className="-my-1 flex flex-none items-center outline-none"
+    >
+      {kos.map((ko, index) => (
+        <KoFace key={`${ko.victim}-${ko.timeMs}`} ko={ko} story={story} isTabStop={index === 0} />
+      ))}
+    </span>
   )
 }
