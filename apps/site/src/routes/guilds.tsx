@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { parseGuildRankingSearch } from '../components/guilds/guild-ranking-search'
+import { parseGuildBoardSearch } from '../components/guilds/guild-board-search'
 
 // the guild ranking moved under the leaderboards; old links and bookmarks still land on it
 export const Route = createFileRoute('/guilds')({
-  validateSearch: parseGuildRankingSearch,
+  validateSearch: parseGuildBoardSearch,
   beforeLoad: ({ search }) => {
     throw redirect({ to: '/leaderboard/guilds', search, statusCode: 301 })
   },

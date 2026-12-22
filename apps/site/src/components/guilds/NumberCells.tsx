@@ -1,0 +1,66 @@
+import { formatWhole } from '../../lib'
+import type { GuildEntry } from '../../server/guild-board'
+import type { GuildOrder } from './guild-board-search'
+import { numberColumns, numberVisibility } from './number-columns'
+
+function numberOf(guild: GuildEntry, column: GuildOrder): number | null {
+  const numbers = {
+    lastWeek: guild.lastWeekPoints,
+    allTime: guild.guildPoints,
+    xp: guild.lifetimeXp,
+    averageElo: guild.averageRating,
+  }
+
+  const value = numbers[column]
+
+  return value === null ? null : Number(value)
+}
+
+function shortNumber(value: number): string {
+  if (value < 1_000) {
+    return String(value)
+  }
+
+  // anything from here on would round to 1000K
+  if (value < 999_500) {
+    return `${Math.round(value / 1_000)}K`
+  }
+
+  const millions = value / 1_000_000
+
+  return `${millions.toFixed(millions < 100 ? 1 : 0)}M`
+}
+
+type GuildNumberProps = {
+  guild: GuildEntry
+  column: GuildOrder
+  // the number the board is ranked by is written out
+  isRanked: boolean
+}
+
+export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
+  const value = numberOf(guild, column)
+
+  if (value === null) {
+    return <span className="font-medium text-soft/60">–</span>
+  }
+
+  if (column === 'averageElo') {
+    return value
+  }
+
+  return isRanked ? formatWhole(value) : <span title={formatWhole(value)}>{shortNumber(value)}</span>
+}
+
+export function NumberCells({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
+  return numberColumns(order).map((column) => {
+    const isRanked = column === order
+    const weight = isRanked ? 'text-lg font-bold text-strong' : 'text-sm text-soft'
+
+    return (
+      <td key={column} className={`text-right numeric ${weight} ${numberVisibility(column, order)}`}>
+        <GuildNumber guild={guild} column={column} isRanked={isRanked} />
+      </td>
+    )
+  })
+}
