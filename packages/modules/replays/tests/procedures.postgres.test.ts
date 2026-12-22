@@ -542,6 +542,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     expect(await errorCode(call(closed.playerMatches, { brawlhallaId: 1002 }, visitor()))).toBe('NOT_FOUND')
     expect(await errorCode(call(closed.mine, undefined, visitor(visitorSession)))).toBe('FORBIDDEN')
+    expect(await errorCode(call(closed.myOlderMatches, {}, visitor(visitorSession)))).toBe('FORBIDDEN')
     expect((await call(closed.match, { id: matchId }, visitor(operator.sessionToken))).id).toBe(matchId)
   })
 
