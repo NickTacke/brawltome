@@ -130,17 +130,3 @@ export function readDroppedFollowUps(reading: Reading, slot: number): DroppedFol
     .flatMap((run) => dropAfter(reading, run))
     .toSorted((left, right) => left.hitMs - right.hitMs)
 }
-
-// the follow-up dropped most, with every time it was, the nearest to landing first. of two dropped as often it is the
-// one that came nearest
-export function mostDroppedOf(dropped: DroppedFollowUp[]): DroppedFollowUp[] {
-  const byMoves = new Map<string, DroppedFollowUp[]>()
-
-  for (const drop of dropped.toSorted((left, right) => left.lateSteps - right.lateSteps)) {
-    const key = `${drop.after}>${drop.code}`
-
-    byMoves.set(key, [...(byMoves.get(key) ?? []), drop])
-  }
-
-  return [...byMoves.values()].toSorted((left, right) => right.length - left.length)[0] ?? []
-}

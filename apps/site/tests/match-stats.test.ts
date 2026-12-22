@@ -3,8 +3,6 @@ import { matchPlayersOf } from '../src/components/match/match-players'
 import { clipOfString, landedAt } from '../src/components/match/page/clips/clip'
 import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
-import { costliestHabitOf, habitAnswer } from '../src/components/match/page/stats/costly-habits'
-import { punishOf } from '../src/components/match/page/stats/habit-punish'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
 import { readTeamDamage } from '../src/components/match/page/stats/team-damage'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
@@ -139,51 +137,5 @@ describe('team damage', () => {
       expect(dealt).toBe(player.insight.oddities.friendlyDamage)
       expect(moves.reduce((sum, { hit }) => sum + hit.damage, 0)).toBeCloseTo(dealt, 0)
     }
-  })
-})
-
-describe('what to fix', () => {
-  test('is the habit that cost the most, with a moment for each time it did, the worst first', () => {
-    for (const { player, insight } of players) {
-      const costly = costliestHabitOf(insight)
-      const costs = costly?.moments.map((moment) => moment.costDamage) ?? []
-
-      expect(costly).not.toBeNull()
-      expect(costs).toHaveLength(costly?.punished ?? 0)
-      expect(costs).toEqual(costs.toSorted((left, right) => right - left))
-      expect(habitAnswer(player.name, costly)).toContain(`${costly?.punished} of ${costly?.count}`)
-    }
-  })
-
-  test('says so when nothing was punished', () => {
-    const [player] = players
-
-    if (!player) {
-      throw new Error('the fixture has no player')
-    }
-
-    expect(costliestHabitOf({ ...player.insight, habits: [] })).toBeNull()
-    expect(habitAnswer('Ann', null)).toBe('Ann never got hit for a habit')
-  })
-
-  test('shows each time with the opening the insights name, not another one close by', () => {
-    const { insights: read } = readTeamKoMatch()
-    const own = readMatchStory(read)
-    const picked = matchPlayersOf(read).find(({ slot }) => slot === 4)
-    const moments = picked?.insight.habits.flatMap((habit) => habit.moments).filter((moment) => moment.costDamage > 0)
-
-    expect(moments?.length).toBeGreaterThan(0)
-
-    for (const moment of moments ?? []) {
-      const { opening } = punishOf(moment, own, 4)
-
-      expect(opening).toMatchObject({ target: 4, damage: moment.costDamage, startStep: moment.costStep ?? -1 })
-    }
-  })
-
-  test('has no opening for a hit that belongs to none', () => {
-    const moment = { timeMs: 2000, option: 'attack', costDamage: 4, costStep: 7 }
-
-    expect(punishOf(moment, story, 1)).toEqual({ opening: null, hitMs: 2000 })
   })
 })

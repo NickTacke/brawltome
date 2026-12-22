@@ -7,7 +7,7 @@ before it is still there at `/match/<id>?page=old`.
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
   as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
   damage and KOs as the replay's seek line (`timeline/`), the small player that shows what a mark
-  stands for (`clips/`), and the sections below (`stats/`).
+  stands for (`clips/`), the sections about everybody (`stats/`), and the two about one player (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -28,6 +28,15 @@ The replay stops when it is scrolled out of view or the small player opens, so o
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key. A section shows the few rows that matter most and keeps the rest behind "N more".
 
-The strings and the best string in the numbers are both read from the openings (`strings/landed-strings.ts`), so they
-agree. The trees behind "All strings" and the dropped follow-ups come from the replay's presses, and so do the moves; a
-match without its timeline leaves those out.
+The best string in the numbers is read from the openings (`strings/landed-strings.ts`). The trees behind "All strings"
+and the dropped follow-ups come from the replay's presses; a match without its timeline leaves those out.
+
+## One player
+
+Under the player switch every opening is read twice (`player/`). The ones the player lost are grouped by what they were
+doing when the first hit came, which the insights record as its lead: attacking, in the air, on the ground, landing,
+dodging. With a stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they
+cost. The ones the player won are grouped by the move that got in: "What worked".
+
+Both are a list with one row open and every time it happened beside it as pictures. A row needs to have happened twice,
+as once says nothing; only a stock lost early stands alone.
