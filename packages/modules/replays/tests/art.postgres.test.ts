@@ -7,8 +7,8 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
-import { queueArtJob, queueWarmJob } from '../art-queue'
-import { readParseArt } from '../art-read'
+import { queueArtJob, queueUnaskedArt, queueWarmJob } from '../art-queue'
+import { peekParseArt, readParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
@@ -102,10 +102,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return match?.id
   }
 
-  // a ranked game the replay api sent, which became a match nobody uploaded
-  async function apiMatch(): Promise<string> {
-    const replay = fakeReplay()
-
+  // a ranked game the replay api sent, which became a match nobody uploaded and whose art nobody has asked for
+  async function apiMatch(replay = fakeReplay()): Promise<string> {
     await storeReplayFile(deps, replay)
     await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, replay))
 
@@ -126,12 +124,11 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return match?.id
   }
 
-  // a ranked game the replay api sent before its art was drawn at parse time, which nobody has opened since
-  async function unopenedMatch(): Promise<string> {
+  // one whose art somebody asked for
+  async function askedApiMatch(): Promise<string> {
     const matchId = await apiMatch()
 
-    await database.sql`DELETE FROM replays.art_jobs WHERE match_id = ${matchId}`
-    await database.sql`UPDATE replays.matches SET art_state = 'none' WHERE id = ${matchId}`
+    await queueUnaskedArt(deps, matchId)
 
     return matchId
   }
@@ -223,24 +220,91 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artOf(matchId))?.state).toBe('none')
   })
 
-  test('a ranked game the replay api sent has its art queued once its parse finishes', async () => {
-    const matchId = await apiMatch()
-
-    expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
-    expect((await artOf(matchId))?.state).toBe('queued')
-  })
-
-  test('a ranked game the replay api sent queues no art in a process without an art bucket', async () => {
-    deps = { ...deps, artStore: null as unknown as MemoryStore }
-
+  test('a ranked game the replay api sent has no art queued by its parse', async () => {
     const matchId = await apiMatch()
 
     expect(await artJobs()).toEqual([])
     expect((await artOf(matchId))?.state).toBe('none')
   })
 
+  test('uploading a file the replay api sent before queues the art of its match, once', async () => {
+    const replay = fakeReplay()
+    const matchId = await apiMatch(replay)
+
+    const upload = async () => {
+      const accountId = randomUUID()
+
+      await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+
+      return uploadReplays(deps, {
+        accountId,
+        isOperator: true,
+        files: [new File([new Uint8Array(replay.bytes)], 'a')],
+      })
+    }
+
+    expect(await artJobs()).toEqual([])
+    expect(await upload()).toMatchObject([{ status: 'done', matchId }])
+    expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    expect(await exportArt(claimed)).toBe('completed')
+    expect(await upload()).toMatchObject([{ status: 'done', matchId }])
+    expect((await artJobs()).map((job) => job.status)).toEqual(['completed'])
+  })
+
+  test('a re-parse draws the art again of a replay api match somebody asked art of', async () => {
+    const replay = fakeReplay()
+    const matchId = await apiMatch(replay)
+
+    await readParseArt(artReadDeps(), replay.digest)
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
+
+    const claimed = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    expect((await artJobs()).filter((job) => job.status === 'pending')).toEqual([
+      { kind: 'match', matchId, patch: '11.00', status: 'pending' },
+    ])
+  })
+
+  test('peeking at the art of a match nobody asked art of answers null and queues nothing', async () => {
+    const digest = await digestOf(await apiMatch())
+
+    expect(await peekParseArt(artReadDeps(), digest)).toBeNull()
+    expect(await artJobs()).toEqual([])
+  })
+
+  test('peeking answers what a read does once the art was asked for', async () => {
+    const digest = await digestOf(await apiMatch())
+    const asked = await readParseArt(artReadDeps(), digest)
+
+    expect(asked.state).toBe('queued')
+    expect(await peekParseArt(artReadDeps(), digest)).toEqual(asked)
+  })
+
+  // published clients ask for the art on null, so a match that never gets any has to say none
+  test('peeking answers none where there is nothing to draw', async () => {
+    const none = { state: 'none' as const, manifestUrl: null, baseUrl: null }
+    const customRoom = await digestOf(await parsedMatch(report, makeLine({ queue: 'custom' })))
+    const drawable = await digestOf(await apiMatch())
+
+    expect(await peekParseArt(artReadDeps(), customRoom)).toEqual(none)
+    expect(await peekParseArt(artReadDeps(), fakeReplay().digest)).toEqual(none)
+    expect(await peekParseArt({ database, artStore: null, artBaseUrl: null }, drawable)).toEqual(none)
+  })
+
   test('a match nobody uploaded or opened has its art queued by the first visit', async () => {
-    const matchId = await unopenedMatch()
+    const matchId = await apiMatch()
 
     expect(await artJobs()).toEqual([])
 
@@ -251,7 +315,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('two visits opening a match nobody uploaded both read its art as queued', async () => {
-    const matchId = await unopenedMatch()
+    const matchId = await apiMatch()
     const readDeps = { ...deps, artBaseUrl: null, mapPictures: noPictures }
 
     const visits = await Promise.all([getMatch(readDeps, matchId), getMatch(readDeps, matchId)])
@@ -260,8 +324,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artJobs()).length).toBe(1)
   })
 
-  test('the first read of a parse queues the art of the match its file became, the next does not', async () => {
-    const matchId = await unopenedMatch()
+  test('the first read of the art of a parse queues it, the next does not', async () => {
+    const matchId = await apiMatch()
     const digest = await digestOf(matchId)
 
     const first = await readParseArt(artReadDeps(), digest)
@@ -290,7 +354,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('two reads of one parse at once queue the art once and both see it queued', async () => {
-    const digest = await digestOf(await unopenedMatch())
+    const digest = await digestOf(await apiMatch())
 
     const reads = await Promise.all([readParseArt(artReadDeps(), digest), readParseArt(artReadDeps(), digest)])
 
@@ -376,7 +440,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('the art queue is as old as the match that has waited longest for its art', async () => {
-    const matchId = await unopenedMatch()
+    const matchId = await apiMatch()
 
     await database.sql`
       INSERT INTO replays.art_jobs (kind, match_id, patch, created_at)
@@ -387,7 +451,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a match whose worker died ages the art queue too', async () => {
-    const matchId = await unopenedMatch()
+    const matchId = await apiMatch()
 
     await database.sql`
       INSERT INTO replays.art_jobs (kind, match_id, patch, status, lease_token, lease_expires_at, created_at)
@@ -399,7 +463,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a match being drawn does not age the art queue', async () => {
-    const matchId = await unopenedMatch()
+    const matchId = await apiMatch()
 
     await database.sql`
       INSERT INTO replays.art_jobs (kind, match_id, patch, status, lease_token, lease_expires_at, created_at)
@@ -427,7 +491,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a parse whose match was merged answers the art of the match it was merged into', async () => {
-    const mergedId = await unopenedMatch()
+    const mergedId = await apiMatch()
     const digest = await digestOf(mergedId)
     const survivorId = await parsedMatch()
     const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
@@ -436,15 +500,18 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await exportArt(claimed)).toBe('completed')
 
-    expect(await readParseArt(artReadDeps(), digest)).toEqual({
-      state: 'ready',
+    const ready = {
+      state: 'ready' as const,
       manifestUrl: `${artBaseUrl}/matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`,
       baseUrl: artBaseUrl,
-    })
+    }
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual(ready)
+    expect(await peekParseArt(artReadDeps(), digest)).toEqual(ready)
   })
 
   test('a process without an art bucket reads a parse as none and queues nothing', async () => {
-    const digest = await digestOf(await unopenedMatch())
+    const digest = await digestOf(await apiMatch())
 
     expect(await readParseArt({ database, artStore: null, artBaseUrl: null }, digest)).toEqual({
       state: 'none',
@@ -470,7 +537,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a re-parse of a match nobody waits on queues no art', async () => {
-    const matchId = await unopenedMatch()
+    const matchId = await apiMatch()
 
     const [match] = await database.sql<Array<{ digest: string }>>`
       SELECT digest FROM replays.matches WHERE id = ${matchId}
@@ -1169,7 +1236,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   test('the match stored last goes first, however long ago it was played and whoever sent it', async () => {
     const upload = await parsedMatch()
-    const partnerFile = await apiMatch()
+    const partnerFile = await askedApiMatch()
     const oldReplay = await parsedMatch()
 
     await database.sql`UPDATE replays.matches SET played_at = now() WHERE id = ${upload}`
@@ -1185,7 +1252,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a match that newer ones keep passing by gets its turn, one job every ten minutes', async () => {
-    const waiting = await apiMatch()
+    const waiting = await askedApiMatch()
     const second = await parsedMatch()
 
     await database.sql`UPDATE replays.matches SET played_at = now() WHERE id = ${second}`
@@ -1203,7 +1270,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a warm job does not use up the turn of the match that waited longest', async () => {
-    const waiting = await apiMatch()
+    const waiting = await askedApiMatch()
     const newer = await parsedMatch()
 
     await queueWarmJob(deps, '11.00')
@@ -1288,7 +1355,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   test('a report with a new art format leaves a match nobody uploaded or opened for its first visit', async () => {
     const opened = await parsedMatch()
-    const unopened = await unopenedMatch()
+    const unopened = await apiMatch()
 
     await database.sql`UPDATE replays.art_jobs SET status = 'completed'`
 

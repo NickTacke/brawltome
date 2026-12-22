@@ -79,7 +79,7 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
 
   async function readDone(id: string, parse: ReplayParse): Promise<Replay> {
     const match = await matchOf(id)
-    // an API from before the parse carried its art answers none here
+    // the parse has null art until somebody asks for it, and asking starts the drawing
     const art = parse.art ?? (await reads.getArt(id))
 
     if (art.state === 'queued' && !art.manifestUrl) {

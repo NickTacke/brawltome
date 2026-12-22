@@ -246,7 +246,7 @@ async function keepLine(
   // a ranked game the replay api sent is public, so it becomes a match with nobody as its uploader; settling the
   // uploads turns away anyone who didn't play in it, as the extract below would
   if (stored.isMatch || owners.size > 0 || (isRequested && line.match.isRanked)) {
-    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners, isRequested })
+    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
     await markCompleted(transaction, job.id)
 
     return 'match'
@@ -285,16 +285,15 @@ async function keepAsMatch(
     stored: StoredLine
     uploads: WaitingUpload[]
     owners: Set<string>
-    isRequested: boolean
   },
 ): Promise<void> {
   const { job, line, stored } = kept
-  const isWaitedOn = kept.owners.size > 0 || kept.isRequested
+  const isUploaded = kept.owners.size > 0
 
   await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey }, job, line)
   await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
 
-  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isWaitedOn))) {
+  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
     await queueMatchArt(transaction, stored.matchId)
   }
 
@@ -302,10 +301,10 @@ async function keepAsMatch(
   await dropPendingExtract(transaction, job.digest)
 }
 
-// art is drawn up front for a match somebody waits on: one a player uploaded, one a replay-api client is waiting on
-// the parse of, or one whose art was asked for before. a re-parse of a match nobody waits on draws nothing
-async function isArtWanted(transaction: TransactionSql, matchId: string, isWaitedOn: boolean): Promise<boolean> {
-  if (isWaitedOn) {
+// art is drawn up front for a match a player uploaded, or one whose art was asked for before. most replay-api parses
+// are never watched, so theirs waits until somebody asks
+async function isArtWanted(transaction: TransactionSql, matchId: string, isUploaded: boolean): Promise<boolean> {
+  if (isUploaded) {
     return true
   }
 

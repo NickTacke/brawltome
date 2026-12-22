@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts when the parse is\ndone, and a done parse carries the same `art` as `GET /replay-api/parses/{id}/art`.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s. Takes about a minute, two when busy |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | Drawn again the next time BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replay-api/parses/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done parse\nis null; after it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | Drawn again the next time BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -173,7 +173,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Set when `done`"
+                      "description": "Set when `done`, once `/art` was called for this match"
                     }
                   },
                   "required": [
@@ -674,7 +674,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Set when `done`"
+                      "description": "Set when `done`, once `/art` was called for this match"
                     }
                   },
                   "required": [
@@ -4222,7 +4222,7 @@
       "get": {
         "operationId": "replayApi.art",
         "summary": "Get the art of a parse",
-        "description": "The legend and map art of the match; the same as `art` on a done parse. Poll while `state` is `queued`.",
+        "description": "The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.",
         "tags": [
           "replay-api"
         ],

@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Get the art of a parse
-         * @description The legend and map art of the match; the same as `art` on a done parse. Poll while `state` is `queued`.
+         * @description The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.
          */
         get: operations["replayApi.art"];
         put?: never;
@@ -151,7 +151,7 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description Set when `done` */
+                        /** @description Set when `done`, once `/art` was called for this match */
                         art: {
                             /**
                              * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
@@ -336,7 +336,7 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description Set when `done` */
+                        /** @description Set when `done`, once `/art` was called for this match */
                         art: {
                             /**
                              * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export

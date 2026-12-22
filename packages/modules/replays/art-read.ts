@@ -18,11 +18,10 @@ function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null):
   return { state, manifestUrl, baseUrl: artBaseUrl }
 }
 
-// a match nobody asked art of yet, such as one the replay api brought in before its art was drawn at parse time, is
-// queued by whoever reaches it first: the visitor opening the page, or the first read of its parse. the legends show
-// once the worker is through
+// a match nobody asked art of yet, such as one the replay api brought in, is queued by whoever asks first: the
+// visitor opening the page, or a client reading its art. the legends show once the worker is through
 export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
-  if (!deps.artStore || row.artState !== 'none' || !row.hasTimeline) {
+  if (!isArtUnasked(deps, row)) {
     return artOf(row, row.artState, deps.artBaseUrl)
   }
 
@@ -40,9 +39,30 @@ export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<Ma
   return artOf(row, current?.artState ?? row.artState, deps.artBaseUrl)
 }
 
-// a parse has art once its file is a BrawlTome match, which every ranked game is. nothing is drawn for the rest,
-// nor for a match the game recorded no timeline for, and a process without an art bucket serves nothing, whatever
-// the match row says. none carries no addresses, so a caller can read the state alone
+// there is art to draw, and nobody has asked for it
+function isArtUnasked(deps: ArtReadDeps, row: StoredMatchRow): boolean {
+  return deps.artStore !== null && row.artState === 'none' && row.hasTimeline
+}
+
+// a parse's art as it stands, queueing nothing: null while nobody has asked for it. published clients read null as
+// not known yet and ask for the art itself, but none as a match that never gets any
+export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art'] | null> {
+  const row = deps.artBaseUrl ? await matchOfFile(deps.database.sql, digest) : null
+
+  if (!row) {
+    return noArt
+  }
+
+  if (isArtUnasked(deps, row)) {
+    return null
+  }
+
+  return withoutEmptyAddresses(artOf(row, row.artState, deps.artBaseUrl))
+}
+
+// asks for a parse's art, so it is queued unless it was before. a parse has art once its file is a BrawlTome match,
+// which every ranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
+// process without an art bucket serves nothing, whatever the match row says
 export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
   if (!deps.artBaseUrl) {
     return noArt
@@ -54,8 +74,11 @@ export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<M
     return noArt
   }
 
-  const art = await artFor(deps, row)
+  return withoutEmptyAddresses(await artFor(deps, row))
+}
 
+// none carries no addresses, so a caller can read the state alone
+function withoutEmptyAddresses(art: MatchDetailContract['art']): MatchDetailContract['art'] {
   return art.state === 'none' ? noArt : art
 }
 
