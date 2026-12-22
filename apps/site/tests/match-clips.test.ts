@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import {
   clipOfDrop,
-  clipOfHabit,
   clipOfHit,
   clipOfKo,
   clipOfOpening,
-  clipOfSwing,
   landedAt,
   loopOf,
   paceAt,
@@ -70,36 +68,6 @@ describe('a clip', () => {
     expect(clipOfKo(story, ko)).toEqual(clipOfOpening(story, opening))
   })
 
-  test('of one attack plays what is left of its string, or only who swung when it missed', () => {
-    const swing = { timeMs: 5400, attacker: 1, targets: [2], victims: [], code: 'nair', weapon: 'Sword', damage: 10 }
-    const landed = clipOfSwing(story, swing)
-    const missed = clipOfSwing(story, { ...swing, targets: [], damage: 0 })
-
-    expect([landed.startMs, landed.endMs, landed.damage]).toEqual([5400, 7000, 20])
-    expect(landed.hits.map((hit) => hit.offsetMs)).toEqual([0, 500])
-    expect([missed.slots, missed.hits, missed.label]).toEqual([[1], [], 'nair missed'])
-  })
-
-  test('of an attack in no opening on that enemy is the hit alone', () => {
-    const hit = { timeMs: 5400, attacker: 1, targets: [3], victims: [], code: 'nair', weapon: 'Sword', damage: 10 }
-
-    expect(clipOfSwing(story, hit)).toMatchObject({ startMs: 5400, endMs: 5400, slots: [1, 3], damage: 10, ko: null })
-  })
-
-  test('of an attack on two enemies has both in the picture and runs to the KO of either', () => {
-    const swing = {
-      timeMs: 5400,
-      attacker: 1,
-      targets: [3, 2],
-      victims: [2],
-      code: 'nair',
-      weapon: 'Sword',
-      damage: 20,
-    }
-
-    expect(clipOfSwing(story, swing)).toMatchObject({ startMs: 5400, endMs: 7000, slots: [1, 3, 2], ko })
-  })
-
   test('starts at the last hit for a KO no opening is credited with', () => {
     const clip = clipOfKo(story, { ...ko, opening: null, killer: null })
 
@@ -120,15 +88,6 @@ describe('a clip', () => {
     const clip = clipOfHit(hit)
 
     expect([clip.slots, clip.startMs, clip.endMs, clip.damage]).toEqual([[1, 3], 5400, 5600, 10])
-  })
-
-  test('of a habit starts with the habit, and its hits keep their time', () => {
-    const moment = { timeMs: 4500, option: 'missed', costDamage: 30, costStep: null }
-    const clip = clipOfHabit(story, moment, 2, opening)
-
-    expect([clip.startMs, clip.endMs]).toEqual([4500, 7000])
-    expect([landedAt(clip, 4900), landedAt(clip, 5000), landedAt(clip, 5450)]).toEqual([0, 1, 2])
-    expect(clipOfHabit(story, moment, 2, null).label).toBe('Punished')
   })
 
   test('knows which of its hits have landed', () => {

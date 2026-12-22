@@ -2,13 +2,11 @@ import type { MatchInsights } from '@brawltome/contracts'
 import { memo } from 'react'
 import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory } from '../match-story'
+import { FixSection } from '../player/FixSection'
+import { WorkedSection } from '../player/WorkedSection'
 import type { MatchReplay } from '../replay/match-replay'
-import { FixSection } from './FixSection'
-import { NeutralSection } from './NeutralSection'
 import { NumbersSection } from './NumbersSection'
 import { PlayerBar } from './PlayerBar'
-import { StringsSection } from './StringsSection'
-import { WeaponsSection } from './WeaponsSection'
 
 type MatchStatsProps = { insights: MatchInsights; story: MatchStory; replay: MatchReplay | null }
 
@@ -25,10 +23,8 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
       <NumbersSection story={story} players={players} replay={replay} />
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={pick} />
-        <NeutralSection key={picked.slot} story={story} players={players} picked={picked} />
-        <StringsSection story={story} replay={replay} picked={picked} />
-        <WeaponsSection story={story} replay={replay} picked={picked} />
-        <FixSection story={story} replay={replay} picked={picked} />
+        <FixSection key={`fix-${picked.slot}`} story={story} replay={replay} picked={picked} />
+        <WorkedSection key={`worked-${picked.slot}`} story={story} replay={replay} picked={picked} />
       </div>
     </>
   )

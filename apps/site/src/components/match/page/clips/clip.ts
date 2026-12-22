@@ -1,4 +1,3 @@
-import type { HabitMoment } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf, koAfter } from '../match-story'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
@@ -141,70 +140,6 @@ export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, dama
     ko: null,
     label: null,
   }
-}
-
-// an opening from a hit in the middle of it to its end
-function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Clip {
-  const hits = opening.hits
-    .map((hit) => ({ ...hit, offsetMs: opening.startMs + hit.offsetMs - fromMs }))
-    .filter((hit) => hit.offsetMs >= 0)
-
-  const damage = hits.reduce((total, hit) => total + hit.damage, 0)
-
-  return { ...clipOfOpening(story, opening), key: `opening-${opening.index}-${fromMs}`, startMs: fromMs, hits, damage }
-}
-
-type Swing = {
-  timeMs: number
-  attacker: number
-  // every enemy it hit, and those whose stocks it took, the last one out last
-  targets: number[]
-  victims: number[]
-  code: string
-  weapon: string
-  damage: number
-}
-
-// one attack pressed: a hit plays on to the end of its string or the KO, and a miss shows only who swung
-export function clipOfSwing(story: MatchStory, swing: Swing): Clip {
-  const { timeMs, attacker, targets, victims, code } = swing
-  const victim = victims.at(-1)
-  const target = victim ?? targets[0]
-
-  if (target === undefined) {
-    const alone = { slots: [attacker], hits: [], damage: 0, ko: null, label: `${code} missed` }
-
-    return { ...alone, key: `miss-${attacker}-${timeMs}-${code}`, startMs: timeMs, endMs: timeMs, attacker }
-  }
-
-  const opening = story.openings.find(
-    (entry) =>
-      entry.attacker === attacker && entry.target === target && entry.startMs <= timeMs && timeMs <= entry.endMs,
-  )
-
-  const clip = opening ? clipFrom(story, opening, timeMs) : clipOfHit({ ...swing, target, lastMs: timeMs })
-  const ko = story.kos.find((entry) => entry.victim === victim && entry.timeMs >= timeMs) ?? null
-
-  return { ...clip, slots: [attacker, ...targets], ko: clip.ko ?? ko, endMs: ko?.timeMs ?? clip.endMs }
-}
-
-// a habit and what it was punished with, or only its cost when no opening holds that
-export function clipOfHabit(story: MatchStory, moment: HabitMoment, slot: number, punish: StoryOpening | null): Clip {
-  const key = `habit-${slot}-${moment.timeMs}`
-
-  if (!punish) {
-    const { timeMs, costDamage } = moment
-    const alone = { slots: [slot], attacker: null, hits: [], damage: costDamage, ko: null, label: 'Punished' }
-
-    return { ...alone, key, startMs: timeMs, endMs: timeMs }
-  }
-
-  const whole = clipOfOpening(story, punish)
-  // a habit in the middle of a string plays from there
-  const startMs = Math.max(Math.min(moment.timeMs, whole.endMs), 0)
-  const hits = punish.hits.map((hit) => ({ ...hit, offsetMs: punish.startMs + hit.offsetMs - startMs }))
-
-  return { ...whole, key, startMs, hits, damage: moment.costDamage }
 }
 
 // how much is seen before the first hit, and after the last or the KO

@@ -131,16 +131,14 @@ describe('the match page', () => {
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     // what was pressed isn't known, only what landed
-    expect(hasSection('weapons')).toBe(false)
-    expect(hasSection('string-tree')).toBe(true)
+    expect(hasSection('fix') && hasSection('worked')).toBe(true)
     expect(container.textContent).not.toContain('All strings')
   })
 
   test('shows what was pressed and what followed in a replay that recorded it', async () => {
     await open(match)
 
-    expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
-    expect(container.querySelectorAll('button[aria-label$=" hits"]').length).toBeGreaterThan(0)
+    expect(hasSection('fix') && hasSection('worked')).toBe(true)
 
     const allStrings = [...container.querySelectorAll('button')].find((button) => button.textContent === 'All strings')
     const followed = () => container.querySelectorAll('button[aria-label*=" then "]').length
@@ -151,30 +149,37 @@ describe('the match page', () => {
     expect(followed()).toBeGreaterThan(0)
   })
 
-  test("draws a move's bar as long as its tries", async () => {
+  test('opens one thing to fix at a time, with every time it happened beside it', async () => {
     await open(match)
-    await act(async () => buttonOf('2 more')?.click())
 
-    const bars = [...container.querySelectorAll<HTMLElement>('section[aria-labelledby="weapons"] div[style*="width"]')]
+    const rows = () => [
+      ...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="fix"] [aria-pressed]'),
+    ]
 
-    const shares = bars.map((bar) => ({
-      tries: Number(bar.parentElement?.textContent?.match(/ of (\d+)$/)?.[1]),
-      share: Number(bar.getAttribute('style')?.match(/\* ([\d.]+)\)/)?.[1]),
-    }))
+    const opened = () => rows().filter((row) => row.getAttribute('aria-pressed') === 'true')
+    const times = () => container.querySelector('section[aria-labelledby="fix"] [role="toolbar"]')
+    const [first, second] = rows()
 
-    const [first] = shares
+    expect(rows().length).toBeGreaterThan(1)
+    expect(opened()).toEqual(first ? [first] : [])
+    expect(first?.getAttribute('aria-label')).toStartWith(times()?.getAttribute('aria-label') ?? 'none')
 
-    expect(shares.length).toBeGreaterThan(1)
+    await act(async () => second?.click())
 
-    for (const { tries, share } of shares) {
-      expect(share / tries).toBeCloseTo((first?.share ?? 0) / (first?.tries ?? 1), 5)
-    }
+    expect(opened()).toHaveLength(1)
+    expect(opened()[0]?.getAttribute('aria-label')).toBe(second?.getAttribute('aria-label') ?? null)
+    expect(second?.getAttribute('aria-label')).toStartWith(times()?.getAttribute('aria-label') ?? 'none')
+    expect(times()?.querySelectorAll('button').length).toBeGreaterThan(0)
   })
 
-  test('keeps the place of what is read from the replay while that loads', async () => {
+  test('shows what is read from the openings while the replay loads', async () => {
     await open(match, {}, neverAnswers)
 
-    expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
+    expect(hasSection('fix') && hasSection('worked')).toBe(true)
+
+    expect(
+      container.querySelectorAll('section[aria-labelledby="worked"] [role="toolbar"] button').length,
+    ).toBeGreaterThan(0)
   })
 
   test('has a picture of every KO in the list', async () => {
@@ -200,8 +205,7 @@ describe('the match page', () => {
     // only the time: no picture that never comes, and no damage read from nowhere
     expect(seekLine()?.textContent).toContain('0:00')
     expect(container.querySelector('canvas')).toBeNull()
-    expect(hasSection('weapons')).toBe(false)
-    expect(hasSection('string-tree')).toBe(true)
+    expect(hasSection('fix') && hasSection('worked')).toBe(true)
   })
 
   test('leaves no room for pictures while the art fails to load', async () => {
