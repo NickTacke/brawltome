@@ -12,16 +12,16 @@ export function guildNameColour(tier: number): string {
 const phoneNumberWidths: Record<GuildOrder, string> = {
   lastWeek: '4.75rem',
   averageElo: '3.25rem',
-  allTime: '6.75rem',
-  xp: '6.75rem',
+  allTime: '7.25rem',
+  xp: '7.25rem',
 }
 
 export function guildColumns(order: GuildOrder): CSSProperties {
   return {
     '--phone': `3.5rem minmax(0,1fr) ${phoneNumberWidths[order]}`,
-    '--tablet': '6rem minmax(0,11fr) 7rem 4.5rem minmax(0,8fr)',
-    '--laptop': '6rem minmax(0,11fr) 7rem 4.5rem minmax(0,10fr) 5.5rem',
-    '--desktop': '6rem minmax(0,10fr) 7rem 4.5rem 11rem minmax(0,9fr) 5.5rem',
+    '--tablet': '6rem minmax(0,11fr) 7.25rem 4.5rem minmax(0,8fr)',
+    '--laptop': '6rem minmax(0,11fr) 7.25rem 4.5rem minmax(0,10fr) 5.5rem',
+    '--desktop': '6rem minmax(0,10fr) 7.25rem 4.5rem 11rem minmax(0,9fr) 5.5rem',
     '--wide': '6.5rem minmax(0,10fr) 7.5rem 6.5rem 6rem minmax(0,10fr) minmax(0,11fr) 6rem',
   }
 }

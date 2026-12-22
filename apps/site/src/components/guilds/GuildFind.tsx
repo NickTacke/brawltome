@@ -12,7 +12,7 @@ function FoundGuildFacts({ guild, query, order }: { guild: FoundGuild; query: st
   return (
     <>
       <span className="min-w-7 shrink-0 text-left numeric text-sm text-soft">{guild.place}</span>
-      <span className={`min-w-0 flex-1 truncate text-left font-semibold ${guildNameColour(guild.tier)}`}>
+      <span dir="auto" className={`min-w-0 flex-1 truncate text-left font-semibold ${guildNameColour(guild.tier)}`}>
         <HighlightedText text={fixEncoding(guild.clanName)} query={query} />
       </span>
       <span className="shrink-0 text-right numeric font-semibold text-strong">

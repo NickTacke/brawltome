@@ -84,6 +84,8 @@ describe('guilds page', () => {
     ['1000', '1K'],
     ['999499', '999K'],
     ['999500', '1.0M'],
+    ['99949999', '99.9M'],
+    ['99950000', '100M'],
     ['123400000', '123M'],
   ])('shortens %s to %s', (points, short) => {
     expect(renderBoard(boardWith({ lastWeekPoints: points }), { order: 'allTime' })).toContain(`">${short}<`)
@@ -133,8 +135,11 @@ describe('guilds page', () => {
   test('counts the ranked members, and draws nothing without any', () => {
     const nobody = { valhallan: 0, diamond: 0, platinum: 0, gold: 0, silverOrLower: 0 }
 
-    expect(renderBoard(boardWith({}))).toContain('aria-label="40 ranked members"')
-    expect(renderBoard(boardWith({ ranks: nobody }))).not.toContain('ranked members"')
+    expect(renderBoard(boardWith({}))).toContain(
+      'aria-label="40 ranked members: 1 Valhallan, 4 Diamond, 10 Platinum, 20 Gold, 5 Silver or lower"',
+    )
+
+    expect(renderBoard(boardWith({ ranks: nobody }))).not.toContain('ranked members')
   })
 
   test('a failed read says so, without a pager', () => {

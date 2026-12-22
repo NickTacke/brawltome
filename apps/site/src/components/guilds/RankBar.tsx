@@ -27,12 +27,14 @@ export function RankBar({ guild, fullBarMembers }: RankBarProps) {
     return null
   }
 
+  const split = held.map(({ name, count }) => `${count} ${name}`).join(', ')
+
   // a share of the cell, which the button around the bar has no width to give
   const width = `${(rankedMembers / fullBarMembers) * 100}cqi`
 
   return (
     <HoverReveal
-      label={`${rankedMembers} ranked members`}
+      label={`${rankedMembers} ranked members: ${split}`}
       trigger={
         <span className="flex h-2 gap-0.5 md:h-2.5" style={{ width }}>
           {held.map(({ key, colour, count }) => (

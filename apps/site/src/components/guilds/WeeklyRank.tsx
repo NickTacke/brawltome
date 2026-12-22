@@ -3,12 +3,15 @@ const wreathPath =
 
 // the wreath the game puts around a tier 5 guild's rank
 export function WeeklyRank({ rank }: { rank: number }) {
+  // four digits would run into the leaves
+  const sizeStyle = rank < 1_000 ? 'text-sm' : 'text-[0.6875rem]'
+
   return (
     <span className="relative inline-flex h-7 w-14 items-center justify-center">
       <svg viewBox="-11 -6.7 143.2 76.1" className="absolute inset-0 size-full text-[#66ffcc]/75" aria-hidden="true">
         <path d={wreathPath} fill="currentColor" />
       </svg>
-      <span className="relative numeric text-sm font-bold text-[#f5d742]">{rank}</span>
+      <span className={`relative numeric font-bold text-[#f5d742] ${sizeStyle}`}>{rank}</span>
     </span>
   )
 }

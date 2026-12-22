@@ -26,12 +26,14 @@ function GuildName({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
         to="/guild/$id"
         params={{ id: String(guild.clanId) }}
         preload={false}
+        dir="auto"
         className={`truncate text-base font-semibold transition-colors hover:text-primary ${guildNameColour(guild.tier)}`}
       >
         {fixEncoding(guild.clanName)}
       </Link>
       {isWeekRankShown && (
         <span title="Rank last week" className="shrink-0 max-xl:hidden">
+          <span className="sr-only">Rank last week</span>
           <WeeklyRank rank={guild.weekRank ?? 0} />
         </span>
       )}
@@ -50,6 +52,7 @@ function TopPlayer({ player }: { player: NonNullable<GuildEntry['topPlayer']> })
         to="/player/$id"
         params={{ id: String(player.brawlhallaId) }}
         preload={false}
+        dir="auto"
         className="min-w-0 truncate text-sm font-medium text-text transition-colors hover:text-primary"
       >
         {player.name === null ? 'Unknown' : fixEncoding(player.name)}

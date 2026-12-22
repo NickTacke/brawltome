@@ -1,6 +1,7 @@
 import { formatWhole } from '../../lib'
 import type { GuildEntry } from '../../server/guild-board'
 import type { GuildOrder } from './guild-board-search'
+import { guildOrders } from './guild-board-search'
 import { numberColumns, numberVisibility } from './number-columns'
 
 function numberOf(guild: GuildEntry, column: GuildOrder): number | null {
@@ -28,7 +29,7 @@ function shortNumber(value: number): string {
 
   const millions = value / 1_000_000
 
-  return `${millions.toFixed(millions < 100 ? 1 : 0)}M`
+  return `${millions.toFixed(millions < 99.95 ? 1 : 0)}M`
 }
 
 type GuildNumberProps = {
@@ -59,6 +60,10 @@ export function NumberCells({ guild, order }: { guild: GuildEntry; order: GuildO
 
     return (
       <td key={column} className={`text-right numeric ${weight} ${numberVisibility(column, order)}`}>
+        {/* a phone hides the column heads */}
+        {isRanked && (
+          <span className="sr-only md:hidden">{guildOrders.find(({ value }) => value === column)?.label}</span>
+        )}
         <GuildNumber guild={guild} column={column} isRanked={isRanked} />
       </td>
     )
