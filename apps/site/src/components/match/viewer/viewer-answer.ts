@@ -7,7 +7,7 @@ export type ViewerTimeline =
   | { state: 'loading' }
   | { state: 'ready'; timeline: ReplayTimelineInput }
   | { state: 'failed' }
-  // the match was played somewhere bh-native records no timeline, such as a custom room
+  // the match has no timeline, or none any more
   | { state: 'none' }
 
 type MatchKind = Pick<MatchDetailContract, 'queue' | 'isRanked' | 'hasTeams'>
@@ -40,7 +40,7 @@ export function viewerAnswerOf(
   art: Art,
 ): ReplayAnswer | undefined {
   if (timeline.state === 'none') {
-    return { state: 'failed', id, reason: 'no-timeline', match }
+    return withoutTimeline(id, match, art)
   }
 
   if (timeline.state === 'failed') {
@@ -63,6 +63,16 @@ export function viewerAnswerOf(
     timeline: timeline.timeline,
     art: { manifestUrl: art.manifestUrl, baseUrl: art.baseUrl },
   }
+}
+
+// the game records none for a custom room. a ranked match had one, which was deleted after nobody opened it for a while
+function withoutTimeline(id: string, match: ReplayMatchInput, art: Art): ReplayAnswer {
+  // art is only waited for where there is a timeline to draw, so its file is being read again
+  if (art.state === 'queued') {
+    return { state: 'parsing', id }
+  }
+
+  return { state: 'failed', id, reason: match.isRanked ? 'expired' : 'no-timeline', match }
 }
 
 function artWaitOf(id: string, match: ReplayMatchInput, art: Art): ReplayAnswer {

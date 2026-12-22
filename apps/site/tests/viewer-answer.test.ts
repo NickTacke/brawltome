@@ -34,6 +34,10 @@ describe('the answer the viewer plays', () => {
     expect(viewerAnswerOf(id, match, { state: 'loading' }, drawing)).toEqual({ state: 'drawing', id, match })
   })
 
+  test('a match whose file is read again waits on that', () => {
+    expect(viewerAnswerOf(id, match, { state: 'none' }, drawing)).toEqual({ state: 'parsing', id })
+  })
+
   test('art drawn again over an earlier export plays the earlier one meanwhile', () => {
     const redrawing: Art = { ...ready, state: 'queued' }
 
@@ -44,7 +48,10 @@ describe('the answer the viewer plays', () => {
     const failedArt: Art = { state: 'failed', manifestUrl: null, baseUrl: null }
     const noArt: Art = { state: 'none', manifestUrl: null, baseUrl: null }
 
-    expect(viewerAnswerOf(id, match, { state: 'none' }, ready)).toMatchObject({ reason: 'no-timeline' })
+    const custom = { ...match, isRanked: false }
+
+    expect(viewerAnswerOf(id, custom, { state: 'none' }, noArt)).toMatchObject({ reason: 'no-timeline' })
+    expect(viewerAnswerOf(id, match, { state: 'none' }, noArt)).toMatchObject({ reason: 'expired' })
     expect(viewerAnswerOf(id, match, { state: 'failed' }, ready)).toMatchObject({ reason: 'parse-failed' })
     expect(viewerAnswerOf(id, match, { state: 'ready', timeline }, failedArt)).toMatchObject({ reason: 'art-failed' })
     expect(viewerAnswerOf(id, match, { state: 'ready', timeline }, noArt)).toMatchObject({ reason: 'no-art' })

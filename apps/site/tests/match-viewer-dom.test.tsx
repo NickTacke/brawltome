@@ -117,7 +117,7 @@ describe('the match page with ?player=viewer', () => {
   })
 
   test('a match without a timeline says it cannot be played', async () => {
-    const match = { ...matchDetailOf('duel-a', readyArt), timelinePath: null }
+    const match = { ...matchDetailOf('duel-a', readyArt), isRanked: false, timelinePath: null }
 
     await mount(<MatchByKind match={match} isViewer />)
 
