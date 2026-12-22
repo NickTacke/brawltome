@@ -1,6 +1,6 @@
 import type { ClanProfileContract, ClanStandingContract } from '@brawltome/contracts'
 import { fixEncoding, formatDay, formatWhole, timeAgo } from '../../lib'
-import { guildNameColour, rankBesideName } from '../guilds/guild-styles'
+import { guildNameColour, rankInWreath } from '../guilds/guild-styles'
 import { LastWeekRank } from '../guilds/WeeklyRank'
 import type { RefreshStatusProps } from '../refresh/RefreshStatus'
 import { UpdatedTime } from '../refresh/RefreshStatus'
@@ -60,7 +60,7 @@ export function GuildHeader({ clan, standing, refresh }: GuildHeaderProps) {
   const updatedAt = clan.profile.lastSuccessAt
   const discordUrl = discordInviteUrl(clan.discordInviteCode)
   const memberCount = clan.members.length
-  const weekRank = rankBesideName(standing ?? {})
+  const weekRank = rankInWreath(standing ?? {})
 
   return (
     <div className="min-w-0">

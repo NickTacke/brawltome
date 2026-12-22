@@ -8,8 +8,8 @@ import type { GuildOrder } from './guild-board-search'
 import {
   guildColumnsStyle,
   guildNameColour,
+  rankInWreath,
   ranksColumnStyle,
-  topGuildTier,
   topPlayerColumnStyle,
 } from './guild-styles'
 import { NumberCells } from './NumberCells'
@@ -17,7 +17,7 @@ import { RankBar } from './RankBar'
 import { LastWeekRank } from './WeeklyRank'
 
 function GuildName({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
-  const isWeekRankShown = order !== 'lastWeek' && guild.tier === topGuildTier && guild.weekRank !== null
+  const weekRank = order === 'lastWeek' ? null : rankInWreath(guild)
 
   return (
     <span className="flex items-center gap-2">
@@ -31,9 +31,9 @@ function GuildName({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
       >
         {fixEncoding(guild.clanName)}
       </Link>
-      {isWeekRankShown && (
+      {weekRank !== null && (
         <span className="shrink-0 max-xl:hidden">
-          <LastWeekRank rank={guild.weekRank ?? 0} />
+          <LastWeekRank rank={weekRank} />
         </span>
       )}
     </span>

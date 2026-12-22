@@ -135,6 +135,12 @@ describe('guilds page', () => {
     expect(renderBoard(boardWith({ tier: 5, weekRank: null }), { order: 'xp' })).not.toContain(wreath)
   })
 
+  test('a rank of four digits has no wreath, like in the game', () => {
+    expect(renderBoard(boardWith({ tier: 5, place: 999 }))).toContain(wreath)
+    expect(renderBoard(boardWith({ tier: 5, place: 1_000 }))).not.toContain(wreath)
+    expect(renderBoard(boardWith({ tier: 5, weekRank: 1_000 }), { order: 'xp' })).not.toContain(wreath)
+  })
+
   test('links to the top player, and leaves a guild without one empty', () => {
     expect(renderBoard(boardWith({}))).toContain('href="/player/1"')
     expect(renderBoard(boardWith({ topPlayer: null }))).not.toContain('href="/player/')

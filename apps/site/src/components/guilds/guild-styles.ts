@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { GuildOrder } from './guild-board-search'
 
-export const topGuildTier = 5
+const topGuildTier = 5
 
 // the colours the game gives guild names, the darker ones lightened until they read well on the page
 const tierColours: Readonly<Record<number, string>> = {
@@ -18,8 +18,8 @@ export function guildNameColour(tier: number | undefined): string {
 
 type RankedGuild = { tier?: number; weekRank?: number | null }
 
-// the game puts the rank beside a name only for the top tier, and only up to three digits
-export function rankBesideName({ tier, weekRank }: RankedGuild): number | null {
+// the game gives a rank its wreath only for the top tier, and only up to three digits
+export function rankInWreath({ tier, weekRank }: RankedGuild): number | null {
   if (tier !== topGuildTier || !weekRank || weekRank >= 1_000) {
     return null
   }
