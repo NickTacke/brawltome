@@ -3,10 +3,11 @@ import type { RowPlayer } from './match-row-model'
 
 // one or two players and the matches they played in a row, the newest first
 export type Sitting = {
-  key: string
   // whose sitting it is, as they were in its newest match
   players: RowPlayer[]
   matches: ListMatch[]
+  // false while a match behind Show more may still belong to it
+  isWhole: boolean
 }
 
 // longer than this without an upload and it is another sitting
@@ -45,7 +46,7 @@ function playersOf({ matches, ids }: Open): RowPlayer[] {
 }
 
 // matches come newest first; each joins the sitting whose players it shares, or starts one
-export function sittingsOf(matches: ListMatch[]): Sitting[] {
+export function sittingsOf(matches: ListMatch[], isCut: boolean): Sitting[] {
   const open: Open[] = []
 
   for (const match of matches) {
@@ -59,9 +60,11 @@ export function sittingsOf(matches: ListMatch[]): Sitting[] {
     }
   }
 
+  const oldest = matches.at(-1)
+
   return open.map((sitting) => ({
-    key: sitting.matches.at(-1)?.id ?? '',
     players: playersOf(sitting),
     matches: sitting.matches,
+    isWhole: !isCut || !oldest || !isInReach(sitting, oldest),
   }))
 }

@@ -7,6 +7,7 @@ import { playedAtOf } from './played-at'
 import { sessionLabelsOf } from './session-labels'
 import { recordNoteOf, sessionsOf } from './sessions'
 import { useClockOffset } from './use-clock-offset'
+import { useKeptKeys } from './use-kept-keys'
 
 type SessionListProps = {
   matches: ListMatch[]
@@ -19,6 +20,7 @@ type SessionListProps = {
 // the visitor's own matches, session by session
 export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
   const sessions = sessionsOf(matches)
+  const keys = useKeptKeys(sessions)
   const labels = sessionLabelsOf(sessions, now, useClockOffset())
 
   return (
@@ -29,19 +31,14 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
 
         return (
           <StatsSection
-            key={session.key}
-            id={`session-${session.key}`}
+            key={keys[index]}
+            id={`session-${keys[index]}`}
             title={labels[index] ?? ''}
             note={isWhole ? recordNoteOf(session.matches, yourId) : undefined}
           >
             <ul>
               {session.matches.map((match, place) => (
-                <MatchLine
-                  key={match.id}
-                  line={lineOf(match, yourId)}
-                  playerId={yourId}
-                  mark={agoMarks[place]}
-                />
+                <MatchLine key={match.id} line={lineOf(match, yourId)} playerId={yourId} mark={agoMarks[place]} />
               ))}
             </ul>
           </StatsSection>

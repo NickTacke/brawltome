@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { StatsSection } from '../../stats/StatsSection'
 import type { ListMatch } from '../matches-model'
 import { agoMarksOf } from './ago-marks'
@@ -9,13 +8,16 @@ import { namesOf } from './names'
 import { recordNoteOf } from './sessions'
 import type { Sitting } from './sittings'
 import { sittingsOf } from './sittings'
+import { useFold } from './use-fold'
+import { useKeptKeys } from './use-kept-keys'
 
 const foldedTo = 5
 
-// a sitting still being uploaded gets a new newest match, so it is known by its oldest and stays open
-function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const { matches, players } = sitting
+type SittingSectionProps = { id: string; sitting: Sitting; now: Date }
+
+function SittingSection({ id, sitting, now }: SittingSectionProps) {
+  const { isOpen, toggle } = useFold(sitting.matches)
+  const { matches, players, isWhole } = sitting
   const lead = players[0]
   const newest = matches[0]
 
@@ -24,7 +26,7 @@ function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
   }
 
   const ago = spokenAgo(newest.parsedAt, now)
-  const note = matches.length > 1 ? `${recordNoteOf(matches, lead.brawlhallaId)}, ${ago}` : ago
+  const note = isWhole && matches.length > 1 ? `${recordNoteOf(matches, lead.brawlhallaId)}, ${ago}` : ago
   const shown = isOpen ? matches : matches.slice(0, foldedTo)
 
   const agoMarks = agoMarksOf(
@@ -33,7 +35,7 @@ function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
   )
 
   return (
-    <StatsSection id={`sitting-${sitting.key}`} title={namesOf(players)} note={note}>
+    <StatsSection id={id} title={namesOf(players)} note={note}>
       <ul>
         {shown.map((match, place) => (
           <MatchLine
@@ -48,7 +50,7 @@ function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
         <button
           type="button"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={toggle}
           className="-mx-2 mt-1 h-10 px-2 text-sm font-semibold text-soft transition-colors hover:text-strong"
         >
           {isOpen ? 'Fewer' : `${matches.length - foldedTo} more`}
@@ -58,12 +60,22 @@ function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
   )
 }
 
+type SittingListProps = {
+  matches: ListMatch[]
+  now: Date
+  // more matches wait behind Show more, so the sittings at the end may not be whole
+  isCut: boolean
+}
+
 // everyone's matches, by the players who keep coming back in them, the latest upload first
-export function SittingList({ matches, now }: { matches: ListMatch[]; now: Date }) {
+export function SittingList({ matches, now, isCut }: SittingListProps) {
+  const sittings = sittingsOf(matches, isCut)
+  const keys = useKeptKeys(sittings)
+
   return (
     <>
-      {sittingsOf(matches).map((sitting) => (
-        <SittingSection key={sitting.key} sitting={sitting} now={now} />
+      {sittings.map((sitting, index) => (
+        <SittingSection key={keys[index]} id={`sitting-${keys[index]}`} sitting={sitting} now={now} />
       ))}
     </>
   )

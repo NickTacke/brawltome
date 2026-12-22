@@ -33,7 +33,7 @@ function Pages({ name, first, queue, yourId, loadedAt }: PagedMatchesProps) {
   return (
     <>
       {yourId === null ? (
-        <SittingList matches={matches} now={now} />
+        <SittingList matches={matches} now={now} isCut={nextCursor !== null} />
       ) : (
         <SessionList matches={matches} yourId={yourId} now={now} isCut={nextCursor !== null} />
       )}

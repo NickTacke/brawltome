@@ -177,8 +177,8 @@ describe('a line of a crowded match', () => {
 
     const line = lineOf(matchOf('t', afterNoon(0), players, { hasTeams: true }), you)
 
-    expect(line.lead.map((player) => player.slot).sort()).toEqual([1, 4])
-    expect(line.others.map((player) => player.slot).sort()).toEqual([2, 3, 5, 6])
+    expect(line.lead.map((player) => player.slot)).toEqual([1, 4])
+    expect(line.others.map((player) => player.slot)).toEqual([2, 5, 3, 6])
     expect(line.leadDamage).toBe(500)
   })
 
@@ -202,14 +202,22 @@ describe('sittings in everyone’s matches', () => {
 
   test('matches with a player in common are one sitting, also when others uploaded in between', () => {
     const matches = [versus('d', 30, 10, 21), versus('c', 20, 50, 60), versus('b', 15, 22, 10), versus('a', 5, 10, 23)]
-    const sittings = sittingsOf(matches)
+    const sittings = sittingsOf(matches, false)
 
     expect(idsOf(sittings)).toEqual(['d b a', 'c'])
     expect(sittings[0]?.players.map((player) => player.brawlhallaId)).toEqual([10])
   })
 
   test('a long break ends a sitting', () => {
-    expect(idsOf(sittingsOf([versus('b', 200, 10, 21), versus('a', 5, 10, 22)]))).toEqual(['b', 'a'])
+    expect(idsOf(sittingsOf([versus('b', 200, 10, 21), versus('a', 5, 10, 22)], false))).toEqual(['b', 'a'])
+  })
+
+  test('a sitting an older match may still join isn’t whole while the list goes on', () => {
+    const matches = [versus('c', 200, 10, 21), versus('b', 20, 50, 60), versus('a', 5, 30, 40)]
+    const wholeOnes = (isCut: boolean) => sittingsOf(matches, isCut).map((sitting) => sitting.isWhole)
+
+    expect(wholeOnes(true)).toEqual([true, false, false])
+    expect(wholeOnes(false)).toEqual([true, true, true])
   })
 })
 

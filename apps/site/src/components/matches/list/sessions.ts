@@ -3,7 +3,7 @@ import { isLoss, isWin, outcomeFor } from './outcome'
 import { playedAtOf } from './played-at'
 
 // the matches of one evening or afternoon, the newest first
-export type Session = { key: string; matches: ListMatch[] }
+export type Session = { matches: ListMatch[] }
 
 // longer than this between two matches and the player had stopped
 const sessionBreakMs = 45 * 60_000
@@ -27,7 +27,7 @@ export function sessionsOf(matches: ListMatch[]): Session[] {
     }
   }
 
-  return sessions.map((session) => ({ key: session.at(-1)?.id ?? '', matches: session }))
+  return sessions.map((session) => ({ matches: session }))
 }
 
 // `4 won, 2 lost`. a match without a winner is in neither count

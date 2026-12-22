@@ -184,6 +184,16 @@ describe('the matches page', () => {
     expect(html).not.toContain('0 won, 1 lost')
   })
 
+  test('a sitting that may go on behind Show more tells no record yet', async () => {
+    const matches = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
+
+    const listed = (nextCursor: string | null) =>
+      renderInRouter(<MatchesView page={signedInPage({ recent: { matches, nextCursor } })} list="everyone" />)
+
+    expect(await listed('next')).not.toContain('2 won, 0 lost')
+    expect(await listed(null)).toContain('2 won, 0 lost')
+  })
+
   test('a player’s best string stands with their match', async () => {
     const [alpha, bravo] = summary().players
 
