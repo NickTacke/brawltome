@@ -23,8 +23,8 @@ type LoadedArt = {
   playerAnimations: ArtAnimations
   objectAnimations: ArtAnimations
   objectLooks: Array<number | null>
-  // true once the rest of the art has settled: from then on, art that is missing is art that never arrives
-  isDone: boolean
+  // how the rest of the art went: still loading, all there, or stopped short by a file that failed
+  rest: 'loading' | 'whole' | 'broken'
 }
 
 // leaving a match aborts what it still loads, which is nothing to report
@@ -71,22 +71,24 @@ function redraws() {
   return { listen, notify }
 }
 
-// the match plays from its first seconds while the rest of the art loads. once that settles the art is as complete as
-// it will ever be, which is what lets a draw call stop waiting; a failure there happens after preload resolved, so
-// the viewer's own onError never hears of it
+// the match plays from its first seconds while the rest of the art loads. once that settles a draw call stops
+// waiting. a failure there happens after preload resolved, so the viewer's own onError never hears of it
 function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: AbortSignal, onChange: () => void): void {
-  const done = () => {
-    art.isDone = true
+  const settle = (rest: LoadedArt['rest']) => {
+    art.rest = rest
     onChange()
   }
 
-  art.replay.loaded.then(done, (error: unknown) => {
-    done()
+  art.replay.loaded.then(
+    () => settle('whole'),
+    (error: unknown) => {
+      settle('broken')
 
-    if (!signal.aborted && !isAbort(error)) {
-      options.onError?.(new Error(`load the rest of the art at ${options.manifestUrl}`, { cause: error }))
-    }
-  })
+      if (!signal.aborted && !isAbort(error)) {
+        options.onError?.(new Error(`load the rest of the art at ${options.manifestUrl}`, { cause: error }))
+      }
+    },
+  )
 }
 
 // loadArt resolves once the match's first seconds can be drawn; the rest keeps loading and onChange asks for the
@@ -118,7 +120,7 @@ async function loadArt(
     playerAnimations: artAnimations(replay.manifest.animations),
     objectAnimations: artAnimations(replay.manifest.objectAnimations),
     objectLooks: objectLooksOf(timeline),
-    isDone: false,
+    rest: 'loading',
   }
 
   watchTheRest(art, options, signal, onChange)
@@ -168,13 +170,14 @@ function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: Play
     return 'drawn'
   }
 
-  if (!art.isDone) {
+  if (art.rest === 'loading') {
     return 'coming'
   }
 
-  // once the rest has settled, art that is missing never arrives: a sheet that failed, when the legend's packs do
-  // have the animation, and otherwise a step the art was never drawn for
-  return player.animations.has(pose.animationIndex) ? 'never' : 'nothing'
+  // a load that stopped short never brings the sheets it had left, so a pose the legend's packs do have is one that
+  // never arrives. after a whole load nothing is lost: the art has no drawing for this step, or the browser took
+  // the sheets away and they are being loaded again
+  return art.rest === 'broken' && player.animations.has(pose.animationIndex) ? 'never' : 'nothing'
 }
 
 // a player whose art is still on its way holds the clock, and one whose art never comes is left out, since holding
@@ -192,7 +195,7 @@ function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefine
   const isDrawn = drawObject(ctx, art.replay, pose, levelToCanvas(ctx))
 
   // an object whose art never arrives is left out of the match, rather than the match waiting on it
-  return isDrawn || art.isDone
+  return isDrawn || art.rest !== 'loading'
 }
 
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the

@@ -591,7 +591,7 @@ describe('over a stand-in', () => {
     expect(stoodIn).toEqual([])
   })
 
-  test('says who keeps their portrait because their sheets never came, once the rest has settled', async () => {
+  test('says who keeps their portrait because their sheets never came, once the load has stopped short', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)
 
@@ -600,7 +600,7 @@ describe('over a stand-in', () => {
 
     expect(stoodIn).toEqual([])
 
-    await finishLoading()
+    await finishLoading(new Error('sheet 7 is gone'))
     art.drawPlayer(ctx(), playerDrawing())
 
     expect(drawn).toHaveLength(2)
@@ -614,12 +614,30 @@ describe('over a stand-in', () => {
     art.drawPlayer(ctx(), playerDrawing())
     nowMs += 400
     animationOnItsWay = 1
-    await finishLoading()
+    await finishLoading(new Error('sheet 7 is gone'))
     art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
 
     expect(drawnPlayers.at(-1)?.pose.animationIndex).toBe(0)
     expect(drawn).toHaveLength(1)
     expect(stoodIn).toEqual([1])
+  })
+
+  test('says nothing of sheets the browser took away after a whole load, which are loaded again', async () => {
+    const { stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+    await finishLoading()
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(stoodIn).toEqual([])
+
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(2)
+    expect(stoodIn).toEqual([])
   })
 
   test('says nothing of a step the art was never drawn for', async () => {
