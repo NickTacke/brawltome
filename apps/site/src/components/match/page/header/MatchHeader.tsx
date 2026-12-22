@@ -101,7 +101,7 @@ export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
           {losers ? <Side side={losers} isLeft={false} /> : null}
         </div>
         <div className="flex items-center justify-end gap-3">
-          <WipBadge isSmall />
+          <WipBadge isBesideButton />
           {match.replay.available ? <DownloadLink match={match} /> : null}
         </div>
       </div>
