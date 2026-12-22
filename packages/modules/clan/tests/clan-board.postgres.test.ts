@@ -55,8 +55,11 @@ const fillers: Guild[] = Array.from({ length: 30 }, (_, index) => ({
   rank: 50 + index,
 }))
 
-const guilds = [horns, rockwell, solo, quiet, ...fillers]
+// the best average, on a guild whose profile was never fetched
 const unnamedClanId = 999
+const unnamedRatings = Array.from({ length: 20 }, () => 2400)
+
+const guilds = [horns, rockwell, solo, quiet, ...fillers]
 
 let database: TestDatabase
 
@@ -143,7 +146,9 @@ beforeAll(async () => {
 
   const ratedGuilds = guilds.map((guild) => ({ clanId: guild.clanId, ...rateClan(memberRatings(guild)) }))
 
-  await saveClanRatings(database, new Date(), ratedGuilds)
+  const unnamedRating = rateClan(memberRatings({ clanId: unnamedClanId, name: '', ratings: unnamedRatings }))
+
+  await saveClanRatings(database, new Date(), [...ratedGuilds, { clanId: unnamedClanId, ...unnamedRating }])
   await storeWeeklyPoints(daysAgo(11), '100')
   await storeWeeklyPoints(daysAgo(4), '350')
 }, 30_000)
@@ -224,6 +229,21 @@ describe('readClanBoard', () => {
     ])
   })
 
+  test('shows no points of last week while the snapshot of the ranked week is missing', async () => {
+    const tenDaysAfterSnapshot = daysAgo(-6).toISOString().slice(0, 10)
+
+    await saveLeaderboard(database, {
+      collectedOn: tenDaysAfterSnapshot,
+      entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
+    })
+
+    const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
+
+    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${tenDaysAfterSnapshot}`
+
+    expect(entries).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: null }])
+  })
+
   test('cuts pages by row, and has no rows past the last page', async () => {
     const second = await readClanBoard(database, { order: 'lastWeek', page: 2 })
     const third = await readClanBoard(database, { order: 'lastWeek', page: 3 })
@@ -269,6 +289,10 @@ describe('findClansOnBoard', () => {
   test('gives the next place when nobody has the asked one, on the page it is on', async () => {
     expect(await find('lastWeek', '#5')).toEqual([[50, 'Filler 0', 1]])
     expect(await find('lastWeek', '#79')).toEqual([[79, 'Filler 29', 2]])
+  })
+
+  test('takes no place before the first', async () => {
+    expect(await find('allTime', '#0')).toEqual([])
   })
 
   test('finds nothing past the end or by an unknown name', async () => {

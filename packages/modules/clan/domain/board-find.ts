@@ -2,7 +2,8 @@
 export type BoardFind = { name: string; place: number | null }
 
 export function parseBoardFind(text: string): BoardFind {
-  const number = /^#?(\d{1,6})$/.exec(text)
+  // places start at 1
+  const number = /^#?([1-9]\d{0,5})$/.exec(text)
 
   return { name: text, place: number ? Number(number[1]) : null }
 }
