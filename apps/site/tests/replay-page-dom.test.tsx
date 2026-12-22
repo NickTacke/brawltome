@@ -78,8 +78,9 @@ async function open(
   shown: MatchDetailContract,
   timeline: Partial<ReplayTimelineInput> = {},
   answer: typeof timelineAnswer = () => Response.json({ ...demo.timeline, ...timeline }),
+  path = '/',
 ): Promise<void> {
-  const router = createRouter({ routeTree, history: createMemoryHistory() })
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) })
 
   timelineAnswer = answer
   container = document.createElement('div')
@@ -132,7 +133,8 @@ describe('the match page', () => {
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     // what was pressed isn't known, only what landed
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
-    expect(container.textContent).not.toContain('All strings')
+    expect(hasSection('moves')).toBe(true)
+    expect(container.textContent).not.toContain('Every follow-up')
   })
 
   test('shows what was pressed and what followed in a replay that recorded it', async () => {
@@ -140,7 +142,10 @@ describe('the match page', () => {
 
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
 
-    const allStrings = [...container.querySelectorAll('button')].find((button) => button.textContent === 'All strings')
+    const allStrings = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Every follow-up',
+    )
+
     const followed = () => container.querySelectorAll('button[aria-label*=" then "]').length
 
     expect(followed()).toBe(0)
@@ -149,27 +154,68 @@ describe('the match page', () => {
     expect(followed()).toBeGreaterThan(0)
   })
 
-  test('opens one thing to fix at a time, with every time it happened beside it', async () => {
+  const timesOf = (id: string) => [
+    ...container.querySelectorAll<HTMLElement>(`section[aria-labelledby="${id}"] [role="toolbar"]`),
+  ]
+
+  test('lays every finding open with all its times, and one press to watch them all', async () => {
     await open(match)
 
-    const rows = () => [
-      ...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="fix"] [aria-pressed]'),
+    const fixes = timesOf('fix')
+
+    expect(fixes.length).toBeGreaterThan(1)
+    expect(container.querySelector('section[aria-labelledby="fix"] [aria-pressed]')).toBeNull()
+
+    for (const fix of fixes) {
+      const marks = [...fix.querySelectorAll('button')]
+      const all = marks.find((mark) => mark.textContent?.startsWith('Watch all'))
+      const times = marks.filter((mark) => mark !== all)
+
+      expect(times.length).toBeGreaterThan(0)
+      expect(all?.textContent ?? `Watch all ${times.length}`).toBe(`Watch all ${times.length}`)
+      expect(times.length === 1 || all !== undefined).toBe(true)
+    }
+  })
+
+  test('shows the times of one finding at a time in its second version, fixes and what worked in one list', async () => {
+    await open(match, {}, undefined, '/?player=b')
+
+    const lines = () => [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        'section[aria-labelledby="fix"] button[aria-pressed], section[aria-labelledby="worked"] button[aria-pressed]',
+      ),
     ]
 
-    const opened = () => rows().filter((row) => row.getAttribute('aria-pressed') === 'true')
-    const times = () => container.querySelector('section[aria-labelledby="fix"] [role="toolbar"]')
-    const [first, second] = rows()
+    const picked = () =>
+      lines()
+        .filter((line) => line.getAttribute('aria-pressed') === 'true')
+        .map((line) => line.getAttribute('aria-label'))
 
-    expect(rows().length).toBeGreaterThan(1)
-    expect(opened()).toEqual(first ? [first] : [])
-    expect(first?.getAttribute('aria-label')).toStartWith(times()?.getAttribute('aria-label') ?? 'none')
+    const times = () => container.querySelector('section[aria-label][data-title^="What "]')
+    const first = lines()[0]?.getAttribute('aria-label') ?? 'none'
+    const worked = container.querySelector<HTMLButtonElement>('section[aria-labelledby="worked"] button[aria-pressed]')
+    const workedLabel = worked?.getAttribute('aria-label') ?? 'none'
 
-    await act(async () => second?.click())
+    expect(hasSection('fix') && hasSection('worked')).toBe(true)
+    expect(picked()).toEqual([first])
+    expect(times()?.getAttribute('aria-label')).toBe(first)
+    expect(times()?.getAttribute('data-title')).toBe('What to fix')
 
-    expect(opened()).toHaveLength(1)
-    expect(opened()[0]?.getAttribute('aria-label')).toBe(second?.getAttribute('aria-label') ?? null)
-    expect(second?.getAttribute('aria-label')).toStartWith(times()?.getAttribute('aria-label') ?? 'none')
-    expect(times()?.querySelectorAll('button').length).toBeGreaterThan(0)
+    await act(async () => worked?.click())
+
+    expect(picked()).toEqual([workedLabel])
+    expect(times()?.getAttribute('aria-label')).toBe(workedLabel)
+    expect(times()?.getAttribute('data-title')).toBe('What worked')
+    expect(times()?.querySelectorAll('[role="toolbar"] button').length).toBeGreaterThan(0)
+  })
+
+  test('lists every move a player pressed with how often it landed', async () => {
+    await open(match)
+
+    const moves = [...container.querySelectorAll('section[aria-labelledby="moves"] button[aria-label*="landed"]')]
+
+    expect(moves.length).toBeGreaterThan(0)
+    expect(moves.every((move) => /landed \d+ of \d+/.test(move.getAttribute('aria-label') ?? ''))).toBe(true)
   })
 
   test('shows what is read from the openings while the replay loads', async () => {
