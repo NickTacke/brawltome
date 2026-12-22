@@ -15,6 +15,9 @@ const listNames: Array<{ value: ListName; label: string }> = [
   { value: 'everyone', label: 'Everyone' },
 ]
 
+// the router marks a link current too, and unless it is exact a link that asks for less than the address counts
+const exactly = { exact: true }
+
 // the leaderboard's bracket control, so a queue is picked the same way on both pages
 const choices = 'flex h-11 items-center gap-0.5 rounded-control border border-line p-1'
 
@@ -32,6 +35,7 @@ function WhoseChoices({ current }: Pick<MatchesHeadProps, 'current'>) {
           key={value}
           to="/matches"
           search={(search) => ({ ...search, list: value })}
+          activeOptions={exactly}
           aria-current={value === current ? 'page' : undefined}
           className={choice(value === current)}
         >
@@ -50,6 +54,7 @@ function QueueChoices({ queue }: Pick<MatchesHeadProps, 'queue'>) {
           key={label}
           to="/matches"
           search={(search) => ({ ...search, queue: value })}
+          activeOptions={exactly}
           aria-current={value === queue ? 'page' : undefined}
           className={choice(value === queue)}
         >

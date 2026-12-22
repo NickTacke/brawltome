@@ -8,9 +8,9 @@ import { MatchView } from '../src/components/matches/MatchView'
 import type { MatchesPage } from '../src/components/matches/matches-model'
 import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
 
-async function renderInRouter(element: ReactNode): Promise<string> {
+async function renderInRouter(element: ReactNode, address = '/matches'): Promise<string> {
   const rootRoute = createRootRoute({ component: () => element })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ['/matches'] }) })
+  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: [address] }) })
 
   await router.load()
 
@@ -198,6 +198,15 @@ describe('the matches page', () => {
 
     expect(html).toContain('dlight')
     expect(html).toContain('Best string · 48')
+  })
+
+  test('one queue and one list are marked as the current ones', async () => {
+    const view = <MatchesView page={signedInPage()} list="everyone" queue="2v2" />
+
+    const html = await renderInRouter(view, '/matches?list=everyone&queue=2v2')
+    const current = [...html.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)</g)].map(([, label]) => label)
+
+    expect(current).toEqual(['Everyone', '2v2'])
   })
 
   test('a queue without matches says which one', async () => {
