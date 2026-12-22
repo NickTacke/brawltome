@@ -1,6 +1,7 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
 import { createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
@@ -18,6 +19,7 @@ import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
 import { MatchStats } from './stats/MatchStats'
+import { pageSides } from './stats/page-sides'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -50,6 +52,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
   const [isArtMissing, setArtMissing] = useState(false)
   const canDraw = answer?.state !== 'failed' && !isArtMissing
+  // a match still being drawn has no replay to play a clip in
+  const canPlay = canDraw && answer?.state === 'ready'
   const stills = useMemo(() => ({ viewer, canDraw }), [viewer, canDraw])
   const [time] = useState(createTimeStore)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -71,7 +75,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   return (
     <StillsContext value={stills}>
-      <ClipMarksContext value={replay && canDraw ? mini.marks : null}>
+      <ClipMarksContext value={replay && canPlay ? mini.marks : null}>
         <div className={fullBleed}>
           <div className={heroColumns}>
             <div className="min-w-0">
@@ -102,6 +106,9 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
               </div>
             </aside>
+          </div>
+          <div className={`pb-3 empty:hidden ${pageSides}`}>
+            <ReliabilityNote match={match} insights={insights} />
           </div>
           <MatchStats insights={insights} story={story} replay={replay} />
         </div>
