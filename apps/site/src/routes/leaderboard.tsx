@@ -5,7 +5,7 @@ import { rememberRegion } from '../components/home/region-cookie'
 import { BoardControls } from '../components/leaderboard/BoardControls'
 import { BoardRange } from '../components/leaderboard/BoardRange'
 import { rowKey } from '../components/leaderboard/board-row'
-import { BoardFind } from '../components/leaderboard/find/BoardFind'
+import { PlayerFind } from '../components/leaderboard/find/PlayerFind'
 import { LeaderboardBoard } from '../components/leaderboard/LeaderboardBoard'
 import type { BoardPage } from '../components/leaderboard/leaderboard-search'
 import { defaultPageSize, parseLeaderboardSearch } from '../components/leaderboard/leaderboard-search'
@@ -94,7 +94,7 @@ function Leaderboard() {
       region={region}
       onMode={onMode}
       onRegion={onRegion}
-      find={<BoardFind board={{ mode, region }} onFind={openRow} />}
+      find={<PlayerFind mode={mode} region={region} onFind={openRow} />}
       range={board && <BoardRange page={page} pageSize={pageSize} totalRows={board.totalRows} onPage={openPage} />}
     />
   )
