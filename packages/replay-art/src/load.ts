@@ -754,13 +754,32 @@ function setSheetsDrawnOf(drawables: Drawable[], groups: Group[], sheets: Sheets
   return [...drawn]
 }
 
+type PackFailed = (drawable: Drawable, error: unknown) => boolean
+
 // loadRest loads, in the background, the other animations, then every sheet in the order playback first needs it, then
-// the sets' sheets the animations draw from
-async function loadRest(store: Store, drawables: Array<[ManifestArt, Drawable]>, sheets: Sheets, groups: Group[]) {
+// the sets' sheets the animations draw from. other animations that fail to load are handed to onPackFailed, and the
+// rest still loads; a failure it doesn't take care of fails the load once everything else is in
+async function loadRest(
+  store: Store,
+  drawables: Array<[ManifestArt, Drawable]>,
+  sheets: Sheets,
+  groups: Group[],
+  onPackFailed: PackFailed,
+) {
+  const failures: unknown[] = []
+
   await Promise.all(
     drawables.map(async ([art, drawable]) => {
-      if (art.rest) {
+      if (!art.rest) {
+        return
+      }
+
+      try {
         addPack(drawable, await store.pack(art.rest))
+      } catch (error) {
+        if (!onPackFailed(drawable, error)) {
+          failures.push(error)
+        }
       }
     }),
   )
@@ -774,6 +793,10 @@ async function loadRest(store: Store, drawables: Array<[ManifestArt, Drawable]>,
   )
 
   await sheets.loadQueued()
+
+  if (failures.length > 0) {
+    throw failures[0]
+  }
 }
 
 function usesGroupOf(drawable: Drawable, groups: Set<number>): boolean {
@@ -801,6 +824,24 @@ function markMissing(player: PlayerAssets, error: unknown, options: LoadOptions)
 
   player.missing = errorOf(error)
   options.onMissing?.(player.slot, player.missing)
+}
+
+// missingWithoutRest marks missing the player whose other animations failed to load, and says whether it did: the
+// objects' own still fail the replay. once the replay is abandoned, it fails with the abort
+function missingWithoutRest(store: Store, players: Map<string, PlayerAssets>, options: LoadOptions): PackFailed {
+  return (drawable: Drawable, error: unknown): boolean => {
+    store.throwIfAborted()
+
+    const player = [...players.values()].find((candidate) => candidate === drawable)
+
+    if (!player) {
+      return false
+    }
+
+    markMissing(player, error, options)
+
+    return true
+  }
 }
 
 // missingOnFailure marks missing the players of a format 4 manifest that draw from a sheet that failed, and says
@@ -884,7 +925,7 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
 
   // a sheet something failed to draw for moves to the front of the queue (want)
   sheets.queueRest(manifest.sheetOrder)
-  const loaded = loadRest(store, drawables, sheets, groups.list)
+  const loaded = loadRest(store, drawables, sheets, groups.list, missingWithoutRest(store, players, options))
 
   return {
     manifest,

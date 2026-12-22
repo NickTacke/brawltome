@@ -88,10 +88,11 @@ README describes their rules: tints, the camera and the bubbles.
 | `src/placement.ts` | finds the piece each draw of a frame shows, and where (no DOM) |
 | `src/pack.ts` | reads animation packs |
 
-Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep running old versions. `src` is still
-the reader of 0.3.0, the oldest one, but for types added since: `tests/published-reader.test.ts` fails when a file
-changes, so that the art tests keep covering what those sites run. Before changing `src`, copy the 0.3.0 reader into
-`tests/published-reader/` and run the format 4 tests against that copy too.
+Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep running old versions.
+`tests/published-reader/` is the reader of 0.3.0, the oldest one, and the format 4 tests run with it as well as with
+`src`, so the art tests keep covering what those sites run. `src` differs from it in `format.ts` (types only) and in
+`load.ts`: a player whose file with the rest of their movements is lost is marked missing, and everyone else's art
+still loads. `tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package
