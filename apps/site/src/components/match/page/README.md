@@ -25,5 +25,9 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
-Marks look the same in every section (`stats/mark-look.ts`): in the colour of who hit, tinted for a hit, solid for one
-that took a stock, an outline for one past 150 that was lived through, and grey for a miss.
+Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
+a key. A section shows the few rows that matter most and keeps the rest behind "N more".
+
+The strings and the best string in the numbers are both read from the openings (`strings/landed-strings.ts`), so they
+agree. The trees behind "All strings" and the dropped follow-ups come from the replay's presses, and so do the moves; a
+match without its timeline leaves those out.
