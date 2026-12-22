@@ -5,6 +5,7 @@ import { z } from './zod'
 export const clanIdSchema = z.number().int().positive().max(2_147_483_647)
 export const decimalXpSchema = z.string().regex(/^(0|[1-9]\d{0,39})$/)
 export const decimalLifetimeXpSchema = z.string().regex(/^(0|[1-9]\d{0,40})$/)
+export const clanTierSchema = z.int().min(1).max(5)
 const dateTimeSchema = z.iso.datetime({ offset: false })
 
 const provenanceSchema = z
@@ -54,10 +55,20 @@ const clanProfileShape = {
 export const clanProfileSchema = z.object(clanProfileShape).strict().meta({ id: 'ClanProfile' })
 
 export const nullableClanProfileSchema = clanProfileSchema.nullable()
-export const playerClanMembershipSchema = z
-  .object({ clanId: clanIdSchema, clanName: z.string().min(1).max(256) })
-  .strict()
+
 const clanRankSchema = z.number().int().positive().nullable()
+
+// optional while a release that doesn't send them yet can still answer
+const clanBadgeShape = {
+  // the game's guild tier, from 1 up to the purple 5
+  tier: clanTierSchema.optional(),
+  // the game's own rank of last week, null for a guild outside its top 2,000
+  weekRank: clanRankSchema.optional(),
+}
+
+export const playerClanMembershipSchema = z
+  .object({ clanId: clanIdSchema, clanName: z.string().min(1).max(256), ...clanBadgeShape })
+  .strict()
 
 export const clanStandingSchema = z
   .object({
@@ -66,6 +77,7 @@ export const clanStandingSchema = z
     // guild points earned last week, null until two weekly snapshots a week apart exist
     lastWeekPoints: decimalXpSchema.nullable(),
     lastWeekRank: clanRankSchema,
+    ...clanBadgeShape,
   })
   .strict()
 export const clanByIdInputSchema = z.object({ id: clanIdSchema }).strict()
@@ -79,6 +91,7 @@ const rankedClanSchema = z
     guildPoints: decimalXpSchema.nullable(),
     lifetimeXp: decimalLifetimeXpSchema,
     memberCount: z.int().min(0),
+    tier: clanBadgeShape.tier,
   })
   .strict()
 

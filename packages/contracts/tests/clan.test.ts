@@ -74,6 +74,15 @@ describe('canonical Clan contract', () => {
       clanName: 'Exact',
     })
   })
+
+  test('takes the tier and weekly rank of the clan with a membership', () => {
+    const membership = { clanId: 77, clanName: 'Exact', tier: 5, weekRank: 4 }
+
+    expect(playerClanMembershipSchema.parse(membership)).toEqual(membership)
+    expect(playerClanMembershipSchema.parse({ ...membership, weekRank: null }).weekRank).toBeNull()
+    expect(() => playerClanMembershipSchema.parse({ ...membership, tier: 6 })).toThrow()
+    expect(() => playerClanMembershipSchema.parse({ ...membership, weekRank: 0 })).toThrow()
+  })
 })
 
 describe('clan standing contract', () => {
@@ -85,6 +94,14 @@ describe('clan standing contract', () => {
     const unranked = { guildPointsRank: null, lifetimeXpRank: 1, lastWeekPoints: null, lastWeekRank: null }
 
     expect(clanStandingSchema.parse(unranked)).toEqual(unranked)
+  })
+
+  test('takes the tier and the rank in the game, which a small clan has none of', () => {
+    const standing = { guildPointsRank: 3, lifetimeXpRank: 1, lastWeekPoints: '1250', lastWeekRank: 2, tier: 1 }
+
+    expect(clanStandingSchema.parse({ ...standing, weekRank: 329 }).weekRank).toBe(329)
+    expect(clanStandingSchema.parse({ ...standing, weekRank: null }).weekRank).toBeNull()
+    expect(() => clanStandingSchema.parse({ ...standing, tier: 0 })).toThrow()
   })
 
   test('rejects a rank below 1, a fractional rank, negative points and an unknown field', () => {
@@ -115,6 +132,13 @@ describe('ranked clan list contract', () => {
     const unranked = { ...entry, rank: null, guildPoints: null }
 
     expect(rankedClanListSchema.parse({ ...list, entries: [unranked] }).entries[0]).toEqual(unranked)
+  })
+
+  test('takes the tier of an entry', () => {
+    const purple = { ...entry, tier: 5 }
+
+    expect(rankedClanListSchema.parse({ ...list, entries: [purple] }).entries).toEqual([purple])
+    expect(() => rankedClanListSchema.parse({ ...list, entries: [{ ...entry, tier: 6 }] })).toThrow()
   })
 
   test('accepts an empty list', () => {
