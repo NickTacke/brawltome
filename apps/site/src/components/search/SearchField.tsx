@@ -4,20 +4,21 @@ import type { KeyboardEvent, RefObject } from 'react'
 type SearchFieldProps = {
   label: string
   placeholder: string
-  // the id of the panel with the results
-  panelId: string
+  // the id of the panel with the results. a field without one narrows what is on the page already
+  panelId?: string
   heightStyle?: string
   inputRef: RefObject<HTMLInputElement | null>
   query: string
   isOpen: boolean
-  isPanelShown: boolean
+  isPanelShown?: boolean
   isSearching: boolean
   onQuery: (query: string) => void
   onFocus: () => void
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
 }
 
-const fieldStyle = 'w-full border bg-ink pr-12 pl-11 transition-colors placeholder:text-soft focus-visible:outline-none'
+const fieldStyle =
+  'w-full border bg-ink pr-12 pl-11 transition-colors placeholder:text-soft focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden'
 
 // the panel joins the field under one outline, so the field drops its bottom corners while it is open
 const joinedStyle = 'rounded-t-control rounded-b-none border-soft/30'
@@ -44,9 +45,22 @@ function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: bool
   )
 }
 
+function roleOf(panelId: string | undefined, isPanelShown: boolean) {
+  if (!panelId) {
+    return { type: 'search' } as const
+  }
+
+  return {
+    role: 'combobox',
+    'aria-expanded': isPanelShown,
+    'aria-controls': panelId,
+    'aria-autocomplete': 'list',
+  } as const
+}
+
 export function SearchField(props: SearchFieldProps) {
   const { label, placeholder, panelId, heightStyle = 'h-12' } = props
-  const { inputRef, query, isOpen, isPanelShown, isSearching, onQuery, onFocus, onKeyDown } = props
+  const { inputRef, query, isOpen, isPanelShown = false, isSearching, onQuery, onFocus, onKeyDown } = props
 
   return (
     <label className="relative block">
@@ -58,10 +72,7 @@ export function SearchField(props: SearchFieldProps) {
         onChange={(event) => onQuery(event.target.value)}
         onFocus={onFocus}
         onKeyDown={onKeyDown}
-        role="combobox"
-        aria-expanded={isPanelShown}
-        aria-controls={panelId}
-        aria-autocomplete="list"
+        {...roleOf(panelId, isPanelShown)}
         autoComplete="off"
         maxLength={100}
         spellCheck={false}
