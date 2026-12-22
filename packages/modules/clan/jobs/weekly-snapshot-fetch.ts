@@ -10,11 +10,12 @@ export type GuildStatsFetcher = {
   signal: AbortSignal
 }
 
-// null is a 404; an error is a guild that failed every retry
-export type GuildStatsFetch = { payload: unknown | null } | { error: unknown }
+// an error is a guild that failed or answered 404 on every retry
+export type GuildStatsFetch = { payload: unknown } | { error: unknown }
 
-// the deep crawl's page retries; each retry is a new call, so it goes through admission again
-const guildRetryDelaysMs = [500, 2_000] as const
+// V1's guild pages drop out, mostly for 10 to 30 seconds, and answer 404 or 500 for every guild meanwhile, so the
+// waits together outlast that. each retry is a new call, so it goes through admission again
+const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
 
 // a 429 or an admission limit means the whole source needs a rest, so the run waits instead of this guild retrying
 export function isRateLimited(error: unknown): boolean {
@@ -43,37 +44,11 @@ export function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitt
   }
 }
 
-async function waitBeforeRetry(fetcher: GuildStatsFetcher, retry: number, error: unknown): Promise<void> {
-  const delayMs = guildRetryDelaysMs[retry]
-
-  if (delayMs === undefined || isRunFailure(error)) {
-    throw error
-  }
-
-  await fetcher.waitBeforeRetry(delayMs, fetcher.signal)
-
-  if (fetcher.signal.aborted) {
-    throw new JobLeaseLostError()
-  }
-}
-
-async function fetchWithRetries(fetcher: GuildStatsFetcher, clanId: number): Promise<unknown | null> {
-  for (let retry = 0; ; retry += 1) {
-    try {
-      return await fetcher.source.getGuildStatsV1(clanId, { caller: 'background' })
-    } catch (error) {
-      await waitBeforeRetry(fetcher, retry, error)
-    }
-  }
-}
-
-// retries a failed call in place. a failure that outlasts the retries comes back as the guild's error; a run
-// failure is thrown
-export async function fetchGuildStats(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
+export async function fetchGuildStatsOnce(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
   try {
-    const payload = await fetchWithRetries(fetcher, clanId)
+    const payload = await fetcher.source.getGuildStatsV1(clanId, { caller: 'background' })
 
-    return { payload }
+    return payload === null ? { error: new Error('ambiguous guild stats 404') } : { payload }
   } catch (error) {
     if (isRunFailure(error)) {
       throw error
@@ -81,4 +56,25 @@ export async function fetchGuildStats(fetcher: GuildStatsFetcher, clanId: number
 
     return { error }
   }
+}
+
+// retries a failed call or a 404 in place and gives the last answer back; a run failure is thrown
+export async function fetchGuildStats(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
+  let fetched = await fetchGuildStatsOnce(fetcher, clanId)
+
+  for (const delayMs of guildRetryDelaysMs) {
+    if ('payload' in fetched) {
+      return fetched
+    }
+
+    await fetcher.waitBeforeRetry(delayMs, fetcher.signal)
+
+    if (fetcher.signal.aborted) {
+      throw new JobLeaseLostError()
+    }
+
+    fetched = await fetchGuildStatsOnce(fetcher, clanId)
+  }
+
+  return fetched
 }

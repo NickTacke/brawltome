@@ -148,7 +148,8 @@ export function rankingRetentionScheduleDefinition(config: RankingRetentionConfi
 // half an hour after 10:00 UTC on Thursday. the in-game week turns over on Thursday with the daily reset, 5am Eastern:
 // 09:00 UTC in summer and 10:00 UTC in winter. a fixed UTC time can't follow daylight saving, so it sits after the
 // later of the two. the first run is a week after the release that adds it, so the old worker, which doesn't know the
-// kind, is gone by then. a failing guild or a V1 outage spends no attempt, so the 20 are for database errors
+// kind, is gone by then. a failing guild or a V1 outage spends no attempt, so the 20 are for database errors and
+// for deploys that cut a slice off
 export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshotSchedule {
   return {
     scheduleKey: 'clans:weekly-snapshot:v1',
