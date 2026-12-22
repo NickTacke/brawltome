@@ -211,8 +211,9 @@ replay itself stays where it is. Size the canvas first; the view is cut to its s
 const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
 ```
 
-It returns `false` while some of the art is still loading, so draw it again a little later. It also stays `false` when
-the canvas has no size or the match's art failed to load, which `onArtStateChange` tells.
+It returns `false` while some of what it shows is still loading, the art or a picture of your own, so draw it again a
+little later. It stays `false` while the canvas has no size. A match whose art failed to load, which
+`onArtStateChange` tells, is drawn with its players as tiles and returns `true`.
 
 | Option | |
 | --- | --- |
