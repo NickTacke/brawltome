@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act, useRef } from 'react'
@@ -148,6 +148,26 @@ describe('a pressed mark', () => {
 
     expect(calls).toEqual(['play sair', 'play rec', 'play nair', 'play rec'])
     expect(box.querySelector('#next')?.textContent).toBe('3 of 3')
+  })
+
+  test('waits for the replay when the page was scrolled in the same frame, and keeps the way back', () => {
+    show(1)
+    calls.length = 0
+
+    const stage = box.querySelector('.btv-play')?.parentElement
+
+    spyOn(stage as HTMLElement, 'getBoundingClientRect').mockReturnValue({
+      top: -900,
+      bottom: -100,
+      height: 800,
+    } as DOMRect)
+    press('#mark')
+    show(0)
+    expect(calls).toEqual(['scroll to 0'])
+
+    show(1)
+    expect(calls).toEqual(['scroll to 0', 'play nair'])
+    expect(box.querySelector('#back')).not.toBeNull()
   })
 
   test('is over with the way back, also when the replay was never reached', () => {

@@ -22,6 +22,12 @@ function isAtTop(share: number): boolean {
   return share > 0 && window.scrollY <= 0
 }
 
+function isOffScreen(stage: HTMLElement): boolean {
+  const { top, bottom, height } = stage.getBoundingClientRect()
+
+  return height > 0 && (bottom <= 0 || top >= window.innerHeight)
+}
+
 // knows whether the replay can be seen. a replay nobody sees is stopped, and one asked for from further down the page
 // begins once the page has got to it
 export function useStageView({ stageRef, onLeave }: StageView) {
@@ -74,6 +80,11 @@ export function useStageView({ stageRef, onLeave }: StageView) {
 
   const whenSeen = useCallback(
     (run: () => void) => {
+      // the observer tells of a scroll a frame late, and a press within it would count as one with the stage in view
+      if (stageRef.current && isOffScreen(stageRef.current)) {
+        isSeenRef.current = false
+      }
+
       if (isSeen()) {
         waitingRef.current = null
         run()
@@ -83,7 +94,7 @@ export function useStageView({ stageRef, onLeave }: StageView) {
 
       waitingRef.current = run
     },
-    [isSeen],
+    [isSeen, stageRef],
   )
 
   const forgetWaiting = useCallback(() => {
