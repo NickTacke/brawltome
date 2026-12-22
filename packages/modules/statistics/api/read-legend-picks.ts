@@ -21,23 +21,23 @@ import {
   samplePicks,
 } from '../domain/pick-sample'
 
-export type SeasonStart = Awaited<ReturnType<typeof readSeasonStarts>>[number]
+type SeasonStart = Awaited<ReturnType<typeof readSeasonStarts>>[number]
 
 // early in a season the shares swing on the first players seen
-export const pickPlayersFloor = 400
+const pickPlayersFloor = 400
 
 // picks can be six days old, so the ladder says who is in diamond now, and in which region
 async function readCurrentPlayers(database: Database, startsAt: string, ladder: LadderPlayer[]) {
   const season = { from: startsAt, to: new Date().toISOString() }
-  const knownIds = ladder.map(({ brawlhallaId }) => brawlhallaId)
+  const playerIds = ladder.map(({ brawlhallaId }) => brawlhallaId)
 
   const [stored, collected, refreshed] = await Promise.all([
     readStoredPicks(database, season),
     readCollectedPicks(database, season),
-    readSeasonPicks(database, { startsAt, ratingFloor: pickRatingFloor, knownIds }),
+    readSeasonPicks(database, { startsAt, playerIds }),
   ])
 
-  return playersOnLadder(ladder, countedPlayers(0, stored, collected, refreshed))
+  return playersOnLadder(ladder, countedPlayers(stored, collected, refreshed))
 }
 
 // the player tables only hold a player's newest season, so last season comes from what was collected. any rating counts,
@@ -50,7 +50,7 @@ async function readLastPlayers(database: Database, last: SeasonStart, endsAt: st
   const season = { from: last.startsAt, to: endsAt }
   const sources = await Promise.all([readStoredPicks(database, season), readCollectedPicks(database, season)])
 
-  return countedPlayers(0, ...sources)
+  return countedPlayers(...sources)
 }
 
 type Samples = { season: SeasonSamples; changes: ChangeSamples | null }
@@ -67,7 +67,7 @@ function legendOf({ season, changes }: Samples, legendId: number, wins: LegendWi
     legendNameKey: legendSlug(legendId, reference.displayName),
     weapons: [normalizeWeaponName(reference.weaponOne), normalizeWeaponName(reference.weaponTwo)],
     ...wins,
-    picks: legendShares(season, legendId).map(({ scope, share }) => ({ scope, share })),
+    picks: legendShares(season, legendId),
     changes: changes ? legendChanges(changes, season.ladderPlayers, legendId) : [],
   }
 }
@@ -120,7 +120,7 @@ export async function readLegendPicks(database: Database): Promise<LegendPicksCo
   const changes = sampleChanges(players, lastPlayers)
 
   const samples: Samples = {
-    season: { current: samplePicks(players), last: null, ladderPlayers },
+    season: { current: samplePicks(players), ladderPlayers },
     changes: changes.to.players >= pickPlayersFloor ? changes : null,
   }
 

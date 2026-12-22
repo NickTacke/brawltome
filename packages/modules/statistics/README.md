@@ -52,8 +52,6 @@ season's runs hardly reached platinum in the big regions, and platinum players p
 
 It answers no legends until 400 players were seen, and nothing at all before a season start was found.
 
-`GET /legends/season` is the older answer, which compares everybody. It goes once the site no longer reads it.
-
 ## Layout
 
 - `domain/`: the rules behind the season's legends

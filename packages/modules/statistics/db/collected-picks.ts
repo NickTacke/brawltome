@@ -4,7 +4,6 @@ import type { SeasonPicks } from '@brawltome/player'
 type CollectedPicksRow = {
   brawlhalla_id: number
   region: SeasonPicks['region']
-  rating: number
   observed_at: Date
   legends: SeasonPicks['legends']
 }
@@ -18,7 +17,7 @@ export async function readCollectedPicks(
     WITH newest AS (
       SELECT DISTINCT ON (observation.brawlhalla_id)
              observation.brawlhalla_id, cohort.region, observation.observed_at,
-             (observation.evidence->>'rating')::int AS rating, observation.evidence->'legends' AS legends
+             observation.evidence->'legends' AS legends
       FROM statistics.observations observation
       JOIN statistics.cohorts cohort ON cohort.id = observation.cohort_id
       WHERE observation.product = 'ranked'
@@ -26,20 +25,19 @@ export async function readCollectedPicks(
         AND observation.observed_at < ${to}
       ORDER BY observation.brawlhalla_id, observation.observed_at DESC
     )
-    SELECT newest.brawlhalla_id::int, newest.region, newest.rating, newest.observed_at,
+    SELECT newest.brawlhalla_id::int, newest.region, newest.observed_at,
            jsonb_agg(jsonb_build_object(
              'legendId', legend->'legendId', 'games', legend->'games', 'wins', legend->'wins'
            )) AS legends
     FROM newest
     CROSS JOIN LATERAL jsonb_array_elements(newest.legends) AS legend
     WHERE (legend->>'games')::int > 0
-    GROUP BY newest.brawlhalla_id, newest.region, newest.rating, newest.observed_at
+    GROUP BY newest.brawlhalla_id, newest.region, newest.observed_at
   `
 
   return rows.map((row) => ({
     brawlhallaId: row.brawlhalla_id,
     region: row.region,
-    rating: row.rating,
     observedAt: row.observed_at,
     legends: row.legends,
   }))
