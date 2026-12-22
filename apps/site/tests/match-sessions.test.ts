@@ -307,6 +307,7 @@ describe('matches nobody knows the time of', () => {
 
     expect(isWhole([known('b', '2026-12-22T21:55:00.000Z'), unknown('a', '11.02')])).toBe(false)
     expect(isWhole([known('b', '2026-12-22T21:55:00.000Z'), known('a', '2026-12-20T21:00:00.000Z')])).toBe(true)
+    expect(isWhole([known('b', '2026-12-22T21:55:00.000Z'), unknown('a', '8.03')])).toBe(true)
   })
 })
 

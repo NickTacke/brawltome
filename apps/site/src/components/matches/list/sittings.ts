@@ -59,6 +59,13 @@ function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
     return false
   }
 
+  const isOldestUnknown = playedAtOf(oldest) === null
+
+  // it stands at the end of an older patch, and what follows is older still
+  if (isOldestUnknown && oldest.patch !== last.patch) {
+    return false
+  }
+
   if (playedAtOf(last) !== null) {
     const oldestKnown = matches.findLast((match) => playedAtOf(match) !== null)
 
@@ -66,9 +73,7 @@ function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
   }
 
   // those of an old patch all stand at its end, in no order
-  const isAmongUnknown = playedAtOf(oldest) === null && oldest.patch === last.patch
-
-  return isAmongUnknown || isInReach(sitting, oldest)
+  return isOldestUnknown || isInReach(sitting, oldest)
 }
 
 // the side that is in every match, the winners of the newest when both are
