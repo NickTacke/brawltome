@@ -15,7 +15,7 @@ function renderAt(address: string, element: ReactNode): string {
 
 describe("home's view all links", () => {
   test('top players opens the leaderboard on the board picked on Home', () => {
-    const element = <TopPlayers entries={[]} filters={null} isLoading={false} avatarCount={1} />
+    const element = <TopPlayers entries={[]} filters={null} isLoading={false} isTeams={false} isRegionShown />
     const html = renderAt('/?mode=2v2&region=EU', element)
 
     expect(html).toContain('href="/leaderboard?mode=2v2&amp;region=EU"')

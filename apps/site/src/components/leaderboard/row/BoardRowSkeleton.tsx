@@ -1,16 +1,14 @@
 import { skeletonAvatarStyle, skeletonBarStyle } from '../../table-styles'
-import { columnsStyle } from '../board-columns'
+import { columnsStyle, rowHeightStyle } from '../board-columns'
 
 const nameWidths = ['w-24', 'w-36', 'w-20', 'w-32', 'w-28']
 const avatarSlots = ['first', 'second']
 
-type BoardRowSkeletonProps = { index: number; avatarCount: number }
+type BoardRowSkeletonProps = { index: number; avatarCount: number; gridStyle?: string }
 
-export function BoardRowSkeleton({ index, avatarCount }: BoardRowSkeletonProps) {
-  const heightStyle = avatarCount > 1 ? 'h-20 md:h-14 lg:h-12' : 'h-14 md:h-12'
-
+export function BoardRowSkeleton({ index, avatarCount, gridStyle = columnsStyle }: BoardRowSkeletonProps) {
   return (
-    <tr className={`rounded-md even:bg-black/[0.08] ${heightStyle} ${columnsStyle}`}>
+    <tr className={`rounded-md even:bg-black/[0.08] ${rowHeightStyle(avatarCount)} ${gridStyle}`}>
       <td>
         <span className={`${skeletonBarStyle} w-5`} />
       </td>

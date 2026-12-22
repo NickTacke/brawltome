@@ -69,7 +69,13 @@ function Home() {
     >
       <HomeHero />
       <div data-search-dim className={halvesStyle}>
-        <TopPlayers entries={board.entries} filters={filters} isLoading={isSlow} avatarCount={mode === '2v2' ? 2 : 1} />
+        <TopPlayers
+          entries={board.entries}
+          filters={filters}
+          isLoading={isSlow}
+          isTeams={mode === '2v2'}
+          isRegionShown={board.region === 'all'}
+        />
         <TopGuilds guilds={guilds} />
       </div>
       <LegendsRow mostPlayed={mostPlayedLegends} meta={metaLegends} />
