@@ -205,6 +205,7 @@ describe('the matches page', () => {
       damage: 48,
       moves: ['Down light', 'ModeSwapAirSide'].map((move) => ({ move, weapon: 'Sword' })),
     }
+
     const mine = { ...yourMatches, matches: [summary({ players: [alpha, { ...bravo, bestString }] })] }
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
