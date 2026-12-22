@@ -114,6 +114,21 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(claimed?.replayBytes[0]).toBe(0x78)
   })
 
+  test('a re-parse of a patch the worker has replays waiting for stays queued, and an upload doesn’t', async () => {
+    const busy = { ...report, busyPatches: ['9.05'] }
+    const old = fakeReplay()
+
+    await database.sql`INSERT INTO replays.replay_files (digest, byte_size, patch) VALUES (${old.digest}, 64, '9.05')`
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${old.digest}, 'reparse')`
+    await deps.objectStore.put(`replays/${old.hex}.replay`, old.bytes, 'application/octet-stream')
+
+    expect(await claimJob(deps, busy)).toBeNull()
+
+    await uploadAs(await playerAccount(1001))
+    expect((await claimJob(deps, busy))?.kind).toBe('parse')
+    expect((await claimJob(deps, report))?.kind).toBe('reparse')
+  })
+
   test('a completed parse creates one match with its players and a timeline object', async () => {
     const replay = fakeReplay()
     const outcome = await uploadAs(await playerAccount(1001), replay.bytes)
@@ -264,9 +279,15 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     await uploadAs(accountId, replay.bytes)
     await failClaimed('patch-not-supported')
+    await database.sql`UPDATE replays.uploads SET created_at = clock_timestamp() - interval '2 days'`
 
     const again = await uploadAs(accountId, replay.bytes)
 
+    const [sent] = await database.sql`
+      SELECT 1 FROM replays.uploads WHERE created_at > clock_timestamp() - interval '1 minute'
+    `
+
+    expect(sent).toBeDefined()
     expect(again).toMatchObject({ status: 'queued', rejection: null, matchId: null })
 
     const claimed = await claimJob(deps, report)

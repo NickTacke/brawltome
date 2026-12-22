@@ -70,7 +70,7 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
   await failExhaustedJobs(deps.database.sql)
 
   for (;;) {
-    const job = await takeNextJob(deps.database.sql, report.build)
+    const job = await takeNextJob(deps.database.sql, report)
 
     if (!job) {
       return null
@@ -110,12 +110,20 @@ async function failExhaustedJobs(sql: Sql): Promise<void> {
   }
 }
 
-async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
+// a new build queues a re-parse of every match, and an old patch's play one at a time. the worker would hold them all
+// and an upload of an old replay would come last, so they stay here while it has old replays waiting
+async function takeNextJob(
+  sql: Sql,
+  { build, busyPatches = [] }: WorkerReport,
+): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
   const [job] = await sql<Array<Omit<ClaimedJob, 'replayBytes'>>>`
     WITH candidate AS (
       SELECT id FROM replays.jobs
-      WHERE status = 'pending'
-        OR (status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts < ${MAX_ATTEMPTS})
+      WHERE (status = 'pending'
+          OR (status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts < ${MAX_ATTEMPTS}))
+        AND (kind <> 'reparse' OR NOT EXISTS (
+          SELECT 1 FROM replays.replay_files
+          WHERE digest = jobs.digest AND patch = ANY(${busyPatches}::text[])))
       ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, is_low_priority, created_at, id
       FOR UPDATE SKIP LOCKED
       LIMIT 1

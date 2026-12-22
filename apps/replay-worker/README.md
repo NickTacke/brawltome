@@ -6,8 +6,10 @@ private `ax42-infra` repo installs bh-native, the game folders and this worker's
 It claims a job from the api's `/internal/replays` routes, writes the replay to `/work`, plays it with
 `bhnative replay <game folder> --stdin`, and posts the line bh-native prints back, gzipped. A few bh-native processes
 run for the newest patch. One more plays every older patch in bh-native's library: it keeps one game loaded, so a
-replay of another patch than the last one waits 14 to 26 s for its game. Up to forty old replays wait for it in a queue
-of their own (`src/older-replays.ts`), while the loops go on with new ones; a worker that stops gives them back.
+replay of another patch than the last one waits 14 to 26 s for its game. Old replays wait for it in a queue of their own
+(`src/older-replays.ts`), while the loops go on with new ones; a worker that stops gives them back. While any wait, each
+claim names the older patches as busy, and the api keeps back the re-parses of their matches, so the queue only grows
+with what people send.
 
 The library is `library.json` in the game root, made on the machine with
 `bhnative library /srv/brawlhalla/library.json add /srv/brawlhalla/<patch>` for each patch, and read once, when the
@@ -16,8 +18,8 @@ worker starts.
 - Each patch has to be in a folder named after it, where the art export looks for it too.
 - The patch before the newest has to be in it, so add each new patch to it when its folder comes.
 - When the library is missing or can't be used, the worker says why in its log and plays the previous patch from its
-  folder, as it does with a bh-native too old for `--library`. With bh-native before its #127 a
-  game of the library that doesn't start costs its replay for good; since then the api tries the replay again.
+  folder, as it does with a bh-native too old for `--library`. With bh-native before its #127 a game of the library
+  that doesn't start costs its replay for good; since then the api tries the replay again.
 
 Every claim names the library's patches, so the api keeps their replay files. A patch no claim has named for 7 days
 loses them, also when the library was only broken for that long. No warm job is queued for them: a whole patch's art

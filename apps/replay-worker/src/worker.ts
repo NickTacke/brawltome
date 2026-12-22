@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ApiClient, ClaimedReplay } from './api-client'
@@ -22,7 +23,11 @@ export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
     return 'idle'
   }
 
-  const job = await deps.api.claim({ ...deps.pool.report(), artFormat: deps.artFormat })
+  const job = await deps.api.claim({
+    ...deps.pool.report(),
+    busyPatches: deps.olderReplays.hasWaiting() ? deps.pool.olderPatches() : [],
+    artFormat: deps.artFormat,
+  })
 
   if (!job) {
     return 'idle'
@@ -46,6 +51,13 @@ export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
 
     await deps.olderReplays.add({
       play: async () => {
+        // the job is somebody else's by now
+        if (held.isLost()) {
+          held.letGo()
+
+          return
+        }
+
         try {
           await sendAnswer(deps.api, job, await deps.pool.playOnOlder(held.path, answer.replayVersion))
         } finally {
@@ -66,17 +78,33 @@ export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
   return 'done'
 }
 
-// keeps the job's lease until it is let go, which also removes the replay's file
-function holdJob(deps: WorkerDeps, job: ClaimedReplay): { path: string; letGo: () => void } {
-  // bh-native names its answer after the file, so the job id makes it unique
-  const path = join(deps.workDir, `${job.jobId}.replay`)
+type HeldJob = {
+  path: string
+  // whether the api gave the job to another claim, after this one couldn't renew it in time
+  isLost: () => boolean
+  letGo: () => void
+}
 
-  const renewal = setInterval(() => {
-    deps.api.renew(job.jobId, job.leaseToken).catch((error: unknown) => console.error(`renew job ${job.jobId}:`, error))
-  }, deps.renewEveryMs)
+// keeps the job's lease until it is let go, which also removes the replay's file
+function holdJob(deps: WorkerDeps, job: ClaimedReplay): HeldJob {
+  // bh-native names its answer after the file. the job alone doesn't make it unique: a job whose lease ran out can be
+  // claimed again while its first replay still waits here
+  const path = join(deps.workDir, `${job.jobId}-${randomUUID()}.replay`)
+  let isLost = false
+
+  async function renew(): Promise<void> {
+    try {
+      isLost = !(await deps.api.renew(job.jobId, job.leaseToken))
+    } catch (error) {
+      console.error(`renew job ${job.jobId}:`, error)
+    }
+  }
+
+  const renewal = setInterval(() => void renew(), deps.renewEveryMs)
 
   return {
     path,
+    isLost: () => isLost,
     letGo: () => {
       clearInterval(renewal)
       rmSync(path, { force: true })

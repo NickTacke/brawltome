@@ -52,16 +52,16 @@ export class BhnativeProcess {
     const started = new BhnativeProcess(child, source)
     const ready = waitForReady(child.stderr, source)
 
-    const timeout = Bun.sleep(readyTimeoutMs).then(() => {
-      throw new Error(`bhnative for ${source.path} wasn't ready after ${readyTimeoutMs} ms`)
-    })
-
     const exitedEarly = started.exited.then((code) => {
       throw new Error(`bhnative for ${source.path} exited with ${code} before it was ready`)
     })
 
     try {
-      await Promise.race([ready, timeout, exitedEarly])
+      const start = await withTimeout(Promise.race([ready, exitedEarly]), readyTimeoutMs)
+
+      if (start === 'timed-out') {
+        throw new Error(`bhnative for ${source.path} wasn't ready after ${readyTimeoutMs} ms`)
+      }
     } catch (error) {
       child.kill()
       throw error

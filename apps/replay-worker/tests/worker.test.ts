@@ -25,6 +25,8 @@ describe('the replay worker', () => {
   let pool: ProcessPool
   let server: ReturnType<typeof Bun.serve>
   let nextReplay: string | null
+  let nextJob: string | null
+  let isLeaseLost: boolean
   let received: Received
 
   beforeAll(async () => {
@@ -65,8 +67,7 @@ describe('the replay worker', () => {
 
           return new Response(body, {
             headers: {
-              // a new job for each claim, as its id names the replay's file
-              'x-replay-job': randomUUID(),
+              'x-replay-job': nextJob ?? randomUUID(),
               'x-replay-lease': leaseToken,
               'x-replay-kind': 'parse',
               'x-replay-digest': 'sha256:x',
@@ -88,6 +89,8 @@ describe('the replay worker', () => {
 
         if (path.endsWith('/renew')) {
           received.renewals += 1
+
+          return new Response(null, { status: isLeaseLost ? 409 : 204 })
         }
 
         return new Response(null, { status: 204 })
@@ -103,10 +106,12 @@ describe('the replay worker', () => {
 
   beforeEach(() => {
     nextReplay = null
+    nextJob = null
+    isLeaseLost = false
     received = { results: [], failures: [], renewals: 0, releases: 0, authorizations: [], claims: [] }
   })
 
-  function deps(renewEveryMs = 60_000, olderReplays = new OlderReplays(1, 40)) {
+  function deps(renewEveryMs = 60_000, olderReplays = new OlderReplays(1)) {
     return {
       olderReplays,
       api: createApiClient({ apiUrl: `http://localhost:${server.port}`, token }),
@@ -124,7 +129,7 @@ describe('the replay worker', () => {
     expect(received.results).toHaveLength(1)
 
     expect(JSON.parse(received.results[0])).toMatchObject({
-      replay: expect.stringMatching(/^[0-9a-f-]{36}\.replay$/),
+      replay: expect.stringMatching(/^[0-9a-f-]{73}\.replay$/),
       exit: 0,
     })
 
@@ -135,12 +140,30 @@ describe('the replay worker', () => {
     await runOnce(deps())
 
     expect(received.claims).toEqual([
-      { build: 'dev-test', patches: ['11.00', '10.09'], libraryPatches: [], artFormat: 3 },
+      { build: 'dev-test', patches: ['11.00', '10.09'], libraryPatches: [], busyPatches: [], artFormat: 3 },
     ])
   })
 
+  test('names the older patches as busy while a replay of one waits', async () => {
+    const olderReplays = new OlderReplays(1)
+
+    for (let count = 0; count < 3; count++) {
+      nextReplay = 'old-slow'
+      await runOnce(deps(60_000, olderReplays))
+    }
+
+    // the first plays at once, so the second claim after it is the first with one waiting
+    expect(received.claims).toEqual([
+      expect.objectContaining({ busyPatches: [] }),
+      expect.objectContaining({ busyPatches: [] }),
+      expect.objectContaining({ busyPatches: ['10.09'] }),
+    ])
+
+    await olderReplays.stop()
+  })
+
   test('posts patch-not-supported as a failure', async () => {
-    const olderReplays = new OlderReplays(1, 40)
+    const olderReplays = new OlderReplays(1)
 
     nextReplay = 'ancient'
 
@@ -152,7 +175,7 @@ describe('the replay worker', () => {
   })
 
   test('a new replay doesn’t wait for the older ones claimed before it', async () => {
-    const olderReplays = new OlderReplays(1, 40)
+    const olderReplays = new OlderReplays(1)
 
     for (let count = 0; count < 3; count++) {
       nextReplay = 'old-slow'
@@ -167,7 +190,7 @@ describe('the replay worker', () => {
   })
 
   test('stopping answers the older replay that plays and gives back those that wait', async () => {
-    const olderReplays = new OlderReplays(1, 40)
+    const olderReplays = new OlderReplays(1)
 
     for (let count = 0; count < 3; count++) {
       nextReplay = 'old-slow'
@@ -180,6 +203,41 @@ describe('the replay worker', () => {
     expect(received.releases).toBe(2)
     expect(received.failures).toEqual([])
     expect(readdirSync(join(root, 'work'))).toEqual([])
+  })
+
+  test('a waiting replay whose job went to another claim is dropped', async () => {
+    const olderReplays = new OlderReplays(1)
+
+    for (let count = 0; count < 2; count++) {
+      nextReplay = 'old-slow'
+      await runOnce(deps(100, olderReplays))
+    }
+
+    isLeaseLost = true
+    await Bun.sleep(1000)
+    await olderReplays.stop()
+
+    expect(received.results).toHaveLength(1)
+    expect(received.releases).toBe(0)
+    expect(readdirSync(join(root, 'work'))).toEqual([])
+  })
+
+  test('a job claimed again while its first replay still waits keeps its own file', async () => {
+    const olderReplays = new OlderReplays(1)
+
+    nextJob = randomUUID()
+
+    for (const replay of ['old-slow', 'old']) {
+      nextReplay = replay
+      await runOnce(deps(60_000, olderReplays))
+    }
+
+    while (received.results.length + received.failures.length < 2) {
+      await Bun.sleep(20)
+    }
+
+    expect(received.results.map((line) => JSON.parse(line).exit)).toEqual([0, 0])
+    await olderReplays.stop()
   })
 
   test('renews the lease while a slow replay plays', async () => {

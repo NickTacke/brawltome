@@ -17,7 +17,6 @@ describe('worker settings', () => {
       workDir: '/work',
       newestProcesses: 3,
       olderProcesses: 1,
-      mostOlderWaiting: 40,
       pollMs: 2000,
       renewEveryMs: 120_000,
       replayTimeoutMs: 300_000,

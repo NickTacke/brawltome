@@ -10,24 +10,15 @@ export type OlderReplay = {
 export class OlderReplays {
   private readonly waiting: OlderReplay[] = []
   private readonly playing = new Set<Promise<void>>()
-  private readonly waitingForRoom: Array<() => void> = []
   private isStopping = false
 
-  constructor(
-    private readonly processes: number,
-    // past this many a loop waits for room, so the worker never holds more jobs than it can finish in a while
-    private readonly mostWaiting: number,
-  ) {}
+  constructor(private readonly processes: number) {}
 
-  // resolves once the replay has its place in the queue
+  hasWaiting(): boolean {
+    return this.waiting.length > 0
+  }
+
   async add(replay: OlderReplay): Promise<void> {
-    while (this.waiting.length >= this.mostWaiting && !this.isStopping) {
-      const room = Promise.withResolvers<void>()
-
-      this.waitingForRoom.push(room.resolve)
-      await room.promise
-    }
-
     if (this.isStopping) {
       await logged(replay.giveBack())
 
@@ -41,7 +32,6 @@ export class OlderReplays {
   // gives back what waits, and resolves once the replays playing are answered
   async stop(): Promise<void> {
     this.isStopping = true
-    this.tellThereIsRoom()
 
     await Promise.all(this.waiting.splice(0).map((replay) => logged(replay.giveBack())))
     await Promise.all(this.playing)
@@ -58,21 +48,12 @@ export class OlderReplays {
       return
     }
 
-    this.tellThereIsRoom()
-
     const played = logged(replay.play()).then(() => {
       this.playing.delete(played)
       this.playNext()
     })
 
     this.playing.add(played)
-  }
-
-  // each of them looks for itself whether there still is
-  private tellThereIsRoom(): void {
-    for (const resolve of this.waitingForRoom.splice(0)) {
-      resolve()
-    }
   }
 }
 

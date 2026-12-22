@@ -9,9 +9,11 @@ export type FailureCode = 'patch-not-supported' | 'worker-error'
 export type WorkerReport = { build: string; patches: string[]; libraryPatches: string[]; artFormat: number | null }
 
 export type ApiClient = {
-  claim(report: WorkerReport): Promise<ClaimedReplay | null>
+  // busyPatches have replays waiting on the worker, so the api keeps their re-parses back for now
+  claim(report: WorkerReport & { busyPatches: string[] }): Promise<ClaimedReplay | null>
   result(jobId: string, leaseToken: string, line: string): Promise<void>
   failure(jobId: string, leaseToken: string, code: FailureCode, message: string): Promise<void>
+  // false once the job isn't this claim's any more
   renew(jobId: string, leaseToken: string): Promise<boolean>
   // gives back a job that wasn't started, without it counting as an attempt
   release(jobId: string, leaseToken: string): Promise<void>
@@ -80,6 +82,10 @@ export function createApiClient(config: { apiUrl: string; token: string }): ApiC
 
     async renew(jobId, leaseToken) {
       const response = await post(`/${jobId}/renew`, { headers: { 'x-replay-lease': leaseToken } })
+
+      if (!response.ok && response.status !== 409) {
+        throw new Error(`renew the lease of job ${jobId}: ${response.status}`)
+      }
 
       return response.ok
     },

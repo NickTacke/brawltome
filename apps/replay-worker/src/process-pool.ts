@@ -78,7 +78,18 @@ type OlderSlots = {
 
 async function startSlots(config: PoolConfig, source: GameSource, count: number): Promise<Slot[]> {
   const starting = Array.from({ length: count }, () => BhnativeProcess.start(config.command, source))
-  const processes = await Promise.all(starting)
+  const started = await Promise.allSettled(starting)
+  const processes = started.flatMap((start) => (start.status === 'fulfilled' ? [start.value] : []))
+  const failed = started.find((start) => start.status === 'rejected')
+
+  // those that did start would go on holding their game
+  if (failed) {
+    for (const process of processes) {
+      process.close()
+    }
+
+    throw failed.reason
+  }
 
   return processes.map((process) => ({
     source,
@@ -207,6 +218,14 @@ export class ProcessPool {
     }
 
     return { build: this.config.build, patches: [...patches], libraryPatches: this.libraryPatches }
+  }
+
+  // what playOnOlder can play
+  olderPatches(): string[] {
+    const newest = new Set(this.newest.map((slot) => slot.source.patch))
+    const { patches, libraryPatches } = this.report()
+
+    return [...patches, ...libraryPatches].filter((patch) => !newest.has(patch))
   }
 
   // the newest patch's first, the order a limit leaves them running in

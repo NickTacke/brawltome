@@ -30,7 +30,7 @@ const pool = await ProcessPool.start({
 })
 
 const api = createApiClient({ apiUrl: config.apiUrl, token: config.token })
-const olderReplays = new OlderReplays(Math.max(config.olderProcesses, 1), config.mostOlderWaiting)
+const olderReplays = new OlderReplays(Math.max(config.olderProcesses, 1))
 let isStopping = false
 
 console.log(
@@ -101,10 +101,11 @@ async function artLoop(format: number): Promise<void> {
 }
 
 // a replay already playing finishes and is answered; nothing new is claimed, and those that wait for the process for
-// older patches go back to the api. a predraw goes on until the container is
-// killed, and the next worker draws the rest
+// older patches go back to the api at once. a predraw goes on until the container is killed, and the next worker draws
+// the rest
 process.on('SIGTERM', () => {
   isStopping = true
+  void olderReplays.stop()
 })
 
 // one loop per process for the newest patch, so that many replays play at once

@@ -12,9 +12,6 @@ export type WorkerConfig = {
   // bh-native processes for the newest patch (replays played at once) and for older ones
   newestProcesses: number
   olderProcesses: number
-  // replays of older patches held while others play. twice what one player may have unread, so new replays only wait
-  // on old ones once more than that are queued
-  mostOlderWaiting: number
   pollMs: number
   // the api's lease is 600 s; renewing every two minutes keeps a slow replay's lease with room to spare
   renewEveryMs: number
@@ -66,7 +63,6 @@ export function readConfig(env: Env): WorkerConfig {
     workDir: env.REPLAY_WORK_DIR ?? '/work',
     newestProcesses: count(env.REPLAY_NEWEST_PROCESSES, 3, 'REPLAY_NEWEST_PROCESSES'),
     olderProcesses: count(env.REPLAY_PREVIOUS_PROCESSES, 1, 'REPLAY_PREVIOUS_PROCESSES'),
-    mostOlderWaiting: 40,
     pollMs: 2000,
     renewEveryMs: 120_000,
     replayTimeoutMs: 300_000,

@@ -9,10 +9,11 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
-- `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed itself, is
-  queued again when the player sends the file again; any other refusal stays.
+- `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
+  itself, is queued again when the player sends the file again, and counts as sent then. Any other refusal stays.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay-api parse, `reparse` for a match
-  on a new bh-native build. The worker claims them in that order.
+  on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
+  waiting for.
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
   a ranked game the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue

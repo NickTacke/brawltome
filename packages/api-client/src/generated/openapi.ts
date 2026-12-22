@@ -514,6 +514,7 @@ export interface operations {
                                 team: number;
                                 /** @description `team` in a team match, else `slot`. Group players by this */
                                 side: number;
+                                /** @description 0 in a replay from before patch 10.09, which only names its players */
                                 brawlhallaId: number;
                                 name: string;
                                 legendId: number;

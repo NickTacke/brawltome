@@ -237,6 +237,7 @@ async function recordUpload(
       VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator},
         ${file.playedAt})
       ON CONFLICT (account_id, digest) DO UPDATE SET status = 'queued', rejection = NULL,
+        created_at = clock_timestamp(),
         played_at = least(replays.uploads.played_at, excluded.played_at)
     `
 

@@ -22,7 +22,7 @@ function heldReplay(name: string, log: string[]) {
 describe('the queue of older replays', () => {
   test('plays them one at a time, in order', async () => {
     const log: string[] = []
-    const queue = new OlderReplays(1, 10)
+    const queue = new OlderReplays(1)
     const first = heldReplay('a', log)
     const second = heldReplay('b', log)
 
@@ -35,30 +35,20 @@ describe('the queue of older replays', () => {
     expect(log).toEqual(['play a', 'play b'])
   })
 
-  test('a replay past the most that may wait gets its place once another starts', async () => {
-    const log: string[] = []
-    const queue = new OlderReplays(1, 1)
-    const [first, second, third] = ['a', 'b', 'c'].map((name) => heldReplay(name, log))
-    let isTaken = false
+  test('knows whether a replay waits, which one that plays does not', async () => {
+    const queue = new OlderReplays(1)
+    const [first, second] = ['a', 'b'].map((name) => heldReplay(name, []))
 
     await queue.add(first.replay)
+    expect(queue.hasWaiting()).toBe(false)
+
     await queue.add(second.replay)
-
-    const added = queue.add(third.replay).then(() => {
-      isTaken = true
-    })
-
-    await Bun.sleep(1)
-    expect(isTaken).toBe(false)
-
-    first.end()
-    await added
-    expect(log).toEqual(['play a', 'play b'])
+    expect(queue.hasWaiting()).toBe(true)
   })
 
   test('a replay that fails doesn’t stop the ones behind it', async () => {
     const log: string[] = []
-    const queue = new OlderReplays(1, 10)
+    const queue = new OlderReplays(1)
     const next = heldReplay('b', log)
 
     await queue.add({ play: () => Promise.reject(new Error('the api is down')), giveBack: async () => undefined })
@@ -68,19 +58,19 @@ describe('the queue of older replays', () => {
     expect(log).toEqual(['play b'])
   })
 
-  test('stopping gives back what waits, also a replay that still waited for room', async () => {
+  test('stopping gives back what waits, also a replay that comes after', async () => {
     const log: string[] = []
-    const queue = new OlderReplays(1, 1)
+    const queue = new OlderReplays(1)
     const [first, second, third] = ['a', 'b', 'c'].map((name) => heldReplay(name, log))
 
     await queue.add(first.replay)
     await queue.add(second.replay)
 
-    const added = queue.add(third.replay)
     const stopped = queue.stop()
 
+    await queue.add(third.replay)
     first.end()
-    await Promise.all([added, stopped])
+    await stopped
 
     expect(log.toSorted()).toEqual(['give back b', 'give back c', 'play a'])
   })
