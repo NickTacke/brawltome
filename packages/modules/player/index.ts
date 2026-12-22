@@ -43,6 +43,7 @@ export {
 } from './career/postgres'
 export { refreshCanonicalCareerPlayer, type V0CareerSource } from './career/refresh'
 export { type PlayerConfig, readPlayerConfig } from './config'
+export { findPlayersNamed } from './db/find-players-named'
 export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/postgres-ranked-players'
 export type { CanonicalRankedEffect } from './db/ranked-write'
 export { type LadderPlayer, readLadderPlayers, sampleLadderPlayers } from './db/read-ladder-players'

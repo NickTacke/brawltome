@@ -170,6 +170,13 @@ describe('ranking recent activity over oRPC', () => {
   })
 })
 
+describe('ranking.leaderboardFind over oRPC', () => {
+  test('takes the board from the path and the text from the query', async () => {
+    expect(await getBoard('3v3/EU/find?text=ada')).toEqual({ status: 200, body: [] })
+    expect(await getBoard('3v3/EU/find?text=')).toMatchObject({ status: 400 })
+  })
+})
+
 describe('ranking.boardRanksById over oRPC', () => {
   test('takes the player from the path and the region from the query', async () => {
     expect(await getPlayer('72/board-ranks?region=SEA')).toEqual({
