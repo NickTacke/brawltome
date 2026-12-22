@@ -5,6 +5,8 @@ import { listDueLeaderboardClans } from '../db/list-due-leaderboard-clans'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
 import { clanLeaderboardRefreshContract } from './clan-leaderboard-contracts'
 import type { ClanLeaderboardJobDependencies } from './clan-leaderboard-job'
+import type { RateClansDependencies } from './rate-clans'
+import { rateClans } from './rate-clans'
 import type { ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
 import { isRateLimited } from './source-admission'
@@ -26,6 +28,7 @@ export type ClanLeaderboardRefreshJobDependencies = Omit<ClanLeaderboardJobDepen
   clans: ClanSectionStore
   // the Brawlhalla client, with every call going through this attempt's admission
   createAdmittedSource: (admitSource: SourceAdmitter) => ClanSource
+  readMemberRatings: RateClansDependencies['readMemberRatings']
 }
 
 type RefreshRun = {
@@ -117,8 +120,9 @@ async function runClanLeaderboardRefresh(
   const source = dependencies.createAdmittedSource(admitSource)
   const dueClans = await listDueClans(dependencies)
   const progress = await refreshClans({ dependencies, source, signal: tools.signal }, dueClans)
+  const rated = await rateClans(dependencies)
 
-  dependencies.logger.info('clan.leaderboard_refresh.run', { due: dueClans.length, ...progress })
+  dependencies.logger.info('clan.leaderboard_refresh.run', { due: dueClans.length, ...progress, rated })
 
   return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'
 }

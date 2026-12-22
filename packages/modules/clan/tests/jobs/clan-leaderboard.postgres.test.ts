@@ -6,6 +6,7 @@ import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createPostgresClans } from '../../db/postgres-clans'
 import { saveLeaderboard } from '../../db/save-leaderboard'
+import type { MemberRating } from '../../domain/clan-ratings'
 import { clanModule } from '../../index'
 import type { ClanLeaderboardPayload } from '../../jobs/clan-leaderboard-contracts'
 import { clanLeaderboardLimitMs, clanLeaderboardPages, createClanLeaderboardJob } from '../../jobs/clan-leaderboard-job'
@@ -14,6 +15,7 @@ import {
   reconcileClanLeaderboardRefreshSchedule,
   reconcileClanLeaderboardSchedule,
 } from '../../jobs/clan-leaderboard-schedules'
+import { clansRatedPerRun } from '../../jobs/rate-clans'
 
 const noon = '2026-12-22T12:00:00.000Z'
 const hourMs = 60 * 60 * 1000
@@ -122,6 +124,24 @@ function saveLastWeek(collectedOn: string) {
   return saveGuilds([5, ...clanIds], collectedOn)
 }
 
+type StoredRatings = {
+  clanId: number
+  ratedAt: Date
+  ratedMembers: number
+  averageRating: number | null
+  topPlayerId: number | null
+}
+
+async function readRatings() {
+  const rows = await database.sql<StoredRatings[]>`
+    SELECT clan_id AS "clanId", rated_at AS "ratedAt", rated_members AS "ratedMembers",
+           average_rating AS "averageRating", top_player_id AS "topPlayerId"
+    FROM clans.ratings ORDER BY clan_id
+  `
+
+  return [...rows]
+}
+
 function guildStats(clanId: number) {
   return {
     guild_id: clanId,
@@ -143,7 +163,11 @@ function guildMembers(clanId: number) {
 
 type RefreshAnswer = 'found' | 'missing' | 'rate-limited' | 'lease-lost'
 
-async function refresh(answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found', at = noon) {
+async function refresh(
+  answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found',
+  at = noon,
+  memberRatings: MemberRating[] = [],
+) {
   const calls: string[] = []
   const failures: unknown[] = []
 
@@ -180,6 +204,8 @@ async function refresh(answerFor: (clanId: number, section: string) => RefreshAn
       info: () => {},
       error: (_event, error, fields) => void failures.push({ error: String(error), ...fields }),
     },
+    readMemberRatings: async (playerIds) =>
+      memberRatings.filter(({ brawlhallaId }) => playerIds.includes(brawlhallaId)),
   })
 
   const outcome = await runScheduled(job, reconcileClanLeaderboardRefreshSchedule)
@@ -452,6 +478,39 @@ describe('clan leaderboard refresh job', () => {
 
     expect(outcome).toBe('succeeded')
     expect(calls).toEqual(['profile 1'])
+  })
+
+  test('rates each guild by its members, also when V1 is down', async () => {
+    const ratings = [
+      { brawlhallaId: 100, rating: 2100, tier: 'Diamond', mainLegend: 'bodvar' },
+      { brawlhallaId: 999, rating: 2400, tier: 'Diamond', mainLegend: 'ada' },
+    ]
+
+    await saveGuilds([10, 20])
+    await refresh()
+    await refresh(() => 'missing', hoursAfterNoon(30), ratings)
+
+    expect(await readRatings()).toEqual([
+      { clanId: 10, ratedAt: new Date(hoursAfterNoon(30)), ratedMembers: 1, averageRating: 2100, topPlayerId: 100 },
+      { clanId: 20, ratedAt: new Date(hoursAfterNoon(30)), ratedMembers: 0, averageRating: null, topPlayerId: null },
+    ])
+  })
+
+  test('rates the guilds rated longest ago first, those never rated before them', async () => {
+    const guilds = Array.from({ length: clansRatedPerRun + 1 }, (_, index) => index + 1)
+
+    await saveGuilds(guilds)
+    await refresh(() => 'rate-limited')
+    expect(await readRatings()).toHaveLength(clansRatedPerRun)
+
+    await refresh(() => 'rate-limited', hoursAfterNoon(1))
+
+    const rated = await readRatings()
+    const justRated = rated.filter(({ ratedAt }) => ratedAt.toISOString() === hoursAfterNoon(1))
+
+    expect(rated).toHaveLength(clansRatedPerRun + 1)
+    expect(justRated).toHaveLength(clansRatedPerRun)
+    expect(justRated.at(-1)?.clanId).toBe(clansRatedPerRun + 1)
   })
 
   test('stops once another worker has taken the run over', async () => {

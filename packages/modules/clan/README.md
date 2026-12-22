@@ -17,6 +17,8 @@ The `clans` schema. The tables are described in `db/tables.ts`:
 - `discovery_outbox`: one event per changed clan, for the discovery projection
 - `weekly_snapshot_runs`: one row per week the weekly snapshot job has started, and how far it got
 - `weekly_snapshots`: each clan's guild points in each week
+- `ratings`: what each clan's members on this season's 1v1 ladder add up to: average rating, how many hold each rank, and
+  the best player
 - `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day, each with its rank
   of the week before
 
@@ -41,7 +43,7 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
   and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
   `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
-  and their schedules in `clan-leaderboard-schedules.ts`. `source-admission.ts` tells a failed admission from a failing
+  and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the rating step of the refresh job. `source-admission.ts` tells a failed admission from a failing
   source.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
@@ -117,6 +119,10 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   older than 12 hours or whose roster is older than a day, the longest unchecked first. It publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
   answer at all end the run, since V1 is down then
+
+After its refreshes, every `clan-leaderboard-refresh` run also rates the 400 stored clans rated longest ago, so each
+clan's `ratings` row is about an hour and a half old at most. That step reads our own data only and goes on when V1 is
+down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module.
 
 A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.
 
