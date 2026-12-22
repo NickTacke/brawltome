@@ -9,7 +9,7 @@ const hammerOutline =
 
 function Hammer({ className }: { className: string }) {
   return (
-    <svg aria-hidden="true" viewBox="-338 -360 698 698" className={`fill-current ${className}`}>
+    <svg aria-hidden="true" viewBox="-338 -360 698 698" className={className}>
       <path d={hammerOutline} />
     </svg>
   )
@@ -22,24 +22,37 @@ export function WipBadge({ isSmall = false }: { isSmall?: boolean }) {
       title="Work in progress"
       className={`flex h-7 shrink-0 items-center gap-1 rounded-control bg-strong pr-2 pl-1.5 text-ink ${isSmall ? '' : 'sm:h-10 sm:gap-1.5 sm:pr-3 sm:pl-2.5'}`}
     >
-      <Hammer className={`size-4 ${isSmall ? '' : 'sm:size-6'}`} />
+      <Hammer className={`size-4 fill-current ${isSmall ? '' : 'sm:size-6'}`} />
       <span className={`text-sm leading-none font-bold ${isSmall ? '' : 'sm:text-xl'}`}>{stageLabels.wip}</span>
     </span>
   )
 }
 
-const tagColours = { soon: 'bg-white/10 text-soft', wip: 'bg-strong text-ink' } as const satisfies Record<
-  PageStage,
-  string
->
+// wip is the white badge. soon is the same badge drawn as an outline only, as nothing is built yet
+const tagStyles = {
+  soon: {
+    badge: 'text-strong inset-ring inset-ring-strong/45',
+    // the outline touches the edges of its box, so the line may run just over them
+    hammer: 'overflow-visible fill-none stroke-current stroke-52 [stroke-linejoin:round]',
+  },
+  wip: { badge: 'bg-strong text-ink', hammer: 'fill-current' },
+} as const satisfies Record<PageStage, { badge: string; hammer: string }>
 
-// the same badge at the size of a menu label. a page that isn't there yet gets a quiet one
-export function StageTag({ stage }: { stage: PageStage }) {
+const tagSizes = {
+  label: { badge: 'h-5 gap-1 rounded pr-1.5 pl-1.25 text-[0.6875rem]', hammer: 'size-3' },
+  row: { badge: 'h-6 gap-1 rounded-md pr-2 pl-1.5 text-[0.8125rem]', hammer: 'size-3.5' },
+} as const
+
+type StageTagProps = { stage: PageStage; size?: keyof typeof tagSizes }
+
+// the same badge at the size of a tooltip label, or of a row in the phone menu
+export function StageTag({ stage, size = 'label' }: StageTagProps) {
+  const style = tagStyles[stage]
+  const dimensions = tagSizes[size]
+
   return (
-    <span
-      className={`flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-[0.6875rem] leading-none font-bold ${tagColours[stage]}`}
-    >
-      {stage === 'wip' ? <Hammer className="size-3" /> : null}
+    <span className={`flex shrink-0 items-center leading-none font-bold ${dimensions.badge} ${style.badge}`}>
+      <Hammer className={`${dimensions.hammer} ${style.hammer}`} />
       {stageLabels[stage]}
     </span>
   )

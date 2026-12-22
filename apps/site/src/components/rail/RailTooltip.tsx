@@ -12,6 +12,9 @@ const placements = {
 const appearance =
   '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-hover:transition-[opacity,translate] group-hover:duration-125 group-hover:ease-out group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none'
 
+// a badge sits as far from the right edge as from the top and bottom
+const endPaddings = { label: 'pr-3', badge: 'pr-1.75' }
+
 type RailTooltipProps = { children: ReactNode; stage?: PageStage; placement?: keyof typeof placements }
 
 // the parent needs `group`, and names itself with aria-label
@@ -19,7 +22,7 @@ export function RailTooltip({ children, stage, placement = 'link' }: RailTooltip
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none z-40 flex h-9 items-center gap-2 rounded-control border border-line bg-raised px-3 text-sm font-semibold whitespace-nowrap text-strong shadow-lg ${placements[placement]} ${appearance}`}
+      className={`pointer-events-none z-40 flex h-9 items-center gap-2.5 rounded-control border border-line bg-raised pl-3 text-sm font-semibold whitespace-nowrap text-strong shadow-lg ${stage ? endPaddings.badge : endPaddings.label} ${placements[placement]} ${appearance}`}
     >
       <span>{children}</span>
       {stage ? <StageTag stage={stage} /> : null}
