@@ -8,8 +8,13 @@ export type RowView =
   | { kind: 'versus'; first: RowPlayer[]; second: RowPlayer[]; firstScore: number; secondScore: number }
   | { kind: 'freeForAll'; placed: RowPlayer[] }
 
-function sideOf(match: MatchSummaryContract, player: RowPlayer): number {
+export function sideOf(match: MatchSummaryContract, player: RowPlayer): number {
   return match.hasTeams ? player.team : player.slot
+}
+
+// a player can stand in a match twice under one id; what is told of them is all told of the first
+export function entryOf(match: MatchSummaryContract, playerId: number | null): RowPlayer | null {
+  return match.players.find((player) => player.brawlhallaId === playerId) ?? null
 }
 
 function sidesOf(match: MatchSummaryContract): RowPlayer[][] {
@@ -49,9 +54,12 @@ function placeOrder(left: RowPlayer, right: RowPlayer): number {
   return left.deaths - right.deaths || right.kos - left.kos
 }
 
-// one more than the players strictly ahead, so a tie shares a place
-export function placeOf(players: RowPlayer[], player: RowPlayer): number {
-  return 1 + players.filter((other) => placeOrder(other, player) < 0).length
+// one more than the sides that scored more, so a tie shares a place, as teammates do
+function placeOf(match: MatchSummaryContract, player: RowPlayer): number {
+  const scores = sidesOf(match).map((side) => ({ side, score: total(side, scoreOf) }))
+  const own = scores.find(({ side }) => side.includes(player))?.score ?? 0
+
+  return 1 + scores.filter(({ score }) => score > own).length
 }
 
 function isWinning(side: RowPlayer[]): boolean {
@@ -74,8 +82,8 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
     return { kind: 'freeForAll', placed: [...match.players].sort(placeOrder) }
   }
 
-  const isYours = (side: RowPlayer[]) => side.some((player) => player.brawlhallaId === yourId)
-  const leadsFirst = (side: RowPlayer[]) => (yourId !== null && sides.some(isYours) ? isYours(side) : isWinning(side))
+  const you = entryOf(match, yourId)
+  const leadsFirst = (side: RowPlayer[]) => (you ? side.includes(you) : isWinning(side))
   const [first, second] = leadsFirst(sides[0] ?? []) ? sides : [...sides].reverse()
 
   const firstSide = first ?? []
@@ -102,17 +110,17 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
 }
 
 export function resultFor(match: MatchSummaryContract, yourId: number | null): RowResult | null {
-  const you = match.players.find((player) => player.brawlhallaId === yourId)
+  const you = entryOf(match, yourId)
 
   if (!you) {
     return null
   }
 
-  // only scores give every player of a free for all a place; a stock one says who survived, not who went out first
+  // only scores give every side of a free for all a place; a stock one says who survived, not who went out first
   const isPlaced = sidesOf(match).length !== 2 && isTimed(match)
 
   if (isPlaced) {
-    return { kind: 'place', place: placeOf(match.players, you) }
+    return { kind: 'place', place: placeOf(match, you) }
   }
 
   if (!you.isWinner) {
