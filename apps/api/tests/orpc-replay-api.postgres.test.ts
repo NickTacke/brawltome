@@ -652,8 +652,8 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(key, `${parse.id}/data`)).status).toBe(200)
   })
 
-  test('for a public key reading it again counts as a file sent today', async () => {
-    const key = await clientWithKey({ isPublic: true, dailyParseLimit: 1 })
+  test.each([true, false])('reading it again counts as a file sent today, public key: %p', async (isPublic) => {
+    const key = await clientWithKey({ isPublic, dailyParseLimit: 1 })
     const parse = await expiredParse(key)
 
     await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '8 days'`
