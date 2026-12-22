@@ -2,15 +2,21 @@ import type { CSSProperties } from 'react'
 import { slotColour } from '../../match-styles'
 
 // every figure below the replay speaks with the same marks, in the colour of who hit. a hit is tinted, one that took a
-// stock is solid, and one past kill range that was lived through is an outline
+// stock is solid, one past kill range that was lived through is an outline, and a miss is grey
 
-export type MarkLook = 'hit' | 'ko' | 'lived'
+export type MarkLook = 'hit' | 'ko' | 'lived' | 'miss'
+
+const missColour = 'rgb(255 255 255 / 0.16)'
 
 export function markStyle(slot: number, look: MarkLook): CSSProperties {
   const colour = slotColour(slot)
 
   if (look === 'ko') {
     return { background: colour }
+  }
+
+  if (look === 'miss') {
+    return { background: missColour }
   }
 
   if (look === 'lived') {

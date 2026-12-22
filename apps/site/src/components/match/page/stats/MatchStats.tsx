@@ -9,6 +9,7 @@ import { NumbersSection } from './NumbersSection'
 import { OpeningsSection } from './OpeningsSection'
 import { PlayerBar } from './PlayerBar'
 import { StocksSection } from './StocksSection'
+import { StringsSection } from './StringsSection'
 import { TeamDamageSection } from './TeamDamageSection'
 
 type MatchStatsProps = { insights: MatchInsights; story: MatchStory; replay: MatchReplay | null }
@@ -30,6 +31,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={pick} />
         <OpeningsSection story={story} players={players} picked={picked} />
+        <StringsSection story={story} replay={replay} picked={picked} />
         <FixSection story={story} replay={replay} picked={picked} />
       </div>
     </>

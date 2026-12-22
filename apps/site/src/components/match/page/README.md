@@ -5,7 +5,8 @@ the route shows the page it always has.
 
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
-  as it plays (`replay/`), the stocks as the replay's seek line (`timeline/`), the small player that shows what a mark
+  as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
+  stocks as the replay's seek line (`timeline/`), the small player that shows what a mark
   stands for (`clips/`), and the sections below (`stats/`).
 - Exposes: `LazyReplayPage`, which downloads the page only where it is shown.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
@@ -21,7 +22,7 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 - open the one small player when it is pointed at or focused, and
 - play the clip in the replay at the top of the page when it is pressed, with a button there that leads back.
 
-The replay stops when it is scrolled out of view, so only one of the two is ever drawn.
+The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
 Marks look the same in every section (`stats/mark-look.ts`): in the colour of who hit, tinted for a hit, solid for one
-that took a stock, and an outline for one past 150 that was lived through.
+that took a stock, an outline for one past 150 that was lived through, and grey for a miss.

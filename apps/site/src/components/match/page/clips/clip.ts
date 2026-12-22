@@ -1,6 +1,7 @@
 import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf } from '../match-story'
+import type { StringRun } from '../strings/string-run'
 
 // a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
 export type Clip = {
@@ -33,6 +34,25 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
     attacker: opening.attacker,
     hits: opening.hits,
     damage: opening.damage,
+    ko,
+    label: null,
+  }
+}
+
+// a string read from the replay
+export function clipOfRun(story: MatchStory, run: StringRun): Clip {
+  const { attacker, startMs, endMs, targets, hits, damage } = run
+  const last = run.kos.at(-1)
+  const ko = story.kos.find(({ victim, timeMs }) => victim === last?.victim && timeMs === last.timeMs) ?? null
+
+  return {
+    key: `string-${attacker}-${startMs}`,
+    startMs,
+    endMs: ko?.timeMs ?? endMs,
+    slots: [attacker, ...targets],
+    attacker,
+    hits,
+    damage,
     ko,
     label: null,
   }
