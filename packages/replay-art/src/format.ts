@@ -167,7 +167,7 @@ export type LevelSegment = { fromX: number; fromY: number; toX: number; toY: num
 
 // a piece of platform art: the file under the map route, where its top left goes, its drawn size and its turn in degrees
 // about that corner. a negative width or height mirrors the image, which then reaches left of x or above y. a piece of a
-// platform that moves is where the match starts it, and movement is the index of its platform's in movements
+// platform that moves is where the match starts it, and movement is that platform's index in movements
 export type LevelArt = {
   file: string
   x: number

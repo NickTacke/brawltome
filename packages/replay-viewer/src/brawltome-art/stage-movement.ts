@@ -43,8 +43,13 @@ export function movementOf(value: unknown, stepMs: number): Movement | undefined
 const radiansOf = (degrees: number) => (degrees * Math.PI) / 180
 
 // moves the canvas as the platform has moved by a step, so what is drawn next where the match starts it lands where
-// the platform has it: turned about the platform's origin, and carried along with it
+// the platform has it: turned about the platform's origin, and carried along with it. a page that draws the stage
+// itself may still leave the step out, and then the platform stays put
 export function moveWithPlatform(ctx: CanvasRenderingContext2D, movement: Movement, step: number): void {
+  if (!Number.isFinite(step)) {
+    return
+  }
+
   const { periodSteps, keys } = movement
   const inRound = step % periodSteps
 

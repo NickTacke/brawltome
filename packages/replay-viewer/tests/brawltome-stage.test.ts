@@ -323,6 +323,13 @@ describe('a piece of a moving platform', () => {
     expect(pieces.every((drawn) => cornerOf(drawn, 0, 0).join() === '100,50')).toBe(true)
   })
 
+  test('stays there too when the page drawing the stage gives no step', async () => {
+    mapPieces = [piece({ movement: 0 })]
+    movements = [slide]
+
+    expect(await cornerAt(Number.NaN)).toEqual([100, 50])
+  })
+
   test('stays there too when the movements are no list', async () => {
     mapPieces = [piece({ movement: 0 })]
     movements = { 0: slide }
