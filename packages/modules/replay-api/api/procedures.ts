@@ -43,7 +43,7 @@ const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
 const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
-const invalidVisibility = { status: 400, message: '`visibility` is `public` or `private`' }
+const invalidVisibility = { status: 400, message: 'The visibility has to be public or private' }
 
 const wrongKeyMessage = "This key isn't known; check that it was copied whole"
 

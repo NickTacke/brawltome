@@ -193,7 +193,7 @@ export interface operations {
                         code: "INVALID_VISIBILITY";
                         /** @constant */
                         status: 400;
-                        /** @default `visibility` is `public` or `private` */
+                        /** @default The visibility has to be public or private */
                         message: string;
                         data?: unknown;
                     } | {
@@ -577,7 +577,7 @@ export interface operations {
                         code: "INVALID_VISIBILITY";
                         /** @constant */
                         status: 400;
-                        /** @default `visibility` is `public` or `private` */
+                        /** @default The visibility has to be public or private */
                         message: string;
                         data?: unknown;
                     } | {

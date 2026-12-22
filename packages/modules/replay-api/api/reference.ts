@@ -47,7 +47,7 @@ export const replayApiSection: PublicApiSection = {
     'It covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when',
     'another site sent it as `public`, or when an opponent uploads their own recording.',
     '',
-    'Asking for the parse of a ranked replay after that has the file parsed again, for as long as BrawlTome runs its',
+    'Asking for the parse of a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its',
     'patch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The',
     'BrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays',
     '`expired` until they start over.',

@@ -2,9 +2,9 @@
 
 Lets the sites we invite send a replay with a key and fetch the parsed match. It owns the keys and who sent which
 file; parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader,
-unless its sender keeps it private; anything else is never published. The sites read the reference at <https://api.brawltome.app/docs>: its
-section text is `api/reference.ts`, the rest comes from the procedures, `replayDataSchema`, `replayTimelineSchema`
-and `replayArtSchema`.
+unless its sender keeps it private; anything else is never published. The sites read the reference at
+<https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the procedures,
+`replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
 ## What it owns
 
@@ -40,7 +40,8 @@ changes either one on the live key and keeps the one it does not name.
 
 `create` writes the key to `~/.config/brawltome/replay-api-keys/<site>.key` (or `--folder <dir>`), readable by its
 owner only, and prints the path, never the key. Hand it over with `pbcopy < <file>`, then delete the file. To give a
-site a new key, revoke the old one and create again.
+site a new key, revoke the old one and create again under the same name: the new key takes over the parses of the old
+one, so the site's ids go on working and it can still hide what it sent.
 
 ## Procedures
 

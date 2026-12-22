@@ -1,6 +1,6 @@
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
-import type { FileRejection, ObjectStore, UploadFile } from '@brawltome/replays'
+import type { FileRejection, ObjectStore, ReplayFile, UploadFile } from '@brawltome/replays'
 import {
   listPendingExtracts,
   queueExtract,
@@ -68,20 +68,30 @@ export async function submitParse(
       return { refusal }
     }
 
-    const isRetryLater = client.isPublic && (await hasFailedToday(transaction, client.id, file.digest))
-    const parse = await recordParse(transaction, client.id, file.digest, visibility)
-
-    if (isRetryLater) {
-      await trackReplayFile(deps.objectStore, transaction, file)
-    } else {
-      await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
-    }
-
-    // the file has its row by now, and nobody reads its match before this commits
-    await settleFilePrivacy(transaction, file.digest)
-
-    return { parse }
+    return { parse: await takeFile(deps, transaction, client, file, visibility) }
   })
+}
+
+async function takeFile(
+  deps: SubmitDeps,
+  transaction: TransactionSql,
+  client: ApiClient,
+  file: ReplayFile,
+  visibility?: ReplayVisibility,
+): Promise<Parse> {
+  const isRetryLater = client.isPublic && (await hasFailedToday(transaction, client.id, file.digest))
+  const parse = await recordParse(transaction, client.id, file.digest, visibility)
+
+  if (isRetryLater) {
+    await trackReplayFile(deps.objectStore, transaction, file)
+  } else {
+    await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
+  }
+
+  // last, since only now the file is sure to have its row
+  await settleFilePrivacy(transaction, file.digest)
+
+  return parse
 }
 
 // a client reads a parse whose match gave up its line, so its file is played again. that counts as a file sent today,
