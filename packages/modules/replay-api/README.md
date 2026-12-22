@@ -11,7 +11,9 @@ and `replayArtSchema`.
 The `replay_api` schema, described in `db/tables.ts`:
 
 - `clients`: one row per key, with the limits that key may spend (`daily_parse_limit` and
-  `request_limit_per_window`). The key itself is never stored, only its sha256 (`key_hash`) and its first 8
+  `request_limit_per_window`) and whether it is public (`is_public`). Public keys also share daily totals
+  (`PUBLIC_DAILY_PARSE_TOTAL` and `PUBLIC_DAILY_ART_TOTAL` in `limits.ts`), and their parses and art wait behind
+  those of the invited sites. The key itself is never stored, only its sha256 (`key_hash`) and its first 8
   characters (`key_prefix`), to tell keys apart in logs. A site has one live key at a time; a revoked key keeps its
   row.
 - `parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at`
@@ -24,6 +26,7 @@ API's CORS rules allow only BrawlTome's own site and not the `Authorization` hea
 
 ```bash
 DATABASE_URL=... bun run replay-api-client create --name <site> --daily-limit 500 --request-limit 100
+DATABASE_URL=... bun run replay-api-client create --name <site> --public
 DATABASE_URL=... bun run replay-api-client set-limits --name <site> --request-limit 400
 DATABASE_URL=... bun run replay-api-client revoke --name <site>
 DATABASE_URL=... bun run replay-api-client list
@@ -42,7 +45,8 @@ All five take the key as a bearer token, and each counts against the request bud
 (`replayApi.admitApiClient`). The four that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
 key is checked.
 
-- `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
+- `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limits (files sent per UTC day, by
+  this key and, for a public one, by all of them) and
   the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
   in the transaction that records the parse and queues the file with replays' `queueExtract`.
 - `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`. A done

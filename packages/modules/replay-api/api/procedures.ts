@@ -8,7 +8,14 @@ import {
 } from '@brawltome/contracts'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import type { ObjectStore } from '@brawltome/replays'
-import { peekParseArt, readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
+import {
+  peekParseArt,
+  readExtract,
+  readParseArt,
+  readPublicParseArt,
+  readReplayData,
+  readReplayTimeline,
+} from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ORPCError, ValidationError } from '@orpc/server'
@@ -16,7 +23,7 @@ import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
 import { acceptsGzip } from '../accept-encoding'
 import { authenticateClient } from '../clients'
-import { secondsUntilUtcMidnight } from '../limits'
+import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
 import { findParseDigest } from '../parses'
 import type { SubmitRefusal } from '../submit'
@@ -38,6 +45,12 @@ const keyErrors = {
   KEY_REVOKED: { status: 401, message: 'This key was revoked' },
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
+
+const publicDailyLimitMessage = 'The daily limit all public keys share is used up; it starts over at midnight UTC'
+
+// an error here would keep a published viewer loading for minutes, and failed tells it at once. nothing is stored, so
+// the next day's first read queues the art
+const artOverLimit = { state: 'failed' as const, manifestUrl: null, baseUrl: null }
 
 const submitErrors = {
   FILE_TOO_LARGE: { status: 413, message: 'A replay file is at most 2 MiB' },
@@ -308,7 +321,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.NOT_DONE()
       }
 
-      return readParseArt(artDeps, digest)
+      if (!context.client.isPublic) {
+        return readParseArt(artDeps, digest)
+      }
+
+      const art = await readPublicParseArt(artDeps, digest, PUBLIC_DAILY_ART_TOTAL)
+
+      return art === 'total-used-up' ? artOverLimit : art
     })
 
   return { submit, parse, data, timeline, art }
@@ -332,6 +351,10 @@ function isInputError(error: unknown): boolean {
   return error instanceof ORPCError && error.code === 'BAD_REQUEST' && error.cause instanceof ValidationError
 }
 
+function untilMidnight() {
+  return { retryAfterSeconds: secondsUntilUtcMidnight(new Date()) }
+}
+
 function refusalError(errors: ORPCErrorConstructorMap<typeof submitErrors>, refusal: SubmitRefusal): Error {
   switch (refusal) {
     case 'file-too-large':
@@ -339,7 +362,9 @@ function refusalError(errors: ORPCErrorConstructorMap<typeof submitErrors>, refu
     case 'not-a-replay':
       return errors.NOT_A_REPLAY()
     case 'daily-limit':
-      return errors.DAILY_LIMIT({ data: { retryAfterSeconds: secondsUntilUtcMidnight(new Date()) } })
+      return errors.DAILY_LIMIT({ data: untilMidnight() })
+    case 'public-daily-limit':
+      return errors.DAILY_LIMIT({ message: publicDailyLimitMessage, data: untilMidnight() })
     case 'too-many-pending':
       return errors.TOO_MANY_PENDING()
   }

@@ -2,19 +2,22 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
+import type { TransactionSql } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
-import { queueArtJob, queueUnaskedArt, queueWarmJob } from '../art-queue'
-import { peekParseArt, readParseArt } from '../art-read'
+import { queueArtJob, queueMatchArt, queueWarmJob } from '../art-queue'
+import { artFor, peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { inspectReplayQueue, noteWorkerReport } from '../maintenance'
+import type { StoredMatchRow } from '../match-row'
+import { findMatchRow } from '../match-row'
 import type { ReplaysDeps } from '../model'
 import { getMatch } from '../reads'
 import { storeReplayFile } from '../replay-files'
@@ -128,7 +131,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   async function askedApiMatch(): Promise<string> {
     const matchId = await apiMatch()
 
-    await queueUnaskedArt(deps, matchId)
+    await queueArtJob(deps, matchId)
 
     return matchId
   }
@@ -1217,6 +1220,157 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artOf(matchId))?.state).toBe('queued')
   })
 
+  test('waiting low priority art moves up for a visitor, another client or an uploader', async () => {
+    const replay = fakeReplay()
+    const low = await apiMatch()
+    const visited = await apiMatch()
+    const read = await apiMatch()
+    const uploaded = await apiMatch(replay)
+
+    for (const matchId of [low, visited, read, uploaded]) {
+      await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
+    }
+
+    await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, visited)
+    await readParseArt(artReadDeps(), await digestOf(read))
+    await readPublicParseArt(artReadDeps(), await digestOf(low), 100)
+
+    const accountId = randomUUID()
+
+    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+
+    await uploadReplays(deps, { accountId, isOperator: true, files: [new File([new Uint8Array(replay.bytes)], 'a')] })
+
+    const waiting = await database.sql<Array<{ matchId: string }>>`
+      SELECT match_id AS "matchId" FROM replays.art_jobs WHERE is_low_priority
+    `
+
+    expect(waiting.map((job) => job.matchId)).toEqual([low])
+  })
+
+  test('waiting low priority work does not age the queues', async () => {
+    const matchId = await apiMatch()
+
+    await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
+    await database.sql`UPDATE replays.art_jobs SET created_at = clock_timestamp() - interval '2 hours'`
+
+    await database.sql`
+      INSERT INTO replays.jobs (digest, kind, is_low_priority, created_at)
+      SELECT digest, 'extract', true, clock_timestamp() - interval '2 hours' FROM replays.matches
+    `
+
+    expect(await inspectReplayQueue(database.sql)).toMatchObject({ oldestPendingAgeMs: 0, oldestArtPendingAgeMs: 0 })
+  })
+
+  test('art a public key asked for is claimed after the rest', async () => {
+    const low = await apiMatch()
+    const normal = await apiMatch()
+
+    // the newest match goes first otherwise
+    await database.sql`UPDATE replays.matches SET created_at = clock_timestamp() + interval '1 hour' WHERE id = ${low}`
+    await readPublicParseArt(artReadDeps(), await digestOf(low), 100)
+    await readParseArt(artReadDeps(), await digestOf(normal))
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(normal)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(low)
+  })
+
+  // holds a match's row while started runs into it, then does last and lets go
+  async function whileMatchHeld<T>(
+    matchId: string,
+    started: () => Promise<T>,
+    last: (transaction: TransactionSql) => Promise<unknown> = async () => undefined,
+  ): Promise<T> {
+    const { running } = await database.sql.begin(async (transaction) => {
+      await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
+
+      const running = started()
+
+      await Bun.sleep(150)
+      await last(transaction)
+
+      // wrapped, so the transaction doesn't wait for it, which would never end
+      return { running }
+    })
+
+    return running
+  }
+
+  test('public keys asking at the same moment queue no more art than the daily total', async () => {
+    const [first, second] = [await apiMatch(), await apiMatch()]
+    const [firstDigest, secondDigest] = [await digestOf(first), await digestOf(second)]
+
+    // the first has counted but can't queue yet when the second comes
+    const answers = await whileMatchHeld(first, async () => {
+      const firstAnswer = readPublicParseArt(artReadDeps(), firstDigest, 1)
+
+      await Bun.sleep(50)
+
+      return Promise.all([firstAnswer, readPublicParseArt(artReadDeps(), secondDigest, 1)])
+    })
+
+    expect(answers).toEqual([expect.objectContaining({ state: 'queued' }), 'total-used-up'])
+    expect(await artJobs()).toHaveLength(1)
+    expect(await readPublicParseArt(artReadDeps(), firstDigest, 1)).toMatchObject({ state: 'queued' })
+  })
+
+  test('a visitor opening a match while a re-parse queues its art waits instead of deadlocking', async () => {
+    const matchId = await apiMatch()
+    const digest = await digestOf(matchId)
+
+    const art = await whileMatchHeld(
+      matchId,
+      () => readParseArt(artReadDeps(), digest),
+      (transaction) => queueMatchArt(transaction, matchId),
+    )
+
+    expect(art.state).toBe('queued')
+    expect(await artJobs()).toHaveLength(1)
+  })
+
+  test('public art counts for its day, also once a visitor moved it up', async () => {
+    const [first, second] = [await apiMatch(), await apiMatch()]
+
+    await readPublicParseArt(artReadDeps(), await digestOf(first), 1)
+    await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, first)
+
+    expect(await readPublicParseArt(artReadDeps(), await digestOf(second), 1)).toBe('total-used-up')
+
+    await database.sql`UPDATE replays.art_jobs SET created_at = created_at - interval '1 day'`
+
+    expect(await readPublicParseArt(artReadDeps(), await digestOf(second), 1)).toMatchObject({ state: 'queued' })
+  })
+
+  test('art a public key asks for while a visitor opens the match does not stay last', async () => {
+    const matchId = await apiMatch()
+    const row = (await findMatchRow(database.sql, matchId)) as StoredMatchRow
+
+    // the visitor read the match before the public key queued its art
+    await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
+
+    expect((await artFor(artReadDeps(), row)).state).toBe('queued')
+
+    const [job] = await database.sql<Array<{ isLowPriority: boolean }>>`
+      SELECT is_low_priority AS "isLowPriority" FROM replays.art_jobs WHERE match_id = ${matchId}
+    `
+
+    expect(job?.isLowPriority).toBe(false)
+  })
+
+  test('a match that shows no art yet is claimed before a newer one that is drawn again', async () => {
+    const drawn = await parsedMatch()
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    const first = await parsedMatch()
+
+    await database.sql`UPDATE replays.matches SET created_at = clock_timestamp() + interval '1 hour' WHERE id = ${drawn}`
+    await queueArtJob(deps, drawn)
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(first)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(drawn)
+  })
+
   test('warm jobs are claimed first, then the newest match', async () => {
     const older = await parsedMatch()
     const newer = await parsedMatch()
@@ -1267,6 +1421,22 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
     expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
     expect((await claimArtJob(deps, report))?.matchId).toBe(second)
+  })
+
+  test('the turn also goes to a match only a public key asked for', async () => {
+    const waiting = await apiMatch()
+
+    await queueMatchArt(database.sql, waiting, { isPublic: true })
+
+    const newer = await parsedMatch()
+
+    await database.sql`
+      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
+      WHERE name = 'longest-waiting-art'
+    `
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
   })
 
   test('a warm job does not use up the turn of the match that waited longest', async () => {

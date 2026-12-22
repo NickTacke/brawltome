@@ -6,6 +6,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
+import type { Priority } from '../job-priority'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
@@ -65,7 +66,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   }
 
   // what a replay-api parse request does with its file
-  async function requestExtract(upload: UploadFile) {
+  async function requestExtract(upload: UploadFile, priority?: Priority) {
     const read = await readReplayFile(upload)
 
     if ('rejection' in read) {
@@ -73,13 +74,13 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     }
 
     await storeReplayFile(deps, read.file)
-    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file))
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file, priority))
 
     return { digest: read.file.digest }
   }
 
-  async function requested(replay = fakeReplay()) {
-    const request = await requestExtract(fileOf(replay.bytes))
+  async function requested(replay = fakeReplay(), priority?: Priority) {
+    const request = await requestExtract(fileOf(replay.bytes), priority)
 
     expect(request).toEqual({ digest: replay.digest })
 
@@ -160,6 +161,41 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     }
 
     expect(kinds).toEqual(['parse', 'extract', 'reparse'])
+  })
+
+  test('a low priority extract waits behind the others, and ahead of re-parses', async () => {
+    const reparsed = fakeReplay()
+
+    await requested(reparsed)
+    await database.sql`UPDATE replays.jobs SET kind = 'reparse'`
+
+    const low = await requested(fakeReplay(), { isLowPriority: true })
+    const normal = await requested()
+    const claimed = [await claimJob(deps, report), await claimJob(deps, report), await claimJob(deps, report)]
+
+    expect(claimed.map((job) => job?.digest)).toEqual([normal.digest, low.digest, reparsed.digest])
+  })
+
+  test('a waiting low priority extract moves up once somebody else sends the same file', async () => {
+    const first = await requested(fakeReplay(), { isLowPriority: true })
+    const second = await requested(fakeReplay(), { isLowPriority: true })
+    const third = await requested(fakeReplay(), { isLowPriority: true })
+
+    await requested(second)
+    await uploadAs(1, third.bytes)
+
+    const claimed = [await claimJob(deps, report), await claimJob(deps, report), await claimJob(deps, report)]
+
+    expect(claimed.map((job) => job?.digest)).toEqual([second.digest, third.digest, first.digest])
+  })
+
+  test('a low priority request leaves the place of a waiting extract alone', async () => {
+    const waiting = await requested()
+
+    await requested()
+    await requested(waiting, { isLowPriority: true })
+
+    expect((await claimJob(deps, report))?.digest).toBe(waiting.digest)
   })
 
   test('an extract nobody uploaded ends completed, keeps its line and file, and becomes no match', async () => {

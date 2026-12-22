@@ -145,7 +145,7 @@ try {
 | --- | --- | --- |
 | `UNAUTHORIZED`, `KEY_REVOKED` | 401 | the key is missing, wrong or revoked |
 | `RATE_LIMITED` | 429 | too many requests; has `retryAfterSeconds` |
-| `DAILY_LIMIT` | 429 | no uploads left today; has `retryAfterSeconds` |
+| `DAILY_LIMIT` | 429 | no uploads left today, for your key or for all public keys together; has `retryAfterSeconds` |
 | `TOO_MANY_PENDING` | 429 | 50 of your files wait on their parse |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
 | `NOT_A_REPLAY` | 422 | the file isn't a Brawlhalla replay |

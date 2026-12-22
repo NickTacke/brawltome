@@ -103,15 +103,21 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
   // a client as the key command leaves it: only the key's sha256 is stored
   async function clientWithKey(
-    options: { dailyParseLimit?: number; requestLimitPerWindow?: number; status?: 'active' | 'revoked' } = {},
+    options: {
+      dailyParseLimit?: number
+      requestLimitPerWindow?: number
+      status?: 'active' | 'revoked'
+      isPublic?: boolean
+    } = {},
   ) {
     const key = `bt_${randomUUID().replaceAll('-', '')}`
     const keyHash = createHash('sha256').update(key).digest('hex')
 
     await database.sql`
-      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window)
+      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window,
+        is_public)
       VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, ${options.status ?? 'active'},
-        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100})
+        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100}, ${options.isPublic ?? false})
     `
 
     return key
@@ -477,6 +483,75 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     `
 
     expect(tracked?.count).toBe(digests.length)
+  })
+
+  // what other public keys used up today
+  async function usePublicTotals() {
+    const other = await clientWithKey({ isPublic: true })
+
+    await database.sql`
+      INSERT INTO replay_api.parses (client_id, digest)
+      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 5000) AS number
+      WHERE key_prefix = ${other.slice(0, 8)} AND is_public
+    `
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, patch, status, is_public)
+      SELECT 'warm', '11.00', 'completed', true FROM generate_series(1, 5000)
+    `
+  }
+
+  test('public keys share a daily total of files, and invited keys do not', async () => {
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+    const first = replayBytes()
+
+    await sent(publicKey, first)
+    await usePublicTotals()
+
+    const refused = await send(publicKey)
+    const body = (await refused.json()) as ErrorBody
+
+    expect(refused.status).toBe(429)
+    expect(body.code).toBe('DAILY_LIMIT')
+    expect(body.message).toContain('all public keys share')
+    expect(body.data?.retryAfterSeconds).toBeGreaterThan(0)
+    expect((await send(publicKey, first)).status).toBe(200)
+    expect((await send(invitedKey)).status).toBe(200)
+  })
+
+  test('a public key gets one try a day for a file that fails, an invited key as many as it sends', async () => {
+    const bytes = replayBytes()
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+
+    await sent(publicKey, bytes)
+    await finishNext({ failure: 'game-error' })
+
+    expect((await sent(publicKey, bytes)).status).toBe('failed')
+    expect((await sent(invitedKey, bytes)).status).toBe('queued')
+
+    await finishNext({ failure: 'game-error' })
+    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '1 day'`
+
+    expect((await sent(publicKey, bytes)).status).toBe('queued')
+  })
+
+  test('public keys share a daily total of drawn matches, and still read art asked for before', async () => {
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+    const bytes = replayBytes()
+    const parse = await sent(publicKey, bytes)
+    const invitedParse = await sent(invitedKey, bytes)
+
+    await finishNext({ line: realLine() })
+    await usePublicTotals()
+
+    const artOf = async (key: string, id: string) => (await (await read(key, `${id}/art`)).json()) as Art
+
+    expect(await artOf(publicKey, parse.id)).toEqual({ state: 'failed', manifestUrl: null, baseUrl: null })
+    expect(await artOf(invitedKey, invitedParse.id)).toMatchObject({ state: 'queued' })
+    expect(await artOf(publicKey, parse.id)).toMatchObject({ state: 'queued' })
   })
 
   test('a client with 50 files waiting is told to wait', async () => {

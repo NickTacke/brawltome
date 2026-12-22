@@ -1,5 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { queueUnaskedArt } from './art-queue'
+import { queueUploadedArt } from './art-queue'
+import { raiseWaitingJob } from './job-priority'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { notePlayedAt, owningUploads, settleUploads, waitingUploads } from './ownership'
@@ -145,7 +146,7 @@ async function joinExistingMatch(deps: ReplaysDeps, digest: string): Promise<voi
 
   // a match the replay api brought in has no art until somebody asks, and an uploaded one gets it up front
   if (owners.size > 0) {
-    await queueUnaskedArt(deps, match.id)
+    await queueUploadedArt(deps, match.id)
   }
 }
 
@@ -237,6 +238,8 @@ async function recordUpload(
       WHERE NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = ${digest})
       ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
     `
+
+    await raiseWaitingJob(transaction, digest)
 
     return null
   })

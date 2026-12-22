@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
-import { queueMatchArt } from './art-queue'
+import { queueMatchArt, raiseWaitingArt } from './art-queue'
 import { tryBestStrings } from './best-strings'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
 import { lineKey, replayKey } from './keys'
@@ -59,7 +59,7 @@ const exitFailures: Record<number, JobFailureCode> = {
   4: 'never-ended',
 }
 
-// site uploads, then replay-api parses, then re-parses
+// site uploads, then the replay api's parses, those of its public keys after the rest, then re-parses
 export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedJob | null> {
   await noteWorkerReport(deps, report)
   await cleanupIfDue(deps, new Date())
@@ -112,7 +112,7 @@ async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'r
       SELECT id FROM replays.jobs
       WHERE status = 'pending'
         OR (status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts < ${MAX_ATTEMPTS})
-      ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, created_at, id
+      ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, is_low_priority, created_at, id
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
@@ -295,6 +295,11 @@ async function keepAsMatch(
 
   if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
     await queueMatchArt(transaction, stored.matchId)
+  }
+
+  // a public key may have asked for the art before the upload
+  if (isUploaded) {
+    await raiseWaitingArt(transaction, stored.matchId)
   }
 
   await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`

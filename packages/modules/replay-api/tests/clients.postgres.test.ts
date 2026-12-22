@@ -7,7 +7,11 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import { ClientCommandError, runClientCommand } from '../cli'
 import { authenticateClient, ClientNameTakenError, createClient } from '../clients'
 import { generateApiKey, hashApiKey, keyPrefixOf } from '../keys'
-import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_REQUEST_LIMIT_PER_WINDOW } from '../limits'
+import {
+  DEFAULT_DAILY_PARSE_LIMIT,
+  DEFAULT_PUBLIC_DAILY_PARSE_LIMIT,
+  DEFAULT_REQUEST_LIMIT_PER_WINDOW,
+} from '../limits'
 import { replayApiTablesOnly } from './own-tables'
 
 const connectionString = process.env.DATABASE_URL
@@ -68,6 +72,21 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
     const rows = await database.sql`SELECT * FROM replay_api.clients`
 
     expect(JSON.stringify(rows)).not.toContain(key.slice(3))
+  })
+
+  test('a public key is made with its own daily limit, and authenticates as public', async () => {
+    await run('create', '--name', 'site-a', '--public')
+    await run('create', '--name', 'site-b')
+
+    const keyOf = (name: string) => readFile(join(keyFolder, `${name}.key`), 'utf8')
+
+    expect(await authenticateClient(database.sql, await keyOf('site-a'))).toMatchObject({
+      client: { isPublic: true, dailyParseLimit: DEFAULT_PUBLIC_DAILY_PARSE_LIMIT },
+    })
+
+    expect(await authenticateClient(database.sql, await keyOf('site-b'))).toMatchObject({
+      client: { isPublic: false, dailyParseLimit: DEFAULT_DAILY_PARSE_LIMIT },
+    })
   })
 
   test('a site has one live key at a time, and a new one once the old is revoked', async () => {
@@ -198,7 +217,7 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
 
     expect(printed).toEqual([
       expect.stringMatching(
-        /^site-a {2}bt_\w{5} {2}active {2}500 parses\/day {2}100 requests\/window {2}since \d{4}-\d{2}-\d{2}$/,
+        /^site-a {2}bt_\w{5} {2}active {2}invited {2}500 parses\/day {2}100 requests\/window {2}since \d{4}-\d{2}-\d{2}$/,
       ),
     ])
 

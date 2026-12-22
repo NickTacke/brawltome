@@ -39,8 +39,10 @@ export type ReadArtOutcome =
   | { status: 'refused'; reason: string }
   | { status: 'lease-lost' }
 
-// warm jobs first, then predraw jobs, then the newest match, or now and then the one that waited longest. only a worker
-// that reports a set format is handed predraw jobs, and a set index only when its sets are in that format
+// warm jobs first, then predraw jobs, then the matches: those only public replay-api keys asked for go last, those that
+// show some art already after those that show none, and the newest first. now and then the one that waited longest goes
+// ahead of all of them. only a worker that reports a set format is handed predraw jobs, and a set index only when its
+// sets are in that format
 export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedArtJob | null> {
   if (!deps.artStore) {
     return null
@@ -104,7 +106,8 @@ async function takeNextArtJob(
         )
         AND (job.kind <> 'predraw' OR ${canDrawSets})
       ORDER BY job.kind = 'warm' DESC, job.kind = 'predraw' DESC,
-        CASE WHEN ${isLongestWaitingFirst} THEN job.created_at END, match.created_at DESC, job.created_at, job.id
+        CASE WHEN ${isLongestWaitingFirst} THEN job.created_at END, job.is_low_priority,
+        match.art_manifest_key IS NOT NULL, match.created_at DESC, job.created_at, job.id
       FOR UPDATE OF job SKIP LOCKED
       LIMIT 1
     )

@@ -1,4 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { Priority } from './job-priority'
+import { raiseWaitingJob } from './job-priority'
 import type { JobFailureCode } from './jobs'
 import type { PlayedLine } from './line'
 import type { ObjectStore } from './object-store'
@@ -22,6 +24,7 @@ export async function queueExtract(
   objectStore: ObjectStore,
   transaction: TransactionSql,
   file: ReplayFile,
+  { isLowPriority }: Priority = { isLowPriority: false },
 ): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
   await trackReplayFile(objectStore, transaction, file)
@@ -42,9 +45,13 @@ export async function queueExtract(
 
   // an upload's parse of the same file may be queued already; the extract waits on that one
   await transaction`
-    INSERT INTO replays.jobs (digest, kind) VALUES (${file.digest}, 'extract')
+    INSERT INTO replays.jobs (digest, kind, is_low_priority) VALUES (${file.digest}, 'extract', ${isLowPriority})
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
+
+  if (!isLowPriority) {
+    await raiseWaitingJob(transaction, file.digest)
+  }
 }
 
 // pending: a job is queued or running and no line is stored yet
