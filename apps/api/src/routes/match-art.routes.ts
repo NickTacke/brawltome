@@ -3,6 +3,7 @@ import { acceptsGzip } from '@brawltome/replay-api'
 import type { MatchArt } from '@brawltome/replays'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 
 // the files of a match's art pack, open to any site that plays the match. a file other matches share is a redirect to
 // the art host. mounted ahead of the api's own cors rules, which name our origins only
@@ -15,9 +16,9 @@ const ONE_DAY = 'public, max-age=86400'
 export function createMatchArtRoutes(deps: { matchArt: MatchArt; artBaseUrl: string }): Hono {
   const app = new Hono()
 
-  app.get('/:matchId/:attempt/:path{.+}', async (c) => {
-    c.header('access-control-allow-origin', '*')
+  app.use(cors({ origin: '*' }))
 
+  app.get('/:matchId/:attempt/:path{.+}', async (c) => {
     const { matchId, attempt, path } = c.req.param()
     const file = await deps.matchArt.read(matchId, attempt, path)
 

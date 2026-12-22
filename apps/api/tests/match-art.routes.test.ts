@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import type { MatchArtFile } from '@brawltome/replays'
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 import { createMatchArtRoutes } from '../src/routes/match-art.routes'
 
 const matchId = '4a6d0c55-2b0e-4f7e-9d1a-3c5b7e9f1a2b'
@@ -48,6 +50,37 @@ describe('match art routes', () => {
     expect(response.status).toBe(308)
     expect(response.headers.get('location')).toBe(`https://art.brawltome.app/${groupPath}`)
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  // a page's own fetch may add a header, such as a tracing library's, and the browser then asks first
+  test('a preflight is allowed from any origin, whatever the api allows elsewhere', async () => {
+    const app = new Hono()
+
+    app.route('/match-art', routes(packed).app)
+    app.use('/*', cors({ origin: () => null, credentials: true }))
+
+    const headers = {
+      origin: 'https://site.test',
+      'access-control-request-method': 'GET',
+      'access-control-request-headers': 'x-trace',
+    }
+
+    const asked = await app.request(`/match-art${url}`, { method: 'OPTIONS', headers })
+    const answered = await app.request(`/match-art${url}`, { headers })
+
+    expect(asked.status).toBe(204)
+    expect(asked.headers.get('access-control-allow-origin')).toBe('*')
+    expect(asked.headers.get('access-control-allow-headers')).toBe('x-trace')
+    expect(answered.headers.get('access-control-allow-origin')).toBe('*')
+    expect(answered.headers.has('access-control-allow-credentials')).toBe(false)
+  })
+
+  test('a head request gets the headers alone', async () => {
+    const response = await routes(packed).app.request(url, { method: 'HEAD', headers: { 'accept-encoding': 'gzip' } })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-encoding')).toBe('gzip')
+    expect((await response.arrayBuffer()).byteLength).toBe(0)
   })
 
   test('nothing found is a 404 no cache keeps', async () => {
