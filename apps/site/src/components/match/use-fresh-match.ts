@@ -1,10 +1,10 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
 import { useEffect } from 'react'
 import { isBeingRead } from './match-page-model'
+import { repeatCheck } from './repeat-check'
 
-const checkEveryMs = 5000
 // reading a file takes 10 to 20 seconds, longer when the replay worker is busy
-const checks = 60
+const checkEveryMs = 5000
 
 type ReadMatch = (matchId: string) => Promise<MatchDetailContract | null>
 
@@ -19,32 +19,23 @@ export function useFreshMatch(match: MatchDetailContract, readMatch: ReadMatch, 
       return
     }
 
-    let checksLeft = checks
+    // a reload that fails is tried again with the next check
+    async function reloadOnceRead(signal: AbortSignal): Promise<boolean> {
+      const next = await readMatch(id)
 
-    const timer = setInterval(() => {
-      checksLeft--
-
-      if (checksLeft === 0) {
-        clearInterval(timer)
+      if (signal.aborted || !next || isBeingRead(next)) {
+        return false
       }
 
-      void check()
-    }, checkEveryMs)
+      await reload()
 
-    // never rejects, a failed read just counts as a check
-    async function check() {
-      try {
-        const next = await readMatch(id)
-
-        if (next && !isBeingRead(next)) {
-          clearInterval(timer)
-          await reload()
-        }
-      } catch (error) {
-        console.error(`check whether match ${id} is read again:`, error)
-      }
+      return true
     }
 
-    return () => clearInterval(timer)
+    return repeatCheck({
+      everyMs: checkEveryMs,
+      name: `check whether match ${id} is read again`,
+      check: reloadOnceRead,
+    })
   }, [id, isWaiting, readMatch, reload])
 }

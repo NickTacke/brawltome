@@ -52,8 +52,19 @@ function Page({
 async function pass(ms: number): Promise<void> {
   await act(async () => {
     jest.advanceTimersByTime(ms)
-    await Promise.resolve()
+
+    // a check reads, reloads and starts the next wait one after the other
+    for (let turn = 0; turn < 10; turn++) {
+      await Promise.resolve()
+    }
   })
+}
+
+// each check starts the wait for the next one, so time passes a check at a time
+async function passInSteps(ms: number): Promise<void> {
+  for (let passed = 0; passed < ms; passed += 5000) {
+    await pass(5000)
+  }
 }
 
 describe('a match whose file is read again', () => {
@@ -76,13 +87,33 @@ describe('a match whose file is read again', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  test('is asked for 60 times at most', async () => {
-    const readMatch = mock(async () => beingRead)
+  test('is still loaded anew when the worker takes an hour, asked for less often by then', async () => {
+    let answer = beingRead
+    const readMatch = mock(async () => answer)
+    const reload = mock(async () => {})
 
-    await act(async () => root.render(<Page match={beingRead} readMatch={readMatch} reload={async () => {}} />))
-    await pass(20 * 60_000)
+    await act(async () => root.render(<Page match={beingRead} readMatch={readMatch} reload={reload} />))
+    await passInSteps(60 * 60_000)
 
-    expect(readMatch).toHaveBeenCalledTimes(60)
+    // 30 checks in the first two and a half minutes, then one every 30 seconds
+    expect(readMatch).toHaveBeenCalledTimes(30 + 115)
+    expect(reload).not.toHaveBeenCalled()
+
+    answer = read
+    await passInSteps(30_000)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a reload that fails is tried again', async () => {
+    const reload = mock(async () => {})
+
+    reload.mockRejectedValueOnce(new Error('offline'))
+
+    await act(async () => root.render(<Page match={beingRead} readMatch={async () => read} reload={reload} />))
+    await passInSteps(20_000)
+
+    expect(reload).toHaveBeenCalledTimes(2)
   })
 
   test('is not asked for when its timeline is there', async () => {
