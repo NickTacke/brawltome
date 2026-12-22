@@ -8,7 +8,7 @@ import { insightsOf, logInsightsFailure } from './insights'
 import { replayKey } from './keys'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
-import { noteOpened, reviveMatch } from './match-expiry'
+import { openMatch, reviveMatch } from './match-expiry'
 import { mapFileUrlOf } from './match-map-file'
 import { winningSlots } from './match-result'
 import type { StoredMatchRow } from './match-row'
@@ -64,13 +64,11 @@ async function insightsOrNull(deps: MatchReadDeps, row: StoredMatchRow): Promise
 
 export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDetailContract | null> {
   const sql = deps.database.sql
-  const row = await findMatchRow(sql, id)
+  const row = await openMatch(sql, id)
 
   if (!row) {
     return null
   }
-
-  await noteOpened(sql, row.digest, 'watched')
 
   const isBeingRead = !row.timelineKey && (await isPlayedAgain(sql, row.digest))
   const players = await playersOf(sql, [row.id])

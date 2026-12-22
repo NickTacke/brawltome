@@ -396,13 +396,14 @@ export async function readReplayTimeline(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore' | 'logger'>,
   digest: string,
 ): Promise<ReadReplayTimeline> {
+  // first, so the cleanup can't take the line away once it is found
+  await noteOpened(deps.database.sql, digest, 'watched')
+
   const stored = await findStoredLine(deps.database.sql, digest)
 
   if (!stored) {
     return { status: 'not-done' }
   }
-
-  await noteOpened(deps.database.sql, digest, 'watched')
 
   const gzipped = await readTrimmedTimeline(deps, { digest, build: stored.build, lineKey: stored.lineKey })
 

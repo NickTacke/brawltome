@@ -171,13 +171,14 @@ export async function readReplayData(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
   digest: string,
 ): Promise<Uint8Array | null> {
+  // first, so the cleanup can't take the line away once it is found
+  await noteOpened(deps.database.sql, digest, 'read')
+
   const stored = await findStoredLine(deps.database.sql, digest)
 
   if (!stored) {
     return null
   }
-
-  await noteOpened(deps.database.sql, digest, 'read')
 
   const line = await readStoredLine(deps.objectStore, stored.lineKey)
 

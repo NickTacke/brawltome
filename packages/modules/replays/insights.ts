@@ -16,7 +16,10 @@ import { gunzipJson, gzipJson, readStoredLine } from './stored-json'
 
 type InsightsDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore' | 'logger'>
 
-type InsightsMatch = Pick<StoredMatchRow, 'id' | 'build' | 'patch' | 'mapId' | 'timelineKey'>
+type InsightsMatch = Pick<StoredMatchRow, 'id' | 'build' | 'patch' | 'mapId'>
+
+// null insights: the match was read and has none
+type StoredInsights = { key: string; insights: MatchInsights | null }
 
 type MapLayout = { path: string; layout: LevelLayout }
 
@@ -35,19 +38,32 @@ export async function readMatchInsightsFor(deps: InsightsDeps, matchId: string):
   return insightsOf(deps, match)
 }
 
-export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Promise<MatchInsights | null> {
-  const layoutPath = await layoutPathOf(deps, match)
-  const stored = await storedInsights(deps.objectStore, match, layoutPath)
+export async function insightsOf(
+  deps: InsightsDeps,
+  match: InsightsMatch & Pick<StoredMatchRow, 'timelineKey' | 'insightsKey'>,
+): Promise<MatchInsights | null> {
+  const { timelineKey, insightsKey: keptKey } = match
 
-  if (stored !== 'missing') {
-    return stored
+  if (timelineKey) {
+    return (await findInsights(deps, { ...match, timelineKey })).insights
   }
 
-  // a match that gave up its line keeps the insights worked out before, also when its map had no layout yet then
-  if (!match.timelineKey) {
-    const withoutLayout = layoutPath ? await storedInsights(deps.objectStore, match, null) : 'missing'
+  // a match that gave up its line keeps the ones it had then, whatever its map's layout became since
+  const kept = keptKey ? await readInsights(deps.objectStore, keptKey) : null
 
-    return withoutLayout === 'missing' ? null : withoutLayout
+  return kept?.insights ?? null
+}
+
+// of a match with a line, worked out unless they are stored, and where they are
+export async function findInsights(
+  deps: InsightsDeps,
+  match: InsightsMatch & { timelineKey: string },
+): Promise<StoredInsights> {
+  const layoutPath = await layoutPathOf(deps, match)
+  const stored = await readInsights(deps.objectStore, keyOf(match, layoutPath))
+
+  if (stored) {
+    return stored
   }
 
   const layout = layoutPath ? await readLayout(deps, layoutPath) : null
@@ -73,22 +89,23 @@ async function layoutPathOf(deps: InsightsDeps, match: InsightsMatch): Promise<s
   return mapFilePathOf(deps.database.sql, match)
 }
 
-// stored null means the match was read and has no insights, so its line isn't read again on every visit
-async function storedInsights(
-  objectStore: ObjectStore,
-  match: InsightsMatch,
-  layoutPath: string | null,
-): Promise<MatchInsights | null | 'missing'> {
-  const bytes = await objectStore.get(insightsKey(match.id, match.build, INSIGHTS_VERSION, layoutPath))
+function keyOf(match: InsightsMatch, layoutPath: string | null): string {
+  return insightsKey(match.id, match.build, INSIGHTS_VERSION, layoutPath)
+}
+
+// null when none are stored there. a match without insights has that stored too, so its line isn't read again on
+// every visit
+async function readInsights(objectStore: ObjectStore, key: string): Promise<StoredInsights | null> {
+  const bytes = await objectStore.get(key)
 
   if (!bytes) {
-    return 'missing'
+    return null
   }
 
   // a stored file that no longer reads as insights is worked out again
   const stored = matchInsightsSchema.nullable().safeParse(gunzipJson(bytes))
 
-  return stored.success ? stored.data : 'missing'
+  return stored.success ? { key, insights: stored.data } : null
 }
 
 async function readLayout(
@@ -121,14 +138,10 @@ async function insightsWithoutLayout(
   objectStore: ObjectStore,
   match: InsightsMatch,
   timelineKey: string,
-): Promise<MatchInsights | null> {
-  const stored = await storedInsights(objectStore, match, null)
+): Promise<StoredInsights> {
+  const stored = await readInsights(objectStore, keyOf(match, null))
 
-  if (stored !== 'missing') {
-    return stored
-  }
-
-  return workOutInsights(objectStore, match, timelineKey, null)
+  return stored ?? workOutInsights(objectStore, match, timelineKey, null)
 }
 
 async function workOutInsights(
@@ -136,12 +149,12 @@ async function workOutInsights(
   match: InsightsMatch,
   timelineKey: string,
   layout: MapLayout | null,
-): Promise<MatchInsights | null> {
+): Promise<StoredInsights> {
   const line = await readStoredLine(objectStore, timelineKey)
   const insights = readMatchInsights(line, layout?.layout ?? null)
-  const key = insightsKey(match.id, match.build, INSIGHTS_VERSION, layout?.path ?? null)
+  const key = keyOf(match, layout?.path ?? null)
 
   await objectStore.put(key, gzipJson(insights), 'application/gzip')
 
-  return insights
+  return { key, insights }
 }

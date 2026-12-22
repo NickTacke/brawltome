@@ -9,6 +9,7 @@ import { lineKey, replayKey } from './keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './limits'
 import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
+import { deleteLineAndCopies } from './line-copies'
 import { noteListQueues } from './list-queue'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
 import { startMatchExpiry } from './match-expiry'
@@ -176,8 +177,8 @@ async function storeLine(
   line: PlayedLine,
   rawLine: string,
 ): Promise<CompleteOutcome> {
-  const [existing] = await deps.database.sql<Array<{ id: string; timelineKey: string | null }>>`
-    SELECT id, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
+  const [existing] = await deps.database.sql<Array<{ id: string; build: string; timelineKey: string | null }>>`
+    SELECT id, build, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
   `
 
   const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, job.leaseToken) }
@@ -206,7 +207,9 @@ async function storeLine(
   }
 
   if (existing?.timelineKey) {
-    await deps.objectStore.delete(existing.timelineKey)
+    const { id: matchId, build, timelineKey } = existing
+
+    await deleteLineAndCopies(deps.objectStore, { digest: job.digest, build, lineKey: timelineKey, matchId })
   }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and the upkeep tries again

@@ -8,6 +8,7 @@ import { queueMatchArt } from '../art-queue'
 import { readParseArt, readPublicParseArt } from '../art-read'
 import { queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
+import { readMatchInsightsFor } from '../insights'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { artPackKey, replayKey } from '../keys'
@@ -22,6 +23,7 @@ import { storeReplayFile } from '../replay-files'
 import { readReplayTimeline } from '../replay-timeline'
 import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
+import { fakeLayout } from './fixtures/art'
 import { insightLine } from './fixtures/insight-lines'
 import { fakeReplay } from './fixtures/replays'
 
@@ -96,8 +98,8 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     })
   }
 
-  async function playNext(): Promise<void> {
-    const claimed = await claimJob(deps, report)
+  async function playNext(worker = report): Promise<void> {
+    const claimed = await claimJob(deps, worker)
 
     const outcome = await completeJob(deps, {
       jobId: claimed?.jobId as string,
@@ -137,6 +139,22 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     `
 
     return key
+  }
+
+  function insightKeys({ id }: StoredMatch): string[] {
+    return deps.objectStore.keys().filter((key) => key.startsWith(`insights/${id}/`))
+  }
+
+  // what an art export stores for the match's map, under a new address each time the layout changes
+  async function setMapFile(digit: string): Promise<void> {
+    const path = `maps/${digit.repeat(32)}.json`
+
+    await database.sql`
+      INSERT INTO replays.map_files (patch, map_id, path) SELECT DISTINCT patch, map_id, ${path} FROM replays.matches
+      ON CONFLICT (patch, map_id) DO UPDATE SET path = excluded.path
+    `
+
+    await deps.artStore.put(path, new TextEncoder().encode(JSON.stringify({ layout: fakeLayout })), 'application/json')
   }
 
   function openPage({ id }: StoredMatch) {
@@ -262,6 +280,36 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
+  const readers: Array<[string, (match: StoredMatch) => Promise<unknown>, unknown]> = [
+    ['page', openPage, expect.objectContaining({ timelinePath: null, playbackPath: null })],
+    ['timeline', ({ digest }) => readReplayTimeline(deps, digest), { status: 'not-done' }],
+    ['data', ({ digest }) => readReplayData(deps, digest), null],
+    ['art', ({ digest }) => readParseArt({ ...deps, artHosts }, digest), expect.objectContaining({ state: 'none' })],
+  ]
+
+  test.each(readers)('a read of its %s that meets the cleanup finds no line', async (_name, read, expected) => {
+    const match = await apiMatch()
+
+    await giveArt(match)
+    await letDaysPass(8)
+
+    let reading: Promise<unknown> | undefined
+
+    // what the cleanup does, held open until the read waits for it
+    await database.sql.begin(async (transaction) => {
+      await transaction`
+        UPDATE replays.matches SET timeline_key = NULL, art_state = 'none', art_manifest_key = NULL
+        WHERE id = ${match.id}
+      `
+
+      reading = read(match)
+
+      await untilSomebodyWaits()
+    })
+
+    expect(await reading).toEqual(expected)
+  })
+
   test('one opened after the cleanup listed it stays', async () => {
     const match = await apiMatch()
 
@@ -371,17 +419,76 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
-  test('its insights stay when its map gets a layout afterwards', async () => {
-    const match = await expiredMatch()
+  test('its insights stay when its map gets another layout afterwards', async () => {
+    const match = await apiMatch()
 
-    await database.sql`
-      INSERT INTO replays.map_files (patch, map_id, path)
-      SELECT patch, map_id, ${`maps/${'1'.repeat(32)}.json`} FROM replays.matches WHERE id = ${match.id}
-    `
+    await setMapFile('1')
+    await readMatchInsightsFor(deps, match.id)
+    // the ones from before the map had a layout
+    await deps.objectStore.delete(insightKeys(match).find((key) => key.endsWith('-none.json.gz')) as string)
+    await letDaysPass(8)
+    expect(await expireMatches(deps)).toBe(1)
+
+    await setMapFile('2')
+    await database.sql`UPDATE replays.replay_files SET deleted_at = clock_timestamp()`
 
     expect((await openPage(match))?.insights).not.toBeNull()
 
     await database.sql`TRUNCATE replays.map_files`
+  })
+
+  test('one nobody opened since its map got another layout has its insights worked out before its line goes', async () => {
+    const match = await apiMatch()
+
+    await setMapFile('1')
+    await letDaysPass(8)
+    expect(await expireMatches(deps)).toBe(1)
+
+    expect(insightKeys(match)).toHaveLength(2)
+    expect((await openPage(match))?.insights).not.toBeNull()
+
+    await database.sql`TRUNCATE replays.map_files`
+  })
+
+  test('one whose insights cannot be read keeps its line another day, and the others go', async () => {
+    const broken = await apiMatch()
+    const fine = await apiMatch()
+
+    await letDaysPass(8)
+
+    const failing = {
+      ...deps,
+      objectStore: {
+        ...deps.objectStore,
+        get: async (key: string) => {
+          if (key.startsWith(`insights/${broken.id}/`)) {
+            throw new Error('store is down')
+          }
+
+          return deps.objectStore.get(key)
+        },
+      },
+    }
+
+    expect(await expireMatches(failing)).toBe(1)
+    expect((await readExtract(database.sql, broken.digest)).status).toBe('done')
+    expect((await readExtract(database.sql, fine.digest)).status).toBe('gone')
+    expect(await daysKept(broken)).toBe(1)
+  })
+
+  test('a parse by a new build takes the copies of the build before with it', async () => {
+    const match = await apiMatch()
+
+    await readReplayTimeline(deps, match.digest)
+    await readPlaybackFor(deps, match.id, { build: 'dev-1', version: PLAYBACK_VERSION })
+    await noteWorkerReport(deps, { ...report, build: 'dev-2' })
+    await playNext({ ...report, build: 'dev-2' })
+
+    const copies = deps.objectStore.keys().filter((key) => !/^(replays|insights)\//.test(key))
+
+    expect(copies).toHaveLength(1)
+    expect(copies[0]).toStartWith('lines/')
+    expect(copies[0]).toContain('/dev-2-')
   })
 
   test('sending the file again reads it again, whether a partner or a player sends it', async () => {

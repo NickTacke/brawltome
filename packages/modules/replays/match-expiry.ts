@@ -1,10 +1,12 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { deleteUnlessInUse } from './art-complete'
 import { queueLine } from './extracts'
+import { findInsights, logInsightsFailure } from './insights'
 import type { Priority } from './job-priority'
-import { KEPT_DATA_TRIMS, playbackKey, REPLAY_TIMELINE_TRIM, replayDataKey, replayTimelineKey } from './keys'
+import { deleteLineAndCopies } from './line-copies'
+import type { StoredMatchRow } from './match-row'
+import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
-import { PLAYBACK_VERSION } from './playback'
 
 // a match nobody uploaded keeps its line, and what was made from it, for as long as somebody opens it. after that its
 // result, stats, best strings and insights stay, and whoever opens it again has its file played again, while that file
@@ -19,7 +21,8 @@ const MATCHES_PER_RUN = 25
 type Opened = 'read' | 'watched'
 
 // read: only its data went out. watched: somebody plays it back. written at most once a day per match, and left to the
-// next read while a parse or a drawing holds the match, so no read waits on one
+// next read while a parse or a drawing holds the match, so no read waits on one. it comes before reading the match's
+// line, or the cleanup could still take that away
 export async function noteOpened(sql: Sql, digest: string, opened: Opened): Promise<void> {
   const days = opened === 'watched' ? DAYS_KEPT_AFTER_WATCH : DAYS_KEPT_AFTER_READ
 
@@ -31,6 +34,25 @@ export async function noteOpened(sql: Sql, digest: string, opened: Opened): Prom
       FOR UPDATE SKIP LOCKED
     )
   `
+
+  // one still due was held, maybe by the cleanup taking its line away, so this waits to see which came first
+  await sql`
+    UPDATE replays.matches SET kept_until = clock_timestamp() + ${days} * interval '1 day'
+    WHERE digest = ${digest} AND timeline_key IS NOT NULL AND kept_until <= clock_timestamp()
+  `
+}
+
+// the match somebody is about to play back, as it is once the cleanup can't take its line away any more
+export async function openMatch(sql: Sql, id: string): Promise<StoredMatchRow | null> {
+  const match = await findMatchRow(sql, id)
+
+  if (!match) {
+    return null
+  }
+
+  await noteOpened(sql, match.digest, 'watched')
+
+  return findMatchRow(sql, match.id)
 }
 
 // not awaited by the claim that starts it, since the worker gives up on a slow answer
@@ -56,15 +78,18 @@ export async function expireMatchesIfDue(deps: ReplaysDeps, now: Date): Promise<
 export async function expireMatches(deps: ReplaysDeps): Promise<number> {
   const { sql } = deps.database
 
-  const candidates = await sql<Array<{ id: string; digest: string }>>`
-    SELECT match.id, match.digest FROM replays.matches AS match
+  const candidates = await sql<Candidate[]>`
+    SELECT match.id, match.digest, match.build, match.patch, match.map_id AS "mapId",
+      match.timeline_key AS "timelineKey"
+    FROM replays.matches AS match
     WHERE ${isExpired(sql)} ORDER BY match.kept_until LIMIT ${MATCHES_PER_RUN}
   `
 
   let expired = 0
 
   for (const candidate of candidates) {
-    const dropped = await dropLine(sql, candidate)
+    const insightsKey = await tryFindInsights(deps, candidate)
+    const dropped = insightsKey ? await dropLine(sql, candidate, insightsKey) : null
 
     if (dropped) {
       await tryDeleteFiles(deps, dropped)
@@ -73,6 +98,27 @@ export async function expireMatches(deps: ReplaysDeps): Promise<number> {
   }
 
   return expired
+}
+
+type Candidate = Pick<StoredMatchRow, 'id' | 'digest' | 'build' | 'patch' | 'mapId'> & { timelineKey: string }
+
+// the insights are all that will be left of the line, so a match whose can't be read or worked out keeps its line
+// another day, and doesn't hold up the matches after it
+async function tryFindInsights(deps: ReplaysDeps, match: Candidate): Promise<string | null> {
+  try {
+    const { key } = await findInsights(deps, match)
+
+    return key
+  } catch (error) {
+    logInsightsFailure(deps.logger, match.id, error)
+
+    await deps.database.sql`
+      UPDATE replays.matches SET kept_until = clock_timestamp() + interval '1 day'
+      WHERE id = ${match.id} AND kept_until <= clock_timestamp()
+    `
+
+    return null
+  }
 }
 
 type DroppedMatch = {
@@ -84,8 +130,9 @@ type DroppedMatch = {
 }
 
 // the row goes first, so a visitor arriving meanwhile has the file played again instead of finding a line that is gone.
-// the file and then the match are locked, the order a parse takes them in, and the match is read again under the lock
-async function dropLine(sql: Sql, { id, digest }: { id: string; digest: string }): Promise<DroppedMatch | null> {
+// the file and then the match are locked, the order a parse takes them in, and the match is read again under the
+// lock. one parsed meanwhile isn't due any more, so the insights are of the line that goes
+async function dropLine(sql: Sql, { id, digest }: Candidate, insightsKey: string): Promise<DroppedMatch | null> {
   return sql.begin(async (transaction) => {
     await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE`
     await transaction`SELECT 1 FROM replays.matches WHERE id = ${id} FOR UPDATE`
@@ -101,8 +148,8 @@ async function dropLine(sql: Sql, { id, digest }: { id: string; digest: string }
     }
 
     await transaction`
-      UPDATE replays.matches SET timeline_key = NULL, art_state = 'none', art_manifest_key = NULL, art_format = NULL,
-        art_failure = NULL
+      UPDATE replays.matches SET timeline_key = NULL, insights_key = ${insightsKey}, art_state = 'none',
+        art_manifest_key = NULL, art_format = NULL, art_failure = NULL
       WHERE id = ${id}
     `
 
@@ -143,17 +190,9 @@ async function tryDeleteFiles(deps: ReplaysDeps, match: DroppedMatch): Promise<v
 
 // art shared with other matches stays
 async function deleteFiles(deps: ReplaysDeps, match: DroppedMatch): Promise<void> {
-  const { digest, build } = match
-  const timelineTrims = Array.from({ length: REPLAY_TIMELINE_TRIM }, (_, index) => index + 1)
+  const { id: matchId, digest, build, timelineKey } = match
 
-  const keys = [
-    match.timelineKey,
-    playbackKey(match.id, build, PLAYBACK_VERSION),
-    ...KEPT_DATA_TRIMS.map((trim) => replayDataKey(digest, build, trim)),
-    ...timelineTrims.map((trim) => replayTimelineKey(digest, build, trim)),
-  ]
-
-  await Promise.all(keys.map((key) => deps.objectStore.delete(key)))
+  await deleteLineAndCopies(deps.objectStore, { digest, build, lineKey: timelineKey, matchId })
 
   if (match.manifestKey && deps.artStore) {
     await deleteUnlessInUse({ sql: deps.database.sql, artStore: deps.artStore }, match.manifestKey)

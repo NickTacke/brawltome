@@ -3,7 +3,7 @@ import type { Sql } from '@brawltome/foundation'
 import type { ArtHosts } from './art-addresses'
 import { artAddressesOf } from './art-addresses'
 import { queueMatchArt, queuePublicArt, raiseWaitingArt } from './art-queue'
-import { noteOpened } from './match-expiry'
+import { openMatch } from './match-expiry'
 import type { ArtState, StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
@@ -71,7 +71,7 @@ function isArtUnasked(deps: ArtReadDeps, row: StoredMatchRow): boolean {
 // a parse's art as it stands, queueing nothing: null while nobody has asked for it. published clients read null as
 // not known yet and ask for the art itself, but none as a match that never gets any
 export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art'] | null> {
-  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest) : null
+  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest, findMatchRow) : null
 
   if (!row) {
     return noArt
@@ -88,13 +88,11 @@ export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<M
 // which every ranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
 // process without an art bucket serves nothing, whatever the match row says
 export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
-  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest) : null
+  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest, openMatch) : null
 
   if (!row) {
     return noArt
   }
-
-  await noteOpened(deps.database.sql, row.digest, 'watched')
 
   return withoutEmptyAddresses(await artFor(deps, row))
 }
@@ -106,13 +104,11 @@ export async function readPublicParseArt(
   digest: string,
   dailyTotal: number,
 ): Promise<MatchDetailContract['art'] | 'total-used-up'> {
-  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest) : null
+  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest, openMatch) : null
 
   if (!row) {
     return noArt
   }
-
-  await noteOpened(deps.database.sql, row.digest, 'watched')
 
   if (!isArtUnasked(deps, row)) {
     return withoutEmptyAddresses(artOf(row, row.artState, deps.artHosts))
@@ -132,7 +128,11 @@ function withoutEmptyAddresses(art: MatchDetailContract['art']): MatchDetailCont
   return art.state === 'none' ? noArt : art
 }
 
-async function matchOfFile(sql: Sql, digest: string): Promise<StoredMatchRow | null> {
+async function matchOfFile(
+  sql: Sql,
+  digest: string,
+  find: typeof findMatchRow | typeof openMatch,
+): Promise<StoredMatchRow | null> {
   const [match] = await sql<Array<{ id: string }>>`SELECT id FROM replays.matches WHERE digest = ${digest}`
 
   if (!match) {
@@ -140,5 +140,5 @@ async function matchOfFile(sql: Sql, digest: string): Promise<StoredMatchRow | n
   }
 
   // the file's own match may since have been merged into another, and that one holds the art
-  return findMatchRow(sql, match.id)
+  return find(sql, match.id)
 }
