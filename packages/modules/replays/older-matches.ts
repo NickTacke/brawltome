@@ -1,4 +1,4 @@
-import type { MatchPageInput, OlderMatchesContract } from '@brawltome/contracts'
+import type { MatchListInput, OlderMatchesContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import type { MatchListDeps } from './match-lists'
 import { listMatches } from './match-lists'
@@ -30,7 +30,7 @@ export async function hasOlderMatches(sql: Sql, accountId: string): Promise<bool
 export async function listOlderMatches(
   deps: MatchListDeps,
   accountId: string,
-  input: MatchPageInput,
+  input: MatchListInput,
 ): Promise<OlderMatchesContract> {
   const { matches, nextCursor } = await listMatches(deps, uploadedWithoutIds(deps.sql, accountId), input)
 

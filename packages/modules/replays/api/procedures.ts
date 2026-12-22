@@ -1,9 +1,10 @@
 import type { Accounts } from '@brawltome/accounts'
 import { createPostgresAccounts } from '@brawltome/accounts'
+import type { MyMatchesContract } from '@brawltome/contracts'
 import {
   matchDetailSchema,
   matchIdSchema,
-  matchPageInputSchema,
+  matchListInputSchema,
   myMatchesSchema,
   myReplaysSchema,
   olderMatchesSchema,
@@ -18,6 +19,7 @@ import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
 import { createMapPictures } from '../map-picture'
+import type { MatchRecord } from '../match-lists'
 import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
 import { readMatchTimeline } from '../match-timeline'
 import type { ObjectStore } from '../object-store'
@@ -163,7 +165,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
 
   const recentMatches = internalProcedure
     .route({ method: 'GET', path: '/matches', operationId: 'replays.recentMatches', summary: 'Recent matches', tags })
-    .input(matchPageInputSchema)
+    .input(matchListInputSchema)
     .output(recentMatchesSchema)
     .handler(async ({ context, input }) => {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
@@ -174,7 +176,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
   // the matches of the visitor's verified player, whoever uploaded them; an operator without one has none
   const myMatches = internalProcedure
     .route({ method: 'GET', path: '/me/matches', operationId: 'replays.myMatches', summary: 'Your matches', tags })
-    .input(matchPageInputSchema)
+    .input(matchListInputSchema)
     .output(myMatchesSchema)
     .handler(async ({ context, input }) => {
       const account = await requireAccount(accounts, context.visitorSessionToken)
@@ -187,15 +189,22 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
         return { player: null, record: emptyRecord, matches: [], nextCursor: null }
       }
 
-      // the record covers every match whatever the queue asked for, so only the first page carries it
-      const [record, page] = await Promise.all([
-        input.cursor ? null : readMatchRecord(runtime.database.sql, primaryPlayer.brawlhallaId),
-        listPlayerMatches(lists, primaryPlayer.brawlhallaId, input),
+      const { sql } = runtime.database
+      const { brawlhallaId } = primaryPlayer
+      const { cursor, queue, q } = input
+      const isSearch = q !== undefined && q.length > 0
+
+      // the record covers every match whatever was asked for, and what a search found is counted beyond the page, so
+      // only the first page carries them
+      const [record, found, page] = await Promise.all([
+        cursor ? null : readMatchRecord(sql, brawlhallaId),
+        cursor || !isSearch ? null : readMatchRecord(sql, brawlhallaId, { queue, q }),
+        listPlayerMatches(lists, brawlhallaId, input),
       ])
 
-      const player = { brawlhallaId: primaryPlayer.brawlhallaId, name: primaryPlayer.name }
+      const player = { brawlhallaId, name: primaryPlayer.name }
 
-      return { player, record, ...page }
+      return { player, record, ...(found ? { found: tallyOf(found) } : {}), ...page }
     })
 
   const replayFile = internalProcedure
@@ -309,7 +318,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
       summary: 'Your older replays',
       tags,
     })
-    .input(matchPageInputSchema)
+    .input(matchListInputSchema)
     .output(olderMatchesSchema)
     .handler(async ({ context, input }) => {
       const account = await requireAccount(accounts, context.visitorSessionToken)
@@ -345,6 +354,10 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
 }
 
 const emptyRecord = { games: 0, wins: 0, draws: 0, lastParsedAt: null, legends: [] }
+
+function tallyOf({ games, wins, draws }: MatchRecord): NonNullable<MyMatchesContract['found']> {
+  return { games, wins, draws }
+}
 
 async function requireAccount(accounts: Accounts, sessionToken: string | undefined) {
   const authentication = await accounts.authenticate(sessionToken ?? null)
