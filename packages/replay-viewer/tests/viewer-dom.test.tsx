@@ -2101,6 +2101,19 @@ describe('the public viewer', () => {
     expect(askedFor(pictured.mapPictureUrl ?? '')).toBe(1)
   })
 
+  test('a screen reader hears what loads, not every number of it', async () => {
+    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
+
+    answerWith(never)
+    await show({ replay: drawing })
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt } })
+
+    const share = container.querySelector('[role="status"] .btv-note-share')
+
+    expect(share?.textContent).toContain('0%')
+    expect(share?.getAttribute('aria-hidden')).toBe('true')
+  })
+
   test('trying again after art that failed leaves the match playing', async () => {
     const handle = createRef<ReplayViewerHandle>()
     let answer: () => Response | Promise<Response> = () => new Response('', { status: 500 })

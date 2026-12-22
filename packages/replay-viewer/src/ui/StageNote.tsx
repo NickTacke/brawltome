@@ -14,7 +14,13 @@ export function StageNote({ copy, loaded, onRetry, isLate = false }: StageNotePr
     <div className="btv-note" role="status" data-late={isLate}>
       <span>
         {copy}
-        {loaded === undefined ? null : <span className="btv-note-share"> {Math.round(loaded * 100)}%</span>}
+        {/* hidden from a screen reader, which would read every number out as the art loads */}
+        {loaded === undefined ? null : (
+          <span className="btv-note-share" aria-hidden="true">
+            {' '}
+            {Math.round(loaded * 100)}%
+          </span>
+        )}
       </span>
       {onRetry ? (
         <button type="button" className="btv-note-retry" onClick={onRetry}>
