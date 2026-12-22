@@ -90,7 +90,10 @@ jobs:
           POSTGRES_DB: brawltome_test
         ports:
           - 55436:5432
+        # in memory: each test file makes a database and drops it, and a drop first writes everything out, which took
+        # over 5 seconds on a busy runner's disk and failed whichever test waited on it
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 1s
           --health-timeout 5s
