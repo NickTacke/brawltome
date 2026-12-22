@@ -15,22 +15,38 @@ export function versionOf({ matches, nextCursor, record }: FirstPage): string {
   return [...ids, nextCursor, record?.games, record?.lastParsedAt].join(' ')
 }
 
+function hasMatch({ matches }: MatchList, id: string | undefined): boolean {
+  return matches.some((match) => match.id === id)
+}
+
 type LoadPage = (cursor: string) => Promise<MatchList>
 
-// reads on after the first page until this many later ones are open, or the list ends
+// a match that left the list is never found, so the search for it ends
+const mostPagesPastWanted = 5
+
+type Wanted = {
+  // how many pages after the first
+  pageCount: number
+  // the match to read on to, as new ones before it push it to a later page
+  lastId: string | undefined
+}
+
+// reads on after the first page until what is wanted is there, or the list ends
 export async function openPages(
   first: FirstPage,
   opened: MatchList[],
-  wanted: number,
+  { pageCount, lastId }: Wanted,
   loadPage: LoadPage,
 ): Promise<LaterPages> {
   const pages = [...opened]
+  let isMissing = lastId !== undefined && ![first, ...pages].some((page) => hasMatch(page, lastId))
   let cursor = (pages.at(-1) ?? first).nextCursor
 
-  while (cursor && pages.length < wanted) {
+  while (cursor && pages.length < (isMissing ? pageCount + mostPagesPastWanted : pageCount)) {
     const page = await loadPage(cursor)
 
     pages.push(page)
+    isMissing = isMissing && !hasMatch(page, lastId)
     cursor = page.nextCursor
   }
 

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { MatchList } from '../matches-model'
 import { holdLine } from './hold-line'
 import type { FirstPage, LaterPages } from './match-pages'
@@ -11,14 +11,19 @@ type Shown = { first: FirstPage; later: LaterPages }
 
 export type LoadPage = (cursor: string) => Promise<MatchList>
 
-// the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, and
-// until they are there the list stays as it was: a shorter one would move what the visitor is looking at
+function firstAlone(first: FirstPage): Shown {
+  return { first, later: { version: versionOf(first), pages: [] } }
+}
+
+// the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, up
+// to the last match shown, and until they are there the list stays as it was: a shorter one would move what the visitor
+// is looking at
 export function useMatchPages(
   first: FirstPage,
   loadPage: LoadPage,
   listElement: RefObject<HTMLElement | null>,
 ): MatchPages {
-  const [shown, setShown] = useState<Shown | null>(null)
+  const [shown, setShown] = useState<Shown>(() => firstAlone(first))
   const [isLoading, setIsLoading] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
   // how many pages after the first the visitor asked for
@@ -26,12 +31,14 @@ export function useMatchPages(
   const lastLoad = useRef(0)
 
   const version = versionOf(first)
-  const isCurrent = shown?.later.version === version
-  const opened = shown?.later.pages ?? []
+  const isCurrent = shown.later.version === version
+  const opened = shown.later.pages
+  const list = joinPages(isCurrent ? first : shown.first, opened)
 
   async function load() {
     const thisLoad = ++lastLoad.current
-    const later = await openPages(first, isCurrent ? opened : [], wanted.current, loadPage).catch(() => null)
+    const wantedPages = { pageCount: wanted.current, lastId: isCurrent ? undefined : list.matches.at(-1)?.id }
+    const later = await openPages(first, isCurrent ? opened : [], wantedPages, loadPage).catch(() => null)
 
     // a newer first page or another press took over
     if (thisLoad !== lastLoad.current) {
@@ -42,6 +49,7 @@ export function useMatchPages(
     setHasFailed(later === null)
 
     if (later) {
+      wanted.current = later.pages.length
       holdLine(listElement.current, () => setShown({ first, later }))
     } else {
       wanted.current = opened.length
@@ -59,15 +67,23 @@ export function useMatchPages(
     void load()
   }
 
-  const readAgain = useEffectEvent((firstVersion: string) => {
-    if (wanted.current > 0 && firstVersion !== shown?.later.version) {
-      void load()
+  const follow = useEffectEvent((firstVersion: string) => {
+    if (firstVersion === shown.later.version) {
+      return
     }
+
+    // at the top of the page the newest matches are to be seen, and there is nothing further down to keep
+    if (wanted.current === 0 && window.scrollY === 0) {
+      setShown(firstAlone(first))
+
+      return
+    }
+
+    void load()
   })
 
-  useEffect(() => readAgain(version), [version])
-
-  const list = shown ? joinPages(isCurrent ? first : shown.first, opened) : first
+  // before the browser paints, so new matches never come a frame late
+  useLayoutEffect(() => follow(version), [version])
 
   return { list, isLoading, hasFailed, showMore }
 }

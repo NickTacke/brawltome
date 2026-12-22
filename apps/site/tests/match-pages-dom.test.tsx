@@ -123,6 +123,17 @@ describe('the pages of a list', () => {
     expect(asked).toEqual([])
   })
 
+  test('keep the first page’s last match for a visitor who scrolled down to it', async () => {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 640 })
+
+    await render(pageOf([3, 4], 'old'), async () => pageOf([], null))
+    await render(pageOf([1, 2], 'fresh'), async () => pageOf([3, 4], 'end'))
+
+    expect(shownIds()).toBe('m1 m2 m3 m4')
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+  })
+
   // happy-dom has no layout, so a line is as far down as there are lines before it
   test('read again leave the line the visitor looks at where it is', async () => {
     const lineHeight = 64

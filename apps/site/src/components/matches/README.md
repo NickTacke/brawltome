@@ -14,7 +14,7 @@ The `/matches` page: the visitor's own matches session by session, everyone's by
   `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back. A match nobody knows
   the time of shows its patch instead.
   `use-match-pages.ts` holds the pages opened with Show more and reads them again once the first page or the visitor's
-  record changed.
+  record changed, on to the last match shown before, so nothing leaves the end of the list while it is looked at.
 - `MatchView.tsx` is the plain page of a match the review page isn't made for, such as a free for all.
 
 An older api leaves out a player's best string and when a match was played: a line then has no string, and counts from
