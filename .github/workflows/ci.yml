@@ -105,6 +105,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
+      # dropping a test database waits for a checkpoint, which took over 5 s on a slow disk beside a test that writes a lot
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'ALTER SYSTEM SET fsync = off' -c 'SELECT pg_reload_conf()'
       - run: bun run db:migrate
       # after the migrations above, so they still run the branch where a role is absent
       - run: bun packages/foundation/tests/ensure-server-roles.ts
