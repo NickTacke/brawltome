@@ -309,7 +309,7 @@ type PlayerStageProps = {
   match: Match
   hasControls: boolean
   isReady: boolean
-  // shown under a canvas whose level isn't drawn yet
+  // behind what a canvas draws while its level isn't drawn yet
   pictureUrl: string | null
   note: StageNoteContent | undefined
   isShowingInputs: boolean
@@ -349,12 +349,11 @@ function PlayerStage(props: PlayerStageProps) {
 
   return (
     <>
-      {props.pictureUrl ? (
-        <div className="btv-state-picture" style={{ backgroundImage: `url(${JSON.stringify(props.pictureUrl)})` }} />
-      ) : null}
       <canvas
         ref={props.canvasRef}
         className="btv-canvas"
+        // the canvas's own background, so the picture can never lie over what is drawn on it or take its presses
+        style={props.pictureUrl ? { backgroundImage: `url(${JSON.stringify(props.pictureUrl)})` } : undefined}
         aria-label="Match replay"
         data-clickable={hasControls}
         onPointerDown={hasControls ? onPointerDown : undefined}

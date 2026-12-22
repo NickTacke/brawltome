@@ -1862,13 +1862,17 @@ describe('a stand-in for the art', () => {
     await act(() => Bun.sleep(0))
     runFrames(2)
 
+    const canvas = container.querySelector<HTMLCanvasElement>('.btv-canvas')
+
     expect(standIn.players.length).toBeGreaterThan(0)
-    expect(container.querySelector('.btv-state-picture')).not.toBeNull()
+    expect(canvas?.style.backgroundImage).toContain('https://site.test/maps/a.webp')
+    // nothing of the picture lies in the stage, where it would be painted over the match and take its presses
+    expect(container.querySelector('.btv-stage .btv-state-picture')).toBeNull()
 
     isLevelDrawn = true
     act(() => listeners.forEach((redraw) => redraw()))
 
-    expect(container.querySelector('.btv-state-picture')).toBeNull()
+    expect(canvas?.style.backgroundImage).toBe('')
   })
 
   test('says it on the stage for a viewer without its bar', async () => {
@@ -2364,10 +2368,9 @@ describe('the public viewer', () => {
     answerWith(never)
     await show({ replay: { state: 'ready', id: 'a', match: pictured, timeline, art: storedArt } })
 
-    const picture = container.querySelector<HTMLElement>('.btv-stage > .btv-state-picture')
+    const canvas = container.querySelector<HTMLCanvasElement>('.btv-stage > canvas')
 
-    expect(picture?.style.backgroundImage).toContain(pictured.mapPictureUrl ?? 'no picture')
-    expect(container.querySelector('canvas')).not.toBeNull()
+    expect(canvas?.style.backgroundImage).toContain(pictured.mapPictureUrl ?? 'no picture')
   })
 
   test('a ready replay loads the art it names, and art that fails to load can be loaded again', async () => {

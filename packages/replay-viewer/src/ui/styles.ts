@@ -58,7 +58,8 @@ export const VIEWER_CSS = withFallbacks(`
   position: relative; width: 100%; overflow: hidden;
   border-radius: var(--btv-radius) var(--btv-radius) 0 0;
 }
-.btv-canvas { display: block; width: 100%; height: 100%; }
+/* its background is the map's picture, laid as the game lays it under a level */
+.btv-canvas { display: block; width: 100%; height: 100%; background: left top / cover no-repeat; }
 .btv-canvas[data-clickable='true'] { cursor: pointer; }
 /* the stage takes the whole screen in any shape, with the bar and the page's content over its bottom edge */
 .btv:fullscreen { border-radius: 0; overflow: hidden; }
