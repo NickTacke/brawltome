@@ -319,9 +319,8 @@ roll back the release that introduced it rather than waiting for it to clear.
 **Severity:** warning. A dead letter is kept for replay, so no data is lost and nobody is blocked.
 
 **Meaning:** at least one operation of the named kind was dead-lettered in the last 30 minutes after exhausting its
-retries. Admission rejections are expected outcomes and are not counted. Statistics collection loses a few players to
-upstream errors by design, so it only fires for those kinds above 10 dead letters in 30 minutes. Ranked coverage
-refreshes (`cohort="ranked-coverage"`) are left out; [RankedCoverageDeadLettersElevated](#rankedcoveragedeadletterselevated)
+retries. Admission rejections are expected outcomes and are not counted. Ranked coverage refreshes
+(`cohort="ranked-coverage"`) are left out; [RankedCoverageDeadLettersElevated](#rankedcoveragedeadletterselevated)
 watches their rate instead. A coverage refresh a visitor took over has left the cohort, so it counts here.
 
 **Likely causes:** a bug in that operation kind (consistent failures); a payload Brawlhalla changed shape on; a long
@@ -409,8 +408,7 @@ once by [BrawlhallaSourceUnavailable](#brawlhallasourceunavailable).
 
 **Meaning:** refreshes have kept failing with `source_unavailable` across operation kinds for about 15 minutes. The
 Brawlhalla API is down or in maintenance. One line covers the whole outage, however many kinds are affected. Deep crawl
-deferrals are not counted: the crawl waits out the outage and resumes the same page. Statistics collection is not
-counted either: it backs off on its own and retries.
+deferrals are not counted: the crawl waits out the outage and resumes the same page.
 
 **First steps:** usually none. Confirm it is Brawlhalla, not us, with a direct request from the host:
 
@@ -431,9 +429,6 @@ Refreshes resume on their own when the API is back. If it lasts many hours, cons
 **Severity:** warning.
 
 **Meaning:** the five-minute p95 latency of a runtime's HTTP requests exceeded 250 ms for five minutes.
-
-Statistics collection is not counted: one player it cannot read is routine, and a burst fires
-[NewDeadLetters](#newdeadletters).
 
 **Likely causes:** slow database queries (a missing index, a table that grew); the host is CPU-bound; a slow upstream
 call on a request path.
