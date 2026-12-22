@@ -1,7 +1,7 @@
 import type { StoryHit } from '../match-story'
 import type { LandedString } from './landed-strings'
 
-// the same moves in the same order, with every time they landed
+// the same moves in the same order, with every time they landed, the hardest first
 export type TopString = {
   key: string
   hits: StoryHit[]
@@ -27,10 +27,10 @@ function groupByMoves(strings: LandedString[]): TopString[] {
     byMoves.set(key, [...(byMoves.get(key) ?? []), string])
   }
 
-  return [...byMoves].map(([key, times]) => {
-    const damage = Math.max(...times.map((string) => string.damage))
+  return [...byMoves].map(([key, landed]) => {
+    const times = landed.toSorted((left, right) => right.damage - left.damage)
 
-    return { key, hits: times[0]?.hits ?? [], damage, times }
+    return { key, hits: times[0]?.hits ?? [], damage: times[0]?.damage ?? 0, times }
   })
 }
 

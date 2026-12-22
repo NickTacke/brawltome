@@ -56,6 +56,13 @@ describe('the top strings', () => {
     ])
   })
 
+  test('begin with the time that did the most, so that is the clip they open on', () => {
+    const later = [openingOf(1, ['slight', 'sair'], 20), openingOf(2, ['slight', 'sair'], 30)]
+    const [string] = topStringsOf(readStrings({ ...story, openings: later }, 1), 4)
+
+    expect(string?.times.map(({ damage }) => damage)).toEqual([30, 20])
+  })
+
   test('are none without a string', () => {
     expect(topStringsOf([], 4)).toEqual([])
   })
