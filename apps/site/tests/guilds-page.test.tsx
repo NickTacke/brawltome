@@ -48,8 +48,11 @@ describe('guilds page', () => {
     expect(html).toContain('31–60 of 500')
   })
 
-  test('links to the player rankings', () => {
-    expect(renderBoard(boardWith({}))).toMatch(/<a[^>]*href="\/leaderboard"[^>]*>.*Player rankings/)
+  test('is titled guild rankings and links to the player rankings', () => {
+    const html = renderBoard(boardWith({}))
+
+    expect(html).toMatch(/<h1[^>]*>.*Guild rankings.*<\/h1>/)
+    expect(html).toMatch(/<a[^>]*href="\/leaderboard"[^>]*>.*Player rankings/)
   })
 
   test('puts the ranked number first, and average elo always last', () => {

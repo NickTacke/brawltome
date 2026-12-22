@@ -13,7 +13,7 @@ export function GuildBoard({ controls, onPage, ...table }: GuildBoardProps) {
 
   return (
     <div className={wideRankingPageStyle}>
-      <RankingTitle title="Guilds" other="players" />
+      <RankingTitle page="guilds" />
       {controls}
       <GuildTable {...table} />
       {board && (

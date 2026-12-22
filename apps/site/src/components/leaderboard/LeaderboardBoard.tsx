@@ -13,7 +13,7 @@ export function LeaderboardBoard({ controls, onPage, ...table }: LeaderboardBoar
 
   return (
     <div className={wideRankingPageStyle}>
-      <RankingTitle title="Leaderboards" other="guilds" />
+      <RankingTitle page="players" />
       {controls}
       <BoardTable {...table} />
       {board && (

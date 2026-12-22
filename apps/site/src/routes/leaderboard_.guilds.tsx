@@ -15,7 +15,7 @@ export const Route = createFileRoute('/leaderboard_/guilds')({
   validateSearch: parseGuildBoardSearch,
   loaderDeps: ({ search }) => ({ order: search.by ?? defaultGuildOrder, page: search.page ?? 1 }),
   loader: ({ deps }) => getGuildBoard({ data: deps }),
-  head: () => ({ meta: [{ title: 'Guilds | Leaderboards | BrawlTome' }] }),
+  head: () => ({ meta: [{ title: 'Guild rankings | BrawlTome' }] }),
   component: Guilds,
 })
 

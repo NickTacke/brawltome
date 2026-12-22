@@ -37,7 +37,7 @@ afterEach(() => {
 
 describe('guild leaderboard route', () => {
   test('titles the page', () => {
-    expect(options.head().meta[0]?.title).toBe('Guilds | Leaderboards | BrawlTome')
+    expect(options.head().meta[0]?.title).toBe('Guild rankings | BrawlTome')
   })
 
   test('keeps the order, the page and a found guild from the address', () => {
