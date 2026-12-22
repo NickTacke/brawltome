@@ -310,9 +310,9 @@ describe('the match page', () => {
     await hover()
     report.mockRestore()
 
-    expect(container.textContent).toContain("Couldn't load the legends")
+    expect(container.textContent).toContain("Legends didn't load")
     expect(seekLine()?.querySelector('canvas')).not.toBeNull()
-    expect(container.querySelector<HTMLElement>('.btv-note-retry')).not.toBeNull()
+    expect(container.querySelector<HTMLElement>('.btv-controls .btv-raised')).not.toBeNull()
   })
 
   test('says so while the legends are drawn, and when that failed', async () => {
@@ -320,13 +320,13 @@ describe('the match page', () => {
     artAnswer = async () => new Response('', { status: 404 })
 
     await open({ ...match, art: { state: 'queued', manifestUrl: null, baseUrl: null } })
-    expect(container.textContent).toContain('Drawing the legends')
+    expect(container.textContent).toContain('Drawing legends')
 
     await act(async () => root.unmount())
     container.remove()
 
     await open({ ...match, art: { state: 'failed', manifestUrl: null, baseUrl: null } })
-    expect(container.textContent).toContain("Couldn't draw the legends")
+    expect(container.textContent).toContain("Legends couldn't be drawn")
   })
 
   test('plays the clip of a pressed mark, steps through its others and leads back', async () => {
@@ -395,19 +395,19 @@ describe('the match page', () => {
     timelineAnswer = () => Response.json(demo.timeline)
 
     await act(async () => {
-      container.querySelector<HTMLElement>('.btv-retry')?.click()
+      container.querySelector<HTMLElement>('.btv-state-line .btv-raised')?.click()
       await Bun.sleep(20)
     })
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     expect(seekLine()).not.toBeNull()
-    expect(container.querySelector('.btv-retry')).toBeNull()
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
   test('offers no try again for a match without a replay to download', async () => {
     await open({ ...match, timelinePath: null })
 
-    expect(container.querySelector('.btv-retry')).toBeNull()
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
   test('leaves a match without insights, as a free-for-all, on the plain page', async () => {

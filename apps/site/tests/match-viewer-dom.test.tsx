@@ -108,10 +108,12 @@ describe('the match page with ?player=viewer', () => {
 
     await mount(<MatchByKind match={match} isViewer />)
 
-    const names = [...container.querySelectorAll<HTMLElement>('.btv-lineup-name')].map((name) => name.style.color)
+    const players = [...container.querySelectorAll<HTMLElement>('.btv-lineup-player')]
+    const rings = players.map((player) => player.style.getPropertyValue('--btv-player'))
 
     expect(container.textContent).toContain('Reading replay')
-    expect(names).toEqual([slotColour(1), slotColour(2)])
+    expect(rings).toEqual([slotColour(1), slotColour(2)])
+    expect(container.querySelectorAll('.btv-lineup-portrait')).toHaveLength(2)
 
     await unmount()
   })
