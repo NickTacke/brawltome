@@ -1,34 +1,23 @@
-import { legendPicksSchema, seasonLegendsSchema } from '@brawltome/contracts'
+import { legendPicksSchema } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { readLegendPicks } from './read-legend-picks'
-import { readSeasonLegends } from './read-season-legends'
 
 // the collector adds a few hundred players an hour, which barely moves a share
-const legendsLifetimeMs = 60 * 60 * 1000
+const picksLifetimeMs = 60 * 60 * 1000
 
 export function createStatisticsProcedures({ database, logger }: ModuleRuntime) {
   // checked before it is kept, so an answer the route can't give never replaces a good one
-  function keepChecked<Answer>(failureEvent: string, read: () => Promise<Answer>) {
-    return createReadCache(async () => {
-      try {
-        return await read()
-      } catch (error) {
-        // the cache answers with the last good one, so nobody would notice otherwise
-        logger.error(failureEvent, error)
+  const cachedLegendPicks = createReadCache(async () => {
+    try {
+      return legendPicksSchema.parse(await readLegendPicks(database))
+    } catch (error) {
+      // the cache answers with the last good one, so nobody would notice otherwise
+      logger.error('statistics.legend_picks.read_failed', error)
 
-        throw error
-      }
-    }, legendsLifetimeMs)
-  }
-
-  const cachedLegendPicks = keepChecked('statistics.legend_picks.read_failed', async () =>
-    legendPicksSchema.parse(await readLegendPicks(database)),
-  )
-
-  const cachedSeasonLegends = keepChecked('statistics.season_legends.read_failed', async () =>
-    seasonLegendsSchema.parse(await readSeasonLegends(database)),
-  )
+      throw error
+    }
+  }, picksLifetimeMs)
 
   const legendPicks = internalProcedure
     .route({
@@ -42,16 +31,5 @@ export function createStatisticsProcedures({ database, logger }: ModuleRuntime) 
     .output(legendPicksSchema)
     .handler(() => cachedLegendPicks())
 
-  const seasonLegends = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/legends/season',
-      operationId: 'statistics.seasonLegends',
-      summary: "Each legend's pick rate against last season and its win rate, among players from diamond up",
-      tags: ['statistics'],
-    })
-    .output(seasonLegendsSchema)
-    .handler(() => cachedSeasonLegends())
-
-  return { legendPicks, seasonLegends }
+  return { legendPicks }
 }

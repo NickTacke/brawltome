@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { railItems } from './AppRail'
-import { stageLabels } from './page-stage'
+import { StageTag } from './page-stage'
 import { AccountLink } from './rail/AccountLink'
 import { MenuPlayers } from './rail/RailPlayers'
 import type { RailAccount } from './rail/rail-account'
@@ -17,6 +17,8 @@ function MenuItem({ item, onClose }: { item: (typeof railItems)[number]; onClose
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { to, label, icon: Icon, stage, exact } = item
   const isActive = pathname === to || (!exact && pathname.startsWith(`${to}/`))
+  // the badge of a page that isn't there yet keeps its full colour
+  const dimmed = stage === 'soon' ? 'opacity-60' : ''
 
   return (
     <li className="border-b border-line/40 last:border-b-0">
@@ -24,12 +26,14 @@ function MenuItem({ item, onClose }: { item: (typeof railItems)[number]; onClose
         to={to}
         onClick={onClose}
         aria-current={isActive ? 'page' : undefined}
-        className={`flex h-14 items-center gap-4 text-lg font-bold transition-colors ${isActive ? 'text-strong' : 'text-soft hover:text-strong'} ${stage === 'soon' ? 'opacity-60' : ''}`}
+        className={`flex h-14 items-center gap-4 text-lg font-bold transition-colors ${isActive ? 'text-strong' : 'text-soft hover:text-strong'}`}
       >
-        <Icon className="size-6" weight="Linear" aria-hidden="true" />
-        {label}
+        <Icon className={`size-6 ${dimmed}`} weight="Linear" aria-hidden="true" />
+        <span className={dimmed}>{label}</span>
         {stage && (
-          <span className="ml-auto text-[0.6875rem] font-bold tracking-wide uppercase">{stageLabels[stage]}</span>
+          <span className="ml-auto">
+            <StageTag stage={stage} size="row" />
+          </span>
         )}
       </Link>
     </li>

@@ -48,7 +48,7 @@ export function legendChanges(
   legendId: number,
 ): ScopeChange[] {
   // every sample holds the same players, so one of them tells which regions count
-  const samples = { current: to, last: null, ladderPlayers }
+  const samples = { current: to, ladderPlayers }
   const weights = regionWeights(samples)
 
   const changeIn = (scope: LegendScope, estimate: (sample: PickSample) => ShareEstimate): ScopeChange => ({
