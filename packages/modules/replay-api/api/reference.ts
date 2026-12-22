@@ -27,6 +27,9 @@ export const replayApiSection: PublicApiSection = {
     '| `none` | No art; both URLs are null |',
     '| `failed` | Drawn again the next time BrawlTome rebuilds its art |',
     '',
+    'On a public key, `failed` with null URLs means that the public keys used up their drawings for today; ask again',
+    'after 00:00 UTC.',
+    '',
     'Re-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the',
     'art with the rest.',
     '',
@@ -47,6 +50,7 @@ export const replayApiSection: PublicApiSection = {
     '| Matches drawn per day, over all public keys | `GET /replay-api/parses/{id}/art` | `failed` as the state |',
     '| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |',
     '',
-    "Re-uploading a file returns its existing parse and doesn't count toward the daily limit.",
+    "Re-uploading a file returns its existing parse and doesn't count toward the daily limit. A public key gets one try",
+    'a day for a file that fails to parse.',
   ].join('\n'),
 }
