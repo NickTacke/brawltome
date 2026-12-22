@@ -310,8 +310,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const asked = await readParseArt(artReadDeps(), digest)
     const peeked = await peekParseArt(artReadDeps(), digest)
 
-    expect(peeked?.state).toBe('queued')
-    expect(asked).toEqual(peeked)
+    expect(asked).toMatchObject({ state: 'queued' })
+    expect<unknown>(peeked).toEqual(asked)
   })
 
   // published clients ask for the art on null, so a match that never gets any has to say none
@@ -1441,7 +1441,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
       (transaction) => queueMatchArt(transaction, matchId),
     )
 
-    expect(art.state).toBe('queued')
+    expect(art).toMatchObject({ state: 'queued' })
     expect(await artJobs()).toHaveLength(1)
   })
 
