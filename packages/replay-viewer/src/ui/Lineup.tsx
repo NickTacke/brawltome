@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { PageColors } from '../slot-colors'
 import { matchColors } from '../slot-colors'
 import type { ReplayMatchInput, ReplayPlayerInput } from '../source/replay-answer'
@@ -21,7 +22,26 @@ function sidesOf(players: ReplayPlayerInput[]): ReplayPlayerInput[][] {
   return sides.map((side) => players.filter((player) => player.side === side).sort(bySlot))
 }
 
-// who plays, side by side, while the match can't be shown yet. no stocks or result, so nothing is given away
+type PlayerStyle = CSSProperties & { '--btv-player': string }
+
+// one player as the match will show them before their art is drawn: the legend's portrait in a ring of their colour
+function LineupPlayer({ player, color }: { player: ReplayPlayerInput; color: string | undefined }) {
+  const style: PlayerStyle = { '--btv-player': color ?? 'currentColor' }
+
+  return (
+    <li className="btv-lineup-player" style={style}>
+      <span className="btv-lineup-tile">
+        {player.portraitUrl ? <img className="btv-lineup-portrait" src={player.portraitUrl} alt="" /> : null}
+      </span>
+      <span className="btv-lineup-name">{player.name}</span>
+      {/* the portrait says which legend; without one the name has to */}
+      {player.portraitUrl ? null : <span className="btv-lineup-legend">{player.legendDisplayName}</span>}
+    </li>
+  )
+}
+
+// who plays, standing on the map side by side, while the match can't be shown yet. no stocks or result, so nothing is
+// given away
 export function Lineup({ match, playerColors }: { match: ReplayMatchInput; playerColors?: PageColors }) {
   const colors = matchColors(match.players, match.hasTeams, playerColors)
   const sides = sidesOf(match.players)
@@ -30,19 +50,11 @@ export function Lineup({ match, playerColors }: { match: ReplayMatchInput; playe
   return (
     <div className="btv-lineup">
       <p className="btv-lineup-about">{about}</p>
-      <div className="btv-lineup-sides" data-columns={sides.length === 2 ? 2 : 1}>
+      <div className="btv-lineup-sides">
         {sides.map((players) => (
           <ul key={players[0]?.slot} className="btv-lineup-side">
             {players.map((player) => (
-              <li key={player.slot} className="btv-lineup-player">
-                {player.portraitUrl ? <img className="btv-lineup-portrait" src={player.portraitUrl} alt="" /> : null}
-                <span className="btv-lineup-who">
-                  <span className="btv-lineup-name" style={{ color: colors.get(player.slot) }}>
-                    {player.name}
-                  </span>
-                  <span className="btv-lineup-legend">{player.legendDisplayName}</span>
-                </span>
-              </li>
+              <LineupPlayer key={player.slot} player={player} color={colors.get(player.slot)} />
             ))}
           </ul>
         ))}

@@ -294,7 +294,7 @@ function DrawFailed(props: MatchPlayerProps) {
       className={props.className}
       style={props.style}
       aspectRatio={props.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} />}
+      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} hasBar={props.controls !== false} />}
       bar={bar}
     >
       {props.children}
@@ -474,6 +474,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     return <DrawFailed {...props} />
   }
 
+  // beside the time in the bar, or on the stage for a viewer without one
+  const note = shown.drawn ? props.noteFor?.(shown.artState) : undefined
+
   const stage = (
     <PlayerStage
       canvasRef={canvasRef}
@@ -484,7 +487,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       hasControls={controls}
       isReady={shown.drawn !== null}
       pictureUrl={drawingArt === null ? (props.mapPictureUrl ?? null) : null}
-      note={shown.drawn ? props.noteFor?.(shown.artState) : undefined}
+      note={controls ? undefined : note}
       isShowingInputs={overlays.inputs}
       isIdle={isIdle}
     />
@@ -502,6 +505,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       overlays={overlays}
       onOverlaysChange={setOverlays}
       hasTrack={props.track ?? true}
+      note={note}
     />
   ) : null
 

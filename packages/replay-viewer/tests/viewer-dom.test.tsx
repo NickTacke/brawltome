@@ -1710,7 +1710,7 @@ describe('a stand-in for the art', () => {
     return { ...recordingArt({ preload }), arrive: () => act(async () => arrive()) }
   }
 
-  const noteText = () => container.querySelector('.btv-note')?.textContent ?? null
+  const noteText = () => container.querySelector('.btv-bar-note')?.textContent ?? null
   const noteFor = (state: string) => (state === 'ready' ? undefined : { copy: 'Drawing the legends' })
 
   test('plays the match while there is no art, and the art takes over where the match is', async () => {
@@ -1843,6 +1843,16 @@ describe('a stand-in for the art', () => {
     expect(noteText()).toBe('No art')
     expect(button('Play').disabled).toBe(false)
   })
+
+  test('says it on the stage for a viewer without its bar', async () => {
+    const standIn = recordingArt()
+
+    render({ art: undefined, standIn: standIn.art, noteFor, controls: false })
+    await act(() => Bun.sleep(0))
+
+    expect(container.querySelector('.btv-note')?.textContent).toBe('Drawing the legends')
+    expect(noteText()).toBeNull()
+  })
 })
 
 describe('the public viewer', () => {
@@ -1925,7 +1935,7 @@ describe('the public viewer', () => {
     await show({ replay, track: false, onError: () => {} })
     await act(() => Bun.sleep(5))
 
-    expect(statusText()).toContain("Couldn't load the legends")
+    expect(statusText()).toContain("Legends didn't load")
     expect(button('Play').disabled).toBe(false)
     expect(container.querySelector('.btv-controls')).not.toBeNull()
     expect(container.querySelector('.btv-track')).toBeNull()
@@ -1934,7 +1944,8 @@ describe('the public viewer', () => {
   test('names show in the colours the page gives, the viewer colours for the rest', async () => {
     await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, playerColors: { 1: '#3987e5' } })
 
-    const colors = [...container.querySelectorAll<HTMLElement>('.btv-lineup-name')].map((name) => name.style.color)
+    const players = [...container.querySelectorAll<HTMLElement>('.btv-lineup-player')]
+    const colors = players.map((player) => player.style.getPropertyValue('--btv-player'))
 
     expect(colors).toEqual(['#3987e5', slotColor(2)])
   })
@@ -1972,7 +1983,7 @@ describe('the public viewer', () => {
     await show({ replay: drawing, ref: handle, onArtStateChange: (state) => states.push(state) })
     await act(() => Bun.sleep(5))
 
-    expect(statusText()).toBe('Drawing the legends')
+    expect(statusText()).toBe('Drawing legends')
     expect(container.querySelector('.btv-lineup')).toBeNull()
     expect(button('Play').disabled).toBe(false)
     expect(states).toEqual(['loading'])
@@ -1992,7 +2003,7 @@ describe('the public viewer', () => {
     await show({ replay, onArtStateChange: (state) => states.push(state) })
     await act(() => Bun.sleep(5))
 
-    expect(statusText()).toBe('Only ranked games are drawn in full')
+    expect(statusText()).toBe('Unranked, portraits only')
     expect(button('Play').disabled).toBe(false)
     expect(states).toEqual(['failed'])
   })
@@ -2005,20 +2016,24 @@ describe('the public viewer', () => {
     const picture = container.querySelector<HTMLElement>('.btv-state-picture')
 
     expect(picture?.style.backgroundImage).toContain('https://art.test/sheets/map.webp')
-    expect(picture?.dataset.dimmed).toBeUndefined()
-    expect(container.querySelector<HTMLElement>('.btv-note')?.dataset.late).toBe('true')
-    expect(container.querySelector('.btv-lineup')).toBeNull()
+    expect(picture?.dataset.dimmed).toBe('false')
+    expect(container.querySelector<HTMLElement>('.btv-bar-note')?.dataset.late).toBe('true')
+    expect(statusText()).toBe('Reading replay')
+    expect(container.querySelector('.btv-state-line')).toBeNull()
+    expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
     expect(button('Play').disabled).toBe(true)
   })
 
-  test('a failed replay says why, in the same frame, with nothing to press', async () => {
+  test('a replay that never plays says why over who played, in a frame half as high and without a bar', async () => {
     await show({ replay: { state: 'failed', id: 'a', reason: 'no-timeline', match: lineupMatch } })
 
-    expect(container.querySelector('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-controls')).toBeNull()
     expect(container.querySelector('button')).toBeNull()
     expect(statusText()).toBe("Custom games can't be played back.")
-    expect(stageStyle()).toStartWith(String(16 / 9))
-    expect(container.querySelector('.btv-retry')).toBeNull()
+    expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
+    expect(container.querySelector<HTMLElement>('.btv-stage')?.dataset.compact).toBe('true')
+    expect(stageStyle()).toStartWith(String((16 / 9) * 2))
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
   test('src that is not found says so', async () => {
@@ -2040,6 +2055,9 @@ describe('the public viewer', () => {
     await show({ replay: { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }, onRetry })
 
     expect(statusText()).toContain("Couldn't read this replay.")
+    expect(button('Try again').className).toBe('btv-button btv-raised')
+    // a failure that may pass keeps the frame's height, so trying again moves nothing
+    expect(container.querySelector<HTMLElement>('.btv-stage')?.dataset.compact).toBe('false')
 
     await act(async () => button('Try again').click())
 
@@ -2049,7 +2067,7 @@ describe('the public viewer', () => {
   test('a replay that plays or is on its way offers no try again of the page', async () => {
     await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, onRetry: () => {} })
 
-    expect(container.querySelector('.btv-retry')).toBeNull()
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
   test('src that breaks is reported, and try again asks again', async () => {
@@ -2123,7 +2141,7 @@ describe('the public viewer', () => {
     runFrames(3)
 
     // no moment with the level alone, and the pictures the match already plays with are not loaded again
-    expect(container.querySelector('.btv-note')).not.toBeNull()
+    expect(container.querySelector('.btv-bar-note')).not.toBeNull()
     expect(stepOf(handle)).toBeGreaterThan(300)
     expect(button('Pause')).toBeDefined()
     expect(askedFor('https://site.test/legends/1.webp')).toBe(1)
@@ -2165,7 +2183,7 @@ describe('the public viewer', () => {
     await act(async () => button('Try again').click())
     runFrames(3)
 
-    expect(statusText()).toContain('Loading the legends')
+    expect(statusText()).toContain('Loading legends')
     expect(stepOf(handle)).toBeGreaterThan(stepBefore)
   })
 
@@ -2179,7 +2197,7 @@ describe('the public viewer', () => {
 
     await act(() => Bun.sleep(5))
 
-    expect(statusText()).toContain("Couldn't load the legends")
+    expect(statusText()).toContain("Legends didn't load")
 
     await act(async () => {
       button('Try again').click()
@@ -2219,8 +2237,11 @@ describe('the public viewer', () => {
     act(() => handle.current?.play())
     runFrames(3)
 
-    expect(statusText()).toContain("Couldn't load 2 legends")
-    expect(button('Try again')).toBeDefined()
+    expect(statusText()).toContain("2 legends didn't load")
+    // in the bar beside the time, as the raised button a page has for the one thing to press
+    expect(button('Try again').className).toBe('btv-button btv-raised')
+    expect(button('Try again').closest('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-note')).toBeNull()
     expect(stepOf(handle)).toBeGreaterThan(0)
   })
 
@@ -2252,7 +2273,7 @@ describe('the public viewer', () => {
     await act(() => Bun.sleep(5))
 
     expect(asked).toEqual(['https://art.test/m.json'])
-    expect(statusText()).toContain("Couldn't load the legends")
+    expect(statusText()).toContain("Legends didn't load")
     expect(errors).toHaveLength(1)
     expect(states).toEqual(['loading', 'failed'])
 

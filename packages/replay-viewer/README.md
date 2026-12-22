@@ -70,15 +70,16 @@ is ready:
 
 A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds. A
 match that is drawn for more than two minutes says it is busy, and after ten that it is still in line. After ten
-minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state.
+minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state but one: a `failed`
+answer with nothing to try again, given from the start, is half as high and has no control bar.
 
 | Answer | Shows |
 | --- | --- |
 | `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading is a tile in their colour until it is there |
 | a 404 from the route | "Replay not found." |
 | another error before any answer | a line and Try again |
-| art that takes more than a second to load | the match playing already, each player a tile in their colour on the level, with how much has loaded. The art takes over in place, at the same step |
-| art that fails to load | the same, with Try again in the corner |
+| art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
+| art that fails to load | the same, with Try again in the control bar |
 
 ## Props
 

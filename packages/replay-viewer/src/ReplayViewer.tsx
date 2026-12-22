@@ -146,7 +146,7 @@ function stoodInNote(match: ReplayMatchInput, slots: number[]): string | undefin
 
   const only = slots.length === 1 ? match.players.find((player) => player.slot === slots[0]) : undefined
 
-  return only ? `Couldn't load ${only.name}'s legend` : `Couldn't load ${slots.length} legends`
+  return only ? `${only.name}'s legend didn't load` : `${slots.length} legends didn't load`
 }
 
 type PlayerProps = ViewOptions & {
@@ -200,35 +200,57 @@ function Player(props: PlayerProps) {
   )
 }
 
+// a replay that failed for good needs no room for a match. its frame is only shorter when that was known from the
+// start: one that shrinks later moves the page under the reader
+function useIsCompact(hasFailedForGood: boolean): boolean {
+  const [hadFailedAtFirst] = useState(hasFailedForGood)
+
+  return hadFailedAtFirst && hasFailedForGood
+}
+
 function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHandle>) {
   const { src, replay, onRetry: retryByPage, playerColors: pageColors, ...view } = props
   const { source, retry } = useReplaySource({ src, replay, onError: props.onError })
   const wait = useWait(waitingIdOf(source))
   const playable = playableOf(source, wait)
+  const message = playable ? null : frameMessageOf(source, wait, retryByPage !== undefined)
+  const hasFailed = source.status === 'answered' && source.answer.state === 'failed'
+  const isCompact = useIsCompact(hasFailed && message?.canRetry === false)
 
   if (playable) {
     return <Player {...view} playable={playable} viewerRef={ref} onAskAgain={retry} playerColors={pageColors} />
   }
 
-  const message = frameMessageOf(source, wait, retryByPage !== undefined)
   const match = message?.match ?? null
-  const hasFailed = source.status === 'answered' && source.answer.state === 'failed'
+  const hasBar = view.controls !== false
 
+  // a frame that never plays keeps the bar's room only where it stood before, so nothing moves
   const bar =
-    view.controls === false ? null : (
-      <IdleBar durationMs={match?.durationMs ?? null} isOnItsWay={isOnItsWay(source)} hasTrack={view.track ?? true} />
-    )
+    hasBar && !isCompact ? (
+      <IdleBar
+        durationMs={match?.durationMs ?? null}
+        isOnItsWay={isOnItsWay(source)}
+        hasTrack={view.track ?? true}
+        note={message?.isPassing ? message.copy : undefined}
+      />
+    ) : null
+
+  const stage = message ? (
+    <FrameState
+      message={message}
+      playerColors={pageColors}
+      onRetry={(hasFailed && retryByPage) || retry}
+      hasBar={hasBar}
+    />
+  ) : null
 
   return (
     <ViewerShell
       className={view.className}
       style={view.style}
       aspectRatio={view.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={
-        message ? (
-          <FrameState message={message} playerColors={pageColors} onRetry={(hasFailed && retryByPage) || retry} />
-        ) : null
-      }
+      isCompact={isCompact}
+      stage={stage}
       bar={bar}
     >
       {view.children}

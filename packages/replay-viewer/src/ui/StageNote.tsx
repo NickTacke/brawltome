@@ -1,4 +1,5 @@
-// one quiet line on the stage's corner about what isn't there yet
+// one line about what isn't there yet: in the control bar beside the time, or on the stage's corner for a viewer
+// without its bar
 export type StageNoteContent = {
   copy: string
   // how much of the art has arrived, 0 to 1, when that is known
@@ -23,10 +24,32 @@ export function StageNote({ copy, loaded, onRetry, isLate = false }: StageNotePr
         )}
       </span>
       {onRetry ? (
-        <button type="button" className="btv-note-retry" onClick={onRetry}>
+        <button type="button" className="btv-button btv-raised" onClick={onRetry}>
           Try again
         </button>
       ) : null}
     </div>
+  )
+}
+
+// the same line in the control bar, where no map can hide it
+export function BarNote({ copy, loaded, onRetry, isLate = false }: StageNoteProps) {
+  return (
+    <span className="btv-bar-note" data-late={isLate}>
+      <span className="btv-bar-note-copy" role="status">
+        {copy}
+        {loaded === undefined ? null : (
+          <span className="btv-note-share" aria-hidden="true">
+            {' '}
+            {Math.round(loaded * 100)}%
+          </span>
+        )}
+      </span>
+      {onRetry ? (
+        <button type="button" className="btv-button btv-raised" onClick={onRetry}>
+          Try again
+        </button>
+      ) : null}
+    </span>
   )
 }

@@ -2,10 +2,15 @@ import type { CSSProperties } from 'react'
 import type { PageColors } from '../slot-colors'
 import type { FrameMessage } from '../source/frame-message'
 import { Lineup } from './Lineup'
-import { StageNote } from './StageNote'
 
-// a replay that can't play yet, in the same frame the match plays in
-type FrameStateProps = { message: FrameMessage; playerColors?: PageColors; onRetry: () => void }
+// a replay that can't play yet, in the same frame the match plays in: its map with who plays standing on it
+type FrameStateProps = {
+  message: FrameMessage
+  playerColors?: PageColors
+  onRetry: () => void
+  // the control bar says what a replay on its way waits for, so the stage needn't
+  hasBar: boolean
+}
 
 function pictureOf(message: FrameMessage): CSSProperties | undefined {
   const url = message.match?.mapPictureUrl
@@ -13,35 +18,26 @@ function pictureOf(message: FrameMessage): CSSProperties | undefined {
   return url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined
 }
 
-// the map as the match will show it the next moment, so nothing on the stage changes but the players arriving
-function PassingOverMap({ message, picture }: { message: FrameMessage; picture: CSSProperties }) {
-  return (
-    <div className="btv-state">
-      <div className="btv-state-picture" style={picture} />
-      <StageNote copy={message.copy} isLate />
-    </div>
-  )
-}
-
-export function FrameState({ message, playerColors, onRetry }: FrameStateProps) {
+export function FrameState({ message, playerColors, onRetry, hasBar }: FrameStateProps) {
   const picture = pictureOf(message)
-
-  if (picture && message.isPassing) {
-    return <PassingOverMap message={message} picture={picture} />
-  }
+  const isPassing = message.isPassing ?? false
+  // the map as the match will show it the next moment, so nothing changes but the players taking their places
+  const isDimmed = !isPassing
 
   return (
     <div className="btv-state">
-      {picture ? <div className="btv-state-picture" data-dimmed="true" style={picture} /> : null}
+      {picture ? <div className="btv-state-picture" data-dimmed={isDimmed} style={picture} /> : null}
       {message.match ? <Lineup match={message.match} playerColors={playerColors} /> : null}
-      <div className="btv-state-line" role="status" data-late={message.isPassing ?? false}>
-        {message.copy}
-        {message.canRetry ? (
-          <button type="button" className="btv-button btv-retry" onClick={onRetry}>
-            Try again
-          </button>
-        ) : null}
-      </div>
+      {isPassing && hasBar ? null : (
+        <div className="btv-state-line" role="status" data-late={isPassing}>
+          {message.copy}
+          {message.canRetry ? (
+            <button type="button" className="btv-button btv-raised" onClick={onRetry}>
+              Try again
+            </button>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }

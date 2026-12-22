@@ -18,13 +18,13 @@ export type Playable = {
 }
 
 const drawingNotes: Record<Wait, string> = {
-  short: 'Drawing the legends',
-  long: 'Drawing the legends. Busy right now.',
-  'very-long': 'Still in line to be drawn',
+  short: 'Drawing legends',
+  long: 'Drawing legends, busy',
+  'very-long': 'Still in line',
 }
 
-export const LOADING_NOTE = 'Loading the legends'
-export const LOAD_FAILED_NOTE = "Couldn't load the legends"
+export const LOADING_NOTE = 'Loading legends'
+export const LOAD_FAILED_NOTE = "Legends didn't load"
 
 type Waiting = Pick<Playable, 'art' | 'isArtComing' | 'note'>
 
@@ -37,12 +37,10 @@ function waitingOf(answer: ReplayAnswer, wait: Wait): Waiting | null {
 
     case 'failed': {
       if (answer.reason === 'art-failed') {
-        return { art: null, isArtComing: false, note: "Couldn't draw the legends" }
+        return { art: null, isArtComing: false, note: "Legends couldn't be drawn" }
       }
 
-      return answer.reason === 'no-art'
-        ? { art: null, isArtComing: false, note: 'Only ranked games are drawn in full' }
-        : null
+      return answer.reason === 'no-art' ? { art: null, isArtComing: false, note: 'Unranked, portraits only' } : null
     }
 
     case 'parsing':

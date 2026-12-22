@@ -156,9 +156,9 @@ describe('a replay that plays before its art', () => {
   test('plays from its timeline while the art is drawn, and says the legends are', () => {
     const drawing = answered({ state: 'drawing', id: 'a', match, timeline })
 
-    expect(playableOf(drawing, 'short')).toMatchObject({ timeline, art: null, note: 'Drawing the legends' })
-    expect(playableOf(drawing, 'long')?.note).toBe('Drawing the legends. Busy right now.')
-    expect(playableOf(drawing, 'very-long')?.note).toBe('Still in line to be drawn')
+    expect(playableOf(drawing, 'short')).toMatchObject({ timeline, art: null, note: 'Drawing legends' })
+    expect(playableOf(drawing, 'long')?.note).toBe('Drawing legends, busy')
+    expect(playableOf(drawing, 'very-long')?.note).toBe('Still in line')
   })
 
   test('has nothing to play without a timeline', () => {
@@ -171,8 +171,8 @@ describe('a replay that plays before its art', () => {
     const failed = answered({ state: 'failed', id: 'a', reason: 'art-failed', match, timeline })
     const unranked = answered({ state: 'failed', id: 'a', reason: 'no-art', match, timeline })
 
-    expect(playableOf(failed, 'short')).toMatchObject({ isArtComing: false, note: "Couldn't draw the legends" })
-    expect(playableOf(unranked, 'short')?.note).toBe('Only ranked games are drawn in full')
+    expect(playableOf(failed, 'short')).toMatchObject({ isArtComing: false, note: "Legends couldn't be drawn" })
+    expect(playableOf(unranked, 'short')?.note).toBe('Unranked, portraits only')
   })
 
   test('a failure that leaves no match to play stays a line in the frame', () => {
@@ -186,7 +186,7 @@ describe('a replay that plays before its art', () => {
     const gaveUp: ReplaySource = { status: 'gave-up', answer: { state: 'drawing', id: 'a', match, timeline } }
 
     expect(playableOf(ready, 'short')).toMatchObject({ art, canAskAgain: false })
-    expect(playableOf(gaveUp, 'short')).toMatchObject({ note: 'Still in line to be drawn', canAskAgain: true })
+    expect(playableOf(gaveUp, 'short')).toMatchObject({ note: 'Still in line', canAskAgain: true })
   })
 
   test('the answer keeps a timeline that comes before the art', () => {
