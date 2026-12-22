@@ -1,16 +1,20 @@
 import type { MyReplayContract } from '@brawltome/contracts'
+import type { ReadyMatch } from '../matches-model'
 import { isUnfinished, replayStatusText } from '../matches-model'
+import { ReadyLines } from './ReadyLines'
 import { refusalLinesOf } from './refusal-lines'
 import { replayName } from './replay-name'
+import { uploadLine } from './upload-line'
 import type { ReplayUpload } from './use-replay-upload'
 
-type PendingUploadsProps = { uploads: MyReplayContract[] } & Pick<ReplayUpload, 'message' | 'refusals'>
-
-const line = 'flex h-11 items-center justify-between gap-4 border-b border-line/40 text-[0.9375rem]'
+type PendingUploadsProps = { uploads: MyReplayContract[]; ready: ReadyMatch[] } & Pick<
+  ReplayUpload,
+  'message' | 'refusals'
+>
 
 function UploadLine({ name, status, isFine }: { name: string; status: string; isFine: boolean }) {
   return (
-    <li className={line}>
+    <li className={uploadLine}>
       <span className="truncate font-semibold text-strong">{name}</span>
       <span className={`shrink-0 ${isFine ? 'text-soft' : 'text-record-loss'}`}>{status}</span>
     </li>
@@ -18,9 +22,9 @@ function UploadLine({ name, status, isFine }: { name: string; status: string; is
 }
 
 // replays being read, those that lately couldn't be, and those of the last drop that weren't taken, above the sessions
-// they will join. the first session draws the line under them
-export function PendingUploads({ uploads, message, refusals }: PendingUploadsProps) {
-  if (uploads.length === 0 && refusals.length === 0 && !message) {
+// they will join, with the way to those that ended up further down. the first session draws the line under them
+export function PendingUploads({ uploads, ready, message, refusals }: PendingUploadsProps) {
+  if (uploads.length === 0 && ready.length === 0 && refusals.length === 0 && !message) {
     return null
   }
 
@@ -38,10 +42,11 @@ export function PendingUploads({ uploads, message, refusals }: PendingUploadsPro
         <UploadLine key={reason} name={files} status={reason} isFine={false} />
       ))}
       {message ? (
-        <li role="alert" className={`${line} font-semibold text-record-loss`}>
+        <li role="alert" className={`${uploadLine} font-semibold text-record-loss`}>
           {message}
         </li>
       ) : null}
+      <ReadyLines ready={ready} />
     </ul>
   )
 }

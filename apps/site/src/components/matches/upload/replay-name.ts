@@ -12,3 +12,10 @@ export function replayName(fileName: string | null): string {
 
   return spaced.trim() || unnamed
 }
+
+// the patch the game put in the file's name, null once it was renamed
+export function replayPatch(fileName: string | null): string | null {
+  const patch = /^\[(\d+\.\d+)\]/.exec(fileName ?? '')?.[1]
+
+  return patch ? `Patch ${patch}` : null
+}
