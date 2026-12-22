@@ -249,7 +249,7 @@ describe('the match page', () => {
     const mark = container.querySelector<HTMLElement>('button[aria-label^="Openings:"]')
 
     await act(async () => mark?.click())
-    expect(shown()).toMatch(/1 of \d+Back to the numbers/)
+    expect(shown()).toMatch(/1 of \d+Back to Damage dealt/)
 
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Next one"]')?.click())
     expect(shown()).toMatch(/2 of \d+Back/)
@@ -258,7 +258,7 @@ describe('the match page', () => {
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
     expect(shown()).toMatch(/(\d+) of \1Back/)
 
-    await act(async () => buttonOf('Back to the numbers')?.click())
+    await act(async () => buttonOf('Back to Damage dealt')?.click())
     expect(shown()).not.toContain('Back to')
   })
 
