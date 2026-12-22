@@ -145,6 +145,7 @@ export function createOrpcRoutes(
   mountHandler(routes, REST_PREFIX, restHandler, contextOptions)
 
   routes.get('/openapi.json', async (c) => c.json(await readOpenApiDocument()))
+
   routes.route(
     '/',
     createReferenceRoutes({ router, sections: publicSections, serverUrl: REST_PREFIX, readArt: readDocsArt }),
