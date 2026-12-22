@@ -31,6 +31,7 @@ ended it, with who took it. A KO there opens the small player like any other mar
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key. A section shows the few rows that matter most and keeps the rest behind "N more".
 
-The strings and the best string in the numbers are both read from the openings (`strings/landed-strings.ts`), so they
-agree. The trees behind "All strings" and the dropped follow-ups come from the replay's presses, and so do the moves; a
-match without its timeline leaves those out.
+The numbers under the replay give each player a bar made of their openings, the biggest first, and draw what they did
+to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The strings are read from the openings too
+(`strings/landed-strings.ts`), so the two agree. The trees behind "All strings" and the dropped follow-ups come from the
+replay's presses, and so do the moves; a match without its timeline leaves those out.

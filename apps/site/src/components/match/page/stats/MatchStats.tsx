@@ -7,9 +7,7 @@ import { FixSection } from './FixSection'
 import { NeutralSection } from './NeutralSection'
 import { NumbersSection } from './NumbersSection'
 import { PlayerBar } from './PlayerBar'
-
 import { StringsSection } from './StringsSection'
-import { TeamDamageSection } from './TeamDamageSection'
 import { WeaponsSection } from './WeaponsSection'
 
 type MatchStatsProps = { insights: MatchInsights; story: MatchStory; replay: MatchReplay | null }
@@ -24,8 +22,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
 
   return (
     <>
-      <NumbersSection story={story} players={players} />
-      {players.length > 2 ? <TeamDamageSection story={story} players={players} replay={replay} /> : null}
+      <NumbersSection story={story} players={players} replay={replay} />
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={pick} />
         <NeutralSection key={picked.slot} story={story} players={players} picked={picked} />
