@@ -11,6 +11,13 @@ export type ReplaysDeps = {
   logger: ModuleLogger
 }
 
-// artFormat is null from a worker that can't export art, and setFormat (the pre-drawn sets' format) from one whose
-// export can't draw sets or a match from them. a parse claim leaves setFormat out
-export type WorkerReport = { build: string; patches: string[]; artFormat: number | null; setFormat?: number | null }
+// patches have a bh-native process running on the worker; libraryPatches are loaded when a replay needs them, and a
+// worker without a library leaves them out. artFormat is null from a worker that can't export art, and setFormat (the
+// pre-drawn sets' format) from one whose export can't draw sets or a match from them. a parse claim leaves setFormat out
+export type WorkerReport = {
+  build: string
+  patches: string[]
+  libraryPatches?: string[]
+  artFormat: number | null
+  setFormat?: number | null
+}

@@ -9,7 +9,8 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
-- `uploads`: a BrawlTome player's upload of a file.
+- `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed itself, is
+  queued again when the player sends the file again; any other refusal stays.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay-api parse, `reparse` for a match
   on a new bh-native build. The worker claims them in that order.
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
@@ -22,6 +23,8 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   stay, the insights (`insights_key`) until `INSIGHTS_VERSION` goes up. Whoever opens it again has its file parsed again
   (`reviveMatch`), while the file is kept. An uploaded match keeps everything, and so does one
   BrawlTome uses on its own pages, like the match in the docs (`keepMatch`).
+- `worker_reports`: the patches the worker plays, those it loads from its library included. A patch's replay files are
+  kept while it is reported (`maintenance.ts`).
 - `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.

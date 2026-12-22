@@ -76,6 +76,15 @@ describe('replay worker routes', () => {
     expect(jobs.claim).toHaveBeenCalledWith({ build: 'dev-1', patches: ['11.00'], artFormat: 3 })
   })
 
+  test('a claim passes on every patch of a library, more than have a process of their own', async () => {
+    const { app, jobs } = routes()
+    const libraryPatches = Array.from({ length: 60 }, (_, index) => `8.${index}`)
+
+    await app.request('/claim', claimRequest(auth, { build: 'dev-1', patches: ['11.00'], libraryPatches }))
+
+    expect(jobs.claim).toHaveBeenCalledWith({ build: 'dev-1', patches: ['11.00'], libraryPatches, artFormat: null })
+  })
+
   test('a claim with an art format that is not a whole number is refused', async () => {
     const { app } = routes()
 
