@@ -11,6 +11,7 @@ import { MatchByKind } from '../src/components/match/MatchByKind'
 import { formatClock } from '../src/components/match/match-format'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
 import { StageToolsContext } from '../src/components/match/stage/stage-tools'
+import { artCheckInMs } from '../src/components/match/stage/use-match-art'
 import { matchDetailOf, readInsights, readPlayback } from './match-fixtures'
 import { ReplayWithArt } from './replay-with-art'
 
@@ -710,7 +711,7 @@ describe('a match whose legends are still being drawn', () => {
     await unmount()
   })
 
-  test('stops checking after five minutes of checks', async () => {
+  test('keeps checking after five minutes of checks, a sixth as often', async () => {
     artChecks.length = 0
 
     await mount(<MatchByKind match={pendingMatch()} isOldPage />)
@@ -719,8 +720,31 @@ describe('a match whose legends are still being drawn', () => {
       await answerArtCheck(queuedArt)
     }
 
+    expect(await waitForArtCheck()).toBe(true)
+    expect(artCheckInMs(29, 10_000)).toBe(10_000)
+    expect(artCheckInMs(30, 10_000)).toBe(60_000)
+    expect(artCheckInMs(500, 10_000)).toBe(60_000)
+
+    await unmount()
+  })
+
+  test('checks no more while the tab is in the background, and at once when it is looked at again', async () => {
+    const show = (state: DocumentVisibilityState) =>
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+
+    artChecks.length = 0
+    show('hidden')
+
+    await mount(<MatchByKind match={pendingMatch()} isOldPage />)
+
     expect(await waitForArtCheck()).toBe(false)
 
+    show('visible')
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+
+    expect(artChecks).toHaveLength(1)
+
+    Reflect.deleteProperty(document, 'visibilityState')
     await unmount()
   })
 })

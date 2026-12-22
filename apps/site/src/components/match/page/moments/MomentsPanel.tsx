@@ -21,7 +21,11 @@ type MomentsPanelProps = {
   time: TimeStore
   // the list lies on its side as cards, each with its picture
   isStrip: boolean
+  // live once the replay plays, coming while it loads, none for a match that has no replay
+  play: ReplayPlay
 }
+
+export type ReplayPlay = 'live' | 'coming' | 'none'
 
 const choice = 'flex h-7 cursor-pointer items-center rounded-md px-2 text-[0.8125rem] font-semibold transition-colors'
 
@@ -68,7 +72,7 @@ function Filters({ players, filter, onFilter }: FilterProps) {
 }
 
 // every opening of the match in the order it happened. it follows the replay, and a click plays one
-export function MomentsPanel({ story, replay, drive, time, isStrip }: MomentsPanelProps) {
+export function MomentsPanel({ story, replay, drive, time, isStrip, play }: MomentsPanelProps) {
   const panelRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const progress = useMomentProgress(time, story.moments, drive)
@@ -101,13 +105,15 @@ export function MomentsPanel({ story, replay, drive, time, isStrip }: MomentsPan
               isCurrent={isCurrent}
               landed={isCurrent ? progress.landed : null}
               hasPicture={isStrip}
-              onPlay={drive.goTo}
+              onPlay={play === 'live' ? drive.goTo : null}
             />
           )
         })}
         {shown.length === 0 ? <p className={`px-2 py-4 text-soft ${smallCaps}`}>None</p> : null}
       </div>
-      <StepBar story={story} drive={drive} index={isFollowing ? progress.index : -1} />
+      {play === 'none' ? null : (
+        <StepBar story={story} drive={drive} index={isFollowing ? progress.index : -1} isLive={play === 'live'} />
+      )}
     </section>
   )
 }

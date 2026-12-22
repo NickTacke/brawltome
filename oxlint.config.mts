@@ -265,7 +265,7 @@ export default defineConfig({
     },
     {
       // forgetLostSheets is called through a WeakRef<this>, which the rule doesn't follow
-      files: ['packages/replay-art/src/load.ts'],
+      files: ['packages/replay-art/src/load.ts', 'packages/replay-art/tests/published-reader/load.ts'],
       rules: { 'no-unused-private-class-members': 'off' },
     },
     // html wants charset utf-8 with the dash

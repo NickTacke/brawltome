@@ -65,16 +65,46 @@ is ready:
 
 | `parsing` | `drawing` | `failed` |
 | --- | --- | --- |
-| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match. About a minute."](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
+| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
 | the file is being read | the art is being made | why, with the players when known |
 
-After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state.
+A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds. A
+match that is drawn for more than two minutes says it is busy, and after ten that it is still in line. After ten
+minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state but one: a `failed`
+answer with nothing to try again, given from the start, is half as high and has no control bar.
 
 | Answer | Shows |
 | --- | --- |
-| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading holds the clock |
+| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading is a tile in their colour until it is there |
 | a 404 from the route | "Replay not found." |
-| another error before any answer, or art that fails to load | a line and Try again |
+| another error before any answer | a line and Try again |
+| art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
+| art that fails to load | the same, with Try again in the control bar |
+
+### Pictures of your own
+
+The API's answer has none of these. A page that passes `replay` can add them to its `match`, and the viewer shows them
+until the art is there, and for good in a match whose art never comes:
+
+```ts
+const match = {
+  ...answer.match,
+  mapPictureUrl: '/maps/shadowscar-landing.webp',
+  weaponPictureUrls: { Sword: '/weapons/sword.svg', RocketLance: '/weapons/lance.svg' },
+  players: answer.match.players.map((player) => ({ ...player, portraitUrl: portraits[player.legendDisplayName] })),
+}
+
+<ReplayViewer replay={{ ...answer, match }} />
+```
+
+| Field | |
+| --- | --- |
+| `players[].portraitUrl` | the legend's picture, shown in the player's tile instead of their colour alone. Its top is cut square |
+| `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
+| `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
+
+A picture that fails to load is left out, and the match plays without it. Pictures on another origin need CORS
+headers, as the viewer fetches them itself.
 
 ## Props
 
@@ -84,6 +114,7 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
+| `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer then shows Try again, which calls this |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 
@@ -180,8 +211,9 @@ replay itself stays where it is. Size the canvas first; the view is cut to its s
 const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
 ```
 
-It returns `false` while some of the art is still loading, so draw it again a little later. It also stays `false` when
-the canvas has no size or the match's art failed to load, which `onArtStateChange` tells.
+It returns `false` while some of what it shows is still loading, the art or a picture of your own, so draw it again a
+little later. It stays `false` while the canvas has no size. A match whose art failed to load, which
+`onArtStateChange` tells, is drawn with its players as tiles and returns `true`.
 
 | Option | |
 | --- | --- |
@@ -190,6 +222,7 @@ the canvas has no size or the match's art failed to load, which `onArtStateChang
 | `showPlayers: false` | the stage alone, for a `drawOverlay` that places the players itself |
 | `showBubbles: false` | no bubble at the edge for a player out of view |
 | `drawOverlay` | as on the viewer, for this picture |
+| `isMoving: true` | a frame of a clip you play yourself: a slow map or portrait no longer returns `false`, only the match's art does |
 
 ## Overlays
 

@@ -62,8 +62,11 @@ describe('leaderboard page', () => {
     expect(html).toContain('31–60 of 200')
   })
 
-  test('links to the guild rankings', () => {
-    expect(renderBoard(boardPage(1, 30, 200))).toMatch(/<a[^>]*href="\/leaderboard\/guilds"[^>]*>.*Guild rankings/)
+  test('is titled player rankings and links to the guild rankings', () => {
+    const html = renderBoard(boardPage(1, 30, 200))
+
+    expect(html).toMatch(/<h1[^>]*>.*Player rankings.*<\/h1>/)
+    expect(html).toMatch(/<a[^>]*href="\/leaderboard\/guilds"[^>]*>.*Guild rankings/)
   })
 
   test('shows how a player moved since yesterday', () => {

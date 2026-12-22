@@ -9,13 +9,14 @@ export function chipColour(slot: number): string {
   return `color-mix(in oklab, ${slotColour(slot)} 38%, var(--color-ink))`
 }
 
-// a mark that plays a clip lights up under the pointer, and has a ring when the keyboard is on it
+// a mark that plays a clip lights up under the pointer, and has a ring when the keyboard is on it. one with nothing to
+// play, as on a match without a replay, is disabled and stays as it is
 export const markPress =
-  'cursor-pointer transition-[filter] duration-100 hover:brightness-125 active:brightness-110 focus-visible:z-10 focus-visible:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  'enabled:cursor-pointer transition-[filter] duration-100 enabled:hover:brightness-125 enabled:active:brightness-110 focus-visible:z-10 focus-visible:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 // the same for marks made of text and pictures, on the room around them
 export const cardPress =
-  'cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary'
+  'enabled:cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary'
 
 // the picture in one of those
-export const picturePress = 'transition-[filter] duration-150 group-hover:brightness-110'
+export const picturePress = 'transition-[filter] duration-150 group-[:enabled:hover]:brightness-110'

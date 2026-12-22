@@ -1,7 +1,6 @@
 import type { LeaderboardRecentActivityEntry } from '@brawltome/contracts'
 import { formatWhole } from '../../lib'
-import { columnLabelStyle } from '../home/RankedTable'
-import { skeletonBarStyle, stripedRowStyle, stripedTableStyle } from '../table-styles'
+import { columnLabelStyle, skeletonBarStyle, stripedRowStyle, stripedTableStyle } from '../table-styles'
 import { Avatars, PlayerNames, rowKey } from './QueuePlayers'
 import { QueueTicks } from './QueueTicks'
 import { changeColour, formatChange } from './queue-format'

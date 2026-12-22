@@ -10,6 +10,8 @@ type ViewerShellProps = {
   className: string | undefined
   style: CSSProperties | undefined
   aspectRatio: number
+  // half the height, for a frame that will never show a match
+  isCompact?: boolean
   stage: ReactNode
   bar: ReactNode
   // in fullscreen the bar and the page's content lie over the stage, and go while nobody touches anything
@@ -25,6 +27,7 @@ type ShellStyle = CSSProperties & { '--btv-reserved': string }
 // the viewer's frame, the same size in every state, so the page never moves when the replay arrives
 export function ViewerShell(props: ViewerShellProps) {
   const className = props.className ? `btv ${props.className}` : 'btv'
+  const isCompact = props.isCompact ?? false
   // the bar and the page's content, measured together so a restyled bar or content that comes later still fits
   const [under, setUnder] = useState<HTMLDivElement | null>(null)
   const underHeightPx = useElementHeight(under)
@@ -41,7 +44,12 @@ export function ViewerShell(props: ViewerShellProps) {
       data-waking={props.isWaking ?? false}
     >
       <style>{VIEWER_CSS}</style>
-      <div ref={props.stageRef} className="btv-stage" style={{ aspectRatio: String(props.aspectRatio) }}>
+      <div
+        ref={props.stageRef}
+        className="btv-stage"
+        data-compact={isCompact}
+        style={{ aspectRatio: String(isCompact ? props.aspectRatio * 2 : props.aspectRatio) }}
+      >
         {props.stage}
       </div>
       <div ref={setUnder} className="btv-under">

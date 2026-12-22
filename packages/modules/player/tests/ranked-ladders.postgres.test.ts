@@ -16,7 +16,9 @@ const outsideCaller = { context: { isInternalCaller: false } }
 
 const seasonThirtyNine = { season: 39, startsAt: '1970-01-01T00:00:00.000Z' }
 const season = { season: 40, startsAt: '2026-06-24T14:00:00.000Z' }
-const beforeTheStart = '2026-06-24T13:59:59.000Z'
+// two hours after the start, when the ladder no longer serves last season's standings
+const ladderReset = '2026-06-24T16:00:00.000Z'
+const beforeTheReset = '2026-06-24T15:59:59.000Z'
 const thisSeason = '2026-07-01T12:00:00.000Z'
 
 let database: TestDatabase
@@ -58,7 +60,7 @@ beforeAll(async () => {
     rating: 1600,
     wins: 6,
     games: 10,
-    observedAt: season.startsAt,
+    observedAt: ladderReset,
   })
 
   await insertPlayer('leaderboard_ranked_observations', 2, { rating: 1609, wins: 20, games: 30 })
@@ -72,7 +74,7 @@ beforeAll(async () => {
   await insertPlayer('leaderboard_ranked_observations', 8, { rating: 2806, region: 'AUS' })
 
   // last season's standing, a player without games, and a region the site doesn't know
-  await insertPlayer('leaderboard_ranked_observations', 9, { rating: 2000, observedAt: beforeTheStart })
+  await insertPlayer('leaderboard_ranked_observations', 9, { rating: 2000, observedAt: beforeTheReset })
   await insertPlayer('leaderboard_ranked_observations', 10, { rating: 2000, wins: 0, games: 0 })
   await insertPlayer('leaderboard_ranked_observations', 11, { rating: 2000, region: 'MOON' })
 

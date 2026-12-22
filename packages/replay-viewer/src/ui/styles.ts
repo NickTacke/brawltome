@@ -21,7 +21,7 @@ function isThemeName(name: string): name is ThemeName {
 }
 
 // set by the viewer itself on its own elements, so they need no default
-const ownProperties = new Set(['reserved'])
+const ownProperties = new Set(['reserved', 'player'])
 
 function withFallbacks(css: string): string {
   return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
@@ -58,7 +58,8 @@ export const VIEWER_CSS = withFallbacks(`
   position: relative; width: 100%; overflow: hidden;
   border-radius: var(--btv-radius) var(--btv-radius) 0 0;
 }
-.btv-canvas { display: block; width: 100%; height: 100%; }
+/* its background is the map's picture, laid as the game lays it under a level */
+.btv-canvas { display: block; width: 100%; height: 100%; background: left top / cover no-repeat; }
 .btv-canvas[data-clickable='true'] { cursor: pointer; }
 /* the stage takes the whole screen in any shape, with the bar and the page's content over its bottom edge */
 .btv:fullscreen { border-radius: 0; overflow: hidden; }
@@ -100,19 +101,49 @@ export const VIEWER_CSS = withFallbacks(`
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 20px; padding: 16px; text-align: center;
 }
-.btv-state-line {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; color: var(--btv-muted);
+/* the map's background as the game lays it under a level: covering the stage from its top left */
+.btv-state-picture { position: absolute; inset: 0; background: left top / cover no-repeat; }
+.btv-state-picture[data-dimmed='true'] { opacity: 0.45; }
+.btv-state > :not(.btv-state-picture) { position: relative; }
+/* over the map, so its words are outlined as the damage over a player is */
+.btv-state-line, .btv-lineup-about, .btv-lineup-name, .btv-lineup-legend {
+  color: rgba(255, 255, 255, 0.95); paint-order: stroke fill; -webkit-text-stroke: 3px rgba(8, 9, 11, 0.9);
 }
-.btv-lineup { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 100%; }
-.btv-lineup-about { margin: 0; color: var(--btv-muted); }
-.btv-lineup-sides { display: grid; gap: 12px 56px; max-width: 100%; }
-.btv-lineup-sides[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.btv-lineup-sides[data-columns='2'] > .btv-lineup-side:first-child { text-align: right; }
-.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.btv-lineup-player { display: flex; flex-direction: column; min-width: 0; }
-.btv-lineup-name { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btv-lineup-legend { color: var(--btv-muted); }
-.btv-progress { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--btv-muted); pointer-events: none; }
+.btv-state-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; font-size: 16px;
+  font-weight: 600;
+}
+.btv-state-line .btv-button { -webkit-text-stroke: 0; }
+/* a wait that is usually over within a moment says nothing until it isn't */
+.btv-state-line[data-late='true'], .btv-note[data-late='true'], .btv-bar-note[data-late='true'] {
+  animation: btv-late 0s 700ms both;
+}
+@keyframes btv-late { from { visibility: hidden; } to { visibility: visible; } }
+.btv-lineup { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 100%; }
+.btv-lineup-about { margin: 0; font-weight: 500; }
+.btv-lineup-sides { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 72px; max-width: 100%; }
+.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; gap: 22px; min-width: 0; }
+.btv-lineup-player { display: flex; flex-direction: column; align-items: center; gap: 9px; width: 92px; min-width: 0; }
+/* the tile a player is drawn as on the level until their art is there */
+.btv-lineup-tile {
+  width: 64px; height: 64px; border-radius: 24%; overflow: hidden; background: #17191d;
+  box-shadow: 0 0 0 3px var(--btv-player), 0 0 0 4.5px rgba(8, 9, 11, 0.9);
+}
+.btv-lineup-portrait { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.btv-lineup-name {
+  max-width: 100%; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.btv-lineup-legend { font-size: 12px; margin-top: -6px; }
+/* a replay that never plays needs no room for a match */
+.btv-stage[data-compact='true'] { min-height: 196px; }
+/* over the level's art, so it is outlined as the damage over a player is */
+.btv-note {
+  position: absolute; left: 12px; top: 10px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap;
+  align-items: center; gap: 2px 10px; color: rgba(255, 255, 255, 0.92); font-size: 13px; font-weight: 600;
+  paint-order: stroke fill; -webkit-text-stroke: 3px rgba(8, 9, 11, 0.9); pointer-events: none;
+}
+.btv-note-share { font-variant-numeric: tabular-nums; }
+.btv-note .btv-button { -webkit-text-stroke: 0; pointer-events: auto; }
 .btv-start {
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
@@ -144,7 +175,15 @@ export const VIEWER_CSS = withFallbacks(`
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
 .btv-icon-button, .btv-menu-button { padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.btv-play, .btv-retry, .btv:fullscreen .btv-play:not(:hover) { color: var(--btv-text); }
+.btv-play, .btv:fullscreen .btv-play:not(:hover) { color: var(--btv-text); }
+/* the one thing to press where something failed: the page's raised button */
+.btv-raised {
+  flex: none; height: 2.25em; padding: 0 12px; white-space: nowrap; background: var(--btv-control-hover);
+  color: var(--btv-text); font-weight: 600;
+}
+.btv-raised:hover { background: color-mix(in srgb, var(--btv-text) 16%, transparent); }
+.btv-bar-note { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.btv-bar-note-copy { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btv-icon { width: 1.35em; height: 1.35em; display: block; }
 /* as wide as its longest speed, so the track beside it keeps its length */
 .btv-speed .btv-menu-button { min-width: 4.1em; padding: 0 0.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -225,11 +264,21 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-toggle { white-space: normal; }
 }
 @container (max-width: 560px) {
+  .btv-bar-note { gap: 6px; }
+  .btv-bar-note .btv-raised { padding: 0 8px; }
+  /* a line with something to press needs the bar's width more than the track does, for as long as it shows */
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-track { display: none; }
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-bar-end { margin-left: auto; }
   .btv-state { gap: 10px; padding: 8px; }
+  .btv-state-line { font-size: 14px; }
   .btv-lineup { gap: 8px; }
-  .btv-lineup-sides { gap: 6px 24px; }
-  .btv-lineup-side { gap: 4px; }
-  .btv-lineup-name { font-size: 14px; }
+  .btv-lineup-sides { gap: 8px 28px; }
+  .btv-lineup-side { gap: 10px; }
+  .btv-lineup-player { gap: 6px; width: 62px; }
+  .btv-lineup-tile { width: 42px; height: 42px; }
+  .btv-lineup-name { font-size: 12px; }
+  .btv-stage[data-compact='true'] { min-height: 150px; }
+  .btv-note { left: 8px; top: 6px; font-size: 11px; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
@@ -246,5 +295,10 @@ export const VIEWER_CSS = withFallbacks(`
     left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
+}
+/* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */
+@container (max-width: 400px) {
+  .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-time { display: none; }
 }
 `)

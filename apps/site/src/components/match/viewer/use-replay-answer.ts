@@ -7,7 +7,7 @@ import { viewerAnswerOf, viewerMatchOf } from './viewer-answer'
 
 // what the viewer is given, and the clock and timeline the page reads alongside it
 export function useReplayAnswer(match: MatchDetailContract, insights: MatchInsights, art: MatchDetailContract['art']) {
-  const timeline = useViewerTimeline(match.timelinePath)
+  const { timeline, retry } = useViewerTimeline(match.timelinePath)
   const matchInput = useMemo(() => viewerMatchOf(insights, match), [insights, match])
   const replay = timeline.state === 'ready' ? timeline.timeline : null
 
@@ -24,5 +24,8 @@ export function useReplayAnswer(match: MatchDetailContract, insights: MatchInsig
   // the lanes' readout reads each player's damage from it
   const readTimeline = useMemo(() => (replay ? timelineFromReplay(replay) : null), [replay])
 
-  return { answer, clock: replay, readTimeline, playerColors }
+  // only a download that failed can be tried again; a match without a timeline has none to get
+  const retryTimeline = timeline.state === 'failed' ? retry : undefined
+
+  return { answer, clock: replay, readTimeline, playerColors, retryTimeline }
 }

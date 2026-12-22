@@ -8,10 +8,10 @@ const sourceRoot = join(import.meta.dir, '../src')
 // these files hold those label styles, and code that wants small caps imports smallCaps or statLabel from player-styles
 const filesWithSmallCaps = new Set([
   'components/guild/MemberTable.tsx',
-  'components/home/RankedTable.tsx',
   'components/match/lead/LeadPanel.tsx',
   'components/MobileMenu.tsx',
   'components/player/player-styles.ts',
+  'components/table-styles.ts',
   'components/theme/ThemeEditor.tsx',
 ])
 

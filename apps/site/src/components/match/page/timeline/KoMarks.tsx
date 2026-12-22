@@ -23,7 +23,7 @@ function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
       type="button"
       tabIndex={isTabStop ? 0 : -1}
       aria-label={`${momentClock(ko.timeMs)}, KO: ${nameOf(ko.victim)} at ${formatDamage(ko.damage)}${byWhom}`}
-      className="group pointer-events-auto absolute inset-y-0 flex w-7 cursor-pointer items-center justify-center outline-none max-lg:w-5"
+      className="group pointer-events-auto absolute inset-y-0 flex w-7 items-center enabled:cursor-pointer justify-center outline-none max-lg:w-5"
       style={{ left: `${at * 100}%` }}
       {...mark([clipOfKo(story, ko)])}
     >
@@ -31,7 +31,7 @@ function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className="size-5 rounded transition-[scale] duration-100 group-hover:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
+          className="size-5 rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
           isDecorative
         />
       ) : null}

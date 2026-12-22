@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
+import type { ArtAdapter, PlayerDrawing, ViewerArt } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import { IDLE_MS } from '../src/hooks/use-idle-controls'
@@ -1697,6 +1697,242 @@ describe('fullscreen', () => {
   })
 })
 
+describe('a stand-in for the art', () => {
+  // resolves when the test says the art has arrived
+  function lateArt() {
+    let arrive: () => void = () => undefined
+
+    const preload = () =>
+      new Promise<void>((resolve) => {
+        arrive = resolve
+      })
+
+    return { ...recordingArt({ preload }), arrive: () => act(async () => arrive()) }
+  }
+
+  const noteText = () => container.querySelector('.btv-bar-note')?.textContent ?? null
+  const noteFor = (state: string) => (state === 'ready' ? undefined : { copy: 'Drawing the legends' })
+
+  test('plays the match while there is no art, and the art takes over where the match is', async () => {
+    const standIn = recordingArt()
+    const real = lateArt()
+    const states: string[] = []
+    const onArtStateChange = (state: string) => states.push(state)
+    const { handle, rerender } = render({ art: undefined, standIn: standIn.art, noteFor, onArtStateChange })
+    const first = handle.current
+
+    expect(noteText()).toBe('Drawing the legends')
+    expect(standIn.players.length).toBeGreaterThan(0)
+
+    act(() => handle.current?.seek(300))
+    act(() => handle.current?.play())
+
+    rerender({ art: real.art, standIn: standIn.art, noteFor, onArtStateChange })
+    runFrames(3)
+
+    // still the stand-in, and the clock runs on
+    expect(real.players).toHaveLength(0)
+    expect(stepOf(handle)).toBeGreaterThan(300)
+
+    await real.arrive()
+    runFrames(2)
+
+    expect(real.players.length).toBeGreaterThan(0)
+    expect(noteText()).toBeNull()
+    expect(handle.current).toBe(first)
+    expect(stepOf(handle)).toBeGreaterThan(300)
+    expect(button('Pause')).toBeDefined()
+    expect(states).toEqual(['loading', 'ready'])
+  })
+
+  test('art that is loaded again takes over a match the stand-in never stopped playing', async () => {
+    const standIn = recordingArt()
+    const failing = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
+    const again = lateArt()
+    const options = { standIn: standIn.art, standInAfterMs: 1200, noteFor, onError: () => {} }
+    const { handle, rerender } = render({ ...options, art: failing.art })
+
+    await act(() => Bun.sleep(0))
+    act(() => handle.current?.play())
+    runFrames(2)
+
+    const stepBefore = stepOf(handle) ?? 0
+
+    rerender({ ...options, art: again.art })
+    standIn.players.length = 0
+    runFrames(3)
+
+    expect(standIn.players.length).toBeGreaterThan(0)
+    expect(noteText()).toBe('Drawing the legends')
+    expect(stepOf(handle)).toBeGreaterThan(stepBefore)
+  })
+
+  test('lays no second picture over the match when the art takes it over', async () => {
+    const real = lateArt()
+    const standIn = recordingArt().art
+    const { rerender } = render({ art: undefined, standIn, noteFor })
+
+    rerender({ art: real.art, standIn, noteFor })
+    await real.arrive()
+
+    // a frozen frame over a match that keeps moving shows everything twice while the camera moves
+    expect(container.querySelectorAll('.btv-stage canvas')).toHaveLength(1)
+  })
+
+  test('tells art that takes the match over from portraits, before it draws, so it can fade in over them', async () => {
+    const real = lateArt()
+    const calls: string[] = []
+    const drawPlayer = real.art.drawPlayer
+    const standIn = recordingArt().art
+    const { rerender } = render({ art: undefined, standIn, noteFor })
+
+    const art: ViewerArt = {
+      ...real.art,
+      takeOver: () => calls.push('take over'),
+      drawPlayer: (ctx, player) => {
+        calls.push('draw')
+
+        return drawPlayer(ctx, player)
+      },
+    }
+
+    rerender({ art, standIn, noteFor })
+    await real.arrive()
+
+    expect(calls.slice(0, 2)).toEqual(['take over', 'draw'])
+    expect(calls.filter((call) => call === 'take over')).toHaveLength(1)
+  })
+
+  test('tells art that is there as the match opens nothing of a takeover, as no portrait was shown', async () => {
+    const real = lateArt()
+    let takeOvers = 0
+    const art: ViewerArt = { ...real.art, takeOver: () => takeOvers++ }
+
+    render({ art, standIn: recordingArt().art, standInAfterMs: 1000, noteFor })
+    await real.arrive()
+    runFrames(2)
+
+    expect(takeOvers).toBe(0)
+  })
+
+  test('holds back for art that may arrive at once, showing the level alone', async () => {
+    const standIn = recordingArt()
+    const real = lateArt()
+    let stagesDrawn = 0
+
+    standIn.art.drawStage = () => {
+      stagesDrawn++
+    }
+
+    render({ art: real.art, standIn: standIn.art, standInAfterMs: 20, noteFor })
+
+    expect(stagesDrawn).toBeGreaterThan(0)
+    expect(standIn.players).toHaveLength(0)
+    expect(noteText()).toBeNull()
+    expect(container.querySelector('.btv-start')).toBeNull()
+
+    await act(() => Bun.sleep(30))
+
+    expect(standIn.players.length).toBeGreaterThan(0)
+    expect(noteText()).toBe('Drawing the legends')
+    expect(container.querySelector('.btv-start')).not.toBeNull()
+  })
+
+  test('draws pictures of a moment before the art is there', () => {
+    const standIn = recordingArt()
+    const { handle } = render({ art: undefined, standIn: standIn.art })
+    const canvas = document.createElement('canvas')
+
+    canvas.width = 320
+    canvas.height = 180
+    standIn.players.length = 0
+
+    expect(handle.current?.drawStill(canvas, { step: 200 })).toBe(true)
+    expect(standIn.players.map((player) => player.step)).toContain(200)
+  })
+
+  test('a picture drawn while the map or a portrait is still on its way is one to draw again', () => {
+    let arePicturesComing = true
+    const standIn: ViewerArt = { ...recordingArt().art, arePicturesComing: () => arePicturesComing }
+    const { handle } = render({ art: undefined, standIn })
+    const canvas = document.createElement('canvas')
+
+    canvas.width = 320
+    canvas.height = 180
+
+    expect(handle.current?.drawStill(canvas, { step: 200 })).toBe(false)
+
+    arePicturesComing = false
+
+    expect(handle.current?.drawStill(canvas, { step: 200 })).toBe(true)
+  })
+
+  test('a frame of a clip is never held for a map or a portrait that is slow', () => {
+    const standIn: ViewerArt = { ...recordingArt().art, arePicturesComing: () => true }
+    const { handle } = render({ art: undefined, standIn })
+    const canvas = document.createElement('canvas')
+
+    canvas.width = 320
+    canvas.height = 180
+
+    expect(handle.current?.drawStill(canvas, { step: 200, isMoving: true })).toBe(true)
+  })
+
+  test('keeps playing when the art fails, and says what the page gives it to say', async () => {
+    const standIn = recordingArt()
+    const failing = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
+    const said = (state: string) => ({ copy: state === 'failed' ? 'No art' : 'Loading' })
+
+    render({ art: failing.art, standIn: standIn.art, noteFor: said, onError: () => {} })
+    await act(() => Bun.sleep(0))
+
+    expect(noteText()).toBe('No art')
+    expect(button('Play').disabled).toBe(false)
+  })
+
+  test('keeps the map picture under the players until the level itself is drawn', async () => {
+    const standIn = recordingArt()
+    const listeners = new Set<() => void>()
+    let isLevelDrawn = false
+
+    const slowLevel: ViewerArt = {
+      ...standIn.art,
+      hasStage: () => isLevelDrawn,
+      subscribe: (redraw) => {
+        listeners.add(redraw)
+
+        return () => listeners.delete(redraw)
+      },
+    }
+
+    render({ art: undefined, standIn: slowLevel, mapPictureUrl: 'https://site.test/maps/a.webp' })
+    await act(() => Bun.sleep(0))
+    runFrames(2)
+
+    const canvas = container.querySelector<HTMLCanvasElement>('.btv-canvas')
+
+    expect(standIn.players.length).toBeGreaterThan(0)
+    expect(canvas?.style.backgroundImage).toContain('https://site.test/maps/a.webp')
+    // nothing of the picture lies in the stage, where it would be painted over the match and take its presses
+    expect(container.querySelector('.btv-stage .btv-state-picture')).toBeNull()
+
+    isLevelDrawn = true
+    act(() => listeners.forEach((redraw) => redraw()))
+
+    expect(canvas?.style.backgroundImage).toBe('')
+  })
+
+  test('says it on the stage for a viewer without its bar', async () => {
+    const standIn = recordingArt()
+
+    render({ art: undefined, standIn: standIn.art, noteFor, controls: false })
+    await act(() => Bun.sleep(0))
+
+    expect(container.querySelector('.btv-note')?.textContent).toBe('Drawing the legends')
+    expect(noteText()).toBeNull()
+  })
+})
+
 describe('the public viewer', () => {
   const lineupMatch: ReplayMatchInput = {
     mapName: 'Shadowscar Landing',
@@ -1733,9 +1969,11 @@ describe('the public viewer', () => {
   })
 
   async function show(props: ComponentProps<typeof ReplayViewer>): Promise<void> {
-    container = document.createElement('div')
-    document.body.append(container)
-    root ??= createRoot(container)
+    if (!root) {
+      container = document.createElement('div')
+      document.body.append(container)
+      root = createRoot(container)
+    }
 
     await act(async () => {
       root?.render(<ReplayViewer {...props} />)
@@ -1751,7 +1989,7 @@ describe('the public viewer', () => {
 
     await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch } })
 
-    expect(statusText()).toBe('Drawing the match. About a minute.')
+    expect(statusText()).toBe('Drawing the match')
     expect(container.textContent).toContain('Silk')
     expect(container.textContent).toContain('Wu Shang')
     expect(container.textContent).toContain('Ranked 1v1 · Shadowscar Landing · 0:10')
@@ -1765,7 +2003,7 @@ describe('the public viewer', () => {
     expect(container.querySelector('.btv-track')).toBeNull()
   })
 
-  test('nor when its art failed to load', async () => {
+  test('nor when its art failed to load, which leaves the match playing', async () => {
     answerWith(() => new Response('', { status: 500 }))
 
     const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
@@ -1775,7 +2013,8 @@ describe('the public viewer', () => {
     await show({ replay, track: false, onError: () => {} })
     await act(() => Bun.sleep(5))
 
-    expect(statusText()).toContain("Couldn't draw this match.")
+    expect(statusText()).toContain("Legends didn't load")
+    expect(button('Play').disabled).toBe(false)
     expect(container.querySelector('.btv-controls')).not.toBeNull()
     expect(container.querySelector('.btv-track')).toBeNull()
   })
@@ -1783,7 +2022,8 @@ describe('the public viewer', () => {
   test('names show in the colours the page gives, the viewer colours for the rest', async () => {
     await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, playerColors: { 1: '#3987e5' } })
 
-    const colors = [...container.querySelectorAll<HTMLElement>('.btv-lineup-name')].map((name) => name.style.color)
+    const players = [...container.querySelectorAll<HTMLElement>('.btv-lineup-player')]
+    const colors = players.map((player) => player.style.getPropertyValue('--btv-player'))
 
     expect(colors).toEqual(['#3987e5', slotColor(2)])
   })
@@ -1813,12 +2053,95 @@ describe('the public viewer', () => {
     expect(handle.current?.getStep()).toBe(300)
   })
 
-  test('a failed replay says why, in the same frame', async () => {
+  test('a replay with its timeline plays while its art is drawn', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    const states: string[] = []
+    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
+
+    await show({ replay: drawing, ref: handle, onArtStateChange: (state) => states.push(state) })
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toBe('Drawing legends')
+    expect(container.querySelector('.btv-lineup')).toBeNull()
+    expect(button('Play').disabled).toBe(false)
+    expect(states).toEqual(['loading'])
+
+    act(() => handle.current?.seek(300))
+
+    // the route answers with a fresh copy of the timeline each time, which never starts the match again
+    await show({ replay: { ...drawing, timeline: viewerTimeline() }, ref: handle })
+
+    expect(handle.current?.getStep()).toBe(300)
+  })
+
+  test('a match whose art never comes plays too, and says its art is not coming', async () => {
+    const states: string[] = []
+    const replay: ReplayAnswer = { state: 'failed', id: 'a', reason: 'no-art', match: lineupMatch, timeline }
+
+    await show({ replay, onArtStateChange: (state) => states.push(state) })
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toBe('Unranked, portraits only')
+    expect(button('Play').disabled).toBe(false)
+    expect(states).toEqual(['failed'])
+  })
+
+  test('a replay still being read shows its map and holds its line back', async () => {
+    const match = { ...lineupMatch, mapPictureUrl: 'https://art.test/sheets/map.webp' }
+
+    await show({ replay: { state: 'parsing', id: 'a', match } })
+
+    const picture = container.querySelector<HTMLElement>('.btv-state-picture')
+
+    expect(picture?.style.backgroundImage).toContain('https://art.test/sheets/map.webp')
+    expect(picture?.dataset.dimmed).toBe('false')
+    expect(container.querySelector<HTMLElement>('.btv-bar-note')?.dataset.late).toBe('true')
+    expect(statusText()).toBe('Reading replay')
+    expect(container.querySelector('.btv-state-line')).toBeNull()
+    expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
+    expect(button('Play').disabled).toBe(true)
+  })
+
+  test('a replay that never plays says why over who played, in a frame half as high and without a bar', async () => {
     await show({ replay: { state: 'failed', id: 'a', reason: 'no-timeline', match: lineupMatch } })
 
+    expect(container.querySelector('.btv-controls')).toBeNull()
+    expect(container.querySelector('button')).toBeNull()
     expect(statusText()).toBe("Custom games can't be played back.")
-    expect(stageStyle()).toStartWith(String(16 / 9))
-    expect(container.querySelector('.btv-retry')).toBeNull()
+    expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
+    expect(container.querySelector<HTMLElement>('.btv-stage')?.dataset.compact).toBe('true')
+    expect(stageStyle()).toStartWith(String((16 / 9) * 2))
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
+  })
+
+  test('try again where nothing can play yet hands the focus to the match once it is there', async () => {
+    const failed: ReplayAnswer = { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }
+
+    answerWith(() => new Response('', { status: 404 }))
+    await show({ replay: failed, onRetry: () => {} })
+    button('Try again').focus()
+    await act(async () => button('Try again').click())
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch, timeline }, onRetry: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(document.activeElement).toBe(button('Play'))
+  })
+
+  test('the focus stays with a reader who went elsewhere on the page meanwhile', async () => {
+    const failed: ReplayAnswer = { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }
+    const elsewhere = document.createElement('button')
+
+    document.body.append(elsewhere)
+    await show({ replay: failed, onRetry: () => {} })
+    await act(async () => button('Try again').click())
+    elsewhere.focus()
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch, timeline }, onRetry: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(document.activeElement).toBe(elsewhere)
+    elsewhere.remove()
   })
 
   test('src that is not found says so', async () => {
@@ -1828,6 +2151,31 @@ describe('the public viewer', () => {
 
     expect(asked).toEqual(['/replay/a'])
     expect(statusText()).toBe('Replay not found.')
+  })
+
+  test('a failed replay the page can get again offers try again, which asks the page', async () => {
+    let retries = 0
+
+    const onRetry = () => {
+      retries++
+    }
+
+    await show({ replay: { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }, onRetry })
+
+    expect(statusText()).toContain("Couldn't read this replay.")
+    expect(button('Try again').className).toBe('btv-button btv-raised')
+    // a failure that may pass keeps the frame's height, so trying again moves nothing
+    expect(container.querySelector<HTMLElement>('.btv-stage')?.dataset.compact).toBe('false')
+
+    await act(async () => button('Try again').click())
+
+    expect(retries).toBe(1)
+  })
+
+  test('a replay that plays or is on its way offers no try again of the page', async () => {
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, onRetry: () => {} })
+
+    expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
   test('src that breaks is reported, and try again asks again', async () => {
@@ -1874,6 +2222,204 @@ describe('the public viewer', () => {
     expect(asked).toEqual(['/replay/a', 'https://art.test/m.json'])
   })
 
+  const pictured: ReplayMatchInput = {
+    ...lineupMatch,
+    mapPictureUrl: 'https://site.test/maps/shadowscar.webp',
+    players: lineupMatch.players.map((player) => ({
+      ...player,
+      portraitUrl: `https://site.test/legends/${player.slot}.webp`,
+    })),
+  }
+
+  const storedArt = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+  const never = () => new Promise<Response>(() => {})
+  const gone = () => new Response('', { status: 404 })
+  const askedFor = (url: string) => asked.filter((one) => one === url).length
+
+  test('art that comes while the match plays takes over a match that never stopped', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: pictured, timeline }
+
+    answerWith((url) => (url === storedArt.manifestUrl ? never() : gone()))
+    await show({ replay: drawing, ref: handle })
+    act(() => handle.current?.seek(300))
+    act(() => handle.current?.play())
+
+    await show({ replay: { state: 'ready', id: 'a', match: pictured, timeline, art: storedArt }, ref: handle })
+    runFrames(3)
+
+    // no moment with the level alone, and the pictures the match already plays with are not loaded again
+    expect(container.querySelector('.btv-bar-note')).not.toBeNull()
+    expect(stepOf(handle)).toBeGreaterThan(300)
+    expect(button('Pause')).toBeDefined()
+    expect(askedFor('https://site.test/legends/1.webp')).toBe(1)
+    expect(askedFor(pictured.mapPictureUrl ?? '')).toBe(1)
+  })
+
+  test('a screen reader hears what loads, not every number of it', async () => {
+    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
+
+    answerWith(never)
+    await show({ replay: drawing })
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt } })
+
+    const share = container.querySelector('[role="status"] .btv-note-share')
+
+    expect(share?.textContent).toContain('0%')
+    expect(share?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  test('trying again after art that failed leaves the match playing', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    let answer: () => Response | Promise<Response> = () => new Response('', { status: 500 })
+
+    answerWith(() => answer())
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      ref: handle,
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    act(() => handle.current?.play())
+    runFrames(2)
+
+    const stepBefore = stepOf(handle) ?? 0
+
+    answer = never
+    await act(async () => button('Try again').click())
+    runFrames(3)
+
+    expect(statusText()).toContain('Loading legends')
+    expect(stepOf(handle)).toBeGreaterThan(stepBefore)
+  })
+
+  test('trying again reads a manifest that arrived broken again', async () => {
+    answerWith(() => new Response('{"format": 3, "pla', { status: 200 }))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toContain("Legends didn't load")
+
+    await act(async () => {
+      button('Try again').click()
+      await Bun.sleep(5)
+    })
+
+    expect(askedFor(storedArt.manifestUrl)).toBe(2)
+  })
+
+  // art that loads and has no legend in it
+  const emptyManifest = {
+    format: 3,
+    replay: 'a.replay',
+    patch: '11.02',
+    map: { id: 1, name: 'Shadowscar Landing', layout: 'maps/a.json' },
+    animations: [],
+    objectAnimations: [],
+    start: { from: 0, to: 0 },
+    sheetOrder: [],
+    players: {},
+    bytes: {},
+  }
+
+  const emptyMapFile = { format: 3, layout: { art: [] }, artAssets: {} }
+
+  test('trying again for a legend, after art that was there at once, leaves the match playing', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+
+    let answer: (url: string) => Response | Promise<Response> = (url) =>
+      Response.json(url === storedArt.manifestUrl ? emptyManifest : emptyMapFile)
+
+    answerWith((url) => answer(url))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      ref: handle,
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    act(() => handle.current?.play())
+    runFrames(3)
+
+    const stepBefore = stepOf(handle) ?? 0
+
+    answer = never
+    await act(async () => button('Try again').click())
+    runFrames(3)
+
+    // no moment with the level alone and no stopped clock: the portraits play on while the art is read again
+    expect(stepOf(handle)).toBeGreaterThan(stepBefore)
+    expect(statusText()).toContain('Loading legends')
+    // the button went, and the keyboard stays in the viewer
+    expect(document.activeElement).toBe(button('Pause'))
+  })
+
+  test('the next match plays on its own map, also when nothing in the answer tells the two apart', async () => {
+    const artOf = (name: string) => ({ manifestUrl: `https://art.test/${name}.json`, baseUrl: 'https://art.test' })
+    const mapOf = (name: string) => ({ ...emptyManifest.map, layout: `maps/${name}.json` })
+
+    const manifests: Record<string, object> = {
+      'https://art.test/first.json': { ...emptyManifest, map: mapOf('f1') },
+      'https://art.test/second.json': { ...emptyManifest, map: mapOf('f2') },
+    }
+
+    const respond = (url: string) => Response.json(manifests[url] ?? emptyMapFile)
+
+    answerWith(respond)
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: artOf('first') } })
+    await act(() => Bun.sleep(5))
+
+    // read by what plays the match before its art, and by the art
+    expect(askedFor('https://art.test/maps/f1.json')).toBe(2)
+
+    answerWith(respond)
+    await show({ replay: { state: 'ready', id: 'b', match: lineupMatch, timeline, art: artOf('second') } })
+    await act(() => Bun.sleep(5))
+
+    expect(askedFor('https://art.test/maps/f2.json')).toBe(2)
+    expect(askedFor('https://art.test/maps/f1.json')).toBe(0)
+  })
+
+  test('players the art has nothing for keep their portrait, and the stage says so', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+
+    answerWith((url) => Response.json(url === storedArt.manifestUrl ? emptyManifest : emptyMapFile))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      ref: handle,
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    act(() => handle.current?.play())
+    runFrames(3)
+
+    expect(statusText()).toContain("2 legends didn't load")
+    // in the bar beside the time, as the raised button a page has for the one thing to press
+    expect(button('Try again').className).toBe('btv-button btv-raised')
+    expect(button('Try again').closest('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-note')).toBeNull()
+    expect(stepOf(handle)).toBeGreaterThan(0)
+  })
+
+  test('the map picture stays until the level can be drawn', async () => {
+    answerWith(never)
+    await show({ replay: { state: 'ready', id: 'a', match: pictured, timeline, art: storedArt } })
+
+    const canvas = container.querySelector<HTMLCanvasElement>('.btv-stage > canvas')
+
+    expect(canvas?.style.backgroundImage).toContain(pictured.mapPictureUrl ?? 'no picture')
+  })
+
   test('a ready replay loads the art it names, and art that fails to load can be loaded again', async () => {
     const errors: Error[] = []
     const states: string[] = []
@@ -1892,7 +2438,7 @@ describe('the public viewer', () => {
     await act(() => Bun.sleep(5))
 
     expect(asked).toEqual(['https://art.test/m.json'])
-    expect(statusText()).toContain("Couldn't draw this match.")
+    expect(statusText()).toContain("Legends didn't load")
     expect(errors).toHaveLength(1)
     expect(states).toEqual(['loading', 'failed'])
 
@@ -1903,5 +2449,144 @@ describe('the public viewer', () => {
 
     expect(asked).toEqual(['https://art.test/m.json', 'https://art.test/m.json'])
     expect(states).toEqual(['loading', 'failed', 'loading', 'failed'])
+  })
+
+  // an art store with one legend in it, player 1, whose first seconds load and whose rest waits for sendTheRest.
+  // player 1 runs, in an animation only that rest can have
+  // more is what else the manifest holds, such as the objects' art
+  function legendStore(more: object = {}) {
+    // a pack with no animation in it, as the art store writes one: "BHA3", no names, no animations
+    const emptyPack = () => new Response(new Uint8Array([0x42, 0x48, 0x41, 0x33, 0, 0, 0, 0]))
+    const paths = { group: 'art/11111111111111111111111111111111.json', start: 'anims/2222222222222222.bin' }
+    const restPath = 'anims/3333333333333333.bin'
+    let sendTheRest: (response: Response) => void = () => {}
+
+    const theRest = new Promise<Response>((resolve) => {
+      sendTheRest = resolve
+    })
+
+    const legend = { slot: 1, name: 'Tule', legend: { id: 3, name: 'Bodvar' }, art: [paths.group], startAnimations: [] }
+    const look = { skin: 0, colorScheme: 0, weaponSkins: [] }
+
+    const manifest = {
+      ...emptyManifest,
+      animations: [['a__Animation', 'Run']],
+      players: { '1': { ...legend, look, start: paths.start, rest: restPath } },
+      bytes: { [paths.group]: 50, [paths.start]: 50, [restPath]: 100 },
+      ...more,
+    }
+
+    const files: Record<string, () => Response | Promise<Response>> = {
+      [storedArt.manifestUrl]: () => Response.json(manifest),
+      [`${storedArt.baseUrl}/${paths.group}`]: () =>
+        Response.json({ format: 3, sheets: [], pieces: [], bones: {}, weapons: {} }),
+      [`${storedArt.baseUrl}/${paths.start}`]: emptyPack,
+      [`${storedArt.baseUrl}/${restPath}`]: () => theRest,
+    }
+
+    return { files, sendTheRest: () => sendTheRest(emptyPack()) }
+  }
+
+  test('trying again starts its percentage from nothing', async () => {
+    const { files } = legendStore()
+    let respond = (url: string) => files[url]?.() ?? Response.json(emptyMapFile)
+
+    answerWith((url) => respond(url))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    runFrames(2)
+
+    // half of the art is there, and player 2 has none
+    expect(statusText()).toContain("legend didn't load")
+
+    respond = never
+    await act(async () => button('Try again').click())
+
+    expect(statusText()).toBe('Loading legends 0%')
+  })
+
+  test('a match that begins with a legend still waiting for their art keeps the loading note', async () => {
+    const { files } = legendStore()
+    const onlyFirst = timeline.positions.slots.filter((slot) => slot.slot === 1)
+    const alone = { ...timeline, positions: { ...timeline.positions, slots: onlyFirst } }
+
+    answerWith((url) => files[url]?.() ?? Response.json(emptyMapFile))
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline: alone, art: storedArt } })
+    await act(() => Bun.sleep(5))
+    act(() => runFrames(2))
+
+    expect(statusText()).toStartWith('Loading legends')
+  })
+
+  test("a load that stops short of art that is no player's says so, and can be tried again", async () => {
+    const lostPath = 'anims/4444444444444444.bin'
+    const objects = { art: [], start: 'anims/2222222222222222.bin', rest: lostPath, startAnimations: [] }
+    const { files, sendTheRest } = legendStore({ objects })
+    const nobody = { ...timeline, positions: { ...timeline.positions, slots: [] } }
+
+    files[`${storedArt.baseUrl}/${lostPath}`] = () => new Response('', { status: 404 })
+    answerWith((url) => files[url]?.() ?? Response.json(emptyMapFile))
+    sendTheRest()
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline: nobody, art: storedArt },
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    runFrames(2)
+
+    expect(statusText()).toContain("Some art didn't load")
+    expect(button('Try again')).not.toBeNull()
+  })
+
+  test('the next match starts without what the last one said of its legends', async () => {
+    const nobody = { ...timeline, positions: { ...timeline.positions, slots: [] } }
+
+    answerWith((url) => Response.json(url === storedArt.manifestUrl ? emptyManifest : emptyMapFile))
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt }, onError: () => {} })
+    await act(() => Bun.sleep(5))
+    runFrames(2)
+
+    expect(statusText()).toContain("2 legends didn't load")
+
+    // a match that shows nobody yet has nobody to say it of
+    await show({ replay: { state: 'ready', id: 'b', match: lineupMatch, timeline: nobody, art: storedArt } })
+    await act(() => Bun.sleep(5))
+    runFrames(2)
+
+    expect(statusText()).toBe('')
+  })
+
+  test('a picture of a moment is not whole while art of its legends is on its way', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    const canvas = document.createElement('canvas')
+    const { files, sendTheRest } = legendStore()
+
+    canvas.width = 320
+    canvas.height = 180
+    answerWith((url) => files[url]?.() ?? Response.json(emptyMapFile))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      ref: handle,
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+
+    const isWholeBefore = handle.current?.drawStill(canvas, { step: 10 })
+
+    sendTheRest()
+    await act(() => Bun.sleep(5))
+
+    expect(isWholeBefore).toBe(false)
+    // art that never comes leaves a picture that is as whole as it gets
+    expect(handle.current?.drawStill(canvas, { step: 10 })).toBe(true)
   })
 })

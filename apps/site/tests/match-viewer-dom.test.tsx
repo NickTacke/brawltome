@@ -103,15 +103,17 @@ describe('the match page with ?player=viewer', () => {
     await unmount()
   })
 
-  test('shows who plays in the site colours while the match is drawn', async () => {
+  test('shows who plays in the site colours while the replay is read', async () => {
     const match = matchDetailOf('duel-a', { state: 'queued', manifestUrl: null, baseUrl: null })
 
     await mount(<MatchByKind match={match} isViewer />)
 
-    const names = [...container.querySelectorAll<HTMLElement>('.btv-lineup-name')].map((name) => name.style.color)
+    const players = [...container.querySelectorAll<HTMLElement>('.btv-lineup-player')]
+    const rings = players.map((player) => player.style.getPropertyValue('--btv-player'))
 
-    expect(container.textContent).toContain('Drawing the match.')
-    expect(names).toEqual([slotColour(1), slotColour(2)])
+    expect(container.textContent).toContain('Reading replay')
+    expect(rings).toEqual([slotColour(1), slotColour(2)])
+    expect(container.querySelectorAll('.btv-lineup-portrait')).toHaveLength(2)
 
     await unmount()
   })

@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { askAgainInMs } from '../src/source/ask-again'
 import { frameMessageOf } from '../src/source/frame-message'
+import { playableOf } from '../src/source/playable'
 import type { ReplayAnswer } from '../src/source/replay-answer'
 import { readReplayAnswer } from '../src/source/replay-answer'
 import type { Ask, ReplaySource } from '../src/source/use-replay-source'
 import { poll } from '../src/source/use-replay-source'
+import type { Wait } from '../src/source/wait'
+import { waitAfter, waitingIdOf } from '../src/source/wait'
 import { viewerTimeline } from './fixture'
 
 const match = {
@@ -74,21 +77,32 @@ describe('the answer', () => {
 })
 
 describe('the frame', () => {
-  const answered = (answer: unknown, waitedMs = 0) => {
+  const answered = (answer: unknown, wait: Wait = 'short') => {
     const read = readReplayAnswer(answer)
 
     if (!read) {
       throw new Error('not an answer')
     }
 
-    return frameMessageOf({ status: 'answered', answer: read, waitedMs })
+    return frameMessageOf({ status: 'answered', answer: read }, wait)
   }
 
   test('says what is happening while the replay is parsed and drawn, with the players once they are known', () => {
-    expect(answered({ state: 'parsing', id: 'a' })).toEqual({ copy: 'Reading replay', match: null, canRetry: false })
-    expect(answered({ state: 'drawing', id: 'a', match })?.copy).toBe('Drawing the match. About a minute.')
-    expect(answered({ state: 'drawing', id: 'a', match }, 130_000)?.copy).toBe('Still drawing. Busy right now.')
+    expect(answered({ state: 'parsing', id: 'a' })).toMatchObject({ copy: 'Reading replay', match: null })
+    expect(answered({ state: 'parsing', id: 'a', match })?.match).toEqual(match)
     expect(answered({ state: 'drawing', id: 'a', match })?.match).toBe(match)
+  })
+
+  test('promises no time for the drawing, and says so when the line is long', () => {
+    expect(answered({ state: 'drawing', id: 'a', match })?.copy).toBe('Drawing the match')
+    expect(answered({ state: 'drawing', id: 'a', match }, 'long')?.copy).toBe('Drawing the match. Busy right now.')
+    expect(answered({ state: 'drawing', id: 'a', match }, 'very-long')?.copy).toBe('Still in line to be drawn')
+  })
+
+  test('a wait that may be over the next moment holds its line back', () => {
+    expect(frameMessageOf({ status: 'loading' }, 'short')).toMatchObject({ copy: 'Loading replay', isPassing: true })
+    expect(answered({ state: 'parsing', id: 'a' })?.isPassing).toBe(true)
+    expect(answered({ state: 'drawing', id: 'a', match })?.isPassing).toBeUndefined()
   })
 
   test('names each failure in a line', () => {
@@ -100,18 +114,89 @@ describe('the frame', () => {
   })
 
   test('offers to try again where trying again can help', () => {
-    expect(frameMessageOf({ status: 'unreachable' })).toMatchObject({ canRetry: true })
+    const gaveUp: ReplaySource = { status: 'gave-up', answer: { state: 'drawing', id: 'a', match } }
 
-    expect(frameMessageOf({ status: 'gave-up', answer: { state: 'drawing', id: 'a', match } })).toMatchObject({
-      copy: 'Still drawing. Try again later.',
-      canRetry: true,
+    expect(frameMessageOf({ status: 'unreachable' }, 'short')).toMatchObject({ canRetry: true })
+    expect(frameMessageOf(gaveUp, 'short')).toMatchObject({ copy: 'Still drawing. Try again later.', canRetry: true })
+
+    expect(frameMessageOf({ status: 'not-found' }, 'short')).toMatchObject({
+      copy: 'Replay not found.',
+      canRetry: false,
     })
-
-    expect(frameMessageOf({ status: 'not-found' })).toMatchObject({ copy: 'Replay not found.', canRetry: false })
   })
 
   test('has nothing to say once the replay can play', () => {
     expect(answered({ state: 'ready', id: 'a', match, timeline: viewerTimeline(), art })).toBeNull()
+  })
+})
+
+describe('the wait', () => {
+  test('is long after two minutes and very long after ten', () => {
+    expect(waitAfter(0)).toBe('short')
+    expect(waitAfter(119_000)).toBe('short')
+    expect(waitAfter(120_000)).toBe('long')
+    expect(waitAfter(599_000)).toBe('long')
+    expect(waitAfter(600_000)).toBe('very-long')
+  })
+
+  test('is counted for a replay that is read or drawn, and for no other', () => {
+    const answered = (answer: ReplayAnswer): ReplaySource => ({ status: 'answered', answer })
+
+    expect(waitingIdOf(answered({ state: 'parsing', id: 'a' }))).toBe('a')
+    expect(waitingIdOf(answered({ state: 'drawing', id: 'b', match }))).toBe('b')
+    expect(waitingIdOf(answered({ state: 'failed', id: 'c', reason: 'expired', match }))).toBeNull()
+    expect(waitingIdOf({ status: 'loading' })).toBeNull()
+  })
+})
+
+describe('a replay that plays before its art', () => {
+  const timeline = viewerTimeline()
+  const answered = (answer: ReplayAnswer): ReplaySource => ({ status: 'answered', answer })
+
+  test('plays from its timeline while the art is drawn, and says the legends are', () => {
+    const drawing = answered({ state: 'drawing', id: 'a', match, timeline })
+
+    expect(playableOf(drawing, 'short')).toMatchObject({ timeline, art: null, note: 'Drawing legends' })
+    expect(playableOf(drawing, 'long')?.note).toBe('Drawing legends, busy')
+    expect(playableOf(drawing, 'very-long')?.note).toBe('Still in line')
+  })
+
+  test('has nothing to play without a timeline', () => {
+    expect(playableOf(answered({ state: 'drawing', id: 'a', match }), 'short')).toBeNull()
+    expect(playableOf(answered({ state: 'parsing', id: 'a', match }), 'short')).toBeNull()
+    expect(playableOf({ status: 'loading' }, 'short')).toBeNull()
+  })
+
+  test('plays a match whose art failed or never comes, and waits for no art then', () => {
+    const failed = answered({ state: 'failed', id: 'a', reason: 'art-failed', match, timeline })
+    const unranked = answered({ state: 'failed', id: 'a', reason: 'no-art', match, timeline })
+
+    expect(playableOf(failed, 'short')).toMatchObject({ isArtComing: false, note: "Legends couldn't be drawn" })
+    expect(playableOf(unranked, 'short')?.note).toBe('Unranked, portraits only')
+  })
+
+  test('a failure that leaves no match to play stays a line in the frame', () => {
+    const expired = answered({ state: 'failed', id: 'a', reason: 'expired', match, timeline })
+
+    expect(playableOf(expired, 'short')).toBeNull()
+  })
+
+  test('a ready replay plays with its art, and one given up on can be asked for again', () => {
+    const ready = answered({ state: 'ready', id: 'a', match, timeline, art })
+    const gaveUp: ReplaySource = { status: 'gave-up', answer: { state: 'drawing', id: 'a', match, timeline } }
+
+    expect(playableOf(ready, 'short')).toMatchObject({ art, canAskAgain: false })
+    expect(playableOf(gaveUp, 'short')).toMatchObject({ note: 'Still in line', canAskAgain: true })
+  })
+
+  test('the answer keeps a timeline that comes before the art', () => {
+    expect(readReplayAnswer({ state: 'drawing', id: 'a', match, timeline })).toMatchObject({ timeline })
+
+    expect(readReplayAnswer({ state: 'drawing', id: 'a', match, timeline: 'soon' })).toEqual({
+      state: 'drawing',
+      id: 'a',
+      match,
+    })
   })
 })
 
@@ -167,7 +252,7 @@ describe('the re-ask loop', () => {
     return { ask, asked: () => count }
   }
 
-  const answered = (answer: ReplayAnswer): ReplaySource => ({ status: 'answered', answer, waitedMs: 0 })
+  const answered = (answer: ReplayAnswer): ReplaySource => ({ status: 'answered', answer })
 
   async function settle(): Promise<void> {
     for (let index = 0; index < 10; index++) {

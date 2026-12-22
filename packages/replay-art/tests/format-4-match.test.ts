@@ -7,11 +7,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Matrix } from '@brawltome/replay-core'
 import type { AnyArtGroup, ManifestFormat4, Replay, SetSheet } from '..'
-import { drawObject, drawPlayer, isReady, loadReplay } from '..'
 import type { ManifestArt } from '../src/format.ts'
 import { installFakeCanvas, removeFakeCanvas } from './fake-canvas.ts'
 import type { DrawToPack } from './pack-writer.ts'
 import { writePack } from './pack-writer.ts'
+import type { Reader } from './readers.ts'
+import { current, readers } from './readers.ts'
 
 const artUrl = 'https://art.test/'
 const manifestUrl = 'https://brawltome.test/matches/abc/manifest.json'
@@ -96,6 +97,9 @@ const piecesByLook = {
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
+// the reader the tests run with, set by each run of them
+let reader: Reader = current
+
 function countingContext() {
   let pieces = 0
 
@@ -120,7 +124,7 @@ function piecesDrawnBy(replay: Replay): Record<string, number> {
     for (const { weapon, look } of manifest.players[slot].looks) {
       const counting = countingContext()
 
-      drawPlayer(counting.context, replay, player, { ...pose, facingRight: true, weapon, look }, IDENTITY)
+      reader.drawPlayer(counting.context, replay, player, { ...pose, facingRight: true, weapon, look }, IDENTITY)
       drawn[`player ${slot} ${weapon}`] = counting.pieces()
     }
   }
@@ -130,15 +134,16 @@ function piecesDrawnBy(replay: Replay): Record<string, number> {
 
     const object = { index: 0, owner: null, look, matrix: IDENTITY, alpha: 1, behind: false }
 
-    drawObject(counting.context, replay, { ...pose, ...object }, IDENTITY)
+    reader.drawObject(counting.context, replay, { ...pose, ...object }, IDENTITY)
     drawn[`objects ${look}`] = counting.pieces()
   }
 
   return drawn
 }
 
-// stubStore serves the match and records the paths asked for. the sheets past the first ones wait for release()
-function stubStore() {
+// stubStore serves the match, but for the paths it lost, and records the paths asked for. the sheets past the first
+// ones wait for release()
+function stubStore(lost: string[] = []) {
   const paths: string[] = []
   let release = () => {}
 
@@ -155,6 +160,10 @@ function stubStore() {
     const pack = packs.get(path)
 
     paths.push(path)
+
+    if (lost.includes(path)) {
+      return new Response(null, { status: 404 })
+    }
 
     if (pack) {
       return new Response(pack)
@@ -181,7 +190,11 @@ function stubStore() {
 beforeAll(installFakeCanvas)
 afterAll(removeFakeCanvas)
 
-describe('a match drawn from pre-drawn sets', () => {
+describe.each(readers)('a match drawn from pre-drawn sets, by %s', (_, given) => {
+  beforeAll(() => {
+    reader = given
+  })
+
   test('shows something of every player on its first sheets', () => {
     for (const player of Object.values(manifest.players)) {
       const shown = everyDrawOf(player).filter((draw) => sheetsShownBy(player, draw).length > 0)
@@ -215,7 +228,7 @@ describe('a match drawn from pre-drawn sets', () => {
     const store = stubStore()
     const missing: string[] = []
 
-    const replay = await loadReplay(manifestUrl, {
+    const replay = await reader.loadReplay(manifestUrl, {
       baseUrl: artUrl,
       fetch: store.fetch,
       onMissing: (slot) => missing.push(slot),
@@ -225,10 +238,10 @@ describe('a match drawn from pre-drawn sets', () => {
 
     for (const player of players) {
       for (const animation of player.info.startAnimations) {
-        expect(isReady(replay, player, animation)).toBe(true)
+        expect(reader.isReady(replay, player, animation)).toBe(true)
       }
 
-      expect(isReady(replay, player, REST_ANIMATION)).toBe(false)
+      expect(reader.isReady(replay, player, REST_ANIMATION)).toBe(false)
     }
 
     store.release()
@@ -239,5 +252,52 @@ describe('a match drawn from pre-drawn sets', () => {
     expect(store.sheets().slice(FIRST_SHEETS)).toEqual(manifest.sheetOrder.slice(FIRST_SHEETS))
 
     expect(piecesDrawnBy(replay)).toEqual(piecesByLook)
+  })
+})
+
+describe('a match that loses the file with the rest of some movements', () => {
+  beforeAll(() => {
+    reader = current
+  })
+
+  test("a player's own: only they are missing, and the other player's art loads whole", async () => {
+    const store = stubStore([manifest.players['1'].rest ?? ''])
+    const missing: string[] = []
+
+    const replay = await reader.loadReplay(manifestUrl, {
+      baseUrl: artUrl,
+      fetch: store.fetch,
+      onMissing: (slot) => missing.push(slot),
+    })
+
+    store.release()
+    await replay.loaded
+
+    const other = replay.players.get('2')
+
+    expect(missing).toEqual(['1'])
+    expect(replay.players.get('1')?.missing).toBeInstanceOf(Error)
+    expect(other?.missing).toBeUndefined()
+    expect(other && reader.isReady(replay, other, REST_ANIMATION)).toBe(true)
+  })
+
+  test("the objects' own: the load fails, once every player's art has loaded whole", async () => {
+    const store = stubStore([manifest.objects?.rest ?? ''])
+    const missing: string[] = []
+
+    const replay = await reader.loadReplay(manifestUrl, {
+      baseUrl: artUrl,
+      fetch: store.fetch,
+      onMissing: (slot) => missing.push(slot),
+    })
+
+    store.release()
+    await expect(replay.loaded).rejects.toThrow('HTTP 404')
+
+    expect(missing).toEqual([])
+
+    for (const player of replay.players.values()) {
+      expect(reader.isReady(replay, player, REST_ANIMATION)).toBe(true)
+    }
   })
 })

@@ -6,7 +6,7 @@ import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
 import { prepareMatch, stockPaths } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { arcsOf, fakeContext, linesOf, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
+import { arcsOf, fakeContext, fillsOf, linesOf, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -459,5 +459,138 @@ describe('the stage overlay', () => {
     drawHitboxParts(ctx, parts, new Map([[1, '#ff0000']]), 1)
 
     expect(rectsOf(ctx)).toEqual([{ kind: 'roundRect', box: [60, 190, 80, 20, 10], color: '#ff0000' }])
+  })
+})
+
+describe('players drawn as portraits', () => {
+  // player 1 swings from step 150 to 160, player 2 is in hitstun from 200 to 210
+  function fightTimeline() {
+    const timeline = viewerTimeline()
+    const [one, two] = timeline.state
+
+    if (!one || !two) {
+      throw new Error('the fixture has two players')
+    }
+
+    one.move = [
+      [150, 'SwordSide'],
+      [160, ''],
+    ]
+
+    two.hitstun = [
+      [200, true],
+      [210, false],
+    ]
+
+    timeline.hitboxes = [{ player: 1, move: 'SwordSide', from: 150, steps: [[[0, 100, -50, 40, 20]]] }]
+
+    return timeline
+  }
+
+  const fightAt = (step: number, art: ArtAdapter, over: Partial<FrameInput> = {}): FrameInput => ({
+    ...frameAt(step, art),
+    match: prepareMatch(fightTimeline()),
+    arePortraits: true,
+    ...over,
+  })
+
+  const playersOf = (calls: Call[]) =>
+    calls.filter((call) => call.kind === 'player').map((call) => call.drawing as PlayerDrawing)
+
+  const slotsOf = (calls: Call[]) => playersOf(calls).map((player) => player.slot)
+
+  test('lays the reach of a move under the players, since a portrait shows no move', () => {
+    const reachWhenDrawn: number[] = []
+    const input = fightAt(150, recordingArt([]))
+    const reach = () => fillsOf(input.ctx).filter((fill) => fill.alpha === 0.5)
+
+    input.art = {
+      ...input.art,
+      drawPlayer: () => {
+        reachWhenDrawn.push(reach().length)
+      },
+    }
+
+    drawFrame(input)
+
+    expect(reach()).toEqual([{ color: '#e5484d', alpha: 0.5 }])
+    expect(reachWhenDrawn).toEqual([1, 1])
+  })
+
+  test('draws no reach for art that shows the move itself, nor twice under the hitboxes overlay', () => {
+    const withArt = fightAt(150, recordingArt([]), { arePortraits: false })
+    const withOverlay = fightAt(150, recordingArt([]), { overlays: { ...DEFAULT_OVERLAYS, hitboxes: true } })
+
+    drawFrame(withArt)
+    drawFrame(withOverlay)
+
+    expect(fillsOf(withArt.ctx).filter((fill) => fill.alpha === 0.5)).toEqual([])
+    expect(fillsOf(withOverlay.ctx).filter((fill) => fill.alpha === 0.5)).toEqual([])
+    expect(fillsOf(withOverlay.ctx).filter((fill) => fill.alpha === 0.25)).toHaveLength(1)
+  })
+
+  test('draws whoever acts over the rest and whoever was hit under them, each at their own place', () => {
+    const swinging: Call[] = []
+    const hit: Call[] = []
+    const idle: Call[] = []
+    const asArt: Call[] = []
+
+    drawFrame(fightAt(155, recordingArt(swinging)))
+    drawFrame(fightAt(205, recordingArt(hit)))
+    drawFrame(fightAt(250, recordingArt(idle)))
+    drawFrame(fightAt(155, recordingArt(asArt), { arePortraits: false }))
+
+    expect(slotsOf(swinging)).toEqual([2, 1])
+    expect(slotsOf(hit)).toEqual([2, 1])
+    expect(slotsOf(idle)).toEqual([1, 2])
+    expect(slotsOf(asArt)).toEqual([1, 2])
+    expect(playersOf(swinging)[1]).toMatchObject({ slot: 1, x: 124, y: 0 })
+  })
+})
+
+describe('a player the page draws over a match that never waits for its art', () => {
+  // art over a stand-in: it always says a player is whole, and keeps a second path for pictures of a moment
+  function waitlessArt(isLegendThere: boolean) {
+    const playing: Call[] = []
+    const pictured: PlayerDrawing[] = []
+
+    const art: FrameInput['art'] = {
+      ...recordingArt(playing),
+      forStills: {
+        drawPlayer: (_, drawing) => {
+          pictured.push(drawing)
+
+          return isLegendThere
+        },
+      },
+    }
+
+    return { art, playing, pictured }
+  }
+
+  const overlaid = (art: FrameInput['art'], seen: boolean[]): FrameInput => ({
+    ...frameAt(150, art),
+    drawOverlay: (_, frame) => {
+      seen.push(frame.drawPlayer(1, 40))
+    },
+  })
+
+  test('goes through the path for pictures, so the match keeps what it drew of the player itself', () => {
+    const { art, playing, pictured } = waitlessArt(true)
+
+    drawFrame(overlaid(art, []))
+
+    const steps = playing.filter((call) => call.kind === 'player').map((call) => (call.drawing as PlayerDrawing).step)
+
+    expect(pictured.map((drawing) => drawing.step)).toEqual([40])
+    expect(steps).toEqual([150, 150])
+  })
+
+  test('tells the page when their art is on its way, and holds no clock for it', () => {
+    const { art } = waitlessArt(false)
+    const seen: boolean[] = []
+
+    expect(drawFrame(overlaid(art, seen))).toBe(true)
+    expect(seen).toEqual([false])
   })
 })

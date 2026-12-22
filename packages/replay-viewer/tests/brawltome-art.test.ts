@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Matrix, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { PlayerDrawing } from '../src/art-adapter'
 import { arcsOf, fakeContext } from './fake-canvas'
@@ -37,6 +37,8 @@ let replay: FakeReplay
 let loadFails: Error | undefined
 // what the match's art has loaded so far: false is replay-art saying the frame isn't there yet
 let isPlayerDrawn = true
+// an animation whose sheet has not arrived, while the others draw
+let animationOnItsWay: number | undefined
 let isObjectDrawn = true
 let rest: Rest
 let onProgressCalls: number
@@ -120,9 +122,13 @@ await mock.module('@brawltome/replay-art', () => ({
       return realPlayer.drawPlayer(ctx, from as never, drawable as never, pose, levelToCanvas)
     }
 
+    if (!isPlayerDrawn || pose.animationIndex === animationOnItsWay) {
+      return false
+    }
+
     drawnPlayers.push({ slot: drawable.slot, pose, levelToCanvas, replay: from })
 
-    return isPlayerDrawn
+    return true
   },
   isReady: (from: FakeReplay, drawable: unknown, animationIndex: number, look?: string) => {
     if (!isFaked) {
@@ -144,7 +150,7 @@ await mock.module('@brawltome/replay-art', () => ({
   },
 }))
 
-const { brawltomeArt } = await import('../src/brawltome-art/brawltome-art')
+const { brawltomeArt, brawltomeArtOver } = await import('../src/brawltome-art/brawltome-art')
 
 const options = { manifestUrl: 'https://art.example/matches/x/manifest.json', baseUrl: 'https://art.example' }
 
@@ -224,6 +230,7 @@ beforeEach(() => {
   waitingFrames.length = 0
   loadFails = undefined
   isPlayerDrawn = true
+  animationOnItsWay = undefined
   isObjectDrawn = true
   onProgressCalls = 0
   abortOnLoad = undefined
@@ -386,6 +393,21 @@ describe('drawPlayer', () => {
   })
 })
 
+const objectDrawing = {
+  index: 0,
+  animation: { index: 0, class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 1 },
+  file: 'Gfx_Hammer.swf',
+  className: 'a__AnimationWeaponHammer',
+  look: undefined,
+  matrix: [1, 0, 0, 1, 0, 0] as Matrix,
+  alpha: 1,
+  behind: true,
+  owner: 1,
+  ownerColor: '#ff0000',
+  scale: 0.5,
+  step: 150,
+}
+
 // a draw call says false while the art it needs is on its way, which holds the viewer's clock. once the rest of the
 // art has settled nothing more is coming, and the match has to play on
 describe('art that never arrives', () => {
@@ -465,20 +487,379 @@ describe('art that never arrives', () => {
   })
 })
 
-const objectDrawing = {
-  index: 0,
-  animation: { index: 0, class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 1 },
-  file: 'Gfx_Hammer.swf',
-  className: 'a__AnimationWeaponHammer',
-  look: undefined,
-  matrix: [1, 0, 0, 1, 0, 0] as Matrix,
-  alpha: 1,
-  behind: true,
-  owner: 1,
-  ownerColor: '#ff0000',
-  scale: 0.5,
-  step: 150,
-}
+// a match that already plays with portraits never stops for its art, and never loses a player to it
+describe('over a stand-in', () => {
+  let nowMs = 0
+
+  beforeEach(() => {
+    nowMs = 1000
+    spyOn(performance, 'now').mockImplementation(() => nowMs)
+  })
+
+  afterEach(() => {
+    mock.restore()
+  })
+
+  // what a faded picture is drawn on first, and how see-through each was when it was put on the stage
+  let layer: CanvasRenderingContext2D
+  let fades: number[] = []
+  const page = globalThis.document
+
+  beforeEach(() => {
+    const canvas = { width: 0, height: 0, getContext: () => layer } as unknown as HTMLCanvasElement
+
+    layer = fakeContext(canvas)
+    fades = []
+    globalThis.document = { createElement: () => canvas } as unknown as Document
+  })
+
+  afterEach(() => {
+    globalThis.document = page
+  })
+
+  // as the portrait does, it sets how see-through its own parts are, whatever the canvas was set to
+  function standIn() {
+    const drawn: Array<{ slot: number; isOnLayer: boolean }> = []
+    const stoodIn: number[] = []
+
+    const art = {
+      drawPlayer: (ctx: CanvasRenderingContext2D, player: PlayerDrawing) => {
+        ctx.globalAlpha = 0.45
+        ctx.globalAlpha = 1
+        drawn.push({ slot: player.slot, isOnLayer: ctx === layer })
+      },
+    }
+
+    return { drawn, stoodIn, behind: { art, onStoodIn: (slot: number) => stoodIn.push(slot) } }
+  }
+
+  async function loadedOver(behind: Parameters<typeof brawltomeArtOver>[0]) {
+    const art = brawltomeArtOver(behind, { ...options, fetch: fetchOf(okMapFile).get })
+
+    await art.preload?.(timeline, new AbortController().signal)
+
+    return art
+  }
+
+  const ctx = () => {
+    const context = contextAt([1, 0, 0, 1, 0, 0])
+
+    context.globalAlpha = 1
+
+    context.drawImage = (image: unknown) => {
+      if (image === layer.canvas) {
+        fades.push(context.globalAlpha)
+      }
+    }
+
+    return context
+  }
+
+  const idle = { index: 1, class: 'a__AnimationJaeyun', name: 'Idle', frame: 0 }
+
+  test('fades the art of a player in over the portrait a stand-in left on the canvas, once', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.takeOver?.()
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
+
+    nowMs += 140
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(3)
+
+    // the portrait as one picture, which then goes as a whole: its parts never show through each other
+    expect(drawn).toEqual([
+      { slot: 1, isOnLayer: true },
+      { slot: 1, isOnLayer: true },
+    ])
+
+    expect(fades).toEqual([1, 0.25])
+    expect(stoodIn).toEqual([])
+  })
+
+  test('a legend drawn first with no portrait on the canvas is there at once, as in a match that opens whole', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(1)
+    expect(drawn).toEqual([])
+    expect(fades).toEqual([])
+  })
+
+  test('fades in over the portrait it drew itself the frame before', async () => {
+    const { behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(fades).toEqual([1])
+  })
+
+  test('a legend back after frames without them, as after a respawn, has no portrait to fade over', async () => {
+    const { behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))
+    // a frame with the other player alone
+    art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))
+    art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(fades).toEqual([])
+  })
+
+  test('a fade asked for before the viewer listens is drawn on once it does', async () => {
+    let redraws = 0
+    const art = await loadedOver(standIn().behind)
+
+    waitingFrames.length = 0
+    art.takeOver?.()
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waitingFrames).toHaveLength(0)
+
+    art.subscribe?.(() => {
+      redraws++
+    })
+
+    runFrame()
+
+    expect(redraws).toBe(1)
+  })
+
+  test('keeps the portrait of a player whose sheet is still on its way, and holds no clock', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect(drawn).toEqual([{ slot: 1, isOnLayer: false }])
+    expect(stoodIn).toEqual([])
+  })
+
+  test('says who keeps their portrait because their sheets never came, once the load has stopped short', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(stoodIn).toEqual([])
+
+    await finishLoading(new Error('sheet 7 is gone'))
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawn).toHaveLength(2)
+    expect(stoodIn).toEqual([1])
+  })
+
+  test('says so when a sheet fails after the legend was drawn, while they hold their last pose', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.takeOver?.()
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    animationOnItsWay = 1
+    await finishLoading(new Error('sheet 7 is gone'))
+    art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
+
+    expect(drawnPlayers.at(-1)?.pose.animationIndex).toBe(0)
+    expect(drawn).toHaveLength(1)
+    expect(stoodIn).toEqual([1])
+  })
+
+  test('says nothing of sheets the browser took away after a whole load, which are loaded again', async () => {
+    const { stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+    await finishLoading()
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(stoodIn).toEqual([])
+
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(2)
+    expect(stoodIn).toEqual([])
+  })
+
+  test('a match that begins with a legend waiting for their art says so at once', async () => {
+    const waits: boolean[] = []
+    const { behind } = standIn()
+    const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true])
+  })
+
+  test('says when a legend has waited long for art still on its way, and when the wait is over', async () => {
+    const waits: boolean[] = []
+    const { behind } = standIn()
+    const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
+
+    // two frames with everyone drawn: the match has begun
+    art.drawPlayer(ctx(), playerDrawing())
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 1000
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([])
+
+    nowMs += 2000
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true])
+
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true, false])
+  })
+
+  test('says when the rest of the art stopped short', async () => {
+    let stops = 0
+
+    await loadedOver({ ...standIn().behind, onStoppedShort: () => stops++ })
+    await finishLoading(new Error('sheet 7 is gone'))
+
+    expect(stops).toBe(1)
+  })
+
+  test('says nothing of a load that a match left behind', async () => {
+    let stops = 0
+
+    await loadedOver({ ...standIn().behind, onStoppedShort: () => stops++ })
+    await finishLoading(new DOMException('aborted', 'AbortError'))
+
+    expect(stops).toBe(0)
+  })
+
+  test('says nothing of a step the art was never drawn for', async () => {
+    const { stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+    const legend = replay.players.get('1')
+
+    if (legend) {
+      legend.animations = packOf([0])
+    }
+
+    art.drawPlayer(ctx(), playerDrawing())
+    animationOnItsWay = 1
+    await finishLoading()
+    art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
+
+    expect(drawnPlayers.at(-1)?.pose.animationIndex).toBe(0)
+    expect(stoodIn).toEqual([])
+  })
+
+  test('a picture of a moment says when a sheet is on its way, and draws the portrait meanwhile', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+    const stills = art.forStills
+
+    isPlayerDrawn = false
+    isObjectDrawn = false
+
+    expect(stills?.drawPlayer(ctx(), playerDrawing())).toBe(false)
+    expect(stills?.drawObject?.(ctx(), objectDrawing)).toBe(false)
+    expect(drawn).toEqual([{ slot: 1, isOnLayer: false }])
+
+    await finishLoading()
+
+    // art that never comes is a picture that is as whole as it gets
+    expect(stills?.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect(stills?.drawObject?.(ctx(), objectDrawing)).toBe(true)
+    expect(stoodIn).toEqual([])
+  })
+
+  test('a picture of a moment fades nothing and leaves the match that plays as it was', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    expect(art.forStills?.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect(drawn).toEqual([])
+    expect(fades).toEqual([])
+
+    // the match itself has not shown this player's art yet, so its own fade still starts from the portrait
+    nowMs += 400
+    art.takeOver?.()
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(fades).toEqual([1])
+  })
+
+  test('holds the pose it drew last for a step whose sheet is not there, where the player is now', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.takeOver?.()
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    animationOnItsWay = 1
+
+    expect(art.drawPlayer(ctx(), playerDrawing({ animation: idle, x: 300 }))).toBe(true)
+
+    const held = drawnPlayers.at(-1)?.pose
+
+    expect([held?.animationIndex, held?.frame, held?.x]).toEqual([0, 2, 300])
+    expect(drawn).toHaveLength(1)
+  })
+
+  test('keeps the portrait of a player whose art failed or was never drawn, and says who', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    expect(art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))).toBe(true)
+    expect(art.drawPlayer(ctx(), playerDrawing({ slot: 7 }))).toBe(true)
+    expect(drawn.map((portrait) => portrait.slot)).toEqual([2, 7])
+    expect(stoodIn).toEqual([2, 7])
+  })
+
+  test('a second match starts with its players on their portraits again', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.takeOver?.()
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    await art.preload?.(timeline, new AbortController().signal)
+    animationOnItsWay = 1
+    art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
+
+    expect(drawnPlayers).toHaveLength(1)
+    expect(drawn).toHaveLength(2)
+  })
+
+  test('plays on past an object whose sheet is not there yet', async () => {
+    const art = await loadedOver(standIn().behind)
+
+    isObjectDrawn = false
+
+    expect(art.drawObject?.(ctx(), objectDrawing)).toBe(true)
+  })
+})
 
 describe('drawObject', () => {
   test('draws with the look the timeline object carries, where the timeline has no objectLooks', async () => {

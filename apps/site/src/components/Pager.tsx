@@ -105,16 +105,14 @@ function PageInput({ label, page, pages, onPage }: PageInputProps) {
 
 type PageControlsProps = {
   label: string
-  // a second set of controls on the page needs a landmark name of its own
-  navLabel?: string
   page: number
   pages: number
   onPage: (page: number) => void
 }
 
-export function PageControls({ label, navLabel = `${label} pages`, page, pages, onPage }: PageControlsProps) {
+export function PageControls({ label, page, pages, onPage }: PageControlsProps) {
   return (
-    <nav aria-label={navLabel} className="flex items-center gap-2">
+    <nav aria-label={`${label} pages`} className="flex items-center gap-2">
       <PagerArrow label="Previous page" isDisabled={page <= 1} onPress={() => onPage(previousPage(page, pages))}>
         <ChevronLeft className="size-4" aria-hidden="true" />
       </PagerArrow>

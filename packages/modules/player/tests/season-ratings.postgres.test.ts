@@ -7,7 +7,9 @@ import { playerModule } from '../index'
 
 // a wednesday, so the season starts that day at 14:00 UTC
 const beforeTheReset = '2026-06-24T13:00:00.000Z'
-const afterTheReset = '2026-06-24T15:00:00.000Z'
+// the ladder still serves last season's standings for a while then
+const duringTheReset = '2026-06-24T14:55:00.000Z'
+const afterTheReset = '2026-06-24T16:00:00.000Z'
 
 let database: TestDatabase
 
@@ -76,6 +78,7 @@ beforeAll(async () => {
   await insertStanding(2, 1700, afterTheReset)
   await insertStanding(3, 1900, beforeTheReset)
   await insertStanding(4, 1600, afterTheReset)
+  await insertStanding(5, 2522, duringTheReset)
 
   const career: Array<[string, number]> = [
     ['cassidy', 100],
@@ -91,12 +94,12 @@ afterAll(async () => {
 }, 20_000)
 
 describe('createSeasonRatingsReader', () => {
-  test('reads nothing until a season start is known, then the asked players seen since it', async () => {
+  test('reads nothing until a season start is known, then the asked players seen since the ladder was reset', async () => {
     expect(await createSeasonRatingsReader(database)([1, 2, 3])).toEqual([])
 
     await insertReset()
 
-    const ratings = await createSeasonRatingsReader(database)([1, 2, 3])
+    const ratings = await createSeasonRatingsReader(database)([1, 2, 3, 5])
 
     expect(ratings.toSorted((a, b) => a.brawlhallaId - b.brawlhallaId)).toEqual([
       { brawlhallaId: 1, rating: 1800, tier: 'Platinum 2', mainLegend: 'bodvar' },

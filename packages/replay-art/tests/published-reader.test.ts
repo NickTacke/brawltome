@@ -4,14 +4,15 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // partner sites run @brawltome/replay-viewer 0.3.0 and later, which bundle this package's src as it was at the
-// replay-viewer-v0.3.0 tag (then packages/replay-player/src). while src is unchanged since then, the tests here
-// test the reader every published viewer has, so any art the writer stores must pass them. format.ts has gained the
-// types of a level's movements since, which leave no trace in the JavaScript a viewer bundles
+// replay-viewer-v0.3.0 tag (then packages/replay-player/src). tests/published-reader/ is that reader, and the format 4
+// tests run with it as well as with src, so any art the writer stores still passes the reader every published viewer
+// has. src has moved on from it twice: format.ts gained the types of a level's movements, which leave no trace in the
+// JavaScript a viewer bundles, and load.ts no longer gives up on everyone's art when one file of movements is lost
 const publishedReader: Record<string, string> = {
   'compose-sheet.ts': '0901464b4afd22f0',
   'compose.ts': '6ba5790d8b231150',
   'draw.ts': 'cf328f2e42bfc05b',
-  'format.ts': 'f4bedd6c8f206063',
+  'format.ts': '8760993c79598988',
   'groups.ts': 'bb5a257c701b5b17',
   'load.ts': '81961b34720dd7c6',
   'map-art.ts': 'fa617cba16b4be74',
@@ -20,22 +21,37 @@ const publishedReader: Record<string, string> = {
   'read.ts': '5a2695cd4d63c5d1',
 }
 
-const src = join(import.meta.dir, '..', 'src')
+// the files of src that differ from the published reader, pinned so a change to the reader is always one made on
+// purpose
+const changedSince: Record<string, string> = {
+  'format.ts': 'f4bedd6c8f206063',
+  'load.ts': 'fc716458157f22c0',
+}
 
-function hashOf(file: string): string {
-  const bytes = readFileSync(join(src, file))
+const src = join(import.meta.dir, '..', 'src')
+const published = join(import.meta.dir, 'published-reader')
+
+function hashOf(directory: string, file: string): string {
+  const bytes = readFileSync(join(directory, file))
   const hash = createHash('sha256').update(bytes).digest('hex')
 
   return hash.slice(0, 16)
 }
 
-test('src is still the reader published viewers bundle', () => {
+test('src is the reader published viewers bundle, but for what was changed on purpose', () => {
   const files = readdirSync(src)
-  const changedOrAdded = files.filter((file) => !(file in publishedReader) || hashOf(file) !== publishedReader[file])
-  const removed = Object.keys(publishedReader).filter((file) => !files.includes(file))
+  const pinned = { ...publishedReader, ...changedSince }
+  const changedOrAdded = files.filter((file) => !(file in pinned) || hashOf(src, file) !== pinned[file])
+  const removed = Object.keys(pinned).filter((file) => !files.includes(file))
 
-  // when this fails on purpose: copy the 0.3.0 reader into tests/published-reader/ with
-  // `git show replay-viewer-v0.3.0:packages/replay-player/src/<file>`, run the format 4 tests against that copy
-  // as well as src, then record the new hashes here
+  // when this fails on purpose: make sure the format 4 tests still pass with tests/published-reader/ as well as with
+  // src, then record the file's new hash in changedSince
   expect([...changedOrAdded, ...removed]).toEqual([])
+})
+
+test('tests/published-reader is still the reader of the replay-viewer-v0.3.0 tag', () => {
+  // each file is `git show replay-viewer-v0.3.0:packages/replay-player/src/<file>`; index.ts names what the tests call
+  const changed = Object.keys(publishedReader).filter((file) => hashOf(published, file) !== publishedReader[file])
+
+  expect(changed).toEqual([])
 })

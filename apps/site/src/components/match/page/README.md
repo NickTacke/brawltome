@@ -14,6 +14,16 @@ before it is still there at `/match/<id>?page=old`.
 
 It is for matches with insights, so stock 1v1s and 2v2s; every other match keeps the plain page.
 
+## Before the replay can play
+
+A match plays as soon as its timeline is there. Until its art is drawn the viewer shows each player as their portrait
+on the real map, and the page's pictures are drawn the same way; both change to the art in place when it arrives. The
+page asks for the art every 10 seconds for five minutes, then once a minute, and only while its tab is shown
+(`stage/use-match-art.ts`).
+
+While the timeline downloads, and for a match that has none, nothing on the page plays: the lanes are no seek line,
+the marks are disabled and the openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`).
+
 ## Marks and clips
 
 A clip is the stretch of the match a figure stands for: from just before the first hit to the last one, or the KO. A

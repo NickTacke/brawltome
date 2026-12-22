@@ -1,4 +1,4 @@
-import { PageControls, Pager } from './Pager'
+import { Pager } from './Pager'
 import { pageCount } from './page-number'
 
 type RankingPagerProps = {
@@ -27,15 +27,4 @@ export function RankingPager({ label, page, totalRows, pageSize, lastPage, onPag
       <Pager label={label} page={page} pages={pages} pageSize={pageSize} total={totalRows} onPage={onPage} />
     </div>
   )
-}
-
-// so a reader doesn't have to scroll to the end to turn the page
-export function RankingTopPager({ label, page, totalRows, pageSize, lastPage, onPage }: RankingPagerProps) {
-  const pages = pageCount(totalRows, pageSize, lastPage)
-
-  if (!needsPager(pages, page)) {
-    return null
-  }
-
-  return <PageControls label={label} navLabel={`${label} pages, top`} page={page} pages={pages} onPage={onPage} />
 }

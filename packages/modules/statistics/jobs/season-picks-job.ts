@@ -24,6 +24,13 @@ export const seasonPicksIntervalMs = 5 * 60 * 1000
 
 const playerDelayMs = 500
 
+// V1 drops out for everybody at once and answers 404 or 500 meanwhile, also for players who exist. nine in ten times
+// that is over within a minute, so the waits together outlast it
+export const readRetryDelaysMs = [2_000, 10_000, 20_000, 30_000] as const
+
+// on a day when V1 keeps dropping out a run could wait for an hour, and other statistics jobs wait for it
+const runLimitMs = 4 * 60 * 1000
+
 // players in a row that fail before the run takes V1 to be down and leaves the rest to the next one
 const outagePlayers = 3
 
@@ -39,7 +46,7 @@ export type SeasonPicksJobDependencies = {
   database: Database
   // the Brawlhalla client, with every call going through this attempt's admission
   createAdmittedSource: (admitSource: SourceAdmitter) => SeasonPicksSource
-  waitBetweenPlayers: (delayMs: number, signal: AbortSignal) => Promise<void>
+  wait: (delayMs: number, signal: AbortSignal) => Promise<void>
   now: () => Date
   logger: {
     info(event: string, fields: Record<string, unknown>): void
@@ -91,7 +98,7 @@ async function listPlayers(database: Database, startsAt: string): Promise<Ladder
   return [...diamondPlayers, ...platinumPlayers]
 }
 
-async function readPlayer(source: SeasonPicksSource, brawlhallaId: number): Promise<PlayerRead> {
+async function readPlayerOnce(source: SeasonPicksSource, brawlhallaId: number): Promise<PlayerRead> {
   try {
     const payload = await source.getPlayerStatsV1Payload(brawlhallaId, 'ranked_1v1', { caller: 'background' })
 
@@ -114,6 +121,26 @@ function isRateLimited(read: PlayerRead): boolean {
   return 'error' in read && sourceRetryAfterMs(read.error) !== null
 }
 
+async function readPlayer({ source, signal, dependencies }: PicksRun, brawlhallaId: number): Promise<PlayerRead> {
+  let read = await readPlayerOnce(source, brawlhallaId)
+
+  for (const delayMs of readRetryDelaysMs) {
+    if ('evidence' in read || isRateLimited(read)) {
+      return read
+    }
+
+    await dependencies.wait(delayMs, signal)
+
+    if (signal.aborted) {
+      return read
+    }
+
+    read = await readPlayerOnce(source, brawlhallaId)
+  }
+
+  return read
+}
+
 // a player who fails waits a day, so a few broken profiles can't hold up everybody behind them
 async function recordRead(run: PicksRun, player: LadderPlayer, read: PlayerRead): Promise<void> {
   const { database, logger, now } = run.dependencies
@@ -130,12 +157,14 @@ async function recordRead(run: PicksRun, player: LadderPlayer, read: PlayerRead)
 }
 
 async function collectPlayers(run: PicksRun, players: LadderPlayer[]) {
+  const { now, wait } = run.dependencies
+  const endsAtMs = now().getTime() + runLimitMs
   let stored = 0
   let failed = 0
   let failedInARow = 0
 
   for (const player of players) {
-    const read = await readPlayer(run.source, player.brawlhallaId)
+    const read = await readPlayer(run, player.brawlhallaId)
 
     if (run.signal.aborted || isRateLimited(read)) {
       break
@@ -151,11 +180,11 @@ async function collectPlayers(run: PicksRun, players: LadderPlayer[]) {
       failedInARow += 1
     }
 
-    if (failedInARow === outagePlayers) {
+    if (failedInARow === outagePlayers || now().getTime() >= endsAtMs) {
       break
     }
 
-    await run.dependencies.waitBetweenPlayers(playerDelayMs, run.signal)
+    await wait(playerDelayMs, run.signal)
   }
 
   return { stored, failed }

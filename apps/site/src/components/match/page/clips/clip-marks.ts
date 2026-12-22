@@ -21,9 +21,12 @@ type ClipMarkProps = {
   onFocus?: (event: FocusEvent<HTMLElement>) => void
   onBlur?: () => void
   onClick?: (event: MouseEvent<HTMLElement>) => void
+  disabled?: boolean
 }
 
 const noMark: ClipMarkProps = {}
+// on a page without a replay a mark is still read, and can't be pressed
+const noReplay: ClipMarkProps = { disabled: true }
 
 // the clips a mark belongs with, so the replay can step on to the others, and which of them the mark is
 export type ClipSet = { clips: Clip[]; index: number }
@@ -67,7 +70,7 @@ type MarkOf = (clips: Clip[], set?: ClipSet) => ClipMarkProps
 export function useClipMarks(): MarkOf {
   const marks = use(ClipMarksContext)
 
-  return useMemo<MarkOf>(() => (clips, set) => (marks ? markPropsOf(marks, clips, set) : noMark), [marks])
+  return useMemo<MarkOf>(() => (clips, set) => (marks ? markPropsOf(marks, clips, set) : noReplay), [marks])
 }
 
 const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }

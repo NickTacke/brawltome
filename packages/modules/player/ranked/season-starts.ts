@@ -17,8 +17,16 @@ const dayMs = 24 * 60 * 60 * 1000
 const wednesday = 3
 const seasonStartHourUtc = 14
 
+// the ladder still served last season's standings 55 minutes after the start on 2026-12-16, then it went down until 16:00
+const ladderResetMs = 2 * 60 * 60 * 1000
+
 function dayStartMs(day: string): number {
   return Date.parse(`${day}T00:00:00.000Z`)
+}
+
+// a standing observed before this can still be last season's
+export function ladderResetBy(startsAt: string): string {
+  return new Date(Date.parse(startsAt) + ladderResetMs).toISOString()
 }
 
 function isResetDay({ drops, points }: DailyGameCountDrops): boolean {

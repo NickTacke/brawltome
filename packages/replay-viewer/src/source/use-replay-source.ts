@@ -7,8 +7,7 @@ import { isSettled, readReplayAnswer } from './replay-answer'
 
 export type ReplaySource =
   | { status: 'loading' }
-  // waitedMs: how long the viewer had waited on this replay when the answer came
-  | { status: 'answered'; answer: ReplayAnswer; waitedMs: number }
+  | { status: 'answered'; answer: ReplayAnswer }
   // the replay was still being parsed or drawn after ten minutes
   | { status: 'gave-up'; answer: ReplayAnswer }
   | { status: 'not-found' }
@@ -55,12 +54,12 @@ function askerFor(src: string): Ask {
       throw new Error(`load the replay at ${src}: the answer isn't a replay`)
     }
 
-    return { status: 'answered', answer, waitedMs: 0 }
+    return { status: 'answered', answer }
   }
 }
 
 function initialSource(replay: ReplayAnswer | undefined): ReplaySource {
-  return replay ? { status: 'answered', answer: replay, waitedMs: 0 } : { status: 'loading' }
+  return replay ? { status: 'answered', answer: replay } : { status: 'loading' }
 }
 
 // whether the viewer already plays this replay, which a fresh copy of the same answer must not restart
@@ -129,9 +128,7 @@ export function poll(options: PollOptions): () => void {
   }
 
   const onAnswered = (source: ReplaySource) => {
-    const waitedMs = Date.now() - startedAtMs
-
-    options.onSource(source.status === 'answered' ? { ...source, waitedMs } : source)
+    options.onSource(source)
 
     if (source.status === 'answered' && !isSettled(source.answer)) {
       lastAnswer = source.answer
