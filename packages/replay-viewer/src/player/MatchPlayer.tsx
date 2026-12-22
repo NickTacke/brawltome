@@ -2,7 +2,7 @@ import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
-import type { ArtAdapter } from '../art-adapter'
+import type { ViewerArt } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import type { StillOptions } from '../draw/draw-still'
 import { drawStill } from '../draw/draw-still'
@@ -99,9 +99,9 @@ export type MatchPlayerProps = ViewOptions & {
   timeline: ReplayTimelineInput
   // the match's own art; left out while it is still drawn, or when it never will be. keep it the same object between
   // renders
-  art?: ArtAdapter
+  art?: ViewerArt
   // plays the match until its art has loaded, and for good when that fails. keep it the same object too
-  standIn?: ArtAdapter
+  standIn?: ViewerArt
   // how long the art may load before the stand-in plays instead
   standInAfterMs?: number
   // false for a match whose art never comes
@@ -139,7 +139,7 @@ const defaultTrailSteps = 60
 const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
 // while nothing can draw the match yet, nothing is drawn
-const noArt: ArtAdapter = { drawPlayer: () => undefined }
+const noArt: ViewerArt = { drawPlayer: () => undefined }
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
@@ -437,7 +437,14 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     const cameraView = cameraTrack.at(options.step) ?? match.bounds
     const onError = (error: Error) => reportError(props.onError, error)
 
-    return shown.drawn !== null && drawStill(canvas, { match, art: shown.drawn, cameraView, onError }, options)
+    if (shown.drawn === null) {
+      return false
+    }
+
+    // art that plays a match never says a sheet is on its way, which a picture has to
+    const art = shown.drawn.forStills ?? shown.drawn
+
+    return drawStill(canvas, { match, art, cameraView, onError }, options)
   })
 
   useImperativeHandle(

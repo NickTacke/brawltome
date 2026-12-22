@@ -8,11 +8,11 @@ import type { Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
+import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
 import type { ArtStandIn, Drawn } from './over-stand-in'
-import { playersOver } from './over-stand-in'
+import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
 import type { StageArt, StageSource } from './stage-art'
@@ -249,11 +249,11 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
 
 // the same art over a stand-in, for a match that already plays with one: a player whose art isn't there keeps the
 // stand-in's drawing of them, and the match never waits for a sheet
-export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptions): ArtAdapter {
+export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptions): ViewerArt {
   return artOver(standIn, options)
 }
 
-function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ArtAdapter {
+function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ViewerArt {
   const changes = redraws()
   const players = standIn ? playersOver(standIn, changes.notify) : undefined
   let art: LoadedArt | undefined
@@ -284,24 +284,41 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     })
   }
 
-  return {
-    preload,
+  const legendOf = (ctx: CanvasRenderingContext2D) => {
+    const loaded = art
+
+    return (pose: PlayerDrawing) => (loaded ? drawLegend(ctx, loaded, pose) : 'coming')
+  }
+
+  const shared: ArtAdapter = {
+    drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
     drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
-    drawPlayer: (ctx, drawing) => {
-      if (!players) {
-        return drawLegendOrWait(ctx, art, drawing)
-      }
-
-      const loaded = art
-
-      players.draw(ctx, drawing, (pose) => (loaded ? drawLegend(ctx, loaded, pose) : 'coming'))
-
-      return true
-    },
-    drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing) || standIn !== undefined,
+    drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,
+  }
+
+  if (!standIn || !players) {
+    return { ...shared, preload, hasStage: () => isStageDrawn(stage) }
+  }
+
+  return {
+    ...shared,
+    preload,
+    hasStage: () => isStageDrawn(stage),
+    drawPlayer: (ctx, drawing) => {
+      players.draw(ctx, drawing, legendOf(ctx))
+
+      return true
+    },
+    // an object whose art is on its way is left out for now: the match never waits for it
+    drawObject: (ctx, drawing) => {
+      drawGameObject(ctx, art, drawing)
+
+      return true
+    },
+    forStills: { ...shared, drawPlayer: (ctx, drawing) => drawPlayerStill(ctx, standIn, drawing, legendOf(ctx)) },
   }
 }

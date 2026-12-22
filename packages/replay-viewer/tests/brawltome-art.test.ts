@@ -500,13 +500,34 @@ describe('over a stand-in', () => {
     mock.restore()
   })
 
+  // what a faded picture is drawn on first, and how see-through each was when it was put on the stage
+  let layer: CanvasRenderingContext2D
+  let fades: number[] = []
+  const page = globalThis.document
+
+  beforeEach(() => {
+    const canvas = { width: 0, height: 0, getContext: () => layer } as unknown as HTMLCanvasElement
+
+    layer = fakeContext(canvas)
+    fades = []
+    globalThis.document = { createElement: () => canvas } as unknown as Document
+  })
+
+  afterEach(() => {
+    globalThis.document = page
+  })
+
+  // as the portrait does, it sets how see-through its own parts are, whatever the canvas was set to
   function standIn() {
-    const drawn: Array<{ slot: number; alpha: number }> = []
+    const drawn: Array<{ slot: number; isOnLayer: boolean }> = []
     const stoodIn: number[] = []
 
     const art = {
-      drawPlayer: (ctx: CanvasRenderingContext2D, player: PlayerDrawing) =>
-        void drawn.push({ slot: player.slot, alpha: ctx.globalAlpha }),
+      drawPlayer: (ctx: CanvasRenderingContext2D, player: PlayerDrawing) => {
+        ctx.globalAlpha = 0.45
+        ctx.globalAlpha = 1
+        drawn.push({ slot: player.slot, isOnLayer: ctx === layer })
+      },
     }
 
     return { drawn, stoodIn, behind: { art, onStoodIn: (slot: number) => stoodIn.push(slot) } }
@@ -525,6 +546,12 @@ describe('over a stand-in', () => {
 
     context.globalAlpha = 1
 
+    context.drawImage = (image: unknown) => {
+      if (image === layer.canvas) {
+        fades.push(context.globalAlpha)
+      }
+    }
+
     return context
   }
 
@@ -542,7 +569,14 @@ describe('over a stand-in', () => {
     art.drawPlayer(ctx(), playerDrawing())
 
     expect(drawnPlayers).toHaveLength(3)
-    expect(drawn.map((portrait) => portrait.alpha)).toEqual([1, 0.25])
+
+    // the portrait as one picture, which then goes as a whole: its parts never show through each other
+    expect(drawn).toEqual([
+      { slot: 1, isOnLayer: true },
+      { slot: 1, isOnLayer: true },
+    ])
+
+    expect(fades).toEqual([1, 0.25])
     expect(stoodIn).toEqual([])
   })
 
@@ -553,8 +587,59 @@ describe('over a stand-in', () => {
     isPlayerDrawn = false
 
     expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
-    expect(drawn).toEqual([{ slot: 1, alpha: 1 }])
+    expect(drawn).toEqual([{ slot: 1, isOnLayer: false }])
     expect(stoodIn).toEqual([])
+  })
+
+  test('says who keeps their portrait because their sheets never came, once the rest has settled', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(stoodIn).toEqual([])
+
+    await finishLoading()
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawn).toHaveLength(2)
+    expect(stoodIn).toEqual([1])
+  })
+
+  test('a picture of a moment says when a sheet is on its way, and draws the portrait meanwhile', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+    const stills = art.forStills
+
+    isPlayerDrawn = false
+    isObjectDrawn = false
+
+    expect(stills?.drawPlayer(ctx(), playerDrawing())).toBe(false)
+    expect(stills?.drawObject?.(ctx(), objectDrawing)).toBe(false)
+    expect(drawn).toEqual([{ slot: 1, isOnLayer: false }])
+
+    await finishLoading()
+
+    // art that never comes is a picture that is as whole as it gets
+    expect(stills?.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect(stills?.drawObject?.(ctx(), objectDrawing)).toBe(true)
+    expect(stoodIn).toEqual([])
+  })
+
+  test('a picture of a moment fades nothing and leaves the match that plays as it was', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    expect(art.forStills?.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect(drawn).toEqual([])
+    expect(fades).toEqual([])
+
+    // the match itself has not shown this player's art yet, so its own fade still starts from the portrait
+    nowMs += 400
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(fades).toEqual([1])
   })
 
   test('holds the pose it drew last for a step whose sheet is not there, where the player is now', async () => {

@@ -2,6 +2,7 @@
 // waits: a player keeps the stand-in's drawing until their own art can draw them, which then fades in over it once.
 // from there a step whose sheet is still on its way holds the pose the art drew last, so no player turns back
 import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
+import { fader } from '../draw/faded'
 import { prefersStill } from '../motion'
 
 // what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing for this step
@@ -39,7 +40,10 @@ export type PlayersOver = {
 // onFading asks for the frame again while a player fades in, so a paused match finishes the fade too
 export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersOver {
   const arrived = new Map<number, Arrived>()
+  // the viewer fades a player who respawns through a fader of its own, which this one is drawn into
+  const drawFaded = fader()
 
+  // as one picture: a stand-in sets how see-through its own parts are, which a fade through them would lose
   const fadeStandInOut = (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, atMs: number) => {
     const left = 1 - (performance.now() - atMs) / arriveMs
 
@@ -47,9 +51,10 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
       return
     }
 
-    drawOne(ctx, () => {
-      ctx.globalAlpha *= left * left
-      standIn.art.drawPlayer(ctx, drawing)
+    drawFaded(ctx, left * left, (target) => {
+      drawOne(target, () => void standIn.art.drawPlayer(target, drawing))
+
+      return true
     })
 
     onFading()
@@ -76,10 +81,30 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
 
     standIn.art.drawPlayer(ctx, drawing)
 
-    if (drawn === 'no-art') {
+    // art that never comes for a player who was never drawn is a player without art, however the store says it
+    if (drawn === 'no-art' || drawn === 'never') {
       standIn.onStoodIn?.(drawing.slot)
     }
   }
 
   return { draw, reset: () => arrived.clear() }
+}
+
+// a picture of one moment, for the page's own canvas: nothing fades and nothing is remembered. false while the
+// player's art is still on its way, so the page draws the picture again
+export function drawPlayerStill(
+  ctx: CanvasRenderingContext2D,
+  standIn: ArtStandIn,
+  drawing: PlayerDrawing,
+  drawArt: DrawArt,
+): boolean {
+  const drawn = drawOne(ctx, () => drawArt(drawing))
+
+  if (drawn === 'drawn') {
+    return true
+  }
+
+  standIn.art.drawPlayer(ctx, drawing)
+
+  return drawn !== 'coming'
 }
