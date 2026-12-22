@@ -1815,6 +1815,22 @@ describe('a stand-in for the art', () => {
     expect(standIn.players.map((player) => player.step)).toContain(200)
   })
 
+  test('a picture drawn while the map or a portrait is still on its way is one to draw again', () => {
+    let arePicturesComing = true
+    const standIn: ViewerArt = { ...recordingArt().art, arePicturesComing: () => arePicturesComing }
+    const { handle } = render({ art: undefined, standIn })
+    const canvas = document.createElement('canvas')
+
+    canvas.width = 320
+    canvas.height = 180
+
+    expect(handle.current?.drawStill(canvas, { step: 200 })).toBe(false)
+
+    arePicturesComing = false
+
+    expect(handle.current?.drawStill(canvas, { step: 200 })).toBe(true)
+  })
+
   test('keeps playing when the art fails, and says what the page gives it to say', async () => {
     const standIn = recordingArt()
     const failing = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })

@@ -414,11 +414,21 @@ describe('a match played before its art', () => {
     await art.preload?.(timeline, signal())
 
     expect(art.hasStage?.()).toBe(false)
+    expect(art.arePicturesComing?.()).toBe(true)
 
     answerMap(new Response(pictureUrl))
     await Bun.sleep(5)
 
     expect(art.hasStage?.()).toBe(true)
+    expect(art.arePicturesComing?.()).toBe(false)
+  })
+
+  test('waits for no picture once each has come or failed', async () => {
+    const art = standInArt({ players: [{ slot: 1, portraitUrl }], pictureUrl, fetch: gone })
+
+    await art.preload?.(timeline, signal())
+
+    expect(art.arePicturesComing?.()).toBe(false)
   })
 
   test('gives its pictures back when the viewer leaves the match, and draws none of them after', async () => {

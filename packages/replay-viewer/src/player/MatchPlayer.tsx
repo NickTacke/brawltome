@@ -442,7 +442,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     // art that plays a match never says a sheet is on its way, which a picture has to
     const art = shown.drawn.forStills ?? shown.drawn
 
-    return drawStill(canvas, { match, art, cameraView, onError }, options)
+    const isWhole = drawStill(canvas, { match, art, cameraView, onError }, options)
+
+    // a match starts without a map or a portrait that is slow, and a picture of it is drawn again once that is there
+    return isWhole && !shown.drawn.arePicturesComing?.()
   })
 
   useImperativeHandle(

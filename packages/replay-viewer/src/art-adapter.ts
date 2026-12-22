@@ -121,4 +121,6 @@ export interface ViewerArt extends ArtAdapter {
   forStills?: ArtAdapter
   // whether the level is drawn; until then the viewer keeps the map's picture under the canvas
   hasStage?(): boolean
+  // whether pictures the match started without are still on their way: a picture of a moment is then drawn again
+  arePicturesComing?(): boolean
 }

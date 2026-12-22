@@ -66,6 +66,8 @@ export function standInArt(options: StandInOptions): ViewerArt {
   let weapons = new Map<string, CanvasImageSource>()
   let stage: StageArt = noStageArt
   let signs: FightSigns = noFightSigns
+  // the pictures being loaded, while some of them are still on their way
+  let coming: object | null = null
 
   const redraw = () => {
     for (const listener of listeners) {
@@ -127,7 +129,14 @@ export function standInArt(options: StandInOptions): ViewerArt {
       loadWeaponPictures(options.weaponPictures ?? {}, badges, { get, signal, onLoaded: redraw }),
     ]
 
-    await within(Promise.allSettled(pictures), options.waitForPicturesMs ?? defaultWaitForPicturesMs, signal)
+    const settled = Promise.allSettled(pictures).then(() => {
+      if (coming === loading) {
+        coming = null
+      }
+    })
+
+    coming = loading
+    await within(settled, options.waitForPicturesMs ?? defaultWaitForPicturesMs, signal)
     signal.throwIfAborted()
   }
 
@@ -153,6 +162,7 @@ export function standInArt(options: StandInOptions): ViewerArt {
     preload,
     drawStage: (ctx, drawing) => drawStandInStage(ctx, stage, drawing),
     hasStage: () => isStageDrawn(stage),
+    arePicturesComing: () => coming !== null,
     drawPlayer,
     drawObject,
     drawBubble: drawBubbleRing,
