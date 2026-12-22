@@ -1,6 +1,14 @@
 import type { MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
 
-export type MatchList = { matches: MatchSummaryContract[]; nextCursor: string | null }
+export type ListName = 'yours' | 'everyone'
+
+export type Queue = '1v1' | '2v2' | 'ffa'
+
+export const queueNames: Record<Queue, string> = { '1v1': '1v1', '2v2': '2v2', ffa: 'FFA' }
+
+export type ListMatch = MatchSummaryContract
+
+export type MatchList = { matches: ListMatch[]; nextCursor: string | null }
 
 export type MatchesPage =
   | { kind: 'comingSoon' }

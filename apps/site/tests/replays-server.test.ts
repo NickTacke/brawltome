@@ -314,8 +314,8 @@ describe('the matches page for a signed-in visitor', () => {
       '/replays/access': { isOpen: false, canSee: true, canUpload: true },
       '/account': { status: 'signedIn', account, sessionExpiresAt: '2026-11-20T12:00:00.000Z' },
       '/me/replays': { replays: [] },
-      '/me/matches': { player: null, record: emptyRecord, matches: [], nextCursor: null },
-      '/matches': { matches: [], nextCursor: null },
+      '/me/matches?limit=50': { player: null, record: emptyRecord, matches: [], nextCursor: null },
+      '/matches?limit=50': { matches: [], nextCursor: null },
     }
 
     stubApi((path) => Response.json(answers[path] ?? {}))
@@ -332,12 +332,25 @@ describe('the matches page for a signed-out visitor', () => {
 
     const answers: Record<string, unknown> = {
       '/replays/access': { isOpen: true, canSee: true, canUpload: false },
-      '/matches': { matches: [], nextCursor: 'next-page' },
+      '/matches?limit=50': { matches: [], nextCursor: 'next-page' },
     }
 
     const calls = stubApi((path) => Response.json(answers[path] ?? {}))
 
     expect(await loadMatchesPage(undefined)).toMatchObject({ kind: 'signedOut', recent: { nextCursor: 'next-page' } })
-    expect(calls.map((call) => call.path)).toEqual(['/replays/access', '/matches'])
+    expect(calls.map((call) => call.path)).toEqual(['/replays/access', '/matches?limit=50'])
+  })
+
+  test('asks for one queue when the visitor picked one', async () => {
+    process.env.PUBLIC_API_URL = 'https://api.test'
+
+    const answers: Record<string, unknown> = {
+      '/replays/access': { isOpen: true, canSee: true, canUpload: false },
+      '/matches?limit=50&queue=2v2': { matches: [], nextCursor: null },
+    }
+
+    stubApi((path) => Response.json(answers[path] ?? {}))
+
+    expect(await loadMatchesPage(undefined, { queue: '2v2' })).toMatchObject({ kind: 'signedOut' })
   })
 })

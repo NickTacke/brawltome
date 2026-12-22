@@ -1,9 +1,17 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { MatchesView } from '../components/matches/MatchesView'
 import { getMatchesPage } from '../server/replays'
 
+const searchSchema = z.object({
+  list: z.enum(['yours', 'everyone']).optional().catch(undefined),
+  queue: z.enum(['1v1', '2v2', 'ffa']).optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/matches')({
-  loader: () => getMatchesPage(),
+  validateSearch: searchSchema,
+  loaderDeps: ({ search: { queue } }) => ({ queue }),
+  loader: ({ deps }) => getMatchesPage({ data: deps }),
   head: () => ({ meta: [{ title: 'Matches | BrawlTome' }] }),
   // the page lists one visitor's uploads, so no cache may keep it
   headers: () => ({ 'cache-control': 'private, no-store' }),
@@ -11,5 +19,8 @@ export const Route = createFileRoute('/matches')({
 })
 
 function MatchesRoute() {
-  return <MatchesView page={Route.useLoaderData()} />
+  const page = Route.useLoaderData()
+  const { list, queue } = Route.useSearch()
+
+  return <MatchesView page={page} list={list} queue={queue} />
 }

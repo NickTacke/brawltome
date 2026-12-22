@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract } from '@brawltome/contracts'
-import { queueLabel, resultFor, rowViewOf, shortAgo } from '../src/components/matches/match-row-model'
+import { queueLabel, resultFor, rowViewOf, shortAgo } from '../src/components/matches/list/match-row-model'
 
 type Line = { slot: number; id: number; team?: number; deaths: number; isWinner: boolean; score?: number | null }
 

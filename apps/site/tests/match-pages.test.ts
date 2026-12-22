@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract } from '@brawltome/contracts'
-import { joinPages, withNextPage } from '../src/components/matches/match-pages'
+import { joinPages, withNextPage } from '../src/components/matches/list/match-pages'
 
 // only the id matters to how pages join
 const match = (id: string) => ({ id }) as MatchSummaryContract

@@ -1,4 +1,4 @@
-import type { MatchList } from './matches-model'
+import type { MatchList } from '../matches-model'
 
 // the first page reloads while an upload is read and a new match pushes its last one off; keeping what was seen
 // stops that match falling between the new first page and the next one loaded

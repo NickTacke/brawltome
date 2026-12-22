@@ -1,0 +1,95 @@
+import { Link } from '@tanstack/react-router'
+import { formatDuration } from '../matches-model'
+import { BestString } from './BestString'
+import { LeadSide, OtherSide } from './LineSides'
+import { lineGrid } from './line-grid'
+import type { Line } from './line-of'
+import { queueLabel } from './match-row-model'
+import { legendsOf, namesOf } from './names'
+import { ResultFigure } from './ResultFigure'
+import { resultGround } from './result-ground'
+
+// in a list of one player's matches their name would stand on every line: alone it is their legend, in a team who
+// they played with
+function leadWords({ lead }: Line, playerId: number): { title: string; note: string | null } {
+  const partners = lead.filter((player) => player.brawlhallaId !== playerId)
+
+  if (partners.length === 0) {
+    return { title: legendsOf(lead), note: null }
+  }
+
+  return { title: `with ${namesOf(partners)}`, note: legendsOf(lead) }
+}
+
+// a match without a picture keeps its place, so the names after it stay in one line
+function MapCell({ match }: Pick<Line, 'match'>) {
+  const { mapPictureUrl, mapName, durationMs } = match
+  const picture = 'h-9 w-16 shrink-0 rounded-md bg-raised object-cover lg:h-11 lg:w-20'
+
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-3 max-md:hidden">
+      {mapPictureUrl ? (
+        <img src={mapPictureUrl} alt="" loading="lazy" className={picture} />
+      ) : (
+        <span className={picture} />
+      )}
+      <span className="min-w-0 leading-tight max-xl:hidden">
+        <span className="block truncate text-text">{mapName}</span>
+        <span className="numeric mt-0.5 block truncate text-xs text-soft">
+          {queueLabel(match)} · {formatDuration(durationMs)}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+// a tablet held upright needs its width for the names
+function DamageCell({ leadDamage, otherDamage }: Pick<Line, 'leadDamage' | 'otherDamage'>) {
+  return (
+    <span className="numeric shrink-0 text-right leading-tight max-[50rem]:hidden">
+      <span className="block font-bold text-strong">
+        {leadDamage}
+        {otherDamage === null ? null : <span className="font-normal text-soft"> – {otherDamage}</span>}
+      </span>
+      <span className="mt-0.5 block text-xs text-soft">Damage</span>
+    </span>
+  )
+}
+
+const look =
+  'group -mx-2 h-16 rounded-md px-2 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07] focus-visible:-outline-offset-2'
+
+type MatchLineProps = {
+  line: Line
+  // whose list it stands in
+  playerId: number
+  // null on a line that was as long ago as the one above it
+  ago: string | null
+}
+
+// a match on one line, both sides facing each other over the score
+export function MatchLine({ line, playerId, ago }: MatchLineProps) {
+  const { match, lead, others, view } = line
+  const best = line.followed?.bestString
+  const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
+
+  return (
+    <li className="border-b border-line/40 last:border-b-0">
+      <Link to="/match/$id" params={{ id: match.id }} className={`${look} ${lineGrid}`}>
+        <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
+          <MapCell match={match} />
+          {best ? <BestString string={best} /> : null}
+          <LeadSide players={lead} {...leadWords(line, playerId)} />
+        </span>
+        <span className={`flex h-full items-center justify-center ${resultGround(line.result)}`}>
+          <ResultFigure line={line} />
+        </span>
+        <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
+          <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
+          <DamageCell {...line} />
+          <span className="numeric w-8 shrink-0 text-right text-sm text-soft">{ago}</span>
+        </span>
+      </Link>
+    </li>
+  )
+}

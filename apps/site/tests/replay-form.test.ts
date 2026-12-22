@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readReplayForm, writeReplayForm } from '../src/components/matches/replay-form'
+import { readReplayForm, writeReplayForm } from '../src/components/matches/upload/replay-form'
 
 function replay(name: string, lastModified: number): File {
   return new File([Uint8Array.of(0x78, 0xda)], name, { lastModified })
