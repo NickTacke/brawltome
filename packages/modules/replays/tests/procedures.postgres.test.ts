@@ -287,6 +287,11 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     const { account, sessionToken } = await signIn()
     const played = Date.parse('2026-11-20T18:30:00.000Z')
 
+    await database.sql`
+      INSERT INTO replays.worker_reports (patch, first_reported_at) VALUES ('11.00', '2026-11-18')
+      ON CONFLICT (patch) DO UPDATE SET first_reported_at = excluded.first_reported_at
+    `
+
     await verify(account.id, 1001)
     await call(procedures.upload, { files: [replayFile()], lastModifiedMs: [played] }, visitor(sessionToken))
 

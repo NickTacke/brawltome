@@ -30,7 +30,8 @@ on it, else the job fails with `not-your-match`.
 
 A replay doesn't say when it was played, but the game writes the file as the match ends, so an upload carries the time
 its file was last changed. `matches.played_at` is the earliest its uploads say, because a copy only ever has a later
-one, and null when none does. A player's matches go by that time, or by when they were first read; everyone's list goes
+one, and null when none does. A time more than two weeks before the worker first reported the match's patch is a wrong
+clock and doesn't count. A player's matches go by that time, or by when they were first read; everyone's list goes
 by when they were read.
 
 The best strings are worked out with the insights, right after a match is stored. The worker's claims fill in matches

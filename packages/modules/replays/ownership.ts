@@ -1,5 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplaysDeps } from './model'
+import { DAYS_BEFORE_FIRST_REPORT } from './played-time'
 
 export type WaitingUpload = { id: string; accountId: string; byOperator: boolean }
 
@@ -58,11 +59,19 @@ export async function settleUploads(
   }
 }
 
-// the earliest time any of the match's uploads says: a copied or downloaded file only ever has a later one
+// the earliest time any of the match's uploads says, as a copied or downloaded file only ever has a later one; times
+// from before the match's patch don't count
 async function notePlayedAt(transaction: TransactionSql, owners: Set<string>, matchId: string): Promise<void> {
   await transaction`
     UPDATE replays.matches AS match SET played_at = least(match.played_at, owned.played_at)
-    FROM (SELECT min(played_at) AS played_at FROM replays.uploads WHERE id = ANY(${[...owners]}::uuid[])) AS owned
+    FROM (
+      SELECT min(upload.played_at) AS played_at
+      FROM replays.uploads AS upload
+      JOIN replays.matches AS played ON played.id = ${matchId}
+      JOIN replays.worker_reports AS report ON report.patch = played.patch
+      WHERE upload.id = ANY(${[...owners]}::uuid[])
+        AND upload.played_at >= report.first_reported_at - ${DAYS_BEFORE_FIRST_REPORT} * interval '1 day'
+    ) AS owned
     WHERE match.id = ${matchId} AND owned.played_at IS NOT NULL
   `
 }

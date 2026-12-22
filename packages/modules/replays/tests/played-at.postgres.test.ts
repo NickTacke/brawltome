@@ -18,6 +18,8 @@ const connectionString = process.env.DATABASE_URL
 const hourMs = 60 * 60 * 1000
 const played = new Date('2026-12-20T18:30:00.000Z')
 const laterCopy = new Date(played.getTime() + 24 * hourMs)
+// the made-up match is on 11.00
+const patchFirstReported = new Date('2026-12-10T12:00:00.000Z')
 
 type Replay = ReturnType<typeof fakeReplay>
 type SentFile = { replay: Replay; lastModified?: Date }
@@ -42,7 +44,11 @@ describe.skipIf(!connectionString)('when a match was played', () => {
   beforeEach(async () => {
     await database.sql`
       TRUNCATE replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads,
-        replays.extracts, replays.replay_files, replays.art_jobs
+        replays.extracts, replays.replay_files, replays.art_jobs, replays.worker_reports
+    `
+
+    await database.sql`
+      INSERT INTO replays.worker_reports (patch, first_reported_at) VALUES ('11.00', ${patchFirstReported})
     `
 
     verifiedPlayers = new Map()
@@ -145,6 +151,41 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     await send(1001, [{ replay }])
 
     expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('can be from the two weeks before the worker first ran its patch, and no earlier', async () => {
+    const early = fakeReplay()
+    const tooEarly = fakeReplay()
+
+    await send(1001, [
+      { replay: early, lastModified: new Date(patchFirstReported.getTime() - 13 * 24 * hourMs) },
+      { replay: tooEarly, lastModified: new Date(patchFirstReported.getTime() - 15 * 24 * hourMs) },
+    ])
+
+    await parse()
+    await parse()
+
+    expect(await playedAt(early)).toEqual(new Date('2026-11-27T12:00:00.000Z'))
+    expect(await playedAt(tooEarly)).toBeNull()
+  })
+
+  test('is not moved by an uploader whose clock is years behind', async () => {
+    const replay = fakeReplay()
+    const yearsBehind = new Date('2019-06-01T00:00:00.000Z')
+
+    await send(1001, [{ replay, lastModified: played }])
+    await parse()
+    await send(1002, [{ replay, lastModified: yearsBehind }])
+
+    expect(await playedAt(replay)).toEqual(played)
+
+    const together = fakeReplay()
+
+    await send(1001, [{ replay: together, lastModified: played }])
+    await send(1002, [{ replay: together, lastModified: yearsBehind }])
+    await parse()
+
+    expect(await playedAt(together)).toEqual(played)
   })
 
   test('is the earliest of the uploads that waited for the same parse', async () => {
