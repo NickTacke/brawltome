@@ -9,7 +9,8 @@ run for the newest patch. One more plays every older patch in bh-native's librar
 replay of another patch than the last one waits 14 to 26 s for its game. Old replays wait for it in a queue of their own
 (`src/older-replays.ts`), while the loops go on with new ones; a worker that stops gives them back. While any wait, each
 claim names the older patches as busy, and the api keeps back the re-parses of their matches, so the queue only grows
-with what people send.
+with what people send. Uploads go first in it. An api from before this doesn't know `busyPatches` and hands out every
+re-parse, so deploy the api before the worker.
 
 The library is `library.json` in the game root, made on the machine with
 `bhnative library /srv/brawlhalla/library.json add /srv/brawlhalla/<patch>` for each patch, and read once, when the

@@ -50,6 +50,7 @@ export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
     isHandedOver = true
 
     await deps.olderReplays.add({
+      isUpload: job.kind === 'parse',
       play: async () => {
         // the job is somebody else's by now
         if (held.isLost()) {

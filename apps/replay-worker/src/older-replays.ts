@@ -2,6 +2,8 @@
 // the next one, so twenty old replays don't keep a new one waiting for minutes
 
 export type OlderReplay = {
+  // a player waits on it, so it goes before a re-parse and what the replay api asked for, as in the api's own queue
+  isUpload: boolean
   // both handle the replay to its end, and only throw what is worth a line in the log
   play: () => Promise<void>
   giveBack: () => Promise<void>
@@ -25,7 +27,7 @@ export class OlderReplays {
       return
     }
 
-    this.waiting.push(replay)
+    this.waiting.splice(this.placeOf(replay), 0, replay)
     this.playNext()
   }
 
@@ -35,6 +37,12 @@ export class OlderReplays {
 
     await Promise.all(this.waiting.splice(0).map((replay) => logged(replay.giveBack())))
     await Promise.all(this.playing)
+  }
+
+  private placeOf({ isUpload }: OlderReplay): number {
+    const firstOther = isUpload ? this.waiting.findIndex((waiting) => !waiting.isUpload) : -1
+
+    return firstOther === -1 ? this.waiting.length : firstOther
   }
 
   private playNext(): void {

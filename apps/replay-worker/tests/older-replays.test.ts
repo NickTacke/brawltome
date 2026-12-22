@@ -3,10 +3,11 @@ import type { OlderReplay } from '../src/older-replays'
 import { OlderReplays } from '../src/older-replays'
 
 // a replay that plays until it is told to end
-function heldReplay(name: string, log: string[]) {
+function heldReplay(name: string, log: string[], isUpload = true) {
   const { promise, resolve } = Promise.withResolvers<void>()
 
   const replay: OlderReplay = {
+    isUpload,
     play: async () => {
       log.push(`play ${name}`)
       await promise
@@ -35,6 +36,30 @@ describe('the queue of older replays', () => {
     expect(log).toEqual(['play a', 'play b'])
   })
 
+  test('an upload goes before what the replay api asked for, behind the uploads already there', async () => {
+    const log: string[] = []
+    const queue = new OlderReplays(1)
+    const playing = heldReplay('playing', log)
+
+    const rest = [
+      heldReplay('request 1', log, false),
+      heldReplay('request 2', log, false),
+      heldReplay('upload 1', log),
+      heldReplay('upload 2', log),
+    ]
+
+    for (const { replay } of [playing, ...rest]) {
+      await queue.add(replay)
+    }
+
+    for (const { end } of [playing, ...rest]) {
+      end()
+    }
+
+    await Bun.sleep(5)
+    expect(log).toEqual(['play playing', 'play upload 1', 'play upload 2', 'play request 1', 'play request 2'])
+  })
+
   test('knows whether a replay waits, which one that plays does not', async () => {
     const queue = new OlderReplays(1)
     const [first, second] = ['a', 'b'].map((name) => heldReplay(name, []))
@@ -51,7 +76,12 @@ describe('the queue of older replays', () => {
     const queue = new OlderReplays(1)
     const next = heldReplay('b', log)
 
-    await queue.add({ play: () => Promise.reject(new Error('the api is down')), giveBack: async () => undefined })
+    await queue.add({
+      isUpload: true,
+      play: () => Promise.reject(new Error('the api is down')),
+      giveBack: async () => undefined,
+    })
+
     await queue.add(next.replay)
     await Bun.sleep(1)
 
