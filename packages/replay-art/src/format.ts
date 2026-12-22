@@ -166,8 +166,22 @@ export type SetIndex = {
 export type LevelSegment = { fromX: number; fromY: number; toX: number; toY: number; isSoft: boolean }
 
 // a piece of platform art: the file under the map route, where its top left goes, its drawn size and its turn in degrees
-// about that corner. a negative width or height mirrors the image, which then reaches left of x or above y
-export type LevelArt = { file: string; x: number; y: number; width: number; height: number; rotation: number }
+// about that corner. a negative width or height mirrors the image, which then reaches left of x or above y. a piece of a
+// platform that moves is where the match starts it, and movement is the index of its platform's in movements
+export type LevelArt = {
+  file: string
+  x: number
+  y: number
+  width: number
+  height: number
+  rotation: number
+  movement?: number
+}
+
+// one round of a moving platform's origin and turn, which repeats every periodMs. the keys are [ms, x, y, rotation],
+// straight from one to the next: the first at 0, the match's step 0, and the last at periodMs. a piece is turned about
+// the origin by how far the rotation is from the first key's, and moved along with it
+export type LevelMovement = { periodMs: number; keys: Array<[number, number, number, number]> }
 
 // in level units
 export type LevelLayout = {
@@ -177,6 +191,8 @@ export type LevelLayout = {
   killBounds: Rect
   collisions: LevelSegment[]
   art: LevelArt[]
+  // exports before platforms moved, and levels where no art does, have none
+  movements?: LevelMovement[]
   background: string | null
 }
 
