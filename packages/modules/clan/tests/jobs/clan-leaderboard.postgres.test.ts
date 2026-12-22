@@ -139,13 +139,17 @@ type StoredRatings = {
   ratedAt: Date
   ratedMembers: number
   averageRating: number | null
+  diamond: number
   topPlayerId: number | null
+  topRating: number | null
+  topLegend: string | null
 }
 
 async function readRatings() {
   const rows = await database.sql<StoredRatings[]>`
     SELECT clan_id AS "clanId", rated_at AS "ratedAt", rated_members AS "ratedMembers",
-           average_rating AS "averageRating", top_player_id AS "topPlayerId"
+           average_rating AS "averageRating", diamond, top_player_id AS "topPlayerId", top_rating AS "topRating",
+           top_legend AS "topLegend"
     FROM clans.ratings ORDER BY clan_id
   `
 
@@ -279,6 +283,14 @@ describe('clan leaderboard job', () => {
     expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
   })
 
+  // on the last morning of a week, the last day of the one before is this far back
+  test('looks eight days back for the week before', async () => {
+    await saveWeek('2026-12-14', 1)
+    await collect()
+
+    expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+  })
+
   test('has no previous ranks when the week before was not stored', async () => {
     await saveWeek('2026-12-13', 1)
     await collect()
@@ -291,8 +303,9 @@ describe('clan leaderboard job', () => {
     async (callsBefore) => {
       await saveWeek('2026-12-21', 1)
 
+      // the ranks on a page stay the same, other guilds hold them
       const { outcome, events } = await collect((page, call) => ({
-        guilds: [{ guild_id: 1_000 + page, rank: call <= callsBefore ? page + 1 : page }],
+        guilds: [{ guild_id: (call <= callsBefore ? 5_000 : 1_000) + page, rank: page }],
       }))
 
       expect(outcome).toBe('succeeded')
@@ -346,7 +359,7 @@ describe('clan leaderboard job', () => {
     const { outcome, pages } = await collect(guildOnPage, { pageMs: clanLeaderboardLimitMs / 10 })
 
     expect(outcome).toBe('succeeded')
-    expect(pages).toHaveLength(11)
+    expect(pages).toHaveLength(10)
     expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
   })
 
@@ -451,6 +464,14 @@ describe('clan leaderboard refresh job', () => {
       SELECT clan_id, checked_at, check_provenance, last_success_at, last_success_provenance FROM clans.profile_state
     `
 
+    // a guild without points isn't at the top of them
+    await database.sql`INSERT INTO clans.clans (clan_id) VALUES (600)`
+
+    await database.sql`
+      INSERT INTO clans.profiles (clan_id, clan_name, clan_create_date, clan_xp, clan_lifetime_xp, guild_points)
+      VALUES (600, 'Guild', now(), 0, 0, NULL)
+    `
+
     await saveGuilds([700])
 
     const { calls } = await refresh()
@@ -544,10 +565,30 @@ describe('clan leaderboard refresh job', () => {
     await refresh()
     await refresh(() => 'missing', hoursAfterNoon(30), ratings)
 
+    const ratedAt = new Date(hoursAfterNoon(30))
+    const noTopPlayer = { topPlayerId: null, topRating: null, topLegend: null }
+
     expect(await readRatings()).toEqual([
-      { clanId: 10, ratedAt: new Date(hoursAfterNoon(30)), ratedMembers: 1, averageRating: 2100, topPlayerId: 100 },
-      { clanId: 20, ratedAt: new Date(hoursAfterNoon(30)), ratedMembers: 0, averageRating: null, topPlayerId: null },
+      {
+        clanId: 10,
+        ratedAt,
+        ratedMembers: 1,
+        averageRating: 2100,
+        diamond: 1,
+        topPlayerId: 100,
+        topRating: 2100,
+        topLegend: 'bodvar',
+      },
+      { clanId: 20, ratedAt, ratedMembers: 0, averageRating: null, diamond: 0, ...noTopPlayer },
     ])
+  })
+
+  test('keeps newer ratings that another worker saved', async () => {
+    await saveGuilds([10])
+    await refresh(undefined, hoursAfterNoon(2))
+    await refresh(undefined, hoursAfterNoon(1), [{ brawlhallaId: 100, rating: 1500, tier: 'Gold 1', mainLegend: null }])
+
+    expect(await readRatings()).toMatchObject([{ ratedAt: new Date(hoursAfterNoon(2)), ratedMembers: 0 }])
   })
 
   test('rates the guilds rated longest ago first, those never rated before them', async () => {

@@ -43,8 +43,8 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
   and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
   `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
-  and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the rating step of the refresh job. `source-admission.ts` tells a failed admission from a failing
-  source.
+  and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the rating step
+  of the refresh job. `source-admission.ts` tells a failed admission from a failing source.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -119,8 +119,9 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   still fails after 2, 10 and 20 s, or the pages take over 10 minutes, the last board stands until the next run. With no
   board for a whole day the run fails instead, so the dead-letter alert goes off. The game sets the ranks once a week
   and they stay put until the next. The last page is read before the others too, and a board on which it changed isn't
-  saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest earlier day on which most
-  ranks differ, so from the last board of the week before
+  saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest of the 8 days before on
+  which most ranks differ: the last board of the week before. It is null for a guild that wasn't on that board, and for
+  all of them when that board is missing or older. After an outage of nearly a week it can be from two weeks back
 - `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds whose profile is older than 12 hours or
   whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
@@ -129,7 +130,8 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
 
 After its refreshes, every `clan-leaderboard-refresh` run also rates the 400 stored clans rated longest ago, so each
 clan's `ratings` row is about an hour and a half old at most. That step reads our own data only and goes on when V1 is
-down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module.
+down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module. A new season
+starts everybody over: until it is noticed the numbers mix both seasons, and then few members are rated for a while.
 
 A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.
 

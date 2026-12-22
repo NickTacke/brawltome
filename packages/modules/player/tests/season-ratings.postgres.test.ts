@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { readSeasonRatings } from '../db/read-season-ratings'
+import { createSeasonRatingsReader } from '../db/season-ratings-reader'
 import { playerModule } from '../index'
 
 // a wednesday, so the season starts that day at 14:00 UTC
@@ -60,13 +60,13 @@ afterAll(async () => {
   await database?.drop()
 }, 20_000)
 
-describe('readSeasonRatings', () => {
+describe('createSeasonRatingsReader', () => {
   test('reads nothing until a season start is known, then the asked players seen since it', async () => {
-    expect(await readSeasonRatings(database, [1, 2, 3])).toEqual([])
+    expect(await createSeasonRatingsReader(database)([1, 2, 3])).toEqual([])
 
     await insertReset()
 
-    const ratings = await readSeasonRatings(database, [1, 2, 3])
+    const ratings = await createSeasonRatingsReader(database)([1, 2, 3])
 
     expect(ratings.toSorted((a, b) => a.brawlhallaId - b.brawlhallaId)).toEqual([
       { brawlhallaId: 1, rating: 1800, tier: 'Platinum 2', mainLegend: 'bodvar' },
