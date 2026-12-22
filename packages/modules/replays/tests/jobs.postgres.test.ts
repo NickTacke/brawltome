@@ -5,6 +5,7 @@ import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
+import type { JobFailureCode } from '../jobs'
 import { claimJob, completeJob, failJob, releaseJob, renewLease } from '../jobs'
 import type { ReplaysDeps } from '../model'
 import { createMemoryObjectStore } from '../testing'
@@ -79,6 +80,17 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     await database.sql`
       UPDATE replays.jobs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = ${jobId}
     `
+  }
+
+  async function failClaimed(code: JobFailureCode) {
+    const claimed = await claimJob(deps, report)
+
+    await failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code,
+      message: 'refused for the test',
+    })
   }
 
   test('claims the oldest parse job before any reparse job', async () => {
@@ -217,6 +229,74 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(failed).toBe(true)
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'rejected', code: 'patch-not-supported' })
+    expect(await claimJob(deps, report)).toBeNull()
+  })
+
+  test('a file refused for its patch is played when its uploader sends it again', async () => {
+    const replay = fakeReplay()
+    const accountId = await playerAccount(1001)
+
+    await uploadAs(accountId, replay.bytes)
+    await failClaimed('patch-not-supported')
+
+    const again = await uploadAs(accountId, replay.bytes)
+
+    expect(again).toMatchObject({ status: 'queued', rejection: null, matchId: null })
+
+    const claimed = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    expect(await uploadStatus(again?.uploadId ?? null)).toEqual({ status: 'done', code: null })
+  })
+
+  test('a file refused for its patch joins the match somebody else made of it since', async () => {
+    const replay = fakeReplay()
+    const accountId = await playerAccount(1001)
+
+    await uploadAs(accountId, replay.bytes)
+    await failClaimed('patch-not-supported')
+    await uploadAs(await playerAccount(1002), replay.bytes)
+
+    const claimed = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    expect(await uploadAs(accountId, replay.bytes)).toMatchObject({ status: 'done', rejection: null })
+    expect(await claimJob(deps, report)).toBeNull()
+  })
+
+  test('a file refused because the worker failed is tried again when it is sent again', async () => {
+    const replay = fakeReplay()
+    const accountId = await playerAccount(1001)
+
+    await uploadAs(accountId, replay.bytes)
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await failClaimed('worker-error')
+    }
+
+    expect(await claimJob(deps, report)).toBeNull()
+    expect(await uploadAs(accountId, replay.bytes)).toMatchObject({ status: 'queued', rejection: null })
+    expect(await claimJob(deps, report)).not.toBeNull()
+  })
+
+  test('a file refused for anything else stays refused when it is sent again', async () => {
+    const replay = fakeReplay()
+    const accountId = await playerAccount(1001)
+
+    await uploadAs(accountId, replay.bytes)
+    await failClaimed('unreadable')
+
+    expect(await uploadAs(accountId, replay.bytes)).toMatchObject({ status: 'rejected' })
     expect(await claimJob(deps, report)).toBeNull()
   })
 
