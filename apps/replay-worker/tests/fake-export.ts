@@ -292,11 +292,13 @@ async function predraw(args: string[], values: PredrawValues): Promise<void> {
 
   const have = readHave(values.have)
   const patch = basename(gameFolder)
-  const toDraw = fakeDrawnAhead.filter((path) => !have.has(path))
+  const isInShard = shardOf(values.shard)
+  const missing = fakeDrawnAhead.filter((path) => !have.has(path))
+  const toDraw = fakeDrawnAhead.filter((path, position) => !have.has(path) && isInShard(position))
   const failed: string[] = []
 
-  for (const [position, path] of toDraw.entries()) {
-    if (patch === '11.03' && position === toDraw.length - 1) {
+  for (const path of toDraw) {
+    if (patch === '11.03' && path === missing.at(-1)) {
       failed.push(path)
       continue
     }
@@ -318,6 +320,13 @@ async function predraw(args: string[], values: PredrawValues): Promise<void> {
   if (failed.length > 0 || isMergeFailed) {
     process.exit(3)
   }
+}
+
+// a shard i/n takes every nth set, from the ith
+function shardOf(shard: string | undefined): (position: number) => boolean {
+  const [index = 1, count = 1] = (shard ?? '1/1').split('/').map(Number)
+
+  return (position) => position % count === index - 1
 }
 
 // predraw merge <store> --index <file> --have <file>: the patch is the index's. like the export's, it fails each set

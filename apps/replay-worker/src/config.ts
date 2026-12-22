@@ -28,6 +28,8 @@ export type WorkerConfig = {
   // naming a patch's sets took 4.5 minutes on one core and drawing them all about three hours, four with --check; the
   // vm's cores go to bh-native first, so a predraw gets most of a day. a stopped draw keeps the sets it finished
   predrawTimeoutMs: number
+  // a patch's 7,900 sets and effects in thirty draws of about six minutes, so a match waits that long for its art
+  predrawParts: number
   // whether predraw checks each set it draws against the look baked in, and leaves out the sets that fail
   isPredrawChecked: boolean
   // waits between tries of an art file another attempt is uploading: five tries over 30 s
@@ -61,6 +63,7 @@ export function readConfig(env: Env): WorkerConfig {
     exportTimeoutMs: 900_000,
     warmTimeoutMs: milliseconds(env.REPLAY_ART_WARM_TIMEOUT_MS, 3_600_000, 'REPLAY_ART_WARM_TIMEOUT_MS'),
     predrawTimeoutMs: milliseconds(env.REPLAY_ART_PREDRAW_TIMEOUT_MS, 43_200_000, 'REPLAY_ART_PREDRAW_TIMEOUT_MS'),
+    predrawParts: 30,
     isPredrawChecked: env.REPLAY_PREDRAW_CHECK === '1',
     uploadRetryDelaysMs: [2000, 4000, 8000, 16_000],
   }
