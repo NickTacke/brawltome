@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
@@ -49,14 +49,15 @@ beforeEach(() => {
   document.body.append(container)
   root = createRoot(container)
 
-  Element.prototype.scrollIntoView = function scrollIntoView() {
+  spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function scrollIntoView(this: HTMLElement) {
     scrolledTo.push(this.id)
-  }
+  })
 })
 
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+  mock.restore()
 })
 
 const firstPage = [1, 2]
