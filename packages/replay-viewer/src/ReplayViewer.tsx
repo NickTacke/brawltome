@@ -28,6 +28,9 @@ export type ReplayViewerProps = ViewOptions & {
   src?: string
   // that same answer, for a page that has it already. with src too, the viewer asks src again until it is ready
   replay?: ReplayAnswer
+  // for a page that passes replay and can get it again: a failed answer that plays nothing then offers Try again,
+  // which calls this
+  onRetry?: () => void
   // a colour per slot, over the viewer's own, so the match reads in the page's colours. slots left out keep the
   // viewer's
   playerColors?: PageColors
@@ -150,7 +153,7 @@ function Player(props: PlayerProps) {
 }
 
 function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHandle>) {
-  const { src, replay, playerColors: pageColors, ...view } = props
+  const { src, replay, onRetry: retryByPage, playerColors: pageColors, ...view } = props
   const { source, retry } = useReplaySource({ src, replay, onError: props.onError })
   const wait = useWait(waitingIdOf(source))
   const playable = playableOf(source, wait)
@@ -159,8 +162,9 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
     return <Player {...view} playable={playable} viewerRef={ref} onAskAgain={retry} playerColors={pageColors} />
   }
 
-  const message = frameMessageOf(source, wait)
+  const message = frameMessageOf(source, wait, retryByPage !== undefined)
   const match = message?.match ?? null
+  const hasFailed = source.status === 'answered' && source.answer.state === 'failed'
 
   const bar =
     view.controls === false ? null : (
@@ -172,7 +176,11 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       className={view.className}
       style={view.style}
       aspectRatio={view.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={message ? <FrameState message={message} playerColors={pageColors} onRetry={retry} /> : null}
+      stage={
+        message ? (
+          <FrameState message={message} playerColors={pageColors} onRetry={(hasFailed && retryByPage) || retry} />
+        ) : null
+      }
       bar={bar}
     >
       {view.children}

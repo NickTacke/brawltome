@@ -1977,6 +1977,28 @@ describe('the public viewer', () => {
     expect(statusText()).toBe('Replay not found.')
   })
 
+  test('a failed replay the page can get again offers try again, which asks the page', async () => {
+    let retries = 0
+
+    const onRetry = () => {
+      retries++
+    }
+
+    await show({ replay: { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }, onRetry })
+
+    expect(statusText()).toContain("Couldn't read this replay.")
+
+    await act(async () => button('Try again').click())
+
+    expect(retries).toBe(1)
+  })
+
+  test('a replay that plays or is on its way offers no try again of the page', async () => {
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, onRetry: () => {} })
+
+    expect(container.querySelector('.btv-retry')).toBeNull()
+  })
+
   test('src that breaks is reported, and try again asks again', async () => {
     const errors: Error[] = []
 

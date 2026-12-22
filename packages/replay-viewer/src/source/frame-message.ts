@@ -28,14 +28,14 @@ const failureCopy: Record<ReplayFailureReason, string> = {
   'art-failed': "Couldn't draw this match.",
 }
 
-function waitingMessage(answer: ReplayAnswer, wait: Wait): FrameMessage | null {
+function waitingMessage(answer: ReplayAnswer, wait: Wait, canRetryFailed: boolean): FrameMessage | null {
   switch (answer.state) {
     case 'parsing':
       return { copy: 'Reading replay', match: answer.match ?? null, canRetry: false, isPassing: true }
     case 'drawing':
       return { copy: drawingCopy[wait], match: answer.match, canRetry: false }
     case 'failed':
-      return { copy: failureCopy[answer.reason], match: answer.match, canRetry: false }
+      return { copy: failureCopy[answer.reason], match: answer.match, canRetry: canRetryFailed }
     case 'ready':
       return null
   }
@@ -45,13 +45,14 @@ function matchOf(answer: ReplayAnswer): ReplayMatchInput | null {
   return answer.match ?? null
 }
 
-// frameMessageOf is the message for a source that has no replay to play, or null for one that is ready
-export function frameMessageOf(source: ReplaySource, wait: Wait): FrameMessage | null {
+// frameMessageOf is the message for a source that has no replay to play, or null for one that is ready. a page that
+// can get a failed replay again says so with canRetryFailed
+export function frameMessageOf(source: ReplaySource, wait: Wait, canRetryFailed = false): FrameMessage | null {
   switch (source.status) {
     case 'loading':
       return { copy: 'Loading replay', match: null, canRetry: false, isPassing: true }
     case 'answered':
-      return waitingMessage(source.answer, wait)
+      return waitingMessage(source.answer, wait, canRetryFailed)
     case 'gave-up': {
       const copy =
         source.answer.state === 'parsing' ? 'Still reading. Try again later.' : 'Still drawing. Try again later.'
