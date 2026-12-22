@@ -7,12 +7,13 @@
 import type { Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
+import { stepMsOf } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
-import type { StageArt } from './stage-art'
+import type { StageArt, StageSource } from './stage-art'
 import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from './stage-art'
 
 type LoadedArt = {
@@ -206,15 +207,17 @@ function drawBubbleOver(ctx: CanvasRenderingContext2D, art: LoadedArt | undefine
   }
 }
 
-function stageSourceOf(replay: Replay) {
-  return { assetUrl: replay.assetUrl, mapPath: replay.manifest.map.layout, background: replay.manifest.background }
+function stageSourceOf(replay: Replay, stepMs: number): StageSource {
+  const { map, background } = replay.manifest
+
+  return { assetUrl: replay.assetUrl, mapPath: map.layout, background, stepMs }
 }
 
 // the level's art, or none when it fails: the players still play over the viewer's background, and the failure goes
 // to onError
-async function loadStage(replay: Replay, options: BrawltomeArtOptions, signal: AbortSignal): Promise<StageArt> {
+async function loadStage(source: StageSource, options: BrawltomeArtOptions, signal: AbortSignal): Promise<StageArt> {
   try {
-    return await loadStageArt(stageSourceOf(replay), options.fetch ?? fetch, signal)
+    return await loadStageArt(source, options.fetch ?? fetch, signal)
   } catch (error) {
     if (signal.aborted || isAbort(error)) {
       throw error
@@ -243,7 +246,7 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
     changes.notify()
 
     // the level loads after the players, so a map file that fails still leaves a match that plays
-    stage = await loadStage(art.replay, options, signal)
+    stage = await loadStage(stageSourceOf(art.replay, stepMsOf(timeline)), options, signal)
     changes.notify()
   }
 
