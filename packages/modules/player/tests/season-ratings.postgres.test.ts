@@ -32,6 +32,28 @@ async function insertStanding(brawlhallaId: number, rating: number, observedAt: 
   `
 }
 
+// legends are listed as name key and xp
+async function insertCareer(brawlhallaId: number, legends: Array<[nameKey: string, xp: number]>) {
+  await database.sql`
+    INSERT INTO players.career_profiles (brawlhalla_id, checked_at) VALUES (${brawlhallaId}, ${afterTheReset})
+  `
+
+  for (const [index, [nameKey, xp]] of legends.entries()) {
+    await database.sql`
+      INSERT INTO players.career_legends (
+        brawlhalla_id, ordinal, legend_id, legend_name_key, xp, level, xp_percentage, games, wins, match_time,
+        kos, falls, suicides, team_kos, damage_dealt, damage_taken, damage_unarmed, ko_unarmed,
+        damage_thrown_item, ko_thrown_item, damage_gadgets, ko_gadgets, damage_weapon_one, ko_weapon_one,
+        time_held_weapon_one, damage_weapon_two, ko_weapon_two, time_held_weapon_two
+      )
+      VALUES (
+        ${brawlhallaId}, ${index}, ${index + 1}, ${nameKey}, ${xp}, 1, 0, 1, 1, 1,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+      )
+    `
+  }
+}
+
 // thirty players whose game counts fell on one day, which is how a season start is found
 async function insertReset() {
   for (let brawlhallaId = 1000; brawlhallaId < 1030; brawlhallaId += 1) {
@@ -54,6 +76,14 @@ beforeAll(async () => {
   await insertStanding(2, 1700, afterTheReset)
   await insertStanding(3, 1900, beforeTheReset)
   await insertStanding(4, 1600, afterTheReset)
+
+  const career: Array<[string, number]> = [
+    ['cassidy', 100],
+    ['orion', 900],
+  ]
+
+  await insertCareer(1, career)
+  await insertCareer(4, career)
 }, 30_000)
 
 afterAll(async () => {
@@ -72,5 +102,11 @@ describe('createSeasonRatingsReader', () => {
       { brawlhallaId: 1, rating: 1800, tier: 'Platinum 2', mainLegend: 'bodvar' },
       { brawlhallaId: 2, rating: 1700, tier: 'Platinum 2', mainLegend: null },
     ])
+  })
+
+  test('takes the career legend with the most xp for a player without a ranked one', async () => {
+    const [rating] = await createSeasonRatingsReader(database)([4])
+
+    expect(rating?.mainLegend).toBe('orion')
   })
 })
