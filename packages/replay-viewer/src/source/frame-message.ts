@@ -22,7 +22,7 @@ const drawingCopy: Record<Wait, string> = {
 const failureCopy: Record<ReplayFailureReason, string> = {
   'patch-not-supported': "This patch isn't supported yet.",
   'parse-failed': "Couldn't read this replay.",
-  expired: 'This replay expired. Upload it again.',
+  expired: 'This replay is no longer available.',
   'no-timeline': "Custom games can't be played back.",
   'no-art': 'Only ranked games can be played back.',
   'art-failed': "Couldn't draw this match.",
