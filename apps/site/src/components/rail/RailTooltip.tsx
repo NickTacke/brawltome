@@ -8,9 +8,9 @@ const placements = {
   scrolledLink: 'fixed top-(--tooltip-top) left-16 -translate-y-1/2',
 }
 
-// it fades in but leaves at once, so moving along the rail never shows two
+// it fades in but leaves at once, so moving along the rail never shows two. invisible keeps a page search from finding it
 const appearance =
-  '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-hover:transition-[opacity,translate] group-hover:duration-125 group-hover:ease-out group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none'
+  'invisible -translate-x-1 opacity-0 group-hover:visible group-hover:translate-x-0 group-hover:opacity-100 motion-safe:group-hover:transition-[opacity,translate] motion-safe:group-hover:duration-125 motion-safe:group-hover:ease-out group-focus-visible:visible group-focus-visible:translate-x-0 group-focus-visible:opacity-100'
 
 // a badge sits as far from the right edge as from the top and bottom
 const endPaddings = { label: 'pr-3', badge: 'pr-1.75' }

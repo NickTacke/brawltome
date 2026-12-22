@@ -24,6 +24,10 @@ export const railItems: RailItem[] = [
   { to: '/tournaments', label: 'Tournaments', icon: Cup, stage: 'soon' },
 ]
 
+// some icons carry a title, and the browser would show it as a second tooltip
+const iconLinkStyle =
+  'group relative flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text [&>svg]:pointer-events-none'
+
 export function RailLink({ to, label, icon: Icon, exact, stage }: RailItem) {
   const labelWithStage = stage ? `${label} (${stageLabels[stage]})` : label
 
@@ -33,7 +37,7 @@ export function RailLink({ to, label, icon: Icon, exact, stage }: RailItem) {
       aria-label={labelWithStage}
       activeOptions={{ exact: exact ?? false, includeSearch: false }}
       activeProps={{ className: 'bg-white/[0.08] !text-text' }}
-      className="group relative my-2 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text"
+      className={`my-2 ${iconLinkStyle}`}
     >
       <Icon
         className={`size-6 ${stage === 'soon' ? 'opacity-60 group-hover:opacity-80' : ''}`}
@@ -55,7 +59,7 @@ function RailSocialLinks() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={link.label}
-          className="group relative my-1 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text"
+          className={`my-1 ${iconLinkStyle}`}
         >
           {link.svg}
           <RailTooltip>{link.label}</RailTooltip>
