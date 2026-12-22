@@ -226,9 +226,11 @@ describe('the art runner', () => {
   // the layout the api reads: a length, an index of that length, then each file gzipped
   function packOf(bytes: Uint8Array): { manifest: unknown; packed: string[] } {
     const indexEnd = 4 + new DataView(bytes.buffer).getUint32(0)
+
     const index = JSON.parse(new TextDecoder().decode(bytes.subarray(4, indexEnd))) as {
       files: Array<[string, number]>
     }
+
     const files = new Map<string, Uint8Array>()
     let offset = indexEnd
 

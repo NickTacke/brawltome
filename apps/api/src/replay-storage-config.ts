@@ -10,12 +10,12 @@ export type ReplayConfig = {
   art: { storage: S3ObjectStoreOptions; hosts: ArtHosts } | null
 }
 
-type Env = Record<string, string | undefined>
-
-const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const
 // where the api serves art packs, under PUBLIC_API_URL
 export const MATCH_ART_PATH = '/match-art'
 
+type Env = Record<string, string | undefined>
+
+const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const
 const artNames = ['ART_R2_BUCKET', 'ART_R2_ACCESS_KEY_ID', 'ART_R2_SECRET_ACCESS_KEY', 'ART_BASE_URL'] as const
 
 export function readReplayStorageConfig(env: Env): ReplayConfig {

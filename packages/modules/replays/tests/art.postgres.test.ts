@@ -678,6 +678,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await exportPackedArt(claimed, { ...art, pack: packOf([['manifest.json', manifest], ...own]) })).toBe(
       'failed',
     )
+
     expect((await artOf(matchId))?.failure?.code).toBe('export-failed')
   })
 

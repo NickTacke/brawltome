@@ -55,6 +55,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
     artBaseUrl: artHosts?.files ?? null,
     logger,
   })
+
   const lists = { sql: runtime.database.sql, mapPictures }
 
   // until replays open to everyone, only operators see anything; to others the pages don't exist yet

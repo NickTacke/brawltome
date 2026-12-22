@@ -127,9 +127,10 @@ function isEntry(value: unknown): value is [string, number] {
     return false
   }
 
-  const [path, byteLength] = value
+  const entry: unknown[] = value
+  const byteLength = entry[1]
 
-  return typeof path === 'string' && Number.isInteger(byteLength) && byteLength > 0
+  return typeof entry[0] === 'string' && typeof byteLength === 'number' && Number.isInteger(byteLength) && byteLength > 0
 }
 
 // null for anything but gzip, and for a file that unzips past the size of a single upload

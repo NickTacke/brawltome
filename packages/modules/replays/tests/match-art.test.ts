@@ -30,7 +30,7 @@ function countedStore() {
 
 describe('the art of a match', () => {
   const art = fakePackedExport()
-  const [ownPath, ownBytes] = [...art.own][0] as [string, Uint8Array]
+  const [ownPath, ownBytes] = [...art.own][0]
   const attempt = `main-394e4ac-pgo-${leases[0]}`
 
   async function matchArt(cacheBytes = 1_000_000) {
@@ -75,7 +75,7 @@ describe('the art of a match', () => {
     const { matchArt: served, asked, store } = await matchArt()
     const notFound = { status: 'not-found' as const }
 
-    await store.delete(artPackKey(matchId, 'main-394e4ac-pgo', leases[0] as string))
+    await store.delete(artPackKey(matchId, 'main-394e4ac-pgo', leases[0]))
 
     expect(await served.read(matchId, attempt, 'manifest.json')).toEqual(notFound)
     expect(asked).toHaveLength(1)
@@ -101,7 +101,7 @@ describe('the art of a match', () => {
       },
     }
 
-    await store.put(artPackKey(matchId, 'main-394e4ac-pgo', leases[0] as string), art.pack, '')
+    await store.put(artPackKey(matchId, 'main-394e4ac-pgo', leases[0]), art.pack, '')
 
     const served = createMatchArt({ artStore: flaky, cacheBytes: 1_000_000 })
 
@@ -125,14 +125,14 @@ describe('the art of a match', () => {
 
 describe('where a match art is loaded from', () => {
   test('a pack is at the api, under its match and attempt', () => {
-    const key = artPackKey(matchId, 'dev-1', leases[0] as string)
+    const key = artPackKey(matchId, 'dev-1', leases[0])
     const baseUrl = `${hosts.packs}/${matchId}/dev-1-${leases[0]}/`
 
     expect(artAddressesOf(key, hosts)).toEqual({ manifestUrl: `${baseUrl}manifest.json`, baseUrl })
   })
 
   test('a manifest stored by itself is at the art host, as before', () => {
-    const key = manifestKey(matchId, 'dev-1', leases[0] as string)
+    const key = manifestKey(matchId, 'dev-1', leases[0])
 
     expect(artAddressesOf(key, hosts)).toEqual({ manifestUrl: `${hosts.files}/${key}`, baseUrl: hosts.files })
     expect(artAddressesOf(null, hosts)).toEqual({ manifestUrl: null, baseUrl: hosts.files })
