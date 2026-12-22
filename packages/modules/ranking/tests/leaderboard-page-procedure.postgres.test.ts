@@ -113,15 +113,15 @@ function sourceRanks(entries: Place[]): number[] {
 }
 
 describe('leaderboardPage', () => {
-  test('serves the first 30 rows with current names and best legends', async () => {
+  test('serves the first 50 rows with current names and best legends', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 1 })
 
     if (page.status === 'unavailable') {
       throw new Error('Expected the published EU board')
     }
 
-    expect(page).toMatchObject({ page: 1, pageSize: 30, hasMore: true, totalRows: boardSize })
-    expect(page.entries).toHaveLength(30)
+    expect(page).toMatchObject({ page: 1, pageSize: 50, hasMore: true, totalRows: boardSize })
+    expect(page.entries).toHaveLength(50)
 
     expect(page.entries[1]).toEqual({
       standing: 2,
@@ -166,7 +166,7 @@ describe('leaderboardPage', () => {
       { standing: 2, sourceRank: 1, rating: 2_499 },
     ])
 
-    expect(page.entries.map(({ standing }) => standing)).toEqual(Array.from({ length: 30 }, (_, index) => index + 1))
+    expect(page.entries.map(({ standing }) => standing)).toEqual(Array.from({ length: 50 }, (_, index) => index + 1))
   })
 
   test('breaks a rating tie by wins, more wins first, as the game does', async () => {
@@ -190,19 +190,19 @@ describe('leaderboardPage', () => {
       throw new Error('Expected the published EU board')
     }
 
-    expect(page.entries[0]).toMatchObject({ standing: 31, sourceRank: 29 })
+    expect(page.entries[0]).toMatchObject({ standing: 51, sourceRank: 49 })
   })
 
   test('serves the rest of the board on the last page, without the rows that moved up', async () => {
-    const page = await readPage({ mode: '1v1', region: 'EU', page: 4 })
+    const page = await readPage({ mode: '1v1', region: 'EU', page: 2 })
 
     if (page.status === 'unavailable') {
       throw new Error('Expected the published EU board')
     }
 
-    expect(page).toMatchObject({ page: 4, pageSize: 30, hasMore: false, totalRows: boardSize })
-    expect(page.entries.map(({ standing }) => standing)).toEqual(Array.from({ length: 10 }, (_, index) => 91 + index))
-    expect(sourceRanks(page.entries)).toEqual([89, 90, 91, 93, 94, 96, 97, 98, 99, 100])
+    expect(page).toMatchObject({ page: 2, pageSize: 50, hasMore: false, totalRows: boardSize })
+    expect(page.entries.map(({ standing }) => standing)).toEqual(Array.from({ length: 50 }, (_, index) => 51 + index))
+    expect(sourceRanks(page.entries.slice(-10))).toEqual([89, 90, 91, 93, 94, 96, 97, 98, 99, 100])
   })
 
   test('says a board has not been published yet', async () => {
@@ -211,7 +211,7 @@ describe('leaderboardPage', () => {
       reason: 'not_yet_published',
       mode: '2v2',
       page: 1,
-      pageSize: 30,
+      pageSize: 50,
     })
   })
 

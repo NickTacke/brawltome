@@ -102,7 +102,7 @@ describe('ranking.leaderboardPage over oRPC', () => {
   test('takes the bracket and region from the path and the page from the query', async () => {
     expect(await getBoard('solo2v2/US-E?page=3')).toEqual({
       status: 200,
-      body: { status: 'unavailable', reason: 'not_yet_published', mode: 'solo2v2', page: 3, pageSize: 30 },
+      body: { status: 'unavailable', reason: 'not_yet_published', mode: 'solo2v2', page: 3, pageSize: 50 },
     })
   })
 

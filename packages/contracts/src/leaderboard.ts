@@ -65,7 +65,8 @@ const leaderboardIdentitySchema = z.discriminatedUnion('type', [
   threeVsThreeIdentitySchema,
 ])
 
-export const leaderboardPageSize = 30
+export const leaderboardPageSize = 50
+export const recentActivityPageSize = 30
 export const leaderboardPageInputSchema = z
   .object({
     mode: leaderboardModeSchema,

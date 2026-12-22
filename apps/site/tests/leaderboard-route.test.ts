@@ -1,12 +1,12 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
-import { leaderboardPageInputSchema } from '@brawltome/contracts'
-import { lastLeaderboardPage } from '../src/components/leaderboard/leaderboard-search'
+import { leaderboardPageInputSchema, leaderboardPageSize } from '@brawltome/contracts'
+import { defaultPageSize, lastLeaderboardPage } from '../src/components/leaderboard/leaderboard-search'
 
 const getLeaderboardPage = mock(async (_query: { data: unknown }) => ({ region: 'EU', board: null }))
 
 await mock.module('../src/server/leaderboard', () => ({ getLeaderboardPage }))
 
-type Search = { mode?: string; region?: string; page?: number }
+type Search = { mode?: string; region?: string; page?: number; found?: number | string }
 
 type RouteOptions = {
   validateSearch: (search: Record<string, unknown>) => Search
@@ -54,6 +54,23 @@ describe('leaderboard route', () => {
     })
   })
 
+  test('keeps a row that was searched for, and drops anything else in its place', () => {
+    expect(options.validateSearch({ found: 42 }).found).toBe(42)
+    expect(options.validateSearch({ found: '42-43' }).found).toBe('42-43')
+
+    for (const found of ['42', 'ada', '42-', -1, 1.5, null]) {
+      expect(options.validateSearch({ found }).found).toBeUndefined()
+    }
+  })
+
+  test('does not load the board again to mark a row on it', () => {
+    expect(options.loaderDeps({ search: options.validateSearch({ page: 2, found: 42 }) })).toEqual({
+      mode: '1v1',
+      region: undefined,
+      page: 2,
+    })
+  })
+
   test('drops an unknown bracket, region and page', () => {
     expect(options.validateSearch({ mode: '9v9', region: 'Mars', page: 'two' })).toEqual({
       mode: undefined,
@@ -78,6 +95,12 @@ describe('leaderboard route', () => {
     await load({ page: 100_000 })
 
     expect(getLeaderboardPage).toHaveBeenCalledWith({ data: { mode: '1v1', region: undefined, page: 500 } })
+  })
+})
+
+describe('defaultPageSize', () => {
+  test('matches the rows the api puts on a page', () => {
+    expect(defaultPageSize).toBe(leaderboardPageSize)
   })
 })
 

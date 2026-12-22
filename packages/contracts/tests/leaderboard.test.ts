@@ -91,7 +91,7 @@ describe('leaderboard page input', () => {
       page: 2,
     })
 
-    expect(leaderboardPageSize).toBe(30)
+    expect(leaderboardPageSize).toBe(50)
   })
 
   test('rejects a page size, an unknown board and a page out of range', () => {

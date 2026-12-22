@@ -17,6 +17,8 @@ type FilterSelectProps<Value extends string> = {
   options: ReadonlyArray<FilterOption<Value>>
   isLabelHidden?: boolean
   isIconOnly?: boolean
+  // in a bar of outlined controls
+  isBoxed?: boolean
   // shown when no option matches value
   placeholder?: string
   footer?: ReactNode
@@ -74,6 +76,7 @@ export function FilterSelect<Value extends string>({
   options,
   isLabelHidden,
   isIconOnly,
+  isBoxed,
   placeholder,
   footer,
   onChange,
@@ -91,6 +94,9 @@ export function FilterSelect<Value extends string>({
     ? 'grid w-max grid-cols-5 gap-0.5'
     : 'max-h-[calc(100dvh-1rem)] min-w-40 overflow-y-auto'
 
+  const triggerLayout = isBoxed ? 'h-11 rounded-control border border-line px-3' : 'h-9'
+  const panelSide = isBoxed ? 'left-0' : 'right-0'
+
   // the chevron's wide end makes it look off-centre even when it's exact, so it sits a pixel towards its point
   const chevronPosition = isOpen ? '-translate-y-px rotate-180' : 'translate-y-px'
 
@@ -105,7 +111,7 @@ export function FilterSelect<Value extends string>({
         onPointerDown={dropFocusBeforePress}
         onClick={toggle}
         onKeyDown={handleKeyDown}
-        className={`${iconTooltipParent} flex h-9 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-soft transition-colors hover:text-strong aria-expanded:text-strong`}
+        className={`${iconTooltipParent} flex ${triggerLayout} items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-soft transition-colors hover:text-strong aria-expanded:text-strong`}
       >
         <span className="flex items-center gap-2">
           {selected?.flag}
@@ -117,7 +123,7 @@ export function FilterSelect<Value extends string>({
       {isOpen && (
         <div
           ref={panelRef}
-          className={`absolute top-full right-0 z-50 mt-1 rounded-control border border-line bg-ink p-1 shadow-xl ${panelLayout}`}
+          className={`absolute top-full ${panelSide} z-50 mt-1 rounded-control border border-line bg-ink p-1 shadow-xl ${panelLayout}`}
         >
           {options.map((option) => (
             <OptionButton
