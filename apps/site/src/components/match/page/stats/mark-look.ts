@@ -6,7 +6,7 @@ import { slotColour } from '../../match-styles'
 
 export type MarkLook = 'hit' | 'ko' | 'lived' | 'miss'
 
-const missColour = 'rgb(255 255 255 / 0.16)'
+export const missColour = 'rgb(255 255 255 / 0.16)'
 
 export function markStyle(slot: number, look: MarkLook): CSSProperties {
   const colour = slotColour(slot)
