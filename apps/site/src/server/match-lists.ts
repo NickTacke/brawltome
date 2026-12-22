@@ -1,6 +1,6 @@
 import '@tanstack/react-start/server-only'
-import type { MyMatchesContract, RecentMatchesContract } from '@brawltome/contracts'
-import { MAX_MATCHES_PER_PAGE, myMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
+import type { MyMatchesContract, OlderMatchesContract, RecentMatchesContract } from '@brawltome/contracts'
+import { MAX_MATCHES_PER_PAGE, myMatchesSchema, olderMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
 import type { Queue } from '../components/matches/matches-model'
 import { readApi } from './api'
 
@@ -39,4 +39,10 @@ export function loadMyMatches(sessionToken: string, options: MatchListOptions = 
   const path = pagePath('/me/matches', options)
 
   return readApi(path, myMatchesSchema, 'load your matches', visitorHeaders(sessionToken))
+}
+
+export function loadOlderMatches(sessionToken: string, options: MatchListOptions = {}): Promise<OlderMatchesContract> {
+  const path = pagePath('/me/replays/older', options)
+
+  return readApi(path, olderMatchesSchema, 'load your older replays', visitorHeaders(sessionToken))
 }

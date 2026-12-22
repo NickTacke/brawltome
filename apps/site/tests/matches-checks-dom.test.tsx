@@ -58,6 +58,7 @@ function pageWith(status: MyReplayContract['status']): SignedInPage {
     replays: [replay],
     mine: { player: null, record: null, matches: [], nextCursor: null },
     recent: { matches: [], nextCursor: null },
+    older: null,
     loadedAt: new Date().toISOString(),
   }
 }

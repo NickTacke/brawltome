@@ -1,7 +1,7 @@
 // the player's side, the score, the other side. from a desk both wings are equally wide, so the scores stand in one
 // line down the middle of the page; narrower than that the player's wing is as wide as it needs and the other side
 // gets the rest
-const wideColumns =
+export const wideColumns =
   'md:grid-cols-[17.5rem_5rem_minmax(0,1fr)] md:gap-x-4 lg:grid-cols-[20.5rem_6rem_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)]'
 
 export const lineGrid = `grid grid-cols-[4.125rem_3.75rem_minmax(0,1fr)] items-center gap-x-2.5 ${wideColumns}`

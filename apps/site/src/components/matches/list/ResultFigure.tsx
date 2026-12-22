@@ -24,10 +24,16 @@ function toneOf(result: RowResult | null): string {
   return isLoss(result) ? 'text-record-loss' : 'text-text'
 }
 
+type ResultFigureProps = {
+  line: Line
+  // what a free for all says instead of a score
+  word?: string
+}
+
 // how the match ended for the player it is read through, in the colour of that
-export function ResultFigure({ line }: { line: Line }) {
+export function ResultFigure({ line, word = freeForAllWord(line.result) }: ResultFigureProps) {
   const { view, result } = line
-  const figure = view.kind === 'versus' ? `${view.firstScore}–${view.secondScore}` : freeForAllWord(result)
+  const figure = view.kind === 'versus' ? `${view.firstScore}–${view.secondScore}` : word
 
   return (
     <span className={`text-xl font-bold tracking-tight whitespace-nowrap tabular-nums lg:text-2xl ${toneOf(result)}`}>

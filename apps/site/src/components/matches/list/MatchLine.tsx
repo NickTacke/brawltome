@@ -23,7 +23,7 @@ function leadWords({ lead }: Line, playerId: number): { title: string; note: str
 }
 
 // a match without a picture keeps its place, so the names after it stay in one line
-function MapCell({ match }: Pick<Line, 'match'>) {
+export function MapCell({ match }: Pick<Line, 'match'>) {
   const { mapPictureUrl, mapName, durationMs } = match
   const picture = 'h-9 w-16 shrink-0 rounded-md bg-raised object-cover lg:h-11 lg:w-20'
 
@@ -45,7 +45,7 @@ function MapCell({ match }: Pick<Line, 'match'>) {
 }
 
 // a tablet held upright needs its width for the names
-function DamageCell({ leadDamage, otherDamage }: Pick<Line, 'leadDamage' | 'otherDamage'>) {
+export function DamageCell({ leadDamage, otherDamage }: Pick<Line, 'leadDamage' | 'otherDamage'>) {
   return (
     <span className="numeric shrink-0 text-right leading-tight max-[50rem]:hidden">
       <span className="block font-bold text-strong">
@@ -57,7 +57,7 @@ function DamageCell({ leadDamage, otherDamage }: Pick<Line, 'leadDamage' | 'othe
   )
 }
 
-const look =
+export const lineLook =
   'group -mx-2 h-16 rounded-md px-2 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07] focus-visible:-outline-offset-2'
 
 // still read out. sr-only would take it out of the flow, and the browser then lets go of the visitor's place whenever
@@ -80,7 +80,7 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
       {/* opening a match has its art drawn, and one nobody opened for a while read again, so a hover must not */}
-      <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${look} ${lineGrid}`}>
+      <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${lineGrid}`}>
         <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
           <MapCell match={match} />
           {best ? <BestString string={best} /> : null}

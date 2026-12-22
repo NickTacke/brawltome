@@ -4,8 +4,8 @@ import type { ListName, Queue } from '../matches-model'
 import { queueNames } from '../matches-model'
 import type { FirstPage } from './match-pages'
 import { SessionList } from './SessionList'
+import { ShowMore } from './ShowMore'
 import { SittingList } from './SittingList'
-import type { MatchPages } from './use-match-pages'
 import { useMatchPages } from './use-match-pages'
 
 type PagedMatchesProps = {
@@ -47,23 +47,5 @@ function Pages({ name, first, queue, yourId, loadedAt }: PagedMatchesProps) {
       </div>
       {isCut || pages.hasFailed ? <ShowMore {...pages} /> : null}
     </>
-  )
-}
-
-// disabled while loading would drop the keyboard's place on the page, so the button only says it is
-function ShowMore({ isLoading, hasFailed, showMore }: MatchPages) {
-  const restingLabel = hasFailed ? 'Didn’t load, try again' : 'Show more'
-
-  return (
-    <div className="mt-2 flex justify-center">
-      <button
-        type="button"
-        onClick={showMore}
-        aria-disabled={isLoading}
-        className="h-11 min-w-40 rounded-control bg-raised px-5 font-semibold text-strong transition-colors hover:bg-line aria-disabled:text-soft"
-      >
-        {isLoading ? 'Loading…' : restingLabel}
-      </button>
-    </div>
   )
 }

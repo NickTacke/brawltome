@@ -5,7 +5,7 @@ import { listQueues } from '../components/matches/matches-model'
 import { getMatchesPage } from '../server/replays'
 
 const searchSchema = z.object({
-  list: z.enum(['yours', 'everyone']).optional().catch(undefined),
+  list: z.enum(['yours', 'everyone', 'older']).optional().catch(undefined),
   queue: z.enum(listQueues).optional().catch(undefined),
 })
 

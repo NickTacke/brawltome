@@ -4,7 +4,7 @@ import type { MatchesPage } from '../components/matches/matches-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
 import type { MatchListOptions } from './match-lists'
-import { loadMyMatches, loadRecentMatches } from './match-lists'
+import { loadMyMatches, loadOlderMatches, loadRecentMatches } from './match-lists'
 import { loadMyReplays } from './replay-data'
 
 export async function loadMatchesPage(
@@ -29,20 +29,24 @@ export async function loadMatchesPage(
     return { kind: 'signedOut', signInUrl: links.signIn, recent, loadedAt }
   }
 
-  const [replays, mine, recent] = await Promise.all([
+  const [uploads, mine, recent] = await Promise.all([
     loadMyReplays(sessionToken),
     loadMyMatches(sessionToken, options),
     loadRecentMatches(sessionToken, options),
   ])
+
+  // most visitors have none, and aren't asked about
+  const older = uploads.hasOlderMatches ? await loadOlderMatches(sessionToken, options) : null
 
   return {
     kind: 'signedIn',
     // a verified player, or an operator, who may upload without one
     canUpload: access.canUpload,
     verifySteamUrl: links.verifySteam,
-    replays,
+    replays: uploads.replays,
     mine,
     recent,
+    older,
     loadedAt,
   }
 }

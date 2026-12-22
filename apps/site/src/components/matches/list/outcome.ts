@@ -1,9 +1,8 @@
-import type { ListMatch } from '../matches-model'
-import type { RowResult } from './match-row-model'
+import type { RowMatch, RowResult } from './match-row-model'
 import { resultFor } from './match-row-model'
 
 // null for a match someone else played, and for one that ended without a winner
-export function outcomeFor(match: ListMatch, playerId: number | null): RowResult | null {
+export function outcomeFor(match: RowMatch, playerId: number | null): RowResult | null {
   const hasWinner = match.players.some((player) => player.isWinner)
 
   return hasWinner ? resultFor(match, playerId) : null
