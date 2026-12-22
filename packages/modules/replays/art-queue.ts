@@ -35,7 +35,8 @@ export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStor
   await queueWarmArt(deps.database.sql, patch)
 }
 
-// false when an export is active already or the match has nothing to draw
+// false when an export is active already or the match has nothing to draw. the match is locked before its job is
+// written, the order a re-parse takes them in, so neither waits on the other
 export async function queueMatchArt(
   sql: Sql | TransactionSql,
   matchId: string,
@@ -44,7 +45,9 @@ export async function queueMatchArt(
   const queued = await sql`
     WITH queued AS (
       INSERT INTO replays.art_jobs (kind, match_id, patch, is_low_priority, is_public)
-      SELECT 'match', id, patch, ${isPublic}::boolean, ${isPublic}::boolean FROM replays.matches WHERE id = ${matchId} AND has_timeline
+      SELECT 'match', id, patch, ${isPublic}::boolean, ${isPublic}::boolean FROM replays.matches
+      WHERE id = ${matchId} AND has_timeline
+      FOR UPDATE
       ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
       RETURNING match_id
     )
@@ -81,7 +84,13 @@ export async function queuePublicArt(
   matchId: string,
   dailyTotal: number,
 ): Promise<'queued' | 'asked-before' | 'total-used-up'> {
+  // most requests once the total is used up end here, without waiting for the lock
+  if ((await countPublicArtToday(sql)) >= dailyTotal) {
+    return 'total-used-up'
+  }
+
   return sql.begin(async (transaction) => {
+    await transaction`SET LOCAL lock_timeout = '5s'`
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended('replays-public-art', 0))`
 
     const [match] = await transaction<Array<{ artState: string }>>`
@@ -100,17 +109,19 @@ export async function queuePublicArt(
   })
 }
 
-// art waiting with low priority moves up once somebody who isn't asks for it. it still counts as public art
-export async function raiseWaitingArt(sql: Sql, matchId: string): Promise<void> {
+// art waiting with low priority moves up once somebody who isn't asks for it, also when it waits again because its
+// worker died. it still counts as public art
+export async function raiseWaitingArt(sql: Sql | TransactionSql, matchId: string): Promise<void> {
   await sql`
     UPDATE replays.art_jobs SET is_low_priority = false
-    WHERE kind = 'match' AND match_id = ${matchId} AND status = 'pending' AND is_low_priority
+    WHERE kind = 'match' AND match_id = ${matchId} AND is_low_priority
+      AND (status = 'pending' OR (status = 'processing' AND lease_expires_at <= clock_timestamp()))
   `
 }
 
 // since midnight UTC
-async function countPublicArtToday(transaction: TransactionSql): Promise<number> {
-  const [row] = await transaction<Array<{ count: number }>>`
+async function countPublicArtToday(sql: Sql | TransactionSql): Promise<number> {
+  const [row] = await sql<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM replays.art_jobs
     WHERE is_public AND created_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `

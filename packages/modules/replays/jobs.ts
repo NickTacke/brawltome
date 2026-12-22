@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
-import { queueMatchArt } from './art-queue'
+import { queueMatchArt, raiseWaitingArt } from './art-queue'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
 import { logInsightsFailure, readMatchInsightsFor } from './insights'
 import { lineKey, replayKey } from './keys'
@@ -295,6 +295,11 @@ async function keepAsMatch(
 
   if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
     await queueMatchArt(transaction, stored.matchId)
+  }
+
+  // a public key may have asked for the art before the upload
+  if (isUploaded) {
+    await raiseWaitingArt(transaction, stored.matchId)
   }
 
   await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
