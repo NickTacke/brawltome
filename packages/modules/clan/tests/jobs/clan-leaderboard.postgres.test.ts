@@ -107,6 +107,27 @@ async function readRanks(collectedOn: string) {
   return [...rows]
 }
 
+async function readPreviousRanks(collectedOn: string) {
+  const rows = await database.sql<Array<{ previousRank: number | null }>>`
+    SELECT previous_rank AS "previousRank" FROM clans.leaderboard_ranks WHERE collected_on = ${collectedOn} ORDER BY rank
+  `
+
+  return rows.map(({ previousRank }) => previousRank)
+}
+
+const boardClanIds = Array.from({ length: clanLeaderboardPages }, (_, index) => 1_001 + index)
+
+// the ranks guilds have while the pages give them so many places higher
+function ranksBelow(places: number): number[] {
+  return boardClanIds.map((_clanId, index) => index + 1 + places)
+}
+
+function saveWeek(collectedOn: string, placesBelow: number) {
+  const entries = boardClanIds.map((clanId, index) => ({ clanId, rank: index + 1 + placesBelow, previousRank: null }))
+
+  return saveLeaderboard(database, { collectedOn, entries })
+}
+
 function guildStats(clanId: number) {
   return {
     guild_id: clanId,
@@ -173,7 +194,7 @@ async function refresh(answerFor: (clanId: number, section: string) => RefreshAn
 }
 
 function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
-  const entries = clanIds.map((clanId, index) => ({ clanId, rank: index + 1 }))
+  const entries = clanIds.map((clanId, index) => ({ clanId, rank: index + 1, previousRank: null }))
 
   return saveLeaderboard(database, { collectedOn, entries })
 }
@@ -197,7 +218,7 @@ describe('clan leaderboard job', () => {
     const ranks = await readRanks('2026-12-22')
 
     expect(outcome).toBe('succeeded')
-    expect(pages).toHaveLength(clanLeaderboardPages)
+    expect(pages).toHaveLength(clanLeaderboardPages + 1)
     expect(ranks).toHaveLength(clanLeaderboardPages)
     expect(ranks[0]).toEqual({ clanId: 1_001, rank: 1 })
     expect(events).toEqual(['clan.leaderboard.collected'])
@@ -216,6 +237,52 @@ describe('clan leaderboard job', () => {
     expect(await readRanks('2026-12-22')).toHaveLength(clanLeaderboardPages)
   })
 
+  test('saves the ranks of the week before, from the last board of that week', async () => {
+    await saveWeek('2026-12-16', 2)
+    await saveWeek('2026-12-17', 1)
+    await saveWeek('2026-12-18', 0)
+    await collect()
+    expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+
+    // a later board of the same day
+    await collect()
+    expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+  })
+
+  // on the last morning of a week, the last day of the one before is this far back
+  test('looks eight days back for the week before', async () => {
+    await saveWeek('2026-12-14', 1)
+    await collect()
+
+    expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+  })
+
+  test('has no previous ranks when the week before was not stored', async () => {
+    await saveWeek('2026-12-13', 1)
+    await collect()
+
+    expect(await readPreviousRanks('2026-12-22')).toEqual(boardClanIds.map(() => null))
+  })
+
+  test.each([1, 20, 175, clanLeaderboardPages])(
+    'leaves a board to the next run when the week turned over after %d calls',
+    async (callsBefore) => {
+      await saveWeek('2026-12-21', 1)
+
+      // the ranks on a page stay the same, other guilds hold them
+      const { outcome, events } = await collect((page, call) => ({
+        guilds: [{ guild_id: (call <= callsBefore ? 5_000 : 1_000) + page, rank: page }],
+      }))
+
+      expect(outcome).toBe('succeeded')
+      expect(events).toEqual(['clan.leaderboard.failed'])
+      expect(await readRanks('2026-12-22')).toEqual([])
+
+      expect((await collect()).events).toEqual(['clan.leaderboard.collected'])
+      expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+    },
+  )
+
   test('counts a guild that moved to a later page while reading only once', async () => {
     await collect((page) => (page === 2 ? { guilds: [{ guild_id: 1_001, rank: 2 }] } : guildOnPage(page)))
 
@@ -228,7 +295,7 @@ describe('clan leaderboard job', () => {
   test('waits out a page that drops out for a moment', async () => {
     const { pages, waits } = await collect((page, call) => (call === 3 || call === 4 ? null : guildOnPage(page)))
 
-    expect(pages.slice(0, 6)).toEqual([1, 2, 3, 3, 3, 4])
+    expect(pages.slice(1, 6)).toEqual([1, 2, 2, 2, 3])
     expect(waits.filter((delayMs) => delayMs >= 2_000)).toEqual([2_000, 10_000])
     expect(await readRanks('2026-12-22')).toHaveLength(clanLeaderboardPages)
   })
@@ -239,7 +306,7 @@ describe('clan leaderboard job', () => {
     const { outcome, pages, events } = await collect((page) => (page === 3 ? null : guildOnPage(page)))
 
     expect(outcome).toBe('succeeded')
-    expect(pages).toEqual([1, 2, 3, 3, 3, 3])
+    expect(pages.slice(1)).toEqual([1, 2, 3, 3, 3, 3])
     expect(events).toEqual(['clan.leaderboard.failed'])
     expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
   })
@@ -297,7 +364,7 @@ describe('clan leaderboard job', () => {
     })
 
     expect(outcome).toBe('succeeded')
-    expect(pages).toEqual([1, 2])
+    expect(pages.slice(1)).toEqual([1, 2])
     expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
   })
 
@@ -311,7 +378,7 @@ describe('clan leaderboard job', () => {
     })
 
     expect(outcome).toBe('lease_lost')
-    expect(pages).toEqual([1, 2])
+    expect(pages.slice(1)).toEqual([1, 2])
     expect(await readRanks('2026-12-22')).toEqual([])
   })
 })

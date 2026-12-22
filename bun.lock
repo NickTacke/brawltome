@@ -127,7 +127,7 @@
     },
     "packages/api-client": {
       "name": "@brawltome/api-client",
-      "version": "0.1.0",
+      "version": "0.9.0",
       "devDependencies": {
         "@types/bun": "latest",
         "openapi-typescript": "7.13.0",
@@ -373,7 +373,7 @@
     },
     "packages/replay-core": {
       "name": "@brawltome/replay-core",
-      "version": "0.1.0",
+      "version": "0.7.0",
       "devDependencies": {
         "@brawltome/api-client": "workspace:*",
         "@types/bun": "1.4.4",
@@ -383,7 +383,7 @@
     },
     "packages/replay-viewer": {
       "name": "@brawltome/replay-viewer",
-      "version": "0.3.0",
+      "version": "0.10.0",
       "dependencies": {
         "@brawltome/replay-core": "workspace:^",
       },

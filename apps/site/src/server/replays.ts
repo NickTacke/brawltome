@@ -1,19 +1,24 @@
-import { matchIdSchema } from '@brawltome/contracts'
+import { matchIdSchema, matchListQueues } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import { readReplayForm } from '../components/matches/upload/replay-form'
 import { loadMatchesPage } from './load-matches-page'
 import { loadMyMatches, loadRecentMatches } from './match-lists'
 import { loadMatch, uploadForVisitor } from './replay-data'
 import { currentSession } from './session-cookie'
 import { currentWriteRequest } from './write-request'
 
-export const getMatchesPage = createServerFn({ method: 'GET' }).handler(() => {
-  // one visitor's uploads, so no cache between the browser and the site may keep them
-  setResponseHeader('cache-control', 'private, no-store')
+const listOptionsSchema = z.object({ queue: z.enum(matchListQueues).optional() })
 
-  return loadMatchesPage(currentSession().token)
-})
+export const getMatchesPage = createServerFn({ method: 'GET' })
+  .validator((data: unknown) => listOptionsSchema.parse(data ?? {}))
+  .handler(({ data }) => {
+    // one visitor's uploads, so no cache between the browser and the site may keep them
+    setResponseHeader('cache-control', 'private, no-store')
+
+    return loadMatchesPage(currentSession().token, data)
+  })
 
 export const uploadReplays = createServerFn({ method: 'POST' })
   .validator((data: unknown) => {
@@ -23,11 +28,7 @@ export const uploadReplays = createServerFn({ method: 'POST' })
 
     return data
   })
-  .handler(({ data }) => {
-    const files = data.getAll('files').filter((value): value is File => value instanceof File)
-
-    return uploadForVisitor(files, currentWriteRequest())
-  })
+  .handler(({ data }) => uploadForVisitor(readReplayForm(data), currentWriteRequest()))
 
 export const getMatch = createServerFn({ method: 'GET' })
   .validator((id: unknown) => matchIdSchema.parse(id))
@@ -38,7 +39,7 @@ export const getMatch = createServerFn({ method: 'GET' })
     return loadMatch(id, currentSession().token)
   })
 
-const morePageInputSchema = z.object({ list: z.enum(['mine', 'recent']), cursor: z.string() })
+const morePageInputSchema = listOptionsSchema.extend({ list: z.enum(['yours', 'everyone']), cursor: z.string() })
 
 export const getMoreMatches = createServerFn({ method: 'GET' })
   .validator((data: unknown) => {
@@ -55,15 +56,17 @@ export const getMoreMatches = createServerFn({ method: 'GET' })
 
     const token = currentSession().token
 
-    if (data.list === 'recent') {
-      return loadRecentMatches(token, data.cursor)
+    const { list, ...options } = data
+
+    if (list === 'everyone') {
+      return loadRecentMatches(token, options)
     }
 
     if (!token) {
       return { matches: [], nextCursor: null }
     }
 
-    const page = await loadMyMatches(token, data.cursor)
+    const page = await loadMyMatches(token, options)
 
     return { matches: page.matches, nextCursor: page.nextCursor }
   })

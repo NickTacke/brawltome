@@ -1,3 +1,4 @@
+import type { MatchStringContract } from '@brawltome/contracts'
 import { jsonb } from '@brawltome/foundation'
 import { sql } from 'drizzle-orm'
 import {
@@ -41,6 +42,8 @@ export const uploads = replaysSchema.table('uploads', {
   status: varchar('status', { length: 16 }).notNull().default('queued'),
   rejection: jsonb<UploadRejection>('rejection'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  // when the file says its match was played; null when it doesn't, or can't be right
+  playedAt: timestamp('played_at', { withTimezone: true }),
 })
 
 export const jobs = replaysSchema.table('jobs', {
@@ -91,6 +94,7 @@ export const matches = replaysSchema.table('matches', {
   unchecked: jsonb<string[]>('unchecked').notNull(),
   timelineKey: varchar('timeline_key', { length: 200 }),
   hasTimeline: boolean('has_timeline').notNull().default(true),
+  // the earliest time its uploads say, since a copied file only ever has a later one
   playedAt: timestamp('played_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   parsedAt: timestamp('parsed_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
@@ -98,6 +102,12 @@ export const matches = replaysSchema.table('matches', {
   artManifestKey: varchar('art_manifest_key', { length: 200 }),
   artFormat: smallint('art_format'),
   artFailure: jsonb<ArtFailure>('art_failure'),
+  // 1v1, 2v2, ffa or other; null until it is counted
+  listQueue: varchar('list_queue', { length: 5 }),
+  // the line its players' best strings were worked out from; any other than timelineKey means they are still to be
+  bestStringTimelineKey: varchar('best_string_timeline_key', { length: 200 }),
+  // when the upkeep last tried; null when it hasn't since the match was parsed
+  bestStringTriedAt: timestamp('best_string_tried_at', { withTimezone: true }),
 })
 
 export const matchPlayers = replaysSchema.table(
@@ -129,6 +139,8 @@ export const matchPlayers = replaysSchema.table(
     // null for a stock match: only a timed match's stats dump has a score
     score: integer('score'),
     weapons: jsonb<WeaponStats>('weapons').notNull(),
+    // null until it is worked out; json's own null for a player who landed none
+    bestString: jsonb<MatchStringContract | null>('best_string'),
   },
   (table) => [primaryKey({ columns: [table.matchId, table.slot] })],
 )

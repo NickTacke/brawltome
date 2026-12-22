@@ -7,6 +7,7 @@ import { parseArtPath } from './art-paths'
 import { queueArtJob, queuePredrawJob, queueWarmJob } from './art-queue'
 import { switchSetIndex } from './art-set-switch'
 import { unstoredArtPaths } from './art-stored'
+import { isLongestWaitingTurn } from './art-turn'
 import type { StoreArtOutcome } from './art-upload'
 import { storeArtFile } from './art-upload'
 import type { CompleteOutcome } from './jobs'
@@ -38,8 +39,8 @@ export type ReadArtOutcome =
   | { status: 'refused'; reason: string }
   | { status: 'lease-lost' }
 
-// warm jobs first, then predraw jobs, then the newest match. only a worker that reports a set format is handed
-// predraw jobs, and a set index only when its sets are in that format
+// warm jobs first, then predraw jobs, then the newest match, or now and then the one that waited longest. only a worker
+// that reports a set format is handed predraw jobs, and a set index only when its sets are in that format
 export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedArtJob | null> {
   if (!deps.artStore) {
     return null
@@ -49,9 +50,10 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
   await failExhaustedArtJobs(deps.database.sql)
 
   const setFormat = report.setFormat ?? null
+  const order = { isLongestWaitingFirst: await isLongestWaitingTurn(deps.database.sql, new Date()) }
 
   for (;;) {
-    const job = await takeNextArtJob(deps.database.sql, setFormat !== null)
+    const job = await takeNextArtJob(deps.database.sql, setFormat !== null, order)
 
     if (!job) {
       return null
@@ -84,8 +86,14 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
   }
 }
 
-// a pending job that waits for its patch's sets is passed by until its wait is over
-async function takeNextArtJob(sql: Sql, canDrawSets: boolean): Promise<(LiveArtJob & { leaseToken: string }) | null> {
+// a pending job that waits for its patch's sets is passed by until its wait is over. the newest match is the one stored
+// last, not the one played last: only a site upload may know when it was played, and an old replay sent just now has
+// somebody waiting all the same
+async function takeNextArtJob(
+  sql: Sql,
+  canDrawSets: boolean,
+  { isLongestWaitingFirst }: { isLongestWaitingFirst: boolean },
+): Promise<(LiveArtJob & { leaseToken: string }) | null> {
   const [job] = await sql<Array<LiveArtJob & { leaseToken: string }>>`
     WITH candidate AS (
       SELECT job.id FROM replays.art_jobs AS job
@@ -95,8 +103,8 @@ async function takeNextArtJob(sql: Sql, canDrawSets: boolean): Promise<(LiveArtJ
           OR (job.status = 'processing' AND job.lease_expires_at <= clock_timestamp() AND job.attempts < ${MAX_ATTEMPTS})
         )
         AND (job.kind <> 'predraw' OR ${canDrawSets})
-      ORDER BY job.kind = 'warm' DESC, job.kind = 'predraw' DESC, match.played_at DESC NULLS LAST, match.created_at DESC,
-        job.created_at, job.id
+      ORDER BY job.kind = 'warm' DESC, job.kind = 'predraw' DESC,
+        CASE WHEN ${isLongestWaitingFirst} THEN job.created_at END, match.created_at DESC, job.created_at, job.id
       FOR UPDATE OF job SKIP LOCKED
       LIMIT 1
     )
