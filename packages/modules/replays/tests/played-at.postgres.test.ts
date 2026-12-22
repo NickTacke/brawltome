@@ -168,6 +168,31 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toEqual(played)
   })
 
+  test('is kept when the same file is sent again with a time that can’t be right', async () => {
+    const replay = fakeReplay()
+    const accountId = await send(1001, [{ replay, lastModified: laterCopy }])
+
+    await parse()
+    await sendAs(accountId, [{ replay, lastModified: new Date('2019-06-01T00:00:00.000Z') }])
+
+    expect(await playedAt(replay)).toEqual(laterCopy)
+
+    await sendAs(accountId, [{ replay, lastModified: played }])
+
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('is learned from the right file after one from a clock that is years behind', async () => {
+    const replay = fakeReplay()
+    const accountId = await send(1001, [{ replay, lastModified: new Date('2019-06-01T00:00:00.000Z') }])
+
+    await parse()
+    expect(await playedAt(replay)).toBeNull()
+
+    await sendAs(accountId, [{ replay, lastModified: played }])
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
   test('is learned from a file sent again while it still waits', async () => {
     const replay = fakeReplay()
     const accountId = await send(1001, [{ replay }])

@@ -20,6 +20,37 @@ export async function settleMatchTime(transaction: TransactionSql, matchId: stri
   await settleTimes(transaction, [matchId], periodOf(match.patch, await readPatchReleases(transaction)))
 }
 
+type SentAgain = { matchId: string; uploadId: string; playedAt: Date }
+
+// an upload keeps one time, so one that can't be right must not take the place of one that can. the caller holds the
+// match's lock
+export async function noteTimeSentAgain(
+  transaction: TransactionSql,
+  { matchId, uploadId, playedAt }: SentAgain,
+): Promise<void> {
+  const [match] = await transaction<Array<{ patch: string; parsedAt: Date }>>`
+    SELECT patch, parsed_at AS "parsedAt" FROM replays.matches WHERE id = ${matchId}
+  `
+
+  if (!match) {
+    return
+  }
+
+  const { from, until } = periodOf(match.patch, await readPatchReleases(transaction))
+  const isPossible = (at: Date) => (!from || at >= from) && (!until || at <= until) && at <= match.parsedAt
+
+  if (!isPossible(playedAt)) {
+    return
+  }
+
+  await transaction`
+    UPDATE replays.uploads SET played_at = ${playedAt}
+    WHERE id = ${uploadId} AND (played_at IS NULL OR played_at > ${playedAt} OR played_at < ${from ?? playedAt})
+  `
+
+  await settleMatchTime(transaction, matchId)
+}
+
 export async function settleAllMatchTimes(sql: Sql): Promise<void> {
   const releases = await readPatchReleases(sql)
   const patches = await sql<Array<{ patch: string }>>`SELECT DISTINCT patch FROM replays.matches`
