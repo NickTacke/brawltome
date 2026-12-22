@@ -70,7 +70,8 @@ function isPlaying(source: ReplaySource, id: string | undefined): boolean {
 
 type PollOptions = {
   ask: Ask
-  startWithAsk: boolean
+  // the answer the page already has, whose replay is asked for on the schedule rather than at once
+  given: ReplayAnswer | undefined
   onSource: (source: ReplaySource) => void
   onError: (error: Error) => void
 }
@@ -111,7 +112,7 @@ function gaveUp(lastAnswer: ReplayAnswer | undefined): ReplaySource {
 export function poll(options: PollOptions): () => void {
   const controller = new AbortController()
   const startedAtMs = Date.now()
-  let lastAnswer: ReplayAnswer | undefined
+  let lastAnswer = options.given
   let timer: ReturnType<typeof setTimeout> | undefined
   const shown = whenShown(() => void ask())
 
@@ -171,10 +172,10 @@ export function poll(options: PollOptions): () => void {
     }
   }
 
-  if (options.startWithAsk) {
-    void ask()
-  } else {
+  if (options.given) {
     scheduleNext()
+  } else {
+    void ask()
   }
 
   return () => {
@@ -211,7 +212,7 @@ export function useReplaySource(options: SourceOptions): { source: ReplaySource;
 
     return poll({
       ask: askerFor(src),
-      startWithAsk: given === undefined,
+      given,
       onSource: setSource,
       onError: (error) => reportError(onErrorRef.current, error),
     })
