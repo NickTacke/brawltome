@@ -84,8 +84,8 @@
     "height": 855
   },
   "parsing": {
-    "width": 1152,
-    "height": 732
+    "width": 960,
+    "height": 612
   },
   "drawing": {
     "width": 1152,
@@ -93,6 +93,6 @@
   },
   "failed": {
     "width": 1152,
-    "height": 732
+    "height": 588
   }
 }
