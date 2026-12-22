@@ -1,29 +1,26 @@
 import { useEffect, useState } from 'react'
-import type { FoundRow } from '../../../server/board-find'
-import { findOnBoard } from '../../../server/board-find'
-import type { BoardMode, BoardRegion } from '../../home/home-filters'
 
-export type FindBoard = { mode: BoardMode; region: BoardRegion }
-export type FindAnswer = { status: 'idle' | 'searching' | 'done' | 'failed'; rows: FoundRow[] }
+// asks one board for a text. a new function is a new board, so it has to stay the same between renders
+export type FindOnBoard<Row> = (text: string) => Promise<Row[]>
+
+export type FindAnswer<Row> = { status: 'idle' | 'searching' | 'done' | 'failed'; rows: Row[] }
 
 const debounceMs = 200
-const idleAnswer: FindAnswer = { status: 'idle', rows: [] }
 
-type Shown = { asked: string; answer: FindAnswer }
+type Shown<Row> = { text: string; find: FindOnBoard<Row>; answer: FindAnswer<Row> }
 
 // the last rows stay up while the next ones load, so they don't flicker on every key
-function answerWhileSearching(text: string, current: FindAnswer): FindAnswer {
-  return text === '' ? idleAnswer : { status: 'searching', rows: current.rows }
+function answerWhileSearching<Row>(text: string, current: FindAnswer<Row>): FindAnswer<Row> {
+  return text === '' ? { status: 'idle', rows: [] } : { status: 'searching', rows: current.rows }
 }
 
 // asks a moment after typing stops, and only keeps the answer for the latest text
-export function useBoardFind({ mode, region }: FindBoard, typed: string): FindAnswer {
+export function useBoardFind<Row>(find: FindOnBoard<Row>, typed: string): FindAnswer<Row> {
   const text = typed.trim()
-  const asked = `${mode} ${region} ${text}`
-  const [shown, setShown] = useState<Shown>({ asked, answer: idleAnswer })
+  const [shown, setShown] = useState<Shown<Row>>({ text, find, answer: { status: 'idle', rows: [] } })
 
-  if (shown.asked !== asked) {
-    setShown({ asked, answer: answerWhileSearching(text, shown.answer) })
+  if (shown.text !== text || shown.find !== find) {
+    setShown({ text, find, answer: answerWhileSearching(text, shown.answer) })
   }
 
   useEffect(() => {
@@ -34,13 +31,13 @@ export function useBoardFind({ mode, region }: FindBoard, typed: string): FindAn
     let isStale = false
 
     async function run() {
-      const answer = await findOnBoard({ data: { mode, region, text } }).then(
-        (rows): FindAnswer => ({ status: 'done', rows }),
-        (): FindAnswer => ({ status: 'failed', rows: [] }),
+      const answer = await find(text).then(
+        (rows): FindAnswer<Row> => ({ status: 'done', rows }),
+        (): FindAnswer<Row> => ({ status: 'failed', rows: [] }),
       )
 
       if (!isStale) {
-        setShown({ asked, answer })
+        setShown({ text, find, answer })
       }
     }
 
@@ -50,7 +47,7 @@ export function useBoardFind({ mode, region }: FindBoard, typed: string): FindAn
       isStale = true
       clearTimeout(timer)
     }
-  }, [asked, mode, region, text])
+  }, [find, text])
 
   return shown.answer
 }

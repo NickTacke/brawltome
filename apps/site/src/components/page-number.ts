@@ -17,22 +17,3 @@ export function parsePage(value: unknown, lastPage: number): number | undefined 
 export function pageCount(totalRows: number, pageSize: number, lastPage: number): number {
   return Math.min(Math.ceil(totalRows / pageSize), lastPage)
 }
-
-// wide enough for the largest rank on the page, so page 1 stays as tight as Home's tables
-export function rankWidthStyle(largestRank: number): string {
-  const digits = String(largestRank).length
-
-  if (digits <= 3) {
-    return 'w-12'
-  }
-
-  if (digits === 4) {
-    return 'w-14'
-  }
-
-  if (digits === 5) {
-    return 'w-16'
-  }
-
-  return 'w-20'
-}

@@ -3,16 +3,22 @@ import { formatWhole } from '../../lib'
 import { PagerArrow, pageRange, previousPage } from '../Pager'
 import { pageCount } from '../page-number'
 import { needsPager } from '../RankingPager'
-import { lastLeaderboardPage } from './leaderboard-search'
 
-export type BoardRangeProps = { page: number; pageSize: number; totalRows: number; onPage: (page: number) => void }
+export type BoardRangeProps = {
+  page: number
+  pageSize: number
+  totalRows: number
+  // the last page the api serves
+  lastPage: number
+  onPage: (page: number) => void
+}
 
 const arrowSize = 'h-full w-10'
 
 // so a reader doesn't have to scroll to the end to turn the page
-export function BoardRange({ page, pageSize, totalRows, onPage }: BoardRangeProps) {
+export function BoardRange({ page, pageSize, totalRows, lastPage, onPage }: BoardRangeProps) {
   const { first, last } = pageRange(page, pageSize, totalRows)
-  const pages = pageCount(totalRows, pageSize, lastLeaderboardPage)
+  const pages = pageCount(totalRows, pageSize, lastPage)
 
   if (!needsPager(pages, page)) {
     return null

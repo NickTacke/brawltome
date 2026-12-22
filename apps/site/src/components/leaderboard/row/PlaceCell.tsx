@@ -1,5 +1,6 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
 import { placeMoveTitle } from '../board-row'
+import { PlaceMove } from './PlaceMove'
 
 const topPlaces: Record<number, string> = {
   1: 'font-bold text-gold',
@@ -18,31 +19,6 @@ function moveColour({ placesClimbed, wins, losses }: DayChange): string {
   return placesClimbed > 0 ? 'text-record-win' : 'text-record-loss'
 }
 
-function PlaceMove({ dayChange }: { dayChange: DayChange }) {
-  const { placesClimbed } = dayChange
-
-  if (placesClimbed === 0) {
-    return null
-  }
-
-  return (
-    <span
-      title={placeMoveTitle(placesClimbed)}
-      className="flex items-center gap-1 numeric text-xs font-medium text-soft"
-    >
-      <svg
-        viewBox="0 0 8 6"
-        className={`h-1.5 w-2 shrink-0 ${placesClimbed > 0 ? '' : 'rotate-180'} ${moveColour(dayChange)}`}
-        aria-hidden="true"
-      >
-        <path d="M4 0.4 7.6 5.6H0.4Z" fill="currentColor" />
-      </svg>
-      <span className="sr-only">{placesClimbed > 0 ? 'up' : 'down'}</span>
-      {Math.abs(placesClimbed)}
-    </span>
-  )
-}
-
 type PlaceCellProps = { place: number; dayChange: LeaderboardEntry['dayChange']; isFound: boolean }
 
 // places end on one line, so the moves beside them start on one
@@ -54,7 +30,13 @@ export function PlaceCell({ place, dayChange, isFound }: PlaceCellProps) {
       <span className={`flex numeric text-base md:w-(--place-number) md:justify-end ${topPlaces[place] ?? plainStyle}`}>
         {place}
       </span>
-      {dayChange && <PlaceMove dayChange={dayChange} />}
+      {dayChange && (
+        <PlaceMove
+          placesClimbed={dayChange.placesClimbed}
+          title={placeMoveTitle(dayChange.placesClimbed)}
+          colourStyle={moveColour(dayChange)}
+        />
+      )}
     </div>
   )
 }
