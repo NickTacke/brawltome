@@ -220,7 +220,7 @@ export type ReplayEnding = (typeof replayEndings)[number]
 export const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
 
 // where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
-// every ranked game is. its export starts when the parse is done
+// every ranked game is. its export starts when somebody first asks for it
 export const replayArtSchema = z
   .object({
     state: z

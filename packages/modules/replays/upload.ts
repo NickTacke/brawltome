@@ -1,4 +1,5 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
+import { queueUnaskedArt } from './art-queue'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
@@ -21,13 +22,10 @@ export type UploadOutcome = {
   rejection: ReplayRejection | null
 }
 
-// an upload never exports art
-type UploadDeps = Omit<ReplaysDeps, 'artStore'>
-
 type UploadInput = { accountId: string; isOperator: boolean; files: UploadFile[] }
 
 // stores each file once and queues one parse job per distinct file; one outcome per file, in order
-export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promise<UploadOutcome[]> {
+export async function uploadReplays(deps: ReplaysDeps, input: UploadInput): Promise<UploadOutcome[]> {
   const outcomes: UploadOutcome[] = []
 
   // one at a time, so each file's limit check sees the files before it
@@ -38,7 +36,7 @@ export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promi
   return outcomes
 }
 
-async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
+async function uploadOne(deps: ReplaysDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
   const read = await readReplayFile(upload)
 
   if ('rejection' in read) {
@@ -80,7 +78,7 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 }
 
 // a file that was already parsed needs no job: its new uploader joins the match if they played in it
-async function joinExistingMatch(deps: UploadDeps, digest: string): Promise<void> {
+async function joinExistingMatch(deps: ReplaysDeps, digest: string): Promise<void> {
   const [match] = await deps.database.sql<
     Array<{ id: string }>
   >`SELECT id FROM replays.matches WHERE digest = ${digest}`
@@ -102,6 +100,11 @@ async function joinExistingMatch(deps: UploadDeps, digest: string): Promise<void
   )
 
   await deps.database.sql.begin((transaction) => settleUploads(transaction, uploads, owners, match.id))
+
+  // a match the replay api brought in has no art until somebody asks, and an uploaded one gets it up front
+  if (owners.size > 0) {
+    await queueUnaskedArt(deps, match.id)
+  }
 }
 
 function rejected(fileName: string, rejection: UploadRejectionCode): UploadOutcome {
@@ -158,7 +161,7 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
 // one account's uploads are recorded one at a time, so two requests at once can't both pass the limits or both
 // insert the same file; a file already recorded by the other request is simply kept
 async function recordUpload(
-  deps: UploadDeps,
+  deps: ReplaysDeps,
   input: UploadInput,
   file: NamedFile,
 ): Promise<UploadRejectionCode | null> {

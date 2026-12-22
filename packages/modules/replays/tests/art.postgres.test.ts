@@ -100,9 +100,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   }
 
   // a ranked game the replay api sent, which became a match nobody uploaded and whose art nobody has asked for
-  async function apiMatch(): Promise<string> {
-    const replay = fakeReplay()
-
+  async function apiMatch(replay = fakeReplay()): Promise<string> {
     await storeReplayFile(deps, replay)
     await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, replay))
 
@@ -215,6 +213,56 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await artJobs()).toEqual([])
     expect((await artOf(matchId))?.state).toBe('none')
+  })
+
+  test('uploading a file the replay api sent before queues the art of its match, once', async () => {
+    const replay = fakeReplay()
+    const matchId = await apiMatch(replay)
+
+    const upload = async () => {
+      const accountId = randomUUID()
+
+      await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+
+      return uploadReplays(deps, {
+        accountId,
+        isOperator: true,
+        files: [new File([new Uint8Array(replay.bytes)], 'a')],
+      })
+    }
+
+    expect(await artJobs()).toEqual([])
+    expect(await upload()).toMatchObject([{ status: 'done', matchId }])
+    expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    expect(await exportArt(claimed)).toBe('completed')
+    expect(await upload()).toMatchObject([{ status: 'done', matchId }])
+    expect((await artJobs()).map((job) => job.status)).toEqual(['completed'])
+  })
+
+  test('a re-parse draws the art again of a replay api match somebody asked art of', async () => {
+    const replay = fakeReplay()
+    const matchId = await apiMatch(replay)
+
+    await readParseArt(artReadDeps(), replay.digest)
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
+
+    const claimed = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    expect((await artJobs()).filter((job) => job.status === 'pending')).toEqual([
+      { kind: 'match', matchId, patch: '11.00', status: 'pending' },
+    ])
   })
 
   test('peeking at the art of a match nobody asked art of answers null and queues nothing', async () => {
@@ -440,11 +488,14 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await exportArt(claimed)).toBe('completed')
 
-    expect(await readParseArt(artReadDeps(), digest)).toEqual({
-      state: 'ready',
+    const ready = {
+      state: 'ready' as const,
       manifestUrl: `${artBaseUrl}/matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`,
       baseUrl: artBaseUrl,
-    })
+    }
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual(ready)
+    expect(await peekParseArt(artReadDeps(), digest)).toEqual(ready)
   })
 
   test('a process without an art bucket reads a parse as none and queues nothing', async () => {

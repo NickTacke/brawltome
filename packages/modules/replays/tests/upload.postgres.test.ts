@@ -46,7 +46,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
 
   function uploadFiles(accountId: string, files: UploadFile[]) {
     return uploadReplays(
-      { database, objectStore, accounts: {} as Accounts, logger: silentLogger },
+      { database, objectStore, artStore: null, accounts: {} as Accounts, logger: silentLogger },
       { accountId, isOperator: false, files },
     )
   }

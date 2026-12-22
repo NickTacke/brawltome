@@ -96,7 +96,8 @@ drawing, so call it when somebody opens the replay.
 The same calls in plain HTTP.
 
 `/data` has the match and each player's stats, `/timeline` every step for your own replay player, and `/art` where
-the match art is served, drawn once you ask for it. The [Replay API reference](/docs/reference/replay-api) lists every field.
+the match art is served, drawn once you ask for it. The [Replay API reference](/docs/reference/replay-api) lists
+every field.
 
 ```sh curl
 curl https://api.brawltome.app/v1/replay-api/parses \

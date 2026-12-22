@@ -50,6 +50,20 @@ export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string):
   return queued.count === 1
 }
 
+// a match nobody asked art of yet. a merged one is left alone, since the match it became holds the art
+export async function queueUnaskedArt(
+  deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
+  matchId: string,
+): Promise<void> {
+  const [unasked] = await deps.database.sql`
+    SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state = 'none' AND merged_into IS NULL
+  `
+
+  if (unasked) {
+    await queueArtJob(deps, matchId)
+  }
+}
+
 export async function queueWarmArt(sql: Sql, patch: string): Promise<void> {
   await sql`
     INSERT INTO replays.art_jobs (kind, patch) VALUES ('warm', ${patch})

@@ -110,7 +110,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
       }
 
       const outcomes = await uploadReplays(
-        { database: runtime.database, objectStore: objectStore(), accounts, logger },
+        { database: runtime.database, objectStore: objectStore(), artStore, accounts, logger },
         { accountId: account.id, isOperator, files: input.files },
       )
 
