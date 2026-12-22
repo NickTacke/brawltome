@@ -41,7 +41,7 @@ export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayC
   })
 }
 
-// short enough to sit beside a file name in the side column
+// short enough to sit beside a file name on a phone
 const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
   'not-your-match': 'Not your match',
   'patch-not-supported': 'Patch too old',
