@@ -15,10 +15,11 @@ import { ClanWeeklySnapshotSourceDown, ClanWeeklySnapshotYield, decideSnapshotFa
 import type { GuildStatsFetcher } from './weekly-snapshot-fetch'
 import { fetchGuildStats, markAdmissionFailures } from './weekly-snapshot-fetch'
 
-export const defaultClanWeeklySnapshotSliceGuilds = 100
+// about a minute of work, so the run holds the maintenance slot only that long at a time
+export const defaultClanWeeklySnapshotSliceGuilds = 25
 
-// guilds in a row that fail every retry before the run takes V1 to be down and waits. each has failed three calls
-// over about 2.5 s, so five in a row is 15 failed calls: a 1% error rate or a few broken guilds won't get there
+// guilds in a row that fail every retry before the run takes V1 to be down and waits. each has failed four calls
+// over about 32 s, so five in a row is 20 failed calls: a short drop-out or a few deleted guilds won't get there
 export const clanWeeklySnapshotOutageGuilds = 5
 
 // how long the run waits out guilds failing in a row before it takes them for broken guilds instead. Brawlhalla's
@@ -84,13 +85,8 @@ function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result
   return result
 }
 
-// a 404 that outlasts the retries is a guild that no longer exists, and a payload that doesn't parse won't parse on a
-// retry, so such a guild misses this week instead of holding up the others
-function readProfile(payload: unknown | null, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
-  if (payload === null) {
-    return { error: new Error('ambiguous guild stats 404') }
-  }
-
+// a payload that doesn't parse won't parse on a retry, so the guild misses this week instead of holding up the others
+function readProfile(payload: unknown, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
   try {
     return { profile: parseGuildStats(withoutNulCharacters(payload), clanId) }
   } catch (error) {
@@ -107,7 +103,7 @@ async function skipGuild(slice: SnapshotSlice, clanId: number, error: unknown): 
   requireLease(await dependencies.snapshots.skipGuild(lease, skipped))
 }
 
-async function saveGuild(slice: SnapshotSlice, clanId: number, payload: unknown | null): Promise<boolean> {
+async function saveGuild(slice: SnapshotSlice, clanId: number, payload: unknown): Promise<boolean> {
   const { weekStarting, lease, dependencies } = slice
   const read = readProfile(payload, clanId)
 

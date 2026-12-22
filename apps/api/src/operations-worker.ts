@@ -209,7 +209,7 @@ const workerJobs = createWorkerJobs({
       snapshots: createPostgresWeeklySnapshots(databases.main),
       sliceGuilds: defaultClanWeeklySnapshotSliceGuilds,
       // a V1 call takes about 0.33 s, so pausing as long as the deep crawl does between pages keeps a guild at about
-      // 0.5 s: some 600 calls per 5 minutes, and about 40 minutes for production's 4,509 guilds
+      // 0.5 s: some 600 calls per 5 minutes. waiting out V1's drop-outs makes a run take a few hours
       guildDelayMs: rankingConfig.deepCrawl.pageDelayMs,
       waitBetweenGuilds: waitForRenewal,
       waitBeforeGuildRetry: waitForRenewal,

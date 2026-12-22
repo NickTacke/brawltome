@@ -614,32 +614,37 @@ describe('clan weekly snapshot job', () => {
     expect(await readSnapshots(week)).toEqual([{ clanId: 723, guildPoints: '7' }])
   })
 
-  test('defers the run without pausing V1 when guilds in a row keep failing, then picks up the first of them', async () => {
-    const clanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds + 1 }, (_, index) => 431 + index)
+  const outageAnswers: SourceAnswer[] = ['unavailable', 'not-found']
 
-    for (const clanId of clanIds) {
-      await storeGuild(clanId)
-    }
+  test.each(outageAnswers)(
+    'defers without pausing V1 when guilds in a row are %s, then picks up the first',
+    async (outageAnswer) => {
+      const clanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds + 1 }, (_, index) => 431 + index)
 
-    const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, 'unavailable']))
-    const { job, queue, pauses, sourceAdmission } = createHarness(answers)
+      for (const clanId of clanIds) {
+        await storeGuild(clanId)
+      }
 
-    const week = await scheduleWeek(queue, 'outage')
+      const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, outageAnswer]))
+      const { job, queue, pauses, sourceAdmission } = createHarness(answers)
 
-    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('retry')
-    expect(pauses).toEqual([])
-    expect(await readOperation()).toMatchObject({ attemptCount: 0, errorCode: 'clan_weekly_snapshot_source_down' })
-    expect(await readProfileCheck(431)).toBeNull()
+      const week = await scheduleWeek(queue, `outage-${outageAnswer}`)
 
-    for (const clanId of clanIds) {
-      answers.set(clanId, { guildPoints: `${clanId}` })
-    }
+      expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('retry')
+      expect(pauses).toEqual([])
+      expect(await readOperation()).toMatchObject({ attemptCount: 0, errorCode: 'clan_weekly_snapshot_source_down' })
+      expect(await readProfileCheck(431)).toBeNull()
 
-    await makeOperationDue()
+      for (const clanId of clanIds) {
+        answers.set(clanId, { guildPoints: `${clanId}` })
+      }
 
-    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
-    expect(await readSnapshots(week)).toHaveLength(clanIds.length)
-  })
+      await makeOperationDue()
+
+      expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
+      expect(await readSnapshots(week)).toHaveLength(clanIds.length)
+    },
+  )
 
   test('spends an attempt when admission fails, since that is the database and not V1', async () => {
     const clanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds + 1 }, (_, index) => 741 + index)

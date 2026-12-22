@@ -109,12 +109,12 @@ the queue's `acquire_active_lease` fence. Marking or clearing an outage and fini
 worker whose lease ran out while it waited on V1 writes nothing, so it can't overwrite the worker that took over.
 
 The run row in `weekly_snapshot_runs` remembers the last clan, so a yield, a failed attempt or a lost lease carries on
-after it. The job yields its slot after each slice of 100 clans. V1's guild pages drop out for 10 to 30 seconds at a
-time and answer 404 or 500 for every clan meanwhile, so a failed call or a 404 is retried in place after 2, 10 and
-20 s. A clan that still fails or answers 404, or whose stats don't parse, is skipped for that week and gets a failed
-profile check, as a refresh records one. A failed clan is only skipped once a later clan answers, so clans failing at
-the end of a slice are fetched again by the next one. Text holding U+0000, which Postgres can't store, is saved
-without it.
+after it. The job yields its slot after each slice of 25 clans. V1's guild pages drop out, mostly for 10 to 30 seconds,
+and answer 404 or 500 for every clan meanwhile. So a 404 counts as a failed call, and a failed call is retried in
+place after 2, 10 and 20 s. A clan that still fails, or whose stats don't parse, is skipped for that week and gets a
+failed profile check, as a refresh records one. A failed clan is only skipped once a later clan answers, so clans
+failing at the end of a slice are fetched again by the next one. Text holding U+0000, which Postgres can't store, is
+saved without it.
 
 When five clans in a row fail every retry, V1 is taken to be down: the run defers without spending an attempt and
 picks up at the first of them. It doesn't pause V1, since that would hold every other caller. The run row notes when
