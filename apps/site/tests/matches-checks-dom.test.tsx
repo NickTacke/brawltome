@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import type { MyReplayContract } from '@brawltome/contracts'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import type { MatchesPage } from '../src/components/matches/matches-model'
+import type { MatchesPage, Queue } from '../src/components/matches/matches-model'
 import { useChecksWhileReading } from '../src/components/matches/upload/use-checks-while-reading'
 import { useFreshPage } from '../src/components/matches/use-fresh-page'
 
@@ -128,5 +128,81 @@ describe('while a replay is read', () => {
     isHidden = false
     await act(async () => document.dispatchEvent(new Event('visibilitychange')))
     expect(checks).toBe(1)
+  })
+})
+
+type Refresh = ReturnType<typeof useFreshPage>['refresh']
+
+describe('a refresh from before another queue was picked', () => {
+  // as an upload does, this keeps the refresh it began with
+  let firstRefresh: Refresh | undefined
+
+  function Statuses({ routePage, queue, loadPage }: { routePage: SignedInPage; queue: Queue; loadPage: LoadPage }) {
+    const { page, refresh } = useFreshPage(routePage, queue, loadPage)
+
+    useEffect(() => {
+      firstRefresh ??= refresh
+    }, [refresh])
+
+    return page.kind === 'signedIn' ? page.replays.map((replay) => replay.status).join(' ') : ''
+  }
+
+  async function pick(queue: Queue, loadPage: LoadPage): Promise<void> {
+    const routePage = { ...pageWith('done'), loadedAt: startedAt.toISOString() }
+
+    await act(async () => root.render(<Statuses routePage={routePage} queue={queue} loadPage={loadPage} />))
+  }
+
+  beforeEach(() => {
+    firstRefresh = undefined
+  })
+
+  test('asks for the queue on screen', async () => {
+    const asked: Array<Queue | undefined> = []
+
+    const loadPage: LoadPage = async ({ data }) => {
+      asked.push(data.queue)
+
+      return pageWith('waiting')
+    }
+
+    await pick('2v2', loadPage)
+    await pick('1v1', loadPage)
+    await pass(1000)
+    await act(async () => firstRefresh?.())
+
+    expect([asked, container.textContent]).toEqual([['1v1'], 'waiting'])
+  })
+
+  test('asks again when the queue changed before its answer came', async () => {
+    const answers: Array<() => void> = []
+
+    const loadPage: LoadPage = ({ data }) =>
+      new Promise((resolve) => {
+        answers.push(() => resolve(pageWith(data.queue === '1v1' ? 'waiting' : 'parsing')))
+      })
+
+    await pick('2v2', loadPage)
+    await pass(1000)
+
+    await act(async () => void firstRefresh?.())
+    await pick('1v1', loadPage)
+    await act(async () => answers[0]?.())
+    expect(container.textContent).toBe('done')
+
+    await act(async () => answers[1]?.())
+    expect(container.textContent).toBe('waiting')
+  })
+
+  test('is made up for when its answer is newer than the page of the queue picked', async () => {
+    const loadPage: LoadPage = async ({ data }) => pageWith(data.queue === '1v1' ? 'waiting' : 'parsing')
+
+    await pick('2v2', loadPage)
+    await pass(1000)
+    await act(async () => firstRefresh?.())
+    expect(container.textContent).toBe('parsing')
+
+    await pick('1v1', loadPage)
+    expect(container.textContent).toBe('waiting')
   })
 })
