@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { formatDuration } from '../matches-model'
+import type { AgoMark } from './ago-marks'
 import { BestString } from './BestString'
 import { LeadSide, OtherSide } from './LineSides'
 import { lineGrid } from './line-grid'
@@ -63,12 +64,11 @@ type MatchLineProps = {
   line: Line
   // whose list it stands in
   playerId: number
-  // null on a line that was as long ago as the one above it
-  ago: string | null
+  mark: AgoMark | undefined
 }
 
 // a match on one line, both sides facing each other over the score
-export function MatchLine({ line, playerId, ago }: MatchLineProps) {
+export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const { match, lead, others, view } = line
   const best = line.followed?.bestString
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
@@ -87,7 +87,9 @@ export function MatchLine({ line, playerId, ago }: MatchLineProps) {
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
           <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
           <DamageCell {...line} />
-          <span className="numeric w-8 shrink-0 text-right text-sm text-soft">{ago}</span>
+          <span className="numeric w-8 shrink-0 text-right text-sm text-soft">
+            <span className={mark?.isRepeated ? 'sr-only' : undefined}>{mark?.ago}</span>
+          </span>
         </span>
       </Link>
     </li>

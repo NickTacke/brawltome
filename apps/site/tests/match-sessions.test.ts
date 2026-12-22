@@ -218,10 +218,17 @@ describe('how long ago each line was', () => {
   const ago = (...minutes: number[]) => minutes.map((minutesAgo) => afterNoon(-minutesAgo))
 
   test('every line tells its own time while they differ', () => {
-    expect(agoMarksOf(ago(2, 7, 11), now)).toEqual(['2m', '7m', '11m'])
+    expect(agoMarksOf(ago(2, 7, 11), now)).toEqual([
+      { ago: '2m', isRepeated: false },
+      { ago: '7m', isRepeated: false },
+      { ago: '11m', isRepeated: false },
+    ])
   })
 
-  test('a time that repeats is told on its first line only', () => {
-    expect(agoMarksOf(ago(58, 61, 75, 119, 121), now)).toEqual(['58m', '1h', null, null, '2h'])
+  test('a time that repeats is known on every line, and new on its first', () => {
+    const marks = agoMarksOf(ago(58, 61, 75, 119, 121), now)
+
+    expect(marks.map((mark) => mark.ago)).toEqual(['58m', '1h', '1h', '1h', '2h'])
+    expect(marks.map((mark) => mark.isRepeated)).toEqual([false, false, true, true, false])
   })
 })

@@ -40,7 +40,7 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
                   key={match.id}
                   line={lineOf(match, yourId)}
                   playerId={yourId}
-                  ago={agoMarks[place] ?? null}
+                  mark={agoMarks[place]}
                 />
               ))}
             </ul>

@@ -209,6 +209,15 @@ describe('the matches page', () => {
     expect(current).toEqual(['Everyone', '2v2'])
   })
 
+  test('a line that shares its time with the one above still says it to a screen reader', async () => {
+    const mine = { ...yourMatches, matches: [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })] }
+
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
+
+    expect(html.match(/>12m</g)).toHaveLength(2)
+    expect(html.match(/class="sr-only">12m</g)).toHaveLength(1)
+  })
+
   test('a queue without matches says which one', async () => {
     const mine = { ...yourMatches, matches: [] }
 

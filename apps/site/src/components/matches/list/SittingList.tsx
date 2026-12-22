@@ -4,7 +4,7 @@ import type { ListMatch } from '../matches-model'
 import { agoMarksOf } from './ago-marks'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
-import { shortAgo } from './match-row-model'
+import { spokenAgo } from './match-row-model'
 import { namesOf } from './names'
 import { recordNoteOf } from './sessions'
 import type { Sitting } from './sittings'
@@ -23,7 +23,7 @@ function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
     return null
   }
 
-  const ago = `${shortAgo(newest.parsedAt, now)} ago`
+  const ago = spokenAgo(newest.parsedAt, now)
   const note = matches.length > 1 ? `${recordNoteOf(matches, lead.brawlhallaId)}, ${ago}` : ago
   const shown = isOpen ? matches : matches.slice(0, foldedTo)
 
@@ -40,7 +40,7 @@ function SittingSection({ sitting, now }: { sitting: Sitting; now: Date }) {
             key={match.id}
             line={lineOf(match, lead.brawlhallaId)}
             playerId={lead.brawlhallaId}
-            ago={agoMarks[place] ?? null}
+            mark={agoMarks[place]}
           />
         ))}
       </ul>
