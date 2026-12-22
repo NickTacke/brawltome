@@ -11,7 +11,7 @@ type RankingPagerProps = {
 }
 
 // one page of rows needs no pager, a page past the end keeps it to get back
-function needsPager(pages: number, page: number): boolean {
+export function needsPager(pages: number, page: number): boolean {
   return pages > 1 || page > 1
 }
 

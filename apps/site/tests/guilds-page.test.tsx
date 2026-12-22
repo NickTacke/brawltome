@@ -32,14 +32,15 @@ describe('guilds page', () => {
     expect(html).toContain('31–60 of 500')
   })
 
-  test('pages from the top of the ranking as well as the bottom, under the Guilds tab', () => {
+  test('pages from the top of the ranking as well as the bottom', () => {
     const html = renderGuilds(guildPage(2, 30, 500), 2)
 
     expect(html).toContain('aria-label="Guilds pages, top"')
-    const guildsTab = html.match(/<a[^>]*>Guilds<\/a>/)?.[0] ?? ''
+    expect(html).toContain('aria-label="Guilds pages"')
+  })
 
-    expect(guildsTab).toContain('href="/leaderboard/guilds"')
-    expect(guildsTab).toContain('aria-current="page"')
+  test('links to the player rankings', () => {
+    expect(renderGuilds(guildPage(1, 30, 500))).toMatch(/<a[^>]*href="\/leaderboard"[^>]*>.*Player rankings/)
   })
 
   test('an unranked guild takes its place on the page', () => {

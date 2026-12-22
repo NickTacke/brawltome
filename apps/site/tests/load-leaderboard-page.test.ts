@@ -30,6 +30,7 @@ describe('loadLeaderboardPage', () => {
       entries: [],
       totalRows: 200,
       pageSize: 30,
+      highGames: 0,
     })
   })
 
@@ -42,6 +43,7 @@ describe('loadLeaderboardPage', () => {
       entries: [],
       totalRows: 0,
       pageSize: 30,
+      highGames: 0,
     })
   })
 

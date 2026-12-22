@@ -2,10 +2,10 @@ import { columnLabelStyle, statHeaderStyle } from './RankedTable'
 
 export const playerColumnCount = 6
 
-export function PlayerTableHead({ rankWidthStyle = 'w-12' }: { rankWidthStyle?: string }) {
+export function PlayerTableHead() {
   return (
     <>
-      <th scope="col" className={`${rankWidthStyle} pr-1 text-left ${columnLabelStyle}`}>
+      <th scope="col" className={`w-12 pr-1 text-left ${columnLabelStyle}`}>
         #
       </th>
       <th scope="col" className={`pl-0 text-left ${columnLabelStyle}`}>

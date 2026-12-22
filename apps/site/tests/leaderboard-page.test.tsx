@@ -3,8 +3,9 @@ import type { LeaderboardEntry } from '@brawltome/contracts'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { BoardTableProps } from '../src/components/leaderboard/BoardTable'
 import { LeaderboardBoard } from '../src/components/leaderboard/LeaderboardBoard'
-import type { RankedPage } from '../src/components/ranked-page'
+import type { BoardPage } from '../src/components/leaderboard/leaderboard-search'
 import { routeTree } from '../src/routeTree.gen'
 import { leaderboardBody } from './ranking-fixtures'
 
@@ -15,65 +16,110 @@ function renderInRouter(element: ReactNode): string {
   return renderToStaticMarkup(<RouterContextProvider router={router}>{element}</RouterContextProvider>)
 }
 
-function renderBoard(board: RankedPage<LeaderboardEntry> | null, page = 1): string {
-  return renderInRouter(
-    <LeaderboardBoard board={board} page={page} filters={null} isLoading={false} avatarCount={1} onPage={() => {}} />,
-  )
+function renderBoard(board: BoardPage | null, options: Partial<BoardTableProps> = {}): string {
+  const table = { page: 1, found: undefined, isLoading: false, isTeams: false, isRegionShown: true, ...options }
+
+  return renderInRouter(<LeaderboardBoard {...table} board={board} controls={null} onPage={() => {}} />)
 }
 
-function boardPage(page: number, entryCount: number, totalRows: number): RankedPage<LeaderboardEntry> {
+function boardPage(page: number, entryCount: number, totalRows: number): BoardPage {
   const body = leaderboardBody({ page, entryCount, totalRows })
 
-  return { entries: body.entries as LeaderboardEntry[], totalRows, pageSize: 30 }
+  return { entries: body.entries as LeaderboardEntry[], totalRows, pageSize: 30, highGames: 200 }
 }
 
-// the link's opening tag only
-function tabLink(html: string, label: string): string {
-  return html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? ''
+type RowChanges = Partial<Pick<LeaderboardEntry, 'region' | 'dayChange' | 'identity'>>
+
+function boardWith(changes: RowChanges): BoardPage {
+  const board = boardPage(1, 1, 1)
+
+  return { ...board, entries: [{ ...board.entries[0], ...changes } as LeaderboardEntry] }
+}
+
+const guild = { id: 7, name: 'Valhalla' }
+const otherGuild = { id: 8, name: 'Asgard' }
+
+function team(firstGuild: typeof guild | null, secondGuild: typeof guild | null): LeaderboardEntry['identity'] {
+  return {
+    type: 'fixed-two-vs-two-team',
+    players: [
+      { brawlhallaId: 1, name: 'Ada', guild: firstGuild },
+      { brawlhallaId: 2, name: 'Bodvar', guild: secondGuild },
+    ],
+  }
+}
+
+function guildLinks(html: string): string[] {
+  return [...html.matchAll(/href="\/guild\/(\d+)"/g)].map(([, id]) => id)
 }
 
 describe('leaderboard page', () => {
-  test('shows thirty players linked to their pages, with a pager', () => {
-    const html = renderBoard(boardPage(2, 30, 200), 2)
+  test('shows every player of the page once, linked to their page, with a pager', () => {
+    const html = renderBoard(boardPage(2, 30, 200), { page: 2 })
 
-    expect(html.match(/href="\/player\/\d+"/g)).toHaveLength(30)
+    expect(html.match(/id="row-\d+"/g)).toHaveLength(30)
     expect(html).toContain('href="/player/31"')
     expect(html).toContain('31–60 of 200')
   })
 
-  test('pages from the top of the board as well as the bottom', () => {
-    const html = renderBoard(boardPage(2, 30, 200), 2)
-
-    expect(html).toContain('aria-label="Leaderboard pages, top"')
-    expect(html).toContain('aria-label="Leaderboard pages"')
+  test('links to the guild rankings', () => {
+    expect(renderBoard(boardPage(1, 30, 200))).toMatch(/<a[^>]*href="\/leaderboard\/guilds"[^>]*>.*Guild rankings/)
   })
 
-  test('marks Players as the shown leaderboard, with Guilds a tab away', () => {
-    const html = renderBoard(boardPage(1, 30, 200))
+  test('shows how a player moved since yesterday', () => {
+    const html = renderBoard(boardWith({ dayChange: { placesClimbed: 1, rating: 47, wins: 20, losses: 1 } }))
 
-    const players = tabLink(html, 'Players')
-    const guilds = tabLink(html, 'Guilds')
-
-    expect(players).toContain('href="/leaderboard"')
-    expect(players).toContain('aria-current="page"')
-    expect(guilds).toContain('href="/leaderboard/guilds"')
-    expect(guilds).not.toContain('aria-current')
+    expect(html).toContain('title="Up 1 place in 24 h"')
+    expect(html).toContain('+47')
+    expect(html).toContain('20W 1L in 24 h')
   })
 
-  test("a player's legend avatar names the legend, and an unknown one stays decorative", () => {
-    const page = boardPage(1, 2, 2)
-    const [withLegend] = page.entries
+  test('says nothing about the day of a player who did not move, or was not listed then', () => {
+    const unmoved = { placesClimbed: 0, rating: 0, wins: 0, losses: 0 }
 
-    if (withLegend.identity.type !== 'one-vs-one-player') {
-      throw new Error('expected a 1v1 entry')
+    for (const dayChange of [unmoved, null]) {
+      expect(renderBoard(boardWith({ dayChange }))).not.toContain('in 24 h')
     }
+  })
 
-    withLegend.identity.player.bestLegendNameKey = 'lin fei'
+  test('keeps the record of a player whose day came out even', () => {
+    const html = renderBoard(boardWith({ dayChange: { placesClimbed: 0, rating: 0, wins: 13, losses: 14 } }))
 
-    const html = renderBoard(page)
+    expect(html).toContain('13W 14L in 24 h')
+  })
 
-    expect(html).toContain('alt="Lin Fei"')
-    expect(html).toContain('alt=""')
+  test('tells a screen reader on a phone everything the row shows', () => {
+    const html = renderBoard(boardWith({ dayChange: { placesClimbed: 1, rating: 47, wins: 20, losses: 1 } }))
+    const label = html.match(/<button[^>]*aria-label="(\d+ Elo[^"]*)"/)?.[1]
+
+    expect(label).toMatch(/^\d+ Elo, peak \d+, \+47 Elo in 24 h, 20W 1L in 24 h, \d+W \d+L this season, Europe$/)
+  })
+
+  test('draws no games bar when the board does not say how many games fill it', () => {
+    const board = boardWith({})
+
+    expect(renderBoard(board)).toContain('bg-record-win/70')
+    expect(renderBoard({ ...board, highGames: 0 })).not.toContain('bg-record-win/70')
+  })
+
+  test('names the guild two teammates share once, and both when they differ', () => {
+    const shared = renderBoard(boardWith({ identity: team(guild, guild) }), { isTeams: true })
+    const different = renderBoard(boardWith({ identity: team(guild, otherGuild) }), { isTeams: true })
+
+    expect(guildLinks(shared)).toEqual(['7'])
+    expect(guildLinks(different)).toEqual(['7', '8'])
+    expect(guildLinks(renderBoard(boardWith({ identity: team(null, null) }), { isTeams: true }))).toEqual([])
+  })
+
+  test('names the region of a row, except on the board of one region', () => {
+    const coast = boardWith({ region: 'US-E' })
+
+    expect(renderBoard(coast)).toContain('aria-label="US East"')
+    expect(renderBoard(coast, { isRegionShown: false })).not.toContain('aria-label="US East"')
+  })
+
+  test('a player without a known legend shows their rank instead', () => {
+    expect(renderBoard(boardWith({}))).toContain('/images/banners/Diamond.png')
   })
 
   test('a failed read says so, without a pager', () => {
@@ -91,7 +137,7 @@ describe('leaderboard page', () => {
   })
 
   test('a page past the end says so, and keeps the pager to go back', () => {
-    const html = renderBoard(boardPage(9, 0, 200), 9)
+    const html = renderBoard(boardPage(9, 0, 200), { page: 9 })
 
     expect(html).toContain('Page 9 is past the end of this board')
     expect(html).toContain('0–0 of 200')

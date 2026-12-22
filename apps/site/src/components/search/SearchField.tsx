@@ -2,6 +2,11 @@ import { Search } from 'lucide-react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 type SearchFieldProps = {
+  label: string
+  placeholder: string
+  // the id of the panel with the results
+  panelId: string
+  heightStyle?: string
   inputRef: RefObject<HTMLInputElement | null>
   query: string
   isOpen: boolean
@@ -12,8 +17,7 @@ type SearchFieldProps = {
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
 }
 
-const fieldStyle =
-  'h-12 w-full border bg-ink pr-12 pl-11 transition-colors placeholder:text-soft focus-visible:outline-none'
+const fieldStyle = 'w-full border bg-ink pr-12 pl-11 transition-colors placeholder:text-soft focus-visible:outline-none'
 
 // the panel joins the field under one outline, so the field drops its bottom corners while it is open
 const joinedStyle = 'rounded-t-control rounded-b-none border-soft/30'
@@ -24,7 +28,7 @@ function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: bool
     return (
       <span
         aria-hidden="true"
-        className="absolute top-3.5 right-3 size-5 animate-spin rounded-full border-2 border-line border-t-soft"
+        className="absolute inset-y-0 right-3 my-auto size-5 animate-spin rounded-full border-2 border-line border-t-soft"
       />
     )
   }
@@ -34,19 +38,20 @@ function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: bool
   }
 
   return (
-    <kbd className="pointer-events-none absolute top-3 right-3 hidden size-6 items-center justify-center rounded-md border border-line numeric text-xs text-soft md:flex">
+    <kbd className="pointer-events-none absolute inset-y-0 right-3 my-auto hidden size-6 items-center justify-center rounded-md border border-line numeric text-xs text-soft md:flex">
       /
     </kbd>
   )
 }
 
 export function SearchField(props: SearchFieldProps) {
+  const { label, placeholder, panelId, heightStyle = 'h-12' } = props
   const { inputRef, query, isOpen, isPanelShown, isSearching, onQuery, onFocus, onKeyDown } = props
 
   return (
     <label className="relative block">
-      <span className="sr-only">Search players or guilds</span>
-      <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-soft" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <Search className="pointer-events-none absolute inset-y-0 left-3 my-auto size-5 text-soft" aria-hidden="true" />
       <input
         ref={inputRef}
         value={query}
@@ -55,13 +60,13 @@ export function SearchField(props: SearchFieldProps) {
         onKeyDown={onKeyDown}
         role="combobox"
         aria-expanded={isPanelShown}
-        aria-controls="search-results"
+        aria-controls={panelId}
         aria-autocomplete="list"
         autoComplete="off"
         maxLength={100}
         spellCheck={false}
-        placeholder="Search players or guilds..."
-        className={`${fieldStyle} ${isPanelShown ? joinedStyle : aloneStyle}`}
+        placeholder={placeholder}
+        className={`${heightStyle} ${fieldStyle} ${isPanelShown ? joinedStyle : aloneStyle}`}
       />
       <FieldHint isOpen={isOpen} isSearching={isSearching} />
     </label>
