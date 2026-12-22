@@ -11,8 +11,9 @@ import type { ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
 import { isRateLimited } from './source-admission'
 
-// 7,200 guilds a day, where the 2,400 or so on the rankings take under 5,000. it is about 2% of the calls V1 allows
-export const clanLeaderboardRefreshGuilds = 25
+// the 2,400 or so guilds on the rankings need about 17 a run. the rest is for catching up, when a new week brings
+// hundreds of unknown guilds: a full run takes two to three minutes and 11% of the calls V1 allows
+export const clanLeaderboardRefreshGuilds = 100
 export const clanLeaderboardRefreshIntervalMs = 5 * 60 * 1000
 
 // from the top of the all-time points and of the lifetime xp

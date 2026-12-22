@@ -497,7 +497,7 @@ describe('clan leaderboard refresh job', () => {
     const soon = await refresh(undefined, hoursAfterNoon(0.5))
     const later = await refresh(undefined, hoursAfterNoon(2))
 
-    expect(soon.calls).toEqual(['profile 124', 'roster 124'])
+    expect(soon.calls).toEqual([`profile ${waiting.at(-1)}`, `roster ${waiting.at(-1)}`])
     expect(later.calls).toEqual(['profile 10', 'roster 10'])
   })
 

@@ -124,8 +124,8 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest of the 8 days before on
   which most ranks differ: the last board of the week before. It is null for a guild that wasn't on that board, and for
   all of them when that board is missing or older. After an outage of nearly a week it can be from two weeks back
-- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds whose profile is older than 12 hours or
-  whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
+- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 100 guilds whose profile is older than 12 hours
+  or whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
   answer at all end the run, since V1 is down then
