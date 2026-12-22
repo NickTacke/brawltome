@@ -8,7 +8,8 @@ export type SeasonRating = {
   rating: number
   // 'Diamond' or 'Gold 3', null when the source sent none
   tier: string | null
-  // the name key as of their last ranked refresh, which can be of an earlier season. null before the first
+  // the name key of their main ranked legend as of their last ranked refresh, which can be of an earlier
+  // season, or else of the career legend with the most xp. null when neither is known
   mainLegend: string | null
 }
 
@@ -28,7 +29,13 @@ export function createSeasonRatingsReader(database: Database): (playerIds: numbe
 
     return database.sql<SeasonRating[]>`
       SELECT observation.brawlhalla_id AS "brawlhallaId", observation.rating, observation.tier,
-             profile.ranked_main_legend_name_key AS "mainLegend"
+             COALESCE(profile.ranked_main_legend_name_key, (
+               SELECT legend.legend_name_key
+               FROM players.career_legends legend
+               WHERE legend.brawlhalla_id = observation.brawlhalla_id
+               ORDER BY legend.xp DESC, legend.level DESC, legend.ordinal
+               LIMIT 1
+             )) AS "mainLegend"
       FROM players.leaderboard_ranked_observations observation
       LEFT JOIN players.ranked_profiles profile USING (brawlhalla_id)
       WHERE observation.brawlhalla_id = ANY(${playerIds}::int[])
