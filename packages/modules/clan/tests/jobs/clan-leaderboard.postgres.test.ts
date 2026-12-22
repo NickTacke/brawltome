@@ -547,7 +547,7 @@ describe('clan leaderboard refresh job', () => {
 
     let sharedUntilMs = 0
 
-    const { calls, failures } = await refresh((clanId, section, nowMs) => {
+    const { calls, failures, waitedMs } = await refresh((clanId, section, nowMs) => {
       if (section === 'roster' || (clanId !== 1 && nowMs >= sharedUntilMs)) {
         return 'found'
       }
@@ -562,6 +562,9 @@ describe('clan leaderboard refresh job', () => {
 
     expect(calls).toEqual(['profile 1', 'profile 1', 'roster 1', 'profile 2', 'roster 2', 'profile 3', 'roster 3'])
     expect(failures).toEqual([{ error: 'Error: ambiguous guild stats 404', clanId: 1, section: 'profile' }])
+
+    // twice for the error, and the pauses after guilds 2 and 3. the one after guild 1 counts towards the second wait
+    expect(waitedMs).toBe(2 * sharedErrorMs + 2 * 250)
   })
 
   test('asks a guild again that only failed once', async () => {

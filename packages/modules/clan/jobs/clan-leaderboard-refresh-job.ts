@@ -35,8 +35,8 @@ const brokenRestMs = 4 * hourMs
 
 const guildDelayMs = 250
 
-// V1's cache keeps an error for 10 s, sometimes a bit longer, and gives it to every guild asked for on the same page. so
-// a guild that is gone makes the healthy ones after it fail too
+// V1's cache keeps an error for 10 s, at times up to 20 s, and gives it to every guild asked for on the same page. so a
+// guild that is gone makes the healthy ones after it fail too
 export const sharedErrorMs = 12 * 1000
 
 // guilds in a row that fail before the run takes V1 to be down and leaves the rest to the next one
