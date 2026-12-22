@@ -1,12 +1,10 @@
-import { Fragment } from 'react'
-import { StatsSection } from '../../stats/StatsSection'
 import type { ListMatch } from '../matches-model'
 import { agoMarksOf } from './ago-marks'
+import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
-import type { RowPlayer } from './match-row-model'
-import { spokenAgo } from './match-row-model'
-import { recordNoteOf } from './sessions'
+import { SittingTitle } from './SittingTitle'
+import { recordOf } from './sessions'
 import type { Sitting } from './sittings'
 import { sittingsOf } from './sittings'
 import { useFold } from './use-fold'
@@ -14,30 +12,19 @@ import { useKeptKeys } from './use-kept-keys'
 
 const foldedTo = 5
 
-// a name can be long and without a space to break at, so each is cut on its own
-function SittingTitle({ players }: { players: RowPlayer[] }) {
-  return players.map((player, index) => (
-    <Fragment key={player.slot}>
-      {index > 0 ? ' & ' : null}
-      <span className="inline-block max-w-full truncate align-bottom">{player.name}</span>
-    </Fragment>
-  ))
-}
-
 type SittingSectionProps = { id: string; sitting: Sitting; now: Date }
 
 function SittingSection({ id, sitting, now }: SittingSectionProps) {
   const { isOpen, toggle } = useFold(sitting.matches)
   const { matches, players, isWhole } = sitting
   const lead = players[0]
-  const newest = matches[0]
 
-  if (!lead || !newest) {
+  if (!lead) {
     return null
   }
 
-  const ago = spokenAgo(newest.parsedAt, now)
-  const note = isWhole && matches.length > 1 ? `${recordNoteOf(matches, lead.brawlhallaId)}, ${ago}` : ago
+  // one match has its result on its own line
+  const record = isWhole && matches.length > 1 ? recordOf(matches, lead.brawlhallaId) : null
   const shown = isOpen ? matches : matches.slice(0, foldedTo)
 
   const agoMarks = agoMarksOf(
@@ -46,7 +33,7 @@ function SittingSection({ id, sitting, now }: SittingSectionProps) {
   )
 
   return (
-    <StatsSection id={id} title={<SittingTitle players={players} />} note={note}>
+    <ListSection id={id} title={<SittingTitle players={players} />} record={record}>
       <ul>
         {shown.map((match, place) => (
           <MatchLine
@@ -67,7 +54,7 @@ function SittingSection({ id, sitting, now }: SittingSectionProps) {
           {isOpen ? 'Fewer' : `${matches.length - foldedTo} more`}
         </button>
       ) : null}
-    </StatsSection>
+    </ListSection>
   )
 }
 

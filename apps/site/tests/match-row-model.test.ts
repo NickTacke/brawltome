@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract } from '@brawltome/contracts'
-import { queueLabel, resultFor, rowViewOf, shortAgo, spokenAgo } from '../src/components/matches/list/match-row-model'
+import { queueLabel, resultFor, rowViewOf, shortAgo } from '../src/components/matches/list/match-row-model'
 
 type Line = { slot: number; id: number; team?: number; deaths: number; isWinner: boolean; score?: number | null }
 
@@ -183,10 +183,5 @@ describe('how long ago', () => {
     expect(shortAgo('2026-11-18T19:00:00.000Z', now)).toBe('3h')
     expect(shortAgo('2026-11-16T22:00:00.000Z', now)).toBe('2d')
     expect(shortAgo('2026-10-28T22:00:00.000Z', now)).toBe('3w')
-  })
-
-  test('reads as words in a sentence', () => {
-    expect(spokenAgo('2026-11-18T21:59:30.000Z', now)).toBe('just now')
-    expect(spokenAgo('2026-11-18T21:48:00.000Z', now)).toBe('12m ago')
   })
 })

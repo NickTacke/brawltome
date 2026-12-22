@@ -164,7 +164,7 @@ describe('the matches page', () => {
 
     expect(html).toContain('type="file"')
     expect(html).toContain('Ranked 1v1')
-    expect(html).toContain('0 won, 1 lost')
+    expect(html).toContain('>1L<')
     expect(html).toContain('>1–3<')
     expect(html).not.toContain('Show more')
   })
@@ -181,7 +181,7 @@ describe('the matches page', () => {
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
-    expect(html).not.toContain('0 won, 1 lost')
+    expect(html).not.toContain('>1L<')
   })
 
   test('a sitting that may go on behind Show more tells no record yet', async () => {
@@ -190,8 +190,8 @@ describe('the matches page', () => {
     const listed = (nextCursor: string | null) =>
       renderInRouter(<MatchesView page={signedInPage({ recent: { matches, nextCursor } })} list="everyone" />)
 
-    expect(await listed('next')).not.toContain('2 won, 0 lost')
-    expect(await listed(null)).toContain('2 won, 0 lost')
+    expect(await listed('next')).not.toContain('>2W<')
+    expect(await listed(null)).toContain('>2W<')
   })
 
   test('a player’s best string stands with their match', async () => {

@@ -173,10 +173,3 @@ export function shortAgo(iso: string, now: Date): string {
 
   return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
 }
-
-// `just now`, `12m ago`
-export function spokenAgo(iso: string, now: Date): string {
-  const ago = shortAgo(iso, now)
-
-  return ago === 'now' ? 'just now' : `${ago} ago`
-}

@@ -82,6 +82,13 @@ const lines = () => container.querySelectorAll('li').length
 const foldButton = () => container.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
 describe('a sitting in everyone’s matches', () => {
+  test('a sitting’s name leads to the player’s page', async () => {
+    await show(<SittingList matches={matchesOf(1, 3)} now={now} isCut={false} />)
+
+    expect(container.querySelector('h2 a')?.getAttribute('href')).toBe('/player/10')
+    expect(container.querySelector('h2')?.textContent).toBe('player 10')
+  })
+
   test('stays open, and the same element, when newer matches come in and older ones are loaded', async () => {
     await show(<SittingList matches={matchesOf(5, 14)} now={now} isCut />)
     await act(async () => foldButton()?.click())

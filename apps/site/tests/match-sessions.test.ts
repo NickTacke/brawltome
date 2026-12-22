@@ -3,7 +3,7 @@ import { agoMarksOf } from '../src/components/matches/list/ago-marks'
 import { lineOf } from '../src/components/matches/list/line-of'
 import { sessionLabel } from '../src/components/matches/list/session-label'
 import { sessionLabelsOf } from '../src/components/matches/list/session-labels'
-import { recordNoteOf, sessionsOf } from '../src/components/matches/list/sessions'
+import { recordOf, sessionsOf } from '../src/components/matches/list/sessions'
 import { sittingsOf } from '../src/components/matches/list/sittings'
 import type { ListMatch } from '../src/components/matches/matches-model'
 
@@ -90,7 +90,7 @@ describe('sessions', () => {
     const drawn = matchOf('a', afterNoon(0), [playerOf(1, 1, false, { brawlhallaId: you }), playerOf(2, 2, false)])
     const matches = [ownMatch('d', 10, true), ownMatch('c', 5, false), ownMatch('b', 1, true), drawn]
 
-    expect(recordNoteOf(matches, you)).toBe('2 won, 1 lost')
+    expect(recordOf(matches, you)).toEqual({ wins: 2, losses: 1 })
   })
 })
 
@@ -206,6 +206,19 @@ describe('sittings in everyone’s matches', () => {
 
     expect(idsOf(sittings)).toEqual(['d b a', 'c'])
     expect(sittings[0]?.players.map((player) => player.brawlhallaId)).toEqual([10])
+  })
+
+  test('a sitting shows the legend its player was on most, the latest of two played as often', () => {
+    const on = (id: string, minutesIn: number, legendKey: string) =>
+      matchOf(id, afterNoon(minutesIn), [
+        playerOf(1, 1, true, { brawlhallaId: 10, legendKey }),
+        playerOf(2, 2, false, { brawlhallaId: minutesIn }),
+      ])
+
+    const shown = (matches: ListMatch[]) => sittingsOf(matches, false)[0]?.players.map((player) => player.mostPlayedKey)
+
+    expect(shown([on('c', 30, 'nix'), on('b', 20, 'kor'), on('a', 10, 'kor')])).toEqual(['kor'])
+    expect(shown([on('b', 20, 'nix'), on('a', 10, 'kor')])).toEqual(['nix'])
   })
 
   test('a long break ends a sitting', () => {

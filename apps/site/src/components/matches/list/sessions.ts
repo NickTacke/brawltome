@@ -30,9 +30,11 @@ export function sessionsOf(matches: ListMatch[]): Session[] {
   return sessions.map((session) => ({ matches: session }))
 }
 
-// `4 won, 2 lost`. a match without a winner is in neither count
-export function recordNoteOf(matches: ListMatch[], playerId: number): string {
+export type SessionRecord = { wins: number; losses: number }
+
+// a match without a winner is in neither count
+export function recordOf(matches: ListMatch[], playerId: number): SessionRecord {
   const results = matches.map((match) => outcomeFor(match, playerId))
 
-  return `${results.filter(isWin).length} won, ${results.filter(isLoss).length} lost`
+  return { wins: results.filter(isWin).length, losses: results.filter(isLoss).length }
 }

@@ -1,11 +1,11 @@
-import { StatsSection } from '../../stats/StatsSection'
 import type { ListMatch } from '../matches-model'
 import { agoMarksOf } from './ago-marks'
+import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
 import { playedAtOf } from './played-at'
 import { sessionLabelsOf } from './session-labels'
-import { recordNoteOf, sessionsOf } from './sessions'
+import { recordOf, sessionsOf } from './sessions'
 import { useClockOffset } from './use-clock-offset'
 import { useKeptKeys } from './use-kept-keys'
 
@@ -30,18 +30,18 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
         const agoMarks = agoMarksOf(session.matches.map(playedAtOf), now)
 
         return (
-          <StatsSection
+          <ListSection
             key={keys[index]}
             id={`session-${keys[index]}`}
             title={labels[index] ?? ''}
-            note={isWhole ? recordNoteOf(session.matches, yourId) : undefined}
+            record={isWhole ? recordOf(session.matches, yourId) : null}
           >
             <ul>
               {session.matches.map((match, place) => (
                 <MatchLine key={match.id} line={lineOf(match, yourId)} playerId={yourId} mark={agoMarks[place]} />
               ))}
             </ul>
-          </StatsSection>
+          </ListSection>
         )
       })}
     </>
