@@ -19,6 +19,7 @@ import { createDiscoveryPlanner, createPostgresDiscovery, readDiscoveryConfig } 
 import { checkModuleList } from '@brawltome/foundation'
 import {
   createFreshnessPlanner,
+  createLadderDayRecorder,
   createPlayerNameVerificationExecutor,
   createPlayerNameVerificationPlanner,
   createPostgresCareerPlayers,
@@ -468,6 +469,7 @@ const planners = createPlanners({
   freshness: freshnessPlanner,
   rankedCoverage: rankedCoveragePlanner,
   hourlyGames: createHourlyGamesRecorder(databases.main),
+  ladderDays: createLadderDayRecorder(databases.main),
   operationRetention: operationRetentionPlanner,
   schedules: {
     store: {

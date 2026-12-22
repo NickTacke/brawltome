@@ -12,13 +12,13 @@ import {
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresCareerPlayers } from '../career/postgres'
+import { readRankedLadders } from '../db/read-ranked-ladders'
 import { readRankedSummaries } from '../db/read-ranked-summaries'
 import { readSeasonStarts } from '../db/read-season-starts'
 import { createPostgresPlayerReferences } from '../player-references'
 import { mapPlayerCareerProfile } from './map-career-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
-import { readRankedLadders } from './read-ranked-ladders'
 
 // each read goes through the whole rating history
 const seasonStartsLifetimeMs = 60 * 60 * 1000

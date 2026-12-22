@@ -6,7 +6,7 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
 import { createPlayerProcedures } from '../api/procedures'
-import { readRankedLadders } from '../api/read-ranked-ladders'
+import { readRankedLadders } from '../db/read-ranked-ladders'
 import { playerModule } from '../index'
 
 const lastStep = 229
