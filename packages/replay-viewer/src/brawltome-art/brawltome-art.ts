@@ -153,18 +153,55 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
 }
 
-// a player whose art is still on its way holds the clock. one the match has no art for, or whose art never came
-// once the rest has settled, is left out, since holding the clock would hold it for good
-function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): boolean {
+// what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing for this step
+// because its sheet never came, or nothing for the whole match because the player has no art
+type Drawn = 'drawn' | 'coming' | 'never' | 'no-art'
+
+function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): Drawn {
   const player = art.replay.players.get(String(drawing.slot))
 
   if (!player || player.missing) {
-    return true
+    return 'no-art'
   }
 
   const isDrawn = drawPlayer(ctx, art.replay, player, playerPoseOf(drawing, art.playerAnimations), levelToCanvas(ctx))
 
-  return isDrawn || art.isDone
+  if (isDrawn) {
+    return 'drawn'
+  }
+
+  // once the rest has settled, art that is missing is art that never arrives
+  return art.isDone ? 'never' : 'coming'
+}
+
+// what draws a player the art can't, and hears of each player it draws for the whole match
+export type ArtStandIn = { art: ArtAdapter; onStoodIn?: (slot: number) => void }
+
+// a player whose art is still on its way holds the clock, and one whose art never comes is left out, since holding
+// the clock for them would hold it for good. with a stand-in neither happens: it draws them and the match plays on
+function drawLegendOr(
+  standIn: ArtStandIn | undefined,
+  ctx: CanvasRenderingContext2D,
+  art: LoadedArt | undefined,
+  drawing: PlayerDrawing,
+): boolean {
+  const drawn = art ? drawLegend(ctx, art, drawing) : 'coming'
+
+  if (drawn === 'drawn') {
+    return true
+  }
+
+  if (!standIn) {
+    return drawn !== 'coming'
+  }
+
+  standIn.art.drawPlayer(ctx, drawing)
+
+  if (drawn === 'no-art') {
+    standIn.onStoodIn?.(drawing.slot)
+  }
+
+  return true
 }
 
 function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: ObjectDrawing): boolean {
@@ -233,6 +270,16 @@ async function loadStage(source: StageSource, options: BrawltomeArtOptions, sign
 // the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
 // viewer passes to onError
 export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
+  return artOver(undefined, options)
+}
+
+// the same art over a stand-in, for a match that already plays with one: a player whose art isn't there keeps the
+// stand-in's drawing of them, and the match never waits for a sheet
+export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptions): ArtAdapter {
+  return artOver(standIn, options)
+}
+
+function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ArtAdapter {
   const changes = redraws()
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
@@ -254,8 +301,8 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
     preload,
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
     drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
-    drawPlayer: (ctx, drawing) => (art ? drawLegend(ctx, art, drawing) : false),
-    drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
+    drawPlayer: (ctx, drawing) => drawLegendOr(standIn, ctx, art, drawing),
+    drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing) || standIn !== undefined,
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,

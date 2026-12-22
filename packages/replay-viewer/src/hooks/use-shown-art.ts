@@ -1,7 +1,6 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ArtAdapter } from '../art-adapter'
-import { backedBy } from '../stand-in-art/backed-art'
 import type { PreloadState } from './use-preload'
 import { usePreload } from './use-preload'
 
@@ -11,7 +10,7 @@ export type ShownArtOptions = {
   // draws the match until its art is there
   standIn: ArtAdapter | undefined
   // how long the art may take before the stand-in plays the match. until then the stage shows alone, so art that
-  // arrives at once never follows a flash of the stand-in
+  // arrives at once never follows a flash of the stand-in. a match the stand-in plays already never waits again
   standInAfterMs: number
   timeline: ReplayTimelineInput
   onError: ((error: Error) => void) | undefined
@@ -20,8 +19,6 @@ export type ShownArtOptions = {
 export type ShownArt = {
   // what the match is drawn with now; null while nothing can draw it yet
   drawn: ArtAdapter | null
-  // what draws the frames of the match as it plays: the same, with the stand-in for what the art still loads
-  live: ArtAdapter | null
   // the level without its players, while the art may still arrive at once
   stageOnly: ArtAdapter | null
   // whether the match's own art is there
@@ -41,6 +38,19 @@ function useHasWaited(waitMs: number, key: unknown): boolean {
   return waitMs <= 0 || waitedFor === key
 }
 
+// whether the stand-in has played this match, which it then does until the art is there: art that is loaded again,
+// or that arrives while the match plays, takes over a match that never stopped
+function useHasPlayed(standIn: ArtAdapter | null, timeline: ReplayTimelineInput, isPlaying: boolean): boolean {
+  const [played, setPlayed] = useState<{ standIn: ArtAdapter; timeline: ReplayTimelineInput } | null>(null)
+  const hasPlayed = standIn !== null && played?.standIn === standIn && played.timeline === timeline
+
+  if (standIn && isPlaying && !hasPlayed) {
+    setPlayed({ standIn, timeline })
+  }
+
+  return hasPlayed
+}
+
 // useShownArt picks what draws the match: its own art once that has loaded, the stand-in before
 export function useShownArt(options: ShownArtOptions): ShownArt {
   const { art, standIn, timeline, onError } = options
@@ -48,15 +58,16 @@ export function useShownArt(options: ShownArtOptions): ShownArt {
   const standInState = usePreload(standIn, timeline, undefined)
   const hasWaited = useHasWaited(art && artState === 'loading' ? options.standInAfterMs : 0, art)
   const readyStandIn = standIn && standInState === 'ready' ? standIn : null
-  const backed = useMemo(() => (art && readyStandIn ? backedBy(art, readyStandIn) : art), [art, readyStandIn])
+  const isArtReady = art !== undefined && artState === 'ready'
+  const hasPlayed = useHasPlayed(readyStandIn, timeline, hasWaited && !isArtReady)
 
-  if (art && artState === 'ready') {
-    return { drawn: art, live: backed ?? art, stageOnly: null, artState, isStandIn: false }
+  if (art && isArtReady) {
+    return { drawn: art, stageOnly: null, artState, isStandIn: false }
   }
 
-  if (readyStandIn && hasWaited) {
-    return { drawn: readyStandIn, live: readyStandIn, stageOnly: null, artState, isStandIn: true }
+  if (readyStandIn && (hasWaited || hasPlayed)) {
+    return { drawn: readyStandIn, stageOnly: null, artState, isStandIn: true }
   }
 
-  return { drawn: null, live: null, stageOnly: readyStandIn, artState, isStandIn: false }
+  return { drawn: null, stageOnly: readyStandIn, artState, isStandIn: false }
 }

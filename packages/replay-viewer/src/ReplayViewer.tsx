@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ArtAdapter } from './art-adapter'
 import type { ArtFetch, ArtProgress } from './brawltome-art/art-options'
 import { askingOnce } from './brawltome-art/ask-once'
-import { brawltomeArt } from './brawltome-art/brawltome-art'
+import { brawltomeArtOver } from './brawltome-art/brawltome-art'
 import type { PreloadState } from './hooks/use-preload'
 import { lateErrors } from './late-errors'
 import type { PlayerInfo } from './match'
@@ -56,11 +56,16 @@ type ReplayArtOptions = {
   art: ReplayArtInput | null
   attempt: number
   get: ArtFetch
+  // draws the players the art has nothing for
+  standIn: ArtAdapter
   onError: ((error: Error) => void) | undefined
 }
 
-function useReplayArt({ art, attempt, get, onError }: ReplayArtOptions) {
+type StoodIn = { attempt: number; slots: number[] }
+
+function useReplayArt({ art, attempt, get, standIn, onError }: ReplayArtOptions) {
   const [progress, setProgress] = useState<ArtProgress | null>(null)
+  const [stoodIn, setStoodIn] = useState<StoodIn>({ attempt, slots: [] })
   const manifestUrl = art?.manifestUrl
   const baseUrl = art?.baseUrl
   // the page may pass a new onError each render, which must not load the art again
@@ -74,42 +79,52 @@ function useReplayArt({ art, attempt, get, onError }: ReplayArtOptions) {
       return { attempt, adapter: undefined }
     }
 
+    // told while a frame is drawn, of the same player at every frame
+    const onStoodIn = (slot: number) => {
+      setStoodIn((before) => {
+        const slots = before.attempt === attempt ? before.slots : []
+
+        return slots.includes(slot) ? before : { attempt, slots: [...slots, slot] }
+      })
+    }
+
     const options = { manifestUrl, baseUrl, fetch: get, onProgress: setProgress, onError: errors.report }
 
-    return { attempt, adapter: brawltomeArt(options) }
-  }, [manifestUrl, baseUrl, attempt, get, errors])
+    return { attempt, adapter: brawltomeArtOver({ art: standIn, onStoodIn }, options) }
+  }, [manifestUrl, baseUrl, attempt, get, standIn, errors])
 
   const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
 
-  return { adapter: made.adapter, loaded }
+  return { adapter: made.adapter, loaded, stoodInSlots: stoodIn.attempt === attempt ? stoodIn.slots : noSlots }
 }
 
-// what stands in for the art, made again only when one of its pictures moves
+const noSlots: number[] = []
+
+// what stands in for the art, made again only when one of its pictures moves. the art it is first made with names the
+// map for a match whose answer doesn't; art that arrives later finds the level already there
 function useStandIn(match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): ArtAdapter {
-  const options = {
-    art,
-    fetch: get,
+  const pictures = {
     players: match.players.map((player) => ({ slot: player.slot, portraitUrl: player.portraitUrl })),
     map: match.map,
     pictureUrl: match.mapPictureUrl,
   }
 
-  const key = JSON.stringify(options)
-  const [held, setHeld] = useState(() => ({ key, art: standInArt(options) }))
+  const key = JSON.stringify(pictures)
+  const [held, setHeld] = useState(() => ({ key, art: standInArt({ ...pictures, art, fetch: get }) }))
 
   if (held.key === key) {
     return held.art
   }
 
-  const next = { key, art: standInArt(options) }
+  const next = { key, art: standInArt({ ...pictures, art, fetch: get }) }
 
   setHeld(next)
 
   return next.art
 }
 
-// the timeline the viewer first got for a replay, so a route that answers with a fresh copy each time never starts
-// the match again
+// the value the viewer first got for an id: a replay's timeline, so a route that answers with a fresh copy each time
+// never starts the match again
 function useHeld<Value>(id: string, value: Value): Value {
   const [held, setHeld] = useState({ id, value })
 
@@ -120,6 +135,17 @@ function useHeld<Value>(id: string, value: Value): Value {
   }
 
   return held.value
+}
+
+// what the stage says of the players who keep their portrait because their art failed
+function stoodInNote(match: ReplayMatchInput, slots: number[]): string | undefined {
+  if (slots.length === 0) {
+    return undefined
+  }
+
+  const only = slots.length === 1 ? match.players.find((player) => player.slot === slots[0]) : undefined
+
+  return only ? `Couldn't load ${only.name}'s legend` : `Couldn't load ${slots.length} legends`
 }
 
 type PlayerProps = ViewOptions & {
@@ -134,16 +160,24 @@ function Player(props: PlayerProps) {
   const [artAttempt, setArtAttempt] = useState(0)
   const retryArt = useCallback(() => setArtAttempt((count) => count + 1), [])
   const manifestUrl = playable.art?.manifestUrl
-  const get = useMemo(() => askingOnce(manifestUrl), [manifestUrl])
-  const { adapter, loaded } = useReplayArt({ art: playable.art, attempt: artAttempt, get, onError: props.onError })
+  // asked once per attempt, so trying again never reads an answer that arrived broken a second time
+  const get = useHeld(`${artAttempt} ${manifestUrl}`, askingOnce(manifestUrl))
   const standIn = useStandIn(playable.match, playable.art, get)
+  const art = useReplayArt({ art: playable.art, attempt: artAttempt, get, standIn, onError: props.onError })
+  const { adapter, loaded } = art
   const timeline = useHeld(playable.id, playable.timeline)
   // the match player keys its players by content, so a new object with the same colours changes nothing
   const players = useMemo(() => playersOf(playable.match, pageColors), [playable.match, pageColors])
 
-  const noteFor = (artState: PreloadState): StageNoteContent => {
+  const noteFor = (artState: PreloadState): StageNoteContent | undefined => {
     if (!adapter) {
       return { copy: playable.note, onRetry: playable.canAskAgain ? onAskAgain : undefined }
+    }
+
+    if (artState === 'ready') {
+      const copy = stoodInNote(playable.match, art.stoodInSlots)
+
+      return copy ? { copy, onRetry: retryArt } : undefined
     }
 
     return artState === 'failed' ? { copy: LOAD_FAILED_NOTE, onRetry: retryArt } : { copy: playable.note, loaded }
@@ -158,6 +192,7 @@ function Player(props: PlayerProps) {
       standIn={standIn}
       standInAfterMs={adapter ? standInAfterMs : 0}
       isArtComing={playable.isArtComing}
+      mapPictureUrl={playable.match.mapPictureUrl}
       players={players}
       noteFor={noteFor}
     />

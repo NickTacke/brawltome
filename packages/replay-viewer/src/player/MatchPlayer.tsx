@@ -107,7 +107,9 @@ export type MatchPlayerProps = ViewOptions & {
   // false for a match whose art never comes
   isArtComing?: boolean
   players: PlayerInfo[]
-  // what the stage says while the stand-in plays, given whether the art is loading or failed
+  // the map's picture, which the stage shows until the level can be drawn
+  mapPictureUrl?: string | null
+  // what the stage says while the match plays, given whether the art is loading, there or failed
   noteFor?: (artState: PreloadState) => StageNoteContent | undefined
   // loads the art again after it failed
   onRetry?: () => void
@@ -308,6 +310,8 @@ type PlayerStageProps = {
   fadeRef: RefObject<HTMLCanvasElement | null>
   hasControls: boolean
   isReady: boolean
+  // shown under a canvas nothing is drawn on yet
+  pictureUrl: string | null
   note: StageNoteContent | undefined
   isShowingInputs: boolean
   // the controls over a fullscreen stage have gone
@@ -346,6 +350,9 @@ function PlayerStage(props: PlayerStageProps) {
 
   return (
     <>
+      {props.pictureUrl ? (
+        <div className="btv-state-picture" style={{ backgroundImage: `url(${JSON.stringify(props.pictureUrl)})` }} />
+      ) : null}
       <canvas
         ref={props.canvasRef}
         className="btv-canvas"
@@ -377,7 +384,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const match = useMatch(timeline, props.players)
   const { standIn, standInAfterMs = 0 } = props
   const shown = useShownArt({ art, standIn, standInAfterMs, timeline, onError: props.onError })
-  const drawingArt = shown.live ?? shown.stageOnly
+  const drawingArt = shown.drawn ?? shown.stageOnly
   const artState = art || props.isArtComing !== false ? shown.artState : 'failed'
   const fullscreen = useFullscreen(rootRef)
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
@@ -475,7 +482,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       fadeRef={fadeRef}
       hasControls={controls}
       isReady={shown.drawn !== null}
-      note={shown.isStandIn ? props.noteFor?.(shown.artState) : undefined}
+      pictureUrl={drawingArt === null ? (props.mapPictureUrl ?? null) : null}
+      note={shown.drawn ? props.noteFor?.(shown.artState) : undefined}
       isShowingInputs={overlays.inputs}
       isIdle={isIdle}
     />

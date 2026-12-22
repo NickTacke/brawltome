@@ -144,7 +144,7 @@ await mock.module('@brawltome/replay-art', () => ({
   },
 }))
 
-const { brawltomeArt } = await import('../src/brawltome-art/brawltome-art')
+const { brawltomeArt, brawltomeArtOver } = await import('../src/brawltome-art/brawltome-art')
 
 const options = { manifestUrl: 'https://art.example/matches/x/manifest.json', baseUrl: 'https://art.example' }
 
@@ -386,6 +386,21 @@ describe('drawPlayer', () => {
   })
 })
 
+const objectDrawing = {
+  index: 0,
+  animation: { index: 0, class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 1 },
+  file: 'Gfx_Hammer.swf',
+  className: 'a__AnimationWeaponHammer',
+  look: undefined,
+  matrix: [1, 0, 0, 1, 0, 0] as Matrix,
+  alpha: 1,
+  behind: true,
+  owner: 1,
+  ownerColor: '#ff0000',
+  scale: 0.5,
+  step: 150,
+}
+
 // a draw call says false while the art it needs is on its way, which holds the viewer's clock. once the rest of the
 // art has settled nothing more is coming, and the match has to play on
 describe('art that never arrives', () => {
@@ -465,20 +480,77 @@ describe('art that never arrives', () => {
   })
 })
 
-const objectDrawing = {
-  index: 0,
-  animation: { index: 0, class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 1 },
-  file: 'Gfx_Hammer.swf',
-  className: 'a__AnimationWeaponHammer',
-  look: undefined,
-  matrix: [1, 0, 0, 1, 0, 0] as Matrix,
-  alpha: 1,
-  behind: true,
-  owner: 1,
-  ownerColor: '#ff0000',
-  scale: 0.5,
-  step: 150,
-}
+// a match that already plays with portraits never stops for its art, and never loses a player to it
+describe('over a stand-in', () => {
+  function standIn() {
+    const drawn: number[] = []
+    const stoodIn: number[] = []
+    const art = { drawPlayer: (_: CanvasRenderingContext2D, player: PlayerDrawing) => void drawn.push(player.slot) }
+
+    return { drawn, stoodIn, behind: { art, onStoodIn: (slot: number) => stoodIn.push(slot) } }
+  }
+
+  async function loadedOver(behind: ReturnType<typeof standIn>['behind']) {
+    const art = brawltomeArtOver(behind, { ...options, fetch: fetchOf(okMapFile).get })
+
+    await art.preload?.(timeline, new AbortController().signal)
+
+    return art
+  }
+
+  const ctx = () => contextAt([1, 0, 0, 1, 0, 0])
+
+  test('draws its own art where it has it, and nothing of the stand-in', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect(drawnPlayers).toHaveLength(1)
+    expect([drawn, stoodIn]).toEqual([[], []])
+  })
+
+  test('keeps the portrait of a player whose sheet is still on its way, and holds no clock', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect([drawn, stoodIn]).toEqual([[1], []])
+  })
+
+  test('keeps the portrait of a player whose art failed or was never drawn, and says who', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    expect(art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))).toBe(true)
+    expect(art.drawPlayer(ctx(), playerDrawing({ slot: 7 }))).toBe(true)
+
+    expect([drawn, stoodIn]).toEqual([
+      [2, 7],
+      [2, 7],
+    ])
+  })
+
+  test('keeps the portrait for a step whose sheet never came, without counting the player out', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    await finishLoading()
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
+    expect([drawn, stoodIn]).toEqual([[1], []])
+  })
+
+  test('plays on past an object whose sheet is not there yet', async () => {
+    const art = await loadedOver(standIn().behind)
+
+    isObjectDrawn = false
+
+    expect(art.drawObject?.(ctx(), objectDrawing)).toBe(true)
+  })
+})
 
 describe('drawObject', () => {
   test('draws with the look the timeline object carries, where the timeline has no objectLooks', async () => {
