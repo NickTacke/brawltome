@@ -131,6 +131,19 @@ describe('session names', () => {
   })
 })
 
+describe('two sessions on one day', () => {
+  const namesAt = (now: string) => {
+    const sessions = sessionsOf([ownMatch('b', 540, true), ownMatch('a', 60, true)])
+
+    return sessionLabelsOf(sessions, new Date(now), 0)
+  }
+
+  test('are told apart days later too', () => {
+    expect(namesAt('2026-12-24T12:00:00.000Z')).toEqual(['Tuesday', 'Earlier on Tuesday'])
+    expect(namesAt('2027-01-24T12:00:00.000Z')).toEqual(['22 Dec', 'Earlier on 22 Dec'])
+  })
+})
+
 describe('a match’s line', () => {
   test('the visitor’s side leads, with what each side dealt', () => {
     const own = playerOf(1, 1, true, { brawlhallaId: you, damageDealt: 412.6 })
