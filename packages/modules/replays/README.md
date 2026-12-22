@@ -34,11 +34,12 @@ one, and null when none does. A time more than two weeks before the worker first
 clock and doesn't count. A player's matches go by that time, or by when they were first read; everyone's list goes
 by when they were read.
 
-The best strings are worked out with the insights, right after a match is stored. The worker's claims fill in matches
-that lack them, five a minute (`match-list-upkeep.ts`), and give up on one after three tries until it is parsed again.
-A column that is null hasn't been worked out; json's own `null` is a player who landed none. They aren't worked out
-again for a new `INSIGHTS_VERSION`: if it reads punishes differently, empty `best_string` and set `best_string_tries`
-to 0 in a migration.
+The best strings are worked out with the insights, right after a match is stored. `best_string_timeline_key` names the
+line they came from, so a match where it isn't the current `timeline_key` still needs them; until then the lists show
+the ones from the parse before. The worker's claims start the upkeep that fills these in, five a minute
+(`match-list-upkeep.ts`). A match that fails is tried again every hour. A `best_string` that is null was never
+worked out; json's own `null` is a player who landed none. They aren't worked out again for a new `INSIGHTS_VERSION`: if
+it reads punishes differently, empty `best_string_timeline_key` and `best_string_tried_at` in a migration.
 
 A match somebody waits on has its art queued as it is stored: one a player uploaded, or a ranked game the replay
 API waits on, since a partner's viewer draws it right after the parse. A match stored before that, which nothing

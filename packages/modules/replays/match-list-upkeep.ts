@@ -1,14 +1,12 @@
 import type { Sql } from '@brawltome/foundation'
-import { workOutBestStrings } from './best-strings'
-import { logInsightsFailure } from './insights'
-import { MAX_ATTEMPTS } from './limits'
+import { tryBestStrings } from './best-strings'
 import { noteListQueues } from './list-queue'
 import type { ReplaysDeps } from './model'
 
 // fills in what the match lists need for matches stored without it: those from before the lists had it, those an
 // older release stored during a deploy, and those whose insights failed right after the parse
 
-// a match's line takes a moment to read, and the claim that starts this waits for it
+// even when every try runs into its timeout, a run is over before the next one is due
 const STRINGS_PER_RUN = 5
 
 // at most once a minute; claims call this
@@ -27,7 +25,7 @@ export async function fillMatchLists(deps: ReplaysDeps): Promise<void> {
   await fillListQueues(deps.database.sql)
 
   for (const matchId of await takeMatchesWithoutStrings(deps.database.sql)) {
-    await workOutBestStrings(deps, matchId).catch((error: unknown) => logInsightsFailure(deps.logger, matchId, error))
+    await tryBestStrings(deps, matchId)
   }
 }
 
@@ -44,16 +42,16 @@ async function fillListQueues(sql: Sql): Promise<void> {
   )
 }
 
-// a try counts before it is made, so a match that can't be read is given up after MAX_ATTEMPTS, and the ones tried
-// least go first, so it doesn't hold the others back meanwhile. a new parse starts the count again
+// never tried first, then the longest ago, so a match that can't be read doesn't hold the others back. it is tried
+// again every hour: the store may have been away, or a later release may read it. a new parse is tried right away
 async function takeMatchesWithoutStrings(sql: Sql): Promise<string[]> {
   const taken = await sql<Array<{ id: string }>>`
-    UPDATE replays.matches SET best_string_tries = best_string_tries + 1
+    UPDATE replays.matches SET best_string_tried_at = clock_timestamp()
     WHERE id IN (
-      SELECT match.id FROM replays.matches AS match
-      WHERE match.merged_into IS NULL AND match.best_string_tries < ${MAX_ATTEMPTS}
-        AND EXISTS (SELECT 1 FROM replays.match_players WHERE match_id = match.id AND best_string IS NULL)
-      ORDER BY match.best_string_tries, match.parsed_at DESC, match.id
+      SELECT id FROM replays.matches
+      WHERE merged_into IS NULL AND best_string_timeline_key IS DISTINCT FROM timeline_key
+        AND (best_string_tried_at IS NULL OR best_string_tried_at <= clock_timestamp() - interval '1 hour')
+      ORDER BY best_string_tried_at NULLS FIRST, parsed_at DESC, id
       LIMIT ${STRINGS_PER_RUN}
       FOR UPDATE SKIP LOCKED
     )

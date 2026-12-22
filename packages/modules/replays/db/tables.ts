@@ -104,8 +104,10 @@ export const matches = replaysSchema.table('matches', {
   artFailure: jsonb<ArtFailure>('art_failure'),
   // 1v1, 2v2, ffa or other; null until it is counted
   listQueue: varchar('list_queue', { length: 5 }),
-  // how often the upkeep tried to work out its players' best strings
-  bestStringTries: smallint('best_string_tries').notNull().default(0),
+  // the line its players' best strings were worked out from; any other than timelineKey means they are still to be
+  bestStringTimelineKey: varchar('best_string_timeline_key', { length: 200 }),
+  // when the upkeep last tried; null when it hasn't since the match was parsed
+  bestStringTriedAt: timestamp('best_string_tried_at', { withTimezone: true }),
 })
 
 export const matchPlayers = replaysSchema.table(

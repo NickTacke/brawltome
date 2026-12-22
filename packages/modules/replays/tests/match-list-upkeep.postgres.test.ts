@@ -4,6 +4,7 @@ import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import { tryBestStrings } from '../best-strings'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
@@ -78,12 +79,25 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     return match?.id
   }
 
-  async function reparse(matchId: string, line: string): Promise<void> {
+  async function queueReparse(matchId: string): Promise<void> {
     await database.sql`
       INSERT INTO replays.jobs (digest, kind) SELECT digest, 'reparse' FROM replays.matches WHERE id = ${matchId}
     `
+  }
 
+  async function reparse(matchId: string, line: string): Promise<void> {
+    await queueReparse(matchId)
     await complete(line)
+  }
+
+  async function letAMinutePass(): Promise<void> {
+    await database.sql`
+      UPDATE replays.maintenance SET last_run_at = last_run_at - interval '2 minutes' WHERE name = 'match-lists'
+    `
+  }
+
+  async function letAnHourPass(): Promise<void> {
+    await database.sql`UPDATE replays.matches SET best_string_tried_at = best_string_tried_at - interval '61 minutes'`
   }
 
   // as text, so json's own null (landed none) reads apart from a null column (not worked out)
@@ -97,8 +111,8 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   }
 
   async function matchOf(matchId: string) {
-    const [match] = await database.sql<Array<{ queue: string | null; tries: number }>>`
-      SELECT list_queue AS queue, best_string_tries AS tries FROM replays.matches WHERE id = ${matchId}
+    const [match] = await database.sql<Array<{ queue: string | null; isTried: boolean }>>`
+      SELECT list_queue AS queue, best_string_tried_at IS NOT NULL AS "isTried" FROM replays.matches WHERE id = ${matchId}
     `
 
     return match
@@ -108,7 +122,11 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   async function forget(...matchIds: string[]): Promise<void> {
     for (const matchId of matchIds) {
       await database.sql`UPDATE replays.match_players SET best_string = NULL WHERE match_id = ${matchId}`
-      await database.sql`UPDATE replays.matches SET list_queue = NULL, best_string_tries = 0 WHERE id = ${matchId}`
+
+      await database.sql`
+        UPDATE replays.matches SET list_queue = NULL, best_string_timeline_key = NULL, best_string_tried_at = NULL
+        WHERE id = ${matchId}
+      `
     }
   }
 
@@ -120,7 +138,12 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
 
     await deps.objectStore.delete(match?.timelineKey)
 
-    for (const key of deps.objectStore.keys().filter((stored) => stored.startsWith(`insights/${matchId}/`))) {
+    await loseInsights(matchId)
+  }
+
+  // the stored insights of one match, or of all of them
+  async function loseInsights(matchId = ''): Promise<void> {
+    for (const key of deps.objectStore.keys().filter((stored) => stored.startsWith(`insights/${matchId}`))) {
       await deps.objectStore.delete(key)
     }
   }
@@ -129,7 +152,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     const matchId = await parsedMatch()
 
     expect(await stringsOf(matchId)).toEqual(['44', '55'])
-    expect(await matchOf(matchId)).toEqual({ queue: '1v1', tries: 0 })
+    expect(await matchOf(matchId)).toEqual({ queue: '1v1', isTried: false })
     expect((await matchOf(await parsedMatch(insightLine('doubles-a'))))?.queue).toBe('2v2')
   })
 
@@ -140,7 +163,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
 
     await fillMatchLists(deps)
 
-    expect((await matchOf(matchId))?.tries).toBe(0)
+    expect((await matchOf(matchId))?.isTried).toBe(false)
   })
 
   test('a match from before is filled in', async () => {
@@ -150,7 +173,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     await fillMatchLists(deps)
 
     expect(await stringsOf(matchId)).toEqual(['44', '55'])
-    expect(await matchOf(matchId)).toEqual({ queue: '1v1', tries: 1 })
+    expect(await matchOf(matchId)).toEqual({ queue: '1v1', isTried: true })
   })
 
   test('five matches are filled in a run, and the runs go on until none is left', async () => {
@@ -173,7 +196,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     expect(await Promise.all(matchIds.map(isFilled))).toEqual(matchIds.map(() => true))
   })
 
-  test('matches that can’t be read don’t hold up the others and are given up after three tries', async () => {
+  test('matches that can’t be read don’t hold up the others', async () => {
     const older = await parsedMatch()
     const unreadable = []
 
@@ -194,20 +217,84 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
 
     await fillMatchLists(deps)
     expect(await stringsOf(older)).toEqual([null, null])
+    expect(logger.error).toHaveBeenCalledTimes(5)
 
     await fillMatchLists(deps)
     expect(await stringsOf(older)).toEqual(['44', '55'])
 
+    // each had its try this hour
+    await fillMatchLists(deps)
+    expect(logger.error).toHaveBeenCalledTimes(5)
+  })
+
+  test('a match is tried again every hour, however long the store was away', async () => {
+    const matchId = await parsedMatch()
+    const { objectStore } = deps
+
+    await forget(matchId)
+    deps = { ...deps, objectStore: { ...objectStore, get: () => Promise.reject(new Error('the store is away')) } }
+
     for (let run = 0; run < 5; run++) {
       await fillMatchLists(deps)
+      await letAnHourPass()
     }
 
-    for (const matchId of unreadable) {
-      expect(await matchOf(matchId)).toEqual({ queue: '1v1', tries: 3 })
-      expect(await stringsOf(matchId)).toEqual([null, null])
+    expect(await stringsOf(matchId)).toEqual([null, null])
+
+    deps = { ...deps, objectStore }
+    await fillMatchLists(deps)
+
+    expect(await stringsOf(matchId)).toEqual(['44', '55'])
+  })
+
+  test('a try ends when the store doesn’t answer', async () => {
+    const matchId = await parsedMatch()
+    const logger = { error: mock(() => undefined) }
+    const noAnswer = Promise.withResolvers<never>()
+    const silentStore = { ...deps.objectStore, get: () => noAnswer.promise }
+
+    await tryBestStrings({ ...deps, logger, objectStore: silentStore }, matchId, 20)
+
+    expect(logger.error).toHaveBeenCalledTimes(1)
+  })
+
+  test('best strings worked out from a line that a reparse replaced meanwhile are not stored', async () => {
+    const matchId = await parsedMatch()
+
+    await forget(matchId)
+    await loseInsights()
+
+    const { objectStore } = deps
+    const lineRead = Promise.withResolvers<void>()
+    const reparsed = Promise.withResolvers<void>()
+
+    const slowStore = {
+      ...objectStore,
+      get: async (key: string) => {
+        const bytes = await objectStore.get(key)
+
+        if (key.startsWith('lines/')) {
+          lineRead.resolve()
+          await reparsed.promise
+        }
+
+        return bytes
+      },
     }
 
-    expect(logger.error).toHaveBeenCalledTimes(unreadable.length * 3)
+    const slowFill = fillMatchLists({ ...deps, objectStore: slowStore })
+
+    await lineRead.promise
+    await reparse(matchId, insightLine('duel-b'))
+
+    const ofNewLine = await stringsOf(matchId)
+
+    reparsed.resolve()
+    await slowFill
+
+    expect(ofNewLine).not.toEqual(['44', '55'])
+    expect(ofNewLine).not.toContain(null)
+    expect(await stringsOf(matchId)).toEqual(ofNewLine)
   })
 
   test('a claim starts the upkeep, at most once a minute', async () => {
@@ -217,40 +304,45 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     await claimJob(deps, report)
     expect(await stringsOf(first)).toEqual([null, null])
 
-    await database.sql`
-      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '2 minutes' WHERE name = 'match-lists'
-    `
-
+    await letAMinutePass()
     await claimJob(deps, report)
     expect(await stringsOf(first)).toEqual(['44', '55'])
-
-    await forget(first)
-    await claimJob(deps, report)
-    expect(await stringsOf(first)).toEqual([null, null])
   })
 
   test('a reparse works the best strings out again', async () => {
     const matchId = await parsedMatch()
 
     await database.sql`UPDATE replays.match_players SET best_string = '{"damage":1,"moves":[]}'`
-    await database.sql`UPDATE replays.matches SET best_string_tries = 3`
+    await database.sql`UPDATE replays.matches SET best_string_tried_at = clock_timestamp()`
 
     await reparse(matchId, insightLine())
 
     expect(await stringsOf(matchId)).toEqual(['44', '55'])
-    expect(await matchOf(matchId)).toEqual({ queue: '1v1', tries: 0 })
+    expect(await matchOf(matchId)).toEqual({ queue: '1v1', isTried: false })
   })
 
-  test('a reparse whose insights fail keeps the best strings there were', async () => {
+  test('a reparse whose insights fail keeps the best strings there were until the upkeep works them out', async () => {
     const matchId = await parsedMatch()
+    const { objectStore } = deps
 
-    for (const key of deps.objectStore.keys().filter((stored) => stored.startsWith('insights/'))) {
-      await deps.objectStore.delete(key)
-    }
+    await loseInsights()
 
-    await reparse(matchId, brokenLine())
+    // the parse itself reads nothing under lines/, only the insights after it do
+    const get = (key: string) =>
+      key.startsWith('lines/') ? Promise.reject(new Error('the store is away')) : objectStore.get(key)
+
+    deps = { ...deps, objectStore: { ...objectStore, get } }
+    await reparse(matchId, insightLine('duel-b'))
 
     expect(await stringsOf(matchId)).toEqual(['44', '55'])
+
+    deps = { ...deps, objectStore }
+    await fillMatchLists(deps)
+
+    const ofNewLine = await stringsOf(matchId)
+
+    expect(ofNewLine).not.toEqual(['44', '55'])
+    expect(ofNewLine).not.toContain(null)
   })
 
   test('a reparse keeps none for a player who landed none, and leaves an unknown one for the upkeep', async () => {
@@ -258,16 +350,13 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
 
     await database.sql`UPDATE replays.match_players SET best_string = 'null' WHERE slot = 1`
     await database.sql`UPDATE replays.match_players SET best_string = NULL WHERE slot = 2`
-    await database.sql`UPDATE replays.matches SET best_string_tries = 3`
 
-    for (const key of deps.objectStore.keys().filter((stored) => stored.startsWith('insights/'))) {
-      await deps.objectStore.delete(key)
-    }
+    await loseInsights()
 
     await reparse(matchId, brokenLine())
 
     expect(await stringsOf(matchId)).toEqual(['null', null])
-    expect((await matchOf(matchId))?.tries).toBe(0)
+    expect((await matchOf(matchId))?.isTried).toBe(false)
   })
 
   test('a merged match is left alone', async () => {

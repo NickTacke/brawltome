@@ -3,9 +3,8 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
 import { queueMatchArt } from './art-queue'
-import { workOutBestStrings } from './best-strings'
+import { tryBestStrings } from './best-strings'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
-import { logInsightsFailure } from './insights'
 import { lineKey, replayKey } from './keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './limits'
 import type { PlayedLine } from './line'
@@ -211,9 +210,7 @@ async function storeLine(
   }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and the upkeep tries again
-  await workOutBestStrings(deps, stored.matchId).catch((error: unknown) =>
-    logInsightsFailure(deps.logger, stored.matchId, error),
-  )
+  await tryBestStrings(deps, stored.matchId)
 
   return 'completed'
 }
@@ -350,7 +347,7 @@ async function writeMatch(
       is_custom = excluded.is_custom, has_teams = excluded.has_teams, has_team_damage = excluded.has_team_damage,
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
-      has_timeline = excluded.has_timeline, best_string_tries = 0
+      has_timeline = excluded.has_timeline, best_string_tried_at = NULL
   `
 
   const bestStrings = await takeOutPlayers(transaction, matchId)
