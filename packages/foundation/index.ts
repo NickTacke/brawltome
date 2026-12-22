@@ -1,5 +1,5 @@
 export { json, jsonb } from './columns'
-export type { CreateDatabaseOptions, Database, JsonValue, Queryable, Sql, TransactionSql } from './database'
+export type { CreateDatabaseOptions, Database, Queryable, Sql, TransactionSql } from './database'
 export { createDatabase } from './database'
 export type { Migration } from './migration'
 export type { BrawltomeModule, PublicApiSection } from './module'

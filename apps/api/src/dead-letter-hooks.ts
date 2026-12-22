@@ -1,18 +1,12 @@
 import { accountsDeadLetterHooks } from '@brawltome/accounts/dead-letter-hooks'
 import type { DeadLetterHooks, DeadLetterInspection } from '@brawltome/queue'
 import { rankingDeadLetterHooks } from '@brawltome/ranking/dead-letter-hooks'
-import { statisticsDeadLetterHooks } from '@brawltome/statistics/dead-letter-hooks'
 
 // each owner's narrow entry, not its package root: the operator CLI must not load the API server's dependencies
-const ownerHooks = [accountsDeadLetterHooks, rankingDeadLetterHooks, statisticsDeadLetterHooks]
+const ownerHooks = [accountsDeadLetterHooks, rankingDeadLetterHooks]
 
 // a describer's field missing here would print after every other field, so the layout refuses it
-const ownerEffectFields = new Set([
-  'proofEffects',
-  'leaderboardEffects',
-  'statisticsEffects',
-  'statisticsPublicationEffects',
-])
+const ownerEffectFields = new Set(['proofEffects', 'leaderboardEffects'])
 
 export function createDeadLetterHooks(): DeadLetterHooks {
   return {
@@ -38,8 +32,6 @@ export function toOperatorInspection(inspection: DeadLetterInspection) {
     proofEffects: ownerEffects.proofEffects ?? [],
     interactiveEffects,
     leaderboardEffects: ownerEffects.leaderboardEffects ?? [],
-    statisticsEffects: ownerEffects.statisticsEffects ?? [],
-    statisticsPublicationEffects: ownerEffects.statisticsPublicationEffects ?? [],
     schedule,
     auditActions,
   }

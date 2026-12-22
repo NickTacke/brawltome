@@ -51,17 +51,7 @@ describe('dead letter hooks', () => {
       'leaderboard-3v3',
       'leaderboard-solo-2v2',
       'primary-player-verification',
-      'statistics-legend-meta-publication',
-      'statistics-lifetime-collection',
-      'statistics-publication',
-      'statistics-ranked-collection',
     ])
-  })
-
-  test('guards only the statistics collection kinds', () => {
-    const { replayGuards } = createDeadLetterHooks()
-
-    expect([...replayGuards.keys()].sort()).toEqual(['statistics-lifetime-collection', 'statistics-ranked-collection'])
   })
 
   test('the operator entry stays clear of the API server and the owner package roots', () => {
@@ -116,8 +106,6 @@ describe('operator inspection layout', () => {
       proofEffects: [],
       interactiveEffects: [sectionRow],
       leaderboardEffects: [{ operationKey: 'key' }],
-      statisticsEffects: [],
-      statisticsPublicationEffects: [],
       schedule: null,
       auditActions: [],
     })

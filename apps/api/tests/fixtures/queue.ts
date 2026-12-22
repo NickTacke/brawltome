@@ -24,8 +24,6 @@ import {
 import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
 import type { LeaderboardOperationKind, RankingJobDependencies } from '@brawltome/ranking'
 import { createLeaderboardCollectionJob, defaultDeepCrawlSlicePages } from '@brawltome/ranking'
-import type { StatisticsJobDependencies } from '@brawltome/statistics'
-import { createStatisticsJobs } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
 import { jobContracts } from '../../src/job-contracts'
@@ -101,12 +99,6 @@ const idleSeasonPicksSource: ReturnType<WorkerStatisticsDependencies['createBraw
 }
 
 export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
-  statistics: {} as StatisticsJobDependencies['statistics'],
-  sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
-  collectEvidence: async () => {
-    throw new Error('this test never collects Statistics evidence')
-  },
-  collectionPace: { waitMsForTurn: () => 0 },
   createBrawlhallaClient: () => idleSeasonPicksSource,
   seasonPicks: idleSeasonPicks,
 }
@@ -155,16 +147,6 @@ export function createLeaderboardTestJob(
     ...idleLeaderboardDependencies,
     ...overrides,
   })
-}
-
-// the worker's Statistics jobs, for tests that run one against real stores
-export function createStatisticsTestJobs(
-  statistics: StatisticsJobDependencies['statistics'],
-  overrides: Partial<StatisticsJobDependencies> = {},
-): Array<JobDefinition<unknown>> {
-  const seasonPicks = { ...idleSeasonPicks, createAdmittedSource: () => idleSeasonPicksSource }
-
-  return createStatisticsJobs({ ...idleStatisticsDependencies, seasonPicks, statistics, ...overrides })
 }
 
 // the job list only runs these when a job executes, and these tests are about what the jobs tell claim

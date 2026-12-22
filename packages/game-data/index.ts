@@ -1,18 +1,3 @@
-export type { PlayerAppearance } from './src/types'
-
-const CURRENT_ONE_VS_ONE_PLATINUM_MIN_RATING = 1680
-const CURRENT_ONE_VS_ONE_DIAMOND_MIN_RATING = 2000
-
-export type CurrentOneVsOneBracket = 'Platinum' | 'Diamond+'
-
-export function currentOneVsOneBracket(rating: number): CurrentOneVsOneBracket | null {
-  if (!Number.isSafeInteger(rating) || rating < CURRENT_ONE_VS_ONE_PLATINUM_MIN_RATING) {
-    return null
-  }
-
-  return rating < CURRENT_ONE_VS_ONE_DIAMOND_MIN_RATING ? 'Platinum' : 'Diamond+'
-}
-
 export {
   createLegendReferenceIndex,
   type LegendReference,
@@ -20,6 +5,7 @@ export {
   legendSlug,
   normalizeWeaponName,
 } from './src/reference-data'
+export type { PlayerAppearance } from './src/types'
 
 import { legends } from './src/generated/legends'
 import { levels } from './src/generated/levels'

@@ -28,7 +28,7 @@ const playerDelayMs = 500
 // that is over within a minute, so the waits together outlast it
 export const readRetryDelaysMs = [2_000, 10_000, 20_000, 30_000] as const
 
-// on a day when V1 keeps dropping out a run could wait for an hour, and other statistics jobs wait for it
+// on a day when V1 keeps dropping out a run could wait for an hour instead of leaving the rest to the next one
 const runLimitMs = 4 * 60 * 1000
 
 // players in a row that fail before the run takes V1 to be down and leaves the rest to the next one

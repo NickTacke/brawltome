@@ -29,7 +29,6 @@ import {
 import type { TestJobPayload } from '@brawltome/queue/testing'
 import { proofTestContract } from '@brawltome/queue/testing'
 import { leaderboardCollectionContract, reconcileLeaderboardSchedule } from '@brawltome/ranking'
-import { createStatisticsReservations } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import postgres from 'postgres'
 import { jobContracts, operationKinds } from '../src/job-contracts'
@@ -44,7 +43,6 @@ let database: TestDatabase
 let connectionString = ''
 
 const playerRefreshes = (client: Database = database) => createPlayerRefreshReservations(client)
-const statisticsReservations = () => createStatisticsReservations(database)
 const proofEffects = () => createPostgresAccounts(database).proofEffects
 
 const testAdmission = {
@@ -2003,9 +2001,6 @@ type EffectFixture = {
 const allKindsWithEffects = [
   'primary-player-verification',
   'leaderboard-1v1',
-  'statistics-ranked-collection',
-  'statistics-publication',
-  'statistics-legend-meta-publication',
   'interactive-player-refresh',
   'clan-refresh',
   'player-name-verification',
@@ -2099,57 +2094,6 @@ async function acceptReconciliation(operations: Operations): Promise<string> {
   return accepted.operationId
 }
 
-async function reserveStatisticsOperation(kind: 'statistics-ranked-collection'): Promise<string> {
-  const operationKey = uniqueKey('claim-statistics')
-
-  const reserved = await statisticsReservations().reserveStatisticsCollection({
-    kind,
-    dedupeKey: operationKey,
-    operationKey,
-    workClass: 'global-statistics',
-    payload: { cohortId: randomUUID(), brawlhallaId: 987_005 },
-    provenance: claimTestProvenance,
-  })
-
-  await statisticsReservations().activateStatisticsCollection(reserved.operationId)
-
-  return reserved.operationId
-}
-
-async function reserveStatisticsPublication(): Promise<string> {
-  const operationKey = uniqueKey('claim-publication')
-
-  const reserved = await statisticsReservations().reserveStatisticsPublication({
-    kind: 'statistics-publication',
-    dedupeKey: operationKey,
-    operationKey,
-    workClass: 'global-statistics',
-    payload: { generationId: randomUUID(), product: 'ranked' },
-    provenance: claimTestProvenance,
-  })
-
-  await statisticsReservations().activateStatisticsPublication(reserved.operationId)
-
-  return reserved.operationId
-}
-
-async function reserveLegendMetaPublication(): Promise<string> {
-  const operationKey = uniqueKey('claim-legend-meta')
-
-  const reserved = await statisticsReservations().reserveStatisticsLegendMetaPublication({
-    kind: 'statistics-legend-meta-publication',
-    dedupeKey: operationKey,
-    operationKey,
-    workClass: 'global-statistics',
-    payload: { generationId: randomUUID() },
-    provenance: claimTestProvenance,
-  })
-
-  await statisticsReservations().activateStatisticsLegendMetaPublication(reserved.operationId)
-
-  return reserved.operationId
-}
-
 async function reserveInteractivePlayer(): Promise<string> {
   const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
     dedupeKey: uniqueKey('claim-player'),
@@ -2233,34 +2177,6 @@ const effectFixtures: Record<KindWithEffects, EffectFixture> = {
       await control`
         INSERT INTO rankings.leaderboard_effects (operation_key, operation_id, lease_token, operation_kind)
         VALUES (${lease.operationKey}, ${lease.effectOperationId}, ${lease.leaseToken}, ${lease.kind})
-      `
-    },
-  },
-  'statistics-ranked-collection': {
-    create: () => reserveStatisticsOperation('statistics-ranked-collection'),
-    recordEffect: async (control, lease) => {
-      await control`
-        INSERT INTO statistics.statistics_collection_effects (operation_key, operation_id, kind, lease_token)
-        VALUES (${lease.operationKey}, ${lease.effectOperationId}, ${lease.kind}, ${lease.leaseToken})
-      `
-    },
-  },
-  'statistics-publication': {
-    create: reserveStatisticsPublication,
-    recordEffect: async (control, lease) => {
-      await control`
-        INSERT INTO statistics.statistics_publication_effects (operation_key, operation_id, lease_token)
-        VALUES (${lease.operationKey}, ${lease.effectOperationId}, ${lease.leaseToken})
-      `
-    },
-  },
-  'statistics-legend-meta-publication': {
-    create: reserveLegendMetaPublication,
-    recordEffect: async (control, lease) => {
-      await control`
-        INSERT INTO statistics.statistics_legend_meta_publication_effects
-          (operation_key, operation_id, lease_token)
-        VALUES (${lease.operationKey}, ${lease.effectOperationId}, ${lease.leaseToken})
       `
     },
   },

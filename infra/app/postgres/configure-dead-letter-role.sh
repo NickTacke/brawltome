@@ -66,17 +66,10 @@ SELECT format('GRANT CONNECT ON DATABASE %I TO brawltome_dead_letter', current_d
 GRANT USAGE ON SCHEMA queue TO brawltome_dead_letter;
 GRANT USAGE ON SCHEMA accounts TO brawltome_dead_letter;
 GRANT USAGE ON SCHEMA rankings TO brawltome_dead_letter;
-GRANT USAGE ON SCHEMA statistics TO brawltome_dead_letter;
 GRANT SELECT, INSERT, UPDATE ON queue.operations TO brawltome_dead_letter;
 GRANT SELECT, INSERT ON queue.dead_letter_actions TO brawltome_dead_letter;
 GRANT SELECT ON accounts.proof_effects TO brawltome_dead_letter;
 GRANT SELECT ON rankings.leaderboard_effects TO brawltome_dead_letter;
-GRANT SELECT ON
-  statistics.statistics_collection_effects,
-  statistics.statistics_publication_effects,
-  statistics.statistics_legend_meta_publication_effects,
-  statistics.statistics_collection_seals
-TO brawltome_dead_letter;
 GRANT SELECT ON
   queue.attempts,
   queue.interactive_refresh_effects,

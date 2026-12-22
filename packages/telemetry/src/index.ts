@@ -917,7 +917,7 @@ export function createTelemetry(options: {
 }) {
   const capacity = Math.max(1, Math.min(options.capacity ?? 1000, 10_000))
   const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [])
-  // operation_dead_letters keeps a series per kind in every work class, 154 with the api's 23 kinds and the cohorts
+  // operation_dead_letters keeps a series per kind in every work class, 130 with the api's 19 kinds and the cohorts
   const maxSeries = Math.max(1, Math.min(options.maxSeriesPerMetric ?? 256, 1024))
   const drainIntervalMs = Math.max(0, Math.min(options.drainIntervalMs ?? 1000, 60_000))
   const exportTimeoutMs = Math.max(1, Math.min(options.exportTimeoutMs ?? 250, 5_000))
