@@ -33,6 +33,9 @@ const fullBleed =
 const heroColumns =
   'mx-auto lg:grid lg:max-w-[calc((100dvh-12.5rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
 
+// the replay and what goes with it lie on a slightly darker ground than the page, so what the match says begins where it ends
+const theatre = 'border-b border-line bg-[color-mix(in_oklab,var(--color-ink)_92%,black)]'
+
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
 // the match page round its replay: the stage first, with who played over it, their stocks as its timeline
@@ -61,7 +64,16 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
-  useStepKeys(drive, isSeen)
+  const isFromMark = wayBack.title !== null
+
+  // the keys go through the clips of the mark that was pressed, or else through the list
+  const keys = {
+    step: isFromMark && wayBack.count > 1 ? wayBack.step : drive.step,
+    replay: isFromMark ? wayBack.replay : drive.replay,
+    togglePlay: drive.togglePlay,
+  }
+
+  useStepKeys(keys, isSeen)
 
   // the seek line stays the same between renders, so the viewer isn't drawn again with the page
   const driveRef = useLatest(drive)
@@ -69,43 +81,41 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
 
   const timeline = useMemo(
-    () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
-    [insights, story, replay, time, seekTo],
+    () => <MatchTimeline story={story} replay={replay} time={time} onSeek={seekTo} />,
+    [story, replay, time, seekTo],
   )
 
   return (
     <StillsContext value={stills}>
       <ClipMarksContext value={replay && canPlay ? mini.marks : null}>
         <div className={fullBleed}>
-          <div className={heroColumns}>
-            <div className="min-w-0">
-              <MatchHeader
-                match={match}
-                insights={insights}
-                story={story}
-                wayBack={wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
-              />
-              <div ref={stageRef}>
-                <MatchStage
-                  ref={setViewer}
-                  answer={answer}
-                  playerColors={playerColors}
-                  clock={clock}
-                  replay={replay}
-                  drive={drive}
-                  time={time}
-                  onArtStateChange={followArt}
-                >
-                  {timeline}
-                </MatchStage>
+          <div className={theatre}>
+            <div className={heroColumns}>
+              <div className="min-w-0">
+                <MatchHeader match={match} insights={insights} story={story} />
+                <div ref={stageRef} className="relative">
+                  <MatchStage
+                    ref={setViewer}
+                    answer={answer}
+                    playerColors={playerColors}
+                    clock={clock}
+                    replay={replay}
+                    drive={drive}
+                    time={time}
+                    onArtStateChange={followArt}
+                  >
+                    {timeline}
+                  </MatchStage>
+                  {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
+                </div>
               </div>
+              {/* the list is as tall as the replay beside it, however many openings it holds */}
+              <aside className="relative min-w-0 border-line/50 lg:border-x">
+                <div className="flex flex-col lg:absolute lg:inset-0">
+                  <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
+                </div>
+              </aside>
             </div>
-            {/* the list is as tall as the replay beside it, however many openings it holds */}
-            <aside className="relative min-w-0 border-line/50 bg-rail lg:border-x">
-              <div className="flex flex-col lg:absolute lg:inset-0">
-                <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
-              </div>
-            </aside>
           </div>
           <div className={`pb-3 empty:hidden ${pageSides}`}>
             <ReliabilityNote match={match} insights={insights} />

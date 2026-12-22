@@ -1,6 +1,5 @@
-import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
-import { killingHitsOf, koAfter } from '../match-story'
+import { isFall, killingHitsOf, koAfter } from '../match-story'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
 import type { LandedString } from '../strings/landed-strings'
 import type { StringRun } from '../strings/string-run'
@@ -18,12 +17,14 @@ export type Clip = {
   hits: StoryHit[]
   damage: number
   ko: StoryKo | null
-  // said in place of the hits when there are none
-  label: string | null
+  // where the replay halts when that isn't the first hit
+  haltMs?: number
 }
 
-// a stock that never ended is shown in its last moments
-const stillUpMs = 2500
+// the hit a clip is about, which the replay halts on
+export function haltOf({ startMs, hits, haltMs }: Clip): number {
+  return haltMs ?? startMs + (hits[0]?.offsetMs ?? 0)
+}
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   const ko = story.kos.find((entry) => entry.opening === opening) ?? null
@@ -37,7 +38,6 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
     hits: opening.hits,
     damage: opening.damage,
     ko,
-    label: null,
   }
 }
 
@@ -56,7 +56,6 @@ export function clipOfRun(story: MatchStory, run: StringRun): Clip {
     hits,
     damage,
     ko,
-    label: null,
   }
 }
 
@@ -101,10 +100,13 @@ export function clipOfString(story: MatchStory, string: LandedString): Clip | nu
   }
 }
 
-// a KO from the opening that led to it, or from the hit alone when none is credited
+// a KO from the opening that led to it, or from the hit alone when none is credited. it is about the hit that sent them
+// out, or the fall when there was none
 export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
+  const haltMs = isFall(ko) ? ko.timeMs : ko.flightFromMs
+
   if (ko.opening) {
-    return clipOfOpening(story, ko.opening)
+    return { ...clipOfOpening(story, ko.opening), haltMs }
   }
 
   return {
@@ -116,7 +118,7 @@ export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
     hits: killingHitsOf(ko),
     damage: 0,
     ko,
-    label: null,
+    haltMs,
   }
 }
 
@@ -142,86 +144,7 @@ export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, dama
     hits: [{ code, weapon, damage, offsetMs: 0, isTrue: false }],
     damage,
     ko: null,
-    label: null,
   }
-}
-
-// an opening from a hit in the middle of it to its end
-function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Clip {
-  const hits = opening.hits
-    .map((hit) => ({ ...hit, offsetMs: opening.startMs + hit.offsetMs - fromMs }))
-    .filter((hit) => hit.offsetMs >= 0)
-
-  const damage = hits.reduce((total, hit) => total + hit.damage, 0)
-
-  return { ...clipOfOpening(story, opening), key: `opening-${opening.index}-${fromMs}`, startMs: fromMs, hits, damage }
-}
-
-type Swing = {
-  timeMs: number
-  attacker: number
-  // every enemy it hit, and those whose stocks it took, the last one out last
-  targets: number[]
-  victims: number[]
-  code: string
-  weapon: string
-  damage: number
-}
-
-// one attack pressed: a hit plays on to the end of its string or the KO, and a miss shows only who swung
-export function clipOfSwing(story: MatchStory, swing: Swing): Clip {
-  const { timeMs, attacker, targets, victims, code } = swing
-  const victim = victims.at(-1)
-  const target = victim ?? targets[0]
-
-  if (target === undefined) {
-    const alone = { slots: [attacker], hits: [], damage: 0, ko: null, label: `${code} missed` }
-
-    return { ...alone, key: `miss-${attacker}-${timeMs}-${code}`, startMs: timeMs, endMs: timeMs, attacker }
-  }
-
-  const opening = story.openings.find(
-    (entry) =>
-      entry.attacker === attacker && entry.target === target && entry.startMs <= timeMs && timeMs <= entry.endMs,
-  )
-
-  const clip = opening ? clipFrom(story, opening, timeMs) : clipOfHit({ ...swing, target, lastMs: timeMs })
-  const ko = story.kos.find((entry) => entry.victim === victim && entry.timeMs >= timeMs) ?? null
-
-  return { ...clip, slots: [attacker, ...targets], ko: clip.ko ?? ko, endMs: ko?.timeMs ?? clip.endMs }
-}
-
-export function clipOfLastMoments(stock: Stock): Clip {
-  return {
-    key: `up-${stock.slot}`,
-    startMs: Math.max(stock.endMs - stillUpMs, stock.startMs),
-    endMs: stock.endMs,
-    slots: [stock.slot],
-    attacker: null,
-    hits: [],
-    damage: 0,
-    ko: null,
-    label: 'Still up',
-  }
-}
-
-// a habit and what it was punished with, or only its cost when no opening holds that
-export function clipOfHabit(story: MatchStory, moment: HabitMoment, slot: number, punish: StoryOpening | null): Clip {
-  const key = `habit-${slot}-${moment.timeMs}`
-
-  if (!punish) {
-    const { timeMs, costDamage } = moment
-    const alone = { slots: [slot], attacker: null, hits: [], damage: costDamage, ko: null, label: 'Punished' }
-
-    return { ...alone, key, startMs: timeMs, endMs: timeMs }
-  }
-
-  const whole = clipOfOpening(story, punish)
-  // a habit in the middle of a string plays from there
-  const startMs = Math.max(Math.min(moment.timeMs, whole.endMs), 0)
-  const hits = punish.hits.map((hit) => ({ ...hit, offsetMs: punish.startMs + hit.offsetMs - startMs }))
-
-  return { ...whole, key, startMs, hits, damage: moment.costDamage }
 }
 
 // how much is seen before the first hit, and after the last or the KO
@@ -230,6 +153,18 @@ const holdMs = 550
 
 export function loopOf(clip: Clip): { fromMs: number; toMs: number } {
   return { fromMs: Math.max(clip.startMs - leadInMs, 0), toMs: clip.endMs + holdMs }
+}
+
+// the hit that takes a stock is over in a blink, so it goes by slowly
+const slowPace = 0.3
+const slowBeforeMs = 90
+const slowAfterMs = 170
+
+// how fast a clip runs at a moment, where 1 is the match's own speed
+export function paceAt({ ko }: Clip, timeMs: number): number {
+  const isAtKill = ko !== null && timeMs >= ko.flightFromMs - slowBeforeMs && timeMs <= ko.flightFromMs + slowAfterMs
+
+  return isAtKill ? slowPace : 1
 }
 
 export function landedAt({ startMs, hits }: Clip, timeMs: number): number {

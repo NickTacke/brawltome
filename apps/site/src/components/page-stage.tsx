@@ -15,15 +15,27 @@ function Hammer({ className }: { className: string }) {
   )
 }
 
-// a white badge beside the title of an unfinished page, or a small one in a row of small text
-export function WipBadge({ isSmall = false }: { isSmall?: boolean }) {
+const besideTitle = {
+  badge: 'h-7 gap-1 pr-2 pl-1.5 text-sm sm:h-10 sm:gap-1.5 sm:pr-3 sm:pl-2.5 sm:text-xl',
+  hammer: 'size-4 sm:size-6',
+}
+
+const besideButton = {
+  badge: 'h-9 gap-1.5 pr-3 pl-2.5 text-[0.9375rem] max-lg:h-11',
+  hammer: 'size-5',
+}
+
+// a white badge for an unfinished page, beside its title or as tall as the button it stands next to
+export function WipBadge({ isBesideButton = false }: { isBesideButton?: boolean }) {
+  const look = isBesideButton ? besideButton : besideTitle
+
   return (
     <span
       title="Work in progress"
-      className={`flex h-7 shrink-0 items-center gap-1 rounded-control bg-strong pr-2 pl-1.5 text-ink ${isSmall ? '' : 'sm:h-10 sm:gap-1.5 sm:pr-3 sm:pl-2.5'}`}
+      className={`flex shrink-0 items-center rounded-control bg-strong text-ink ${look.badge}`}
     >
-      <Hammer className={`size-4 fill-current ${isSmall ? '' : 'sm:size-6'}`} />
-      <span className={`text-sm leading-none font-bold ${isSmall ? '' : 'sm:text-xl'}`}>{stageLabels.wip}</span>
+      <Hammer className={`fill-current ${look.hammer}`} />
+      <span className="leading-none font-bold">{stageLabels.wip}</span>
     </span>
   )
 }

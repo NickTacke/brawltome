@@ -15,8 +15,8 @@ import { useLatest } from './use-latest'
 const Viewer = memo(ReplayViewer)
 
 const gameShape = 16 / 9
-// the stage runs to its column's edges, so it has no corners of its own
-const stageTheme = { ...viewerTheme, '--btv-radius': '0' } as CSSProperties
+// the stage runs to its column's edges, so it has no corners of its own, and lies on the page's ground
+const stageTheme = { ...viewerTheme, '--btv-radius': '0', '--btv-background': 'transparent' } as CSSProperties
 // the timeline shows a picture over itself, which the viewer's own scrolling would cut off in fullscreen
 const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
 

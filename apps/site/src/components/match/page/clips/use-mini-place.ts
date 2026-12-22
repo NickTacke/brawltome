@@ -16,7 +16,9 @@ export function useMiniPlace(shown: MiniShown | null) {
       return
     }
 
-    const { left, top, right, bottom } = shown.mark.getBoundingClientRect()
+    const { left, right, bottom } = shown.mark.getBoundingClientRect()
+    // marks that stand in rows under each other have it over all of them, so it hides none
+    const { top } = (shown.mark.closest('[data-mini-over]') ?? shown.mark).getBoundingClientRect()
     const mark = { left, top, right, bottom, atX: shown.atX ?? (left + right) / 2 }
     const size = { width: box.offsetWidth, height: box.offsetHeight }
     const place = placeMini(mark, size, { width: window.innerWidth, height: window.innerHeight })

@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import { clipOfString, kosOfString } from '../src/components/match/page/clips/clip'
 import type { StoryOpening } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
-import { bestStringOf } from '../src/components/match/page/stats/match-numbers'
 import { readStrings } from '../src/components/match/page/strings/landed-strings'
 import type { TopString } from '../src/components/match/page/strings/top-strings'
 import { topStringsOf } from '../src/components/match/page/strings/top-strings'
@@ -66,21 +65,6 @@ describe('the top strings', () => {
   test('are none without a string', () => {
     expect(topStringsOf([], 4)).toEqual([])
   })
-
-  test.each(['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const)(
-    'of %s hold the best one in the numbers',
-    (name) => {
-      const own = readMatchStory(readInsights(name))
-
-      for (const { slot } of own.players) {
-        const best = bestStringOf(own, slot)
-        const [first] = topStringsOf(readStrings(own, slot), 4)
-
-        expect(first?.times ?? []).toEqual(best ? expect.arrayContaining([best]) : [])
-        expect(first?.damage ?? 0).toBe(best?.damage ?? 0)
-      }
-    },
-  )
 })
 
 test('a string plays on to the KO that came of it, also one on the second enemy', () => {

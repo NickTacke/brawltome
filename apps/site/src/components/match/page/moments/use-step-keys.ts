@@ -2,11 +2,13 @@ import { useEffect } from 'react'
 import { useLatest } from '../use-latest'
 import type { MomentDrive } from './use-moment-drive'
 
+type StepDrive = Pick<MomentDrive, 'step' | 'replay' | 'togglePlay'>
+
 const typedInto = 'input:not([type="checkbox"]), textarea, select, [contenteditable]'
 
 // steps with N, P and R wherever focus is, and plays with Space while nothing has it, as long as the replay can be
 // seen. it listens before the viewer, which has KOs on the same keys
-export function useStepKeys(drive: MomentDrive, isSeen: () => boolean): void {
+export function useStepKeys(drive: StepDrive, isSeen: () => boolean): void {
   const driveRef = useLatest(drive)
 
   useEffect(() => {

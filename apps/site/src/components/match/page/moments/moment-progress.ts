@@ -4,7 +4,7 @@ import type { StoryMoment } from '../match-story'
 // where the replay is in the match's moments: the last one begun, and how many of its hits have landed
 export type MomentProgress = { index: number; landed: number }
 
-// one that begins before the replay has halted after another waits its turn behind it
+// one that begins before the replay has halted on another waits its turn behind it
 export function progressAt(moments: StoryMoment[], timeMs: number, stop: number | null = null): MomentProgress {
   const begun = moments.findLastIndex((moment) => moment.startMs <= timeMs)
   const index = stop === null ? begun : Math.min(begun, stop)
@@ -35,18 +35,17 @@ export function neighbourOf(shown: StoryMoment[], from: number, direction: -1 | 
 
 const sameStartMs = 60
 
-function clipStartOf({ hits, startMs, ko }: StoryMoment): number {
-  return hits.length > 0 ? startMs : (ko?.flightFromMs ?? 0)
-}
+// a mark's clip is one of the list's moments when their first hits are the same, on the same player. a clip can begin
+// before its first hit, and one hit can be both an opening and the KO that came long after it
+export function momentOf(moments: StoryMoment[], { attacker, startMs, slots, hits, ko }: Clip): StoryMoment | null {
+  const firstHitMs = startMs + (hits[0]?.offsetMs ?? 0)
 
-// a mark's clip is one of the list's moments when they begin together, on the same player
-export function momentOf(moments: StoryMoment[], { attacker, startMs, slots }: Clip): StoryMoment | null {
-  const found = moments.find(
+  const found = moments.filter(
     (moment) =>
       moment.attacker === attacker &&
       slots.includes(moment.victim) &&
-      Math.abs(clipStartOf(moment) - startMs) < sameStartMs,
+      Math.abs(moment.startMs - firstHitMs) < sameStartMs,
   )
 
-  return found ?? null
+  return found.find((moment) => moment.ko === ko) ?? found[0] ?? null
 }

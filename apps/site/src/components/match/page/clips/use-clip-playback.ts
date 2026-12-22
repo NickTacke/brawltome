@@ -38,7 +38,13 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
   }
 
   const playAtTop = (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => {
-    wayBack.goUp(mark, isByKey)
+    // a mark on the timeline is at the replay already, so there is no way back from it
+    if (stageRef.current?.contains(mark)) {
+      wayBack.forget()
+    } else {
+      wayBack.goUp(mark, isByKey)
+    }
+
     playAt(clips, index)
 
     if (isByKey) {
@@ -66,7 +72,8 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
   }, [isMiniOpen, viewer])
 
   const { clips, index } = pressed
+  const replay = () => playAt(clips, index)
   const step = (direction: -1 | 1) => playAt(clips, (index + direction + clips.length) % clips.length)
 
-  return { isSeen, wayBack: { title: wayBack.title, goBack, index, count: clips.length, step }, mini }
+  return { isSeen, wayBack: { title: wayBack.title, goBack, index, count: clips.length, step, replay }, mini }
 }

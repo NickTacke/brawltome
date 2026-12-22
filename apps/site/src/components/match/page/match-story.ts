@@ -1,4 +1,4 @@
-import type { Knockout, Lead, MatchInsights, PunishCause, SummaryPlayer } from '@brawltome/contracts'
+import type { Knockout, Lead, MatchInsights, PunishCause, Stock, SummaryPlayer } from '@brawltome/contracts'
 import { comparePlayers } from '../review/lane-players'
 import { insightCode } from './replay/cast-code'
 import type { TeamHit } from './replay/team-hits'
@@ -43,7 +43,7 @@ export type StoryKo = {
 export type StoryMoment = {
   index: number
   key: string
-  // the first hit, or the KO without one
+  // the first hit, or for a KO without one the hit that took the stock
   startMs: number
   // the last hit, or the KO it led to
   endMs: number
@@ -64,6 +64,8 @@ export type MatchStory = {
   sides: StorySide[]
   openings: StoryOpening[]
   kos: StoryKo[]
+  // every life of everybody
+  stocks: Stock[]
   moments: StoryMoment[]
 }
 
@@ -107,7 +109,7 @@ export function teamHitBefore({ killer, victim, timeMs, isByTeammate }: TeamKo, 
 type KillingMove = { code: string | null; weapon: string | null }
 
 function killingMoveOf({ killer, victim, move, weapon }: Knockout, teamHit: TeamHit | null): KillingMove {
-  if (killer === null || killer === victim) {
+  if (isFall({ killer, victim })) {
     return { code: 'sd', weapon: null }
   }
 
@@ -157,7 +159,7 @@ function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit
 }
 
 function readMoments(insights: Insights, openings: StoryOpening[], kos: StoryKo[]): StoryMoment[] {
-  return insights.moments.map((moment, index) => {
+  const moments = insights.moments.map((moment) => {
     const opening = openings.find((entry) => `punish-${entry.index}` === moment.key) ?? null
 
     const ko = opening
@@ -165,9 +167,8 @@ function readMoments(insights: Insights, openings: StoryOpening[], kos: StoryKo[
       : kos.find((entry) => entry.victim === moment.victim && entry.timeMs === moment.knockout?.timeMs)
 
     return {
-      index,
       key: moment.key,
-      startMs: moment.timeMs,
+      startMs: opening ? moment.timeMs : (ko?.flightFromMs ?? moment.timeMs),
       endMs: ko?.timeMs ?? opening?.endMs ?? moment.endMs,
       attacker: moment.attacker,
       victim: moment.victim,
@@ -177,6 +178,8 @@ function readMoments(insights: Insights, openings: StoryOpening[], kos: StoryKo[
       lead: moment.lead,
     }
   })
+
+  return moments.toSorted((left, right) => left.startMs - right.startMs).map((moment, index) => ({ ...moment, index }))
 }
 
 function readSides(players: SummaryPlayer[]): StorySide[] {
@@ -201,6 +204,7 @@ export function readMatchStory(insights: MatchInsights, teamHits: TeamHit[] = []
     sides: readSides(players),
     openings,
     kos,
+    stocks: insights.insights.players.flatMap(({ stocks }) => stocks),
     moments: readMoments(insights.insights, openings, kos),
   }
 }
@@ -212,6 +216,16 @@ export function killingHitsOf({ opening, code, weapon }: StoryKo): StoryHit[] {
   }
 
   return code === null ? [] : [{ code, weapon: weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }]
+}
+
+// nobody took the stock
+export function isFall({ killer, victim }: Pick<StoryKo, 'killer' | 'victim'>): boolean {
+  return killer === null || killer === victim
+}
+
+// the hit a moment is about, or the KO itself for a fall
+export function haltOfMoment({ startMs, hits, ko }: StoryMoment): number {
+  return hits.length === 0 && ko && isFall(ko) ? ko.timeMs : startMs
 }
 
 // the KO an opening led to. one long after its last hit counts too, as nothing else took the stock
