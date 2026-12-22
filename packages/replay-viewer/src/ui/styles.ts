@@ -267,6 +267,9 @@ export const VIEWER_CSS = withFallbacks(`
 @container (max-width: 560px) {
   .btv-bar-note { gap: 6px; }
   .btv-bar-note .btv-raised { padding: 0 8px; }
+  /* a line with something to press needs the bar's width more than the track does, for as long as it shows */
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-track { display: none; }
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-bar-end { margin-left: auto; }
   .btv-state { gap: 10px; padding: 8px; }
   .btv-state-line { font-size: 14px; }
   .btv-lineup { gap: 8px; }
@@ -293,5 +296,10 @@ export const VIEWER_CSS = withFallbacks(`
     left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
+}
+/* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */
+@container (max-width: 400px) {
+  .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-time { display: none; }
 }
 `)
