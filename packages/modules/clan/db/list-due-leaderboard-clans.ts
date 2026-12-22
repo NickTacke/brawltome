@@ -1,7 +1,8 @@
 import type { Database } from '@brawltome/foundation'
-import { and, asc, eq, isNull, lt, max, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lt, max, or, sql } from 'drizzle-orm'
+import { union } from 'drizzle-orm/pg-core'
 import type { ClanRefreshSection } from '../domain/refresh-section'
-import { leaderboardRanks, profileState, rosterState } from './tables'
+import { clans, leaderboardRanks, profileState, profiles, rosterState } from './tables'
 
 export type DueClan = { clanId: number; sections: ClanRefreshSection[] }
 
@@ -10,6 +11,8 @@ export type DueClanRules = {
   rosterStaleBefore: Date
   // a section checked after this rests, whether the check succeeded or not
   restedBefore: Date
+  // how many clans to take from the top of the all-time points, and as many by lifetime xp
+  allTimeClans: number
   limit: number
 }
 
@@ -22,13 +25,36 @@ function isSectionDue(state: SectionState, staleBefore: Date, restedBefore: Date
   return sql<boolean>`(${and(isStale, isRested)})`
 }
 
-// clans of the newest board with a stale section, the longest unchecked first. a clan that keeps failing goes to the
+// a clan can lead the all-time rankings and still be too quiet for the game's weekly one
+function selectLeaderboardClans(database: Database, allTimeClans: number) {
+  const newestBoard = database.db.select({ collectedOn: max(leaderboardRanks.collectedOn) }).from(leaderboardRanks)
+
+  return union(
+    database.db
+      .select({ clanId: leaderboardRanks.clanId })
+      .from(leaderboardRanks)
+      .where(eq(leaderboardRanks.collectedOn, newestBoard)),
+    database.db
+      .select({ clanId: profiles.clanId })
+      .from(profiles)
+      .orderBy(sql`${profiles.guildPoints} DESC NULLS LAST`)
+      .limit(allTimeClans),
+    database.db
+      .select({ clanId: profiles.clanId })
+      .from(profiles)
+      .orderBy(desc(profiles.clanLifetimeXp))
+      .limit(allTimeClans),
+  )
+}
+
+// clans of any of the rankings with a stale section, the longest unchecked first. a clan that keeps failing goes to the
 // back that way, instead of holding up the others
 export async function listDueLeaderboardClans(database: Database, rules: DueClanRules): Promise<DueClan[]> {
-  const { profileStaleBefore, rosterStaleBefore, restedBefore, limit } = rules
+  const { profileStaleBefore, rosterStaleBefore, restedBefore, allTimeClans, limit } = rules
   const isProfileDue = isSectionDue(profileState, profileStaleBefore, restedBefore)
   const isRosterDue = isSectionDue(rosterState, rosterStaleBefore, restedBefore)
   const newestBoard = database.db.select({ collectedOn: max(leaderboardRanks.collectedOn) }).from(leaderboardRanks)
+  const isOnNewestBoard = and(eq(leaderboardRanks.clanId, clans.clanId), eq(leaderboardRanks.collectedOn, newestBoard))
 
   // LEAST skips the null of a section that isn't due
   const oldestDueCheck = sql`LEAST(
@@ -37,12 +63,13 @@ export async function listDueLeaderboardClans(database: Database, rules: DueClan
   )`
 
   const rows = await database.db
-    .select({ clanId: leaderboardRanks.clanId, isProfileDue, isRosterDue })
-    .from(leaderboardRanks)
-    .leftJoin(profileState, eq(profileState.clanId, leaderboardRanks.clanId))
-    .leftJoin(rosterState, eq(rosterState.clanId, leaderboardRanks.clanId))
-    .where(and(eq(leaderboardRanks.collectedOn, newestBoard), or(isProfileDue, isRosterDue)))
-    .orderBy(asc(oldestDueCheck), asc(leaderboardRanks.rank), asc(leaderboardRanks.clanId))
+    .select({ clanId: clans.clanId, isProfileDue, isRosterDue })
+    .from(clans)
+    .leftJoin(leaderboardRanks, isOnNewestBoard)
+    .leftJoin(profileState, eq(profileState.clanId, clans.clanId))
+    .leftJoin(rosterState, eq(rosterState.clanId, clans.clanId))
+    .where(and(inArray(clans.clanId, selectLeaderboardClans(database, allTimeClans)), or(isProfileDue, isRosterDue)))
+    .orderBy(asc(oldestDueCheck), asc(leaderboardRanks.rank), asc(clans.clanId))
     .limit(limit)
 
   return rows.map((row) => {

@@ -36,6 +36,7 @@ import {
   createRankedCoveragePlanner,
   createRankedCoverageRefreshes,
   createRecentlyViewedRefreshes,
+  createSeasonRatingsReader,
   createSteamPlayerEvidenceResolver,
   readPlayerConfig,
   reconcilePrimaryMonitoring,
@@ -229,6 +230,7 @@ const workerJobs = createWorkerJobs({
       wait: waitForRenewal,
       now: () => new Date(),
       logger: telemetry.logger,
+      readMemberRatings: createSeasonRatingsReader(databases.main),
     },
   },
   accounts: {

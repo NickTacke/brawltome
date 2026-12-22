@@ -7,6 +7,7 @@ import { allowSparseClanMembers } from './migrations/0004-allow-sparse-members'
 import { addClanWeeklySnapshots } from './migrations/0005-add-weekly-snapshots'
 import { addClanLeaderboardRanks } from './migrations/0006-add-leaderboard-ranks'
 import { addClanPreviousRanks } from './migrations/0007-add-previous-ranks'
+import { addClanRatings } from './migrations/0008-add-ratings'
 
 export { toClanProfileContract } from './api/clan-profile-contract'
 export { createPostgresClanDiscoverySource } from './db/postgres-clan-discovery-source'
@@ -46,6 +47,7 @@ const migrations = [
   addClanWeeklySnapshots,
   addClanLeaderboardRanks,
   addClanPreviousRanks,
+  addClanRatings,
 ] as const
 
 export const clanModule = {
