@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 
-type StatsSectionProps = { id: string; title: string; note?: string; controls?: ReactNode; children: ReactNode }
+type StatsSectionProps = { id: string; title: ReactNode; note?: string; controls?: ReactNode; children: ReactNode }
 
 export function StatsSection({ id, title, note, controls, children }: StatsSectionProps) {
   return (
     <section aria-labelledby={id} className="border-t border-line/60 py-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 id={id} className="text-xl font-bold text-strong">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 id={id} className="min-w-0 text-xl font-bold text-strong">
             {title}
           </h2>
           {note && <p className="numeric text-sm text-soft">{note}</p>}

@@ -1,10 +1,11 @@
+import { Fragment } from 'react'
 import { StatsSection } from '../../stats/StatsSection'
 import type { ListMatch } from '../matches-model'
 import { agoMarksOf } from './ago-marks'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
+import type { RowPlayer } from './match-row-model'
 import { spokenAgo } from './match-row-model'
-import { namesOf } from './names'
 import { recordNoteOf } from './sessions'
 import type { Sitting } from './sittings'
 import { sittingsOf } from './sittings'
@@ -12,6 +13,16 @@ import { useFold } from './use-fold'
 import { useKeptKeys } from './use-kept-keys'
 
 const foldedTo = 5
+
+// a name can be long and without a space to break at, so each is cut on its own
+function SittingTitle({ players }: { players: RowPlayer[] }) {
+  return players.map((player, index) => (
+    <Fragment key={player.slot}>
+      {index > 0 ? ' & ' : null}
+      <span className="inline-block max-w-full truncate align-bottom">{player.name}</span>
+    </Fragment>
+  ))
+}
 
 type SittingSectionProps = { id: string; sitting: Sitting; now: Date }
 
@@ -35,7 +46,7 @@ function SittingSection({ id, sitting, now }: SittingSectionProps) {
   )
 
   return (
-    <StatsSection id={id} title={namesOf(players)} note={note}>
+    <StatsSection id={id} title={<SittingTitle players={players} />} note={note}>
       <ul>
         {shown.map((match, place) => (
           <MatchLine
