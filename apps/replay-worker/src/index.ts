@@ -92,7 +92,8 @@ async function artLoop(format: number): Promise<void> {
   }
 }
 
-// a replay already playing finishes and is answered; nothing new is claimed
+// a replay already playing finishes and is answered; nothing new is claimed. a predraw goes on until the container is
+// killed, and the next worker draws the rest
 process.on('SIGTERM', () => {
   isStopping = true
 })

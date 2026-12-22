@@ -240,6 +240,10 @@ describe('the art runner', () => {
     received.calls.push('put')
     received.puts.push(path)
 
+    if (path.startsWith('art/') && sheetsNamedIn(bytes).some((sheet) => !bucket.has(sheet))) {
+      return new Response('names a sheet that is not stored', { status: 422 })
+    }
+
     // a stalled upload can outlast its test too, and must not store its file in the next one's bucket
     const testBucket = bucket
 
@@ -268,6 +272,11 @@ describe('the art runner', () => {
     }
 
     return new Response(null, { status: 204 })
+  }
+
+  // the api refuses an art group whose sheets it doesn't hold
+  function sheetsNamedIn(bytes: Uint8Array): string[] {
+    return new TextDecoder().decode(bytes).match(/sheets\/[0-9a-f]+\.webp/g) ?? []
   }
 
   // the export, its calls noted in order with the api's
@@ -993,36 +1002,78 @@ describe('the art runner', () => {
     })
 
     test('a draw past its timeout sends the set it finished, but no index, and fails the job', async () => {
-      const [finished] = fakeDrawnAhead as [string, string, string]
+      const finished = fakeDrawnAhead.slice(0, 2)
 
       nextJob = { kind: 'predraw', patch: '11.01' }
 
-      await runner({ setFormat: 4, exportTimeoutMs: 60_000, predrawTimeoutMs: 1500 }).runOnce()
+      // two parts share the time, and each draws one set before it hangs
+      const timeouts = { exportTimeoutMs: 60_000, predrawTimeoutMs: 3000, predrawParts: 2 }
 
-      expect(received.puts.sort()).toEqual(setFiles([finished]).sort())
+      await runner({ setFormat: 4, ...timeouts }).runOnce()
+
+      expect(received.puts.sort()).toEqual(setFiles(finished).sort())
       expect(received.results).toEqual([])
       expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('1500 ms') }])
     })
 
-    test('draws in parts, sends each part once, and draws a match that waits between two of them', async () => {
-      nextJob = { kind: 'predraw' }
-
+    // the export, with this many matches queued once the first part of the draw runs
+    function matchesDuringFirstPart(count: number, fake: string): Exporter {
       const exporter = createExporter({ command: fakeExport })
-      let parts = 0
+      let left = count
 
-      const matchDuringFirstPart: Exporter = {
+      return {
         run: (args, options) => {
-          if (args[1] === 'draw') {
-            parts += 1
+          const isFirstPart = args.includes('--shard') && args[args.indexOf('--shard') + 1]?.startsWith('1/')
+
+          if ((isFirstPart || args[0] === 'plan') && left > 0) {
+            left -= 1
             claimedJobId = matchJobId
-            nextJob = parts === 1 ? { kind: 'match', fake: 'ok' } : null
+            nextJob = { kind: 'match', fake }
           }
 
           return exporter.run(args, options)
         },
       }
+    }
 
-      await runner({ setFormat: 4, predrawParts: 2, exporter: recorded(matchDuringFirstPart) }).runOnce()
+    test('a backlog of matches does not hold up the next part', async () => {
+      nextJob = { kind: 'predraw' }
+
+      await runner({
+        setFormat: 4,
+        predrawParts: 2,
+        exporter: recorded(matchesDuringFirstPart(25, 'no-animations')),
+      }).runOnce()
+
+      const steps = received.calls.filter((call) => call === 'plan' || call === 'predraw draw')
+      const secondPart = steps.lastIndexOf('predraw draw')
+
+      expect(steps.slice(1, secondPart)).toEqual(Array.from({ length: 20 }, () => 'plan'))
+      expect(steps.slice(secondPart + 1)).toEqual(Array.from({ length: 5 }, () => 'plan'))
+    })
+
+    test('sends sheets a killed worker left behind before the set that names them', async () => {
+      const [firstSet] = fakeDrawnAhead as [string, ...string[]]
+      const [leftover] = fakeSetSheets(firstSet) as [{ path: string; bytes: Uint8Array }]
+      const store = join(root, 'work', 'art', `${jobId}.store`)
+
+      mkdirSync(join(store, 'sheets'), { recursive: true })
+      writeFileSync(join(store, leftover.path), leftover.bytes)
+      nextJob = { kind: 'predraw' }
+
+      await runner({ setFormat: 4, predrawParts: 2 }).runOnce()
+
+      expect(received.puts).toContain(leftover.path)
+      expect(received.failures).toEqual([])
+      expect(received.results).toHaveLength(1)
+    })
+
+    test('draws in parts, sends each part once, and draws a match that waits between two of them', async () => {
+      nextJob = { kind: 'predraw' }
+
+      const exporter = matchesDuringFirstPart(1, 'ok')
+
+      await runner({ setFormat: 4, predrawParts: 2, exporter: recorded(exporter) }).runOnce()
 
       const steps = received.calls.filter((call) => !/^(claim|missing|put|get .*)$/.test(call))
 

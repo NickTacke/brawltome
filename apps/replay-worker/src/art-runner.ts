@@ -29,6 +29,9 @@ import type { ProcessPool } from './process-pool'
 // fast, and takes half the bytes this way
 const EFFECT_PIXELS_PER_UNIT = '0.6'
 
+// about as long as a part of the predraw takes, so a backlog of matches slows a predraw down but can't hold it up
+const JOBS_BETWEEN_PARTS = 20
+
 export type ArtRunnerDeps = {
   art: ArtClient
   pool: Pick<ProcessPool, 'report' | 'limitTo' | 'unlimit'>
@@ -390,11 +393,11 @@ export class ArtRunner {
     let firstFailure: Failure | null = null
 
     for (let part = 1; part <= parts; part++) {
-      const sent = listStore(files.store)
       const partArgs = [...drawArgs, '--shard', `${part}/${parts}`, ...checkArgs]
       const drawn = await this.step(attempt, partArgs, partTimeoutMs)
 
-      await this.upload(attempt, sent)
+      // asks about the whole store each time: a killed worker leaves files there it never sent
+      await this.upload(attempt, [])
 
       if (drawn.kind === 'failure') {
         console.error(`art job ${job.jobId}: part ${part} of ${parts}: ${drawn.message}`)
@@ -407,12 +410,14 @@ export class ArtRunner {
     return firstFailure ?? { kind: 'done', stdout: '' }
   }
 
-  // the api hands out no job twice, so the predraw itself isn't claimed again here. a failed claim is only logged: the
-  // predraw doesn't depend on it
+  // the predraw's own lease keeps it from being claimed again here. a failed claim is only logged: the predraw doesn't
+  // depend on it
   private async runWaitingJobs(attempt: Attempt): Promise<void> {
     try {
-      while (!attempt.leaseLost.aborted && (await this.runOnce()) === 'done') {
-        // the next one
+      for (let ran = 0; ran < JOBS_BETWEEN_PARTS && !attempt.leaseLost.aborted; ran++) {
+        if ((await this.runOnce()) === 'idle') {
+          return
+        }
       }
     } catch (error) {
       console.error(`art jobs waiting for predraw ${attempt.job.jobId}:`, error)
