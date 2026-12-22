@@ -26,6 +26,7 @@ export {
   readRankingConfig,
 } from './config'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
+export { createPostgresRanking, type PostgresRanking } from './db/postgres-ranking'
 export {
   type LeaderboardDeepCrawlStanding,
   type LeaderboardDeepCrawlTeam,
@@ -93,7 +94,6 @@ export {
   disableRankingRetentionSchedule,
   reconcileRankingRetentionSchedule,
 } from './jobs/retention-schedule'
-export { createPostgresRanking, type PostgresRanking } from './postgres'
 export {
   maxRankingRetentionBatch,
   maxRankingRetentionHours,
