@@ -80,7 +80,7 @@ function situationFix(situation: Situation, moments: StoryMoment[], player: Summ
   }
 }
 
-// every way a player was opened up. one that happened once is listed too, as it is theirs, and ranks last by itself
+// every way a player was opened up. one that happened once is listed too, so that no opening goes missing
 function situationFixes(story: MatchStory, player: SummaryPlayer): Finding[] {
   const bySituation = new Map<Situation, StoryMoment[]>()
 

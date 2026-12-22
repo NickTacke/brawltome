@@ -3,20 +3,14 @@ import { MatchByKind } from '../components/match/MatchByKind'
 import { NotFound } from '../components/NotFound'
 import { getMatch } from '../server/replays'
 
-type MatchSearch = { player?: 'viewer' | 'a' | 'b'; page?: 'old' }
-
-function playerOf(value: unknown): MatchSearch['player'] {
-  return value === 'viewer' || value === 'a' || value === 'b' ? value : undefined
-}
+type MatchSearch = { player?: 'viewer'; page?: 'old' }
 
 export const Route = createFileRoute('/match/$id')({
-  // ?page=old shows the page from before the replay came first, and ?player=viewer that page with the replay viewer.
-  // ?player=a and ?player=b are the two ways the part about one player can work
-  validateSearch: (search: Record<string, unknown>): MatchSearch => {
-    const player = playerOf(search.player)
-
-    return { ...(player ? { player } : {}), ...(search.page === 'old' ? { page: 'old' } : {}) }
-  },
+  // ?page=old shows the page from before the replay came first, and ?player=viewer that page with the replay viewer
+  validateSearch: (search: Record<string, unknown>): MatchSearch => ({
+    ...(search.player === 'viewer' ? { player: 'viewer' } : {}),
+    ...(search.page === 'old' ? { page: 'old' } : {}),
+  }),
   loader: async ({ params }) => {
     const match = await getMatch({ data: params.id }).catch(() => null)
 

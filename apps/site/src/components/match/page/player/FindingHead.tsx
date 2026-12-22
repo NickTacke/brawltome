@@ -50,7 +50,7 @@ export function spokenFinding({ title, count, damage, koDamage }: Finding): stri
 }
 
 // plays every time of a finding in the replay, one after the other
-export function WatchAll({ clips }: { clips: Clip[] }) {
+function WatchAll({ clips }: { clips: Clip[] }) {
   const mark = useClipMarks()
 
   return (
@@ -83,11 +83,11 @@ type FindingHeadProps = {
   slot: number
   clips: Clip[]
   // false under a line that already says what it is
-  isTitled?: boolean
+  isTitled: boolean
 }
 
 // what a finding is and what it came to, over the pictures of its times
-export function FindingHead({ finding, slot, clips, isTitled = true }: FindingHeadProps) {
+export function FindingHead({ finding, slot, clips, isTitled }: FindingHeadProps) {
   const { title, damage, note, koDamage, moves } = finding
   const said = [koDamage === null ? `${formatDamage(damage)} damage` : null, note].filter(Boolean).join(', ')
 

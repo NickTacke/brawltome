@@ -1,17 +1,48 @@
 import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour } from '../../match-styles'
+import type { Clip } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
-import { killingHitsOf } from '../match-story'
+import type { StoryHit, StoryMoment } from '../match-story'
+import { isFall, killingHitsOf } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
+import type { MatchReplay } from '../replay/match-replay'
 import { StillPicture } from '../replay/StillPicture'
 import { cardPress, picturePress } from '../stats/mark-look'
-import type { MomentMarkProps } from './MomentThumb'
-import { spokenMoment } from './MomentThumb'
 import { useMomentPicture } from './use-moment-picture'
+
+function spokenMoment(moment: StoryMoment, hits: StoryHit[], caption: string): string {
+  const { startMs, damage, ko } = moment
+
+  if (ko && isFall(ko)) {
+    return `${momentClock(startMs)}, fell out at ${formatDamage(ko.damage)}`
+  }
+
+  const parts = [momentClock(startMs), caption, hits.map(({ code }) => code).join(', ')]
+
+  if (damage > 0) {
+    parts.push(`${formatDamage(damage)} damage`)
+  }
+
+  if (ko) {
+    parts.push(`KO at ${formatDamage(ko.damage)}`)
+  }
+
+  return parts.filter(Boolean).join(', ')
+}
+
+type MomentCardProps = {
+  moment: StoryMoment
+  // the times it is one of, which the replay steps on through
+  clips: Clip[]
+  index: number
+  // what led to it, in a few words
+  caption: string
+  replay: MatchReplay | null
+}
 
 // one time it happened, large: the first hit as the replay drew it, what it cost, the string that did it and what led
 // to it
-export function MomentCard({ moment, clips, index, caption, replay }: MomentMarkProps) {
+export function MomentCard({ moment, clips, index, caption, replay }: MomentCardProps) {
   const mark = useClipMarks()
   const picture = useMomentPicture(replay, moment)
   const clip = clips[index]

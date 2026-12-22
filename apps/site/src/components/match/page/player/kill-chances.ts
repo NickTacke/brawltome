@@ -5,7 +5,7 @@ import { momentsWonBy } from './own-moments'
 // from here on the game draws a player's damage in red, and a strong hit takes the stock
 const redFromDamage = 150
 
-export type KillChances = { all: StoryMoment[]; missed: StoryMoment[] }
+type KillChances = { all: StoryMoment[]; missed: StoryMoment[] }
 
 // a player's openings on an enemy in the red, and the ones of them that took no stock
 export function killChancesOf(story: MatchStory, slot: number): KillChances {

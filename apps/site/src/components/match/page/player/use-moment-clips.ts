@@ -3,7 +3,7 @@ import type { Clip } from '../clips/clip'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { clipOfMoment } from './moment-clip'
 
-export type MomentClip = { moment: StoryMoment; clip: Clip }
+type MomentClip = { moment: StoryMoment; clip: Clip }
 
 // the times of a finding with the clip each plays, and those clips as the set the replay steps through
 export function useMomentClips(story: MatchStory, moments: StoryMoment[]): { shown: MomentClip[]; clips: Clip[] } {

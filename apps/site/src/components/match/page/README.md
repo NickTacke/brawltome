@@ -32,14 +32,15 @@ Below the replay a colour is always the player who did it and grey is a miss (`s
 a key.
 
 The numbers under the replay give each player a bar made of their openings, the biggest first, and draw what they did
-to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The trees behind "Every follow-up" and the dropped follow-ups come from the
-replay's presses; a match without its timeline leaves those out.
+to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The trees behind "Every follow-up" and the
+dropped follow-ups come from the replay's presses; a match without its timeline leaves those out.
 
 ## Watching one hit
 
 A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
-hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in `match-story.ts`). Play goes on from there. A
-mark that is one of a set (`ClipSet`) lets the replay step through the others.
+hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in
+`match-story.ts`). Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
+others.
 
 ## One player
 
@@ -48,31 +49,13 @@ every time it happened (`player/finding.ts`). The openings the player lost are g
 first hit came, which the insights record as its lead: attacking, in the air, on the ground, landing, dodging. With a
 stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they cost
 (`player/fixes.ts`). The openings the player won are grouped the same way by what the enemy was doing, each with the
-moves that got in, and the stocks taken come last: "What worked" (`player/wins.ts`). Every opening is listed, so the
-two add up to the player's neutral; a way that happened once ranks last by itself.
+moves that got in, and the stocks taken come last: "What worked" (`player/wins.ts`). Every opening is listed, also a
+way that happened once, so the two add up to the player's neutral.
 
-The findings can be gone through in two ways, to be chosen between on the live page. `?player=a`, which is also what
-no choice gives, lays every finding open with all its times as small pictures, what to fix beside what worked
-(`player/FindingStrips.tsx`). `?player=b` puts every finding on one line and shows the times of the picked one large
-beside the list (`player/FindingBoard.tsx`). In both a picture plays its time in the replay as one of the finding's
-times, so the replay steps on to the others, and "Watch all" plays them from the hardest.
+Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand large beside
+it, or under its line on a narrow page (`player/FindingBoard.tsx`). A picture plays its time in the replay as one of the
+finding's times, so the replay steps on to the others, and "Watch all" plays them from the hardest.
 
 Under the findings is what the player's hands did (`player/MovesSection.tsx`): every move by its weapon as a chip
 filled as far as it landed, with how often of how many tries and its damage, and the strings that did the most. These
 come from the match summary and the openings, so a match without its timeline has them too.
-
-## Watching one hit
-
-A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
-hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in `match-story.ts`). Play goes on from there. A
-mark that is one of a set (`ClipSet`) lets the replay step through the others.
-
-## One player
-
-Under the player switch every opening is read twice (`player/`). The ones the player lost are grouped by what they were
-doing when the first hit came, which the insights record as its lead: attacking, in the air, on the ground, landing,
-dodging. With a stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they
-cost. The ones the player won are grouped by the move that got in: "What worked".
-
-Both are a list with one row open and every time it happened beside it as pictures. A row needs to have happened twice,
-as once says nothing; only a stock lost early stands alone.

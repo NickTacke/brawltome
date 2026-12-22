@@ -4,7 +4,8 @@ import { landedAt } from '../src/components/match/page/clips/clip'
 import type { MatchStory, StoryKo, StoryMoment, StoryOpening } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { readFixes } from '../src/components/match/page/player/fixes'
-import { leadDetail, leadWords } from '../src/components/match/page/player/lead-words'
+import { leadWords } from '../src/components/match/page/player/lead-words'
+import { captionOf } from '../src/components/match/page/player/moment-caption'
 import { clipOfMoment } from '../src/components/match/page/player/moment-clip'
 import { momentsLostBy, momentsWonBy } from '../src/components/match/page/player/own-moments'
 import { situationOf } from '../src/components/match/page/player/situation'
@@ -126,7 +127,7 @@ describe('what to fix', () => {
     }
   })
 
-  test('names the moves that were punished more than once, and lists what happened once last', () => {
+  test('names the moves that were punished more than once, and lists what happened once too', () => {
     const gp = leadOf('whiff', 'Rocket Lance ground pound', true)
 
     const story = storyOf([
@@ -323,12 +324,11 @@ describe('what led to a hit, in words', () => {
     expect(leadWords(leadOf('free'), 'theirs')).toBe('Clean hit')
   })
 
-  test('is a word or two under a small picture, and nothing when it only repeats the finding', () => {
-    expect(leadDetail(leadOf('whiff', 'Rocket Lance side air'))).toBe('sair whiffed')
-    expect(leadDetail(leadOf('swing', 'Sword ground pound'))).toBe('gp beaten')
-    expect(leadDetail(leadOf('free', 'jumped', true))).toBe('after a jump')
-    expect(leadDetail(leadOf('dodge', 'on the spot'))).toBe('spot dodge')
-    expect(leadDetail(leadOf('landing'))).toBe('')
-    expect(leadDetail(null)).toBe('')
+  test('is the damage of the player who was hit for a kill chance and a stock taken', () => {
+    const story = storyOf([{ attacker: 1, damage: 12, lead: leadOf('free'), damageFrom: 160 }], [koOf(2, 1, 184)])
+    const [chance, taken] = story.moments
+
+    expect(chance && captionOf('enemy-damage', story, chance)).toBe('Enemy at 160')
+    expect(taken && captionOf('ko-damage', story, taken)).toBe('KO at 184')
   })
 })

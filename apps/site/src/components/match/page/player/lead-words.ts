@@ -49,7 +49,7 @@ function theirWords(lead: Lead): string {
   }
 }
 
-export type LeadSide = 'own' | 'theirs'
+type LeadSide = 'own' | 'theirs'
 
 export function leadWords(lead: Lead | null, side: LeadSide): string {
   if (!lead) {
@@ -57,25 +57,4 @@ export function leadWords(lead: Lead | null, side: LeadSide): string {
   }
 
   return side === 'own' ? ownWords(lead) : theirWords(lead)
-}
-
-const movementDetail: Record<string, string> = { jumped: 'after a jump', dashed: 'after a dash' }
-
-// what differs between the times of one finding, short enough to stand under a small picture: the move, the jump
-// before it or the way of the dodge
-export function leadDetail(lead: Lead | null): string {
-  switch (lead?.kind) {
-    case 'whiff':
-      return `${codeOf(lead.action)} whiffed`
-    case 'swing':
-      return `${codeOf(lead.action)} beaten`
-    case 'trade':
-      return 'traded hits'
-    case 'dodge':
-      return lead.action === 'on the spot' ? 'spot dodge' : `dodge ${lead.action ?? ''}`.trim()
-    case 'free':
-      return movementDetail[lead.action ?? ''] ?? ''
-    default:
-      return ''
-  }
 }

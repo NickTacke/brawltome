@@ -9,7 +9,7 @@ type MoveChipsProps = {
   // how many have landed in the replay, for the string being played
   landed?: number | null
   // the others are only names, for a figure that says the damage in numbers
-  look?: 'sized' | 'plain' | 'small' | 'large'
+  look?: 'sized' | 'plain' | 'small'
 }
 
 // a hit is as wide as its damage, down to what its name needs
@@ -32,14 +32,12 @@ const rowLooks = {
   sized: 'gap-y-1 max-lg:flex-nowrap max-lg:overflow-hidden',
   plain: 'gap-1',
   small: 'gap-1',
-  large: 'gap-1',
 }
 
 const chipLooks = {
   sized: 'h-6 px-1.5 text-[0.8125rem]',
   plain: 'h-7 px-2 text-sm',
   small: 'h-6 px-1.5 text-[0.8125rem]',
-  large: 'h-9 px-3 text-base max-lg:h-8 max-lg:px-2.5 max-lg:text-[0.9375rem]',
 }
 
 // a string in the order it landed. hits the target could do nothing about are joined to the one before

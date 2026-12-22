@@ -104,9 +104,7 @@ export function MovesSection({ story, replay, player }: MovesSectionProps) {
       title="Moves and strings"
       shortTitle="Moves"
       action={
-        swings ? (
-          <MoreButton isWhole={isWhole} label="Every follow-up" onPress={() => setIsWhole(!isWhole)} place="title" />
-        ) : null
+        swings ? <MoreButton isWhole={isWhole} label="Every follow-up" onPress={() => setIsWhole(!isWhole)} /> : null
       }
     >
       <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
