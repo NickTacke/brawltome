@@ -161,6 +161,7 @@ describe('a pressed mark', () => {
       bottom: -100,
       height: 800,
     } as DOMRect)
+
     press('#mark')
     show(0)
     expect(calls).toEqual(['scroll to 0'])
