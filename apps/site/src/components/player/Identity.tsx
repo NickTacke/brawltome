@@ -4,6 +4,8 @@ import { Fragment } from 'react'
 import { fixEncoding, timeAgo } from '../../lib'
 import type { PlayerData } from '../../server/load-player'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
+import { guildNameColour, rankBesideName } from '../guilds/guild-styles'
+import { LastWeekRank } from '../guilds/WeeklyRank'
 import { isVerifiedPlayer } from '../rail/rail-account'
 import { useRailAccount } from '../rail/use-rail-account'
 import type { RefreshStatusProps } from '../refresh/RefreshStatus'
@@ -105,6 +107,23 @@ function PlaytimeAndFreshness({ player, loadedAt, refresh }: IdentityProps) {
   )
 }
 
+function PlayerGuild({ guild }: { guild: NonNullable<PlayerData['clan']> }) {
+  const weekRank = rankBesideName(guild)
+
+  return (
+    <div className="mt-1 flex items-center gap-2">
+      <Link
+        to="/guild/$id"
+        params={{ id: String(guild.clanId) }}
+        className={`truncate font-semibold hover:underline ${guildNameColour(guild.tier)}`}
+      >
+        {fixEncoding(guild.clanName)}
+      </Link>
+      {weekRank !== null && <LastWeekRank rank={weekRank} />}
+    </div>
+  )
+}
+
 export function Identity({ player, loadedAt, refresh }: IdentityProps) {
   const name = fixEncoding(player.name)
   const region = player.currentSeason?.snapshot?.oneVsOne.region ?? null
@@ -123,15 +142,7 @@ export function Identity({ player, loadedAt, refresh }: IdentityProps) {
           {name}
         </h1>
         <NameDetails aliases={player.aliases} region={region} playerId={player.brawlhallaId} />
-        {player.clan && (
-          <Link
-            to="/guild/$id"
-            params={{ id: String(player.clan.clanId) }}
-            className="mt-1 block truncate font-semibold text-primary hover:underline"
-          >
-            {fixEncoding(player.clan.clanName)}
-          </Link>
-        )}
+        {player.clan && <PlayerGuild guild={player.clan} />}
         <PlaytimeAndFreshness player={player} loadedAt={loadedAt} refresh={refresh} />
       </div>
     </div>

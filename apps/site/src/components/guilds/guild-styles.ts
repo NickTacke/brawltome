@@ -3,9 +3,28 @@ import type { GuildOrder } from './guild-board-search'
 
 export const topGuildTier = 5
 
-// the game shows the name of a guild of the top tier in purple
-export function guildNameColour(tier: number): string {
-  return tier === topGuildTier ? 'text-[#b98aff]' : 'text-strong'
+// the colours the game gives guild names, the darker ones lightened until they read well on the page
+const tierColours: Readonly<Record<number, string>> = {
+  1: 'text-[#70c9d3]',
+  2: 'text-[#d7ffff]',
+  3: 'text-[#8fe88a]',
+  4: 'text-[#5c9dff]',
+  5: 'text-[#b98aff]',
+}
+
+export function guildNameColour(tier: number | undefined): string {
+  return tierColours[tier ?? 0] ?? 'text-strong'
+}
+
+type RankedGuild = { tier?: number; weekRank?: number | null }
+
+// the game puts the rank beside a name only for the top tier, and only up to three digits
+export function rankBesideName({ tier, weekRank }: RankedGuild): number | null {
+  if (tier !== topGuildTier || !weekRank || weekRank >= 1_000) {
+    return null
+  }
+
+  return weekRank
 }
 
 // one width for every row of an order, so all bars share a scale
