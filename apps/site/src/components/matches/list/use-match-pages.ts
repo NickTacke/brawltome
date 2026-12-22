@@ -22,9 +22,9 @@ function alone(first: FirstPage): LaterPages {
   return { version: versionOf(first), pages: [] }
 }
 
-// the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, on
-// to the matches in the window, and until they are there the list stays as it was: a shorter one would move what the
-// visitor is looking at
+// the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, far
+// enough to keep the matches in the window. until they are there the list stays as it was: a shorter one would move
+// what the visitor is looking at
 export function useMatchPages(
   first: FirstPage,
   loadPage: LoadPage,
@@ -42,9 +42,9 @@ export function useMatchPages(
   const isCurrent = shown.later.version === version
   const opened = shown.later.pages
 
-  async function load(ids: string[]) {
+  async function load() {
     const thisLoad = ++lastLoad.current
-    const wanted = { pageCount: askedCount.current, ids }
+    const wanted = { pageCount: askedCount.current, ids: matchesInView(listElement.current) }
     const later = await openPages(first, isCurrent ? opened : [], wanted, loadPage).catch(() => null)
 
     // a newer first page or another press took over
@@ -61,14 +61,17 @@ export function useMatchPages(
       return
     }
 
-    // only a page the visitor asked for is worth an error
-    setHasFailed(askedCount.current > 0)
+    const isAskedFor = askedCount.current > 0
+
     askedCount.current = Math.min(askedCount.current, opened.length)
     pressCount.current = shown.showMoreCount
 
-    if (askedCount.current === 0 && !isCurrent) {
+    // the new first page can take the place of the one before it, but not of a longer list
+    if (opened.length === 0 && !isCurrent) {
       show(alone(first))
     }
+
+    setHasFailed(isAskedFor || opened.length > 0)
   }
 
   function show(later: LaterPages) {
@@ -84,18 +87,19 @@ export function useMatchPages(
     pressCount.current += 1
     setIsLoading(true)
     setHasFailed(false)
-    void load([])
+    void load()
   }
 
   const follow = useEffectEvent(() => {
     if (!isCurrent || askedCount.current > opened.length) {
-      void load(matchesInView(listElement.current))
+      void load()
 
       return
     }
 
     // back to the matches shown, so a load that began in between is for nothing
     lastLoad.current += 1
+    setHasFailed(false)
   })
 
   // before the browser paints, so a new first page that needs no other never comes a frame late

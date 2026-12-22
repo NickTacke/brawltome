@@ -171,6 +171,10 @@ describe('the pages of a list', () => {
     const first = (count: number) => pageOf(newest(count), `${count - 4}`)
     const loadPage = async (cursor: string) => first(Number(cursor))
 
+    const failToLoad = async () => {
+      throw new Error('no answer')
+    }
+
     test('keep the matches on screen, however many come in, and load no more than that takes', async () => {
       await render(first(100), loadPage)
       scrolledTo = 2 * lineHeight
@@ -195,12 +199,80 @@ describe('the pages of a list', () => {
       await render(first(100), loadPage)
       scrolledTo = 2 * lineHeight
 
-      await render(first(101), async () => {
-        throw new Error('no answer')
-      })
-
+      await render(first(101), failToLoad)
       expect(shownIds()).toBe('m101 m100 m99 m98')
       expect(pages.hasFailed).toBe(false)
+    })
+
+    test('keep a longer list when it can’t be read again, and say so until it is right again', async () => {
+      await render(first(100), loadPage)
+      scrolledTo = 2 * lineHeight
+      await render(first(101), loadPage)
+
+      await render(first(102), failToLoad)
+      expect(pages.list.matches).toHaveLength(8)
+      expect(placeOfMatch('m97')).toBe(lineHeight)
+      expect(pages.hasFailed).toBe(true)
+
+      await render(first(101), loadPage)
+      expect(pages.hasFailed).toBe(false)
+    })
+
+    test('keep the matches on screen when Show more is pressed while they are read again', async () => {
+      await render(first(100), loadPage)
+      scrolledTo = 2 * lineHeight
+      await render(first(112), () => Promise.withResolvers<MatchList>().promise)
+      await render(first(112), loadPage)
+
+      await act(async () => pages.showMore())
+      expect(placeOfMatch('m97')).toBe(lineHeight)
+      expect(pages.showMoreCount).toBe(1)
+    })
+
+    test('answer Show more also when the first page changes meanwhile', async () => {
+      await render(first(100), () => Promise.withResolvers<MatchList>().promise)
+      await act(async () => pages.showMore())
+      expect(pages.isLoading).toBe(true)
+
+      await render(first(101), loadPage)
+      expect(pages.list.matches).toHaveLength(8)
+      expect(pages.isLoading).toBe(false)
+      expect(pages.showMoreCount).toBe(1)
+    })
+
+    test('answer Show more also when the first page changes and changes back meanwhile', async () => {
+      const waitForever = () => Promise.withResolvers<MatchList>().promise
+
+      await render(first(100), waitForever)
+      await act(async () => pages.showMore())
+      await render(first(101), waitForever)
+
+      await render(first(100), loadPage)
+      expect(pages.list.matches).toHaveLength(8)
+      expect(pages.isLoading).toBe(false)
+    })
+
+    test('forget a press of Show more that failed', async () => {
+      await render(first(100), failToLoad)
+      await act(async () => pages.showMore())
+      expect(pages.hasFailed).toBe(true)
+
+      await render(first(101), loadPage)
+      expect(pages.list.matches).toHaveLength(4)
+      expect(pages.hasFailed).toBe(false)
+      expect(pages.showMoreCount).toBe(0)
+    })
+
+    test('stay as they are when the first page goes back to them before the others are read', async () => {
+      const late = Promise.withResolvers<MatchList>()
+
+      await render(first(100), loadPage)
+      scrolledTo = 2 * lineHeight
+      await render(first(101), () => late.promise)
+      await render(first(100), loadPage)
+
+      await act(async () => late.resolve(first(97)))
+      expect(shownIds()).toBe('m100 m99 m98 m97')
     })
 
     test('never go back to an older list when its pages come in late', async () => {
