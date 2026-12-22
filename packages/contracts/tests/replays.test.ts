@@ -4,6 +4,8 @@ import {
   matchPageInputSchema,
   matchSummarySchema,
   myMatchesSchema,
+  myReplaysSchema,
+  olderMatchesSchema,
   playerMatchesInputSchema,
   recentMatchesSchema,
   replayUploadInputSchema,
@@ -229,6 +231,25 @@ describe('asking for a page of matches', () => {
 
   test('a queue the lists do not know is refused', () => {
     expect(matchPageInputSchema.safeParse({ queue: '3v3' }).success).toBe(false)
+  })
+})
+
+describe('older matches', () => {
+  const players = summary.players.map((listedPlayer) => ({ ...listedPlayer, brawlhallaId: null }))
+  const page = { matches: [{ ...summary, players }], nextCursor: null }
+
+  test('read with players nobody knows the id of, which the other lists refuse', () => {
+    expect(olderMatchesSchema.parse(page)).toEqual(page)
+    expect(recentMatchesSchema.safeParse(page).success).toBe(false)
+  })
+
+  test('are said to be there by a newer api only', () => {
+    expect(myReplaysSchema.parse({ replays: [] })).toEqual({ replays: [] })
+
+    expect(myReplaysSchema.parse({ replays: [], hasOlderMatches: true })).toEqual({
+      replays: [],
+      hasOlderMatches: true,
+    })
   })
 })
 

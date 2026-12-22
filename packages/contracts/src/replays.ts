@@ -84,7 +84,8 @@ export const matchSummarySchema = z
 
 const matchPlayerSchema = matchPlayerSummarySchema
   .extend({
-    // null in a replay from before patch 10.09, which only names its players. such a match is in no list
+    // null in a replay from before patch 10.09, which only names its players. such a match is only in its
+    // uploader's list of older replays
     brawlhallaId: brawlhallaIdSchema.nullable(),
     damageDealt: z.number(),
     damageTaken: z.number(),
@@ -146,6 +147,16 @@ export const playerMatchesSchema = z
   .object({ matches: z.array(matchSummarySchema), nextCursor: z.string().nullable() })
   .strict()
   .meta({ id: 'PlayerMatches' })
+
+// a match whose replay is from before patch 10.09, which only names its players. only its uploader's own list has it
+const olderMatchSchema = matchSummarySchema
+  .extend({ players: z.array(listedPlayerSchema.extend({ brawlhallaId: brawlhallaIdSchema.nullable() }).strict()) })
+  .strict()
+
+export const olderMatchesSchema = z
+  .object({ matches: z.array(olderMatchSchema), nextCursor: z.string().nullable() })
+  .strict()
+  .meta({ id: 'OlderMatches' })
 
 export const recentMatchesSchema = z
   .object({ matches: z.array(matchSummarySchema), nextCursor: z.string().nullable() })
@@ -217,7 +228,13 @@ export const myReplaySchema = z
   .strict()
   .meta({ id: 'MyReplay' })
 
-export const myReplaysSchema = z.object({ replays: z.array(myReplaySchema) }).strict()
+export const myReplaysSchema = z
+  .object({
+    replays: z.array(myReplaySchema),
+    // whether there is anything in the visitor's list of older matches. left out when there isn't, and by an older api
+    hasOlderMatches: z.boolean().optional(),
+  })
+  .strict()
 
 export const replayUploadOutcomeSchema = z
   .object({
@@ -255,10 +272,13 @@ export type ReplayAccessContract = z.infer<typeof replayAccessSchema>
 export type MatchSummaryContract = z.infer<typeof matchSummarySchema>
 export type MatchDetailContract = z.infer<typeof matchDetailSchema>
 export type PlayerMatchesContract = z.infer<typeof playerMatchesSchema>
+export type OlderMatchContract = z.infer<typeof olderMatchSchema>
+export type OlderMatchesContract = z.infer<typeof olderMatchesSchema>
 export type RecentMatchesContract = z.infer<typeof recentMatchesSchema>
 export type MatchListQueue = (typeof matchListQueues)[number]
 export type MatchPageInput = z.infer<typeof matchPageInputSchema>
 export type MatchStringContract = z.infer<typeof matchStringSchema>
 export type MyMatchesContract = z.infer<typeof myMatchesSchema>
 export type MyReplayContract = z.infer<typeof myReplaySchema>
+export type MyReplaysContract = z.infer<typeof myReplaysSchema>
 export type ReplayUploadResultContract = z.infer<typeof replayUploadResultSchema>
