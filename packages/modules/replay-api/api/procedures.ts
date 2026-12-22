@@ -30,7 +30,7 @@ import { authenticateClient } from '../clients'
 import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
 import type { Parse } from '../parses'
-import { findParse } from '../parses'
+import { findParse, KeyRevokedError } from '../parses'
 import type { SubmitRefusal } from '../submit'
 import { reviveParse, submitParse } from '../submit'
 import { setParseVisibility } from '../visibility'
@@ -191,7 +191,11 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
       }
 
-      return next({ context: { client: authentication.client } })
+      try {
+        return await next({ context: { client: authentication.client } })
+      } catch (error) {
+        throw error instanceof KeyRevokedError ? errors.KEY_REVOKED() : error
+      }
     })
 
   // oRPC checks the input where .input() is called, after these middlewares, so its 400 for a bad id is caught here,

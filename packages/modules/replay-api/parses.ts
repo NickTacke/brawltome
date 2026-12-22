@@ -6,9 +6,18 @@ import { PENDING_WINDOW_DAYS } from './limits'
 
 export type ParseCounts = { sentToday: number; recentDigests: string[] }
 
-// held until the transaction ends, so a client's requests are counted and recorded one at a time
+export class KeyRevokedError extends Error {}
+
+// held until the transaction ends, so a client's requests are counted and recorded one at a time. the key may have been
+// revoked since the request came in, and a parse written now would be left behind when the site's next key takes over
 export async function lockClient(transaction: TransactionSql, clientId: string): Promise<void> {
-  await transaction`SELECT 1 FROM replay_api.clients WHERE id = ${clientId} FOR UPDATE`
+  const [client] = await transaction<Array<{ status: 'active' | 'revoked' }>>`
+    SELECT status FROM replay_api.clients WHERE id = ${clientId} FOR UPDATE
+  `
+
+  if (client?.status !== 'active') {
+    throw new KeyRevokedError(`lock replay-api client ${clientId}: its key was revoked`)
+  }
 }
 
 // the client's other files sent today (UTC) and in the pending window. this file is left out, so sending it again

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -255,6 +255,25 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ code: 'INVALID_VISIBILITY', defined: true })
+    expect(parses).toHaveLength(0)
+  })
+
+  test('an upload whose key is revoked while it is stored leaves no parse behind', async () => {
+    const key = await clientKey()
+    const store = objectStore.put
+
+    const put = spyOn(objectStore, 'put').mockImplementationOnce(async (...file) => {
+      await store(...file)
+      await database.sql`UPDATE replay_api.clients SET status = 'revoked'`
+    })
+
+    const response = await sendForm(key, replayBytes())
+    const parses = await database.sql`SELECT 1 FROM replay_api.parses`
+
+    put.mockRestore()
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ code: 'KEY_REVOKED', defined: true })
     expect(parses).toHaveLength(0)
   })
 
