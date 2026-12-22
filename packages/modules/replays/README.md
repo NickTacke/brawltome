@@ -55,9 +55,10 @@ rest, and every ten minutes the job that has waited longest gets its turn instea
   the same copy the replay API keeps for that file and build, for the replay viewer to play.
 - For the replay API: `readReplayFile`, `storeReplayFile`, `queueExtract` and `trackReplayFile` to take a file,
   `listPendingExtracts` and `readExtract` to say where files stand, `readReplayData` for the trimmed result and
-  `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. Both
-  are trimmed once per build and trim, kept in the object store, and deleted with their extract. The trims
-  (`REPLAY_DATA_TRIM`, `REPLAY_TIMELINE_TRIM` in `keys.ts`) go up one whenever a trim keeps something new.
+  `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. The
+  result is trimmed on each read. The timeline takes longer and few are read, so it is trimmed once per build and
+  trim, kept in the object store and deleted with its extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes
+  up one whenever it keeps something new.
 - `peekParseArt`, a parse's art as it stands, by digest, or null while nobody has asked for it.
 - `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
   export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no

@@ -3,7 +3,6 @@ import { REPLAY_DATA_VERSION, replayDataSchema } from '@brawltome/contracts'
 import { isRealWeapon, legendNamesOf } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
-import { REPLAY_DATA_TRIM, replayDataKey } from './keys'
 import type { PlayedLine } from './line'
 import { readReplayLine } from './line'
 import { resultOf, sideOf } from './match-result'
@@ -166,7 +165,7 @@ function isPlayerSlot(key: string): boolean {
   return Number.isInteger(slot) && slot >= 1
 }
 
-// gzipped JSON, trimmed from the stored line on the first read and kept per build; null while there is no line
+// gzipped JSON, trimmed from the stored line on each read, which takes 10 to 30 ms; null while there is no line
 export async function readReplayData(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
   digest: string,
@@ -177,17 +176,7 @@ export async function readReplayData(
     return null
   }
 
-  const key = replayDataKey(digest, stored.build, REPLAY_DATA_TRIM)
-  const kept = await deps.objectStore.get(key)
-
-  if (kept) {
-    return kept
-  }
-
   const line = await readStoredLine(deps.objectStore, stored.lineKey)
-  const bytes = gzipJson(trimReplayData(line, stored.build))
 
-  await deps.objectStore.put(key, bytes, 'application/gzip')
-
-  return bytes
+  return gzipJson(trimReplayData(line, stored.build))
 }

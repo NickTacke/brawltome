@@ -567,7 +567,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayData(deps, replay.digest)).toBeNull()
   })
 
-  test('the data of an extract is trimmed from its line once and kept', async () => {
+  test('the data of an extract is trimmed from its line and no copy of it is kept', async () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'custom' }))
@@ -576,11 +576,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
 
     expect(gunzipJson(first as Uint8Array)).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
 
-    // the kept data answers even once the line it came from is gone
-    for (const key of deps.objectStore.keys().filter((key) => key.startsWith('lines/'))) {
-      await deps.objectStore.delete(key)
-    }
-
+    expect(deps.objectStore.keys().filter((key) => key.startsWith('replay-data/'))).toEqual([])
     expect(await readReplayData(deps, replay.digest)).toEqual(first as Uint8Array)
   })
 
@@ -595,11 +591,10 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(data).toMatchObject({ build: 'dev-1', match: { players: [{ brawlhallaId: 1001 }, { brawlhallaId: 1002 }] } })
   })
 
-  test('an expired extract takes its kept data with it', async () => {
+  test('an expired extract has no data', async () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'custom' }))
-    await readReplayData(deps, replay.digest)
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
     await cleanupReplayFiles(deps, new Date())
@@ -717,7 +712,6 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'unranked' }))
-    await readReplayData(deps, replay.digest)
     await readReplayTimeline(deps, replay.digest)
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
@@ -727,11 +721,10 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayTimeline(deps, replay.digest)).toEqual({ status: 'not-done' })
   })
 
-  test('an expired extract also takes the data and timeline kept by an older trim', async () => {
+  test('an expired extract also takes the data kept before and the timeline kept by an older trim', async () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'unranked' }))
-    await readReplayData(deps, replay.digest)
 
     const [stored] = await database.sql<Array<{ build: string }>>`SELECT build FROM replays.extracts`
     const hex = replay.digest.replace(/^sha256:/, '')
