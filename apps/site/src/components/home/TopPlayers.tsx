@@ -1,6 +1,7 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { rowKey } from '../leaderboard/board-row'
 import { BoardRowSkeleton } from '../leaderboard/row/BoardRowSkeleton'
 import { SectionHeader, viewAllStyle } from './SectionHeader'
 import { TopPlayerRow } from './TopPlayerRow'
@@ -35,7 +36,9 @@ function TableBody({ entries, isLoading, isTeams, isRegionShown }: Omit<TopPlaye
     return <TopTableMessage text="Nobody on this board yet" />
   }
 
-  return entries.map((entry) => <TopPlayerRow key={entry.standing} entry={entry} isRegionShown={isRegionShown} />)
+  return entries.map((entry) => (
+    <TopPlayerRow key={`${rowKey(entry)}-${entry.standing}`} entry={entry} isRegionShown={isRegionShown} />
+  ))
 }
 
 export function TopPlayers({ filters, ...body }: TopPlayersProps) {
