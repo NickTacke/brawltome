@@ -41,12 +41,26 @@ export function HeadAction({ page }: HeadActionProps) {
   )
 }
 
+// a single file is gone before a count could be read
+function UploadProgress({ sentCount, totalCount }: Pick<ReplayUpload, 'sentCount' | 'totalCount'>) {
+  if (totalCount === 1) {
+    return 'Uploading…'
+  }
+
+  return (
+    <span className="tabular-nums">
+      <NotOnNarrow>Uploading </NotOnNarrow>
+      {`${sentCount} of ${totalCount}`}
+    </span>
+  )
+}
+
 export function UploadAction({ upload }: { upload: ReplayUpload }) {
   return (
     <label className={`${loud} ${upload.isUploading ? 'cursor-default opacity-70' : ''}`}>
       <UploadMinimalistic className="size-5 max-sm:size-4.5" aria-hidden />
       {upload.isUploading ? (
-        'Uploading…'
+        <UploadProgress {...upload} />
       ) : (
         <span>
           Upload<NotOnNarrow> replays</NotOnNarrow>

@@ -41,7 +41,7 @@ function queueingApi(readPerWait: number) {
       waits += 1
       unread = Math.max(0, unread - readPerWait)
     },
-    onTaken: () => undefined,
+    onSent: () => undefined,
   }
 }
 

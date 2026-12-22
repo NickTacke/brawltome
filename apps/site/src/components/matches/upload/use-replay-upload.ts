@@ -1,34 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { uploadReplays } from '../../../server/replays'
-import type { ReadyMatch } from '../matches-model'
 import { writeReplayForm } from './replay-form'
-import type { Refusal, SendResult } from './send-replays'
-import { sendReplays } from './send-replays'
+import type { UploadRun, UploadState } from './upload-run'
+import { createUploadRun, noUpload } from './upload-run'
 
-export type ReplayUpload = {
-  isUploading: boolean
-  // why nothing more was sent
-  message: string | null
-  // the files of the last drop the api didn't take
-  refusals: Refusal[]
-  // the files of the last drop that were a match already
-  known: ReadyMatch[]
-  upload: (files: File[]) => Promise<void>
-}
+export type ReplayUpload = UploadState & Pick<UploadRun, 'upload'>
 
 const waitForRoomMs = 5000
-
-function stopTextOf({ stoppedBy, unsentCount }: SendResult): string | null {
-  if (stoppedBy === null) {
-    return null
-  }
-
-  if (stoppedBy === 'notVerified') {
-    return 'Link your account with Steam first.'
-  }
-
-  return unsentCount === 1 ? 'The upload didn’t go through.' : `${unsentCount} replays didn’t go through.`
-}
 
 function send(files: File[]) {
   return uploadReplays({ data: writeReplayForm(files) }).catch(() => ({ kind: 'failed' }) as const)
@@ -40,36 +18,32 @@ function waitForRoom(): Promise<void> {
   })
 }
 
-// sends the files, and refreshes the page to show them
-export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
-  const [isUploading, setIsUploading] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [refusals, setRefusals] = useState<Refusal[]>([])
-  const [known, setKnown] = useState<ReadyMatch[]>([])
+function askFirst(event: BeforeUnloadEvent): void {
+  event.preventDefault()
+}
 
-  async function upload(files: File[]) {
-    const replays = files.filter((file) => file.name.endsWith('.replay'))
+function warnBeforeClosing(): () => void {
+  window.addEventListener('beforeunload', askFirst)
 
-    setRefusals([])
-    setKnown([])
+  return () => window.removeEventListener('beforeunload', askFirst)
+}
 
-    if (replays.length === 0) {
-      setMessage('Only .replay files can be uploaded.')
+// the tab's one upload. only an event in the browser starts it, so the server never has one to share between visitors
+const tabUpload = createUploadRun({ send, waitForRoom, warnBeforeClosing })
 
-      return
+// refreshes the page to show what the api took
+export function useReplayUpload(refresh: () => Promise<void>, run: UploadRun = tabUpload): ReplayUpload {
+  const state = useSyncExternalStore(run.subscribe, run.get, () => noUpload)
+  const { newsCount } = state
+
+  useEffect(() => {
+    if (newsCount > 0) {
+      void refresh()
     }
+  }, [newsCount, refresh])
 
-    setIsUploading(true)
-    setMessage(null)
+  // how an upload went was read once the visitor leaves
+  useEffect(() => run.clear, [run])
 
-    const result = await sendReplays(replays, { send, waitForRoom, onTaken: () => void refresh() })
-
-    setRefusals(result.refusals)
-    setKnown(result.known)
-    setMessage(stopTextOf(result))
-    setIsUploading(false)
-    await refresh()
-  }
-
-  return { isUploading, message, refusals, known, upload }
+  return { ...state, upload: run.upload }
 }
