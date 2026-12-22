@@ -15,8 +15,8 @@ type ExampleReplay = {
   art: ReplayArtInput
 }
 
-// where the art of a replay file's match is now
-export type ReadArt = (digest: string) => Promise<{ manifestUrl: string | null; baseUrl: string | null }>
+// where the art of a replay file's match is now. not-done while the match has no timeline to draw it from
+export type ReadArt = (digest: string) => Promise<{ manifestUrl: string | null; baseUrl: string | null } | 'not-done'>
 
 function isReplay(value: unknown): value is ExampleReplay {
   return typeof value === 'object' && value !== null && 'state' in value && value.state === 'ready'
@@ -48,6 +48,16 @@ export async function readExampleReplay(): Promise<ExampleReplay> {
   return withStandInNames(await readDemoReplay())
 }
 
+async function readKnownArt(readArt: ReadArt): Promise<ReplayArtInput | null> {
+  const art = await readArt(exampleDigest)
+
+  if (art === 'not-done' || !art.manifestUrl || !art.baseUrl) {
+    return null
+  }
+
+  return { manifestUrl: art.manifestUrl, baseUrl: art.baseUrl }
+}
+
 type PackedReplay = { manifestUrl: string | null; bytes: Promise<Uint8Array<ArrayBuffer>> }
 
 async function packExampleReplay(art: ReplayArtInput | null): Promise<Uint8Array<ArrayBuffer>> {
@@ -63,8 +73,7 @@ export function createExampleReplayLoader(readArt: ReadArt): () => Promise<Uint8
   let packed: PackedReplay | undefined
 
   return async () => {
-    const { manifestUrl, baseUrl } = await readArt(exampleDigest)
-    const art = manifestUrl && baseUrl ? { manifestUrl, baseUrl } : null
+    const art = await readKnownArt(readArt)
 
     if (packed && (!art || packed.manifestUrl === art.manifestUrl)) {
       return packed.bytes
