@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { Queue, ViewName } from '../matches-model'
+import type { ListFilter, Queue, ViewName } from '../matches-model'
 import { queueNames } from '../matches-model'
+import { MatchSearch } from '../search/MatchSearch'
 
 const queues: Array<{ value: Queue | undefined; label: string }> = [
   { value: undefined, label: 'All' },
@@ -43,7 +44,7 @@ function WhoseChoices({ views, current }: Pick<MatchesHeadProps, 'views' | 'curr
   )
 }
 
-function QueueChoices({ queue }: Pick<MatchesHeadProps, 'queue'>) {
+function QueueChoices({ queue }: Pick<ListFilter, 'queue'>) {
   return (
     <nav aria-label="Queue" className={`${choices} max-sm:flex-1`}>
       {queues.map(({ value, label }) => (
@@ -67,12 +68,14 @@ type MatchesHeadProps = {
   // the lists to choose from. a single one is no choice, and isn't offered
   views: ViewName[]
   current: ViewName
-  queue: Queue | undefined
+  // what the list was narrowed to
+  filter: ListFilter
 }
 
 // the leaderboard's head: the title with the page's one action in its corner, and a bar of choices under it.
-// a phone has its menu button in that corner, and the narrowest of them a line for each choice
-export function MatchesHead({ action, views, current, queue }: MatchesHeadProps) {
+// a phone has its menu button in that corner, and the narrowest of them a line for each choice. below a desktop
+// the search takes a row of its own above the choices
+export function MatchesHead({ action, views, current, filter }: MatchesHeadProps) {
   return (
     <header>
       <div className="flex items-center justify-between gap-x-3 max-md:pr-12">
@@ -80,8 +83,11 @@ export function MatchesHead({ action, views, current, queue }: MatchesHeadProps)
         {action}
       </div>
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-3 max-sm:mt-4 max-sm:gap-2">
+        <div className="max-xl:w-full xl:order-3 xl:ml-auto">
+          <MatchSearch shown={filter.q} />
+        </div>
         {views.length > 1 ? <WhoseChoices views={views} current={current} /> : null}
-        <QueueChoices queue={queue} />
+        <QueueChoices queue={filter.queue} />
       </div>
     </header>
   )

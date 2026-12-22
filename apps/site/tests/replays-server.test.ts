@@ -356,6 +356,42 @@ describe('the matches page for a signed-in visitor', () => {
   })
 })
 
+describe('a search of the matches page', () => {
+  useApiSettings()
+
+  test('narrows every list, with the queue, and takes over what the api counted', async () => {
+    process.env.PUBLIC_API_URL = 'https://api.test'
+
+    const query = 'limit=50&queue=1v1&q=kelpo+100%25'
+    const found = { games: 70, wins: 40, draws: 1 }
+    const none = { matches: [], nextCursor: null }
+
+    const answers: Record<string, unknown> = {
+      '/replays/access': { isOpen: true, canSee: true, canUpload: true },
+      '/account': {
+        status: 'signedIn',
+        account: {
+          id: '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295',
+          displayName: 'Ada',
+          avatarUrl: null,
+          createdAt: '2025-03-12T10:00:00.000Z',
+        },
+        sessionExpiresAt: '2026-11-20T12:00:00.000Z',
+      },
+      '/me/replays': { replays: [], hasOlderMatches: true },
+      [`/me/matches?${query}`]: { player: null, record: emptyRecord, found, ...none },
+      [`/matches?${query}`]: none,
+      [`/me/replays/older?${query}`]: none,
+    }
+
+    stubApi((path) => Response.json(answers[path] ?? {}))
+
+    const page = await loadMatchesPage('raw-session-token', { queue: '1v1', q: 'kelpo 100%' })
+
+    expect(page).toMatchObject({ mine: { found }, recent: none, older: none })
+  })
+})
+
 describe('the matches page for a signed-out visitor', () => {
   useApiSettings()
 

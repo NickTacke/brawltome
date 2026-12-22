@@ -217,7 +217,7 @@ describe('the matches page', () => {
   })
 
   test('one queue and one list are marked as the current ones', async () => {
-    const view = <MatchesView page={signedInPage()} list="everyone" queue="2v2" />
+    const view = <MatchesView page={signedInPage()} list="everyone" filter={{ queue: '2v2' }} />
 
     const html = await renderInRouter(view, '/matches?list=everyone&queue=2v2')
     const current = [...html.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)</g)].map(([, label]) => label)
@@ -237,7 +237,7 @@ describe('the matches page', () => {
   test('a queue without matches says which one', async () => {
     const mine = { ...yourMatches, matches: [] }
 
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} queue="2v2" />)
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={{ queue: '2v2' }} />)
 
     expect(html).toContain('No 2v2 matches yet.')
   })
@@ -297,6 +297,60 @@ describe('the matches page', () => {
     expect(html).toContain('Small Brawlhaven')
     expect(html.match(/Open match/g)).toHaveLength(1)
     expect(html.match(new RegExp(`href="/match/${old}"`, 'g'))).toHaveLength(2)
+  })
+})
+
+describe('a search of the matches', () => {
+  const recordHtml = (wins: number, losses: number) => new RegExp(`>${wins}W<.*>${losses}L<`)
+  const filter = { q: 'alpha' }
+
+  test('shows the visitor’s own as one run, with what all of it adds up to', async () => {
+    const mine = { ...yourMatches, found: { games: 70, wins: 40, draws: 1 }, nextCursor: 'next' }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)
+
+    expect(html).toContain('>70 matches</h2>')
+    expect(html).toMatch(recordHtml(40, 29))
+    expect(html).toContain('Show more')
+  })
+
+  test('says one match, not one matches', async () => {
+    const mine = { ...yourMatches, found: { games: 1, wins: 0, draws: 0 } }
+
+    expect(await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)).toContain(
+      '>1 match</h2>',
+    )
+  })
+
+  test('says so when nothing was found, and keeps the lists there are to pick', async () => {
+    const mine = { ...yourMatches, matches: [], found: { games: 0, wins: 0, draws: 0 } }
+    const nothing = { matches: [], nextCursor: null }
+    const page = signedInPage({ mine, recent: nothing, older: nothing })
+
+    for (const list of ['yours', 'everyone', 'older'] as const) {
+      const html = await renderInRouter(<MatchesView page={page} list={list} filter={filter} />)
+
+      expect(html).toContain('No matches found.')
+      expect(html).toContain('>Yours</a>')
+      expect(html).not.toContain('Drop your replays here')
+    }
+  })
+
+  test('has the field on every kind of page, with the text in it', async () => {
+    const recent = { matches: [summary()], nextCursor: null }
+    const signedOut: MatchesPage = { kind: 'signedOut', signInUrl: 'https://api.test/login', recent, loadedAt }
+
+    for (const page of [signedInPage(), signedInPage({ canUpload: false }), signedOut]) {
+      const html = await renderInRouter(<MatchesView page={page} filter={filter} />, '/matches?q=alpha')
+
+      expect(html).toMatch(/<input[^>]*type="search"[^>]*value="alpha"/)
+      expect(html).not.toContain('role="combobox"')
+    }
+  })
+
+  test('lists what an api sends that doesn’t know of searching', async () => {
+    const html = await renderInRouter(<MatchesView page={signedInPage()} filter={filter} />)
+
+    expect(html).toContain('Mishima Dojo')
   })
 })
 
@@ -434,7 +488,10 @@ describe('the visitor’s older replays', () => {
   })
 
   test('say so when a queue has none, and offer more when there are', async () => {
-    const none = await renderInRouter(<MatchesView page={signedInPage({ older: listed() })} list="older" queue="ffa" />)
+    const none = await renderInRouter(
+      <MatchesView page={signedInPage({ older: listed() })} list="older" filter={{ queue: 'ffa' }} />,
+    )
+
     const older = { matches: [olderMatch(1, [lost, won])], nextCursor: 'next' }
     const more = await renderInRouter(<MatchesView page={signedInPage({ older })} list="older" />)
 

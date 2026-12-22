@@ -7,6 +7,9 @@ replays from old patches, and uploading.
   `use-fresh-page.ts` takes over newer versions of it without going through the route, so a failed one costs nothing.
 - `head/` is the title with the page's one action, and the choices under it. `viewsOf` in `matches-model.ts` says which
   lists are offered: only those with something in them for the visitor.
+- `search/` is the field that narrows every list to the matches with each typed word in a player's name, a legend's or
+  the map's. The text is `q` in the address and goes with the queue to the api, whose limits `search-text.ts` repeats.
+  The letters of one search share a step in the browser's history, and picking a tab is a step of its own.
 - `upload/` sends replay files, picked or dropped, and lists the ones still being read, those that weren't taken, and
   for an hour a link to each match that didn't end up at the top of the list. A file that was a match already keeps its
   link until the next upload, or until the visitor leaves the page.
@@ -19,6 +22,8 @@ replays from old patches, and uploading.
   `use-match-pages.ts` holds the pages opened with Show more. When the first page or the visitor's record changes, it
   reads them again, far enough to keep the matches in the window where they are. At the top of the page new matches
   just show up.
+  The visitor's own matches a search found stand in one run (`FoundList.tsx`). The api counts them on every page, so
+  their number and record don't wait for Show more.
 - `older/` is the list of replays from before patch 10.09, for a visitor who uploaded any. Those name their players
   without ids, so `line-of.ts` reads them through nobody: the winners first, a score in neither side's colour, no links
   to profiles and no record. A line shows its patch, on the first one of a run. The api says with the visitor's uploads
@@ -26,4 +31,5 @@ replays from old patches, and uploading.
 - `MatchView.tsx` is the plain page of a match the review page isn't made for, such as a free for all.
 
 An older api leaves out a player's best string and when a match was played: a line then has no string, and counts from
-its upload. One that doesn't know of older replays has the page do without that list.
+its upload. One that doesn't know of older replays has the page do without that list, and one that
+doesn't know of searching sends every match.

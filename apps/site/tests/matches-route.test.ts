@@ -14,7 +14,19 @@ describe('the matches address', () => {
     }
   })
 
+  test('has the text searched for, as far as it can be searched for', () => {
+    const letters = 'a b c d e f g h i j k l'.split(' ')
+
+    expect(read({ q: '  kelpo   mammoth ' })).toEqual({ q: 'kelpo mammoth' })
+    // the router reads digits as a number
+    expect(read({ q: 123 })).toEqual({ q: '123' })
+    expect(read({ q: 'kel\0po' })).toEqual({ q: 'kel po' })
+    expect(read({ q: letters.join(' ') })).toEqual({ q: letters.slice(0, 10).join(' ') })
+    expect(read({ q: 'a'.repeat(300) })).toEqual({ q: 'a'.repeat(100) })
+    expect(read({ q: ' ' })).toEqual({})
+  })
+
   test('drops what it doesn’t know', () => {
-    expect(read({ list: 'theirs', queue: '3v3' })).toEqual({})
+    expect(read({ list: 'theirs', queue: '3v3', q: ['a'] })).toEqual({})
   })
 })

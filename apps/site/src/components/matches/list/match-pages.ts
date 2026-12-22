@@ -3,8 +3,8 @@ import type { ListMatch, MatchList } from '../matches-model'
 
 type Listed = { id: string }
 
-// the visitor's own first page says how many matches they have in all
-export type FirstPage<Match = ListMatch> = MatchList<Match> & Partial<Pick<MyMatchesContract, 'record'>>
+// the visitor's own first page says how many matches they have in all, and how many a search found
+export type FirstPage<Match = ListMatch> = MatchList<Match> & Partial<Pick<MyMatchesContract, 'record' | 'found'>>
 
 // the pages opened after the first, and the version of the first page they follow
 export type LaterPages<Match = ListMatch> = { version: string; pages: Array<MatchList<Match>> }

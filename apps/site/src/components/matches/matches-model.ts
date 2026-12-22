@@ -13,6 +13,9 @@ export type ViewName = ListName | 'older'
 
 export type Queue = MatchListQueue
 
+// what the visitor narrowed the lists to: a queue, and the text they searched for
+export type ListFilter = { queue?: Queue | undefined; q?: string | undefined }
+
 // listed here again for the route: importing the contracts' list would put every contract in the site's main script
 export const listQueues = ['1v1', '2v2', 'ffa'] as const satisfies readonly Queue[]
 
@@ -24,6 +27,8 @@ export type ListMatch = MatchSummaryContract
 export type OlderMatch = OlderMatchContract
 
 export type MatchList<Match = ListMatch> = { matches: Match[]; nextCursor: string | null }
+
+export type FoundTally = NonNullable<MyMatchesContract['found']>
 
 export type MatchesPage =
   | { kind: 'comingSoon' }

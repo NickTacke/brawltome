@@ -1,4 +1,4 @@
-import { matchIdSchema, matchListQueues } from '@brawltome/contracts'
+import { MAX_SEARCH_LENGTH, matchIdSchema, matchListQueues } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
@@ -9,7 +9,10 @@ import { loadMatch, uploadForVisitor } from './replay-data'
 import { currentSession } from './session-cookie'
 import { currentWriteRequest } from './write-request'
 
-const listOptionsSchema = z.object({ queue: z.enum(matchListQueues).optional() })
+const listOptionsSchema = z.object({
+  queue: z.enum(matchListQueues).optional(),
+  q: z.string().max(MAX_SEARCH_LENGTH).optional(),
+})
 
 export const getMatchesPage = createServerFn({ method: 'GET' })
   .validator((data: unknown) => listOptionsSchema.parse(data ?? {}))
