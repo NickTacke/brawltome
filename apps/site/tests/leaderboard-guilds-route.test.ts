@@ -51,7 +51,7 @@ describe('guild leaderboard route', () => {
   test('leaves the defaults and anything broken out of the address', () => {
     const nothing = { by: undefined, page: undefined, found: undefined }
 
-    expect(options.validateSearch({ by: 'lastWeek', page: 1 })).toEqual(nothing)
+    expect(options.validateSearch({ by: 'allTime', page: 1 })).toEqual(nothing)
     expect(options.validateSearch({ by: 'members', page: 'x', found: 'Valhalla' })).toEqual(nothing)
 
     for (const found of [0, -1, 1.5]) {
@@ -59,10 +59,10 @@ describe('guild leaderboard route', () => {
     }
   })
 
-  test('starts on the first page of last week', async () => {
+  test('starts on the first page of all time', async () => {
     await load({})
 
-    expect(getGuildBoard).toHaveBeenCalledWith({ data: { order: 'lastWeek', page: 1 } })
+    expect(getGuildBoard).toHaveBeenCalledWith({ data: { order: 'allTime', page: 1 } })
   })
 
   test('asks for the board and page in the address', async () => {
@@ -73,7 +73,7 @@ describe('guild leaderboard route', () => {
 
   test('does not load the board again to mark a guild on it', () => {
     expect(options.loaderDeps({ search: options.validateSearch({ page: 2, found: 42 }) })).toEqual({
-      order: 'lastWeek',
+      order: 'allTime',
       page: 2,
     })
   })
