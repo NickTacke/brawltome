@@ -201,6 +201,19 @@ describe.skipIf(!connectionString)('match insights', () => {
     expect(match?.playbackPath).toBe(`/match/${matchId}/playback/dev-1/1`)
   })
 
+  test('the match names the map file of its patch and map once that is drawn', async () => {
+    const matchId = await storedMatch()
+    const readDeps = { ...deps, artBaseUrl, mapPictures: noPictures }
+
+    expect((await getMatch(readDeps, matchId))?.mapFileUrl).toBeNull()
+
+    await addMapFile()
+    await database.sql`INSERT INTO replays.map_files (patch, map_id, path) VALUES ('10.09', 135, 'maps/older.json')`
+
+    expect((await getMatch(readDeps, matchId))?.mapFileUrl).toBe(`${artBaseUrl}/${mapPath}`)
+    expect((await getMatch({ ...readDeps, artBaseUrl: null }, matchId))?.mapFileUrl).toBeNull()
+  })
+
   test('a failed export keeps the address of the last good manifest', async () => {
     const matchId = await storedMatch()
     const manifestKey = `matches/${matchId}/dev-1-lease/manifest.json`
