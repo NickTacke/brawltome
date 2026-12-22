@@ -88,9 +88,8 @@ async function readPage(read: BoardRead, page: number): Promise<ClanLeaderboardE
   return readPageOnce(read, page)
 }
 
-async function readPages(read: BoardRead): Promise<ClanLeaderboardEntry[][]> {
+async function readPages(read: BoardRead, endsAtMs: number): Promise<ClanLeaderboardEntry[][]> {
   const pages: ClanLeaderboardEntry[][] = []
-  const endsAtMs = read.now().getTime() + clanLeaderboardLimitMs
 
   for (let page = 1; page <= clanLeaderboardPages; page += 1) {
     await waitWhileLeased(read, pageDelayMs)
@@ -108,8 +107,9 @@ async function readPages(read: BoardRead): Promise<ClanLeaderboardEntry[][]> {
 // the game's week can turn over while the pages are read, which would mix the ranks of two weeks. the last page shows
 // it, since the guilds down there change every week, so it is read once before all the others too
 async function readBoard(read: BoardRead): Promise<ClanLeaderboardEntry[]> {
+  const endsAtMs = read.now().getTime() + clanLeaderboardLimitMs
   const lastPageBefore = await readPage(read, clanLeaderboardPages)
-  const pages = await readPages(read)
+  const pages = await readPages(read, endsAtMs)
 
   if (!isDeepStrictEqual(pages.at(-1), lastPageBefore)) {
     throw new Error('read guild leaderboard: the ranks changed while the pages were read')

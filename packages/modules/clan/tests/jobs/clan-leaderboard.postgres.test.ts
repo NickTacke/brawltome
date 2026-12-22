@@ -249,6 +249,14 @@ describe('clan leaderboard job', () => {
     expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
   })
 
+  // on the last morning of a week, the last day of the one before is this far back
+  test('looks eight days back for the week before', async () => {
+    await saveWeek('2026-12-14', 1)
+    await collect()
+
+    expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+  })
+
   test('has no previous ranks when the week before was not stored', async () => {
     await saveWeek('2026-12-13', 1)
     await collect()
@@ -261,8 +269,9 @@ describe('clan leaderboard job', () => {
     async (callsBefore) => {
       await saveWeek('2026-12-21', 1)
 
+      // the ranks on a page stay the same, other guilds hold them
       const { outcome, events } = await collect((page, call) => ({
-        guilds: [{ guild_id: 1_000 + page, rank: call <= callsBefore ? page + 1 : page }],
+        guilds: [{ guild_id: (call <= callsBefore ? 5_000 : 1_000) + page, rank: page }],
       }))
 
       expect(outcome).toBe('succeeded')
@@ -316,7 +325,7 @@ describe('clan leaderboard job', () => {
     const { outcome, pages } = await collect(guildOnPage, { pageMs: clanLeaderboardLimitMs / 10 })
 
     expect(outcome).toBe('succeeded')
-    expect(pages).toHaveLength(11)
+    expect(pages).toHaveLength(10)
     expect(await readRanks('2026-12-22')).toEqual([{ clanId: 5, rank: 1 }])
   })
 
