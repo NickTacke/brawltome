@@ -252,7 +252,7 @@ const workerJobs = createWorkerJobs({
     createBrawlhallaClient: createWorkerBhApiClient,
     seasonPicks: {
       database: databases.main,
-      waitBetweenPlayers: waitForRenewal,
+      wait: waitForRenewal,
       now: () => new Date(),
       logger: telemetry.logger,
     },
