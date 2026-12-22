@@ -1,4 +1,4 @@
-import { playedAtOf } from './played-at'
+import { patchLabel, playedAtOf } from './played-at'
 import { sessionLabel } from './session-label'
 import type { Session } from './sessions'
 
@@ -9,13 +9,25 @@ function earlier(label: string): string {
   return spokenDays.has(label) ? `Earlier ${label.toLowerCase()}` : `Earlier on ${label}`
 }
 
-// two sessions on one day would carry one name; the older of them says so
+// named by the oldest match with a time. two sessions on one day would carry one name; the older of them says so
 export function sessionLabelsOf(sessions: Session[], now: Date, offsetMinutes: number): string[] {
-  const labels = sessions.map(({ matches }) => {
-    const oldest = matches.at(-1)
+  const taken = new Set<string>()
 
-    return oldest ? sessionLabel(new Date(playedAtOf(oldest)), now, offsetMinutes) : ''
+  return sessions.map(({ matches }) => {
+    const oldestPlayedAt = matches.map(playedAtOf).findLast((playedAt) => playedAt !== null)
+
+    if (!oldestPlayedAt) {
+      return matches[0] ? patchLabel(matches[0]) : ''
+    }
+
+    const label = sessionLabel(new Date(oldestPlayedAt), now, offsetMinutes)
+
+    if (taken.has(label)) {
+      return earlier(label)
+    }
+
+    taken.add(label)
+
+    return label
   })
-
-  return labels.map((label, index) => (label !== '' && labels[index - 1] === label ? earlier(label) : label))
 }

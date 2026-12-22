@@ -3,7 +3,6 @@ import { agoMarksOf } from './ago-marks'
 import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
-import { playedAtOf } from './played-at'
 import { sessionLabelsOf } from './session-labels'
 import { recordOf, sessionsOf } from './sessions'
 import { useClockOffset } from './use-clock-offset'
@@ -27,7 +26,7 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
     <>
       {sessions.map((session, index) => {
         const isWhole = !isCut || index < sessions.length - 1
-        const agoMarks = agoMarksOf(session.matches.map(playedAtOf), now)
+        const agoMarks = agoMarksOf(session.matches, now)
 
         return (
           <ListSection

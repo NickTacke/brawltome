@@ -14,7 +14,7 @@ import {
 } from './guild-styles'
 import { NumberCells } from './NumberCells'
 import { RankBar } from './RankBar'
-import { WeeklyRank } from './WeeklyRank'
+import { LastWeekRank } from './WeeklyRank'
 
 function GuildName({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
   const isWeekRankShown = order !== 'lastWeek' && guild.tier === topGuildTier && guild.weekRank !== null
@@ -32,9 +32,8 @@ function GuildName({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
         {fixEncoding(guild.clanName)}
       </Link>
       {isWeekRankShown && (
-        <span title="Rank last week" className="shrink-0 max-xl:hidden">
-          <span className="sr-only">Rank last week</span>
-          <WeeklyRank rank={guild.weekRank ?? 0} />
+        <span className="shrink-0 max-xl:hidden">
+          <LastWeekRank rank={guild.weekRank ?? 0} />
         </span>
       )}
     </span>

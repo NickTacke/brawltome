@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { fixEncoding, formatWhole } from '../../lib'
 import type { TopGuild } from '../../server/load-top-guilds'
+import { guildNameColour } from '../guilds/guild-styles'
 import { PlaceCell } from '../leaderboard/row/PlaceCell'
 import { columnLabel } from '../player/player-styles'
 import { lifetimeXpColumnStyle, topGuildsGridStyle } from './top-columns'
@@ -44,7 +45,7 @@ export function TopGuildRow({ guild, place }: { guild: TopGuild; place: number }
           to="/guild/$id"
           params={{ id: String(guild.clanId) }}
           preload={false}
-          className="block truncate text-base font-semibold text-strong transition-colors hover:text-primary"
+          className={`block truncate text-base font-semibold transition-colors hover:text-primary ${guildNameColour(guild.tier)}`}
         >
           {fixEncoding(guild.clanName)}
         </Link>

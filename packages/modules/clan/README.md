@@ -34,8 +34,8 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `db/`: `tables.ts` and one file per use case, for example `get-clan-profile.ts` and `publish-roster.ts`.
   `postgres-clans.ts` binds them to a database.
 - `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts`,
-  `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and turn the result into
-  the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
+  `read-clan-standing.ts`, `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and
+  turn the result into the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
   already read.
 - `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
   the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
@@ -75,8 +75,8 @@ Everything other packages may import is exported from `index.ts`, and only what 
 | Procedure                   | HTTP                                      | Returns                                                |
 | --------------------------- | ----------------------------------------- | ------------------------------------------------------ |
 | `clan.byId`                 | `GET /v1/clans/{id}`                      | the clan profile, or null if never fetched             |
-| `clan.membershipByPlayerId` | `GET /v1/players/{id}/clan`               | the player's clan id and name, or null                 |
-| `clan.standingById`         | `GET /v1/clans/{id}/standing`             | the clan's guild points and lifetime xp ranks, or null |
+| `clan.membershipByPlayerId` | `GET /v1/players/{id}/clan`               | the player's clan, its tier and weekly rank, or null   |
+| `clan.standingById`         | `GET /v1/clans/{id}/standing`             | the clan's ranks and tier, or null                     |
 | `clan.rankedList`           | `GET /v1/clans?page=n`                    | 30 stored clans per page, ranked by guild points       |
 | `clan.board`                | `GET /v1/clans/board?order=o&page=n`      | 30 guilds per page of the guild leaderboard            |
 | `clan.findOnBoard`          | `GET /v1/clans/board/find?order=o&text=t` | up to 7 guilds of it, by place or name                 |
@@ -92,7 +92,9 @@ are, with the game's gaps and ties. All-time ranks every stored clan that has gu
 elo those with at least 20 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
 it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing.
 
-`clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows.
+`clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows. Its `weekRank`, and the one of
+`clan.membershipByPlayerId`, is the game's own from the newest `leaderboard_ranks`, null for a clan outside its top 2,000.
+A clan's `tier` follows from its current xp (`domain/clan-tier.ts`).
 
 ## Refresh
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { replayName } from '../src/components/matches/upload/replay-name'
+import { replayName, replayPatch } from '../src/components/matches/upload/replay-name'
 
 test('a replay file is named after its map', () => {
   expect(replayName("[11.02] Shrek'sSwamp (2).replay")).toBe("Shrek's Swamp")
@@ -16,4 +16,11 @@ test('a file without a name of its own is a replay', () => {
   expect(replayName(null)).toBe('Replay')
   expect(replayName('[11.02] .replay')).toBe('Replay')
   expect(replayName('.replay')).toBe('Replay')
+})
+
+test('the patch comes from the name the game gave the file', () => {
+  expect(replayPatch('[10.09] Terminus.replay')).toBe('Patch 10.09')
+  expect(replayPatch('[8.03] Terminus (2).replay')).toBe('Patch 8.03')
+  expect(replayPatch('Terminus.replay')).toBeNull()
+  expect(replayPatch(null)).toBeNull()
 })

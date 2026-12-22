@@ -26,6 +26,7 @@ import {
   inspectReplayQueue,
   keepMatch,
   readParseArt,
+  readPatchNotes,
   readReplaysConfig,
 } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
@@ -276,6 +277,7 @@ if (replayFiles) {
     artStore: replayArt?.store ?? null,
     accounts,
     logger: moduleLogger,
+    readPatchNotes,
   })
 
   app.route('/internal/replays', createReplayWorkerRoutes({ jobs: replayJobs, token: replayConfig.workerToken }))

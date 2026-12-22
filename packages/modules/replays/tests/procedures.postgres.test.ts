@@ -25,6 +25,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   let operatorAccountId: string
   let discordIds = 0
   let brawlhallaIds = 2000
+  let lastPlayed = Date.parse('2026-11-01T18:00:00.000Z')
 
   beforeAll(async () => {
     database = await createTestDatabase({
@@ -89,12 +90,14 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     return new File([fakeReplay().bytes], '[11.00] Big Crystal Temple.replay')
   }
 
+  // each match a minute after the one before, while its patch was out
   async function parsedMatch(opponentId = 1002): Promise<string> {
     const { account, sessionToken } = await signIn()
     const brawlhallaId = ++brawlhallaIds
 
     await verify(account.id, brawlhallaId)
-    await call(procedures.upload, { files: [replayFile()] }, visitor(sessionToken))
+    lastPlayed += 60_000
+    await call(procedures.upload, { files: [replayFile()], lastModifiedMs: [lastPlayed] }, visitor(sessionToken))
 
     const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
@@ -210,12 +213,12 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(recent.matches[0]?.players.some((player) => player.isWinner)).toBe(true)
   })
 
-  test('the next page starts right after the last match, even one parsed microseconds before it', async () => {
+  test('the next page starts right after the last match, even one microseconds before it', async () => {
     const later = await parsedMatch()
     const earlier = await parsedMatch()
 
-    await database.sql`UPDATE replays.matches SET parsed_at = '2026-11-18 21:00:00.000500+00' WHERE id = ${later}`
-    await database.sql`UPDATE replays.matches SET parsed_at = '2026-11-18 21:00:00.000497+00' WHERE id = ${earlier}`
+    await database.sql`UPDATE replays.matches SET listed_at = '2026-11-18 21:00:00.000500+00' WHERE id = ${later}`
+    await database.sql`UPDATE replays.matches SET listed_at = '2026-11-18 21:00:00.000497+00' WHERE id = ${earlier}`
 
     const micros = String(Date.parse('2026-11-18T21:00:00.000Z') * 1000 + 500)
     const cursor = Buffer.from(`${micros}|${later}`).toString('base64url')
@@ -285,12 +288,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
   test('a listed match says when its file was last changed and each player’s best string; the match page does not', async () => {
     const { account, sessionToken } = await signIn()
-    const played = Date.parse('2026-11-20T18:30:00.000Z')
-
-    await database.sql`
-      INSERT INTO replays.worker_reports (patch, first_reported_at) VALUES ('11.00', '2026-11-18')
-      ON CONFLICT (patch) DO UPDATE SET first_reported_at = excluded.first_reported_at
-    `
+    const played = Date.parse('2026-11-10T18:30:00.000Z')
 
     await verify(account.id, 1001)
     await call(procedures.upload, { files: [replayFile()], lastModifiedMs: [played] }, visitor(sessionToken))

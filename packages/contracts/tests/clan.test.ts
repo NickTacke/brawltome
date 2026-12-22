@@ -96,7 +96,7 @@ describe('clan standing contract', () => {
     expect(clanStandingSchema.parse(unranked)).toEqual(unranked)
   })
 
-  test('takes the tier and the rank in the game, which a small clan has none of', () => {
+  test('takes the tier and the rank in the game, null for a small clan', () => {
     const standing = { guildPointsRank: 3, lifetimeXpRank: 1, lastWeekPoints: '1250', lastWeekRank: 2, tier: 1 }
 
     expect(clanStandingSchema.parse({ ...standing, weekRank: 329 }).weekRank).toBe(329)

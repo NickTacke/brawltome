@@ -14,6 +14,7 @@ import { addSetSwitch } from './migrations/0010-add-set-switch'
 import { addListFields } from './migrations/0011-add-list-fields'
 import { addLowPriority } from './migrations/0012-add-low-priority'
 import { addKeptUntil } from './migrations/0013-add-kept-until'
+import { addListedAt } from './migrations/0014-add-listed-at'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
@@ -52,6 +53,7 @@ export {
   trackReplayFile,
 } from './replay-files'
 export { type ReadReplayTimeline, readReplayTimeline, trimReplayTimeline } from './replay-timeline'
+export { readPatchNotes } from './source/brawlhalla-news'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
 const migrations = [
@@ -68,6 +70,7 @@ const migrations = [
   addListFields,
   addLowPriority,
   addKeptUntil,
+  addListedAt,
 ] as const
 
 export const replaysModule = {

@@ -27,10 +27,7 @@ function SittingSection({ id, sitting, now }: SittingSectionProps) {
   const record = isWhole && matches.length > 1 ? recordOf(matches, lead.brawlhallaId) : null
   const shown = isOpen ? matches : matches.slice(0, foldedTo)
 
-  const agoMarks = agoMarksOf(
-    shown.map((match) => match.parsedAt),
-    now,
-  )
+  const agoMarks = agoMarksOf(shown, now)
 
   return (
     <ListSection id={id} title={<SittingTitle players={players} />} record={record}>
@@ -65,7 +62,7 @@ type SittingListProps = {
   isCut: boolean
 }
 
-// everyone's matches, by the players who keep coming back in them, the latest upload first
+// everyone's matches, by the players who keep coming back in them, the latest played first
 export function SittingList({ matches, now, isCut }: SittingListProps) {
   const sittings = sittingsOf(matches, isCut)
   const keys = useKeptKeys(sittings)

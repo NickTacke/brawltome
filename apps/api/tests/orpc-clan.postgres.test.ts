@@ -38,7 +38,7 @@ const scenarios: ClanScenario[] = [...storedScenarios, ...nullScenarios]
 
 // a member of a stored clan, a player in no clan, and a member of a clan that has no profile
 const memberships = [
-  { playerId: 30, membership: { clanId: 101, clanName: 'Complete Clan' } },
+  { playerId: 30, membership: { clanId: 101, clanName: 'Complete Clan', tier: 5, weekRank: null } },
   { playerId: 8_888_888, membership: null },
   { playerId: 61, membership: null },
 ]
@@ -141,7 +141,15 @@ describe('clan.membershipByPlayerId over oRPC', () => {
 describe('clan.standingById over oRPC', () => {
   test('returns the standing of a stored clan at /rpc and at GET /v1/clans/{id}/standing', async () => {
     const client = createRpcClient()
-    const topStanding = { guildPointsRank: 1, lifetimeXpRank: 1, lastWeekPoints: null, lastWeekRank: null }
+
+    const topStanding = {
+      guildPointsRank: 1,
+      lifetimeXpRank: 1,
+      lastWeekPoints: null,
+      lastWeekRank: null,
+      tier: 5,
+      weekRank: null,
+    }
 
     expect(await client.clan.standingById({ id: completeClan.clan.clanId })).toEqual(topStanding)
 
@@ -159,6 +167,8 @@ describe('clan.standingById over oRPC', () => {
       lifetimeXpRank: 4,
       lastWeekPoints: null,
       lastWeekRank: null,
+      tier: 1,
+      weekRank: null,
     })
   })
 
