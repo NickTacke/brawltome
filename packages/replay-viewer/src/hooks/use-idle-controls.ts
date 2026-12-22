@@ -43,7 +43,7 @@ export function useIdleControls(rootRef: RefObject<HTMLElement | null>, isWatchi
     let isHeld = false
 
     const rest = () => {
-      const isMenuOpen = Boolean(rootRef.current?.querySelector('.btv-view-panel'))
+      const isMenuOpen = Boolean(rootRef.current?.querySelector('.btv-menu-panel'))
 
       if (isHeld || isMenuOpen) {
         timer = setTimeout(rest, IDLE_MS)

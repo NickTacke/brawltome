@@ -76,7 +76,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-under:empty { display: none; }
 .btv:fullscreen .btv-under > * { pointer-events: auto; }
 .btv:fullscreen .btv-page { max-height: 40vh; overflow-y: auto; }
-.btv:fullscreen .btv-button:hover, .btv:fullscreen .btv-select:hover {
+.btv:fullscreen .btv-button:hover {
   background: color-mix(in srgb, var(--btv-text) 14%, transparent);
 }
 /* the muted colour is made for the plain background, not for a stage that shows through it */
@@ -129,23 +129,23 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-keys { display: flex; gap: 3px; height: 18px; margin-top: 3px; overflow: hidden; }
 .btv-key { padding: 1px 5px; border-radius: 3px; font-size: 11px; line-height: 16px; background: var(--btv-held); }
 .btv-controls { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; box-sizing: border-box; }
-.btv-bar-end { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
-.btv-button, .btv-select {
-  appearance: none; height: 32px; box-sizing: border-box; border: 0; background: transparent; color: var(--btv-text);
-  font: inherit; border-radius: 4px; padding: 0 10px; cursor: pointer;
+.btv-bar-end { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
+.btv-button {
+  appearance: none; height: 34px; box-sizing: border-box; border: 0; background: transparent; color: var(--btv-text);
+  font: inherit; border-radius: 6px; padding: 0 10px; cursor: pointer;
 }
-.btv-button:hover, .btv-select:hover { background: var(--btv-control-hover); }
+.btv-button:hover { background: var(--btv-control-hover); }
 .btv-button:disabled { cursor: default; color: var(--btv-muted); opacity: 0.5; }
 .btv-button:disabled:hover { background: transparent; }
-.btv-button:focus-visible, .btv-select:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible,
-.btv-toggle input:focus-visible {
+.btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-toggle input:focus-visible {
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
 .btv-button[aria-expanded='true'] { background: var(--btv-control-hover); }
-.btv-icon-button { width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btv-icon-button, .btv-menu-button {
+  min-width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+}
 .btv-icon { width: 16px; height: 16px; display: block; }
-.btv-speed { min-width: 44px; text-align: center; }
-.btv-select option { background: var(--btv-control); color: var(--btv-text); }
+.btv-speed .btv-menu-button { padding: 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .btv-time { font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 8px; }
 .btv-time-total { color: var(--btv-muted); }
 .btv-track {
@@ -175,29 +175,48 @@ export const VIEWER_CSS = withFallbacks(`
   background: var(--btv-control); color: var(--btv-text); font-size: 12px; font-variant-numeric: tabular-nums;
   white-space: nowrap; pointer-events: none;
 }
-.btv-view { position: relative; }
-.btv-view-panel {
-  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 1; min-width: 200px; padding: 10px 12px;
-  display: flex; flex-direction: column; gap: 12px; background: var(--btv-control); border: 1px solid var(--btv-line);
-  border-radius: var(--btv-radius);
+.btv-menu { position: relative; }
+.btv-menu-panel {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 1; padding: 6px; display: flex;
+  flex-direction: column; background: var(--btv-control); border-radius: 8px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--btv-text) 10%, transparent), 0 12px 32px rgb(0 0 0 / 0.45);
 }
+.btv-view .btv-menu-panel { width: 272px; box-sizing: border-box; }
 /* up to the top of the screen, from the bar's top edge */
-.btv:fullscreen .btv-view-panel {
+.btv:fullscreen .btv-menu-panel {
   max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; box-sizing: border-box;
 }
-.btv-view-group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.btv-view-group legend { padding: 0; margin-bottom: 6px; color: var(--btv-muted); font-size: 12px; }
+.btv-menu-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding-left: 8px;
+}
 .btv-view-speed { display: none; }
-.btv-choices { display: flex; flex-wrap: wrap; gap: 2px; }
+.btv-choices { display: flex; gap: 2px; }
 .btv-choice {
-  appearance: none; border: 0; border-radius: 4px; padding: 4px 8px; background: transparent;
-  color: var(--btv-muted); font: inherit; white-space: nowrap; cursor: pointer;
+  appearance: none; height: 30px; border: 0; border-radius: 5px; padding: 0 10px; background: transparent;
+  color: var(--btv-muted); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+  cursor: pointer;
 }
 .btv-choice:hover { color: var(--btv-text); }
-.btv-choice[aria-pressed='true'] { background: var(--btv-line); color: var(--btv-text); }
-.btv-view-toggles { display: flex; flex-direction: column; gap: 6px; }
-.btv-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.btv-toggle input { margin: 0; accent-color: var(--btv-accent); }
+.btv-choice[aria-pressed='true'] { background: color-mix(in srgb, var(--btv-text) 14%, transparent); color: var(--btv-text); }
+.btv-switches {
+  display: flex; flex-direction: column; margin-top: 6px; padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--btv-text) 10%, transparent);
+}
+.btv-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 0 8px;
+  border-radius: 5px; color: var(--btv-muted); cursor: pointer;
+}
+.btv-toggle:hover, .btv-toggle:has(input:checked) { color: var(--btv-text); }
+.btv-toggle:hover { background: color-mix(in srgb, var(--btv-text) 6%, transparent); }
+/* a switch: the knob is the box's own background, so it needs no element beside it */
+.btv-toggle input {
+  appearance: none; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; cursor: pointer;
+  background: radial-gradient(circle at center, var(--btv-text) 6.5px, transparent 7px) left 0 top 0 / 18px 18px no-repeat
+    color-mix(in srgb, var(--btv-text) 18%, transparent);
+  transition: background-position 120ms ease-out, background-color 120ms ease-out;
+}
+.btv-toggle input:checked { background-color: var(--btv-accent); background-position: right 0 top 0; }
+@media (prefers-reduced-motion: reduce) { .btv-toggle input { transition: none; } }
 @container (max-width: 560px) {
   .btv-state { gap: 10px; padding: 8px; }
   .btv-lineup { gap: 8px; }
@@ -209,18 +228,16 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
   .btv-view-speed { display: flex; }
+  .btv-view-speed .btv-choice { padding: 0 7px; }
   .btv-inputs { gap: 4px; padding: 4px; font-size: 11px; }
   .btv-input-player { padding: 3px 5px; }
   .btv-input-head { gap: 5px; }
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
-  .btv-view { position: static; }
-  .btv-view-panel {
-    left: 8px; right: 8px; bottom: 56px; max-height: calc(100% - 64px); overflow-y: auto; gap: 8px;
-    box-sizing: border-box;
+  .btv-menu { position: static; }
+  .btv-view .btv-menu-panel {
+    left: 8px; right: 8px; bottom: 56px; width: auto; max-height: calc(100% - 64px); overflow-y: auto;
   }
-  .btv:fullscreen .btv-view-panel { bottom: calc(100% - 48px); }
-  .btv-view-group { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-  .btv-view-group legend { float: left; margin: 0 8px 0 0; }
-  .btv-view-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; width: 100%; }
+  .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
+  .btv-switches { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
 }
 `)

@@ -1,13 +1,13 @@
 import { timeAt } from '@brawltome/replay-core'
 import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
-import { speedOptions } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
 import type { Match } from '../match'
 import type { OverlayName, Overlays } from '../overlays'
 import { OVERLAY_NAMES } from '../overlays'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
+import { SpeedMenu } from './SpeedMenu'
 import type { TrackMarkers } from './Track'
 import { Track } from './Track'
 import { ViewMenu } from './ViewMenu'
@@ -57,23 +57,6 @@ function Clock({ match, playback }: Pick<ControlsProps, 'match' | 'playback'>) {
   )
 }
 
-function SpeedSelect({ playback }: Pick<ControlsProps, 'playback'>) {
-  return (
-    <select
-      className="btv-select btv-speed"
-      value={playback.speed}
-      aria-label="Speed"
-      onChange={(event) => playback.setSpeed(Number(event.currentTarget.value))}
-    >
-      {speedOptions(playback.speed).map((speed) => (
-        <option key={speed} value={speed}>
-          {speed}x
-        </option>
-      ))}
-    </select>
-  )
-}
-
 function FullscreenButton({ fullscreen }: Pick<ControlsProps, 'fullscreen'>) {
   if (!fullscreen.isSupported) {
     return null
@@ -111,7 +94,7 @@ export function Controls(props: ControlsProps) {
         <span className="btv-track-room" />
       )}
       <div className="btv-bar-end">
-        <SpeedSelect playback={playback} />
+        <SpeedMenu playback={playback} />
         <ViewMenu
           overlayNames={availableOverlays(props.match)}
           playback={playback}

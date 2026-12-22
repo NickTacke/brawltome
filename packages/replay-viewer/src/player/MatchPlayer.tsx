@@ -314,7 +314,7 @@ function PlayerStage(props: PlayerStageProps) {
   const isForControlsRef = useRef(false)
 
   const onPointerDown = (event: ReactPointerEvent) => {
-    const isClosingMenu = Boolean(props.rootRef.current?.querySelector('.btv-view-panel'))
+    const isClosingMenu = Boolean(props.rootRef.current?.querySelector('.btv-menu-panel'))
     const isWakingControls = props.isIdle && event.pointerType === 'touch'
 
     isForControlsRef.current = isClosingMenu || isWakingControls
