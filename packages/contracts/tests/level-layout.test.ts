@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { LevelLayout, LevelMovement } from '../src/level-layout'
 import { levelLayoutSchema } from '../src/level-layout'
 
 const bounds = { x: -100, y: 0, width: 3000, height: 1600 }
@@ -13,6 +14,22 @@ describe('level layout contract', () => {
     expect(levelLayoutSchema.parse({ ...layout, background: 'Backgrounds.BG_Demon.jpg' }).background).toBe(
       'Backgrounds.BG_Demon.jpg',
     )
+  })
+
+  test('accepts how platforms move, and art that names its movement', () => {
+    const movement: LevelMovement = {
+      periodMs: 120000,
+      keys: [
+        [0, 0, 0, 0],
+        [41000, 960, 0, 0],
+        [120000, 0, 0, 0],
+      ],
+    }
+
+    const moving: LevelLayout = { ...layout, art: [{ ...art, movement: 0 }], movements: [movement] }
+
+    expect(levelLayoutSchema.parse(moving)).toEqual(moving)
+    expect(() => levelLayoutSchema.parse({ ...moving, movements: [{ ...movement, keys: [[0, 0, 0]] }] })).toThrow()
   })
 
   test('rejects a missing camera and an unknown field', () => {
