@@ -1,9 +1,7 @@
 import { User } from '@solar-icons/react'
 import { AccountLink } from './AccountLink'
+import { RailTooltip } from './RailTooltip'
 import type { RailAccount } from './rail-account'
-import { railTooltipLook } from './rail-tooltip'
-
-const tooltipStyle = `absolute left-full ml-3 ${railTooltipLook}`
 
 const squareStyle =
   'flex size-10 items-center justify-center overflow-hidden rounded-control border-2 border-rail bg-raised text-soft transition-all group-hover:brightness-150'
@@ -29,7 +27,7 @@ export function RailAccountLink({ account }: { account: RailAccount }) {
           <User className="size-6" weight="Linear" aria-hidden="true" />
         )}
       </span>
-      <span className={tooltipStyle}>{tooltip}</span>
+      <RailTooltip>{tooltip}</RailTooltip>
     </AccountLink>
   )
 }
