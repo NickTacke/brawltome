@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { ReplayArt } from '../src'
+import type { ReplayArt, UploadOptions } from '../src'
 import { BrawltomeApiError, createClient } from '../src'
 import { createFetchMock, jsonResponse, parseBody, parseId } from './fetch-mock'
 
@@ -112,6 +112,46 @@ describe('uploadReplay', () => {
     const sent = await uploadedFile(view)
 
     expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([1, 2]))
+  })
+})
+
+describe('visibility', () => {
+  async function sentForm(options?: UploadOptions | string): Promise<FormData> {
+    const mock = createFetchMock([jsonResponse(parseBody('queued'))])
+
+    await createClient({ key, fetch: mock.fetch }).uploadReplay(new Uint8Array([1]), options)
+
+    const form = mock.requests[0]?.init.body
+
+    if (!(form instanceof FormData)) {
+      throw new Error('upload body is not a form')
+    }
+
+    return form
+  }
+
+  test('an upload names its visibility only when it is given one', async () => {
+    const asPrivate = await sentForm({ visibility: 'private', fileName: 'ranked.replay' })
+
+    expect(asPrivate.get('visibility')).toBe('private')
+    expect(asPrivate.get('file')).toHaveProperty('name', 'ranked.replay')
+    expect((await sentForm()).has('visibility')).toBe(false)
+    expect((await sentForm('ranked.replay')).has('visibility')).toBe(false)
+  })
+
+  test('is set on the parse as JSON', async () => {
+    const mock = createFetchMock([jsonResponse({ id: parseId, visibility: 'private' })])
+
+    await createClient({ key, fetch: mock.fetch }).setVisibility(parseId, 'private')
+
+    const request = mock.requests[0]
+    const headers = new Headers(request?.init.headers)
+
+    expect(request?.url).toBe(`https://api.brawltome.app/v1/replay-api/parses/${parseId}`)
+    expect(request?.init.method).toBe('PATCH')
+    expect(request?.init.body).toBe('{"visibility":"private"}')
+    expect(headers.get('content-type')).toBe('application/json')
+    expect(headers.get('authorization')).toBe(`Bearer ${key}`)
   })
 })
 

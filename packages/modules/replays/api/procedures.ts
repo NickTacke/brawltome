@@ -36,7 +36,7 @@ const timelineFileInputSchema = z.object({
   version: z.coerce.number().pipe(z.number().int().min(0).max(1000)),
 })
 
-// the site keeps a timeline private while replays are closed, and caches it for good once they're open
+// the site lets nothing keep a timeline while replays are closed, and a visitor's browser once they're open
 const timelineFileOutputSchema = z.object({
   headers: z.object({ 'x-replays-open': z.enum(['true', 'false']) }),
   body: z.file(),

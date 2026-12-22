@@ -1,4 +1,4 @@
-export type { BrawltomeClient, ClientOptions, FetchFunction, ReplayFile } from './client'
+export type { BrawltomeClient, ClientOptions, FetchFunction, ReplayFile, UploadOptions } from './client'
 export { createClient, DEFAULT_BASE_URL } from './client'
 export type { BrawltomeErrorCode } from './errors'
 export { BrawltomeApiError } from './errors'
@@ -25,6 +25,7 @@ export type {
   ReplayPlayerStats,
   ReplayStage,
   ReplayTimeline,
+  ReplayVisibility,
   ReplayWeaponStats,
 } from './types'
 export type { WaitOptions } from './wait'

@@ -1,3 +1,4 @@
+import type { ReplayVisibility } from '@brawltome/contracts'
 import { sql } from 'drizzle-orm'
 import { boolean, char, integer, pgSchema, timestamp, uuid, varchar } from 'drizzle-orm/pg-core'
 
@@ -22,6 +23,7 @@ export const parses = replayApiSchema.table('parses', {
   id: uuid('id').primaryKey().defaultRandom(),
   clientId: uuid('client_id').notNull(),
   digest: varchar('digest', { length: 71 }).notNull(),
+  visibility: varchar('visibility', { length: 7 }).$type<ReplayVisibility>().notNull().default('public'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })

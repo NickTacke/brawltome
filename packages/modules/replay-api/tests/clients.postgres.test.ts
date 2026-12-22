@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { ReplayVisibility } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { ClientCommandError, runClientCommand } from '../cli'
@@ -12,6 +13,8 @@ import {
   DEFAULT_PUBLIC_DAILY_PARSE_LIMIT,
   DEFAULT_REQUEST_LIMIT_PER_WINDOW,
 } from '../limits'
+import { handOverParses } from '../migrations/0006-hand-over-parses'
+import { findParse, recordParse } from '../parses'
 import { replayApiTablesOnly } from './own-tables'
 
 const connectionString = process.env.DATABASE_URL
@@ -107,6 +110,74 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
     expect(await authenticateClient(database.sql, key)).toMatchObject({
       client: { dailyParseLimit: 100, requestLimitPerWindow: 20 },
     })
+  })
+
+  async function makeKey(name: string): Promise<string> {
+    return (await createClient(database.sql, { name, dailyParseLimit: 500, requestLimitPerWindow: 100 })).client.id
+  }
+
+  function send(clientId: string, digest: string, visibility?: ReplayVisibility) {
+    return database.sql.begin((transaction) => recordParse(transaction, clientId, digest, visibility))
+  }
+
+  test("a site's new key takes over what its old ones sent, and nothing of another site", async () => {
+    const parse = await send(await makeKey('site-a'), 'sha256:aa', 'private')
+    const other = await send(await makeKey('site-b'), 'sha256:aa')
+
+    await run('revoke', '--name', 'site-b')
+    await run('revoke', '--name', 'site-a')
+    await makeKey('site-a')
+    await run('revoke', '--name', 'site-a')
+
+    const newKey = await makeKey('site-a')
+
+    expect(await findParse(database.sql, newKey, parse.id)).toEqual(parse)
+    expect(await findParse(database.sql, newKey, other.id)).toBeNull()
+    expect((await send(newKey, 'sha256:aa')).id).toBe(parse.id)
+  })
+
+  test('the migration hands over what keys replaced before had sent, one parse a file', async () => {
+    const older = await makeKey('site-a')
+
+    await run('revoke', '--name', 'site-a')
+
+    const old = await makeKey('site-a')
+
+    await run('revoke', '--name', 'site-a')
+
+    const live = await makeKey('site-a')
+    const other = await makeKey('site-b')
+    const kept = [await send(older, 'sha256:one'), await send(live, 'sha256:two'), await send(other, 'sha256:one')]
+
+    // each sent before by a key that is gone
+    await send(older, 'sha256:two')
+    await send(old, 'sha256:two')
+    await database.sql.begin((transaction) => transaction.unsafe(handOverParses.sql))
+
+    const parses = await database.sql<Array<{ id: string; clientId: string }>>`
+      SELECT id, client_id AS "clientId" FROM replay_api.parses
+    `
+
+    const holders = new Map(parses.map(({ id, clientId }) => [id, clientId]))
+
+    expect(holders).toEqual(new Map(kept.map(({ id }, index) => [id, index === 2 ? other : live])))
+  })
+
+  test('the migration leaves a site without a live key one parse a file, so its next key can take them', async () => {
+    const older = await makeKey('site-a')
+
+    await run('revoke', '--name', 'site-a')
+
+    const old = await makeKey('site-a')
+
+    await send(older, 'sha256:aa')
+
+    const parse = await send(old, 'sha256:aa')
+
+    await run('revoke', '--name', 'site-a')
+    await database.sql.begin((transaction) => transaction.unsafe(handOverParses.sql))
+
+    expect(await findParse(database.sql, await makeKey('site-a'), parse.id)).toEqual(parse)
   })
 
   test('the command writes the key to a file only its owner reads, and prints the path, not the key', async () => {

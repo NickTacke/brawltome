@@ -240,7 +240,7 @@ describe.skipIf(!connectionString)('replays 0014 add listed_at migration', () =>
   let database: TestDatabase
 
   beforeAll(async () => {
-    const before = replaysModule.migrations.filter((migration) => migration !== addListedAt)
+    const before = replaysModule.migrations.slice(0, replaysModule.migrations.indexOf(addListedAt))
 
     database = await createTestDatabase({
       label: 'replays_listed_at',

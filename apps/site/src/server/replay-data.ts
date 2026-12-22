@@ -118,11 +118,12 @@ export async function serveReplayFile(matchId: string, sessionToken?: string): P
   }
 }
 
-// the api tells the site whether replays are open to everyone; only then may shared caches keep a timeline
+// the api tells the site whether replays are open to everyone; only then may a browser keep a timeline. a shared cache
+// never may, since it would go on serving a match that was hidden meanwhile
 function playbackCacheControl(answer: Response): string {
   const isOpen = answer.headers.get('x-replays-open') === 'true'
 
-  return isOpen ? 'public, max-age=31536000, immutable' : 'private, no-store'
+  return isOpen ? 'private, max-age=31536000, immutable' : 'private, no-store'
 }
 
 // the trimmed timeline the site's own stage plays

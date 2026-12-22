@@ -16,6 +16,7 @@ type ErrorCode = { status: string; code: string; message: string; dataFields: st
 export const clientCalls: Record<string, string> = {
   'replayApi.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
   'replayApi.parse': 'const parse = await brawltome.getParse(id)',
+  'replayApi.setVisibility': "await brawltome.setVisibility(id, 'private')",
   'replayApi.data': 'const data = await brawltome.getData(id)',
   'replayApi.timeline': 'const timeline = await brawltome.getTimeline(id)',
   'replayApi.art': 'const art = await brawltome.getArt(id)',
@@ -46,21 +47,34 @@ function listErrorCodes(responses: Record<string, Response>): ErrorCode[] {
 
 function renderCurl(endpoint: Endpoint, baseUrl: string): string {
   const url = `${baseUrl}${endpoint.path.replaceAll(/\{(\w+)\}/g, (_, name: string) => `$${name.toUpperCase()}`)}`
-  const lines = [`curl ${endpoint.method === 'GET' ? '' : `-X ${endpoint.method} `}${url} \\`]
-  const isUpload = endpoint.operation.requestBody?.content['multipart/form-data'] !== undefined
+  const request = `curl ${endpoint.method === 'GET' ? '' : `-X ${endpoint.method} `}${url}`
+  const options = ['-H "Authorization: Bearer $BRAWLTOME_KEY"']
+  const body = endpoint.operation.requestBody?.content
   const isCompressed = endpoint.operation.responses['200']?.headers?.['content-encoding'] !== undefined
 
-  lines.push(`  -H "Authorization: Bearer $BRAWLTOME_KEY"${isUpload || isCompressed ? ' \\' : ''}`)
-
   if (isCompressed) {
-    lines.push('  --compressed')
+    options.push('--compressed')
   }
 
-  if (isUpload) {
-    lines.push('  -F file=@match.replay')
+  if (body?.['multipart/form-data']) {
+    options.push('-F file=@match.replay')
   }
 
-  return lines.join('\n')
+  if (body?.['application/json']) {
+    options.push('-H "Content-Type: application/json"', `-d '${readJsonExample(endpoint)}'`)
+  }
+
+  return [request, ...options].join(' \\\n  ')
+}
+
+function readJsonExample({ operation }: Endpoint): string {
+  const example = operation.requestBody?.content['application/json']?.example
+
+  if (example === undefined) {
+    throw new Error(`render the docs: the JSON body of ${operation.operationId} has no example`)
+  }
+
+  return JSON.stringify(example)
 }
 
 function renderParameters(allParameters: Parameter[], inline: InlineRenderer): string {
@@ -85,12 +99,13 @@ function renderParameters(allParameters: Parameter[], inline: InlineRenderer): s
 
 function renderRequestBody(operation: Operation, inline: InlineRenderer): string {
   const form = operation.requestBody?.content['multipart/form-data']?.schema
+  const json = operation.requestBody?.content['application/json']?.schema
 
-  if (!form) {
-    return ''
+  if (form) {
+    return `<h3>Form fields</h3>${renderFields(form, inline, 'request')}`
   }
 
-  return `<h3>Form fields</h3>${renderFields(form, inline, 'request')}`
+  return json ? `<h3>JSON body</h3>${renderFields(json, inline, 'request')}` : ''
 }
 
 function renderResponse(operation: Operation, inline: InlineRenderer): string {

@@ -29,6 +29,8 @@ export const replayFiles = replaysSchema.table('replay_files', {
   digest: varchar('digest', { length: 71 }).primaryKey(),
   byteSize: integer('byte_size').notNull(),
   patch: varchar('patch', { length: 16 }),
+  // every site that sent it wants it kept off BrawlTome's pages; an upload on BrawlTome itself shows its match anyway
+  isPrivate: boolean('is_private').notNull().default(false),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })

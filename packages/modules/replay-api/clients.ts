@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ApiKey } from './keys'
 import { generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from './keys'
 
@@ -27,14 +27,25 @@ export type ClientLimits = { dailyParseLimit?: number; requestLimitPerWindow?: n
 
 export class ClientNameTakenError extends Error {}
 
-// the key is returned once and never stored
-export async function createClient(
-  sql: Sql,
-  input: { name: string; dailyParseLimit: number; requestLimitPerWindow: number; isPublic?: boolean },
-): Promise<{ client: ApiClient; key: ApiKey }> {
+type NewClient = { name: string; dailyParseLimit: number; requestLimitPerWindow: number; isPublic?: boolean }
+
+// the key is returned once and never stored. a site that had a key before keeps the parses it sent with that one
+export async function createClient(sql: Sql, input: NewClient): Promise<{ client: ApiClient; key: ApiKey }> {
   const key = generateApiKey()
 
-  const [client] = await sql<ApiClient[]>`
+  const client = await sql.begin(async (transaction) => {
+    const created = await insertClient(transaction, input, key)
+
+    await takeOverParses(transaction, created)
+
+    return created
+  })
+
+  return { client, key }
+}
+
+async function insertClient(transaction: TransactionSql, input: NewClient, key: ApiKey): Promise<ApiClient> {
+  const [client] = await transaction<ApiClient[]>`
     INSERT INTO replay_api.clients (name, key_hash, key_prefix, daily_parse_limit, request_limit_per_window,
       is_public)
     VALUES (${input.name}, ${hashApiKey(key)}, ${keyPrefixOf(key)}, ${input.dailyParseLimit},
@@ -48,7 +59,16 @@ export async function createClient(
     throw new ClientNameTakenError(`create replay-api client ${input.name}: it has a live key already`)
   }
 
-  return { client, key }
+  return client
+}
+
+// the site knows its replays by these ids, and only a live key can still hide them. each earlier key handed its parses
+// on the same way, so a file has at most one of them
+async function takeOverParses(transaction: TransactionSql, client: ApiClient): Promise<void> {
+  await transaction`
+    UPDATE replay_api.parses SET client_id = ${client.id}
+    WHERE client_id IN (SELECT id FROM replay_api.clients WHERE name = ${client.name} AND status = 'revoked')
+  `
 }
 
 // keeps the limits the caller leaves out; null when the client has no live key

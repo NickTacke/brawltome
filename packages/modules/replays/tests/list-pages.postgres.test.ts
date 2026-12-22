@@ -135,6 +135,28 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     expect(await pagesOf(everyones, { queue: '1v1', limit: 2 })).toEqual(expected)
   })
 
+  test('a hidden match is on no page and in no record, and leaves no gap in either', async () => {
+    const shown = []
+
+    for (let index = 0; index < 4; index++) {
+      shown.unshift(await stored({ parsedAt: day(index) }))
+      await hide(await stored({ parsedAt: day(index + 0.5) }))
+    }
+
+    const expected = [shown.slice(0, 2), shown.slice(2)]
+
+    expect(await pagesOf(yours, { limit: 2 })).toEqual(expected)
+    expect(await pagesOf(everyones, { limit: 2 })).toEqual(expected)
+    expect((await readMatchRecord(database.sql, you)).games).toBe(4)
+  })
+
+  async function hide(id: string): Promise<void> {
+    await database.sql`
+      UPDATE replays.replay_files SET is_private = true
+      WHERE digest = (SELECT digest FROM replays.matches WHERE id = ${id})
+    `
+  }
+
   test('a page holds as many matches as asked for, and says whether there are more', async () => {
     for (let index = 0; index < 3; index++) {
       await stored({ parsedAt: day(index) })

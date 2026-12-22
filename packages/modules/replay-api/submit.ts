@@ -1,5 +1,6 @@
+import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
-import type { FileRejection, ObjectStore, UploadFile } from '@brawltome/replays'
+import type { FileRejection, ObjectStore, ReplayFile, UploadFile } from '@brawltome/replays'
 import {
   listPendingExtracts,
   queueExtract,
@@ -11,7 +12,9 @@ import {
 } from '@brawltome/replays'
 import type { ApiClient } from './clients'
 import { MAX_PENDING_PARSES, PUBLIC_DAILY_PARSE_TOTAL } from './limits'
+import type { Parse } from './parses'
 import { countPublicParsesToday, isSentToday, lockClient, readParseCounts, recordParse } from './parses'
+import { settleFilePrivacy } from './visibility'
 
 export type SubmitRefusal =
   | 'file-too-large'
@@ -20,7 +23,7 @@ export type SubmitRefusal =
   | 'public-daily-limit'
   | 'too-many-pending'
 
-export type SubmitOutcome = { parseId: string; digest: string } | { refusal: SubmitRefusal }
+export type SubmitOutcome = { parse: Parse } | { refusal: SubmitRefusal }
 
 type SubmitDeps = { database: Database; objectStore: ObjectStore }
 
@@ -29,8 +32,14 @@ const fileRefusals: Record<FileRejection, SubmitRefusal> = {
   'not-a-replay': 'not-a-replay',
 }
 
-// records the parse and queues the file, unless the file or the client's limits say no
-export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: UploadFile): Promise<SubmitOutcome> {
+// records the parse and queues the file, unless the file or the client's limits say no. without a visibility the file
+// keeps the one it was sent with before, and a new one is public
+export async function submitParse(
+  deps: SubmitDeps,
+  client: ApiClient,
+  upload: UploadFile,
+  visibility?: ReplayVisibility,
+): Promise<SubmitOutcome> {
   const read = await readReplayFile(upload)
 
   if ('rejection' in read) {
@@ -59,19 +68,30 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
       return { refusal }
     }
 
-    const isRetryLater = client.isPublic && (await hasFailedToday(transaction, client.id, file.digest))
-    const parseId = await recordParse(transaction, client.id, file.digest)
-
-    if (isRetryLater) {
-      await trackReplayFile(deps.objectStore, transaction, file)
-
-      return { parseId, digest: file.digest }
-    }
-
-    await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
-
-    return { parseId, digest: file.digest }
+    return { parse: await takeFile(deps, transaction, client, file, visibility) }
   })
+}
+
+async function takeFile(
+  deps: SubmitDeps,
+  transaction: TransactionSql,
+  client: ApiClient,
+  file: ReplayFile,
+  visibility?: ReplayVisibility,
+): Promise<Parse> {
+  const isRetryLater = client.isPublic && (await hasFailedToday(transaction, client.id, file.digest))
+  const parse = await recordParse(transaction, client.id, file.digest, visibility)
+
+  if (isRetryLater) {
+    await trackReplayFile(deps.objectStore, transaction, file)
+  } else {
+    await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
+  }
+
+  // last, since only now the file is sure to have its row
+  await settleFilePrivacy(transaction, file.digest)
+
+  return parse
 }
 
 // a client reads a parse whose match gave up its line, so its file is played again. that counts as a file sent today,
