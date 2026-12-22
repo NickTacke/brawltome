@@ -23,8 +23,9 @@ export type ClipLoop = {
   onEnd: () => void
 }
 
-// draws one moment of a clip, and says whether all of its art was there
-function createPainter({ canvas, viewer, replay, clip }: ClipLoop): (timeMs: number) => boolean {
+// draws one moment of a clip, and says whether all of its art was there. a clip that moves plays on without a map or
+// a portrait that is slow, which only a picture that stays has to be drawn again for
+function createPainter({ canvas, viewer, replay, clip }: ClipLoop, isMoving: boolean): (timeMs: number) => boolean {
   const { source } = replay
   const { fromMs, toMs } = loopOf(clip)
   const range = { fromStep: stepOfTime(source, fromMs), toStep: stepOfTime(source, toMs) }
@@ -39,6 +40,7 @@ function createPainter({ canvas, viewer, replay, clip }: ClipLoop): (timeMs: num
         step,
         view: viewAt(step),
         showBubbles: false,
+        isMoving,
         drawOverlay: (ctx, frame) => drawLive(ctx, frame, replay),
       })
     )
@@ -72,7 +74,7 @@ export function playClipLoop(loop: ClipLoop): () => void {
   const { clip, onFrame, onEnd } = loop
   const { source } = loop.replay
   const { fromMs, toMs } = loopOf(clip)
-  const paint = createPainter(loop)
+  const paint = createPainter(loop, true)
   let atMs = fromMs
 
   return everyFrame((passedMs) => {
@@ -94,7 +96,7 @@ export function playClipLoop(loop: ClipLoop): () => void {
 export function showClipStill(loop: ClipLoop): () => void {
   const { clip, onFrame } = loop
   const { fromMs, toMs } = loopOf(clip)
-  const paint = createPainter(loop)
+  const paint = createPainter(loop, false)
   const hitMs = clip.startMs + impactMs
 
   const stop = everyFrame(() => {

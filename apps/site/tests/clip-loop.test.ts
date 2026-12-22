@@ -27,16 +27,18 @@ const before = { requestAnimationFrame: globalThis.requestAnimationFrame, now: p
 let frames: FrameRequestCallback[] = []
 let nowMs = 0
 let hasArt = true
+let arePicturesSlow = false
 let steps: number[] = []
 let seen: Array<{ progress: number; landed: number }> = []
 let ends = 0
 let stop = () => {}
 
 const viewer = {
-  drawStill: (_canvas: unknown, { step }: { step: number }) => {
+  // as the viewer answers: a picture that stays is one to draw again while a map or a portrait is slow
+  drawStill: (_canvas: unknown, { step, isMoving }: { step: number; isMoving?: boolean }) => {
     steps.push(step)
 
-    return hasArt
+    return hasArt && (isMoving === true || !arePicturesSlow)
   },
 } as unknown as ReplayViewerHandle
 
@@ -69,6 +71,7 @@ beforeEach(() => {
   nowMs = 0
   ends = 0
   hasArt = true
+  arePicturesSlow = false
   performance.now = () => nowMs
 
   Object.assign(globalThis, {
@@ -100,6 +103,29 @@ describe('a clip in the mini player', () => {
 
     frame(20)
     expect(steps.at(-1)).toBeLessThan(stepOfTime(source, clip.startMs))
+  })
+
+  test('plays on while a map or a portrait is slow', () => {
+    arePicturesSlow = true
+    stop = playClipLoop(loop)
+    frame(20)
+    frame(20)
+    frame(20)
+
+    expect(new Set(steps).size).toBeGreaterThan(1)
+  })
+
+  test('the picture for less motion is drawn again until slow pictures are there', () => {
+    arePicturesSlow = true
+    stop = showClipStill(loop)
+    frame(20)
+    frame(20)
+    expect(steps).toHaveLength(2)
+
+    arePicturesSlow = false
+    frame(20)
+    frame(20)
+    expect(steps).toHaveLength(3)
   })
 
   test('waits for its art, and skips nothing after a pause', () => {
