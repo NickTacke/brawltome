@@ -199,6 +199,30 @@ describe('clan.rankedList over oRPC', () => {
   })
 })
 
+describe('the guild board over oRPC', () => {
+  test('returns the first page at /rpc and at GET /v1/clans/board', async () => {
+    const client = createRpcClient()
+    const board = await client.clan.board({ order: 'xp', page: 1 })
+
+    expect(board.entries[0]?.place).toBe(1)
+    expect(board.totalRows).toBe(storedScenarios.length)
+    expect(await fetchJson('/v1/clans/board?order=xp&page=1')).toEqual({ status: 200, body: board })
+  })
+
+  test('finds a guild by its place at /rpc and at GET /v1/clans/board/find', async () => {
+    const client = createRpcClient()
+    const found = await client.clan.findOnBoard({ order: 'xp', text: '#1' })
+
+    expect(found[0]?.place).toBe(1)
+    expect(await fetchJson('/v1/clans/board/find?order=xp&text=%231')).toEqual({ status: 200, body: found })
+  })
+
+  test('rejects an order the contract does not know', async () => {
+    expect((await fetchJson('/v1/clans/board?order=name&page=1')).status).toBe(400)
+    expect((await fetchJson('/v1/clans/board/find?order=xp&text=')).status).toBe(400)
+  })
+})
+
 describe('the internal secret on the oRPC clan reads', () => {
   for (const { caller, headers } of refusedCallers) {
     test(`refuses ${caller} over /rpc with FORBIDDEN`, async () => {
@@ -209,6 +233,8 @@ describe('the internal secret on the oRPC clan reads', () => {
       await expect(client.clan.membershipByPlayerId({ id: 30 })).rejects.toMatchObject(forbidden)
       await expect(client.clan.standingById({ id: completeClan.clan.clanId })).rejects.toMatchObject(forbidden)
       await expect(client.clan.rankedList({ page: 1 })).rejects.toMatchObject(forbidden)
+      await expect(client.clan.board({ order: 'xp', page: 1 })).rejects.toMatchObject(forbidden)
+      await expect(client.clan.findOnBoard({ order: 'xp', text: 'a' })).rejects.toMatchObject(forbidden)
     })
 
     test(`refuses ${caller} over /v1 with 403`, async () => {
@@ -236,6 +262,8 @@ describe('the OpenAPI document with the clan module loaded', () => {
 
     expect(Object.keys(document.paths).sort()).toEqual([
       '/clans',
+      '/clans/board',
+      '/clans/board/find',
       '/clans/{id}',
       '/clans/{id}/standing',
       '/players/{id}/clan',
