@@ -2,14 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { MatchesView } from '../components/matches/MatchesView'
 import { listQueues } from '../components/matches/matches-model'
-import { addressText } from '../components/matches/search/search-text'
+import { textInAddress } from '../components/matches/search/search-text'
 import { getMatchesPage } from '../server/replays'
 
 const searchSchema = z.object({
   list: z.enum(['yours', 'everyone', 'older']).optional().catch(undefined),
   queue: z.enum(listQueues).optional().catch(undefined),
-  // the router reads digits as a number
-  q: z.union([z.string(), z.number()]).transform(String).transform(addressText).optional().catch(undefined),
+  q: z.unknown().transform(textInAddress).optional(),
 })
 
 export const Route = createFileRoute('/matches')({

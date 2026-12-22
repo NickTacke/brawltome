@@ -1,5 +1,5 @@
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
-import { addressText } from './search-text'
+import { textInAddress } from './search-text'
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -18,11 +18,16 @@ export function useAddressText(shown: string | undefined): {
   const navigate = useNavigate()
 
   // on the way to another page the address says nothing about this one
-  const text = location.pathname === '/matches' ? textIn(location.search) : shown
+  const text = location.pathname === '/matches' ? textInAddress(location.search.q) : shown
 
   // the letters of one search are one step in the history. starting one, ending one, and typing after a tab was picked
   // are steps of their own, so back never skips a tab
   function search(next: string | undefined) {
+    // the visitor went to another page before the typing pause was over
+    if (history.location.pathname !== '/matches') {
+      return
+    }
+
     const isTyped = next !== undefined
 
     void navigate({
@@ -35,8 +40,4 @@ export function useAddressText(shown: string | undefined): {
   }
 
   return { text, search }
-}
-
-function textIn({ q }: { q?: unknown }): string | undefined {
-  return typeof q === 'string' || typeof q === 'number' ? addressText(String(q)) : undefined
 }

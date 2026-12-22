@@ -230,6 +230,9 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(ids.indexOf(newer)).toBeLessThan(ids.indexOf(older))
     expect(recent.matches[0]?.mapPictureUrl).toBeNull()
     expect(recent.matches[0]?.players.some((player) => player.isWinner)).toBe(true)
+
+    expect((await call(procedures.recentMatches, { q: 'bravo' }, visitor())).matches).not.toEqual([])
+    expect((await call(procedures.recentMatches, { q: 'nobody' }, visitor())).matches).toEqual([])
   })
 
   test('the next page starts right after the last match, even one microseconds before it', async () => {
@@ -327,6 +330,11 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(none).toMatchObject({ matches: [], found: { games: 0, wins: 0, draws: 0 }, record: { games: 2 } })
     // an older site reads these strictly, and doesn't know the field
     expect(blank).not.toHaveProperty('found')
+
+    const ofQueue = async (queue: '1v1' | 'ffa') =>
+      (await call(procedures.myMatches, { q: 'bravo', queue }, visitor(sessionToken))).found?.games
+
+    expect([await ofQueue('1v1'), await ofQueue('ffa')]).toEqual([2, 0])
   })
 
   test('a listed match says when its file was last changed and each player’s best string; the match page does not', async () => {
@@ -387,6 +395,11 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     expect(mine.hasOlderMatches).toBe(true)
     expect(older.matches.map((match) => match.id)).toEqual([mine.replays[0]?.matchId as string])
+
+    const searched = async (q: string) =>
+      (await call(procedures.myOlderMatches, { q }, visitor(uploader.sessionToken))).matches.length
+
+    expect([await searched('bravo'), await searched('nobody')]).toEqual([1, 0])
 
     expect(await call(procedures.mine, undefined, visitor(other.sessionToken))).toEqual({ replays: [] })
     expect((await call(procedures.myOlderMatches, {}, visitor(other.sessionToken))).matches).toEqual([])

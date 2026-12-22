@@ -56,9 +56,9 @@ profile. Besides its own page, only the account that uploaded it finds it, in it
 (`older-matches.ts`). An account without any isn't told of that list.
 
 A visitor's own matches, the recent ones and their older replays can be searched: each word has to be in a player's
-name, a legend's or the map's, as the list shows them (`match-search.ts`). For their own matches the answer also counts
-what the search found on every page. No index helps a search. Over 200,000 matches one takes up to 0.4 seconds, so add
-an index before there are many more.
+name, a legend's or the map's, as the list shows them (`match-search.ts`). For their own matches the first page also
+counts everything the search found. No index helps a search, and each word adds to it: over 200,000 matches one word
+takes about 0.2 seconds, and six that find nothing 0.6. Add an index before there are many more.
 
 A replay doesn't say when it was played, but the game writes the file as the match ends, so an upload carries the time
 its file was last changed. `matches.played_at` is the earliest its uploads say, because a copy only ever has a later

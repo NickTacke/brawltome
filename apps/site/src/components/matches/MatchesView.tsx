@@ -6,6 +6,7 @@ import { PagedMatches } from './list/PagedMatches'
 import type { ListFilter, MatchesPage, ViewName } from './matches-model'
 import { hiddenInList, readyMatchesOf, uploadsInView, viewsOf } from './matches-model'
 import { OlderMatches } from './older/OlderMatches'
+import { SearchStatus } from './search/SearchStatus'
 import { DropHere } from './upload/DropHere'
 import { DropZone } from './upload/DropZone'
 import { PendingUploads } from './upload/PendingUploads'
@@ -47,6 +48,7 @@ function VisitorMatches({ page, filter }: FilteredProps<VisitorPage>) {
   return (
     <>
       <MatchesHead action={<HeadAction page={page} />} views={['everyone']} current="everyone" filter={filter} />
+      <SearchStatus q={filter.q} list={page.recent} />
       <PagedMatches name="everyone" first={page.recent} filter={filter} yourId={null} loadedAt={page.loadedAt} />
     </>
   )
@@ -63,14 +65,17 @@ function UploaderMatches({ page, list, filter, refresh }: UploaderMatchesProps) 
   const views = viewsOf(page)
   const current = views.find((view) => view === list) ?? views[0] ?? 'everyone'
   const lists = { yours: page.mine, everyone: page.recent, older: page.older ?? noMatches }
-  const ready = hiddenInList([...upload.known, ...readyMatchesOf(page.replays, loadedAt)], lists[current].matches)
+  const ready = [...upload.known, ...readyMatchesOf(page.replays, loadedAt)]
+  // a search shows what it found and nothing else
+  const linked = filter.q ? [] : hiddenInList(ready, lists[current].matches)
 
   useChecksWhileReading(page.replays, refresh)
 
   return (
     <DropZone upload={upload}>
       <MatchesHead action={<UploadAction upload={upload} />} views={views} current={current} filter={filter} />
-      <PendingUploads uploads={uploads} ready={ready} message={upload.message} refusals={upload.refusals} />
+      <PendingUploads uploads={uploads} ready={linked} message={upload.message} refusals={upload.refusals} />
+      <SearchStatus q={filter.q} list={lists[current]} />
       {views.includes('yours') ? null : <DropHere upload={upload} />}
       {current === 'older' ? (
         <OlderMatches first={lists.older} filter={filter} />

@@ -347,6 +347,32 @@ describe('a search of the matches', () => {
     }
   })
 
+  test('says out loud what it found', async () => {
+    const nothing = { matches: [], nextCursor: null }
+    const mine = { ...yourMatches, found: { games: 70, wins: 40, draws: 1 }, nextCursor: 'next' }
+    const page = signedInPage({ mine, recent: { matches: [summary()], nextCursor: 'next' }, older: nothing })
+
+    const statusOf = async (list: 'yours' | 'everyone' | 'older', q?: string) => {
+      const html = await renderInRouter(<MatchesView page={page} list={list} filter={{ q }} />)
+
+      return /<p role="status"[^>]*>([^<]*)</.exec(html)?.[1]
+    }
+
+    expect(await statusOf('yours', 'alpha')).toBe('70 matches found')
+    expect(await statusOf('everyone', 'alpha')).toBe('More than 1 matches found')
+    expect(await statusOf('older', 'alpha')).toBe('No matches found')
+    expect(await statusOf('yours')).toBe('')
+  })
+
+  test('leaves out the links to fresh uploads', async () => {
+    const id = '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e99'
+    const replays = [upload({ status: 'done', matchId: id, createdAt: '2026-11-18T21:59:00.000Z' })]
+    const page = signedInPage({ replays })
+
+    expect(await renderInRouter(<MatchesView page={page} />)).toContain('Open match')
+    expect(await renderInRouter(<MatchesView page={page} filter={filter} />)).not.toContain('Open match')
+  })
+
   test('lists what an api sends that doesn’t know of searching', async () => {
     const html = await renderInRouter(<MatchesView page={signedInPage()} filter={filter} />)
 

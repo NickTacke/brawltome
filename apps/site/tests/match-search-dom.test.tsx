@@ -54,8 +54,15 @@ function createTestRouter(address: string, Field: Field) {
     },
   })
 
+  const leaderboard = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/leaderboard',
+    loader: () => answer,
+    component: () => <p>the leaderboard</p>,
+  })
+
   return createRouter({
-    routeTree: rootRoute.addChildren([matches]),
+    routeTree: rootRoute.addChildren([matches, leaderboard]),
     history: createMemoryHistory({ initialEntries: [address] }),
     defaultPendingMs: 60_000,
   })
@@ -128,6 +135,18 @@ describe('the search field of the matches page', () => {
     expect(document.activeElement).not.toBe(field())
 
     await back()
+    expect([address(), field().value]).toEqual(['?q=kelpo', 'kelpo'])
+  })
+
+  test('keeps its text when escape only drops a word still being composed', async () => {
+    await open('/matches?q=kelpo', MatchSearch)
+    await press('/', document.body)
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true })
+
+    await act(async () => field().dispatchEvent(escape))
+    await settle()
+
     expect([address(), field().value]).toEqual(['?q=kelpo', 'kelpo'])
   })
 
@@ -205,9 +224,23 @@ describe('typing in the search field', () => {
     expect(container.textContent).toContain('found for kelpo')
   })
 
+  test('doesn’t bring back a visitor who left for a page that is still loading', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+
+    answer = promise
+    await type('kel', 0)
+    await act(async () => void router.navigate({ to: '/leaderboard' }))
+    await settle(longerThanTypingPauseMs)
+    await act(async () => resolve())
+    await settle()
+
+    expect(router.history.location.pathname).toBe('/leaderboard')
+    expect(container.textContent).toBe('the leaderboard')
+  })
+
   test('takes no more words than can be searched for', async () => {
     await type('a b c d e f g h i j k')
 
-    expect(shown()).toEqual(['?q=a+b+c+d+e+f+g+h+i+j', 'a b c d e f g h i j'])
+    expect(shown()).toEqual(['?q=a+b+c+d+e+f', 'a b c d e f'])
   })
 })

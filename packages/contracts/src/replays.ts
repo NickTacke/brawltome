@@ -178,7 +178,7 @@ export const matchPageInputSchema = z.object({
 })
 
 export const MAX_SEARCH_LENGTH = 100
-export const MAX_SEARCH_WORDS = 10
+export const MAX_SEARCH_WORDS = 6
 
 // typed text as its words. postgres can't take a null character
 const searchWordsSchema = z
