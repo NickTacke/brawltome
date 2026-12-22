@@ -10,7 +10,11 @@ import type { MemberRating } from '../../domain/clan-ratings'
 import { clanModule } from '../../index'
 import type { ClanLeaderboardPayload } from '../../jobs/clan-leaderboard-contracts'
 import { clanLeaderboardLimitMs, clanLeaderboardPages, createClanLeaderboardJob } from '../../jobs/clan-leaderboard-job'
-import { clanLeaderboardRefreshGuilds, createClanLeaderboardRefreshJob } from '../../jobs/clan-leaderboard-refresh-job'
+import {
+  allTimeLeaderboardGuilds,
+  clanLeaderboardRefreshGuilds,
+  createClanLeaderboardRefreshJob,
+} from '../../jobs/clan-leaderboard-refresh-job'
 import {
   reconcileClanLeaderboardRefreshSchedule,
   reconcileClanLeaderboardSchedule,
@@ -402,6 +406,36 @@ describe('clan leaderboard refresh job', () => {
     await saveGuilds([20], '2026-12-22')
 
     expect((await refresh()).calls).toEqual(['profile 20', 'roster 20'])
+  })
+
+  test('also takes the guilds with the most points or lifetime xp of all time', async () => {
+    const quietGuilds = allTimeLeaderboardGuilds + 2
+
+    // guild 1 leads by points and the last one by xp. guild 501 is just outside the top 500 of either
+    await database.sql`INSERT INTO clans.clans (clan_id) SELECT generate_series(1, ${quietGuilds}::int)`
+
+    await database.sql`
+      INSERT INTO clans.profiles (clan_id, clan_name, clan_create_date, clan_xp, clan_lifetime_xp, guild_points)
+      SELECT id, 'Guild', now(), 0, CASE WHEN id = ${quietGuilds}::int THEN 9999 ELSE 1000 - id END, 1000 - id
+      FROM generate_series(1, ${quietGuilds}::int) id
+    `
+
+    await database.sql`
+      INSERT INTO clans.profile_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT id, ${noon}::timestamptz, '{}', ${noon}::timestamptz, '{}'
+      FROM generate_series(2, ${allTimeLeaderboardGuilds}::int) id
+    `
+
+    await database.sql`
+      INSERT INTO clans.roster_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT clan_id, checked_at, check_provenance, last_success_at, last_success_provenance FROM clans.profile_state
+    `
+
+    await saveGuilds([700])
+
+    const { calls } = await refresh()
+
+    expect(calls.filter((call) => call.startsWith('profile'))).toEqual(['profile 700', 'profile 1', 'profile 502'])
   })
 
   test('refreshes a profile after 12 hours and a roster after a day', async () => {
