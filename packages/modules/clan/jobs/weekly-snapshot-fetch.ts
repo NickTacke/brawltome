@@ -11,7 +11,7 @@ export type GuildStatsFetcher = {
 // an error is a guild that failed or answered 404 on every retry
 export type GuildStatsFetch = { payload: unknown } | { error: unknown }
 
-// V1's guild pages drop out, mostly for 10 to 30 seconds, and answer 404 or 500 for every guild meanwhile, so the
+// one failed call makes V1 answer 404 or 500 for every guild for the next 10 to 30 seconds, whoever made it, so the
 // waits together outlast that. each retry is a new call, so it goes through admission again
 export const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
 

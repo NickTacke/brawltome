@@ -130,7 +130,10 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   or whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
-  answer at all end the run, since V1 is down then, and so do four and a half minutes when V1 is slow
+  answer at all end the run, since V1 is down then. A run of four and a half minutes starts no new guild. V1's cache keeps
+  an error for about 10 s and gives it to every guild asked for on the same page, so one guild that is gone fails the
+  healthy ones after it. So the run asks a page nothing for 12 s after a failed call, and then asks for that guild once
+  more. A section that never answered, or not for two days, rests for four hours
 
 After its refreshes, every `clan-leaderboard-refresh` run also rates the 1,500 stored clans rated longest ago, so each
 clan's `ratings` row is about half an hour old at most. That step reads our own data only and goes on when V1 is down.

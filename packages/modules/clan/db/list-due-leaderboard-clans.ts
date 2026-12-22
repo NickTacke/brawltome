@@ -1,5 +1,5 @@
 import type { Database } from '@brawltome/foundation'
-import { and, asc, desc, eq, inArray, isNull, lt, max, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, max, or, sql } from 'drizzle-orm'
 import { union } from 'drizzle-orm/pg-core'
 import type { ClanRefreshSection } from '../domain/refresh-section'
 import { clans, leaderboardRanks, profileState, profiles, rosterState } from './tables'
@@ -11,6 +11,9 @@ export type DueClanRules = {
   rosterStaleBefore: Date
   // a section checked after this rests, whether the check succeeded or not
   restedBefore: Date
+  // a section that never answered, or last did before this, is taken for broken and rests longer
+  brokenBefore: Date
+  brokenRestedBefore: Date
   // how many clans to take from the top of the all-time points, and as many by lifetime xp
   allTimeClans: number
   limit: number
@@ -18,11 +21,19 @@ export type DueClanRules = {
 
 type SectionState = typeof profileState | typeof rosterState
 
-function isSectionDue(state: SectionState, staleBefore: Date, restedBefore: Date) {
+function isSectionDue(state: SectionState, staleBefore: Date, rules: DueClanRules) {
+  const { restedBefore, brokenBefore, brokenRestedBefore } = rules
   const isStale = or(isNull(state.lastSuccessAt), lt(state.lastSuccessAt, staleBefore))
-  const isRested = or(isNull(state.checkedAt), lt(state.checkedAt, restedBefore))
+  const answeredLately = gte(state.lastSuccessAt, brokenBefore)
 
-  return sql<boolean>`(${and(isStale, isRested)})`
+  const isRested = or(
+    isNull(state.checkedAt),
+    lt(state.checkedAt, brokenRestedBefore),
+    and(answeredLately, lt(state.checkedAt, restedBefore)),
+  )
+
+  // null for a section that never answered and still rests
+  return sql<boolean | null>`(${and(isStale, isRested)})`
 }
 
 // a clan can lead the all-time rankings and still be too quiet for the game's weekly one
@@ -50,9 +61,9 @@ function selectLeaderboardClans(database: Database, allTimeClans: number) {
 // clans of any of the rankings with a stale section, the longest unchecked first. a clan that keeps failing goes to the
 // back that way, instead of holding up the others
 export async function listDueLeaderboardClans(database: Database, rules: DueClanRules): Promise<DueClan[]> {
-  const { profileStaleBefore, rosterStaleBefore, restedBefore, allTimeClans, limit } = rules
-  const isProfileDue = isSectionDue(profileState, profileStaleBefore, restedBefore)
-  const isRosterDue = isSectionDue(rosterState, rosterStaleBefore, restedBefore)
+  const { profileStaleBefore, rosterStaleBefore, allTimeClans, limit } = rules
+  const isProfileDue = isSectionDue(profileState, profileStaleBefore, rules)
+  const isRosterDue = isSectionDue(rosterState, rosterStaleBefore, rules)
   const newestBoard = database.db.select({ collectedOn: max(leaderboardRanks.collectedOn) }).from(leaderboardRanks)
   const isOnNewestBoard = and(eq(leaderboardRanks.clanId, clans.clanId), eq(leaderboardRanks.collectedOn, newestBoard))
 
