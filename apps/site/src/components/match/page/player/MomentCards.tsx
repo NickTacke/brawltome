@@ -97,7 +97,7 @@ export function MomentCards({ label, moments, captionOf, story, replay }: Moment
         tabIndex={-1}
         aria-label={label}
         onKeyDown={walkMarks}
-        className={`grid gap-x-4 gap-y-7 outline-none max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 ${columns}`}
+        className={`grid gap-x-4 gap-y-7 outline-none max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 ${columns}`}
       >
         {shown.map((moment, index) => (
           <MomentCard
