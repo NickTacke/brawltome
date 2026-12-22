@@ -25,22 +25,23 @@ const ladders = laddersOf([
   regionLadder('2v2', 'EU', { 1500: 150, 1700: 50 }),
 ])
 
-const moves = (share: number, lastShare: number) => ({
+const moves = (share: number, from: number, to: number) => ({
   picks: [
-    { scope: 'all' as const, share, lastShare, changeMargin: 0.001 },
-    { scope: 'EU' as const, share, lastShare, changeMargin: 0.001 },
+    { scope: 'all' as const, share },
+    { scope: 'EU' as const, share },
   ],
+  changes: [{ scope: 'all' as const, from, to, margin: 0.001 }],
 })
 
 const legends = seasonOf(
   [
-    legendOf('teros', { ...moves(0.05, 0.02), weapons: ['Axe', 'Hammer'] }),
-    legendOf('diana', { ...moves(0.03, 0.04), weapons: ['Bow', 'Blasters'] }),
+    legendOf('teros', { ...moves(0.06, 0.02, 0.05), weapons: ['Axe', 'Hammer'] }),
+    legendOf('diana', { ...moves(0.03, 0.04, 0.03), weapons: ['Bow', 'Blasters'] }),
   ],
   {
     scopes: [
-      { scope: 'all', players: 1304 },
-      { scope: 'EU', players: 500 },
+      { scope: 'all', players: 1304, ladderPlayers: 2426 },
+      { scope: 'EU', players: 500, ladderPlayers: 710 },
     ],
   },
 )
@@ -103,8 +104,8 @@ function click(within: HTMLElement, name: string) {
   act(() => buttonNamed(within, name).click())
 }
 
-function pickRegion(name: string) {
-  const trigger = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Global'))
+function pickRegion(name: string, current = 'Global') {
+  const trigger = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(current))
 
   act(() => trigger?.click())
 
@@ -220,14 +221,26 @@ describe('ranks', () => {
 })
 
 describe('legends', () => {
+  test('opens on the pick rates, and says how many of the players they are from', async () => {
+    await mountPage()
+
+    expect(tileNames(section('legends'))).toEqual(['Teros, 6.0%', 'Diana, 3.0%'])
+    expect(textOf('legends')).toContain('1v1 · 1,304 of 2,426 Diamond players')
+
+    pickRegion('Europe')
+
+    expect(textOf('legends')).toContain('1v1 · 500 of 710 Diamond players')
+  })
+
   test('puts the rises and the drops each on their own side', async () => {
     await mountPage()
+    click(section('legends'), 'Changes')
 
     const [more, less] = [...section('legends').querySelectorAll('h3')].map(
       (title) => title.parentElement?.parentElement,
     )
 
-    expect(textOf('legends')).toContain('1,304 Diamond players')
+    expect(textOf('legends')).toContain('1v1 pick rate vs last season · the same 814 Diamond players')
     expect(more?.textContent).toContain('Played more')
     expect(tileNames(more)).toEqual(['Teros, 2.0 → 5.0%'])
     expect(less?.textContent).toContain('Played less')
@@ -238,14 +251,23 @@ describe('legends', () => {
     await mountPage()
     pickRegion('Brazil')
 
-    expect(textOf('legends')).toContain('Global, too few players from Brazil yet')
+    expect(textOf('legends')).toContain('1v1 · Global, too few players from Brazil yet')
+
+    // europe has pick rates of its own, but too few players from both seasons
+    pickRegion('Europe', 'Brazil')
+    click(section('legends'), 'Changes')
+
+    expect(textOf('legends')).toContain(
+      '1v1 pick rate vs last season · Global, too few players from Europe seen in both',
+    )
+
+    expect(tileNames(section('legends'))).toEqual(['Teros, 2.0 → 5.0%', 'Diana, 4.0 → 3.0%'])
   })
 
   test('filters by weapon, also after another region, until it is cleared', async () => {
     await mountPage()
-    click(section('legends'), 'Pick rate')
 
-    expect(tileNames(section('legends'))).toEqual(['Teros, 5.0%', 'Diana, 3.0%'])
+    expect(tileNames(section('legends'))).toEqual(['Teros, 6.0%', 'Diana, 3.0%'])
 
     click(section('legends'), 'Bow')
 
@@ -262,19 +284,36 @@ describe('legends', () => {
 
   test('lets go of a weapon that is clicked again', async () => {
     await mountPage()
-    click(section('legends'), 'Pick rate')
     click(section('legends'), 'Bow')
     click(section('legends'), 'Bow')
 
     expect(tileNames(section('legends'))).toHaveLength(2)
   })
 
-  test('calls the win rate global once a region is chosen', async () => {
+  test('calls the numbers of an open legend global when they are not from the chosen region', async () => {
     await mountPage()
     pickRegion('Europe')
-    click(section('legends'), 'Teros, 2.0 → 5.0%')
+    click(section('legends'), 'Teros, 6.0%')
 
+    // europe has its own pick rates only
+    expect(textOf('legends')).toContain('Pick rate6.0%')
+    expect(textOf('legends')).not.toContain('Global pick rate')
+    expect(textOf('legends')).toContain('Global since last season2.0 → 5.0%')
     expect(textOf('legends')).toContain('Global win rate')
+
+    pickRegion('Brazil', 'Europe')
+    click(section('legends'), 'Teros, 6.0%')
+
+    expect(textOf('legends')).toContain('Global pick rate6.0%')
+  })
+
+  test('keeps a legend open while the numbers stay the same ones', async () => {
+    await mountPage()
+    click(section('legends'), 'Changes')
+    click(section('legends'), 'Teros, 2.0 → 5.0%')
+    pickRegion('Europe')
+
+    expect(section('legends').querySelector('[aria-label="Close details"]')).not.toBeNull()
   })
 })
 

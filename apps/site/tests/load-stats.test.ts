@@ -22,7 +22,7 @@ const climbers = [climbersIn('EU', [climberOf(1, 100)])]
 
 const answers: Record<string, unknown> = {
   '/ladders': answer,
-  '/legends/season': legends,
+  '/legends/picks': legends,
   '/busiest-hours': hours,
   '/climbers': climbers,
 }
@@ -46,11 +46,11 @@ describe('loadStats', () => {
 
     await load()
 
-    expect(urls.toSorted()).toEqual(['/busiest-hours', '/climbers', '/ladders', '/legends/season'])
+    expect(urls.toSorted()).toEqual(['/busiest-hours', '/climbers', '/ladders', '/legends/picks'])
   })
 
   test.each([
-    ['/legends/season', 'legends'],
+    ['/legends/picks', 'legends'],
     ['/busiest-hours', 'hours'],
     ['/climbers', 'climbers'],
   ])('leaves a section out when %s fails', async (path, section) => {
@@ -114,7 +114,7 @@ describe('loadStats', () => {
   })
 
   test('leaves out legends that are still about the season before', async () => {
-    answerWith({ '/legends/season': { status: 200, body: { ...legends, season: 42 } } })
+    answerWith({ '/legends/picks': { status: 200, body: { ...legends, season: 42 } } })
 
     expect((await createStatsLoader()()).legends).toBeNull()
   })
