@@ -106,6 +106,24 @@ describe('a match row', () => {
     expect(resultFor(tied, 13)).toEqual({ kind: 'place', place: 3 })
   })
 
+  test('teams in a timed match of three share the place of their scores together', () => {
+    const teams = matchOf(
+      [
+        { slot: 1, id: 11, team: 1, deaths: 2, isWinner: true, score: 5 },
+        { slot: 2, id: 12, team: 2, deaths: 3, isWinner: false, score: 40 },
+        { slot: 3, id: 13, team: 3, deaths: 3, isWinner: false, score: 20 },
+        { slot: 4, id: 14, team: 1, deaths: 1, isWinner: true, score: 60 },
+        { slot: 5, id: 15, team: 2, deaths: 3, isWinner: false, score: 10 },
+        { slot: 6, id: 16, team: 3, deaths: 3, isWinner: false, score: 21 },
+      ],
+      { hasTeams: true, stocks: null },
+    )
+
+    const places = teams.players.map((player) => resultFor(teams, player.brawlhallaId))
+
+    expect(places).toEqual([1, 2, 3, 1, 2, 3].map((place) => ({ kind: 'place', place })))
+  })
+
   // the summary doesn't say who went out first, so a stock free for all only knows who won
   test('a stock free for all gives the survivor the win and everyone else the loss, not a guessed place', () => {
     const stock = matchOf([

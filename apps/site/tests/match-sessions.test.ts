@@ -151,6 +151,35 @@ describe('a match’s line', () => {
   })
 })
 
+describe('a line of a crowded match', () => {
+  test('with three teams, the visitor’s teammate stands with them and not among the others', () => {
+    const players = [
+      playerOf(1, 1, false, { brawlhallaId: you }),
+      playerOf(2, 2, true),
+      playerOf(3, 3, false),
+      playerOf(4, 1, false),
+      playerOf(5, 2, true),
+      playerOf(6, 3, false),
+    ]
+
+    const line = lineOf(matchOf('t', afterNoon(0), players, { hasTeams: true }), you)
+
+    expect(line.lead.map((player) => player.slot).sort()).toEqual([1, 4])
+    expect(line.others.map((player) => player.slot).sort()).toEqual([2, 3, 5, 6])
+    expect(line.leadDamage).toBe(500)
+  })
+
+  test('a player in it twice under one id is told by one entry, portrait and result alike', () => {
+    const lost = playerOf(1, 0, false, { brawlhallaId: you })
+    const won = playerOf(2, 0, true, { brawlhallaId: you })
+    const line = lineOf(matchOf('d', afterNoon(0), [lost, won, playerOf(3, 0, false)]), you)
+
+    expect(line.followed).toBe(lost)
+    expect(line.lead).toEqual([lost])
+    expect(line.result).toEqual({ kind: 'lost' })
+  })
+})
+
 describe('sittings in everyone’s matches', () => {
   const versus = (id: string, minutesIn: number, firstId: number, secondId: number) =>
     matchOf(id, afterNoon(minutesIn), [
