@@ -1,5 +1,4 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import type { Priority } from './job-priority'
 import type { ReplaysDeps } from './model'
 
 // art jobs wait here until the worker claims them. a match, or a patch for each kind of patch job, has at most one
@@ -40,12 +39,12 @@ export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStor
 export async function queueMatchArt(
   sql: Sql | TransactionSql,
   matchId: string,
-  { isLowPriority }: Priority = { isLowPriority: false },
+  { isPublic }: { isPublic: boolean } = { isPublic: false },
 ): Promise<boolean> {
   const queued = await sql`
     WITH queued AS (
-      INSERT INTO replays.art_jobs (kind, match_id, patch, is_low_priority)
-      SELECT 'match', id, patch, ${isLowPriority}::boolean FROM replays.matches WHERE id = ${matchId} AND has_timeline
+      INSERT INTO replays.art_jobs (kind, match_id, patch, is_low_priority, is_public)
+      SELECT 'match', id, patch, ${isPublic}::boolean, ${isPublic}::boolean FROM replays.matches WHERE id = ${matchId} AND has_timeline
       ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
       RETURNING match_id
     )
@@ -69,12 +68,39 @@ export async function queueUploadedArt(
     await queueArtJob(deps, matchId)
   }
 
-  if (match?.artState === 'queued') {
+  // also after queueing, which does nothing when a public key asked for the art since the read
+  if (match) {
     await raiseWaitingArt(deps.database.sql, matchId)
   }
 }
 
-// art waiting with low priority moves up once somebody who isn't asks for it
+// art a public replay-api key asks for goes last, and only so much of it is queued a day. the lock keeps requests at
+// the same moment from passing the total together
+export async function queuePublicArt(
+  sql: Sql,
+  matchId: string,
+  dailyTotal: number,
+): Promise<'queued' | 'asked-before' | 'total-used-up'> {
+  return sql.begin(async (transaction) => {
+    await transaction`SELECT pg_advisory_xact_lock(hashtextextended('replays-public-art', 0))`
+
+    const [match] = await transaction<Array<{ artState: string }>>`
+      SELECT art_state AS "artState" FROM replays.matches WHERE id = ${matchId}
+    `
+
+    if (match?.artState !== 'none') {
+      return 'asked-before'
+    }
+
+    if ((await countPublicArtToday(transaction)) >= dailyTotal) {
+      return 'total-used-up'
+    }
+
+    return (await queueMatchArt(transaction, matchId, { isPublic: true })) ? 'queued' : 'asked-before'
+  })
+}
+
+// art waiting with low priority moves up once somebody who isn't asks for it. it still counts as public art
 export async function raiseWaitingArt(sql: Sql, matchId: string): Promise<void> {
   await sql`
     UPDATE replays.art_jobs SET is_low_priority = false
@@ -83,10 +109,10 @@ export async function raiseWaitingArt(sql: Sql, matchId: string): Promise<void> 
 }
 
 // since midnight UTC
-export async function countLowPriorityArtToday(sql: Sql): Promise<number> {
-  const [row] = await sql<Array<{ count: number }>>`
+async function countPublicArtToday(transaction: TransactionSql): Promise<number> {
+  const [row] = await transaction<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM replays.art_jobs
-    WHERE is_low_priority AND created_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+    WHERE is_public AND created_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
 
   return row?.count ?? 0

@@ -172,6 +172,7 @@ export const artJobs = replaysSchema.table('art_jobs', {
   claimedAt: timestamp('claimed_at', { withTimezone: true }),
   failure: jsonb<ArtFailure>('failure'),
   isLowPriority: boolean('is_low_priority').notNull().default(false),
+  isPublic: boolean('is_public').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   waitUntil: timestamp('wait_until', { withTimezone: true }),

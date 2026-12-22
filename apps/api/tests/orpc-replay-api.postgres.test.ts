@@ -496,7 +496,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     `
 
     await database.sql`
-      INSERT INTO replays.art_jobs (kind, patch, status, is_low_priority)
+      INSERT INTO replays.art_jobs (kind, patch, status, is_public)
       SELECT 'warm', '11.00', 'completed', true FROM generate_series(1, 2000)
     `
   }
