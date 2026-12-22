@@ -234,22 +234,108 @@ describe('sittings in everyone’s matches', () => {
   })
 })
 
+describe('matches nobody knows the time of', () => {
+  const now = new Date('2026-12-22T22:30:00.000Z')
+
+  const unknown = (id: string, patch: string, minutesIn = 600) =>
+    ownMatch(id, minutesIn, true, { patch, playedAt: null })
+
+  const known = (id: string, playedAt: string, patch = '11.02') => ownMatch(id, 600, true, { patch, playedAt })
+
+  test('are one session for each patch, named after it, whenever they were uploaded', () => {
+    const matches = [
+      known('e', '2026-12-22T21:00:00.000Z'),
+      unknown('d', '10.09', 600),
+      unknown('c', '10.09', 0),
+      unknown('b', '8.03'),
+      known('a', '2023-12-24T15:00:00.000Z', '8.03'),
+    ]
+
+    const sessions = sessionsOf(matches)
+
+    expect(idsOf(sessions)).toEqual(['e', 'd c', 'b', 'a'])
+    expect(sessionLabelsOf(sessions, now, 0)).toEqual(['Tonight', 'Patch 10.09', 'Patch 8.03', '24 Dec 2023'])
+  })
+
+  test('stay in the evening they were read in, on its patch', () => {
+    const matches = [
+      known('d', '2026-12-10T10:20:00.000Z'),
+      unknown('c', '11.02', 610),
+      known('b', '2026-12-10T10:00:00.000Z'),
+      known('a', '2026-12-10T07:00:00.000Z'),
+    ]
+
+    const readAt = '2026-12-10T10:10:00.000Z'
+    const read = matches.map((match) => ({ ...match, parsedAt: readAt }))
+    const sessions = sessionsOf(read)
+
+    expect(idsOf(sessions)).toEqual(['d c b', 'a'])
+    expect(sessionLabelsOf(sessions, now, 0)).toEqual(['10 Dec', 'Earlier on 10 Dec'])
+    expect(idsOf(sittingsOf(read, false))).toEqual(['d c b', 'a'])
+  })
+
+  test('between two sessions of one day leave the older one saying so', () => {
+    const matches = [
+      known('c', '2026-12-22T21:55:00.000Z'),
+      unknown('b', '11.02', 510),
+      known('a', '2026-12-22T19:00:00.000Z'),
+    ]
+
+    expect(sessionLabelsOf(sessionsOf(matches), now, 0)).toEqual(['Tonight', 'Patch 11.02', 'Earlier tonight'])
+  })
+
+  test('of an old patch at the end of a page leave their sittings open, in whatever order they came', () => {
+    const matches = [unknown('c', '8.03', 600), unknown('b', '8.03', 100), unknown('a', '8.03', 300)]
+
+    expect(sittingsOf(matches, true).map((sitting) => sitting.isWhole)).toEqual([false, false, false])
+  })
+
+  test('join a sitting with others of their patch that came in with them, and none played long before', () => {
+    const matches = [
+      known('e', '2026-12-22T23:30:00.000Z'),
+      unknown('d', '11.02', 600),
+      unknown('c', '11.02', 590),
+      unknown('b', '11.02', 400),
+      unknown('a', '10.09', 400),
+    ]
+
+    expect(idsOf(sittingsOf(matches, false))).toEqual(['e', 'd c', 'b', 'a'])
+  })
+
+  test('at the end of a page leave open whether a sitting with a time goes on', () => {
+    const isWhole = (matches: ListMatch[]) => sittingsOf(matches, true)[0]?.isWhole
+
+    expect(isWhole([known('b', '2026-12-22T21:55:00.000Z'), unknown('a', '11.02')])).toBe(false)
+    expect(isWhole([known('b', '2026-12-22T21:55:00.000Z'), known('a', '2026-12-20T21:00:00.000Z')])).toBe(true)
+  })
+})
+
 describe('how long ago each line was', () => {
   const now = new Date(afterNoon(0))
-  const ago = (...minutes: number[]) => minutes.map((minutesAgo) => afterNoon(-minutesAgo))
+  const playedAgo = (...minutes: number[]) => minutes.map((minutesAgo) => ownMatch('m', -minutesAgo, true))
 
   test('every line tells its own time while they differ', () => {
-    expect(agoMarksOf(ago(2, 7, 11), now)).toEqual([
-      { ago: '2m', isRepeated: false },
-      { ago: '7m', isRepeated: false },
-      { ago: '11m', isRepeated: false },
+    expect(agoMarksOf(playedAgo(2, 7, 11), now)).toEqual([
+      { text: '2m', isRepeated: false },
+      { text: '7m', isRepeated: false },
+      { text: '11m', isRepeated: false },
     ])
   })
 
   test('a time that repeats is known on every line, and new on its first', () => {
-    const marks = agoMarksOf(ago(58, 61, 75, 119, 121), now)
+    const marks = agoMarksOf(playedAgo(58, 61, 75, 119, 121), now)
 
-    expect(marks.map((mark) => mark.ago)).toEqual(['58m', '1h', '1h', '1h', '2h'])
+    expect(marks.map((mark) => mark.text)).toEqual(['58m', '1h', '1h', '1h', '2h'])
     expect(marks.map((mark) => mark.isRepeated)).toEqual([false, false, true, true, false])
+  })
+
+  test('it is the patch when nobody knows, and the upload when the api doesn’t say', () => {
+    const matches = [
+      ownMatch('c', -5, true),
+      ownMatch('b', -5, true, { playedAt: null, patch: '10.09' }),
+      ownMatch('a', -5, true, { playedAt: afterNoon(-3 * 365 * 24 * 60), patch: '8.03' }),
+    ]
+
+    expect(agoMarksOf(matches, now).map((mark) => mark.text)).toEqual(['5m', 'Patch 10.09', '3y'])
   })
 })

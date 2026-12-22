@@ -151,7 +151,7 @@ export function ordinal(place: number): string {
   return `${place}${suffixes[place] ?? 'th'}`
 }
 
-// `now`, `12m`, `2h`, `3d`, `5w`
+// `now`, `12m`, `2h`, `3d`, `5w`, `2y`
 export function shortAgo(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)
 
@@ -171,5 +171,9 @@ export function shortAgo(iso: string, now: Date): string {
 
   const days = Math.floor(hours / 24)
 
-  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
+  if (days < 7) {
+    return `${days}d`
+  }
+
+  return days < 365 ? `${Math.floor(days / 7)}w` : `${Math.floor(days / 365)}y`
 }

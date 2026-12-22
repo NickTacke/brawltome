@@ -5,6 +5,9 @@ const dayMs = 24 * hourMs
 const dayStartsAtHour = 5
 const eveningStartsAtHour = 18
 
+// from about here a date could be this year's too
+const yearSaidAfterDays = 300
+
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -23,7 +26,8 @@ function isEvening(wall: Date): boolean {
   return hour >= eveningStartsAtHour || hour < dayStartsAtHour
 }
 
-// what a player calls the session: `Tonight`, `Today`, `Last night`, `Yesterday`, `Saturday`, `12 Dec`.
+// what a player calls the session: `Tonight`, `Today`, `Last night`, `Yesterday`, `Saturday`, `12 Dec`,
+// `12 Dec 2023`.
 // offsetMinutes is the browser's `getTimezoneOffset`
 export function sessionLabel(startedAt: Date, now: Date, offsetMinutes: number): string {
   const started = wallClock(startedAt, offsetMinutes)
@@ -44,5 +48,7 @@ export function sessionLabel(startedAt: Date, now: Date, offsetMinutes: number):
     return weekdays[day.getUTCDay()] ?? ''
   }
 
-  return `${day.getUTCDate()} ${months[day.getUTCMonth()] ?? ''}`
+  const date = `${day.getUTCDate()} ${months[day.getUTCMonth()] ?? ''}`
+
+  return daysAgo < yearSaidAfterDays ? date : `${date} ${day.getUTCFullYear()}`
 }
