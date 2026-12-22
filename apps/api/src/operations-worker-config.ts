@@ -167,15 +167,14 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
   }
 }
 
-// both clan leaderboard jobs start hours after the release that adds them, so the old worker, which doesn't know the
-// kinds, is gone by then. the refresh starts later still, once there is a board to work through
+// the board is due before the refresh, so its new guilds are there to work through
 export function clanLeaderboardScheduleDefinition(): CreateClanLeaderboardSchedule {
   return {
     scheduleKey: 'clans:leaderboard:v1',
     operationKeyPrefix: 'clans:leaderboard',
     workClass: 'maintenance',
     intervalMs: clanLeaderboardIntervalMs,
-    firstDueAt: '2026-12-22T21:00:00.000Z',
+    firstDueAt: '2026-12-22T12:00:00.000Z',
     payload: {},
     provenance: { source: 'clan-leaderboard-schedule', requestedBy: 'guild-rankings' },
   }
@@ -187,7 +186,7 @@ export function clanLeaderboardRefreshScheduleDefinition(): CreateClanLeaderboar
     operationKeyPrefix: 'clans:leaderboard-refresh',
     workClass: 'maintenance',
     intervalMs: clanLeaderboardRefreshIntervalMs,
-    firstDueAt: '2026-12-22T21:10:00.000Z',
+    firstDueAt: '2026-12-22T12:10:00.000Z',
     payload: {},
     provenance: { source: 'clan-leaderboard-refresh-schedule', requestedBy: 'guild-rankings' },
   }

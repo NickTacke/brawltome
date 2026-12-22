@@ -13,6 +13,7 @@ import { clanLeaderboardLimitMs, clanLeaderboardPages, createClanLeaderboardJob 
 import {
   allTimeLeaderboardGuilds,
   clanLeaderboardRefreshGuilds,
+  clanLeaderboardRefreshLimitMs,
   createClanLeaderboardRefreshJob,
 } from '../../jobs/clan-leaderboard-refresh-job'
 import {
@@ -181,6 +182,7 @@ async function refresh(
   answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found',
   at = noon,
   memberRatings: MemberRating[] = [],
+  callMs = 0,
 ) {
   const calls: string[] = []
   const failures: unknown[] = []
@@ -213,7 +215,7 @@ async function refresh(
       getGuildMembersV1: (clanId) => answer('roster', clanId, guildMembers(clanId)),
     }),
     wait: async () => {},
-    now: () => new Date(at),
+    now: () => new Date(Date.parse(at) + calls.length * callMs),
     logger: {
       info: () => {},
       error: (_event, error, fields) => void failures.push({ error: String(error), ...fields }),
@@ -497,7 +499,7 @@ describe('clan leaderboard refresh job', () => {
     const soon = await refresh(undefined, hoursAfterNoon(0.5))
     const later = await refresh(undefined, hoursAfterNoon(2))
 
-    expect(soon.calls).toEqual(['profile 124', 'roster 124'])
+    expect(soon.calls).toEqual([`profile ${waiting.at(-1)}`, `roster ${waiting.at(-1)}`])
     expect(later.calls).toEqual(['profile 10', 'roster 10'])
   })
 
@@ -553,6 +555,16 @@ describe('clan leaderboard refresh job', () => {
 
     expect(outcome).toBe('succeeded')
     expect(calls).toEqual(['profile 1'])
+  })
+
+  test('gives the slot back when V1 is slow', async () => {
+    await saveGuilds([1, 2, 3])
+
+    const { outcome, calls } = await refresh(undefined, noon, [], clanLeaderboardRefreshLimitMs / 4)
+
+    expect(outcome).toBe('succeeded')
+    expect(calls).toEqual(['profile 1', 'roster 1', 'profile 2', 'roster 2'])
+    expect(await readRatings()).toHaveLength(3)
   })
 
   test('rates each guild by its members, also when V1 is down', async () => {
