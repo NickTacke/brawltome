@@ -65,6 +65,10 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
   `backgroundToCanvas(image, width, height)` places the level's background, which the camera never moves.
 - `mapArtUrl(replay, mapFile, file)` is where a platform art piece's image is, by the `file` of a `layout.art` piece
   and the map file's `artAssets`; it's null for a file the export left out, so skip that piece.
+- A `layout.art` piece with a `movement` is on a platform that moves, and stands where the match starts it. The number
+  is its platform's place in `layout.movements`: one round of the platform's origin and turn, as
+  `[ms, x, y, rotation]` keys, straight between them and repeated every `periodMs` from step 0. Turn the piece about
+  the origin by how far the rotation is from the first key's, and move it along with the origin.
 - `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the off-screen bubbles for a view.
 
 The parts that need no art (`poseAt`, `objectsAt`, `positionAt`, `tintAt`, the camera and the off-screen bubbles) live
@@ -84,8 +88,8 @@ README describes their rules: tints, the camera and the bubbles.
 | `src/pack.ts` | reads animation packs |
 
 Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep running old versions. `src` is still
-the reader of 0.3.0, the oldest one: `tests/published-reader.test.ts` fails when a file changes, so that the art
-tests keep covering what those sites run. Before changing `src`, copy the 0.3.0 reader into
+the reader of 0.3.0, the oldest one, but for types added since: `tests/published-reader.test.ts` fails when a file
+changes, so that the art tests keep covering what those sites run. Before changing `src`, copy the 0.3.0 reader into
 `tests/published-reader/` and run the format 4 tests against that copy too.
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the

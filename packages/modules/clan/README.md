@@ -17,6 +17,7 @@ The `clans` schema. The tables are described in `db/tables.ts`:
 - `discovery_outbox`: one event per changed clan, for the discovery projection
 - `weekly_snapshot_runs`: one row per week the weekly snapshot job has started, and how far it got
 - `weekly_snapshots`: each clan's guild points in each week
+- `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day
 
 `db/tables.ts` has every column of each table the code uses, because `tests/tables.test.ts` compares each column
 with the database. The migrations in `migrations/` own the defaults, checks, indexes and triggers.
@@ -37,7 +38,10 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
   snapshot job, `clan-weekly-snapshot-contract.ts` its kind and empty payload, and `clan-weekly-snapshot-schedule.ts`
   its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
-  and `weekly-snapshot-failure.ts` decides what a failed attempt does.
+  and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
+  `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
+  and their schedules in `clan-leaderboard-schedules.ts`. `source-admission.ts` tells a failed admission from a failing
+  source.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -51,10 +55,12 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `toClanProfileContract`: turns a stored clan into its public shape, for the API's clan refresh
 - `createPostgresClans` and the `ClanQueries` type: the old closure, for the refresh paths until the queue is replaced
 - `createPostgresClanDiscoverySource`, for the operations worker
-- `createClanJobs`: the clan refresh and weekly snapshot jobs, for the operations worker's job list, and
+- `createClanJobs`: the clan refresh, weekly snapshot and leaderboard jobs, for the operations worker's job list, and
   `clanJobContracts`, their contracts, for the app's list of job kinds
 - `createPostgresWeeklySnapshots`, `reconcileClanWeeklySnapshotSchedule` and the `CreateClanWeeklySnapshotSchedule`
   type, for the operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
+- `reconcileClanLeaderboardSchedule`, `reconcileClanLeaderboardRefreshSchedule` and the
+  `CreateClanLeaderboardSchedule` type, for the operations worker, and the two contracts, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
 - `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
   refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
@@ -94,6 +100,22 @@ Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `
 4. Triggers write the change to `discovery_outbox`, and the worker delivers it through
    `createPostgresClanDiscoverySource`.
 
+## Leaderboard
+
+Two jobs keep the guilds at the top of the game's weekly ranking stored, whether or not anyone looks them up here:
+
+- `clan-leaderboard` reads the first 200 pages of V1's guild leaderboard every three hours, which is 2,000 guilds. It
+  saves their ranks in `leaderboard_ranks` under the UTC day, over what an earlier run saved that day, and adds the
+  guilds it didn't know. Ranks have gaps and ties, as the game sends them. Only a complete board is saved. If a page
+  still fails after 2, 10 and 20 s, or the pages take over 10 minutes, the last board stands until the next run. With no
+  board for a whole day the run fails instead, so the dead-letter alert goes off
+- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds of the newest board whose profile is
+  older than 12 hours or whose roster is older than a day, the longest unchecked first. It publishes the way a refresh
+  does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
+  answer at all end the run, since V1 is down then
+
+A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.
+
 ## Weekly snapshot
 
 The `clan-weekly-snapshot` job runs once a week in the maintenance work class. It fetches every stored clan's guild
@@ -109,11 +131,12 @@ the queue's `acquire_active_lease` fence. Marking or clearing an outage and fini
 worker whose lease ran out while it waited on V1 writes nothing, so it can't overwrite the worker that took over.
 
 The run row in `weekly_snapshot_runs` remembers the last clan, so a yield, a failed attempt or a lost lease carries on
-after it. The job yields its slot after each slice of 100 clans. A failed call is retried in place twice, after 500 ms
-and 2 s. A clan that still fails, or that the source answers with a 404 or with stats that don't parse, is skipped for
-that week and gets a failed profile check, as a refresh records one. A failed clan is only skipped once a later clan
-answers, so clans failing at the end of a slice are fetched again by the next one. Text holding U+0000, which Postgres
-can't store, is saved without it.
+after it. The job yields its slot after 100 clans, or after 20 s unless clans are failing in a row. V1's guild pages
+drop out, mostly for 10 to 30 seconds, and answer 404 or 500 for every clan meanwhile. So a 404 counts as a failed
+call, and a failed call is retried in place after 2, 10 and 20 s. A clan that still fails, or whose stats don't parse,
+is skipped for that week and gets a failed profile check, as a refresh records one. Once a later clan answers, a
+failed clan is asked for once more before it is skipped. Clans failing at the end of a slice are fetched again by the
+next one. Text holding U+0000, which Postgres can't store, is saved without it.
 
 When five clans in a row fail every retry, V1 is taken to be down: the run defers without spending an attempt and
 picks up at the first of them. It doesn't pause V1, since that would hold every other caller. The run row notes when

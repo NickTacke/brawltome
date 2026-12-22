@@ -13,6 +13,8 @@ import {
   createPostgresClans,
   createPostgresWeeklySnapshots,
   defaultClanWeeklySnapshotSliceGuilds,
+  reconcileClanLeaderboardRefreshSchedule,
+  reconcileClanLeaderboardSchedule,
   reconcileClanWeeklySnapshotSchedule,
 } from '@brawltome/clan'
 import { createDiscoveryPlanner, createPostgresDiscovery, readDiscoveryConfig } from '@brawltome/discovery'
@@ -75,6 +77,8 @@ import { createWorkerDatabases } from './database-pools'
 import { createHealthRoutes } from './health-routes'
 import { checkAdmissionReservingContracts, checkJobKinds, jobContracts } from './job-contracts'
 import {
+  clanLeaderboardRefreshScheduleDefinition,
+  clanLeaderboardScheduleDefinition,
   clanWeeklySnapshotScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
   leaderboardScheduleDefinitions,
@@ -209,7 +213,7 @@ const workerJobs = createWorkerJobs({
       snapshots: createPostgresWeeklySnapshots(databases.main),
       sliceGuilds: defaultClanWeeklySnapshotSliceGuilds,
       // a V1 call takes about 0.33 s, so pausing as long as the deep crawl does between pages keeps a guild at about
-      // 0.5 s: some 600 calls per 5 minutes, and about 40 minutes for production's 4,509 guilds
+      // 0.5 s: some 600 calls per 5 minutes. waiting out V1's drop-outs makes a run take a few hours
       guildDelayMs: rankingConfig.deepCrawl.pageDelayMs,
       waitBetweenGuilds: waitForRenewal,
       waitBeforeGuildRetry: waitForRenewal,
@@ -219,6 +223,12 @@ const workerJobs = createWorkerJobs({
       },
       now: () => new Date(),
       telemetry,
+    },
+    leaderboard: {
+      database: databases.main,
+      wait: waitForRenewal,
+      now: () => new Date(),
+      logger: telemetry.logger,
     },
   },
   accounts: {
@@ -488,12 +498,16 @@ const planners = createPlanners({
       deepCrawl: (schedule) => reconcileLeaderboardDeepCrawlSchedule(databases.main, schedule),
       disableDeepCrawl: (scheduleKey) => disableLeaderboardDeepCrawlSchedule(databases.main, scheduleKey),
       clanWeeklySnapshot: (schedule) => reconcileClanWeeklySnapshotSchedule(databases.main, schedule),
+      clanLeaderboard: (schedule) => reconcileClanLeaderboardSchedule(databases.main, schedule),
+      clanLeaderboardRefresh: (schedule) => reconcileClanLeaderboardRefreshSchedule(databases.main, schedule),
       seasonPicks: (schedule) => reconcileSeasonPicksSchedule(databases.main, schedule),
     },
     leaderboard: leaderboardSchedules,
     rankingRetention: { config: rankingConfig.retention, definition: rankingRetentionSchedule },
     deepCrawl: { config: rankingConfig.deepCrawl, definitions: deepCrawlSchedules },
     clanWeeklySnapshot: clanWeeklySnapshotScheduleDefinition(),
+    clanLeaderboard: clanLeaderboardScheduleDefinition(),
+    clanLeaderboardRefresh: clanLeaderboardRefreshScheduleDefinition(),
     seasonPicks: seasonPicksScheduleDefinition(),
   },
   telemetry,

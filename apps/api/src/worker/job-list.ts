@@ -1,7 +1,7 @@
 import type { AccountsJobDependencies } from '@brawltome/accounts'
 import { createAccountsJobs } from '@brawltome/accounts'
 import type { BhApiClient, BhApiClientOptions } from '@brawltome/bhapi'
-import type { ClanJobDependencies, ClanSource } from '@brawltome/clan'
+import type { ClanJobDependencies, ClanJobSource } from '@brawltome/clan'
 import { createClanJobs } from '@brawltome/clan'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import { createDiscoveryJobs } from '@brawltome/discovery'
@@ -24,7 +24,7 @@ function admitEachRequest<Client>(createClient: BrawlhallaClientFactory<Client>)
 
 export type WorkerClanDependencies = Omit<ClanJobDependencies, 'createAdmittedSource'> & {
   // the worker's Brawlhalla client, built around the running job's source admission
-  createBrawlhallaClient: BrawlhallaClientFactory<ClanSource>
+  createBrawlhallaClient: BrawlhallaClientFactory<ClanJobSource>
 }
 
 export type WorkerAccountsDependencies = AccountsJobDependencies & {
@@ -55,9 +55,9 @@ export type WorkerJobDependencies = {
 }
 
 function createClanWorkerJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
-  const { clans, createBrawlhallaClient, weeklySnapshot } = clan
+  const { createBrawlhallaClient, ...dependencies } = clan
 
-  return createClanJobs({ clans, createAdmittedSource: admitEachRequest(createBrawlhallaClient), weeklySnapshot })
+  return createClanJobs({ ...dependencies, createAdmittedSource: admitEachRequest(createBrawlhallaClient) })
 }
 
 // the refresh names the client's calls after what they read

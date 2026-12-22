@@ -74,6 +74,8 @@ export type StageDrawing = {
   height: number
   levelToCanvas: Matrix
   pixelRatio: number
+  // the step shown, for a level with platforms that move; fractional between two
+  step: number
 }
 
 export type BubbleDrawing = {
