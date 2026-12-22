@@ -11,10 +11,11 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: a match you can try the package on, how to set it
     up, and the `tasks.md` and `options.md` in `content/<package>/`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
-- Depends on: the OpenAPI document and `readArt` it is handed, `marked` for markdown, `shiki` for code, both on the server.
+- Depends on: the OpenAPI document it is handed, and `readArt`, which says where the art of a replay file's match is
+  now. `marked` for markdown and `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
   The pages load nothing from another host, but for the match on the package pages: its art comes from
-  `art.brawltome.app` once a reader plays it.
+  `art.brawltome.app` or the API's `/match-art` once a reader plays it.
 - Depends, for the package pages only, on `@brawltome/replay-viewer`, `@brawltome/replay-core` and React.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the

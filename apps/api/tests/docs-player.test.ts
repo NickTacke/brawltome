@@ -70,6 +70,28 @@ describe('the docs player', () => {
     expect(asked[0]).toMatch(/^sha256:[0-9a-f]{64}$/)
   })
 
+  test('keeps the art it knew while the match has none to name, and packs once for readers who come together', async () => {
+    let manifestUrl: string | null = 'https://art.test/first/manifest.json'
+    const load = createExampleReplayLoader(async () => ({ manifestUrl, baseUrl: 'https://art.test' }))
+    const [first, second] = await Promise.all([load(), load()])
+
+    expect(second).toBe(first)
+
+    manifestUrl = null
+
+    expect(await load()).toBe(first)
+  })
+
+  test('still plays the match when its art cannot be looked up', async () => {
+    const failing = createPublicApiApp({
+      readArt: async () => {
+        throw new Error('the database is away')
+      },
+    })
+
+    expect((await failing.fetch(new Request(`http://api.test${exampleReplayPath}`))).status).toBe(200)
+  })
+
   test('only loads its script and styles on the pages that play a match', async () => {
     const html = await (await fetchPath('/docs/guides/replays')).text()
 

@@ -87,7 +87,8 @@ function mountHandler(
   })
 }
 
-const noArt: ReadArt = async () => ({ manifestUrl: null, baseUrl: null })
+const unknownArt = { manifestUrl: null, baseUrl: null }
+const noArt: ReadArt = async () => unknownArt
 
 // the serve.ts wrapper already covers admission, telemetry and shutdown; this adds the routes behind it
 export function createOrpcRoutes(
@@ -101,6 +102,17 @@ export function createOrpcRoutes(
   const { telemetry, internalSecret, discordInternalSecret, router, publicSections = [], readArt = noArt } = options
   const routes = new Hono()
   const readOpenApiDocument = createOpenApiDocumentReader(router)
+
+  // the docs play their match with the art they last knew, rather than not at all
+  const readDocsArt: ReadArt = async (digest) => {
+    try {
+      return await readArt(digest)
+    } catch (error) {
+      telemetry.logger.error('docs.example-art.failed', error)
+
+      return unknownArt
+    }
+  }
 
   const logServerFailure = (error: unknown) => {
     // bad input and the like are the caller's problem, not an incident
@@ -133,7 +145,10 @@ export function createOrpcRoutes(
   mountHandler(routes, REST_PREFIX, restHandler, contextOptions)
 
   routes.get('/openapi.json', async (c) => c.json(await readOpenApiDocument()))
-  routes.route('/', createReferenceRoutes({ router, sections: publicSections, serverUrl: REST_PREFIX, readArt }))
+  routes.route(
+    '/',
+    createReferenceRoutes({ router, sections: publicSections, serverUrl: REST_PREFIX, readArt: readDocsArt }),
+  )
 
   return routes
 }

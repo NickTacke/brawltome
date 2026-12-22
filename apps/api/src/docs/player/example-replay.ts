@@ -48,27 +48,39 @@ export async function readExampleReplay(): Promise<ExampleReplay> {
   return withStandInNames(await readDemoReplay())
 }
 
-type PackedReplay = { manifestUrl: string | null; bytes: Uint8Array<ArrayBuffer> }
+type PackedReplay = { manifestUrl: string | null; bytes: Promise<Uint8Array<ArrayBuffer>> }
+
+async function packExampleReplay(art: ReplayArtInput | null): Promise<Uint8Array<ArrayBuffer>> {
+  const replay = await readExampleReplay()
+
+  return Bun.gzipSync(JSON.stringify({ ...replay, art: art ?? replay.art }))
+}
 
 // gives the match as gzipped JSON, packed when a reader first plays it and again once its art has moved: a match that
-// is drawn again gets a new address and loses the one before. the address in the file is only for an api without an
-// art bucket
+// is drawn again gets a new address and loses the one before. while no address is known the last one counts, and
+// before that the one in the file
 export function createExampleReplayLoader(readArt: ReadArt): () => Promise<Uint8Array<ArrayBuffer>> {
   let packed: PackedReplay | undefined
 
   return async () => {
     const { manifestUrl, baseUrl } = await readArt(exampleDigest)
+    const art = manifestUrl && baseUrl ? { manifestUrl, baseUrl } : null
 
-    if (packed?.manifestUrl === manifestUrl) {
+    if (packed && (!art || packed.manifestUrl === art.manifestUrl)) {
       return packed.bytes
     }
 
-    const replay = await readExampleReplay()
-    const art = manifestUrl && baseUrl ? { manifestUrl, baseUrl } : replay.art
-    const bytes = Bun.gzipSync(JSON.stringify({ ...replay, art }))
+    const current = { manifestUrl: art?.manifestUrl ?? null, bytes: packExampleReplay(art) }
 
-    packed = { manifestUrl, bytes }
+    packed = current
 
-    return bytes
+    // a failure isn't kept
+    current.bytes.catch(() => {
+      if (packed === current) {
+        packed = undefined
+      }
+    })
+
+    return current.bytes
   }
 }

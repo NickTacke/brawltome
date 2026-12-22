@@ -3,6 +3,7 @@ import { listPublicApiSections } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
+import type { ReadArt } from '../../src/docs/player/example-replay'
 import type { ApiRuntime } from '../../src/modules'
 import { apiModules } from '../../src/modules'
 import { createOrpcRoutes } from '../../src/orpc/mount'
@@ -17,7 +18,7 @@ const runtime: ApiRuntime = {
   replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
 }
 
-export function createPublicApiApp(): Hono {
+export function createPublicApiApp(options: { readArt?: ReadArt } = {}): Hono {
   const router = createOrpcRouter(apiModules, runtime, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
   const app = new Hono()
@@ -29,6 +30,7 @@ export function createPublicApiApp(): Hono {
       internalSecret: undefined,
       router,
       publicSections: listPublicApiSections(apiModules),
+      readArt: options.readArt,
     }),
   )
 
