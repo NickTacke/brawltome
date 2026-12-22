@@ -54,7 +54,8 @@ way that happened once, so the two add up to the player's neutral.
 
 Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand large beside
 it, or under its line on a narrow page (`player/FindingBoard.tsx`). A picture plays its time in the replay as one of the
-finding's times, so the replay steps on to the others, and "Watch all" plays them from the hardest.
+finding's times, so the replay steps on to the others, and "Watch all" plays them from the hardest. The line that is
+pressed stays under the pointer, however tall its times are (`player/hold-place.ts`).
 
 Under the findings is what the player's hands did (`player/MovesSection.tsx`): every move by its weapon as a chip
 filled as far as it landed, with how often of how many tries and its damage, and the strings that did the most. These

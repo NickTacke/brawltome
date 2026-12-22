@@ -200,7 +200,7 @@ describe('what worked', () => {
 
     expect(others).toEqual([])
     expect(first).toMatchObject({ key: 'won-attacking', title: 'Punished their attack', count: 1, damage: 60 })
-    expect(second).toMatchObject({ key: 'won-ground', title: 'Hit on the ground', count: 3, damage: 52 })
+    expect(second).toMatchObject({ key: 'won-ground', title: 'Caught on the ground', count: 3, damage: 52 })
 
     expect(second?.moves.map(({ hit, count }) => [hit.code, count])).toEqual([
       ['slight', 2],

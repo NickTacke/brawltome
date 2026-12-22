@@ -10,7 +10,7 @@ import { situationOf } from './situation'
 const titles: Record<Situation, string> = {
   attacking: 'Punished their attack',
   air: 'Caught in the air',
-  ground: 'Hit on the ground',
+  ground: 'Caught on the ground',
   landing: 'Caught landing',
   dodging: 'Read their dodge',
   throw: 'Throw hit',

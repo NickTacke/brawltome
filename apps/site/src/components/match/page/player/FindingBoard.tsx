@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { formatDamage } from '../../match-format'
 import { walkMarks } from '../clips/clip-marks'
 import type { MatchStory } from '../match-story'
@@ -7,7 +7,7 @@ import { pageSides } from '../stats/page-sides'
 import { useIsWide } from '../use-is-wide'
 import { CountedMoves, FindingFigure, FindingHead, GroupTitle, spokenFinding } from './FindingHead'
 import type { Finding } from './finding'
-import { holdPlace } from './hold-place'
+import { holdPlace, isPushedUp } from './hold-place'
 import { MomentCard } from './MomentCard'
 import { captionOf } from './moment-caption'
 import { useMomentClips } from './use-moment-clips'
@@ -87,17 +87,21 @@ type FindingBoardProps = { groups: FindingGroup[]; slot: number; story: MatchSto
 // every finding on one line each, what to fix over what worked, and beside them the times of the one that is picked
 export function FindingBoard({ groups, slot, story, replay }: FindingBoardProps) {
   const [pickedKey, setPickedKey] = useState<string | null>(null)
+  const boardRef = useRef<HTMLDivElement>(null)
+  const linesRef = useRef<HTMLDivElement>(null)
   const isWide = useIsWide()
   const all = groups.flatMap((group) => group.findings.map((finding) => ({ finding, group })))
   const picked = all.find(({ finding }) => finding.key === pickedKey) ?? all[0]
 
   const pick = (key: string, line: HTMLElement) => {
-    // beside the lines the times move none of them, but under a line they push the ones below it
-    if (isWide) {
-      setPickedKey(key)
-    } else {
-      holdPlace(line, () => setPickedKey(key))
-    }
+    const board = boardRef.current
+    const lines = linesRef.current
+    const isBoardHeld = isWide && board !== null && lines !== null && isPushedUp(lines)
+
+    // the times are taller or shorter than the ones before, which would move the line from under the pointer
+    const placeOf = () => (isBoardHeld ? board.getBoundingClientRect().bottom : line.getBoundingClientRect().top)
+
+    holdPlace(placeOf, () => setPickedKey(key))
   }
 
   const times = picked ? (
@@ -114,9 +118,10 @@ export function FindingBoard({ groups, slot, story, replay }: FindingBoardProps)
 
   return (
     <div
+      ref={boardRef}
       className={`grid items-start gap-x-8 pt-8 pb-9 max-lg:pt-6 max-lg:pb-7 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] ${pageSides}`}
     >
-      <div className="grid min-w-0 gap-y-8 lg:sticky lg:top-16">
+      <div ref={linesRef} className="grid min-w-0 gap-y-8 lg:sticky lg:top-16">
         {groups.map(({ id, title, summary, findings, empty }) => (
           <section key={id} aria-labelledby={id} data-title={title} className="min-w-0">
             <GroupTitle id={id} title={title} summary={summary} />
