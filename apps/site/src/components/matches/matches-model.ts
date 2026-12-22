@@ -1,8 +1,11 @@
-import type { MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
+import type { MatchListQueue, MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
 
 export type ListName = 'yours' | 'everyone'
 
-export type Queue = '1v1' | '2v2' | 'ffa'
+export type Queue = MatchListQueue
+
+// listed here again for the route: importing the contracts' list would put every contract in the site's main script
+export const listQueues = ['1v1', '2v2', 'ffa'] as const satisfies readonly Queue[]
 
 export const queueNames: Record<Queue, string> = { '1v1': '1v1', '2v2': '2v2', ffa: 'FFA' }
 

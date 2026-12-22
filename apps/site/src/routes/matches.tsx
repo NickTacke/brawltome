@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { MatchesView } from '../components/matches/MatchesView'
+import { listQueues } from '../components/matches/matches-model'
 import { getMatchesPage } from '../server/replays'
 
 const searchSchema = z.object({
   list: z.enum(['yours', 'everyone']).optional().catch(undefined),
-  queue: z.enum(['1v1', '2v2', 'ffa']).optional().catch(undefined),
+  queue: z.enum(listQueues).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/matches')({

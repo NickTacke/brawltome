@@ -1,16 +1,14 @@
 import '@tanstack/react-start/server-only'
 import type { MyMatchesContract, RecentMatchesContract } from '@brawltome/contracts'
-import { myMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
+import { MAX_MATCHES_PER_PAGE, myMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
 import type { Queue } from '../components/matches/matches-model'
 import { readApi } from './api'
 
 export type MatchListOptions = { cursor?: string | undefined; queue?: Queue | undefined }
 
-// a session's record is only told once all of its matches are loaded, so the page asks for many at once
-const pageSize = 50
-
+// a session's record is only told once all of its matches are loaded, so the page asks for as many as it may
 function pagePath(path: string, { cursor, queue }: MatchListOptions): string {
-  const query = new URLSearchParams({ limit: String(pageSize) })
+  const query = new URLSearchParams({ limit: String(MAX_MATCHES_PER_PAGE) })
 
   if (cursor) {
     query.set('cursor', cursor)
