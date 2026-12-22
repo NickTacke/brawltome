@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { getMoreMatches } from '../../../server/replays'
 import type { ListName, Queue } from '../matches-model'
 import { queueNames } from '../matches-model'
@@ -22,7 +23,9 @@ export function PagedMatches(props: PagedMatchesProps) {
 }
 
 function Pages({ name, first, queue, yourId, loadedAt }: PagedMatchesProps) {
-  const pages = useMatchPages(first, (cursor) => getMoreMatches({ data: { list: name, cursor, queue } }))
+  const listElement = useRef<HTMLDivElement>(null)
+  const loadPage = (cursor: string) => getMoreMatches({ data: { list: name, cursor, queue } })
+  const pages = useMatchPages(first, loadPage, listElement)
   const { matches, nextCursor } = pages.list
   const now = new Date(loadedAt)
   const isCut = nextCursor !== null
@@ -35,11 +38,13 @@ function Pages({ name, first, queue, yourId, loadedAt }: PagedMatchesProps) {
 
   return (
     <>
-      {yourId === null ? (
-        <SittingList matches={matches} now={now} isCut={isCut} />
-      ) : (
-        <SessionList matches={matches} yourId={yourId} now={now} isCut={isCut} />
-      )}
+      <div ref={listElement}>
+        {yourId === null ? (
+          <SittingList matches={matches} now={now} isCut={isCut} />
+        ) : (
+          <SessionList matches={matches} yourId={yourId} now={now} isCut={isCut} />
+        )}
+      </div>
       {isCut || pages.hasFailed ? <ShowMore {...pages} /> : null}
     </>
   )

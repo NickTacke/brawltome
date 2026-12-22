@@ -1,6 +1,6 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act } from 'react'
+import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { FirstPage } from '../src/components/matches/list/match-pages'
@@ -34,9 +34,18 @@ afterEach(async () => {
 let pages: MatchPages
 
 function Pages({ first, loadPage, onRender }: { first: FirstPage; loadPage: LoadPage; onRender: typeof keep }) {
-  onRender(useMatchPages(first, loadPage))
+  const list = useRef<HTMLUListElement>(null)
+  const latest = useMatchPages(first, loadPage, list)
 
-  return null
+  onRender(latest)
+
+  return (
+    <ul ref={list}>
+      {latest.list.matches.map((match) => (
+        <li key={match.id} id={match.id} />
+      ))}
+    </ul>
+  )
 }
 
 function keep(latest: MatchPages): void {
@@ -112,5 +121,36 @@ describe('the pages of a list', () => {
 
     expect(shownIds()).toBe('m1 m2')
     expect(asked).toEqual([])
+  })
+
+  // happy-dom has no layout, so a line is as far down as there are lines before it
+  test('read again leave the line the visitor looks at where it is', async () => {
+    const lineHeight = 64
+    let scrolledTo = 3 * lineHeight
+
+    const placeOf = (line: Element) => [...(line.parentElement?.children ?? [])].indexOf(line) * lineHeight - scrolledTo
+
+    const rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
+      return new DOMRect(0, placeOf(this), 100, lineHeight)
+    })
+
+    const scrolls = spyOn(window, 'scrollBy').mockImplementation((options) => {
+      scrolledTo += typeof options === 'object' ? (options.top ?? 0) : 0
+    })
+
+    await render(pageOf([2, 3], 'old'), async () => pageOf([4, 5, 6], null))
+    await act(async () => pages.showMore())
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrolledTo })
+
+    const looksAt = document.querySelector('#m5')
+
+    expect(looksAt && placeOf(looksAt)).toBe(0)
+
+    await render(pageOf([1, 2], 'fresh'), async () => pageOf([3, 4, 5, 6], null))
+    expect(shownIds()).toBe('m1 m2 m3 m4 m5 m6')
+    expect(looksAt && placeOf(looksAt)).toBe(0)
+
+    rects.mockRestore()
+    scrolls.mockRestore()
   })
 })

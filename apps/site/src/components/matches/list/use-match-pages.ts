@@ -1,5 +1,7 @@
+import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { MatchList } from '../matches-model'
+import { holdLine } from './hold-line'
 import type { FirstPage, LaterPages } from './match-pages'
 import { joinPages, openPages, versionOf } from './match-pages'
 
@@ -11,7 +13,11 @@ export type LoadPage = (cursor: string) => Promise<MatchList>
 
 // the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, and
 // until they are there the list stays as it was: a shorter one would move what the visitor is looking at
-export function useMatchPages(first: FirstPage, loadPage: LoadPage): MatchPages {
+export function useMatchPages(
+  first: FirstPage,
+  loadPage: LoadPage,
+  listElement: RefObject<HTMLElement | null>,
+): MatchPages {
   const [shown, setShown] = useState<Shown | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
@@ -36,7 +42,7 @@ export function useMatchPages(first: FirstPage, loadPage: LoadPage): MatchPages 
     setHasFailed(later === null)
 
     if (later) {
-      setShown({ first, later })
+      holdLine(listElement.current, () => setShown({ first, later }))
     } else {
       wanted.current = opened.length
     }
