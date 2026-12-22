@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { Database } from '@brawltome/foundation'
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
 import { defineJob, JobLeaseLostError } from '@brawltome/queue'
-import { readNewestLeaderboard, readNewestLeaderboardDay } from '../db/read-newest-leaderboard'
+import { listEarlierLeaderboards } from '../db/list-earlier-leaderboards'
+import { readNewestLeaderboardDay } from '../db/read-newest-leaderboard-day'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { ClanLeaderboardEntry } from '../domain/guild-leaderboard'
 import { parseGuildLeaderboardPage } from '../domain/guild-leaderboard'
@@ -21,6 +23,9 @@ const pageDelayMs = 200
 export const clanLeaderboardLimitMs = 10 * 60 * 1000
 
 const dayMs = 24 * 60 * 60 * 1000
+
+// at the end of a week the last whole day of the one before is up to 8 days back
+const earlierBoardDays = 8
 
 export type ClanLeaderboardSource = {
   getGuildLeaderboardV1(page: number, options: { caller: 'background' }): Promise<unknown | null>
@@ -83,24 +88,35 @@ async function readPage(read: BoardRead, page: number): Promise<ClanLeaderboardE
   return readPageOnce(read, page)
 }
 
-// a guild that changes places while the pages are read can be on two of them; the later one counts
-async function readBoard(read: BoardRead): Promise<ClanLeaderboardEntry[]> {
-  const entries = new Map<number, ClanLeaderboardEntry>()
+async function readPages(read: BoardRead): Promise<ClanLeaderboardEntry[][]> {
+  const pages: ClanLeaderboardEntry[][] = []
   const endsAtMs = read.now().getTime() + clanLeaderboardLimitMs
 
   for (let page = 1; page <= clanLeaderboardPages; page += 1) {
-    if (page > 1) {
-      await waitWhileLeased(read, pageDelayMs)
-    }
+    await waitWhileLeased(read, pageDelayMs)
 
     if (read.now().getTime() >= endsAtMs) {
       throw new Error(`read guild leaderboard: out of time at page ${page}`)
     }
 
-    for (const entry of await readPage(read, page)) {
-      entries.set(entry.clanId, entry)
-    }
+    pages.push(await readPage(read, page))
   }
+
+  return pages
+}
+
+// the game's week can turn over while the pages are read, which would mix the ranks of two weeks. the last page shows
+// it, since the guilds down there change every week, so it is read once before all the others too
+async function readBoard(read: BoardRead): Promise<ClanLeaderboardEntry[]> {
+  const lastPageBefore = await readPage(read, clanLeaderboardPages)
+  const pages = await readPages(read)
+
+  if (!isDeepStrictEqual(pages.at(-1), lastPageBefore)) {
+    throw new Error('read guild leaderboard: the ranks changed while the pages were read')
+  }
+
+  // a guild that is on two pages counts once, as on the later one
+  const entries = new Map(pages.flat().map((entry) => [entry.clanId, entry]))
 
   return [...entries.values()]
 }
@@ -145,18 +161,16 @@ async function tryReadBoard(
   }
 }
 
-async function saveBoard(dependencies: ClanLeaderboardJobDependencies, entries: ClanLeaderboardEntry[]): Promise<void> {
-  const { database, now, logger } = dependencies
-  const collectedOn = utcDay(now())
-  const rankedEntries = addPreviousRanks({ collectedOn, entries }, await readNewestLeaderboard(database))
+async function saveBoard(
+  { database, now, logger }: ClanLeaderboardJobDependencies,
+  entries: ClanLeaderboardEntry[],
+): Promise<void> {
+  const collectedAt = now()
+  const collectedOn = utcDay(collectedAt)
+  const from = utcDay(new Date(collectedAt.getTime() - earlierBoardDays * dayMs))
+  const earlierBoards = await listEarlierLeaderboards(database, { from, before: collectedOn })
 
-  if (!rankedEntries) {
-    await leaveToNextRun(dependencies, new Error('the guild leaderboard mixes the ranks of two weeks'))
-
-    return
-  }
-
-  await saveLeaderboard(database, { collectedOn, entries: rankedEntries })
+  await saveLeaderboard(database, { collectedOn, entries: addPreviousRanks(entries, earlierBoards) })
   logger.info('clan.leaderboard.collected', { collectedOn, guilds: entries.length })
 }
 

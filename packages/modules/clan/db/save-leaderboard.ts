@@ -1,12 +1,14 @@
 import type { Database } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
-import type { ClanLeaderboard } from '../domain/previous-ranks'
+import type { RankedClanEntry } from '../domain/previous-ranks'
 import { excluded } from './excluded'
 import { clans, leaderboardRanks } from './tables'
 
+type RankedLeaderboard = { collectedOn: string; entries: RankedClanEntry[] }
+
 // replaces what was saved for the same day, so the day ends with its last board. a clan seen for the first time gets
 // its identity here and its profile and roster from the leaderboard refresh
-export async function saveLeaderboard(database: Database, leaderboard: ClanLeaderboard): Promise<void> {
+export async function saveLeaderboard(database: Database, leaderboard: RankedLeaderboard): Promise<void> {
   const { collectedOn, entries } = leaderboard
   const identities = entries.map(({ clanId }) => ({ clanId }))
   const ranks = entries.map((entry) => ({ collectedOn, ...entry }))
