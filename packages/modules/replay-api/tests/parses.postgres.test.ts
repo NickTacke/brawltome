@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createClient } from '../clients'
-import { findParseDigest, readParseCounts, recordParse } from '../parses'
+import { countPublicParsesToday, findParseDigest, isSentToday, readParseCounts, recordParse } from '../parses'
 import { replayApiTablesOnly } from './own-tables'
 
 const connectionString = process.env.DATABASE_URL
@@ -68,6 +68,24 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
 
     expect(counts.sentToday).toBe(1)
     expect(counts.recentDigests.sort()).toEqual(['sha256:today', 'sha256:week'])
+  })
+
+  test('the public count adds up every public client, without invited ones', async () => {
+    await database.sql`UPDATE replay_api.clients SET is_public = true`
+
+    const invited = await createClient(database.sql, { name: 'site-c', dailyParseLimit: 5, requestLimitPerWindow: 5 })
+
+    await record(siteA, 'sha256:sent')
+    await record(siteA, 'sha256:one')
+    await record(siteB, 'sha256:sent')
+    await record(siteB, 'sha256:week')
+    await record(invited.client.id, 'sha256:two')
+    await sentAgo('sha256:week', '36 hours')
+
+    expect(await countPublicParsesToday(database.sql)).toBe(3)
+    expect(await isSentToday(database.sql, siteA, 'sha256:sent')).toBe(true)
+    expect(await isSentToday(database.sql, siteA, 'sha256:week')).toBe(false)
+    expect(await isSentToday(database.sql, siteB, 'sha256:week')).toBe(false)
   })
 
   test('sending a file again counts it as sent today', async () => {

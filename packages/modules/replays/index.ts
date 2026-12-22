@@ -12,13 +12,15 @@ import { addExtracts } from './migrations/0008-add-extracts'
 import { restoreParsedAt } from './migrations/0009-restore-parsed-at'
 import { addSetSwitch } from './migrations/0010-add-set-switch'
 import { addListFields } from './migrations/0011-add-list-fields'
+import { addLowPriority } from './migrations/0012-add-low-priority'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
-export type { ArtMap, ArtResult } from './art-complete'
+export type { ArtHosts } from './art-addresses'
+export type { ArtMap, ArtResult, PackedArtResult } from './art-complete'
 export type { ArtFailure, ArtFailureCode, ArtJobKind } from './art-lease'
 export { parseArtPath } from './art-paths'
-export { type ArtReadDeps, readParseArt } from './art-read'
+export { type ArtReadDeps, peekParseArt, readParseArt, readPublicParseArt } from './art-read'
 export type { StoreArtOutcome } from './art-upload'
 export { type ReplaysConfig, readReplaysConfig } from './config'
 export { type ExtractState, listPendingExtracts, queueExtract, readExtract } from './extracts'
@@ -34,6 +36,7 @@ export {
 export * from './keys'
 export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
+export { createMatchArt, type MatchArt, type MatchArtFile } from './match-art'
 export type { ReplaysDeps, WorkerReport } from './model'
 export type { ObjectStore } from './object-store'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
@@ -61,6 +64,7 @@ const migrations = [
   restoreParsedAt,
   addSetSwitch,
   addListFields,
+  addLowPriority,
 ] as const
 
 export const replaysModule = {

@@ -59,7 +59,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       logger: silentLogger,
       replays: {
         files: objectStore,
-        art: { store: artStore, baseUrl: artBaseUrl },
+        art: { store: artStore, hosts: { files: artBaseUrl, packs: 'https://api.brawltome.app/match-art' } },
         operatorAccountIds: [],
         isOpen: false,
       },
@@ -103,15 +103,21 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
   // a client as the key command leaves it: only the key's sha256 is stored
   async function clientWithKey(
-    options: { dailyParseLimit?: number; requestLimitPerWindow?: number; status?: 'active' | 'revoked' } = {},
+    options: {
+      dailyParseLimit?: number
+      requestLimitPerWindow?: number
+      status?: 'active' | 'revoked'
+      isPublic?: boolean
+    } = {},
   ) {
     const key = `bt_${randomUUID().replaceAll('-', '')}`
     const keyHash = createHash('sha256').update(key).digest('hex')
 
     await database.sql`
-      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window)
+      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window,
+        is_public)
       VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, ${options.status ?? 'active'},
-        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100})
+        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100}, ${options.isPublic ?? false})
     `
 
     return key
@@ -361,44 +367,33 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(await clientWithKey(), `${parse.id}/timeline`)).status).toBe(404)
   })
 
-  test('a ranked parse queues its art when it is done, and the parse and the art read both say so', async () => {
+  test('a ranked parse has null art until its art is read, which queues it once', async () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
     await finishNext({ line: realLine() })
 
-    const [jobs] = await database.sql<Array<{ count: number }>>`
-      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
-    `
+    const queuedJobs = async () => {
+      const [jobs] = await database.sql<Array<{ count: number }>>`
+        SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
+      `
 
-    const done = (await (await read(key, parse.id)).json()) as Parse
-    const art = (await (await read(key, `${parse.id}/art`)).json()) as Art
+      return jobs?.count
+    }
 
-    expect(jobs?.count).toBe(1)
-    expect(art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
-    expect(done.art).toEqual(art)
-  })
+    const unasked = (await (await read(key, parse.id)).json()) as Parse
 
-  test('reading a parse queues the art of a match nobody asked art of yet, once', async () => {
-    const key = await clientWithKey()
-    const parse = await sent(key)
+    expect(unasked).toMatchObject({ status: 'done', art: null })
+    expect(await queuedJobs()).toBe(0)
 
-    await finishNext({ line: realLine() })
+    const first = (await (await read(key, `${parse.id}/art`)).json()) as Art
+    const second = (await (await read(key, `${parse.id}/art`)).json()) as Art
+    const asked = (await (await read(key, parse.id)).json()) as Parse
 
-    // as a match the replay api brought in before its art was drawn at parse time
-    await database.sql`DELETE FROM replays.art_jobs`
-    await database.sql`UPDATE replays.matches SET art_state = 'none'`
-
-    const first = (await (await read(key, parse.id)).json()) as Parse
-    const second = (await (await read(key, parse.id)).json()) as Parse
-
-    const [jobs] = await database.sql<Array<{ count: number }>>`
-      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
-    `
-
-    expect(first.art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
-    expect(second.art).toEqual(first.art)
-    expect(jobs?.count).toBe(1)
+    expect(first).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
+    expect(second).toEqual(first)
+    expect(asked.art).toEqual(first)
+    expect(await queuedJobs()).toBe(1)
   })
 
   test('a parse points at the manifest of its match once the art is drawn', async () => {
@@ -488,6 +483,75 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     `
 
     expect(tracked?.count).toBe(digests.length)
+  })
+
+  // what other public keys used up today
+  async function usePublicTotals() {
+    const other = await clientWithKey({ isPublic: true })
+
+    await database.sql`
+      INSERT INTO replay_api.parses (client_id, digest)
+      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 5000) AS number
+      WHERE key_prefix = ${other.slice(0, 8)} AND is_public
+    `
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, patch, status, is_public)
+      SELECT 'warm', '11.00', 'completed', true FROM generate_series(1, 5000)
+    `
+  }
+
+  test('public keys share a daily total of files, and invited keys do not', async () => {
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+    const first = replayBytes()
+
+    await sent(publicKey, first)
+    await usePublicTotals()
+
+    const refused = await send(publicKey)
+    const body = (await refused.json()) as ErrorBody
+
+    expect(refused.status).toBe(429)
+    expect(body.code).toBe('DAILY_LIMIT')
+    expect(body.message).toContain('all public keys share')
+    expect(body.data?.retryAfterSeconds).toBeGreaterThan(0)
+    expect((await send(publicKey, first)).status).toBe(200)
+    expect((await send(invitedKey)).status).toBe(200)
+  })
+
+  test('a public key gets one try a day for a file that fails, an invited key as many as it sends', async () => {
+    const bytes = replayBytes()
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+
+    await sent(publicKey, bytes)
+    await finishNext({ failure: 'game-error' })
+
+    expect((await sent(publicKey, bytes)).status).toBe('failed')
+    expect((await sent(invitedKey, bytes)).status).toBe('queued')
+
+    await finishNext({ failure: 'game-error' })
+    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '1 day'`
+
+    expect((await sent(publicKey, bytes)).status).toBe('queued')
+  })
+
+  test('public keys share a daily total of drawn matches, and still read art asked for before', async () => {
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+    const bytes = replayBytes()
+    const parse = await sent(publicKey, bytes)
+    const invitedParse = await sent(invitedKey, bytes)
+
+    await finishNext({ line: realLine() })
+    await usePublicTotals()
+
+    const artOf = async (key: string, id: string) => (await (await read(key, `${id}/art`)).json()) as Art
+
+    expect(await artOf(publicKey, parse.id)).toEqual({ state: 'failed', manifestUrl: null, baseUrl: null })
+    expect(await artOf(invitedKey, invitedParse.id)).toMatchObject({ state: 'queued' })
+    expect(await artOf(publicKey, parse.id)).toMatchObject({ state: 'queued' })
   })
 
   test('a client with 50 files waiting is told to wait', async () => {

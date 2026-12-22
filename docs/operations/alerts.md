@@ -211,7 +211,7 @@ A 401 in the log means the tokens differ; a 403 with `cf-mitigated` means Cloudf
 
 **Meaning:** a match has waited over an hour for its art. Art is drawn after an upload is parsed, when a visitor
 opens a match that has none, or when a replay-api client reads a parse's art, by the replay worker on VM 106, newest
-match first. One worker draws about two matches a minute. A match whose worker died mid-draw counts as waiting too.
+match first. One worker draws about six matches a minute. A match whose worker died mid-draw counts as waiting too.
 
 **Likely causes:** a replay-api client asking for the art of every parse faster than the worker draws; a burst of
 uploads; an art format bump, which queues every match again; a patch whose pre-drawn sets are missing, so its

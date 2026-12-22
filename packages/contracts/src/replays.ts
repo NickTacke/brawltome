@@ -104,7 +104,8 @@ const matchPlayerSchema = matchPlayerSummarySchema
   })
   .strict()
 
-// the art the replay worker exported for a match, drawn from the public art bucket. a queued or failed export keeps
+// the art the replay worker exported for a match, served by the api for art kept in one file a match and from the
+// public art bucket before that. a queued or failed export keeps
 // the last good manifest, so its address is there whatever the state; both addresses are null without a bucket
 const matchArtSchema = z
   .object({

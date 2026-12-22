@@ -6,6 +6,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
+import type { Priority } from '../job-priority'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
@@ -65,7 +66,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   }
 
   // what a replay-api parse request does with its file
-  async function requestExtract(upload: UploadFile) {
+  async function requestExtract(upload: UploadFile, priority?: Priority) {
     const read = await readReplayFile(upload)
 
     if ('rejection' in read) {
@@ -73,13 +74,13 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     }
 
     await storeReplayFile(deps, read.file)
-    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file))
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file, priority))
 
     return { digest: read.file.digest }
   }
 
-  async function requested(replay = fakeReplay()) {
-    const request = await requestExtract(fileOf(replay.bytes))
+  async function requested(replay = fakeReplay(), priority?: Priority) {
+    const request = await requestExtract(fileOf(replay.bytes), priority)
 
     expect(request).toEqual({ digest: replay.digest })
 
@@ -160,6 +161,41 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     }
 
     expect(kinds).toEqual(['parse', 'extract', 'reparse'])
+  })
+
+  test('a low priority extract waits behind the others, and ahead of re-parses', async () => {
+    const reparsed = fakeReplay()
+
+    await requested(reparsed)
+    await database.sql`UPDATE replays.jobs SET kind = 'reparse'`
+
+    const low = await requested(fakeReplay(), { isLowPriority: true })
+    const normal = await requested()
+    const claimed = [await claimJob(deps, report), await claimJob(deps, report), await claimJob(deps, report)]
+
+    expect(claimed.map((job) => job?.digest)).toEqual([normal.digest, low.digest, reparsed.digest])
+  })
+
+  test('a waiting low priority extract moves up once somebody else sends the same file', async () => {
+    const first = await requested(fakeReplay(), { isLowPriority: true })
+    const second = await requested(fakeReplay(), { isLowPriority: true })
+    const third = await requested(fakeReplay(), { isLowPriority: true })
+
+    await requested(second)
+    await uploadAs(1, third.bytes)
+
+    const claimed = [await claimJob(deps, report), await claimJob(deps, report), await claimJob(deps, report)]
+
+    expect(claimed.map((job) => job?.digest)).toEqual([second.digest, third.digest, first.digest])
+  })
+
+  test('a low priority request leaves the place of a waiting extract alone', async () => {
+    const waiting = await requested()
+
+    await requested()
+    await requested(waiting, { isLowPriority: true })
+
+    expect((await claimJob(deps, report))?.digest).toBe(waiting.digest)
   })
 
   test('an extract nobody uploaded ends completed, keeps its line and file, and becomes no match', async () => {
@@ -531,7 +567,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayData(deps, replay.digest)).toBeNull()
   })
 
-  test('the data of an extract is trimmed from its line once and kept', async () => {
+  test('the data of an extract is trimmed from its line and no copy of it is kept', async () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'custom' }))
@@ -540,11 +576,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
 
     expect(gunzipJson(first as Uint8Array)).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
 
-    // the kept data answers even once the line it came from is gone
-    for (const key of deps.objectStore.keys().filter((key) => key.startsWith('lines/'))) {
-      await deps.objectStore.delete(key)
-    }
-
+    expect(deps.objectStore.keys().filter((key) => key.startsWith('replay-data/'))).toEqual([])
     expect(await readReplayData(deps, replay.digest)).toEqual(first as Uint8Array)
   })
 
@@ -559,11 +591,10 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(data).toMatchObject({ build: 'dev-1', match: { players: [{ brawlhallaId: 1001 }, { brawlhallaId: 1002 }] } })
   })
 
-  test('an expired extract takes its kept data with it', async () => {
+  test('an expired extract has no data', async () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'custom' }))
-    await readReplayData(deps, replay.digest)
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
     await cleanupReplayFiles(deps, new Date())
@@ -681,7 +712,6 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'unranked' }))
-    await readReplayData(deps, replay.digest)
     await readReplayTimeline(deps, replay.digest)
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
@@ -691,11 +721,10 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayTimeline(deps, replay.digest)).toEqual({ status: 'not-done' })
   })
 
-  test('an expired extract also takes the data and timeline kept by an older trim', async () => {
+  test('an expired extract also takes the data kept before and the timeline kept by an older trim', async () => {
     const replay = await requested()
 
     await completeNext(makeLine({ queue: 'unranked' }))
-    await readReplayData(deps, replay.digest)
 
     const [stored] = await database.sql<Array<{ build: string }>>`SELECT build FROM replays.extracts`
     const hex = replay.digest.replace(/^sha256:/, '')

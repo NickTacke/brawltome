@@ -25,6 +25,13 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   and stored art stays. A match names the map file of its patch and map (`mapFileUrl`), so its page can draw the
   level before the match's own art is there.
 
+A match's art is stored in two parts. Files other matches can share (sheets, map files, sets and the objects' art
+groups) are single objects in the art bucket, listed in `art_files`. What only that match draws with (its manifest, the
+art groups cut down for it and its animation packs, about 40 files) is one object, an art pack (`art-pack.ts`), so a
+match costs one write and can be deleted on its own. `matches.art_manifest_key` names the pack, or the manifest of art
+drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the api's `/match-art` route, and
+`artAddressesOf` gives the addresses for both kinds.
+
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
@@ -42,12 +49,11 @@ claim (`match-list-upkeep.ts`). A match that fails is tried again every hour. A 
 worked out; json's own `null` is a player who landed none. They aren't worked out again for a new `INSIGHTS_VERSION`: if
 it reads punishes differently, empty `best_string_timeline_key` and `best_string_tried_at` in a migration.
 
-A match somebody waits on has its art queued as it is stored: one a player uploaded, or a ranked game the replay
-API waits on, since a partner's viewer draws it right after the parse. A match stored before that, which nothing
-has drawn, waits for the first visitor who opens it or the first read of its parse. Sending a file again queues no
-new export. A match whose art was queued once is drawn again on each new parser build and art format, like every
-match somebody waits on. The match stored last is drawn first, and every ten minutes the job that has waited longest
-gets its turn instead, so none is passed by for good.
+A match a player uploaded has its art queued as it is stored. One the replay API brought in waits for the first
+visitor who opens it or the first client that asks for its art, since most of them are never watched. Sending a file
+again queues no new export. A match whose art was queued once is drawn again on each new parser build and art
+format, like every uploaded match. The match stored last is drawn first, with those only public keys asked for after the
+rest, and every ten minutes the job that has waited longest gets its turn instead, so none is passed by for good.
 
 ## What it exposes
 
@@ -56,12 +62,17 @@ gets its turn instead, so none is passed by for good.
   the same copy the replay API keeps for that file and build, for the replay viewer to play.
 - For the replay API: `readReplayFile`, `storeReplayFile`, `queueExtract` and `trackReplayFile` to take a file,
   `listPendingExtracts` and `readExtract` to say where files stand, `readReplayData` for the trimmed result and
-  `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. Both
-  are trimmed once per build and trim, kept in the object store, and deleted with their extract. The trims
-  (`REPLAY_DATA_TRIM`, `REPLAY_TIMELINE_TRIM` in `keys.ts`) go up one whenever a trim keeps something new.
+  `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. The
+  result is trimmed on each read. The timeline takes longer and few are read, so it is trimmed once per build and
+  trim, kept in the object store and deleted with its extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes
+  up one whenever it keeps something new.
+- `peekParseArt`, a parse's art as it stands, by digest, or null while nobody has asked for it.
 - `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
   export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no
   art, and then no addresses either.
+- `readPublicParseArt`, the same for a public replay API key. New art goes last in the queue, and none is queued past
+  the daily total the caller gives. Art counts for the day it was asked for, also once a visitor moved it up.
+- `createMatchArt`, which reads a file of a match's art for the api to serve, keeping the packs read last in memory.
 - `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
   `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
   by the app.

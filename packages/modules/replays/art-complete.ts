@@ -2,18 +2,21 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { LiveArtJob } from './art-lease'
 import { findLiveArtJob, finishArtWithFailure, restartArtJob } from './art-lease'
 import { readManifestPaths } from './art-manifest'
+import { openArtPack, readArtPack } from './art-pack'
 import { parseArtPath } from './art-paths'
 import type { SetIndex } from './art-set-index'
 import { readSetIndex } from './art-set-index'
 import { unstoredArtPaths } from './art-stored'
+import { unstoredSheetsProblem } from './art-upload'
 import type { CompleteOutcome } from './jobs'
-import { manifestKey } from './keys'
+import { artPackKey, manifestKey } from './keys'
 import { MAX_ART_FILE_BYTES, MAX_MERGE_HOPS } from './limits'
 import type { ReplaysDeps } from './model'
 import type { ObjectStore } from './object-store'
 
 // the worker's last answer for an art job: the manifest (none for a warm or predraw job), the map files it exported,
-// and a predraw job's set index. nothing is stored unless every file named is already in the art bucket
+// and a predraw job's set index. nothing is stored unless every file named is already in the art bucket. a match job
+// may answer with an art pack instead, which holds the manifest and the files only that match draws with
 
 export type ArtMap = { patch: string; mapId: number; path: string }
 
@@ -24,6 +27,11 @@ export type ArtResult = {
   // the set index a predraw job drew; a worker from before the sets sends none
   setIndex?: string | null
 }
+
+export type PackedArtResult = Pick<ArtResult, 'maps' | 'artFormat'> & { pack: Uint8Array }
+
+// what a finished match job puts in the art bucket: its manifest, or its pack
+type MatchArtObject = { keyOf: typeof manifestKey; bytes: Uint8Array; contentType: string }
 
 type MatchLine = { build: string; timelineKey: string | null }
 
@@ -63,7 +71,83 @@ export async function completeArtJob(
     return storeMaps(sql, { id: jobId, leaseToken }, result)
   }
 
-  return storeManifest({ sql, artStore }, { ...job, leaseToken }, result)
+  const manifest: MatchArtObject = {
+    keyOf: manifestKey,
+    bytes: new TextEncoder().encode(JSON.stringify(result.manifest)),
+    contentType: 'application/json',
+  }
+
+  return storeMatchArt({ sql, artStore }, { ...job, leaseToken }, result, manifest)
+}
+
+export async function completePackedArtJob(
+  deps: ReplaysDeps,
+  jobId: string,
+  leaseToken: string,
+  { pack: packBytes, maps, artFormat }: PackedArtResult,
+): Promise<CompleteOutcome> {
+  const artStore = deps.artStore
+
+  if (!artStore) {
+    throw new Error(`complete art job ${jobId}: this process has no art bucket`)
+  }
+
+  const sql = deps.database.sql
+  const job = await findLiveArtJob(sql, jobId, leaseToken)
+
+  if (job === 'not-found' || job === 'lease-lost') {
+    return job
+  }
+
+  const packed = await readCheckedPack(sql, job, packBytes)
+
+  if ('reason' in packed) {
+    return failResult(sql, { id: jobId, leaseToken }, packed.reason)
+  }
+
+  const result: ArtResult = { manifest: packed.manifest, maps, artFormat }
+  const problem = await resultProblem(sql, job, result, packed.paths)
+
+  if (problem) {
+    return failResult(sql, { id: jobId, leaseToken }, problem)
+  }
+
+  const pack: MatchArtObject = { keyOf: artPackKey, bytes: packBytes, contentType: 'application/octet-stream' }
+
+  return storeMatchArt({ sql, artStore }, { ...job, leaseToken }, result, pack)
+}
+
+// a pack's files are checked as single uploads are, the sheets its art groups name included
+async function readCheckedPack(
+  sql: Sql,
+  job: LiveArtJob,
+  bytes: Uint8Array,
+): Promise<{ manifest: unknown; paths: ReadonlySet<string> } | { reason: string }> {
+  if (job.kind !== 'match') {
+    return { reason: `a ${job.kind} job has no art pack` }
+  }
+
+  const pack = readArtPack(bytes)
+
+  if ('reason' in pack) {
+    return pack
+  }
+
+  const opened = openArtPack(pack)
+
+  if ('reason' in opened) {
+    return opened
+  }
+
+  for (const [path, file] of opened.files) {
+    const problem = await unstoredSheetsProblem(sql, path, file)
+
+    if (problem) {
+      return { reason: problem }
+    }
+  }
+
+  return { manifest: opened.manifest, paths: new Set(opened.files.keys()) }
 }
 
 async function failResult(
@@ -92,7 +176,13 @@ async function completePredraw(
   return storeSetIndex(stores.sql, job, { path: checked.path, format: checked.index.format })
 }
 
-async function resultProblem(sql: Sql, job: LiveArtJob, result: ArtResult): Promise<string | null> {
+// packedPaths came with the result, so the art bucket needn't hold them
+async function resultProblem(
+  sql: Sql,
+  job: LiveArtJob,
+  result: ArtResult,
+  packedPaths: ReadonlySet<string> = new Set(),
+): Promise<string | null> {
   if (!Number.isInteger(result.artFormat) || result.artFormat < 1 || result.artFormat > 32767) {
     return `art format ${result.artFormat} is not a format number`
   }
@@ -113,7 +203,8 @@ async function resultProblem(sql: Sql, job: LiveArtJob, result: ArtResult): Prom
     return manifestPaths.reason
   }
 
-  const missing = await unstoredArtPaths(sql, [...manifestPaths.paths, ...result.maps.map((map) => map.path)])
+  const singlePaths = manifestPaths.paths.filter((path) => !packedPaths.has(path))
+  const missing = await unstoredArtPaths(sql, [...singlePaths, ...result.maps.map((map) => map.path)])
 
   if (missing.length > 0) {
     return `the art bucket lacks ${missing.length} named files, such as ${missing[0]}`
@@ -228,16 +319,17 @@ async function storeMaps(
   })
 }
 
-async function storeManifest(
+async function storeMatchArt(
   stores: { sql: Sql; artStore: ObjectStore },
   job: LiveArtJob & { leaseToken: string },
   result: ArtResult,
+  object: MatchArtObject,
 ): Promise<CompleteOutcome> {
   const { sql, artStore } = stores
   const matchId = job.matchId
 
   if (matchId === null) {
-    throw new Error(`store the manifest of art job ${job.id}: the job names no match`)
+    throw new Error(`store the art of job ${job.id}: the job names no match`)
   }
 
   const line = await lineOf(sql, matchId)
@@ -250,10 +342,10 @@ async function storeManifest(
   }
 
   const survivorId = await survivingMatchId(sql, matchId)
-  const key = manifestKey(survivorId, line.build, job.leaseToken)
+  const key = object.keyOf(survivorId, line.build, job.leaseToken)
 
-  // the manifest first, so a match marked ready always has one
-  await artStore.put(key, new TextEncoder().encode(JSON.stringify(result.manifest)), 'application/json')
+  // the object first, so a match marked ready always has one
+  await artStore.put(key, object.bytes, object.contentType)
 
   let replacedKeys: string[] = []
 
@@ -269,7 +361,8 @@ async function storeManifest(
     return marked.isOutdated ? 'run-again' : 'done'
   })
 
-  // an accepted manifest replaces the ones before it; a refused one goes itself
+  // an accepted one replaces the ones before it; a refused one goes itself. a page still loading a replaced pack loses
+  // the files it hasn't read yet, which a reload mends
   const unusedKeys = outcome === 'completed' ? replacedKeys : [key]
 
   for (const unusedKey of unusedKeys) {

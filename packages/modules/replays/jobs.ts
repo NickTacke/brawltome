@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
-import { queueMatchArt } from './art-queue'
+import { queueMatchArt, raiseWaitingArt } from './art-queue'
 import { tryBestStrings } from './best-strings'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
 import { lineKey, replayKey } from './keys'
@@ -59,7 +59,7 @@ const exitFailures: Record<number, JobFailureCode> = {
   4: 'never-ended',
 }
 
-// site uploads, then replay-api parses, then re-parses
+// site uploads, then the replay api's parses, those of its public keys after the rest, then re-parses
 export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedJob | null> {
   await noteWorkerReport(deps, report)
   await cleanupIfDue(deps, new Date())
@@ -112,7 +112,7 @@ async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'r
       SELECT id FROM replays.jobs
       WHERE status = 'pending'
         OR (status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts < ${MAX_ATTEMPTS})
-      ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, created_at, id
+      ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, is_low_priority, created_at, id
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
@@ -246,7 +246,7 @@ async function keepLine(
   // a ranked game the replay api sent is public, so it becomes a match with nobody as its uploader; settling the
   // uploads turns away anyone who didn't play in it, as the extract below would
   if (stored.isMatch || owners.size > 0 || (isRequested && line.match.isRanked)) {
-    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners, isRequested })
+    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
     await markCompleted(transaction, job.id)
 
     return 'match'
@@ -285,27 +285,31 @@ async function keepAsMatch(
     stored: StoredLine
     uploads: WaitingUpload[]
     owners: Set<string>
-    isRequested: boolean
   },
 ): Promise<void> {
   const { job, line, stored } = kept
-  const isWaitedOn = kept.owners.size > 0 || kept.isRequested
+  const isUploaded = kept.owners.size > 0
 
   await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey }, job, line)
   await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
 
-  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isWaitedOn))) {
+  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
     await queueMatchArt(transaction, stored.matchId)
+  }
+
+  // a public key may have asked for the art before the upload
+  if (isUploaded) {
+    await raiseWaitingArt(transaction, stored.matchId)
   }
 
   await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
   await dropPendingExtract(transaction, job.digest)
 }
 
-// art is drawn up front for a match somebody waits on: one a player uploaded, one a replay-api client is waiting on
-// the parse of, or one whose art was asked for before. a re-parse of a match nobody waits on draws nothing
-async function isArtWanted(transaction: TransactionSql, matchId: string, isWaitedOn: boolean): Promise<boolean> {
-  if (isWaitedOn) {
+// art is drawn up front for a match a player uploaded, or one whose art was asked for before. most replay-api parses
+// are never watched, so theirs waits until somebody asks
+async function isArtWanted(transaction: TransactionSql, matchId: string, isUploaded: boolean): Promise<boolean> {
+  if (isUploaded) {
     return true
   }
 

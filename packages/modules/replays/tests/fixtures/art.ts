@@ -183,3 +183,34 @@ export function fakeSetsExport(patch = '11.00', seed = 'one', format = 4) {
 
   return { files, sets, merge, sheets: [base, weights, plain], indexPath }
 }
+
+// the layout the replay worker writes (apps/replay-worker/src/art-pack.ts)
+export function packOf(files: Iterable<[string, Uint8Array]>): Uint8Array {
+  const gzipped = [...files].map(([path, bytes]) => ({ path, bytes: Bun.gzipSync(new Uint8Array(bytes)) }))
+
+  return rawPackOf(
+    gzipped.map(({ path, bytes }) => [path, bytes.byteLength]),
+    gzipped.map(({ bytes }) => bytes),
+  )
+}
+
+export function rawPackOf(entries: unknown[], bodies: Uint8Array[], format = 1): Uint8Array {
+  const index = new TextEncoder().encode(JSON.stringify({ format, files: entries }))
+  const length = new Uint8Array(4)
+
+  new DataView(length.buffer).setUint32(0, index.byteLength)
+
+  return Buffer.concat([length, index, ...bodies])
+}
+
+// the made-up export as the worker sends it: the files other matches share, and the match's own in a pack
+export function fakePackedExport(seed = 'one') {
+  const { files, manifest, mapPath } = fakeArtExport(seed)
+  const [cutGroup, weaponGroup] = manifest.players['1'].art
+  const isOwn = (path: string) => path.startsWith('anims/') || path === cutGroup || path === weaponGroup
+  const own = new Map([...files].filter(([path]) => isOwn(path)))
+  const shared = new Map([...files].filter(([path]) => !isOwn(path)))
+  const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest))
+
+  return { own, shared, manifest, mapPath, pack: packOf([['manifest.json', manifestBytes], ...own]) }
+}

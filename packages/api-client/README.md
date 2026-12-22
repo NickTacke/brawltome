@@ -61,7 +61,7 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | `state` | Has | Lasts |
 | --- | --- | --- |
 | `parsing` | `id` | about 10 s |
-| `drawing` | `match` | about a minute |
+| `drawing` | `match` | 10 to 20 s, longer when busy |
 | `ready` | `match`, `timeline`, `art` | |
 | `failed` | `reason`, `match` when it was read | |
 
@@ -78,6 +78,9 @@ Within one process the client keeps the match of the last 200 replays it read, s
 costs one request, and concurrent calls for one replay share one read. A new process, such as a fresh serverless
 instance, starts empty.
 
+The first `getReplay` of a match starts its drawing, so call it when somebody opens the replay. To store a result right
+after an upload, `waitForParse` and `getData` are enough.
+
 A `ready` replay's match and timeline don't change, but its art moves when BrawlTome redraws it: cache the answer
 for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeApiError`; answer with its `status`.
 
@@ -91,15 +94,15 @@ for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeAp
 | `waitForParse(id, { intervalMs?, timeoutMs?, signal? })` | the parse once it's `done`, `failed` or `expired` |
 | `getData(id)` | `ReplayData`: players and end-of-match stats |
 | `getTimeline(id)` | `ReplayTimeline`: every step of the players and game objects |
-| `getArt(id)` | `ReplayArt`: the same `art` a `done` parse carries |
+| `getArt(id)` | `ReplayArt`: where the match's art is. The first call starts the drawing; until then `art` on a `done` parse is null |
 | `getReplay(id)` | `Replay`: `parsing`, `drawing`, `ready` or `failed` |
 | `waitForReplay(id, { intervalMs?, timeoutMs?, signal? })` | the replay once it's `ready` or `failed` |
 
 `waitForParse` polls every 10 seconds by default. On `RATE_LIMITED` it waits `retryAfterSeconds` and goes on. It
 rejects with a `TimeoutError` after `timeoutMs`, or with the signal's reason when `signal` aborts.
 
-`ReplayArt` has a `state` of `queued`, `ready`, `none` or `failed`. Only `queued` is worth polling, every 10 s or
-so: drawing takes about a minute, two when busy. The
+`ReplayArt` has a `state` of `queued`, `ready`, `none` or `failed`. Only `queued` is worth polling, every 5 s or
+so: drawing takes 10 to 20 seconds, longer when busy. The
 [reference](https://api.brawltome.app/docs/reference/replay-api#art) says what each state means.
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
@@ -142,7 +145,7 @@ try {
 | --- | --- | --- |
 | `UNAUTHORIZED`, `KEY_REVOKED` | 401 | the key is missing, wrong or revoked |
 | `RATE_LIMITED` | 429 | too many requests; has `retryAfterSeconds` |
-| `DAILY_LIMIT` | 429 | no uploads left today; has `retryAfterSeconds` |
+| `DAILY_LIMIT` | 429 | no uploads left today, for your key or for all public keys together; has `retryAfterSeconds` |
 | `TOO_MANY_PENDING` | 429 | 50 of your files wait on their parse |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
 | `NOT_A_REPLAY` | 422 | the file isn't a Brawlhalla replay |

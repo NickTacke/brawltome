@@ -9,10 +9,15 @@ import {
   trackReplayFile,
 } from '@brawltome/replays'
 import type { ApiClient } from './clients'
-import { MAX_PENDING_PARSES } from './limits'
-import { lockClient, readParseCounts, recordParse } from './parses'
+import { MAX_PENDING_PARSES, PUBLIC_DAILY_PARSE_TOTAL } from './limits'
+import { countPublicParsesToday, isSentToday, lockClient, readParseCounts, recordParse } from './parses'
 
-export type SubmitRefusal = 'file-too-large' | 'not-a-replay' | 'daily-limit' | 'too-many-pending'
+export type SubmitRefusal =
+  | 'file-too-large'
+  | 'not-a-replay'
+  | 'daily-limit'
+  | 'public-daily-limit'
+  | 'too-many-pending'
 
 export type SubmitOutcome = { parseId: string; digest: string } | { refusal: SubmitRefusal }
 
@@ -53,9 +58,16 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
       return { refusal }
     }
 
+    const isRetryLater = client.isPublic && (await hasFailedToday(transaction, client.id, file.digest))
     const parseId = await recordParse(transaction, client.id, file.digest)
 
-    await queueExtract(deps.objectStore, transaction, file)
+    if (isRetryLater) {
+      await trackReplayFile(deps.objectStore, transaction, file)
+
+      return { parseId, digest: file.digest }
+    }
+
+    await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
 
     return { parseId, digest: file.digest }
   })
@@ -65,11 +77,15 @@ async function checkLimits(
   sql: Sql | TransactionSql,
   client: ApiClient,
   digest: string,
-): Promise<'daily-limit' | 'too-many-pending' | null> {
+): Promise<'daily-limit' | 'public-daily-limit' | 'too-many-pending' | null> {
   const counts = await readParseCounts(sql, client.id, digest)
 
   if (counts.sentToday >= client.dailyParseLimit) {
     return 'daily-limit'
+  }
+
+  if (client.isPublic && (await isPublicTotalUsedUp(sql, client.id, digest))) {
+    return 'public-daily-limit'
   }
 
   const pending = await listPendingExtracts(sql, counts.recentDigests)
@@ -86,4 +102,25 @@ async function checkLimits(
   }
 
   return 'too-many-pending'
+}
+
+// a file this client sent earlier today is counted already, so it is taken at the limit too. clients are locked one by
+// one, so files sent at the same moment can go a few over
+async function isPublicTotalUsedUp(sql: Sql | TransactionSql, clientId: string, digest: string): Promise<boolean> {
+  if ((await countPublicParsesToday(sql)) < PUBLIC_DAILY_PARSE_TOTAL) {
+    return false
+  }
+
+  return !(await isSentToday(sql, clientId, digest))
+}
+
+// a file that doesn't parse counts once a day however often it is sent, so a public client gets one try a day for it
+async function hasFailedToday(sql: Sql | TransactionSql, clientId: string, digest: string): Promise<boolean> {
+  if (!(await isSentToday(sql, clientId, digest))) {
+    return false
+  }
+
+  const state = await readExtract(sql, digest)
+
+  return state.status === 'failed'
 }

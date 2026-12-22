@@ -22,6 +22,7 @@ function routes(overrides: Partial<ReplayArtJobs> = {}) {
     store: mock(async () => ({ status: 'stored' as const })),
     read: mock(async () => ({ status: 'not-found' as const })),
     complete: mock(async () => 'completed' as const),
+    completePacked: mock(async () => 'completed' as const),
     fail: mock(async () => true),
     renew: mock(async () => true),
     release: mock(async () => true),
@@ -301,6 +302,37 @@ describe('replay worker art routes', () => {
 
     expect(response.status).toBe(204)
     expect(art.complete).toHaveBeenCalledWith(jobId, leaseToken, result)
+  })
+
+  test('a pack goes through to the art jobs, with what its header says of it', async () => {
+    const { app, art } = routes()
+    const result = { maps: [{ patch: '11.00', mapId: 136, path: `maps/${'4'.repeat(32)}.json` }], artFormat: 4 }
+    const pack = new Uint8Array([0, 1, 2])
+    const headers = { ...leased, 'x-art-result': JSON.stringify(result) }
+
+    const response = await app.request(`/art/${jobId}/packed-result`, { method: 'POST', headers, body: pack })
+
+    expect(response.status).toBe(204)
+    expect(art.completePacked).toHaveBeenCalledWith(jobId, leaseToken, { ...result, pack: Buffer.from(pack) })
+  })
+
+  test('a pack without a lease, without its header or over 16 MiB is refused', async () => {
+    const { app, art } = routes()
+    const result = JSON.stringify({ maps: [], artFormat: 4 })
+
+    const send = (headers: Record<string, string>, body: Uint8Array<ArrayBuffer>) =>
+      app.request(`/art/${jobId}/packed-result`, { method: 'POST', headers, body })
+
+    const small = new Uint8Array(1)
+
+    expect((await send({ ...auth, 'x-art-result': result }, small)).status).toBe(400)
+    expect((await send(leased, small)).status).toBe(400)
+    expect((await send({ ...leased, 'x-art-result': '{' }, small)).status).toBe(400)
+
+    const large = new Uint8Array(16 * 1024 * 1024 + 1)
+
+    expect((await send({ ...leased, 'x-art-result': result }, large)).status).toBe(413)
+    expect(art.completePacked).not.toHaveBeenCalled()
   })
 
   test('a warm result has no manifest', async () => {

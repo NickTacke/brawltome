@@ -2,7 +2,8 @@ import type { Sql } from '@brawltome/foundation'
 import type { ApiKey } from './keys'
 import { generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from './keys'
 
-// the sites invited to the replay api. a key is made once, handed over, and only its hash is kept
+// the sites with a key to the replay api: the invited ones, and public ones anybody made. a key is made once, handed
+// over, and only its hash is kept
 
 export type ApiClient = {
   id: string
@@ -10,6 +11,8 @@ export type ApiClient = {
   keyPrefix: string
   dailyParseLimit: number
   requestLimitPerWindow: number
+  // shares one daily limit with every other public client, and waits behind the invited ones
+  isPublic: boolean
 }
 
 export type ClientAuthentication =
@@ -27,17 +30,18 @@ export class ClientNameTakenError extends Error {}
 // the key is returned once and never stored
 export async function createClient(
   sql: Sql,
-  input: { name: string; dailyParseLimit: number; requestLimitPerWindow: number },
+  input: { name: string; dailyParseLimit: number; requestLimitPerWindow: number; isPublic?: boolean },
 ): Promise<{ client: ApiClient; key: ApiKey }> {
   const key = generateApiKey()
 
   const [client] = await sql<ApiClient[]>`
-    INSERT INTO replay_api.clients (name, key_hash, key_prefix, daily_parse_limit, request_limit_per_window)
+    INSERT INTO replay_api.clients (name, key_hash, key_prefix, daily_parse_limit, request_limit_per_window,
+      is_public)
     VALUES (${input.name}, ${hashApiKey(key)}, ${keyPrefixOf(key)}, ${input.dailyParseLimit},
-      ${input.requestLimitPerWindow})
+      ${input.requestLimitPerWindow}, ${input.isPublic ?? false})
     ON CONFLICT (name) WHERE status = 'active' DO NOTHING
     RETURNING id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit",
-      request_limit_per_window AS "requestLimitPerWindow"
+      request_limit_per_window AS "requestLimitPerWindow", is_public AS "isPublic"
   `
 
   if (!client) {
@@ -55,7 +59,7 @@ export async function setClientLimits(sql: Sql, name: string, limits: ClientLimi
       request_limit_per_window = coalesce(${limits.requestLimitPerWindow ?? null}::integer, request_limit_per_window)
     WHERE name = ${name} AND status = 'active'
     RETURNING id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit",
-      request_limit_per_window AS "requestLimitPerWindow"
+      request_limit_per_window AS "requestLimitPerWindow", is_public AS "isPublic"
   `
 
   return client ?? null
@@ -79,7 +83,7 @@ export async function authenticateClient(sql: Sql, rawKey: string | undefined): 
 
   const [row] = await sql<Array<ApiClient & { status: 'active' | 'revoked' }>>`
     SELECT id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit",
-      request_limit_per_window AS "requestLimitPerWindow", status
+      request_limit_per_window AS "requestLimitPerWindow", is_public AS "isPublic", status
     FROM replay_api.clients WHERE key_hash = ${hashApiKey(key)}
   `
 
@@ -97,6 +101,7 @@ export async function authenticateClient(sql: Sql, rawKey: string | undefined): 
     keyPrefix: row.keyPrefix,
     dailyParseLimit: row.dailyParseLimit,
     requestLimitPerWindow: row.requestLimitPerWindow,
+    isPublic: row.isPublic,
   }
 
   return { status: 'active', client }
@@ -105,7 +110,7 @@ export async function authenticateClient(sql: Sql, rawKey: string | undefined): 
 export async function listClients(sql: Sql): Promise<ClientListing[]> {
   return sql<ClientListing[]>`
     SELECT id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit",
-      request_limit_per_window AS "requestLimitPerWindow", status, created_at AS "createdAt"
+      request_limit_per_window AS "requestLimitPerWindow", is_public AS "isPublic", status, created_at AS "createdAt"
     FROM replay_api.clients ORDER BY created_at
   `
 }

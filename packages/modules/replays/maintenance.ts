@@ -1,6 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
-import { REPLAY_DATA_TRIM, REPLAY_TIMELINE_TRIM, replayDataKey, replayKey, replayTimelineKey } from './keys'
+import { KEPT_DATA_TRIMS, REPLAY_TIMELINE_TRIM, replayDataKey, replayKey, replayTimelineKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
 import type { ReplaysDeps, WorkerReport } from './model'
 import { comparePatchesNewestFirst } from './patches'
@@ -187,7 +187,7 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
     await deps.objectStore.delete(lineKey)
 
     // an extract read before a trim went up keeps the older trim's copy too
-    for (let trim = 1; trim <= REPLAY_DATA_TRIM; trim++) {
+    for (const trim of KEPT_DATA_TRIMS) {
       await deps.objectStore.delete(replayDataKey(digest, build, trim))
     }
 
@@ -219,8 +219,8 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
 
   const [oldest] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
-    -- re-parses after a new build may wait for hours by design; only uploads and replay-api parses count
-    FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract')
+    -- re-parses after a new build and low priority parses may wait for hours by design, so they don't count
+    FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract') AND NOT is_low_priority
   `
 
   // someone is waiting on a match's art; predraws and warms run in the background. a job whose worker died keeps
@@ -228,7 +228,7 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
   const [oldestArt] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
     FROM replays.art_jobs
-    WHERE kind = 'match'
+    WHERE kind = 'match' AND NOT is_low_priority
       AND (status = 'pending' OR (status = 'processing' AND lease_expires_at <= clock_timestamp()))
   `
 

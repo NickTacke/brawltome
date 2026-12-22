@@ -220,7 +220,7 @@ export type ReplayEnding = (typeof replayEndings)[number]
 export const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
 
 // where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
-// every ranked game is. its export starts when the parse is done
+// every ranked game is. its export starts when somebody first asks for it
 export const replayArtSchema = z
   .object({
     state: z
@@ -234,7 +234,11 @@ export const replayArtSchema = z
         'Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` ' +
           'or `failed` keeps it',
       ),
-    baseUrl: z.string().url().nullable().describe('Null for `none`'),
+    baseUrl: z
+      .string()
+      .url()
+      .nullable()
+      .describe('Differs per match, and some files under it answer with a redirect. Null for `none`'),
   })
   .meta({ id: 'ReplayArt' })
 
@@ -254,7 +258,7 @@ export const replayParseSchema = z
       .enum(replayParseFailures)
       .nullable()
       .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
-    art: replayArtSchema.nullable().describe('Set when `done`'),
+    art: replayArtSchema.nullable().describe('Set when `done`, once `/art` was called for this match'),
   })
   .meta({ id: 'ReplayParse' })
 

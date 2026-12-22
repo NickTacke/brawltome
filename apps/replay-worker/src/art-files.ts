@@ -75,6 +75,14 @@ export function listStore(store: string): string[] {
   })
 }
 
+// the files only one match draws with, which go in its art pack: its animation packs, and the art groups the plan
+// didn't name, which the render cut down from the patch's sets. a planned group is drawn the same for other matches
+export function ownPathsIn(paths: string[], planned: string[]): string[] {
+  const plannedPaths = new Set(planned)
+
+  return paths.filter((path) => path.startsWith('anims/') || (path.startsWith('art/') && !plannedPaths.has(path)))
+}
+
 // the paths split into rounds, each to be stored before the next is sent
 export function uploadRounds(paths: string[]): string[][] {
   return UPLOAD_ROUNDS.map((folders) => paths.filter((path) => folders.some((folder) => path.startsWith(`${folder}/`))))

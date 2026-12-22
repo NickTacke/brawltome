@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { char, integer, pgSchema, timestamp, uuid, varchar } from 'drizzle-orm/pg-core'
+import { boolean, char, integer, pgSchema, timestamp, uuid, varchar } from 'drizzle-orm/pg-core'
 
 // every column of each table the code uses, since tests/tables.test.ts compares them all with the database;
 // defaults, checks and indexes stay in the migrations
@@ -14,6 +14,7 @@ export const clients = replayApiSchema.table('clients', {
   status: varchar('status', { length: 8 }).notNull().default('active'),
   dailyParseLimit: integer('daily_parse_limit').notNull(),
   requestLimitPerWindow: integer('request_limit_per_window').notNull(),
+  isPublic: boolean('is_public').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })
 

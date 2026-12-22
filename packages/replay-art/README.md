@@ -3,8 +3,8 @@
 Draws a match replay on a 2D canvas: the real legends in their skins, the game's camera, the colours the game tints
 players with, and the bubble for a player out of view. It runs in the browser and has no Node APIs.
 
-It draws what the replay export (brawlhalla-anims, run on the replay worker) writes for a match: a manifest per match,
-and art shared by every match in an art store (`art/`, `sheets/`, `anims/`, `maps/`). The timeline it reads is the
+It draws what the replay export (brawlhalla-anims, run on the replay worker) writes for a match: a manifest and
+animation packs per match, and art matches share (`art/`, `sheets/`, `maps/`, `sets/`). The timeline it reads is the
 match's bh-native replay line.
 
 ## Use
@@ -43,7 +43,8 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
 
 - `loadReplay(manifestUrl, { baseUrl, onProgress?, fetch?, signal? })` fetches the manifest, then every art group's
   piece table, the first seconds' animation packs and the sheets they draw from, and resolves with the `Replay`. Every path
-  in the manifest is resolved against `baseUrl`, the art store's root, not against the manifest's URL;
+  in the manifest is resolved against `baseUrl`, where the match's art is served (a file there may
+  redirect to another host), not against the manifest's URL;
   `replay.assetUrl(path)` resolves one the same way (the map's `layout`, the `background`). In the background it
   fetches the other packs, then every sheet in `sheetOrder`, four at a time. `replay.loaded` settles when everything
   is in. It reads manifests and art groups of format 3 and 4 (`FORMATS`), and rejects any other format, or a format 4
