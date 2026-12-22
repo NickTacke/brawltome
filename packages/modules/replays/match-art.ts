@@ -21,6 +21,9 @@ export type MatchArt = {
 
 type CachedPack = { pack: ArtPack; byteLength: number }
 
+// bounds what packs on their way from the bucket hold in memory, whatever addresses are asked for
+const READS_AT_ONCE = 8
+
 const MATCH_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const ATTEMPT = /^[\w.-]{1,101}$/
 
@@ -28,6 +31,7 @@ export function createMatchArt(deps: { artStore: ObjectStore; cacheBytes: number
   // the packs in memory, the one read longest ago first
   const cached = new Map<string, CachedPack>()
   const reading = new Map<string, Promise<ArtPack | null>>()
+  const readTurn = createTurns(READS_AT_ONCE)
   let cachedBytes = 0
 
   function keep(key: string, entry: CachedPack): void {
@@ -78,7 +82,7 @@ export function createMatchArt(deps: { artStore: ObjectStore; cacheBytes: number
       return running
     }
 
-    const read = readFromStore(key).finally(() => reading.delete(key))
+    const read = readTurn(() => readFromStore(key)).finally(() => reading.delete(key))
 
     reading.set(key, read)
 
@@ -112,5 +116,34 @@ export function createMatchArt(deps: { artStore: ObjectStore; cacheBytes: number
 
       return { status: path === PACK_MANIFEST ? 'not-found' : 'shared' }
     },
+  }
+}
+
+// runs so many at once, and the rest in the order they came
+function createTurns(atOnce: number): <T>(work: () => Promise<T>) => Promise<T> {
+  const waiting: Array<() => void> = []
+  let running = 0
+
+  return async (work) => {
+    if (running >= atOnce) {
+      await new Promise<void>((resolve) => {
+        waiting.push(resolve)
+      })
+    } else {
+      running += 1
+    }
+
+    try {
+      return await work()
+    } finally {
+      const next = waiting.shift()
+
+      // the next in line takes over this turn
+      if (next) {
+        next()
+      } else {
+        running -= 1
+      }
+    }
   }
 }

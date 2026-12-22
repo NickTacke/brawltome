@@ -110,6 +110,30 @@ describe('the art of a match', () => {
     expect((await served.read(matchId, attempt, 'manifest.json')).status).toBe('packed')
   })
 
+  test('only a few packs are read at once, and every one is answered', async () => {
+    let reading = 0
+    let mostReading = 0
+
+    const slow = {
+      ...createMemoryObjectStore(),
+      get: async () => {
+        reading += 1
+        mostReading = Math.max(mostReading, reading)
+        await Bun.sleep(2)
+        reading -= 1
+
+        return null
+      },
+    }
+
+    const served = createMatchArt({ artStore: slow, cacheBytes: 1_000_000 })
+    const attempts = Array.from({ length: 30 }, (_, index) => `dev-${index}`)
+    const answers = await Promise.all(attempts.map((name) => served.read(matchId, name, 'manifest.json')))
+
+    expect(answers.every((answer) => answer.status === 'not-found')).toBe(true)
+    expect(mostReading).toBe(8)
+  })
+
   test('the pack read longest ago leaves memory first', async () => {
     const { matchArt: served, asked } = await matchArt(art.pack.byteLength)
     const read = (lease: string | undefined) => served.read(matchId, `main-394e4ac-pgo-${lease}`, 'manifest.json')
