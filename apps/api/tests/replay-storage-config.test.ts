@@ -91,6 +91,22 @@ describe('replay settings', () => {
     })
   })
 
+  test('a public api url may be http on this machine, and nowhere else', () => {
+    const withArt = {
+      ...complete,
+      ART_R2_BUCKET: 'brawltome-art',
+      ART_R2_ACCESS_KEY_ID: 'art-key-id',
+      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
+      ART_BASE_URL: 'https://art.brawltome.app',
+    }
+
+    const local = readReplayStorageConfig({ ...withArt, PUBLIC_API_URL: 'http://localhost:3001' })
+    const remote = { ...withArt, PUBLIC_API_URL: 'http://api.brawltome.app' }
+
+    expect(local.art?.hosts.packs).toBe('http://localhost:3001/match-art')
+    expect(() => readReplayStorageConfig(remote)).toThrow('PUBLIC_API_URL')
+  })
+
   test('an art base url that is not https is refused', () => {
     const withArt = {
       ...complete,

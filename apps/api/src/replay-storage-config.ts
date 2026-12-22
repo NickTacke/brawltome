@@ -77,8 +77,8 @@ function readArt(env: Env, storage: S3ObjectStoreOptions | null): ReplayConfig['
       secretAccessKey: requireSetting(env, 'ART_R2_SECRET_ACCESS_KEY'),
     },
     hosts: {
-      files: readHttpsUrl('ART_BASE_URL', requireSetting(env, 'ART_BASE_URL')),
-      packs: `${readHttpsUrl('PUBLIC_API_URL', requireSetting(env, 'PUBLIC_API_URL'))}${MATCH_ART_PATH}`,
+      files: readAddress('ART_BASE_URL', requireSetting(env, 'ART_BASE_URL')),
+      packs: `${readAddress('PUBLIC_API_URL', requireSetting(env, 'PUBLIC_API_URL'))}${MATCH_ART_PATH}`,
     },
   }
 }
@@ -96,8 +96,12 @@ function requireSetting(env: Env, name: SettingName): string {
   return value
 }
 
-function readHttpsUrl(name: SettingName, value: string): string {
-  if (!URL.canParse(value) || new URL(value).protocol !== 'https:') {
+// https, or http on this machine for local development
+function readAddress(name: SettingName, value: string): string {
+  const url = URL.canParse(value) ? new URL(value) : null
+  const isLocal = url?.protocol === 'http:' && url.hostname === 'localhost'
+
+  if (url?.protocol !== 'https:' && !isLocal) {
     throw new Error(`${name} must be an https address, not ${value}`)
   }
 
