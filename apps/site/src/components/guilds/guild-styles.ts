@@ -17,15 +17,13 @@ const phoneNumberWidths: Record<GuildOrder, string> = {
 }
 
 export function guildColumns(order: GuildOrder): CSSProperties {
-  const columns = {
+  return {
     '--phone': `3.5rem minmax(0,1fr) ${phoneNumberWidths[order]}`,
     '--tablet': '6rem minmax(0,11fr) 7rem 4.5rem minmax(0,8fr)',
     '--laptop': '6rem minmax(0,11fr) 7rem 4.5rem minmax(0,10fr) 5.5rem',
     '--desktop': '6rem minmax(0,10fr) 7rem 4.5rem 11rem minmax(0,9fr) 5.5rem',
     '--wide': '6.5rem minmax(0,10fr) 7.5rem 6.5rem 6rem minmax(0,10fr) minmax(0,11fr) 6rem',
   }
-
-  return columns as CSSProperties
 }
 
 export const guildColumnsStyle =

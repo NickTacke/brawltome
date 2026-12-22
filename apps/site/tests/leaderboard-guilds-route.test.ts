@@ -1,17 +1,19 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
-import { rankedClanListInputSchema } from '@brawltome/contracts'
-import { lastGuildRankingPage } from '../src/components/guilds/guild-ranking-search'
+import { clanBoardInputSchema, clanBoardOrderSchema } from '@brawltome/contracts'
+import { guildOrders, lastGuildBoardPage } from '../src/components/guilds/guild-board-search'
 
-const getGuildRanking = mock(async (_query: { data: unknown }) => null)
+const getGuildBoard = mock(async (_query: { data: unknown }) => null)
+const findGuild = mock(async (_query: { data: unknown }) => [])
 
-await mock.module('../src/server/guild-ranking', () => ({ getGuildRanking }))
+await mock.module('../src/server/guild-board', () => ({ getGuildBoard, findGuild }))
 
-type Search = { page?: number }
+type Search = { by?: string; page?: number; found?: number }
+type Deps = { order: string; page: number }
 
 type RouteOptions = {
   validateSearch: (search: Record<string, unknown>) => Search
-  loaderDeps: (context: { search: Search }) => { page: number }
-  loader: (context: { deps: { page: number } }) => Promise<unknown>
+  loaderDeps: (context: { search: Search }) => Deps
+  loader: (context: { deps: Deps }) => Promise<unknown>
   head: () => { meta: Array<{ title: string }> }
 }
 
@@ -30,7 +32,7 @@ beforeAll(async () => {
 })
 
 afterEach(() => {
-  getGuildRanking.mockClear()
+  getGuildBoard.mockClear()
 })
 
 describe('guild leaderboard route', () => {
@@ -38,25 +40,42 @@ describe('guild leaderboard route', () => {
     expect(options.head().meta[0]?.title).toBe('Guilds | Leaderboards | BrawlTome')
   })
 
-  test('keeps the page from the address', () => {
-    expect(options.validateSearch({ page: 12 })).toEqual({ page: 12 })
+  test('keeps the order, the page and a found guild from the address', () => {
+    expect(options.validateSearch({ by: 'averageElo', page: 12, found: 42 })).toEqual({
+      by: 'averageElo',
+      page: 12,
+      found: 42,
+    })
   })
 
-  test('leaves the first page and a broken one out of the address', () => {
-    expect(options.validateSearch({ page: 1 })).toEqual({ page: undefined })
-    expect(options.validateSearch({ page: 'x' })).toEqual({ page: undefined })
+  test('leaves the defaults and anything broken out of the address', () => {
+    const nothing = { by: undefined, page: undefined, found: undefined }
+
+    expect(options.validateSearch({ by: 'lastWeek', page: 1 })).toEqual(nothing)
+    expect(options.validateSearch({ by: 'members', page: 'x', found: 'Valhalla' })).toEqual(nothing)
+
+    for (const found of [0, -1, 1.5]) {
+      expect(options.validateSearch({ found }).found).toBeUndefined()
+    }
   })
 
-  test('starts on the first page', async () => {
+  test('starts on the first page of last week', async () => {
     await load({})
 
-    expect(getGuildRanking).toHaveBeenCalledWith({ data: 1 })
+    expect(getGuildBoard).toHaveBeenCalledWith({ data: { order: 'lastWeek', page: 1 } })
   })
 
-  test('asks for the page in the address', async () => {
-    await load({ page: 3 })
+  test('asks for the board and page in the address', async () => {
+    await load({ by: 'xp', page: 3 })
 
-    expect(getGuildRanking).toHaveBeenCalledWith({ data: 3 })
+    expect(getGuildBoard).toHaveBeenCalledWith({ data: { order: 'xp', page: 3 } })
+  })
+
+  test('does not load the board again to mark a guild on it', () => {
+    expect(options.loaderDeps({ search: options.validateSearch({ page: 2, found: 42 }) })).toEqual({
+      order: 'lastWeek',
+      page: 2,
+    })
   })
 
   test('a failed read still loads the page', async () => {
@@ -64,8 +83,12 @@ describe('guild leaderboard route', () => {
   })
 })
 
-describe('lastGuildRankingPage', () => {
+describe('guild board search', () => {
+  test('offers every order the api knows', () => {
+    expect(guildOrders.map(({ value }) => value).toSorted()).toEqual(clanBoardOrderSchema.options.toSorted())
+  })
+
   test('matches the last page the api accepts', () => {
-    expect(lastGuildRankingPage).toBe(rankedClanListInputSchema.shape.page.maxValue as number)
+    expect(lastGuildBoardPage).toBe(clanBoardInputSchema.shape.page.maxValue as number)
   })
 })
