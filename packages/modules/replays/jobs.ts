@@ -15,6 +15,8 @@ import { startMatchListUpkeep } from './match-list-upkeep'
 import type { ReplaysDeps, WorkerReport } from './model'
 import type { WaitingUpload } from './ownership'
 import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
+import type { PatchReleaseDeps } from './patch-release-upkeep'
+import { startPatchReleaseUpkeep } from './patch-release-upkeep'
 
 // the worker on VM 106 claims a job, plays the replay with bh-native, and answers with the line or a failure.
 // every answer is fenced by the lease, so a worker that lost its lease can't overwrite a newer attempt
@@ -506,10 +508,11 @@ export type ReplayJobs = {
   art: ReplayArtJobs
 }
 
-export function createReplayJobs(deps: ReplaysDeps): ReplayJobs {
+export function createReplayJobs(deps: ReplaysDeps & PatchReleaseDeps): ReplayJobs {
   return {
     claim: (report) => {
       startMatchListUpkeep(deps)
+      startPatchReleaseUpkeep(deps)
 
       return claimJob(deps, report)
     },

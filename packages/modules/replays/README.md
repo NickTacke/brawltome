@@ -15,8 +15,9 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
   a ranked game the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
-  (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`) and when it was
-  played.
+  (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
+  played and the time it is listed by.
+- `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
   pre-drawn sets, and its match jobs are drawn from them only while an operator has switched it on
@@ -38,9 +39,18 @@ on it, else the job fails with `not-your-match`.
 
 A replay doesn't say when it was played, but the game writes the file as the match ends, so an upload carries the time
 its file was last changed. `matches.played_at` is the earliest its uploads say, because a copy only ever has a later
-one, and null when none does. A time more than 30 days before the worker first reported the match's patch is a wrong
-clock and doesn't count. A player's matches go by that time, or by when they were first read; everyone's list goes
-by when they were read.
+one, and null when none can be right: a time from before the match's patch was out, from after the next one was, or
+from after the match was read doesn't count. Both lists go by `matches.listed_at`. That is `played_at`, or without one
+the end of the patch's period, or when the match was read if that came first (`match-times.ts`).
+
+`patch_releases` says when a patch came out, as the first and last day it can have been. The past ones, from 8.00 on,
+are exact and came from https://brawlhalla.wiki.gg/wiki/Patches with the migration. A new one gets its days from its
+patch notes on Brawlhalla's own news feed (`source/brawlhalla-news.ts`), which come up to five days before the release.
+The worker's claims start that, at most once an hour, and every match's time is then settled again
+(`patch-release-upkeep.ts`). A patch between two known ones is bounded by them. If the feed fails, or the
+worker plays a patch it names no day for, that is logged as an error, and the patch's matches still never count as
+newer than the worker's first report of a later one. A number that can't be the next patch, such as a console's own
+version or a price, is left out.
 
 The best strings are worked out with the insights, right after a match is stored. `best_string_timeline_key` names the
 line they came from, so a match where it isn't the current `timeline_key` still needs them; until then the lists show
@@ -76,6 +86,8 @@ rest, and every ten minutes the job that has waited longest gets its turn instea
 - `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
   `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
   by the app.
+- `readPatchNotes`, which reads the newest patch notes from Brawlhalla's news feed. The app hands it to
+  `createReplayJobs`, and tests hand in their own.
 - `ObjectStore` (`object-store.ts`), the port a bucket fills. Tests get a store in memory from
   `createMemoryObjectStore` in `@brawltome/replays/testing`, which only test files may import.
 
@@ -83,6 +95,7 @@ rest, and every ten minutes the job that has waited longest gets its turn instea
 
 - `accounts`, for who uploaded a file and which player they are.
 - `match-insights`, for what the match page shows from a line, and for which names are the game's weapons.
+- Brawlhalla's news feed (`cms.brawlhalla.com`), for when a new patch comes out.
 - The object store, for files, lines and data, and the public art bucket. The app fills both with `@brawltome/s3`.
   The procedures get both, with the operator accounts and whether replays are open, as `replays` on their runtime
   (`ReplaysRuntime`, in `api/runtime.ts`). A bucket the process has none of is null there. Without the object store

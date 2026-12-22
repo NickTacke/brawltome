@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
+  date,
   doublePrecision,
   integer,
   pgSchema,
@@ -95,8 +96,10 @@ export const matches = replaysSchema.table('matches', {
   unchecked: jsonb<string[]>('unchecked').notNull(),
   timelineKey: varchar('timeline_key', { length: 200 }),
   hasTimeline: boolean('has_timeline').notNull().default(true),
-  // the earliest time its uploads say, since a copied file only ever has a later one
+  // the earliest time its uploads say that can be right; null when none does
   playedAt: timestamp('played_at', { withTimezone: true }),
+  // what the lists sort by: when it was played, or the latest it can have been
+  listedAt: timestamp('listed_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   parsedAt: timestamp('parsed_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   artState: varchar('art_state', { length: 8 }).notNull().default('none'),
@@ -159,6 +162,12 @@ export const workerReports = replaysSchema.table('worker_reports', {
   patch: varchar('patch', { length: 16 }).primaryKey(),
   firstReportedAt: timestamp('first_reported_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
   lastReportedAt: timestamp('last_reported_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+})
+
+export const patchReleases = replaysSchema.table('patch_releases', {
+  patch: varchar('patch', { length: 16 }).primaryKey(),
+  earliestOn: date('earliest_on').notNull(),
+  latestOn: date('latest_on').notNull(),
 })
 
 export const builds = replaysSchema.table('builds', {

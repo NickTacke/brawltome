@@ -52,6 +52,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       artStore,
       accounts: createPostgresAccounts(database).accounts,
       logger: silentLogger,
+      readPatchNotes: async () => [],
     })
 
     const runtime = {

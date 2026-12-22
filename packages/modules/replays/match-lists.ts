@@ -7,20 +7,14 @@ import { sideOf, winningSlots } from './match-result'
 import type { ListedRow } from './match-summary'
 import { listedMatchOf, listedPlayersOf } from './match-summary'
 
-// the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. a player's go
-// by when they were played, or first read when no upload says; everyone's by when they were read, so a match that just
-// came in is on top however long ago it was played
+// the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. all go by
+// when they were played (`match-times.ts`), so an old match that just came in is not among the latest
 
 export type MatchListDeps = { sql: Sql; mapPictures: MapPictures }
 
 export type MatchPage = { matches: MatchSummaryContract[]; nextCursor: string | null }
 
 export type MatchRecord = NonNullable<MyMatchesContract['record']>
-
-// which matches a list holds, and the time it is ordered and paged by
-type ListedMatches = { isListed: Fragment; listedAt: Fragment }
-
-type Fragment = ReturnType<typeof playedBy>
 
 function playedBy(sql: Sql, brawlhallaId: number) {
   return sql`match.id IN (SELECT match_id FROM replays.match_players WHERE brawlhalla_id = ${brawlhallaId})`
@@ -31,20 +25,16 @@ export function listPlayerMatches(
   brawlhallaId: number,
   input: MatchPageInput,
 ): Promise<MatchPage> {
-  const { sql } = deps
-
-  const listed = { isListed: playedBy(sql, brawlhallaId), listedAt: sql`coalesce(match.played_at, match.parsed_at)` }
-
-  return listMatches(deps, listed, input)
+  return listMatches(deps, playedBy(deps.sql, brawlhallaId), input)
 }
 
 export function listRecentMatches(deps: MatchListDeps, input: MatchPageInput): Promise<MatchPage> {
-  return listMatches(deps, { isListed: deps.sql`true`, listedAt: deps.sql`match.parsed_at` }, input)
+  return listMatches(deps, deps.sql`true`, input)
 }
 
 async function listMatches(
   deps: MatchListDeps,
-  { isListed, listedAt }: ListedMatches,
+  isListed: ReturnType<typeof playedBy>,
   { cursor: cursorValue, queue, limit }: MatchPageInput,
 ): Promise<MatchPage> {
   const { sql } = deps
@@ -54,12 +44,12 @@ async function listMatches(
     SELECT match.id, match.patch, match.map_id AS "mapId", match.map_name AS "mapName", match.mode_name AS "modeName",
       match.queue, match.is_ranked AS "isRanked", match.is_custom AS "isCustom", match.has_teams AS "hasTeams",
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",
-      match.played_at AS "playedAt", (extract(epoch FROM ${listedAt}) * 1000000)::bigint::text AS "listedAtMicros"
+      match.played_at AS "playedAt", (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
     FROM replays.matches AS match
     WHERE match.merged_into IS NULL AND ${isListed}
       ${queue ? sql`AND match.list_queue = ${queue}` : sql``}
-      ${cursor ? sql`AND (${listedAt}, match.id) < (${cursorTime(sql, cursor)}, ${cursor.id}::uuid)` : sql``}
-    ORDER BY ${listedAt} DESC, match.id DESC
+      ${cursor ? sql`AND (match.listed_at, match.id) < (${cursorTime(sql, cursor)}, ${cursor.id}::uuid)` : sql``}
+    ORDER BY match.listed_at DESC, match.id DESC
     LIMIT ${limit + 1}
   `
 
@@ -182,7 +172,7 @@ function groupByMatch(lines: RecordLine[]): Map<string, RecordLine[]> {
 }
 
 // a cursor keeps the time to the microsecond, as postgres stores it; a millisecond cursor would skip a match
-// parsed a few microseconds before the last one on a page
+// listed a few microseconds before the last one on a page
 type Cursor = { listedAtMicros: string; id: string }
 
 function encodeCursor(cursor: Cursor): string {

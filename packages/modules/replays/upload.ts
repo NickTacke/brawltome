@@ -2,8 +2,9 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueUploadedArt } from './art-queue'
 import { raiseWaitingJob } from './job-priority'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
+import { settleMatchTime } from './match-times'
 import type { ReplaysDeps } from './model'
-import { notePlayedAt, owningUploads, settleUploads, waitingUploads } from './ownership'
+import { owningUploads, settleUploads, waitingUploads } from './ownership'
 import { believedPlayedAt } from './played-time'
 import type { ReplayRejection } from './rejection'
 import { storedRejection } from './rejection'
@@ -115,7 +116,7 @@ async function noteEarlierTime(
     `
 
     if (matchId) {
-      await notePlayedAt(transaction, new Set([uploadId]), matchId)
+      await settleMatchTime(transaction, matchId)
     }
   })
 }

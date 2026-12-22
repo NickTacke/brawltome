@@ -16,10 +16,9 @@ import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL
 const hourMs = 60 * 60 * 1000
-const played = new Date('2026-12-20T18:30:00.000Z')
+// the made-up match is on 11.00, which was out from 14 October to 18 November
+const played = new Date('2026-11-05T18:30:00.000Z')
 const laterCopy = new Date(played.getTime() + 24 * hourMs)
-// the made-up match is on 11.00
-const patchFirstReported = new Date('2026-12-10T12:00:00.000Z')
 
 type Replay = ReturnType<typeof fakeReplay>
 type SentFile = { replay: Replay; lastModified?: Date }
@@ -45,10 +44,6 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     await database.sql`
       TRUNCATE replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads,
         replays.extracts, replays.replay_files, replays.art_jobs, replays.worker_reports
-    `
-
-    await database.sql`
-      INSERT INTO replays.worker_reports (patch, first_reported_at) VALUES ('11.00', ${patchFirstReported})
     `
 
     verifiedPlayers = new Map()
@@ -86,13 +81,13 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     })
   }
 
-  async function parse(): Promise<void> {
+  async function parse(patch = '11.00'): Promise<void> {
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
     const outcome = await completeJob(deps, {
       jobId: claimed?.jobId as string,
       leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
+      line: makeLine({ patch }),
     })
 
     expect(outcome).toBe('completed')
@@ -196,20 +191,19 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toBeNull()
   })
 
-  test('can be from the 30 days before the worker first ran its patch, and no earlier', async () => {
-    const early = fakeReplay()
-    const tooEarly = fakeReplay()
+  test.each([
+    ['11.01', '2026-11-20T18:30:00.000Z', '2026-11-20T18:30:00.000Z'],
+    ['8.03', '2024-01-05T18:30:00.000Z', '2024-01-05T18:30:00.000Z'],
+    ['8.03, on the day the next one came out', '2024-01-31T18:30:00.000Z', '2024-01-31T18:30:00.000Z'],
+    ['8.03, from before it', '2023-12-20T18:30:00.000Z', null],
+    ['8.03, copied later', '2026-11-20T18:30:00.000Z', null],
+  ])('counts within the period of the match’s patch: %s', async (patch, lastModified, expected) => {
+    const replay = fakeReplay()
 
-    await send(1001, [
-      { replay: early, lastModified: new Date(patchFirstReported.getTime() - 29 * 24 * hourMs) },
-      { replay: tooEarly, lastModified: new Date(patchFirstReported.getTime() - 31 * 24 * hourMs) },
-    ])
+    await send(1001, [{ replay, lastModified: new Date(lastModified) }])
+    await parse(patch.split(',')[0])
 
-    await parse()
-    await parse()
-
-    expect(await playedAt(early)).toEqual(new Date('2026-11-11T12:00:00.000Z'))
-    expect(await playedAt(tooEarly)).toBeNull()
+    expect((await playedAt(replay))?.toISOString() ?? null).toBe(expected)
   })
 
   test('is not moved by an uploader whose clock is years behind', async () => {
