@@ -10,11 +10,10 @@ function contestantsOf(identity: LeaderboardIdentity): readonly Contestant[] {
   return identity.type === 'fixed-two-vs-two-team' ? identity.players : [identity.player]
 }
 
-async function readReferences(
-  entries: readonly EnrichableEntry[],
+export async function readReferences(
+  contestants: ReadonlyArray<Pick<Contestant, 'brawlhallaId'>>,
   references: PlayerReferenceQueries,
 ): Promise<ReferenceById> {
-  const contestants = entries.flatMap(({ identity }) => contestantsOf(identity))
   const brawlhallaIds = [...new Set(contestants.map(({ brawlhallaId }) => brawlhallaId))]
 
   const pairs = await Promise.all(
@@ -24,7 +23,10 @@ async function readReferences(
   return new Map(pairs)
 }
 
-function enrichContestant(contestant: Contestant, referenceById: ReferenceById): Contestant {
+export function enrichContestant<Named extends Pick<Contestant, 'brawlhallaId' | 'name'>>(
+  contestant: Named,
+  referenceById: ReferenceById,
+): Named & { bestLegendNameKey: string | null } {
   const reference = referenceById.get(contestant.brawlhallaId)
 
   return {
@@ -66,7 +68,8 @@ export async function enrichLeaderboardEntries(
   entries: readonly EnrichableEntry[],
   references: PlayerReferenceQueries,
 ): Promise<EnrichableEntry[]> {
-  const referenceById = await readReferences(entries, references)
+  const contestants = entries.flatMap(({ identity }) => contestantsOf(identity))
+  const referenceById = await readReferences(contestants, references)
 
   return entries.map((entry) => ({ ...entry, identity: enrichIdentity(entry.identity, referenceById) }))
 }

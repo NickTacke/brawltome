@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import type { AdmissionConfig } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import type { CohortCandidateSnapshot, LaunchCohortRegion } from '@brawltome/statistics'
@@ -19,7 +20,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_partial_cohort',
-    modules: [queueModule, statisticsModule],
+    modules: [queueModule, playerModule, statisticsModule],
   })
 })
 
@@ -115,7 +116,7 @@ describe('Statistics publication with a left-out cell', () => {
   beforeAll(async () => {
     publicationDatabase = await createTestDatabase({
       label: 'statistics_partial_publication',
-      modules: [queueModule, statisticsModule],
+      modules: [queueModule, playerModule, statisticsModule],
     })
   })
 
