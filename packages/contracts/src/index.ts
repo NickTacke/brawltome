@@ -32,6 +32,17 @@ export {
   rankedClanListInputSchema,
   rankedClanListSchema,
 } from './clan'
+export {
+  type ClanBoardContract,
+  type ClanBoardFindContract,
+  type ClanBoardOrder,
+  clanBoardFindCount,
+  clanBoardFindInputSchema,
+  clanBoardFindSchema,
+  clanBoardInputSchema,
+  clanBoardOrderSchema,
+  clanBoardSchema,
+} from './clan-board'
 export { type DayClimberContract, type DayClimbersContract, dayClimbersSchema } from './day-climbers'
 export {
   type DesktopRankedLookupContract,

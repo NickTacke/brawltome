@@ -92,7 +92,14 @@ describe('oRPC router built from a module list', () => {
       'signOut',
     ])
 
-    expect(Object.keys(router.clan).sort()).toEqual(['byId', 'membershipByPlayerId', 'rankedList', 'standingById'])
+    expect(Object.keys(router.clan).sort()).toEqual([
+      'board',
+      'byId',
+      'findOnBoard',
+      'membershipByPlayerId',
+      'rankedList',
+      'standingById',
+    ])
     expect(Object.keys(router.discovery)).toEqual(['search'])
     expect(Object.keys(router.esports)).toEqual(['byPlayerId'])
 
