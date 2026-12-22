@@ -11,9 +11,13 @@ import type { ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
 import { isRateLimited } from './source-admission'
 
-// 7,200 guilds a day, where the 2,400 or so on the rankings take under 5,000. it is about 2% of the calls V1 allows
-export const clanLeaderboardRefreshGuilds = 25
+// the 2,400 or so guilds on the rankings need about 17 a run on average, but those refreshed together come due
+// together, and a new week brings hundreds of unknown ones: a full run takes about four minutes and 22% of the calls V1 allows
+export const clanLeaderboardRefreshGuilds = 200
 export const clanLeaderboardRefreshIntervalMs = 5 * 60 * 1000
+
+// a slow V1 gives up the maintenance slot after this long and leaves the rest of the guilds to the next run
+export const clanLeaderboardRefreshLimitMs = 4.5 * 60 * 1000
 
 // from the top of the all-time points and of the lifetime xp
 export const allTimeLeaderboardGuilds = 500
@@ -79,6 +83,8 @@ async function refreshClan(run: RefreshRun, due: DueClan): Promise<number | 'rat
 }
 
 async function refreshClans(run: RefreshRun, dueClans: DueClan[]) {
+  const { now, wait } = run.dependencies
+  const endsAtMs = now().getTime() + clanLeaderboardRefreshLimitMs
   let refreshed = 0
   let failed = 0
   let failedInARow = 0
@@ -103,9 +109,9 @@ async function refreshClans(run: RefreshRun, dueClans: DueClan[]) {
       break
     }
 
-    await run.dependencies.wait(guildDelayMs, run.signal)
+    await wait(guildDelayMs, run.signal)
 
-    if (run.signal.aborted) {
+    if (run.signal.aborted || now().getTime() >= endsAtMs) {
       break
     }
   }

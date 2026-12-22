@@ -1,14 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { createPostgresAccounts } from '@brawltome/accounts'
+import { reconcileClanLeaderboardRefreshSchedule, reconcileClanLeaderboardSchedule } from '@brawltome/clan'
 import type { Database } from '@brawltome/foundation'
 import {
   readRankingConfig,
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
 } from '@brawltome/ranking'
+import { reconcileSeasonPicksSchedule } from '@brawltome/statistics'
 import {
+  clanLeaderboardRefreshScheduleDefinition,
+  clanLeaderboardScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
   leaderboardScheduleDefinitions,
+  seasonPicksScheduleDefinition,
 } from '../../src/operations-worker-config'
 
 const repositoryRoot = import.meta.dir.replace('/apps/api/tests/fixtures', '')
@@ -145,7 +150,7 @@ export async function migrateDatabase(connectionString: string): Promise<void> {
   }
 }
 
-// the worker reconciles these at startup; deferring them keeps it from crawling the real V1 leaderboard
+// the worker reconciles these at startup; deferring them keeps it from crawling the real V1 leaderboards
 export async function deferLeaderboardSchedules(database: Database): Promise<void> {
   const config = readRankingConfig({})
 
@@ -156,6 +161,10 @@ export async function deferLeaderboardSchedules(database: Database): Promise<voi
   for (const definition of leaderboardDeepCrawlScheduleDefinitions(config.deepCrawl)) {
     await reconcileLeaderboardDeepCrawlSchedule(database, definition)
   }
+
+  await reconcileClanLeaderboardSchedule(database, clanLeaderboardScheduleDefinition())
+  await reconcileClanLeaderboardRefreshSchedule(database, clanLeaderboardRefreshScheduleDefinition())
+  await reconcileSeasonPicksSchedule(database, seasonPicksScheduleDefinition())
 
   await database.sql`UPDATE queue.schedules SET next_due_at = '2100-01-01T00:00:00Z'`
 }
