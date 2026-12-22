@@ -41,7 +41,7 @@ export function RowPlayers({ entry, isRegionShown, isDayShown, isStacked }: RowP
         <RowFaces players={players} tier={entry.tier} />
       </span>
       <span className="min-w-0 flex-1">
-        <RowNames players={players} isStacked={isStacked} />
+        <RowNames players={players} isValhallan={entry.tier === 'Valhallan'} isStacked={isStacked} />
         <PhoneRecord entry={entry} isRegionShown={isRegionShown} isDayShown={isDayShown} />
       </span>
     </div>

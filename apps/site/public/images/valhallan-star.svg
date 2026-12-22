@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <path d="M0 0L35 -35L25 -2Z" fill="#a9a0e4"/>
+  <path d="M0 0L35 -35L2 -25Z" fill="#dcd5f8"/>
+  <path d="M0 0L35 35L25 2Z" fill="#a9a0e4"/>
+  <path d="M0 0L35 35L2 25Z" fill="#dcd5f8"/>
+  <path d="M0 0L-35 35L-25 2Z" fill="#a9a0e4"/>
+  <path d="M0 0L-35 35L-2 25Z" fill="#dcd5f8"/>
+  <path d="M0 0L-35 -35L-25 -2Z" fill="#a9a0e4"/>
+  <path d="M0 0L-35 -35L-2 -25Z" fill="#dcd5f8"/>
+  <path d="M0 -50L17 -17L50 0L17 17L0 50L-17 17L-50 0L-17 -17Z" fill="#eef1fa"/>
+  <path d="M0 0L0 -37L12 -12Z" fill="#d0f09e"/>
+  <path d="M0 0L12 -12L37 0Z" fill="#b6f1e8"/>
+  <path d="M0 0L37 0L12 12Z" fill="#8dcee9"/>
+  <path d="M0 0L12 12L0 37Z" fill="#ba99e8"/>
+  <path d="M0 0L0 37L-12 12Z" fill="#a1e0b0"/>
+  <path d="M0 0L-12 12L-37 0Z" fill="#fcc480"/>
+  <path d="M0 0L-37 0L-12 -12Z" fill="#f59494"/>
+  <path d="M0 0L-12 -12L0 -37Z" fill="#ffe28d"/>
+</svg>

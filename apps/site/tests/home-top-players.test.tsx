@@ -40,6 +40,11 @@ describe("home's top players", () => {
     expect(renderPlayers({ changes: { region: 'BRZ' }, isRegionShown: false })).not.toContain('aria-label="Brazil"')
   })
 
+  test('mark a Valhallan, and nobody else', () => {
+    expect(renderPlayers({ changes: { tier: 'Valhallan' } })).toContain('aria-label="Valhallan"')
+    expect(renderPlayers({ changes: { tier: 'Diamond' } })).not.toContain('aria-label="Valhallan"')
+  })
+
   test('hold the place of five rows while another board loads', () => {
     expect(renderPlayers({ isLoading: true }).match(/<tr class="rounded-md/g)).toHaveLength(5)
   })
