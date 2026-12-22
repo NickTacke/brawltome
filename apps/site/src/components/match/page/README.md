@@ -36,6 +36,12 @@ to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The st
 (`strings/landed-strings.ts`), so the two agree. The trees behind "All strings" and the dropped follow-ups come from the
 replay's presses; a match without its timeline leaves those out.
 
+## Watching one hit
+
+A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
+hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`). Play goes on from there. A
+mark that is one of a set (`ClipSet`) lets the replay step through the others.
+
 ## One player
 
 Under the player switch every opening is read twice (`player/`). The ones the player lost are grouped by what they were

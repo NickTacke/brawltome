@@ -1,4 +1,4 @@
-import { AltArrowDown, AltArrowLeft, AltArrowRight } from '@solar-icons/react'
+import { AltArrowDown, AltArrowLeft, AltArrowRight, Restart } from '@solar-icons/react'
 
 type WayBackProps = {
   title: string
@@ -7,6 +7,7 @@ type WayBackProps = {
   index: number
   count: number
   step: (direction: -1 | 1) => void
+  replay: () => void
 }
 
 const part =
@@ -17,7 +18,7 @@ const arrival =
   'transition-[opacity,translate] delay-300 duration-300 ease-out starting:translate-y-4 starting:opacity-0 motion-reduce:transition-none'
 
 // over the foot of the picture, or over the page's end on a phone, where the picture is too small for it
-export function WayBack({ title, goBack, index, count, step }: WayBackProps) {
+export function WayBack({ title, goBack, index, count, step, replay }: WayBackProps) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-video items-end justify-center pb-6">
       <div
@@ -36,6 +37,15 @@ export function WayBack({ title, goBack, index, count, step }: WayBackProps) {
             </button>
           </div>
         ) : null}
+        <button
+          type="button"
+          aria-label="Watch it again"
+          title="Watch it again (R)"
+          onClick={replay}
+          className={`${part} border-r border-ink/20 px-3`}
+        >
+          <Restart className="size-5" aria-hidden />
+        </button>
         <button type="button" onClick={goBack} className={`${part} gap-1.5 pr-4 pl-3 whitespace-nowrap`}>
           <AltArrowDown className="size-5" aria-hidden />
           Back to {title}

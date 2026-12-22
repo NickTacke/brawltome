@@ -31,7 +31,7 @@ function beginningOf(moment: StoryMoment | undefined, players: SummaryPlayer[]):
 
 type StepBarProps = { story: MatchStory; drive: MomentDrive; index: number }
 
-// one opening back or on, and whether the replay halts after each
+// one opening back or on, and whether the replay halts on each
 export function StepBar({ story, drive, index }: StepBarProps) {
   const { shown, isStopping } = drive
   // with a filter on, the last one of the list the replay has been through

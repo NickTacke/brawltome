@@ -19,6 +19,13 @@ export type Clip = {
   ko: StoryKo | null
   // said in place of the hits when there are none
   label: string | null
+  // where the replay halts when that isn't the first hit
+  haltMs?: number
+}
+
+// the hit a clip is about, which the replay halts on
+export function haltOf({ startMs, hits, haltMs }: Clip): number {
+  return haltMs ?? startMs + (hits[0]?.offsetMs ?? 0)
 }
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
@@ -97,10 +104,13 @@ export function clipOfString(story: MatchStory, string: LandedString): Clip | nu
   }
 }
 
-// a KO from the opening that led to it, or from the hit alone when none is credited
+// a KO from the opening that led to it, or from the hit alone when none is credited. it is about the hit that sent them
+// out, or the fall when there was none
 export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
+  const haltMs = ko.killer === null ? ko.timeMs : ko.flightFromMs
+
   if (ko.opening) {
-    return clipOfOpening(story, ko.opening)
+    return { ...clipOfOpening(story, ko.opening), haltMs }
   }
 
   return {
@@ -113,6 +123,7 @@ export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
     damage: 0,
     ko,
     label: null,
+    haltMs,
   }
 }
 
