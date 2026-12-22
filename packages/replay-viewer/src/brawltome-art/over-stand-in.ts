@@ -10,12 +10,14 @@ import { prefersStill } from '../motion'
 // player has no art
 export type Drawn = 'drawn' | 'coming' | 'never' | 'nothing' | 'no-art'
 
-// what draws a player the art can't, and what it hears: of each player it draws for the whole match, and of a player
-// who has waited for their art long enough to say so (and of the wait being over)
+// what draws a player the art can't, and what it hears: of each player it draws for the whole match, of a player
+// who has waited for their art long enough to say so (and of the wait being over), and of a load that stopped short
+// of art that isn't any one player's
 export type ArtStandIn = {
   art: ArtAdapter
   onStoodIn?: (slot: number) => void
   onWaitingChange?: (isWaiting: boolean) => void
+  onStoppedShort?: () => void
 }
 
 type DrawArt = (drawing: PlayerDrawing) => Drawn

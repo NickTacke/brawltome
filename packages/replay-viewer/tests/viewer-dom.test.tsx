@@ -2417,7 +2417,8 @@ describe('the public viewer', () => {
 
   // an art store with one legend in it, player 1, whose first seconds load and whose rest waits for sendTheRest.
   // player 1 runs, in an animation only that rest can have
-  function legendStore() {
+  // more is what else the manifest holds, such as the objects' art
+  function legendStore(more: object = {}) {
     // a pack with no animation in it, as the art store writes one: "BHA3", no names, no animations
     const emptyPack = () => new Response(new Uint8Array([0x42, 0x48, 0x41, 0x33, 0, 0, 0, 0]))
     const paths = { group: 'art/11111111111111111111111111111111.json', start: 'anims/2222222222222222.bin' }
@@ -2436,6 +2437,7 @@ describe('the public viewer', () => {
       animations: [['a__Animation', 'Run']],
       players: { '1': { ...legend, look, start: paths.start, rest: restPath } },
       bytes: { [paths.group]: 50, [paths.start]: 50, [restPath]: 100 },
+      ...more,
     }
 
     const files: Record<string, () => Response | Promise<Response>> = {
@@ -2494,6 +2496,28 @@ describe('the public viewer', () => {
     later.mockRestore()
 
     expect(statusText()).toStartWith('Loading legends')
+  })
+
+  test("a load that stops short of art that is no player's says so, and can be tried again", async () => {
+    const lostPath = 'anims/4444444444444444.bin'
+    const objects = { art: [], start: 'anims/2222222222222222.bin', rest: lostPath, startAnimations: [] }
+    const { files, sendTheRest } = legendStore({ objects })
+    const nobody = { ...timeline, positions: { ...timeline.positions, slots: [] } }
+
+    files[`${storedArt.baseUrl}/${lostPath}`] = () => new Response('', { status: 404 })
+    answerWith((url) => files[url]?.() ?? Response.json(emptyMapFile))
+    sendTheRest()
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline: nobody, art: storedArt },
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    runFrames(2)
+
+    expect(statusText()).toContain("Some art didn't load")
+    expect(button('Try again')).not.toBeNull()
   })
 
   test('the next match starts without what the last one said of its legends', async () => {

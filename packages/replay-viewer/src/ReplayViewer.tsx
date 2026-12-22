@@ -72,9 +72,11 @@ type Told = {
   stoodIn: number[]
   // a legend has waited long for art that is still on its way
   isWaiting: boolean
+  // the load stopped short of art that isn't any one player's, such as the weapons and effects
+  hasStoppedShort: boolean
 }
 
-const nothingTold = { progress: null, stoodIn: [], isWaiting: false }
+const nothingTold = { progress: null, stoodIn: [], isWaiting: false, hasStoppedShort: false }
 
 function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
   const [told, setTold] = useState<Told>({ load, ...nothingTold })
@@ -101,10 +103,11 @@ function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
     }
 
     const onWaitingChange = (isWaiting: boolean) => tell((before) => ({ ...before, isWaiting }))
+    const onStoppedShort = () => tell((before) => ({ ...before, hasStoppedShort: true }))
     const onProgress = (progress: ArtProgress) => tell((before) => ({ ...before, progress }))
     const options = { manifestUrl, baseUrl, fetch: get, onProgress, onError: errors.report }
 
-    return brawltomeArtOver({ art: standIn, onStoodIn, onWaitingChange }, options)
+    return brawltomeArtOver({ art: standIn, onStoodIn, onWaitingChange, onStoppedShort }, options)
   }, [manifestUrl, baseUrl, load, get, standIn, errors])
 
   const current = told.load === load ? told : { load, ...nothingTold }
@@ -153,10 +156,11 @@ function useHeld<Value>(id: string, value: Value): Value {
   return held.value
 }
 
-// what the stage says of the players who keep their portrait because their art failed
-function stoodInNote(match: ReplayMatchInput, slots: number[]): string | undefined {
+// what the stage says of art that failed after the match began: the players who keep their portrait, or else that
+// something other than a player is missing
+function lostArtNote(match: ReplayMatchInput, { stoodIn: slots, hasStoppedShort }: Told): string | undefined {
   if (slots.length === 0) {
-    return undefined
+    return hasStoppedShort ? "Some art didn't load" : undefined
   }
 
   const only = slots.length === 1 ? match.players.find((player) => player.slot === slots[0]) : undefined
@@ -192,7 +196,7 @@ function Player(props: PlayerProps) {
     }
 
     if (artState === 'ready') {
-      const copy = stoodInNote(playable.match, art.told.stoodIn)
+      const copy = lostArtNote(playable.match, art.told)
 
       if (copy) {
         return { copy, onRetry: retryArt }

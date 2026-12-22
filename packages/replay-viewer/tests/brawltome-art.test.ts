@@ -663,6 +663,24 @@ describe('over a stand-in', () => {
     expect(waits).toEqual([true, false])
   })
 
+  test('says when the rest of the art stopped short', async () => {
+    let stops = 0
+
+    await loadedOver({ ...standIn().behind, onStoppedShort: () => stops++ })
+    await finishLoading(new Error('sheet 7 is gone'))
+
+    expect(stops).toBe(1)
+  })
+
+  test('says nothing of a load that a match left behind', async () => {
+    let stops = 0
+
+    await loadedOver({ ...standIn().behind, onStoppedShort: () => stops++ })
+    await finishLoading(new DOMException('aborted', 'AbortError'))
+
+    expect(stops).toBe(0)
+  })
+
   test('says nothing of a step the art was never drawn for', async () => {
     const { stoodIn, behind } = standIn()
     const art = await loadedOver(behind)

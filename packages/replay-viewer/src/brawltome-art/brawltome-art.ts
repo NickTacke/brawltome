@@ -27,6 +27,9 @@ type LoadedArt = {
   rest: 'loading' | 'whole' | 'broken'
 }
 
+// what a load tells while it runs: that the frame is worth drawing again, and that the rest of the art stopped short
+type LoadHooks = { onChange: () => void; onStoppedShort?: () => void }
+
 // leaving a match aborts what it still loads, which is nothing to report
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
@@ -73,10 +76,10 @@ function redraws() {
 
 // the match plays from its first seconds while the rest of the art loads. once that settles a draw call stops
 // waiting. a failure there happens after preload resolved, so the viewer's own onError never hears of it
-function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: AbortSignal, onChange: () => void): void {
+function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: AbortSignal, hooks: LoadHooks): void {
   const settle = (rest: LoadedArt['rest']) => {
     art.rest = rest
-    onChange()
+    hooks.onChange()
   }
 
   art.replay.loaded.then(
@@ -85,6 +88,7 @@ function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: Abor
       settle('broken')
 
       if (!signal.aborted && !isAbort(error)) {
+        hooks.onStoppedShort?.()
         options.onError?.(new Error(`load the rest of the art at ${options.manifestUrl}`, { cause: error }))
       }
     },
@@ -97,7 +101,7 @@ async function loadArt(
   options: BrawltomeArtOptions,
   timeline: ReplayTimelineInput,
   signal: AbortSignal,
-  onChange: () => void,
+  hooks: LoadHooks,
 ): Promise<LoadedArt> {
   const replay = await loadReplay(options.manifestUrl, {
     baseUrl: options.baseUrl,
@@ -105,7 +109,7 @@ async function loadArt(
     fetch: options.fetch,
     onProgress: (progress) => {
       options.onProgress?.(progress)
-      onChange()
+      hooks.onChange()
     },
     // a player whose art fails is left out from then on, and the replay still loads, so this is the only word of it
     onMissing: (slot, error) => {
@@ -123,7 +127,7 @@ async function loadArt(
     rest: 'loading',
   }
 
-  watchTheRest(art, options, signal, onChange)
+  watchTheRest(art, options, signal, hooks)
 
   return art
 }
@@ -273,7 +277,11 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     stage = noStageArt
     players?.reset()
 
-    art = await loadArt(options, timeline, signal, changes.notify)
+    art = await loadArt(options, timeline, signal, {
+      onChange: changes.notify,
+      onStoppedShort: standIn?.onStoppedShort,
+    })
+
     changes.notify()
 
     // the level loads after the players, so a map file that fails still leaves a match that plays
