@@ -69,8 +69,8 @@ type GroupTitleProps = { id: string; title: string; summary: string | null }
 // what a list of findings answers, with the openings it is about counted beside it
 export function GroupTitle({ id, title, summary }: GroupTitleProps) {
   return (
-    <div className="mb-4 flex items-baseline justify-between gap-4">
-      <h2 id={id} className="text-2xl font-bold tracking-tight text-strong">
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 id={id} className="text-2xl font-bold tracking-tight whitespace-nowrap text-strong">
         {title}
       </h2>
       {summary ? <p className="text-sm text-soft tabular-nums">{summary}</p> : null}

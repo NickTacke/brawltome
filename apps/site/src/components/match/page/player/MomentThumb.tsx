@@ -56,7 +56,7 @@ export function MomentThumb({ moment, clips, index, caption, detail = '', replay
   return (
     <button
       type="button"
-      tabIndex={-1}
+      tabIndex={index === 0 ? 0 : -1}
       aria-label={spokenMoment(moment, hits, caption)}
       className={`group min-w-0 text-left max-sm:w-36 max-sm:shrink-0 max-sm:snap-start ${cardPress}`}
       {...mark(clip ? [clip] : [], { clips, index })}
