@@ -10,8 +10,7 @@ import { isRecord } from './json'
 export type JobFiles = { line: string; have: string; manifest: string; index: string; store: string }
 
 // the folders the export writes into a store, in the rounds their files are sent in: a file goes after the files it
-// names, as the api refuses a map file or a set whose sheets it doesn't hold yet. files of one round don't
-// name each other. a set index goes last of all
+// names, as the api refuses a map file or a set whose sheets it doesn't hold yet. a set index goes last of all
 const UPLOAD_ROUNDS = [['sheets', 'anims'], ['art'], ['maps'], ['sets']]
 const STORE_FOLDERS = UPLOAD_ROUNDS.flat()
 

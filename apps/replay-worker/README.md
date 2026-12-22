@@ -33,8 +33,8 @@ later), the worker reports the sets' format with each claim, and the api hands i
   path. The worker downloads it and runs `plan --sets` and `render --sets`, which name the players' sets instead of
   drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Otherwise the worker
   downloads the sets' files, not their sheets, which the render reads to cut each set down to what the match draws.
-  That render takes 1 GB at most, so every bh-native process keeps running.
-  Without an index the match is drawn as before.
+  That render took up to 1 GB when measured, so every bh-native process keeps running. Without an index the match is
+  drawn as before.
 - The export refuses an index of another set format, or one named from another `BrawlhallaAir.swf` than the game
   folder's, and that would fail the match for good. So the worker checks both first, and on a mismatch logs why and
   draws the match as without an index.

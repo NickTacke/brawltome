@@ -123,6 +123,8 @@ describe('the art runner', () => {
     lostUploads = new Set()
     resultDelayMs = 0
     transferDelayMs = 0
+    sending = 0
+    reading = 0
     bucket = new Map()
 
     received = {
@@ -462,6 +464,25 @@ describe('the art runner', () => {
     // the first match reads the group that was there, the second the ones the first one sent
     expect(reads).toHaveLength(new Set(reads).size)
     expect(received.results).toHaveLength(2)
+  })
+
+  test('a file that was deleted and drawn again is read again', async () => {
+    const [group] = fakeGroups as [string, string]
+    const again = runner()
+
+    async function drawMatch(): Promise<void> {
+      nextJob = { kind: 'match', fake: 'ok' }
+      await again.runOnce()
+    }
+
+    storedJson(group, { sheets: [] })
+    await drawMatch()
+    bucket.delete(group)
+    await drawMatch()
+    await drawMatch()
+
+    expect(received.puts).toContain(group)
+    expect(received.calls.filter((call) => call === `get ${group}`)).toHaveLength(2)
   })
 
   test('reads several files at once', async () => {
@@ -820,19 +841,25 @@ describe('the art runner', () => {
 
       expect(await runner({ setFormat: 4 }).runOnce()).toBe('done')
 
-      expect(received.calls).toEqual([
+      // the sets are read at once, so they come in in any order
+      const reads = received.calls.filter((call) => call.startsWith('get '))
+      const steps = received.calls.map((call) => (reads.indexOf(call) > 0 ? 'get a set' : call))
+
+      expect(steps).toEqual([
         'claim',
         `get ${index.path}`,
         'plan',
         'missing',
         'missing',
-        ...fakeMatchSets.map((path) => `get ${path}`),
+        ...fakeMatchSets.map(() => 'get a set'),
         // no game process stops for it
         'render',
         'missing',
         ...received.puts.map(() => 'put'),
         'result',
       ])
+
+      expect(reads.slice(1).sort()).toEqual(fakeMatchSets.map((path) => `get ${path}`).sort())
 
       expect(argsOf('plan').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
       expect(argsOf('render').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
@@ -852,6 +879,28 @@ describe('the art runner', () => {
       ])
 
       expect(received.claims).toEqual([{ build: 'dev-test', patches: ['11.00'], artFormat: 3, setFormat: 4 }])
+    })
+
+    test('the next match of the patch reads neither the index nor the sets again', async () => {
+      for (const path of fakeMatchSets) {
+        storedJson(path, { format: 4, sheets: [] })
+      }
+
+      const twice = runner({ setFormat: 4 })
+
+      nextJob = { kind: 'match', fake: 'ok', setIndex: index.path }
+      await twice.runOnce()
+
+      const firstCalls = received.calls.length
+
+      nextJob = { kind: 'match', fake: 'ok', setIndex: index.path }
+      await twice.runOnce()
+
+      const secondReads = received.calls.slice(firstCalls).filter((call) => call.startsWith('get '))
+
+      expect(secondReads.filter((call) => !call.startsWith('get art/') && !call.startsWith('get maps/'))).toEqual([])
+      expect(secondReads.filter((call) => fakeMatchSets.includes(call.slice(4)))).toEqual([])
+      expect(received.results).toHaveLength(2)
     })
 
     // every other file is stored, the class sets too, which don't stand in for their merged group

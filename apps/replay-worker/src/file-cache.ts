@@ -1,6 +1,6 @@
 // the art files read last, up to maxBytes together. matches of a patch share most of the files they are drawn from,
-// and a stored file never changes under its path, so a copy stays good. the api has always just said that it holds the
-// file, so a copy never stands in for a deleted one
+// and the api never overwrites a stored file, so a copy stays good. a file deleted from the bucket by hand can come
+// back different under the same path; whoever sends it again must forget the copy
 export class FileCache {
   // oldest use first
   private readonly files = new Map<string, Uint8Array>()
@@ -23,6 +23,11 @@ export class FileCache {
     this.keep(path, loaded)
 
     return loaded
+  }
+
+  forget(path: string): void {
+    this.bytes -= this.files.get(path)?.byteLength ?? 0
+    this.files.delete(path)
   }
 
   private keep(path: string, file: Uint8Array): void {

@@ -56,6 +56,16 @@ describe('the file cache', () => {
     expect(await cache.read('a', () => Promise.reject(new Error('loaded again')))).toHaveLength(4)
   })
 
+  test('loads a forgotten file again, and has its room back', async () => {
+    const cache = new FileCache(8)
+
+    await loadedOf(cache, ['a', 'b'])
+    cache.forget('a')
+    cache.forget('never read')
+
+    expect(await loadedOf(cache, ['c', 'b', 'a'])).toEqual(['c', 'a'])
+  })
+
   test('keeps nothing of a load that fails', async () => {
     const cache = new FileCache(8)
 

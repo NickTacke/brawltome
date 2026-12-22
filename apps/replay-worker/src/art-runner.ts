@@ -46,7 +46,7 @@ export type ArtRunnerDeps = {
   // the format of the pre-drawn sets the export draws, null when it draws none: the api then hands out no predraw job
   // and no set index
   setFormat: number | null
-  // bh-native processes left running while the export draws players' art or warms a patch
+  // bh-native processes left running while the export draws a match without sets or warms a patch
   processesDuringArt: number
   renewEveryMs: number
   exportTimeoutMs: number
@@ -249,8 +249,9 @@ export class ArtRunner {
     const outputArgs = ['--have', files.have, '--manifest', files.manifest]
     const renderArgs = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
     const render = () => this.step(attempt, renderArgs)
-    // a render from sets takes at most about 1 GB, which fits beside every game process; stopping them for it would
-    // leave replays one process until the others have started again, about 13 s
+    // a render from sets took up to 1 GB when measured, and one that has to draw every player after all about 1.5 GB.
+    // either fits beside the game processes, and stopping them leaves replays one process until the others have
+    // started again, about 13 s
     const rendered = isFromSets ? await render() : await this.whileLimited(render)
 
     if (rendered.kind === 'failure') {
@@ -550,6 +551,8 @@ export class ArtRunner {
       const outcome = await this.deps.art.putFile(attempt.job, path, bytes)
 
       if (outcome === 'stored') {
+        this.cache.forget(path)
+
         return
       }
 
@@ -565,7 +568,8 @@ export class ArtRunner {
     }
   }
 
-  // drawing players' art takes memory the game processes would otherwise use, so only a few of them run meanwhile
+  // drawing a match without sets or warming a patch takes memory the game processes would otherwise use, so only a
+  // few of them run meanwhile
   private async whileLimited<T>(work: () => Promise<T>): Promise<T> {
     try {
       // inside the try, so processes a limit that failed halfway already stopped start again
