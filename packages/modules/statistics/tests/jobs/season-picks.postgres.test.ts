@@ -96,6 +96,7 @@ async function collect(
   answerFor: (brawlhallaId: number) => Answer = () => [legend(3, 20)],
   at = thisSeason,
   admission = sourceAdmission,
+  waitsTakeTime = false,
 ) {
   const readIds: number[] = []
   const waitsMs: number[] = []
@@ -135,7 +136,11 @@ async function collect(
       },
     }),
     wait: async (delayMs) => void waitsMs.push(delayMs),
-    now: () => new Date(at),
+    now: () => {
+      const waitedMs = waitsMs.reduce((total, waitMs) => total + waitMs, 0)
+
+      return new Date(Date.parse(at) + (waitsTakeTime ? waitedMs : 0))
+    },
     logger: { info: (event) => void events.push(event), error: (event) => void events.push(event) },
   })
 
@@ -387,6 +392,53 @@ describe('season picks job', () => {
 
     expect(readIds).toHaveLength(readRetryDelaysMs.length + 1)
     expect(await storedPicks()).toMatchObject([{ id: 1, observedAt: null }])
+  })
+
+  test('ends a run that has waited for too long, and the next one goes on', async () => {
+    await insertStandings(idRange(1, 20))
+
+    const order: number[] = []
+
+    // two in three fail, so it never looks like an outage
+    const answerFor = (id: number) => {
+      if (!order.includes(id)) {
+        order.push(id)
+      }
+
+      return order.indexOf(id) % 3 === 2 ? [legend(3, 20)] : 'missing'
+    }
+
+    const flapping = await collect(answerFor, thisSeason, sourceAdmission, true)
+    const next = await collect()
+
+    // each failure takes 62 seconds, so the fourth one is past the four minutes
+    expect(new Set(flapping.readIds).size).toBe(5)
+    expect(next.readIds).toHaveLength(15)
+  })
+
+  test('tries the run again when admission fails between two tries', async () => {
+    await insertStandings([1, 2])
+
+    let admissions = 0
+
+    const { outcome, readIds } = await collect(() => 'missing', thisSeason, {
+      ...sourceAdmission,
+      admitSource: async () => {
+        admissions += 1
+
+        if (admissions > 1) {
+          throw new Error('lock timeout')
+        }
+
+        return { outcome: 'admitted' }
+      },
+    })
+
+    expect(outcome).toBe('retry')
+    expect(readIds).toHaveLength(1)
+    expect(await storedPicks()).toEqual([])
+
+    await database.sql`DELETE FROM queue.operations WHERE kind = 'season-picks' AND status <> 'succeeded'`
   })
 
   test('stops trying when a rate limit comes in between', async () => {

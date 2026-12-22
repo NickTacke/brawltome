@@ -28,6 +28,9 @@ const playerDelayMs = 500
 // that is over within a minute, so the waits together outlast it
 export const readRetryDelaysMs = [2_000, 10_000, 20_000, 30_000] as const
 
+// on a day when V1 keeps dropping out a run could wait for an hour, and other statistics jobs wait for it
+const runLimitMs = 4 * 60 * 1000
+
 // players in a row that fail before the run takes V1 to be down and leaves the rest to the next one
 const outagePlayers = 3
 
@@ -154,6 +157,8 @@ async function recordRead(run: PicksRun, player: LadderPlayer, read: PlayerRead)
 }
 
 async function collectPlayers(run: PicksRun, players: LadderPlayer[]) {
+  const { now, wait } = run.dependencies
+  const endsAtMs = now().getTime() + runLimitMs
   let stored = 0
   let failed = 0
   let failedInARow = 0
@@ -175,11 +180,11 @@ async function collectPlayers(run: PicksRun, players: LadderPlayer[]) {
       failedInARow += 1
     }
 
-    if (failedInARow === outagePlayers) {
+    if (failedInARow === outagePlayers || now().getTime() >= endsAtMs) {
       break
     }
 
-    await run.dependencies.wait(playerDelayMs, run.signal)
+    await wait(playerDelayMs, run.signal)
   }
 
   return { stored, failed }

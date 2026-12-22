@@ -26,8 +26,8 @@ five minutes it reads the 1v1 season of 25 players from the V1 API, in this orde
 4. Anybody whose picks are older than six days, also when they have dropped since
 
 V1 drops out for everybody at once, mostly for less than a minute, and answers 404 or 500 meanwhile. So a failed read is
-tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, or at a
-rate limit, the run stops and the next one goes on.
+tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a
+rate limit or after four minutes, the run stops and the next one goes on.
 
 A new season is only noticed some time after it started. Until then its first games come in under the old season: a read
 with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a
