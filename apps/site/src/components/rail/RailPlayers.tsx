@@ -2,12 +2,9 @@ import { Link } from '@tanstack/react-router'
 import type { FocusEvent, PointerEvent, ReactNode } from 'react'
 import { playerLabel } from '../account/account-model'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
+import { RailTooltip } from './RailTooltip'
 import type { RailAccount, RailPlayer } from './rail-account'
 import { railPlayers } from './rail-account'
-import { railTooltipLook } from './rail-tooltip'
-
-// the list scrolls, which would clip a tooltip inside it, so the tooltip is fixed beside the rail at the link's height
-const tooltipStyle = `fixed top-(--tooltip-top) left-15 -translate-y-1/2 ${railTooltipLook}`
 
 function placeTooltip(event: PointerEvent<HTMLElement> | FocusEvent<HTMLElement>) {
   const box = event.currentTarget.getBoundingClientRect()
@@ -86,7 +83,7 @@ export function RailPlayers({ account }: { account: RailAccount }) {
             className="group my-2 flex size-10 items-center justify-center rounded-control transition-colors hover:bg-white/[0.04]"
           >
             <LegendPicture player={player} />
-            <span className={tooltipStyle}>{playerLabel(player)}</span>
+            <RailTooltip placement="scrolledLink">{playerLabel(player)}</RailTooltip>
           </PlayerShortcut>
         </li>
       ))}

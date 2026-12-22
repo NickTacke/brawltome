@@ -6,7 +6,7 @@ import type { PageStage } from './page-stage'
 import { stageLabels } from './page-stage'
 import { RailAccountLink } from './rail/RailAccountLink'
 import { RailPlayers } from './rail/RailPlayers'
-import { railTooltipLook } from './rail/rail-tooltip'
+import { RailTooltip } from './rail/RailTooltip'
 import { useRailAccount } from './rail/use-rail-account'
 import { HouseOutline } from './rail-icons'
 import { socialLinks } from './social-links'
@@ -18,13 +18,11 @@ export const railItems: RailItem[] = [
   { to: '/', label: 'Home', icon: HouseOutline, exact: true },
   { to: '/leaderboard', label: 'Leaderboards', icon: Chart },
   { to: '/stats', label: 'Statistics', icon: PieChart, stage: 'wip' },
-  { to: '/matches', label: 'Matches', icon: Gamepad, stage: 'soon' },
+  { to: '/matches', label: 'Matches', icon: Gamepad, stage: 'wip' },
   { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
   { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'soon' },
   { to: '/tournaments', label: 'Tournaments', icon: Cup, stage: 'soon' },
 ]
-
-const tooltipStyle = `absolute left-full ml-3 ${railTooltipLook}`
 
 export function RailLink({ to, label, icon: Icon, exact, stage }: RailItem) {
   const labelWithStage = stage ? `${label} (${stageLabels[stage]})` : label
@@ -35,10 +33,14 @@ export function RailLink({ to, label, icon: Icon, exact, stage }: RailItem) {
       aria-label={labelWithStage}
       activeOptions={{ exact: exact ?? false, includeSearch: false }}
       activeProps={{ className: 'bg-white/[0.08] !text-text' }}
-      className={`group relative my-2 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text ${stage === 'soon' ? 'opacity-60 hover:opacity-80' : ''}`}
+      className="group relative my-2 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text"
     >
-      <Icon className="size-6" weight="Linear" aria-hidden="true" />
-      <span className={tooltipStyle}>{labelWithStage}</span>
+      <Icon
+        className={`size-6 ${stage === 'soon' ? 'opacity-60 group-hover:opacity-80' : ''}`}
+        weight="Linear"
+        aria-hidden="true"
+      />
+      <RailTooltip stage={stage}>{label}</RailTooltip>
     </Link>
   )
 }
@@ -53,9 +55,10 @@ function RailSocialLinks() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={link.label}
-          className="my-1 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text"
+          className="group relative my-1 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text"
         >
           {link.svg}
+          <RailTooltip>{link.label}</RailTooltip>
         </a>
       ))}
     </div>

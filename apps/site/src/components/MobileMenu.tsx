@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { railItems } from './AppRail'
-import { stageLabels } from './page-stage'
+import { StageTag } from './page-stage'
 import { AccountLink } from './rail/AccountLink'
 import { MenuPlayers } from './rail/RailPlayers'
 import type { RailAccount } from './rail/rail-account'
@@ -29,7 +29,9 @@ function MenuItem({ item, onClose }: { item: (typeof railItems)[number]; onClose
         <Icon className="size-6" weight="Linear" aria-hidden="true" />
         {label}
         {stage && (
-          <span className="ml-auto text-[0.6875rem] font-bold tracking-wide uppercase">{stageLabels[stage]}</span>
+          <span className="ml-auto">
+            <StageTag stage={stage} />
+          </span>
         )}
       </Link>
     </li>
