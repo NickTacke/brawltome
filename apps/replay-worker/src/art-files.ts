@@ -9,9 +9,11 @@ import { isRecord } from './json'
 
 export type JobFiles = { line: string; have: string; manifest: string; index: string; store: string }
 
-// the folders the export writes into a store, in the order their files are sent: a file after the files it names, as
-// the api refuses a map file or a set whose sheets it doesn't hold yet. a set index goes last of all
-const STORE_FOLDERS = ['sheets', 'anims', 'art', 'maps', 'sets']
+// the folders the export writes into a store, in the rounds their files are sent in: a file goes after the files it
+// names, as the api refuses a map file or a set whose sheets it doesn't hold yet. files of one round don't
+// name each other. a set index goes last of all
+const UPLOAD_ROUNDS = [['sheets', 'anims'], ['art'], ['maps'], ['sets']]
+const STORE_FOLDERS = UPLOAD_ROUNDS.flat()
 
 // a file in a store, as the export names it; checked before the worker reads or writes any path it was handed
 const STORE_PATH = /^(art|maps|sheets|anims|sets)\/[0-9a-f]+\.(json|webp|bin)$/
@@ -72,6 +74,11 @@ export function listStore(store: string): string[] {
       .map((name) => `${folder}/${name}`)
       .filter(isStorePath)
   })
+}
+
+// the paths split into rounds, each to be stored before the next is sent
+export function uploadRounds(paths: string[]): string[][] {
+  return UPLOAD_ROUNDS.map((folders) => paths.filter((path) => folders.some((folder) => path.startsWith(`${folder}/`))))
 }
 
 export function readStoreMaps(store: string): ArtMap[] {

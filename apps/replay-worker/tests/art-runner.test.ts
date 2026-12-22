@@ -47,6 +47,11 @@ type Received = {
   haves: Map<string, string[]>
   claims: unknown[]
   puts: string[]
+  // the most art files on their way at one time, sent and read
+  mostSends: number
+  mostReads: number
+  // how many files the bucket held when each upload came in
+  storedBefore: Map<string, number>
   // the paths of each missing request
   asked: string[][]
   results: Array<{ manifest: unknown; maps: unknown[]; artFormat: number; setIndex?: string }>
@@ -77,6 +82,11 @@ describe('the art runner', () => {
   let lostUploads: Set<string>
   // how long the api takes to answer a result
   let resultDelayMs: number
+  // how long the api takes to read or store an art file
+  let transferDelayMs: number
+  // art files on their way right now
+  let sending = 0
+  let reading = 0
   // what the runner logged as a warning
   let warned: ReturnType<typeof spyOn<Console, 'warn'>>
 
@@ -112,6 +122,7 @@ describe('the art runner', () => {
     failedUploads = new Map()
     lostUploads = new Set()
     resultDelayMs = 0
+    transferDelayMs = 0
     bucket = new Map()
 
     received = {
@@ -120,6 +131,9 @@ describe('the art runner', () => {
       haves: new Map(),
       claims: [],
       puts: [],
+      mostSends: 0,
+      mostReads: 0,
+      storedBefore: new Map(),
       asked: [],
       results: [],
       failures: [],
@@ -161,7 +175,16 @@ describe('the art runner', () => {
     }
 
     if (action === 'files') {
-      return await stored(rest.join('/'), new Uint8Array(await request.arrayBuffer()))
+      const bytes = new Uint8Array(await request.arrayBuffer())
+
+      sending += 1
+      received.mostSends = Math.max(received.mostSends, sending)
+
+      try {
+        return await stored(rest.join('/'), bytes)
+      } finally {
+        sending -= 1
+      }
     }
 
     // an answer the worker stopped waiting for can outlast its test, and must not end up in the next one's record
@@ -228,8 +251,12 @@ describe('the art runner', () => {
     return Response.json({ missing: [...body.paths.filter((path) => !bucket.has(path)), ...extraMissing] })
   }
 
-  function fileOf(path: string): Response {
+  async function fileOf(path: string): Promise<Response> {
     received.calls.push(`get ${path}`)
+    reading += 1
+    received.mostReads = Math.max(received.mostReads, reading)
+    await Bun.sleep(transferDelayMs)
+    reading -= 1
 
     const bytes = bucket.get(path)
 
@@ -239,6 +266,7 @@ describe('the art runner', () => {
   async function stored(path: string, bytes: Uint8Array): Promise<Response> {
     received.calls.push('put')
     received.puts.push(path)
+    received.storedBefore.set(path, bucket.size)
 
     if (path.startsWith('art/') && sheetsNamedIn(bytes).some((sheet) => !bucket.has(sheet))) {
       return new Response('names a sheet that is not stored', { status: 422 })
@@ -246,6 +274,8 @@ describe('the art runner', () => {
 
     // a stalled upload can outlast its test too, and must not store its file in the next one's bucket
     const testBucket = bucket
+
+    await Bun.sleep(transferDelayMs)
 
     const failed = failedUploads.get(path)
 
@@ -342,6 +372,8 @@ describe('the art runner', () => {
       predrawParts: 1,
       isPredrawChecked: false,
       uploadRetryDelaysMs: [10, 10, 10, 10],
+      transfersAtOnce: 4,
+      cacheBytes: 1_000_000,
       ...overrides,
     })
   }
@@ -398,7 +430,52 @@ describe('the art runner', () => {
 
     const folders = received.puts.map((path) => path.slice(0, path.indexOf('/')))
 
-    expect(folders).toEqual(['sheets', 'sheets', 'sheets', 'anims', 'art', 'art', 'maps'])
+    expect(folders.slice(0, 4).sort()).toEqual(['anims', 'sheets', 'sheets', 'sheets'])
+    expect(folders.slice(4)).toEqual(['art', 'art', 'maps'])
+  })
+
+  test('sends several files at once, and none before the ones it names are stored', async () => {
+    transferDelayMs = 40
+    nextJob = { kind: 'match', fake: 'ok' }
+
+    await runner({ transfersAtOnce: 3 }).runOnce()
+
+    // three sheets and a pack, then two art groups, then the map file: a file starts once the round before has ended
+    expect(received.mostSends).toBe(3)
+    expect(received.storedBefore.get(fakeMap)).toBe(6)
+    expect(fakeGroups.map((path) => received.storedBefore.get(path))).toEqual([4, 4])
+    expect(received.results).toHaveLength(1)
+  })
+
+  test('the next match reads no file again', async () => {
+    storedJson(fakeGroups[0] ?? '', { sheets: [] })
+
+    const twice = runner()
+
+    for (const _ of [1, 2]) {
+      nextJob = { kind: 'match', fake: 'ok' }
+      await twice.runOnce()
+    }
+
+    const reads = received.calls.filter((call) => call.startsWith('get '))
+
+    // the first match reads the group that was there, the second the ones the first one sent
+    expect(reads).toHaveLength(new Set(reads).size)
+    expect(received.results).toHaveLength(2)
+  })
+
+  test('reads several files at once', async () => {
+    for (const path of fakeGroups) {
+      storedJson(path, { sheets: [] })
+    }
+
+    transferDelayMs = 40
+    nextJob = { kind: 'match', fake: 'ok' }
+
+    await runner({ transfersAtOnce: 2 }).runOnce()
+
+    expect(received.mostReads).toBe(2)
+    expect(received.results).toHaveLength(1)
   })
 
   test('only files the art bucket lacks are sent', async () => {
@@ -750,9 +827,8 @@ describe('the art runner', () => {
         'missing',
         'missing',
         ...fakeMatchSets.map((path) => `get ${path}`),
-        'limit 1',
+        // no game process stops for it
         'render',
-        'unlimit',
         'missing',
         ...received.puts.map(() => 'put'),
         'result',

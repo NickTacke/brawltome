@@ -6,7 +6,7 @@ import { parseArtPath, verifyArtFile } from './art-paths'
 import { unstoredArtPaths } from './art-stored'
 import type { ReplaysDeps } from './model'
 
-// the worker sends the art files the bucket lacks, one at a time. an upload first claims its path in art_files, so
+// the worker sends the art files the bucket lacks, several at once. an upload first claims its path in art_files, so
 // two attempts never write one path at once: the claim holds while the claiming attempt keeps its lease, and an
 // attempt that lost its lease can be taken over. no transaction is held across the write to the bucket
 
