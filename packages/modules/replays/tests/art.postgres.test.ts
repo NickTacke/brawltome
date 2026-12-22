@@ -1205,6 +1205,48 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artOf(matchId))?.state).toBe('queued')
   })
 
+  test('waiting low priority art moves up for a visitor, another client or an uploader', async () => {
+    const replay = fakeReplay()
+    const low = await apiMatch()
+    const visited = await apiMatch()
+    const read = await apiMatch()
+    const uploaded = await apiMatch(replay)
+
+    for (const matchId of [low, visited, read, uploaded]) {
+      await readParseArt(artReadDeps(), await digestOf(matchId), { isLowPriority: true })
+    }
+
+    await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, visited)
+    await readParseArt(artReadDeps(), await digestOf(read))
+    await readParseArt(artReadDeps(), await digestOf(low), { isLowPriority: true })
+
+    const accountId = randomUUID()
+
+    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+
+    await uploadReplays(deps, { accountId, isOperator: true, files: [new File([new Uint8Array(replay.bytes)], 'a')] })
+
+    const waiting = await database.sql<Array<{ matchId: string }>>`
+      SELECT match_id AS "matchId" FROM replays.art_jobs WHERE is_low_priority
+    `
+
+    expect(waiting.map((job) => job.matchId)).toEqual([low])
+  })
+
+  test('waiting low priority work does not age the queues', async () => {
+    const matchId = await apiMatch()
+
+    await readParseArt(artReadDeps(), await digestOf(matchId), { isLowPriority: true })
+    await database.sql`UPDATE replays.art_jobs SET created_at = clock_timestamp() - interval '2 hours'`
+
+    await database.sql`
+      INSERT INTO replays.jobs (digest, kind, is_low_priority, created_at)
+      SELECT digest, 'extract', true, clock_timestamp() - interval '2 hours' FROM replays.matches
+    `
+
+    expect(await inspectReplayQueue(database.sql)).toMatchObject({ oldestPendingAgeMs: 0, oldestArtPendingAgeMs: 0 })
+  })
+
   test('low priority art is claimed after the rest, and counted for today only', async () => {
     const low = await apiMatch()
     const normal = await apiMatch()

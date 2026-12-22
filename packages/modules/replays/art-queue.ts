@@ -55,25 +55,38 @@ export async function queueMatchArt(
   return queued.count === 1
 }
 
-// a match nobody asked art of yet. a merged one is left alone, since the match it became holds the art
-export async function queueUnaskedArt(
+// for a match somebody uploaded: queues art nobody asked for yet, and moves up art that waits with low priority. a
+// merged match is left alone, since the match it became holds the art
+export async function queueUploadedArt(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   matchId: string,
 ): Promise<void> {
-  const [unasked] = await deps.database.sql`
-    SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state = 'none' AND merged_into IS NULL
+  const [match] = await deps.database.sql<Array<{ artState: string }>>`
+    SELECT art_state AS "artState" FROM replays.matches WHERE id = ${matchId} AND merged_into IS NULL
   `
 
-  if (unasked) {
+  if (match?.artState === 'none') {
     await queueArtJob(deps, matchId)
   }
+
+  if (match?.artState === 'queued') {
+    await raiseWaitingArt(deps.database.sql, matchId)
+  }
+}
+
+// art waiting with low priority moves up once somebody who isn't asks for it
+export async function raiseWaitingArt(sql: Sql, matchId: string): Promise<void> {
+  await sql`
+    UPDATE replays.art_jobs SET is_low_priority = false
+    WHERE kind = 'match' AND match_id = ${matchId} AND status = 'pending' AND is_low_priority
+  `
 }
 
 // since midnight UTC
 export async function countLowPriorityArtToday(sql: Sql): Promise<number> {
   const [row] = await sql<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM replays.art_jobs
-    WHERE is_low_priority AND created_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+    WHERE is_low_priority AND created_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
 
   return row?.count ?? 0

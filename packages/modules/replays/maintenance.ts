@@ -219,8 +219,8 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
 
   const [oldest] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
-    -- re-parses after a new build may wait for hours by design; only uploads and replay-api parses count
-    FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract')
+    -- re-parses after a new build and low priority parses may wait for hours by design, so they don't count
+    FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract') AND NOT is_low_priority
   `
 
   // someone is waiting on a match's art; predraws and warms run in the background. a job whose worker died keeps
@@ -228,7 +228,7 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
   const [oldestArt] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
     FROM replays.art_jobs
-    WHERE kind = 'match'
+    WHERE kind = 'match' AND NOT is_low_priority
       AND (status = 'pending' OR (status = 'processing' AND lease_expires_at <= clock_timestamp()))
   `
 
