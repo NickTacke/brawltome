@@ -39,7 +39,7 @@ export function RowPlayers({ entry, isRegionShown, isDayShown, isStacked }: RowP
     <div className="flex min-w-0 items-center gap-4 max-md:gap-3">
       <span className="flex shrink-0 items-center gap-3">
         {isRegionShown && <RegionFlag region={entry.region} />}
-        <RowFaces players={players} tier={entry.tier} />
+        <RowFaces players={players} />
       </span>
       <span className="min-w-0 flex-1">
         <RowNames players={players} isValhallan={isValhallan(entry.tier)} isStacked={isStacked} />
