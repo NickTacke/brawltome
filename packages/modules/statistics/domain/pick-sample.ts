@@ -1,6 +1,10 @@
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import type { SeasonPicks } from '@brawltome/player'
 
+// where diamond starts. last season's runs hardly reached platinum in the big regions, and platinum players pick other
+// legends, so there is nothing to compare theirs with
+export const pickRatingFloor = 2000
+
 // with fewer games one legend can be all a player was seen on
 export const pickGamesFloor = 10
 

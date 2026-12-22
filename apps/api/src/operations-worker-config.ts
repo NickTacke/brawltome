@@ -12,6 +12,8 @@ import type {
   RankingRetentionConfig,
 } from '@brawltome/ranking'
 import { leaderboardDeepCrawlRegions } from '@brawltome/ranking'
+import type { CreateSeasonPicksSchedule } from '@brawltome/statistics'
+import { seasonPicksIntervalMs } from '@brawltome/statistics'
 
 export function readBrawlhallaV1RequestLimit(value: string | undefined): number {
   return parseBoundedInteger(value, {
@@ -157,6 +159,19 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
     payload: {},
     provenance: { source: 'clan-weekly-snapshot-schedule', requestedBy: 'guild-last-week' },
     maxAttempts: 20,
+  }
+}
+
+// the first run is hours after the release that adds it, so the old worker, which doesn't know the kind, is gone by then
+export function seasonPicksScheduleDefinition(): CreateSeasonPicksSchedule {
+  return {
+    scheduleKey: 'statistics:season-picks:v1',
+    operationKeyPrefix: 'statistics:season-picks',
+    workClass: 'global-statistics',
+    intervalMs: seasonPicksIntervalMs,
+    firstDueAt: '2026-12-22T12:00:00.000Z',
+    payload: {},
+    provenance: { source: 'season-picks-schedule', requestedBy: 'season-legends' },
   }
 }
 

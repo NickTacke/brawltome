@@ -64,6 +64,7 @@ import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import {
   createPostgresStatistics,
   createStatisticsReservations,
+  reconcileSeasonPicksSchedule,
   reconcileStatisticsCohort,
 } from '@brawltome/statistics'
 import { instrumentHttpHandler, renderPrometheus } from '@brawltome/telemetry'
@@ -82,6 +83,7 @@ import {
   readBrawltoolsRequestLimit,
   readOperationsWorkerConfig,
   readSourceBackgroundHeadroom,
+  seasonPicksScheduleDefinition,
 } from './operations-worker-config'
 import { runOperationsWorker } from './operations-worker-runtime'
 import { createPostgresReadiness } from './postgres-readiness'
@@ -235,6 +237,13 @@ const workerJobs = createWorkerJobs({
     statistics,
     sourceAdmission: { admitSource: (input) => requestAdmission.admitSource(input) },
     ...createStatisticsCollection((queue) => createWorkerBhApiClient(undefined, queue)),
+    createBrawlhallaClient: createWorkerBhApiClient,
+    seasonPicks: {
+      database: databases.main,
+      waitBetweenPlayers: waitForRenewal,
+      now: () => new Date(),
+      logger: telemetry.logger,
+    },
   },
   esports: { database: databases.main, telemetry },
 })
@@ -479,11 +488,13 @@ const planners = createPlanners({
       deepCrawl: (schedule) => reconcileLeaderboardDeepCrawlSchedule(databases.main, schedule),
       disableDeepCrawl: (scheduleKey) => disableLeaderboardDeepCrawlSchedule(databases.main, scheduleKey),
       clanWeeklySnapshot: (schedule) => reconcileClanWeeklySnapshotSchedule(databases.main, schedule),
+      seasonPicks: (schedule) => reconcileSeasonPicksSchedule(databases.main, schedule),
     },
     leaderboard: leaderboardSchedules,
     rankingRetention: { config: rankingConfig.retention, definition: rankingRetentionSchedule },
     deepCrawl: { config: rankingConfig.deepCrawl, definitions: deepCrawlSchedules },
     clanWeeklySnapshot: clanWeeklySnapshotScheduleDefinition(),
+    seasonPicks: seasonPicksScheduleDefinition(),
   },
   telemetry,
 })

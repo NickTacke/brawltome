@@ -7,11 +7,32 @@ Collects a sample of ranked players and serves how often each legend is picked a
 - The `statistics` schema: the runs of the collector (generations), the players picked per region and bracket
   (cohorts), what the Brawlhalla API answered for them (observations), and the publications built from a finished run.
   Triggers keep nearly all of it from being changed or deleted
-- Its queue jobs: collecting one player, and publishing a finished run. The payload types are in
-  `jobs/statistics-job-contracts.ts`
+- `statistics.season_picks`: what a player picked in a season, one row per player and season. Finished seasons stay
+- Its queue jobs: collecting one player, publishing a finished run, and reading season picks. The payload types are in
+  `jobs/statistics-job-contracts.ts` and `jobs/season-picks-contract.ts`
 
 A new run starts every six days and picks up to 750 players for every region, once from platinum and once from
 diamond and up.
+
+## Season picks
+
+The runs above take at most 750 players of a region, so they never see all of diamond. The `season-picks` job does. Every
+five minutes it reads the 1v1 season of 25 players from the V1 API, in this order:
+
+1. Diamond players it hasn't seen this season
+2. Platinum players it hasn't seen, from a fixed sample of about 4,000. They aren't shown anywhere: those who reach
+   diamond next season can then be compared with this one
+3. Players who failed before
+4. Anybody whose picks are older than six days, also when they have dropped since
+
+A player whose read fails waits a day. After three failures in a row, or at a rate limit, the run stops and the next one
+goes on.
+
+A new season is only noticed some time after it started. Until then its first games come in under the old season: a read
+with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a
+reader has to leave out the rows of a season whose `observed_at` is after the next one started.
+
+`GET /legends/picks` doesn't read this table yet.
 
 ## The season's legends
 
@@ -52,6 +73,7 @@ The main groups in `index.ts`:
 - `statisticsModule`: the module object (name, migrations and the oRPC procedures)
 - `createPostgresStatistics`, `createStatisticsJobs`, `createStatisticsReservations` and `reconcileStatisticsCohort`,
   for the operations worker, and `statisticsJobContracts`, for the app's list of job kinds
+- `reconcileSeasonPicksSchedule` and `seasonPicksIntervalMs`, for the worker's schedules
 - `decodeRankedEvidence` and `decodeLifetimeEvidence`, for the API client that fetches a collected player
 
 `@brawltome/statistics/dead-letter-hooks` shows a dead letter's effects in the dead-letter CLI.
@@ -59,6 +81,6 @@ The main groups in `index.ts`:
 ## What it depends on
 
 - `queue`: jobs and the lease fences
-- `player`: season starts, the refreshed players and the size of each ladder
+- `player`: season starts, the refreshed players, and who is on each ladder
 - `game-data`: legends, weapons and the ranked regions
 - `contracts` and `foundation`: the shared API types and database helpers

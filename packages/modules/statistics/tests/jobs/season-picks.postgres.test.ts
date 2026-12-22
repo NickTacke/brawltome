@@ -1,0 +1,366 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { SeasonPicks } from '@brawltome/player'
+import { playerModule } from '@brawltome/player'
+import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { runJobOnce } from '@brawltome/queue/testing'
+import { statisticsModule } from '../../index'
+import { createSeasonPicksJob, seasonPicksIntervalMs, seasonPicksPlayersPerRun } from '../../jobs/season-picks-job'
+import { reconcileSeasonPicksSchedule } from '../../jobs/season-picks-schedule'
+import { insertReset } from '../season-legend-fixtures'
+
+const seasonStart = '2026-06-24T14:00:00.000Z'
+const thisSeason = '2026-07-01T12:00:00.000Z'
+const dayMs = 24 * 60 * 60 * 1000
+
+type Legend = { legend_id: number; games: number; wins: number }
+type Answer = Legend[] | 'missing' | 'broken' | 'rate-limited' | 'lease-lost'
+
+type StoredPicksRow = {
+  id: number
+  region: string
+  rating: number | null
+  legends: SeasonPicks['legends'] | null
+  observedAt: Date | null
+  checkedAt: Date
+}
+
+class SourceRateLimitError extends Error {
+  readonly retryAfterMs = 6_000
+}
+
+const sourceAdmission = {
+  admitSource: async () => ({ outcome: 'admitted' as const }),
+  pauseSource: async () => {},
+}
+
+let database: TestDatabase
+let runs = 0
+
+function legend(legendId: number, games: number): Legend {
+  return { legend_id: legendId, games, wins: Math.floor(games / 2) }
+}
+
+function profile(brawlhallaId: number, legends: Legend[]) {
+  const games = legends.reduce((total, picked) => total + picked.games, 0)
+
+  return {
+    brawlhalla_id: brawlhallaId,
+    name: 'Player',
+    region: 'EU',
+    region_ranks: [],
+    rating: 2050,
+    peak_rating: 2050,
+    tier: 'Diamond',
+    games,
+    wins: 0,
+    legends: legends.map((picked) => ({ ...picked, rating: 2050, peak_rating: 2050, tier: 'Diamond' })),
+  }
+}
+
+async function insertStandings(
+  ids: number[],
+  { rating = 2000, games = 10, region = 'EU', observedAt = thisSeason } = {},
+) {
+  await database.sql`
+    INSERT INTO players.leaderboard_ranked_observations
+      (brawlhalla_id, region, rating, peak_rating, tier, wins, games, observed_at)
+    SELECT brawlhalla_id, ${region}, ${rating}, ${rating}, NULL, 0, ${games}, ${observedAt}
+    FROM unnest(${ids}::int[]) AS brawlhalla_id
+  `
+}
+
+function idRange(firstId: number, count: number): number[] {
+  return Array.from({ length: count }, (_, index) => firstId + index)
+}
+
+// another worker claims the run, and this one has had time to notice
+async function takeLeaseOver() {
+  await database.sql`
+    UPDATE queue.operations SET lease_owner = 'replacement-worker', lease_token = lease_token + 1
+    WHERE kind = 'season-picks' AND status = 'leased'
+  `
+
+  await Bun.sleep(200)
+}
+
+// runs the job once, the way the worker would, and answers who was read
+async function collect(answerFor: (brawlhallaId: number) => Answer = () => [legend(3, 20)], at = thisSeason) {
+  const readIds: number[] = []
+  const events: string[] = []
+
+  const job = createSeasonPicksJob({
+    database,
+    createAdmittedSource: (admitSource) => ({
+      getPlayerStatsV1Payload: async (brawlhallaId, mode, options) => {
+        expect({ mode, options }).toEqual({ mode: 'ranked_1v1', options: { caller: 'background' } })
+        await admitSource('brawlhalla-v1')
+        readIds.push(brawlhallaId)
+
+        const answer = answerFor(brawlhallaId)
+
+        if (answer === 'rate-limited') {
+          throw new SourceRateLimitError('slow down')
+        }
+
+        if (answer === 'lease-lost') {
+          await takeLeaseOver()
+
+          return profile(brawlhallaId, [legend(3, 20)])
+        }
+
+        if (answer === 'broken') {
+          return { brawlhalla_id: brawlhallaId }
+        }
+
+        return answer === 'missing' ? null : profile(brawlhallaId, answer)
+      },
+    }),
+    waitBetweenPlayers: async () => {},
+    now: () => new Date(at),
+    logger: { info: (event) => void events.push(event), error: (event) => void events.push(event) },
+  })
+
+  const queue = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [job] })
+
+  runs += 1
+
+  await reconcileSeasonPicksSchedule(database, {
+    scheduleKey: `test:season-picks:${runs}`,
+    operationKeyPrefix: `test:season-picks:${runs}`,
+    workClass: 'global-statistics',
+    intervalMs: seasonPicksIntervalMs,
+    firstDueAt: new Date(Date.now() - 60_000).toISOString(),
+    payload: {},
+    provenance: { source: 'integration-test' },
+  })
+
+  await queue.materializeDueSchedules()
+  const outcome = await runJobOnce(queue, job, { sourceAdmission, renewEveryMs: 20 })
+
+  return { readIds, events, outcome }
+}
+
+async function storedPicks() {
+  const rows = await database.sql<StoredPicksRow[]>`
+    SELECT brawlhalla_id AS id, region, rating, legends, observed_at AS "observedAt", checked_at AS "checkedAt"
+    FROM statistics.season_picks
+    WHERE season_starts_at = ${seasonStart}
+    ORDER BY brawlhalla_id
+  `
+
+  // toMatchObject takes any two dates for the same
+  return rows.map((row) => ({
+    ...row,
+    observedAt: row.observedAt?.toISOString() ?? null,
+    checkedAt: row.checkedAt.toISOString(),
+  }))
+}
+
+function after(days: number): string {
+  return new Date(Date.parse(thisSeason) + days * dayMs).toISOString()
+}
+
+beforeAll(async () => {
+  database = await createTestDatabase({
+    label: 'statistics_season_picks',
+    modules: [queueModule, playerModule, statisticsModule],
+  })
+}, 30_000)
+
+beforeEach(async () => {
+  await database.sql`TRUNCATE players.leaderboard_ranked_observations, statistics.season_picks`
+})
+
+afterAll(async () => {
+  await database?.drop()
+}, 20_000)
+
+describe('season picks job', () => {
+  test('reads nobody before a season start is known', async () => {
+    await insertStandings([1])
+
+    expect((await collect()).readIds).toEqual([])
+
+    await insertReset(database, { firstId: 100_000, day: '2026-03-25T15:00:00.000Z' })
+    await insertReset(database, { firstId: 200_000, day: '2026-06-24T15:00:00.000Z' })
+  })
+
+  test('stores what a player picked this season', async () => {
+    await insertStandings([1], { region: 'SEA' })
+    await collect(() => [legend(3, 20), legend(4, 10), legend(5, 0)])
+
+    expect(await storedPicks()).toEqual([
+      {
+        id: 1,
+        region: 'SEA',
+        rating: 2050,
+        legends: [
+          { legendId: 3, games: 20, wins: 10 },
+          { legendId: 4, games: 10, wins: 5 },
+        ],
+        observedAt: thisSeason,
+        checkedAt: thisSeason,
+      },
+    ])
+  })
+
+  test('reads diamond first, then platinum, and nobody else', async () => {
+    await insertStandings([1, 2], { rating: 1680 })
+    await insertStandings([3, 4], { rating: 2000 })
+    await insertStandings([5], { rating: 1679 })
+    await insertStandings([6], { games: 9 })
+    await insertStandings([7], { observedAt: '2026-06-20T12:00:00.000Z' })
+
+    const { readIds } = await collect()
+
+    expect(new Set(readIds.slice(0, 2))).toEqual(new Set([3, 4]))
+    expect(new Set(readIds.slice(2))).toEqual(new Set([1, 2]))
+  })
+
+  test('starts a season with any of the players, not with the oldest accounts', async () => {
+    await insertStandings(idRange(1, 1000))
+
+    const { readIds } = await collect()
+    const averageId = readIds.reduce((total, id) => total + id, 0) / readIds.length
+
+    expect(averageId).toBeGreaterThan(250)
+    expect(averageId).toBeLessThan(750)
+  })
+
+  test('carries on with the rest in the next run', async () => {
+    await insertStandings(idRange(1, seasonPicksPlayersPerRun + 5))
+
+    const first = await collect()
+    const second = await collect()
+    const third = await collect()
+
+    expect(first.readIds).toHaveLength(seasonPicksPlayersPerRun)
+    expect(second.readIds).toHaveLength(5)
+    expect(third.readIds).toEqual([])
+    expect(new Set([...first.readIds, ...second.readIds]).size).toBe(seasonPicksPlayersPerRun + 5)
+  })
+
+  test('takes no more platinum players than the sample holds', async () => {
+    await insertStandings(idRange(1, 410), { rating: 1700, region: 'JPN' })
+    await insertStandings(idRange(1001, 9590), { rating: 1700, region: 'EU' })
+
+    await database.sql`
+      INSERT INTO statistics.season_picks (season_starts_at, brawlhalla_id, region, checked_at)
+      SELECT ${seasonStart}, brawlhalla_id, region, ${thisSeason}
+      FROM (
+        SELECT brawlhalla_id, region, row_number() OVER (PARTITION BY region ORDER BY md5(brawlhalla_id::text)) AS place
+        FROM players.leaderboard_ranked_observations
+      ) AS shuffled
+      WHERE place <= CASE region WHEN 'JPN' THEN 399 ELSE 2397 END
+    `
+
+    const { readIds } = await collect()
+
+    expect(readIds.filter((id) => id <= 410)).toHaveLength(1)
+    expect(readIds.filter((id) => id > 1000)).toHaveLength(1)
+  })
+
+  test('replaces an old read with a newer one of the same season', async () => {
+    await insertStandings([1])
+    await collect(() => [legend(3, 20)])
+
+    expect((await collect(() => [legend(3, 25)], after(5))).readIds).toEqual([])
+
+    await collect(() => [legend(3, 25)], after(6))
+
+    expect(await storedPicks()).toMatchObject([{ legends: [{ legendId: 3, games: 25 }], observedAt: after(6) }])
+  })
+
+  test.each([
+    ['fewer games', [legend(3, 12)]],
+    ['more games, but fewer on a legend', [legend(3, 12), legend(4, 30)]],
+    ['more games, all on another legend', [legend(4, 30)]],
+  ])('keeps the finished season when a player starts over with %s', async (_name, legends) => {
+    await insertStandings([1])
+    await collect(() => [legend(3, 20)])
+    await collect(() => legends, after(6))
+
+    expect(await storedPicks()).toMatchObject([
+      { legends: [{ legendId: 3, games: 20 }], observedAt: thisSeason, checkedAt: after(6) },
+    ])
+  })
+
+  test('lets a player who fails wait a day, and stores them once a read works', async () => {
+    await insertStandings([1, 2])
+
+    const { events } = await collect((id) => (id === 1 ? 'missing' : [legend(3, 20)]))
+
+    expect(events).toEqual(['statistics.season_picks.read_failed', 'statistics.season_picks.run'])
+    expect(await storedPicks()).toMatchObject([{ id: 1, legends: null, observedAt: null }, { id: 2 }])
+    expect((await collect()).readIds).toEqual([])
+    expect((await collect(() => [legend(4, 30)], after(1))).readIds).toEqual([1])
+    expect((await storedPicks())[0]).toMatchObject({ id: 1, legends: [{ legendId: 4, games: 30 }] })
+  })
+
+  test('keeps the picks of a player whose next read fails, and tries again a day later', async () => {
+    await insertStandings([1])
+    await collect(() => [legend(3, 20)])
+    await collect(() => 'broken', after(6))
+
+    expect(await storedPicks()).toMatchObject([
+      { legends: [{ legendId: 3, games: 20 }], observedAt: thisSeason, checkedAt: after(6) },
+    ])
+
+    expect((await collect(undefined, after(7))).readIds).toEqual([1])
+  })
+
+  test('reads a player again who has dropped below platinum', async () => {
+    await insertStandings([1])
+    await collect()
+    await database.sql`UPDATE players.leaderboard_ranked_observations SET rating = 1500`
+
+    expect((await collect(undefined, after(6))).readIds).toEqual([1])
+  })
+
+  test('stops after three failures in a row, and the next run goes past them', async () => {
+    await insertStandings(idRange(1, 10))
+
+    const outage = await collect(() => 'broken')
+    const recovered = await collect()
+
+    expect(outage.readIds).toHaveLength(3)
+    expect(recovered.readIds).toHaveLength(7)
+  })
+
+  test('goes on when failures do not follow each other', async () => {
+    await insertStandings(idRange(1, 10))
+
+    let reads = 0
+
+    const { readIds } = await collect(() => {
+      reads += 1
+
+      return reads % 3 === 0 ? [legend(3, 20)] : 'missing'
+    })
+
+    expect(readIds).toHaveLength(10)
+  })
+
+  test('stops at a rate limit without holding it against the player', async () => {
+    await insertStandings([1, 2])
+
+    const limited = await collect(() => 'rate-limited')
+    const next = await collect()
+
+    expect(limited.readIds).toHaveLength(1)
+    expect(await storedPicks()).toHaveLength(2)
+    expect(next.readIds).toHaveLength(2)
+  })
+
+  test('stops when another worker takes over', async () => {
+    await insertStandings(idRange(1, 10))
+
+    const { readIds, outcome } = await collect(() => 'lease-lost')
+
+    expect(readIds).toHaveLength(1)
+    expect(outcome).toBe('lease_lost')
+    expect(await storedPicks()).toEqual([])
+  })
+})

@@ -9,6 +9,7 @@ import {
   readBrawltoolsRequestLimit,
   readOperationsWorkerConfig,
   readSourceBackgroundHeadroom,
+  seasonPicksScheduleDefinition,
   workerDatabaseUrl,
 } from '../src/operations-worker-config'
 import {
@@ -225,6 +226,15 @@ describe('operations worker configuration', () => {
     })
 
     expect(new Date(definition.firstDueAt).getUTCDay()).toBe(4)
+  })
+
+  test('reads season picks every five minutes', () => {
+    expect(seasonPicksScheduleDefinition()).toMatchObject({
+      scheduleKey: 'statistics:season-picks:v1',
+      workClass: 'global-statistics',
+      intervalMs: 5 * 60 * 1000,
+      payload: {},
+    })
   })
 
   test('validates reservation, class limits, and weights as one policy', () => {

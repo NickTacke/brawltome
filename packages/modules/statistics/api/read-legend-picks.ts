@@ -10,13 +10,9 @@ import type { SeasonSamples } from '../domain/legend-shares'
 import { legendShares, regionsWithOwnShares } from '../domain/legend-shares'
 import type { LegendWins } from '../domain/legend-wins'
 import { legendWins } from '../domain/legend-wins'
-import { countedPlayers, pickGamesFloor, samplePicks } from '../domain/pick-sample'
+import { countedPlayers, pickGamesFloor, pickRatingFloor, samplePicks } from '../domain/pick-sample'
 
 export type SeasonStart = Awaited<ReturnType<typeof readSeasonStarts>>[number]
-
-// where diamond starts. last season's runs hardly reached platinum in the big regions, and platinum players pick other
-// legends, so there is nothing to compare theirs with
-export const pickRatingFloor = 2000
 
 // early in a season the shares swing on the first players seen
 export const pickPlayersFloor = 400

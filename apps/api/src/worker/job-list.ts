@@ -12,7 +12,7 @@ import { createPlayerJobs } from '@brawltome/player'
 import type { JobDefinition, SourceAdmitter } from '@brawltome/queue'
 import type { RankingJobDependencies } from '@brawltome/ranking'
 import { createRankingJobs } from '@brawltome/ranking'
-import type { StatisticsJobDependencies } from '@brawltome/statistics'
+import type { SeasonPicksSource, StatisticsJobDependencies } from '@brawltome/statistics'
 import { createStatisticsJobs } from '@brawltome/statistics'
 
 type BrawlhallaClientFactory<Client> = (beforeRequest: BhApiClientOptions['beforeRequest']) => Client
@@ -38,13 +38,19 @@ export type WorkerPlayerDependencies = Pick<PlayerJobDependencies, 'rankedPlayer
   createBrawlhallaClient: BrawlhallaClientFactory<PlayerBrawlhallaClient>
 }
 
+export type WorkerStatisticsDependencies = Omit<StatisticsJobDependencies, 'seasonPicks'> & {
+  // the worker's Brawlhalla client, built around the running job's source admission
+  createBrawlhallaClient: BrawlhallaClientFactory<SeasonPicksSource>
+  seasonPicks: Omit<StatisticsJobDependencies['seasonPicks'], 'createAdmittedSource'>
+}
+
 export type WorkerJobDependencies = {
   ranking: RankingJobDependencies
   discovery: DiscoveryJobDependencies
   clan: WorkerClanDependencies
   accounts: WorkerAccountsDependencies
   player: WorkerPlayerDependencies
-  statistics: StatisticsJobDependencies
+  statistics: WorkerStatisticsDependencies
   esports: EsportsJobDependencies
 }
 
@@ -84,6 +90,15 @@ function createPlayerWorkerJobs(
   })
 }
 
+function createStatisticsWorkerJobs(statistics: WorkerStatisticsDependencies): Array<JobDefinition<unknown>> {
+  const { createBrawlhallaClient, seasonPicks, ...dependencies } = statistics
+
+  return createStatisticsJobs({
+    ...dependencies,
+    seasonPicks: { ...seasonPicks, createAdmittedSource: admitEachRequest(createBrawlhallaClient) },
+  })
+}
+
 export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<JobDefinition<unknown>> {
   const { primaryMonitoring, ...accountsJobDependencies } = dependencies.accounts
 
@@ -92,7 +107,7 @@ export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<Job
     ...createDiscoveryJobs(dependencies.discovery),
     ...createClanWorkerJobs(dependencies.clan),
     ...createPlayerWorkerJobs(dependencies.player, primaryMonitoring),
-    ...createStatisticsJobs(dependencies.statistics),
+    ...createStatisticsWorkerJobs(dependencies.statistics),
     ...createEsportsJobs(dependencies.esports),
     ...createAccountsJobs(accountsJobDependencies),
   ]
