@@ -222,12 +222,6 @@ The release notes of 16.9 to 16.16 list these steps after updating. Checked agai
 The base image also moves from Alpine 3.21 to 3.25. The database uses the libc collation `en_US.utf8`, and musl
 compares strings byte by byte in every version, so existing indexes keep their order.
 
-## The old pg_dump backups
-
-Dokploy's 6-hourly `pg_dump` backups were switched off on 2026-12-20, after the first full backup and restore test
-passed. The last dumps stay in the R2 bucket `backups` under `compose-program-virtual-microchip-uqxbrw_postgres/brawltome/`
-until they are deleted. They restore with `pg_restore` into any PostgreSQL 16.
-
 ## Try a change locally
 
 `bash infra/app/tests/pgbackrest-end-to-end.sh` builds the postgres image, runs it from `infra/app/compose.yml` against
