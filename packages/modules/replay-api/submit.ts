@@ -62,6 +62,8 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
     const parseId = await recordParse(transaction, client.id, file.digest)
 
     if (isRetryLater) {
+      await trackReplayFile(deps.objectStore, transaction, file)
+
       return { parseId, digest: file.digest }
     }
 
