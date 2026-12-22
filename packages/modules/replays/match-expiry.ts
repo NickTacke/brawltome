@@ -7,6 +7,7 @@ import { deleteLineAndCopies } from './line-copies'
 import type { StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
+import { LostLineError } from './stored-json'
 
 // a match nobody uploaded keeps its line, and what was made from it, for as long as somebody opens it. after that its
 // result, stats, best strings and insights stay, and whoever opens it again has its file played again, while that file
@@ -88,8 +89,8 @@ export async function expireMatches(deps: ReplaysDeps): Promise<number> {
   let expired = 0
 
   for (const candidate of candidates) {
-    const insightsKey = await tryFindInsights(deps, candidate)
-    const dropped = insightsKey ? await dropLine(sql, candidate, insightsKey) : null
+    const kept = await tryFindInsights(deps, candidate)
+    const dropped = kept ? await dropLine(sql, candidate, kept.insightsKey) : null
 
     if (dropped) {
       await tryDeleteFiles(deps, dropped)
@@ -103,14 +104,19 @@ export async function expireMatches(deps: ReplaysDeps): Promise<number> {
 type Candidate = Pick<StoredMatchRow, 'id' | 'digest' | 'build' | 'patch' | 'mapId'> & { timelineKey: string }
 
 // the insights are all that will be left of the line, so a match whose can't be read or worked out keeps its line
-// another day, and doesn't hold up the matches after it
-async function tryFindInsights(deps: ReplaysDeps, match: Candidate): Promise<string | null> {
+// another day, and doesn't hold up the matches after it. with the line itself lost there is nothing to wait for, and
+// whoever opens the match has its file played again
+async function tryFindInsights(deps: ReplaysDeps, match: Candidate): Promise<{ insightsKey: string | null } | null> {
   try {
     const { key } = await findInsights(deps, match)
 
-    return key
+    return { insightsKey: key }
   } catch (error) {
     logInsightsFailure(deps.logger, match.id, error)
+
+    if (error instanceof LostLineError) {
+      return { insightsKey: null }
+    }
 
     await deps.database.sql`
       UPDATE replays.matches SET kept_until = clock_timestamp() + interval '1 day'
@@ -132,7 +138,7 @@ type DroppedMatch = {
 // the row goes first, so a visitor arriving meanwhile has the file played again instead of finding a line that is gone.
 // the file and then the match are locked, the order a parse takes them in, and the match is read again under the
 // lock. one parsed meanwhile isn't due any more, so the insights are of the line that goes
-async function dropLine(sql: Sql, { id, digest }: Candidate, insightsKey: string): Promise<DroppedMatch | null> {
+async function dropLine(sql: Sql, { id, digest }: Candidate, insightsKey: string | null): Promise<DroppedMatch | null> {
   return sql.begin(async (transaction) => {
     await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE`
     await transaction`SELECT 1 FROM replays.matches WHERE id = ${id} FOR UPDATE`

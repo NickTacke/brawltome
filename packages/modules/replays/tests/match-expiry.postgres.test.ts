@@ -5,7 +5,7 @@ import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueMatchArt } from '../art-queue'
-import { readParseArt, readPublicParseArt } from '../art-read'
+import { peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { readMatchInsightsFor } from '../insights'
@@ -13,7 +13,7 @@ import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { artPackKey, replayKey } from '../keys'
 import { noteWorkerReport } from '../maintenance'
-import { expireMatches, expireMatchesIfDue, noteOpened, reviveMatch } from '../match-expiry'
+import { expireMatches, expireMatchesIfDue, noteOpened, openMatch, reviveMatch } from '../match-expiry'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
 import { PLAYBACK_VERSION, readPlaybackFor } from '../playback'
@@ -280,11 +280,20 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
+  // the peek itself notes no visit, so something else has to wait for the cleanup
+  async function openThenPeek({ id, digest }: StoredMatch) {
+    await openMatch(database.sql, id)
+
+    return peekParseArt({ ...deps, artHosts }, digest)
+  }
+
   const readers: Array<[string, (match: StoredMatch) => Promise<unknown>, unknown]> = [
     ['page', openPage, expect.objectContaining({ timelinePath: null, playbackPath: null })],
     ['timeline', ({ digest }) => readReplayTimeline(deps, digest), { status: 'not-done' }],
     ['data', ({ digest }) => readReplayData(deps, digest), null],
-    ['art', ({ digest }) => readParseArt({ ...deps, artHosts }, digest), expect.objectContaining({ state: 'none' })],
+    ['art', ({ digest }) => readParseArt({ ...deps, artHosts }, digest), 'not-done'],
+    ['art by a public key', ({ digest }) => readPublicParseArt({ ...deps, artHosts }, digest, 9), 'not-done'],
+    ['art as it stands', openThenPeek, null],
   ]
 
   test.each(readers)('a read of its %s that meets the cleanup finds no line', async (_name, read, expected) => {
@@ -415,6 +424,9 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     await revive(match)
     await playNext()
 
+    const kept = await database.sql`SELECT insights_key FROM replays.matches`
+
+    expect(kept.map((row) => row.insights_key)).toEqual([null])
     expect(await daysKept(match)).toBe(7)
     expect(await expireMatches(deps)).toBe(0)
   })
@@ -474,6 +486,18 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect((await readExtract(database.sql, broken.digest)).status).toBe('done')
     expect((await readExtract(database.sql, fine.digest)).status).toBe('gone')
     expect(await daysKept(broken)).toBe(1)
+  })
+
+  test('one whose line is lost is let go, and the next visitor has its file played again', async () => {
+    const match = await apiMatch()
+
+    for (const key of [...insightKeys(match), ...deps.objectStore.keys().filter((key) => key.startsWith('lines/'))]) {
+      await deps.objectStore.delete(key)
+    }
+
+    await letDaysPass(8)
+    expect(await expireMatches(deps)).toBe(1)
+    expect((await openPage(match))?.art.state).toBe('queued')
   })
 
   test('a parse by a new build takes the copies of the build before with it', async () => {

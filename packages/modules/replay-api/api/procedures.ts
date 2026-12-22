@@ -329,11 +329,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.NOT_DONE()
       }
 
-      if (!context.client.isPublic) {
-        return readParseArt(artDeps, digest)
-      }
+      const art = context.client.isPublic
+        ? await readPublicParseArt(artDeps, digest, PUBLIC_DAILY_ART_TOTAL)
+        : await readParseArt(artDeps, digest)
 
-      const art = await readPublicParseArt(artDeps, digest, PUBLIC_DAILY_ART_TOTAL)
+      if (art === 'not-done') {
+        throw errors.NOT_DONE()
+      }
 
       return art === 'total-used-up' ? artOverLimit : art
     })

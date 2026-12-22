@@ -68,6 +68,11 @@ function isArtUnasked(deps: ArtReadDeps, row: StoredMatchRow): boolean {
   return deps.artStore !== null && row.artState === 'none' && row.hasTimeline && row.timelineKey !== null
 }
 
+// the cleanup took its line since the parse was found done. its art comes back with the line, so it isn't none
+function isWithoutLine(row: StoredMatchRow): boolean {
+  return row.hasTimeline && row.timelineKey === null
+}
+
 // a parse's art as it stands, queueing nothing: null while nobody has asked for it. published clients read null as
 // not known yet and ask for the art itself, but none as a match that never gets any
 export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art'] | null> {
@@ -77,7 +82,7 @@ export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<M
     return noArt
   }
 
-  if (isArtUnasked(deps, row)) {
+  if (isArtUnasked(deps, row) || isWithoutLine(row)) {
     return null
   }
 
@@ -87,11 +92,18 @@ export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<M
 // asks for a parse's art, so it is queued unless it was before. a parse has art once its file is a BrawlTome match,
 // which every ranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
 // process without an art bucket serves nothing, whatever the match row says
-export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
+export async function readParseArt(
+  deps: ArtReadDeps,
+  digest: string,
+): Promise<MatchDetailContract['art'] | 'not-done'> {
   const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest, openMatch) : null
 
   if (!row) {
     return noArt
+  }
+
+  if (isWithoutLine(row)) {
+    return 'not-done'
   }
 
   return withoutEmptyAddresses(await artFor(deps, row))
@@ -103,11 +115,15 @@ export async function readPublicParseArt(
   deps: ArtReadDeps,
   digest: string,
   dailyTotal: number,
-): Promise<MatchDetailContract['art'] | 'total-used-up'> {
+): Promise<MatchDetailContract['art'] | 'total-used-up' | 'not-done'> {
   const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest, openMatch) : null
 
   if (!row) {
     return noArt
+  }
+
+  if (isWithoutLine(row)) {
+    return 'not-done'
   }
 
   if (!isArtUnasked(deps, row)) {
