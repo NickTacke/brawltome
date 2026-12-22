@@ -43,8 +43,8 @@ export async function noteOpened(sql: Sql, digest: string, opened: Opened): Prom
   `
 }
 
-// for a match BrawlTome uses on its own pages, so its data stays however long nobody opens it. like a read, it never waits for a
-// parse or a drawing that holds the match
+// for a match BrawlTome uses on its own pages, so its data stays however long nobody opens it. like a read,
+// it never waits for a parse or a drawing that holds the match
 export async function keepMatch(database: Database, digest: string): Promise<void> {
   await database.sql`
     UPDATE replays.matches SET kept_until = 'infinity'
