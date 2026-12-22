@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { DeadLetterHooks, DeadLetterOperations, EffectDescriber, Lease, ReplayGuard } from '@brawltome/queue'
+import type { DeadLetterHooks, DeadLetterOperations, EffectDescriber, Lease } from '@brawltome/queue'
 import {
   activateReserved,
   createPostgresDeadLetterOperations,
@@ -32,7 +32,7 @@ const queueOnlyJobs = [
   ].map(createPassthroughJobContract),
 ]
 
-const noHooks: DeadLetterHooks = { replayGuards: new Map(), describeEffects: new Map() }
+const noHooks: DeadLetterHooks = { describeEffects: new Map() }
 
 const admission = {
   totalConcurrency: 4,
@@ -665,7 +665,6 @@ describe('dead-letter operations', () => {
     `
 
     const describing = createPostgresDeadLetterOperations(database, {
-      replayGuards: new Map(),
       describeEffects: new Map<string, EffectDescriber>([
         [
           lease.kind,
@@ -684,30 +683,5 @@ describe('dead-letter operations', () => {
 
     expect(inspected?.interactiveEffects).toEqual([])
     expect(await operations.inspect(operationId)).toMatchObject({ operation: { status: 'dead_letter' } })
-  })
-
-  test('a replay guard that rejects stops the replay and the discard, inside their transaction', async () => {
-    const { operationId } = await createDeadLetter('guarded')
-
-    const guarded = createPostgresDeadLetterOperations(database, {
-      replayGuards: new Map<string, ReplayGuard>([
-        [
-          'proof',
-          async () => {
-            throw new Error('held by a test guard')
-          },
-        ],
-      ]),
-      describeEffects: new Map(),
-    })
-
-    const input = { operationId, actorId: 'operator:guard', reason: 'guarded' }
-
-    await expect(guarded.replayDeadLetter(input)).rejects.toThrow('held by a test guard')
-    await expect(guarded.discardDeadLetter(input)).rejects.toThrow('held by a test guard')
-
-    const inspected = await deadLetters.inspectDeadLetter(operationId)
-
-    expect(inspected?.auditActions).toEqual([])
   })
 })

@@ -54,10 +54,9 @@ Everything other packages may import is exported from `index.ts`:
 - `decideSourceFailure`, `decideExecutionFailure`, `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what
   happens when a job fails
 - `readPayloadObject`, `isIntegerBetween`, `isOneOf` and the other payload helpers: for a job's `parsePayload`
-- `acceptOperation`, `reserveForAdmission`, `reserveForBinding`, and `activateReserved`, `activateAdmitted`,
-  `activateBound`, `rejectReserved`, `rejectExpired`, `rewritePendingOperation`: for writing work
-- `findActiveOperation`, `findActiveOperationDetails`, `listAwaitingBinding`, `countActive`, `readAttemptHistory`,
-  `readEffectLineage`, `operationMatches`: for reading it
+- `acceptOperation`, `reserveForAdmission`, `activateReserved`, `activateAdmitted`, `rejectReserved`, `rejectExpired`,
+  `rewritePendingOperation`: for writing work
+- `findActiveOperation`, `findActiveOperationDetails`, `countActive`, `readAttemptHistory`: for reading it
 - `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the module that owns the job,
   with `FixedSchedule<Payload>`, the shape an owner builds its schedule types on
 - `succeededRetention`: the retention windows of the worker's jobs, for the retention planner
@@ -66,7 +65,7 @@ Everything other packages may import is exported from `index.ts`:
 
 ## How a job runs
 
-1. Something writes an operation with `acceptOperation` or one of the `reserve` functions. The write runs the job's
+1. Something writes an operation with `acceptOperation` or `reserveForAdmission`. The write runs the job's
    `parsePayload` first and refuses a payload that doesn't parse.
 2. The worker claims the next due row and gets a lease. A row whose kind this release doesn't know, or whose payload
    no longer parses, is dead-lettered with the code `invalid_payload`, and claim moves on to the next one.

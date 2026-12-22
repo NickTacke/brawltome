@@ -109,36 +109,3 @@ export async function rejectExpired(database: Database, input: RejectExpiredInpu
 
   return rejected ? 'transitioned' : 'lease-lost'
 }
-
-const boundStatuses = new Set(['pending', 'leased', 'succeeded'])
-
-export type ActivateBoundOptions = { kinds: readonly string[] }
-
-// an operation already queued, running or done counts as activated
-export function activateBound(
-  database: Database,
-  operationId: string,
-  options: ActivateBoundOptions,
-): Promise<TransitionResult> {
-  return database.db.transaction(async (transaction) => {
-    const kindMatches = ofKinds(options.kinds)
-
-    const activated = await makePending(transaction, operationId, [
-      kindMatches,
-      eq(operations.status, 'awaiting_binding'),
-    ])
-
-    if (activated) {
-      await notifyWakeup(transaction, operationId)
-
-      return 'transitioned' as const
-    }
-
-    const [existing] = await transaction
-      .select({ status: operations.status })
-      .from(operations)
-      .where(and(eq(operations.id, operationId), kindMatches))
-
-    return existing && boundStatuses.has(existing.status) ? ('transitioned' as const) : ('lease-lost' as const)
-  })
-}

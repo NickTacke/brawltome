@@ -11,8 +11,8 @@ export function createPostgresDeadLetterOperations(database: Database, hooks: De
 
     inspectDeadLetter: (operationId) => inspectDeadLetter(database, operationId, hooks),
 
-    replayDeadLetter: (input) => disposeDeadLetter(database, { ...input, disposition: 'replayed' }, hooks),
+    replayDeadLetter: (input) => disposeDeadLetter(database, { ...input, disposition: 'replayed' }),
 
-    discardDeadLetter: (input) => disposeDeadLetter(database, { ...input, disposition: 'discarded' }, hooks),
+    discardDeadLetter: (input) => disposeDeadLetter(database, { ...input, disposition: 'discarded' }),
   }
 }

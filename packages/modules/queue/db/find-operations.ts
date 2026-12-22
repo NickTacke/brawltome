@@ -1,5 +1,5 @@
 import type { Database } from '@brawltome/foundation'
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, eq, inArray, or, sql } from 'drizzle-orm'
 import type { WorkClass } from '../model'
 import { payloadMatches } from './payload-matches'
 import { operations } from './tables'
@@ -95,25 +95,6 @@ export async function findActiveOperationDetails(
   }
 
   return { ...active, status: active.status }
-}
-
-// oldest first
-export async function listAwaitingBinding(
-  database: Database,
-  input: { kinds: readonly string[]; limit: number },
-): Promise<string[]> {
-  // written into the statement rather than bound, so a cached generic plan still sees it and can use the partial
-  // index of refresh-operations/0033
-  const isAwaitingBinding = sql`${operations.status} = 'awaiting_binding'`
-
-  const rows = await database.db
-    .select({ id: operations.id })
-    .from(operations)
-    .where(and(inArray(operations.kind, input.kinds), isAwaitingBinding))
-    .orderBy(asc(operations.createdAt), asc(operations.id))
-    .limit(input.limit)
-
-  return rows.map((row) => row.id)
 }
 
 export type CountActiveInput = {

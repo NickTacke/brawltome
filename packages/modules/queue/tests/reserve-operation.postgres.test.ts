@@ -4,14 +4,11 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   acceptOperation,
-  activateBound,
   activateReserved,
   findActiveOperation,
-  listAwaitingBinding,
   queueModule,
   rejectReserved,
   reserveForAdmission,
-  reserveForBinding,
 } from '@brawltome/queue'
 import { createPassthroughJobContract, testJobContract } from '@brawltome/queue/testing'
 
@@ -39,21 +36,6 @@ function admissionInput(overrides: { dedupeKey?: string; reservationTtlSeconds?:
     provenance,
     maxAttempts: 3,
     reservationTtlSeconds: overrides.reservationTtlSeconds ?? 60,
-  }
-}
-
-function bindingInput(overrides: { payload?: { value: string } } = {}) {
-  const key = randomUUID()
-
-  return {
-    job: testJobContract,
-    lockNamespace: 209,
-    dedupeKey: `binding:${key}`,
-    operationKey: `binding:${key}`,
-    workClass: 'maintenance' as const,
-    payload: overrides.payload ?? { value: 'bound' },
-    provenance,
-    mismatchMessage: 'binding operation key has a different definition',
   }
 }
 
@@ -240,51 +222,6 @@ describe('reserveForAdmission', () => {
 
     expect(found).toEqual({ operationId: reserved.operationId, awaitingAdmission: true, reservationExpired: false })
     expect(await findActiveOperation(database, { kind: 'test-job', dedupeKey: `absent:${randomUUID()}` })).toBeNull()
-  })
-})
-
-describe('reserveForBinding', () => {
-  test('reserves once, returns already-active for the same definition and activates when bound', async () => {
-    const input = bindingInput()
-    const first = await reserveForBinding(database, input)
-    const second = await reserveForBinding(database, input)
-
-    expect(first.outcome).toBe('accepted')
-    expect(second).toEqual({ outcome: 'already-active', operationId: first.operationId })
-    expect((await readRow(first.operationId)).status).toBe('awaiting_binding')
-
-    const awaiting = await listAwaitingBinding(database, { kinds: ['test-job'], limit: 500 })
-
-    expect(awaiting).toContain(first.operationId)
-
-    const wakeups = await collectWakeups(async () => {
-      expect(await activateBound(database, first.operationId, { kinds: ['test-job'] })).toBe('transitioned')
-    })
-
-    expect(wakeups).toEqual([first.operationId])
-    expect((await readRow(first.operationId)).status).toBe('pending')
-    expect(await listAwaitingBinding(database, { kinds: ['test-job'], limit: 500 })).not.toContain(first.operationId)
-    expect(await activateBound(database, first.operationId, { kinds: ['test-job'] })).toBe('transitioned')
-    expect(await activateBound(database, randomUUID(), { kinds: ['test-job'] })).toBe('lease-lost')
-  })
-
-  test('throws when the operation key is reserved again with a changed payload', async () => {
-    const input = bindingInput()
-
-    await reserveForBinding(database, input)
-
-    const changed = reserveForBinding(database, { ...input, payload: { value: 'changed' } })
-
-    await expect(changed).rejects.toThrow('binding operation key has a different definition')
-  })
-
-  test('limits the awaiting list', async () => {
-    await reserveForBinding(database, bindingInput())
-    await reserveForBinding(database, bindingInput())
-
-    const awaiting = await listAwaitingBinding(database, { kinds: ['test-job'], limit: 1 })
-
-    expect(awaiting).toHaveLength(1)
   })
 })
 
