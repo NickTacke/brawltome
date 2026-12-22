@@ -1,5 +1,5 @@
 import { weaponImageUrl } from '../../match/modules/weapon-image'
-import { moveCode } from '../../match/review/move-notation'
+import { insightCode } from '../../match/page/replay/cast-code'
 import type { RowPlayer } from './match-row-model'
 
 type ListString = NonNullable<RowPlayer['bestString']>
@@ -10,7 +10,7 @@ const shownMoves = 3
 // a string can hold the same move twice, only its place tells them apart
 function placedMoves({ moves }: ListString) {
   return moves.slice(0, shownMoves).map(({ move, weapon }, index) => ({
-    code: moveCode(move),
+    code: insightCode(move),
     weapon,
     place: `${index}-${move}`,
     isNewWeapon: weapon !== '' && weapon !== moves[index - 1]?.weapon,
