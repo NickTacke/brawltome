@@ -607,6 +607,39 @@ describe('over a stand-in', () => {
     expect(stoodIn).toEqual([1])
   })
 
+  test('says so when a sheet fails after the legend was drawn, while they hold their last pose', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    animationOnItsWay = 1
+    await finishLoading()
+    art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
+
+    expect(drawnPlayers.at(-1)?.pose.animationIndex).toBe(0)
+    expect(drawn).toHaveLength(1)
+    expect(stoodIn).toEqual([1])
+  })
+
+  test('says nothing of a step the art was never drawn for', async () => {
+    const { stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+    const legend = replay.players.get('1')
+
+    if (legend) {
+      legend.animations = packOf([0])
+    }
+
+    art.drawPlayer(ctx(), playerDrawing())
+    animationOnItsWay = 1
+    await finishLoading()
+    art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
+
+    expect(drawnPlayers.at(-1)?.pose.animationIndex).toBe(0)
+    expect(stoodIn).toEqual([])
+  })
+
   test('a picture of a moment says when a sheet is on its way, and draws the portrait meanwhile', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)

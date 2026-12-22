@@ -5,9 +5,10 @@ import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
 import { fader } from '../draw/faded'
 import { prefersStill } from '../motion'
 
-// what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing for this step
-// because its sheet never came, or nothing for the whole match because the player has no art
-export type Drawn = 'drawn' | 'coming' | 'never' | 'no-art'
+// what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing because a sheet
+// of it failed, nothing because the art has no drawing for this step, or nothing for the whole match because the
+// player has no art
+export type Drawn = 'drawn' | 'coming' | 'never' | 'nothing' | 'no-art'
 
 // what draws a player the art can't, and hears of each player it draws for the whole match
 export type ArtStandIn = { art: ArtAdapter; onStoodIn?: (slot: number) => void }
@@ -73,6 +74,12 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
       return
     }
 
+    // art that failed is told whatever is drawn in its place, or a legend would slide on in the pose a lost sheet
+    // left them in with nothing said and nothing to press
+    if (drawn === 'no-art' || drawn === 'never') {
+      standIn.onStoodIn?.(drawing.slot)
+    }
+
     if (before && drawOne(ctx, () => drawArt({ ...drawing, ...before.pose })) === 'drawn') {
       fadeStandInOut(ctx, drawing, before.atMs)
 
@@ -80,11 +87,6 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     }
 
     standIn.art.drawPlayer(ctx, drawing)
-
-    // art that never comes for a player who was never drawn is a player without art, however the store says it
-    if (drawn === 'no-art' || drawn === 'never') {
-      standIn.onStoodIn?.(drawing.slot)
-    }
   }
 
   return { draw, reset: () => arrived.clear() }

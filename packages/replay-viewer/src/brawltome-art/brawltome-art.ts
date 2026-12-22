@@ -162,14 +162,19 @@ function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: Play
     return 'no-art'
   }
 
-  const isDrawn = drawPlayer(ctx, art.replay, player, playerPoseOf(drawing, art.playerAnimations), levelToCanvas(ctx))
+  const pose = playerPoseOf(drawing, art.playerAnimations)
 
-  if (isDrawn) {
+  if (drawPlayer(ctx, art.replay, player, pose, levelToCanvas(ctx))) {
     return 'drawn'
   }
 
-  // once the rest has settled, art that is missing is art that never arrives
-  return art.isDone ? 'never' : 'coming'
+  if (!art.isDone) {
+    return 'coming'
+  }
+
+  // once the rest has settled, art that is missing never arrives: a sheet that failed, when the legend's packs do
+  // have the animation, and otherwise a step the art was never drawn for
+  return player.animations.has(pose.animationIndex) ? 'never' : 'nothing'
 }
 
 // a player whose art is still on its way holds the clock, and one whose art never comes is left out, since holding
