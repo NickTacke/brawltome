@@ -7,6 +7,7 @@ import type {
   CreateRankingRetentionSchedule,
 } from '@brawltome/ranking'
 import type { ActorAdmission } from '@brawltome/request-admission'
+import type { CreateSeasonPicksSchedule } from '@brawltome/statistics'
 import type { Telemetry } from '@brawltome/telemetry'
 import { reconcileInteractiveAdmissions } from './interactive-admissions'
 
@@ -22,6 +23,7 @@ export type ScheduleStore = {
   deepCrawl(schedule: CreateLeaderboardDeepCrawlSchedule): Promise<ScheduleResult>
   disableDeepCrawl(scheduleKey: string): Promise<ScheduleResult>
   clanWeeklySnapshot(schedule: CreateClanWeeklySnapshotSchedule): Promise<ScheduleResult>
+  seasonPicks(schedule: CreateSeasonPicksSchedule): Promise<ScheduleResult>
 }
 
 export type PlannerDependencies = {
@@ -53,6 +55,7 @@ export type PlannerDependencies = {
       definitions: readonly CreateLeaderboardDeepCrawlSchedule[]
     }
     clanWeeklySnapshot: CreateClanWeeklySnapshotSchedule
+    seasonPicks: CreateSeasonPicksSchedule
   }
   telemetry: { logger: { info(event: string, fields: Record<string, unknown>): void } }
 }
@@ -142,6 +145,14 @@ async function reconcileClanWeeklySnapshotSchedule({ schedules, telemetry }: Pla
   return isScheduleChanged(snapshot) ? 1 : 0
 }
 
+async function reconcileSeasonPicksSchedule({ schedules, telemetry }: PlannerDependencies): Promise<number> {
+  const { outcome } = await schedules.store.seasonPicks(schedules.seasonPicks)
+
+  telemetry.logger.info('statistics.season_picks.scheduled', { outcome })
+
+  return isScheduleChanged({ outcome }) ? 1 : 0
+}
+
 // schedules only change with configuration, so once per process is enough; a failed pass is retried on the next tick
 function createScheduleReconciliationPlanner(dependencies: PlannerDependencies): Planner {
   let isReconciled = false
@@ -157,10 +168,11 @@ function createScheduleReconciliationPlanner(dependencies: PlannerDependencies):
       const retention = await reconcileRetentionSchedule(dependencies)
       const deepCrawl = await reconcileDeepCrawlSchedules(dependencies)
       const clanWeeklySnapshot = await reconcileClanWeeklySnapshotSchedule(dependencies)
+      const seasonPicks = await reconcileSeasonPicksSchedule(dependencies)
 
       isReconciled = true
 
-      return leaderboard + retention + deepCrawl + clanWeeklySnapshot
+      return leaderboard + retention + deepCrawl + clanWeeklySnapshot + seasonPicks
     },
   }
 }

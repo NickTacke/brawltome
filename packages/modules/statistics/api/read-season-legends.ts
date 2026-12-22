@@ -8,9 +8,9 @@ import type { SeasonSamples } from '../domain/legend-shares'
 import { legendShares, regionsWithOwnShares } from '../domain/legend-shares'
 import type { LegendWins } from '../domain/legend-wins'
 import { legendWins } from '../domain/legend-wins'
-import { countedPlayers, pickGamesFloor, samplePicks } from '../domain/pick-sample'
+import { countedPlayers, pickGamesFloor, pickRatingFloor, samplePicks } from '../domain/pick-sample'
 import type { SeasonStart } from './read-legend-picks'
-import { pickPlayersFloor, pickRatingFloor, readCurrentPlayers } from './read-legend-picks'
+import { pickPlayersFloor, readCurrentPlayers } from './read-legend-picks'
 
 // the player tables only hold a player's newest season, so last season comes from the collector alone
 async function readLastSample(database: Database, last: SeasonStart, endsAt: string) {

@@ -15,6 +15,7 @@ import {
   rankingRetentionContract,
 } from '@brawltome/ranking'
 import {
+  seasonPicksContract,
   statisticsCollectionContract,
   statisticsLegendMetaPublicationContract,
   statisticsPublicationContract,
@@ -106,6 +107,15 @@ const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sa
       { name: 'extra field', workClass: 'maintenance', payload: { clanId: 1 } },
       { name: 'other work class', workClass: 'leaderboard', payload: {} },
       { name: 'no payload', workClass: 'maintenance', payload: null },
+    ],
+  },
+  {
+    job: seasonPicksContract,
+    accepted: [{ name: 'an empty payload', workClass: 'global-statistics', payload: {} }],
+    rejected: [
+      { name: 'extra field', workClass: 'global-statistics', payload: { brawlhallaId: 1 } },
+      { name: 'other work class', workClass: 'maintenance', payload: {} },
+      { name: 'no payload', workClass: 'global-statistics', payload: null },
     ],
   },
   {

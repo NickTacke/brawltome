@@ -45,6 +45,7 @@ export { refreshCanonicalCareerPlayer, type V0CareerSource } from './career/refr
 export { type PlayerConfig, readPlayerConfig } from './config'
 export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/postgres-ranked-players'
 export type { CanonicalRankedEffect } from './db/ranked-write'
+export { type LadderPlayer, readLadderPlayers, sampleLadderPlayers } from './db/read-ladder-players'
 export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
 export { countSeasonPlayers, readSeasonPicks, type SeasonPicks } from './db/read-season-picks'
 export { readSeasonStarts } from './db/read-season-starts'

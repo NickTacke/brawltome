@@ -648,6 +648,7 @@ describe('telemetry foundation', () => {
       'statistics-lifetime-collection',
       'statistics-publication',
       'statistics-legend-meta-publication',
+      'season-picks',
       'esports-refresh',
       'esports-sets-backfill',
     ]

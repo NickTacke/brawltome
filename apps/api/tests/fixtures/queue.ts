@@ -33,6 +33,7 @@ import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
   WorkerPlayerDependencies,
+  WorkerStatisticsDependencies,
 } from '../../src/worker/job-list'
 import { createWorkerJobs } from '../../src/worker/job-list'
 
@@ -78,13 +79,28 @@ export const idlePlayerDependencies: WorkerPlayerDependencies = {
   verifyName: async () => undefined,
 }
 
-export const idleStatisticsDependencies: StatisticsJobDependencies = {
+const idleSeasonPicks: WorkerStatisticsDependencies['seasonPicks'] = {
+  database: {} as Database,
+  waitBetweenPlayers: async () => {},
+  now: () => new Date(),
+  logger: idleTelemetry.logger,
+}
+
+const idleSeasonPicksSource: ReturnType<WorkerStatisticsDependencies['createBrawlhallaClient']> = {
+  getPlayerStatsV1Payload: async () => {
+    throw new Error('this test never reads season picks')
+  },
+}
+
+export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
   statistics: {} as StatisticsJobDependencies['statistics'],
   sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
   collectEvidence: async () => {
     throw new Error('this test never collects Statistics evidence')
   },
   collectionPace: { waitMsForTurn: () => 0 },
+  createBrawlhallaClient: () => idleSeasonPicksSource,
+  seasonPicks: idleSeasonPicks,
 }
 
 // the esports jobs only reach the database when they run
@@ -133,12 +149,14 @@ export function createLeaderboardTestJob(
   })
 }
 
-// the worker's four Statistics jobs, for tests that run one against real stores
+// the worker's Statistics jobs, for tests that run one against real stores
 export function createStatisticsTestJobs(
   statistics: StatisticsJobDependencies['statistics'],
   overrides: Partial<StatisticsJobDependencies> = {},
 ): Array<JobDefinition<unknown>> {
-  return createStatisticsJobs({ ...idleStatisticsDependencies, statistics, ...overrides })
+  const seasonPicks = { ...idleSeasonPicks, createAdmittedSource: () => idleSeasonPicksSource }
+
+  return createStatisticsJobs({ ...idleStatisticsDependencies, seasonPicks, statistics, ...overrides })
 }
 
 // the job list only runs these when a job executes, and these tests are about what the jobs tell claim
