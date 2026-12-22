@@ -11,14 +11,13 @@ import {
   reconcileFixedSchedule,
   reconcileResourceSchedules,
   reserveForAdmission,
-  reserveForBinding,
 } from '@brawltome/queue'
 import { createTestJobContract, testJobContract } from '@brawltome/queue/testing'
 import { testWatermark } from './test-watermark'
 
 let database: TestDatabase
 
-const noHooks: DeadLetterHooks = { replayGuards: new Map(), describeEffects: new Map() }
+const noHooks: DeadLetterHooks = { describeEffects: new Map() }
 
 const admission = {
   totalConcurrency: 4,
@@ -315,10 +314,6 @@ describe('write paths', () => {
 
     await expect(
       reserveForAdmission(database, { ...common, ...keys, maxAttempts: 3, reservationTtlSeconds: 60 }),
-    ).rejects.toThrow('test job value must be a string')
-
-    await expect(
-      reserveForBinding(database, { ...common, ...keys, lockNamespace: 209, mismatchMessage: 'mismatch' }),
     ).rejects.toThrow('test job value must be a string')
 
     expect(await countRows(keys.dedupeKey)).toBe(0)

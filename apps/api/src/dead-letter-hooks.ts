@@ -10,7 +10,6 @@ const ownerEffectFields = new Set(['proofEffects', 'leaderboardEffects'])
 
 export function createDeadLetterHooks(): DeadLetterHooks {
   return {
-    replayGuards: new Map(ownerHooks.flatMap((hooks) => [...hooks.replayGuards])),
     describeEffects: new Map(ownerHooks.flatMap((hooks) => [...hooks.describeEffects])),
   }
 }

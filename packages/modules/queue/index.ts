@@ -40,30 +40,16 @@ import { indexSucceededOperations } from './migrations/0037-index-succeeded-oper
 export { type AcceptOperationInput, acceptOperation } from './db/accept-operation'
 export {
   type ActivateAdmittedInput,
-  type ActivateBoundOptions,
   type ActivateReservedInput,
   activateAdmitted,
-  activateBound,
   activateReserved,
   type RejectExpiredInput,
   type RejectReservedInput,
   rejectExpired,
   rejectReserved,
 } from './db/activate-operation'
-export { lockEffectOperation } from './db/collection-seal'
-export type {
-  DeadLetterHooks,
-  EffectDescriber,
-  ReplayGuard,
-  ReplayGuardTarget,
-} from './db/dead-letter-hooks'
+export type { DeadLetterHooks, EffectDescriber } from './db/dead-letter-hooks'
 export { type DisableFixedScheduleInput, disableFixedSchedule } from './db/disable-fixed-schedule'
-export {
-  type EffectLineage,
-  type OperationIdentity,
-  operationMatches,
-  readEffectLineage,
-} from './db/effect-lineage'
 export {
   type ActiveOperation,
   type ActiveOperationDetails,
@@ -72,7 +58,6 @@ export {
   type FindActiveOperationInput,
   findActiveOperation,
   findActiveOperationDetails,
-  listAwaitingBinding,
 } from './db/find-operations'
 export { createPostgresDeadLetterOperations } from './db/postgres-dead-letters'
 export {
@@ -97,12 +82,7 @@ export {
   type ResourceSchedule,
   reconcileResourceSchedules,
 } from './db/reconcile-resource-schedules'
-export {
-  type ReserveForAdmissionInput,
-  type ReserveForBindingInput,
-  reserveForAdmission,
-  reserveForBinding,
-} from './db/reserve-operation'
+export { type ReserveForAdmissionInput, reserveForAdmission } from './db/reserve-operation'
 export { type RewritePendingOperationInput, rewritePendingOperation } from './db/rewrite-pending-operation'
 export { allSectionsCommitted, sectionCommitted } from './db/section-checkpoints'
 export type { Transaction } from './db/transaction'
@@ -142,7 +122,6 @@ export {
   type JobDefinition,
   type JobTools,
   type Lease,
-  type LeaseOperations,
   type LeaseWatcher,
   type QueueWorker,
   type SourceAdmissionPort,

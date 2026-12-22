@@ -922,7 +922,6 @@ describe('clan weekly snapshot job', () => {
     expect(await runJobOnce(queue, job, { sourceAdmission: failingAdmission })).toBe('dead_letter')
 
     const deadLetters = createPostgresDeadLetterOperations(database, {
-      replayGuards: new Map(),
       describeEffects: new Map(),
     })
 

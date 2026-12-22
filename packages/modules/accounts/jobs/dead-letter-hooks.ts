@@ -6,6 +6,5 @@ const describeProofEffects: EffectDescriber = async (transaction, effectOperatio
 })
 
 export const accountsDeadLetterHooks: DeadLetterHooks = {
-  replayGuards: new Map(),
   describeEffects: new Map([['primary-player-verification', describeProofEffects]]),
 }

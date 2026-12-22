@@ -200,7 +200,7 @@ export function createTestQueue(databases: RefreshOperationsDatabases, discovery
   })
 }
 
-// the dead letter operations the CLI builds, with every owner's guards and effect listings
+// the dead letter operations the CLI builds, with every owner's effect listings
 export function createTestDeadLetters(database: Database) {
   return createPostgresDeadLetterOperations(database, createDeadLetterHooks())
 }

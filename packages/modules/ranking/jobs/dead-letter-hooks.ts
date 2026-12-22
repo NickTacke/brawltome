@@ -7,6 +7,5 @@ const describeLeaderboardEffects: EffectDescriber = async (transaction, effectOp
 })
 
 export const rankingDeadLetterHooks: DeadLetterHooks = {
-  replayGuards: new Map(),
   describeEffects: new Map(leaderboardOperationKinds.map((kind) => [kind, describeLeaderboardEffects])),
 }

@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
-import { and, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, eq, lte, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type { AcceptOperationResult, OperationProvenance, ReserveInteractiveRefreshResult, WorkClass } from '../model'
+import type { OperationProvenance, ReserveInteractiveRefreshResult, WorkClass } from '../model'
 import { readActiveOperation } from './find-operations'
 import { deadLetterReservation, reservationExpiredFailure } from './reservation-failure'
 import { operations } from './tables'
 import type { Transaction } from './transaction'
-
-const defaultMaxAttempts = 3
 
 export type ReserveForAdmissionInput<Payload> = {
   job: JobContract<Payload>
@@ -112,86 +110,4 @@ async function insertReservation<Payload>(
   })
 
   return active ? { outcome: 'already-active', operationId: active.operationId } : null
-}
-
-export type ReserveForBindingInput<Payload> = {
-  job: JobContract<Payload>
-  // every kind whose operations share this stable operation key; defaults to the job's kind alone
-  operationKeyKinds?: readonly string[]
-  // second argument of the advisory lock taken on the operation key, so kinds do not block each other
-  lockNamespace: number
-  dedupeKey: string
-  operationKey: string
-  workClass: WorkClass
-  payload: Payload
-  provenance: OperationProvenance
-  maxAttempts?: number
-  // thrown when the operation key already holds a different definition
-  mismatchMessage: string
-}
-
-export async function reserveForBinding<Payload>(
-  database: Database,
-  input: ReserveForBindingInput<Payload>,
-): Promise<AcceptOperationResult> {
-  assertValidJobInput(input.job, input.workClass, input.payload)
-
-  return database.db.transaction(async (transaction) => {
-    await transaction.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.operationKey}, ${input.lockNamespace}))`,
-    )
-
-    const existing = await readBoundDefinition(transaction, input)
-
-    if (existing) {
-      if (!existing.matches) {
-        throw new Error(input.mismatchMessage)
-      }
-
-      return { outcome: 'already-active' as const, operationId: existing.id }
-    }
-
-    const operationId = randomUUID()
-
-    await transaction.insert(operations).values({
-      id: operationId,
-      effectOperationId: operationId,
-      kind: input.job.kind,
-      dedupeKey: input.dedupeKey,
-      operationKey: input.operationKey,
-      workClass: input.workClass,
-      payload: input.payload,
-      provenance: input.provenance,
-      maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
-      status: 'awaiting_binding',
-    })
-
-    return { outcome: 'accepted' as const, operationId }
-  })
-}
-
-// the original operation holding this key, locked, and whether it was reserved with this same definition
-async function readBoundDefinition<Payload>(transaction: Transaction, input: ReserveForBindingInput<Payload>) {
-  const sameDefinition = and(
-    eq(operations.kind, input.job.kind),
-    eq(operations.dedupeKey, input.dedupeKey),
-    eq(operations.workClass, input.workClass),
-    eq(operations.payload, input.payload),
-    eq(operations.provenance, input.provenance),
-    eq(operations.maxAttempts, input.maxAttempts ?? defaultMaxAttempts),
-  )
-
-  const [existing] = await transaction
-    .select({ id: operations.id, matches: sql<boolean>`${sameDefinition}` })
-    .from(operations)
-    .where(
-      and(
-        eq(operations.operationKey, input.operationKey),
-        inArray(operations.kind, input.operationKeyKinds ?? [input.job.kind]),
-        isNull(operations.replayedFromOperationId),
-      ),
-    )
-    .for('update')
-
-  return existing
 }

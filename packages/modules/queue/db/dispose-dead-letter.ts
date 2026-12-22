@@ -3,7 +3,6 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq } from 'drizzle-orm'
 import { toDispositionResult, validateDispositionInput } from '../domain/dead-letter-disposition'
 import type { DeadLetterDisposition, DeadLetterDispositionInput, DeadLetterDispositionResult } from '../model'
-import type { DeadLetterHooks } from './dead-letter-hooks'
 import { deadLetterActions, operations } from './tables'
 import type { Transaction } from './transaction'
 import { notifyWakeup } from './wakeup'
@@ -100,7 +99,6 @@ async function disposeLockedDeadLetter(
 export async function disposeDeadLetter(
   database: Database,
   input: DeadLetterDisposalInput,
-  hooks: Pick<DeadLetterHooks, 'replayGuards'>,
 ): Promise<DeadLetterDispositionResult> {
   // checked before the transaction starts, so a bad input never takes a lock
   const { actorId, reason } = validateDispositionInput(input)
@@ -110,12 +108,6 @@ export async function disposeDeadLetter(
 
     if (!target) {
       return { outcome: 'not-found', disposition: null, actionId: null, replayOperationId: null }
-    }
-
-    const replayGuard = hooks.replayGuards.get(target.kind)
-
-    if (replayGuard) {
-      await replayGuard(transaction, target)
     }
 
     return disposeLockedDeadLetter(transaction, target, { disposition: input.disposition, actorId, reason })
