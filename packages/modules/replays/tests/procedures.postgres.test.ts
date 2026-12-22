@@ -258,6 +258,56 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     })
   })
 
+  test('a queue narrows your matches but not your record, and a limit cuts the page', async () => {
+    const { account, sessionToken } = await signIn()
+    const yourId = ++brawlhallaIds
+
+    await verify(account.id, yourId)
+
+    const first = await parsedMatch(yourId)
+    const second = await parsedMatch(yourId)
+
+    const doubles = await call(procedures.myMatches, { queue: '2v2' }, visitor(sessionToken))
+    const newest = await call(procedures.myMatches, { queue: '1v1', limit: 1 }, visitor(sessionToken))
+
+    const next = await call(
+      procedures.myMatches,
+      { queue: '1v1', limit: 1, cursor: newest.nextCursor ?? undefined },
+      visitor(sessionToken),
+    )
+
+    expect(doubles.matches).toEqual([])
+    expect(doubles.record?.games).toBe(2)
+    expect(newest.matches.map((match) => match.id)).toEqual([second])
+    expect(next.matches.map((match) => match.id)).toEqual([first])
+    expect(next.record).toBeNull()
+  })
+
+  test('a listed match says when its file was last changed and each player’s best string; the match page does not', async () => {
+    const { account, sessionToken } = await signIn()
+    const played = Date.parse('2026-11-20T18:30:00.000Z')
+
+    await verify(account.id, 1001)
+    await call(procedures.upload, { files: [replayFile()], lastModifiedMs: [played] }, visitor(sessionToken))
+
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
+    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
+    const work = { jobId: claimed?.jobId as string, leaseToken: claimed?.leaseToken as string }
+
+    await completeJob(deps, { ...work, line: makeLine() })
+
+    const { matches } = await call(procedures.myMatches, {}, visitor(sessionToken))
+    const [listed] = matches
+
+    expect(listed?.playedAt).toBe(new Date(played).toISOString())
+    expect(listed?.players.map((player) => player.bestString)).toEqual([null, null])
+
+    const page = await call(procedures.match, { id: listed?.id }, visitor())
+
+    expect(page).not.toHaveProperty('playedAt')
+    expect(page.players[0]).not.toHaveProperty('bestString')
+  })
+
   test('your matches need you to be signed in', async () => {
     expect(await errorCode(call(procedures.myMatches, {}, visitor()))).toBe('UNAUTHORIZED')
   })
