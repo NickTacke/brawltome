@@ -45,6 +45,8 @@ export { type PlayerConfig, readPlayerConfig } from './config'
 export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/postgres-ranked-players'
 export type { CanonicalRankedEffect } from './db/ranked-write'
 export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
+export { countSeasonPlayers, readSeasonPicks, type SeasonPicks } from './db/read-season-picks'
+export { readSeasonStarts } from './db/read-season-starts'
 export type {
   PlayerDiscoveryEvent,
   PlayerDiscoveryFact,
@@ -148,6 +150,7 @@ export {
   refreshCanonicalRankedPlayer,
   type V0RankedSource,
 } from './ranked/refresh'
+export { firstDetectedSeason } from './ranked/season-starts'
 export {
   type CanonicalPlayerNameEvidence,
   isUsablePlayerName,
