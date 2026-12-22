@@ -1,4 +1,8 @@
 import {
+  clanBoardFindInputSchema,
+  clanBoardFindSchema,
+  clanBoardInputSchema,
+  clanBoardSchema,
   clanByIdInputSchema,
   clanProfileSchema,
   clanStandingSchema,
@@ -10,6 +14,7 @@ import {
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
 import { readClanStanding } from '../db/read-clan-standing'
+import { findClansOnBoard, readClanBoard } from './read-clan-board'
 import { readClanProfile } from './read-clan-profile'
 import { readPlayerClanMembership } from './read-player-clan-membership'
 import { readRankedClans } from './read-ranked-clans'
@@ -59,5 +64,29 @@ export function createClanProcedures(runtime: ModuleRuntime) {
     .output(rankedClanListSchema)
     .handler(({ input }) => readRankedClans(database, input.page))
 
-  return { byId, membershipByPlayerId, standingById, rankedList }
+  const board = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/clans/board',
+      operationId: 'clan.board',
+      summary: 'Guild leaderboard',
+      tags: ['clan'],
+    })
+    .input(clanBoardInputSchema)
+    .output(clanBoardSchema)
+    .handler(({ input }) => readClanBoard(database, input))
+
+  const findOnBoard = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/clans/board/find',
+      operationId: 'clan.findOnBoard',
+      summary: 'Guilds on the leaderboard by name or place',
+      tags: ['clan'],
+    })
+    .input(clanBoardFindInputSchema)
+    .output(clanBoardFindSchema)
+    .handler(({ input }) => findClansOnBoard(database, input))
+
+  return { byId, membershipByPlayerId, standingById, rankedList, board, findOnBoard }
 }

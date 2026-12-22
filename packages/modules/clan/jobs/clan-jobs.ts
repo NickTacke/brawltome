@@ -1,7 +1,8 @@
 import type { JobContract, JobDefinition, SourceAdmitter } from '@brawltome/queue'
 import { clanLeaderboardContract, clanLeaderboardRefreshContract } from './clan-leaderboard-contracts'
-import type { ClanLeaderboardJobDependencies, ClanLeaderboardSource } from './clan-leaderboard-job'
+import type { ClanLeaderboardSource } from './clan-leaderboard-job'
 import { createClanLeaderboardJob } from './clan-leaderboard-job'
+import type { ClanLeaderboardRefreshJobDependencies } from './clan-leaderboard-refresh-job'
 import { createClanLeaderboardRefreshJob } from './clan-leaderboard-refresh-job'
 import { clanRefreshContract } from './clan-refresh-contract'
 import type { ClanRefreshJobDependencies } from './clan-refresh-job'
@@ -18,7 +19,7 @@ export type ClanJobDependencies = {
   // the Brawlhalla client, with every call going through the running job's admission
   createAdmittedSource: (admitSource: SourceAdmitter) => ClanJobSource
   weeklySnapshot: Omit<ClanWeeklySnapshotJobDependencies, 'createAdmittedSource'>
-  leaderboard: Omit<ClanLeaderboardJobDependencies, 'createAdmittedSource'>
+  leaderboard: Omit<ClanLeaderboardRefreshJobDependencies, 'clans' | 'createAdmittedSource'>
 }
 
 export const clanJobContracts: ReadonlyArray<JobContract<unknown>> = [
