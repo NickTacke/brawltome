@@ -19,11 +19,15 @@ import { StatSection } from './StatSection'
 // a weapon's moves beyond these are folded away, and so are the ones that never hit
 const movesShown = 4
 const nameWidth = '4.5rem'
+const countWidth = '5.5rem'
 
 type Swinger = { story: MatchStory; slot: number; weapon: string }
 
-// how often a move lands: the part of the bar in colour plays its hits, the grey rest its misses
-function MoveLine({ move, story, slot, weapon }: Swinger & { move: UsedMove }) {
+type MoveLineProps = Swinger & { move: UsedMove; mostTries: number }
+
+// how often a move lands: a bar as long as its tries, so one try doesn't look like the best move. the part in colour
+// plays its hits, the grey rest its misses
+function MoveLine({ move, mostTries, story, slot, weapon }: MoveLineProps) {
   const mark = useClipMarks()
   const { code, uses, landed } = move
   const hits = uses.filter((use) => use.targets.length > 0)
@@ -33,8 +37,11 @@ function MoveLine({ move, story, slot, weapon }: Swinger & { move: UsedMove }) {
     mark(own.map((use) => clipOfSwing(story, { ...use, attacker: slot, code, weapon })))
 
   return (
-    <div className="flex h-9 items-center gap-4 max-lg:h-10">
-      <div className="flex h-full min-w-0 flex-1 items-center">
+    <div className="flex h-9 items-center gap-3 max-lg:h-10">
+      <div
+        className="flex h-full shrink-0 items-center"
+        style={{ width: `calc(${nameWidth} + (100% - ${nameWidth} - ${countWidth}) * ${uses.length / mostTries})` }}
+      >
         <button
           type="button"
           aria-label={hits.length > 0 ? `${code}, ${landed} hits` : code}
@@ -58,16 +65,16 @@ function MoveLine({ move, story, slot, weapon }: Swinger & { move: UsedMove }) {
           </button>
         ) : null}
       </div>
-      <span className="w-20 shrink-0 text-soft tabular-nums">
+      <span className="shrink-0 text-soft tabular-nums">
         <span className="font-bold text-strong">{landed}</span> of {uses.length}
       </span>
     </div>
   )
 }
 
-type WeaponBlockProps = { weapon: UsedWeapon; total: number; story: MatchStory; slot: number }
+type WeaponBlockProps = { weapon: UsedWeapon; total: number; mostTries: number; story: MatchStory; slot: number }
 
-function WeaponBlock({ weapon, total, story, slot }: WeaponBlockProps) {
+function WeaponBlock({ weapon, total, mostTries, story, slot }: WeaponBlockProps) {
   const [isWhole, setIsWhole] = useState(false)
   const top = weapon.moves.filter((move) => move.landed > 0).slice(0, movesShown)
   const more = weapon.moves.length - top.length
@@ -82,7 +89,7 @@ function WeaponBlock({ weapon, total, story, slot }: WeaponBlockProps) {
         </span>
       </div>
       {(isWhole ? weapon.moves : top).map((move) => (
-        <MoveLine key={move.code} move={move} story={story} slot={slot} weapon={weapon.weapon} />
+        <MoveLine key={move.code} move={move} mostTries={mostTries} story={story} slot={slot} weapon={weapon.weapon} />
       ))}
       {more > 0 ? <MoreButton isWhole={isWhole} label={`${more} more`} onPress={() => setIsWhole(!isWhole)} /> : null}
     </div>
@@ -96,6 +103,7 @@ function Weapons({ story, swings, picked }: WeaponsProps) {
   const totals = new Map(player.weapons.filter((entry) => entry.isWeapon).map((entry) => [entry.weapon, entry.damage]))
   const weapons = useMemo(() => readUsedWeapons(swings, slot), [swings, slot])
   const used = weapons.filter(({ weapon, damage }) => damage > 0 && totals.has(weapon))
+  const mostTries = Math.max(...used.flatMap(({ moves }) => moves.map(({ uses }) => uses.length)))
   const itemDamage = itemDamageOf(swings, slot, new Set(totals.keys()))
 
   return (
@@ -107,6 +115,7 @@ function Weapons({ story, swings, picked }: WeaponsProps) {
             key={`${slot}-${weapon.weapon}`}
             weapon={weapon}
             total={totals.get(weapon.weapon) ?? weapon.damage}
+            mostTries={mostTries}
             story={story}
             slot={slot}
           />
