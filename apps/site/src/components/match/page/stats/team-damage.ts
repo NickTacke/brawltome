@@ -7,7 +7,7 @@ import type { TeamHit } from '../replay/team-hits'
 export type TeamMove = { hit: TeamHit; ko: StoryKo | null }
 
 // what a player did to their own team
-export type TeamDamage = { player: MatchPlayer; damage: number; moves: TeamMove[]; kos: StoryKo[] }
+export type TeamDamage = { player: MatchPlayer; damage: number; moves: TeamMove[] }
 
 export function readTeamDamage(players: MatchPlayer[], story: MatchStory, teamHits: TeamHit[]): TeamDamage[] {
   return players.map((player) => {
@@ -15,6 +15,6 @@ export function readTeamDamage(players: MatchPlayer[], story: MatchStory, teamHi
     const hits = teamHits.filter(({ attacker }) => attacker === player.slot)
     const moves = hits.map((hit) => ({ hit, ko: kos.find((ko) => teamHitBefore(ko, teamHits) === hit) ?? null }))
 
-    return { player, damage: player.insight.oddities.friendlyDamage, moves, kos }
+    return { player, damage: player.insight.oddities.friendlyDamage, moves }
   })
 }
