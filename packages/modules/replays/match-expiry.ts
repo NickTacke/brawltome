@@ -1,4 +1,4 @@
-import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
 import { deleteUnlessInUse } from './art-complete'
 import { queueLine } from './extracts'
 import { findInsights, logInsightsFailure } from './insights'
@@ -40,6 +40,17 @@ export async function noteOpened(sql: Sql, digest: string, opened: Opened): Prom
   await sql`
     UPDATE replays.matches SET kept_until = clock_timestamp() + ${days} * interval '1 day'
     WHERE digest = ${digest} AND timeline_key IS NOT NULL AND kept_until <= clock_timestamp()
+  `
+}
+
+// for a match BrawlTome uses on its own pages, so its data stays however long nobody opens it. like a read,
+// it never waits for a parse or a drawing that holds the match
+export async function keepMatch(database: Database, digest: string): Promise<void> {
+  await database.sql`
+    UPDATE replays.matches SET kept_until = 'infinity'
+    WHERE id IN (
+      SELECT id FROM replays.matches WHERE digest = ${digest} AND kept_until < 'infinity' FOR UPDATE SKIP LOCKED
+    )
   `
 }
 

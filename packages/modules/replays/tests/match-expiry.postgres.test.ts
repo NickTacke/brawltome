@@ -13,7 +13,7 @@ import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { artPackKey, replayKey } from '../keys'
 import { noteWorkerReport } from '../maintenance'
-import { expireMatches, expireMatchesIfDue, noteOpened, openMatch, reviveMatch } from '../match-expiry'
+import { expireMatches, expireMatchesIfDue, keepMatch, noteOpened, openMatch, reviveMatch } from '../match-expiry'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
 import { PLAYBACK_VERSION, readPlaybackFor } from '../playback'
@@ -249,6 +249,19 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
   test('an uploaded match keeps everything', async () => {
     const match = await uploadedMatch()
 
+    await letDaysPass(400)
+
+    expect(await expireMatches(deps)).toBe(0)
+    expect((await readExtract(database.sql, match.digest)).status).toBe('done')
+  })
+
+  test('one BrawlTome uses on its own pages keeps everything, also after it is opened or parsed again', async () => {
+    const match = await apiMatch()
+
+    await keepMatch(deps.database, match.digest)
+    await noteOpened(database.sql, match.digest, 'watched')
+    await noteWorkerReport(deps, { ...report, build: 'dev-2' })
+    await playNext({ ...report, build: 'dev-2' })
     await letDaysPass(400)
 
     expect(await expireMatches(deps)).toBe(0)
