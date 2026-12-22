@@ -1,19 +1,51 @@
-import type { MatchList } from '../matches-model'
+import type { MyMatchesContract } from '@brawltome/contracts'
+import type { ListMatch, MatchList } from '../matches-model'
 
-// the first page reloads while an upload is read and a new match pushes its last one off; keeping what was seen
-// stops that match falling between the new first page and the next one loaded
+// the visitor's own first page says how many matches they have in all
+export type FirstPage = MatchList & Partial<Pick<MyMatchesContract, 'record'>>
 
-export function withNextPage(shown: MatchList, next: MatchList): MatchList {
-  return { matches: [...shown.matches, ...next.matches], nextCursor: next.nextCursor }
+// the pages opened after the first, and the version of the first page they follow
+export type LaterPages = { version: string; pages: MatchList[] }
+
+// changes whenever matches came in or moved. an older match lands on a later page and leaves the first as it was, but
+// not the visitor's record
+export function versionOf({ matches, nextCursor, record }: FirstPage): string {
+  const ids = matches.map((match) => match.id)
+
+  return [...ids, nextCursor, record?.games, record?.lastParsedAt].join(' ')
 }
 
-export function joinPages(first: MatchList, kept: MatchList | null): MatchList {
-  if (!kept) {
-    return first
+type LoadPage = (cursor: string) => Promise<MatchList>
+
+// reads on after the first page until this many later ones are open, or the list ends
+export async function openPages(
+  first: FirstPage,
+  opened: MatchList[],
+  wanted: number,
+  loadPage: LoadPage,
+): Promise<LaterPages> {
+  const pages = [...opened]
+  let cursor = (pages.at(-1) ?? first).nextCursor
+
+  while (cursor && pages.length < wanted) {
+    const page = await loadPage(cursor)
+
+    pages.push(page)
+    cursor = page.nextCursor
   }
 
-  const onFirst = new Set(first.matches.map((match) => match.id))
-  const rest = kept.matches.filter((match) => !onFirst.has(match.id))
+  return { version: versionOf(first), pages }
+}
 
-  return { matches: [...first.matches, ...rest], nextCursor: kept.nextCursor }
+// a match that moved between two loads is on both pages, and stays where it came first
+export function joinPages(first: MatchList, pages: MatchList[]): MatchList {
+  const matches = new Map<string, ListMatch>()
+
+  for (const match of [first, ...pages].flatMap((page) => page.matches)) {
+    if (!matches.has(match.id)) {
+      matches.set(match.id, match)
+    }
+  }
+
+  return { matches: [...matches.values()], nextCursor: (pages.at(-1) ?? first).nextCursor }
 }

@@ -1,38 +1,67 @@
-import { useState } from 'react'
-import { getMoreMatches } from '../../../server/replays'
-import type { ListName, MatchList, Queue } from '../matches-model'
-import { joinPages, withNextPage } from './match-pages'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { MatchList } from '../matches-model'
+import type { FirstPage, LaterPages } from './match-pages'
+import { joinPages, openPages, versionOf } from './match-pages'
 
 export type MatchPages = { list: MatchList; isLoading: boolean; hasFailed: boolean; showMore: () => void }
 
-type Input = { name: ListName; first: MatchList; queue: Queue | undefined }
+type Shown = { first: FirstPage; later: LaterPages }
 
-export function useMatchPages({ name, first, queue }: Input): MatchPages {
-  // every match seen once Show more is used; a reload while an upload is read brings a new first page and keeps these
-  const [kept, setKept] = useState<MatchList | null>(null)
+export type LoadPage = (cursor: string) => Promise<MatchList>
+
+// the first page reloads while an upload is read. once it brings other matches, the pages after it are read again, and
+// until they are there the list stays as it was: a shorter one would move what the visitor is looking at
+export function useMatchPages(first: FirstPage, loadPage: LoadPage): MatchPages {
+  const [shown, setShown] = useState<Shown | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
-  const list = joinPages(first, kept)
+  // how many pages after the first the visitor asked for
+  const wanted = useRef(0)
+  const lastLoad = useRef(0)
 
-  async function loadNext(cursor: string) {
-    setIsLoading(true)
-    setHasFailed(false)
+  const version = versionOf(first)
+  const isCurrent = shown?.later.version === version
+  const opened = shown?.later.pages ?? []
 
-    const next = await getMoreMatches({ data: { list: name, cursor, queue } }).catch(() => null)
+  async function load() {
+    const thisLoad = ++lastLoad.current
+    const later = await openPages(first, isCurrent ? opened : [], wanted.current, loadPage).catch(() => null)
+
+    // a newer first page or another press took over
+    if (thisLoad !== lastLoad.current) {
+      return
+    }
 
     setIsLoading(false)
-    setHasFailed(next === null)
+    setHasFailed(later === null)
 
-    if (next) {
-      setKept(withNextPage(list, next))
+    if (later) {
+      setShown({ first, later })
+    } else {
+      wanted.current = opened.length
     }
   }
 
   function showMore() {
-    if (list.nextCursor && !isLoading) {
-      void loadNext(list.nextCursor)
+    if (isLoading) {
+      return
     }
+
+    wanted.current = opened.length + 1
+    setIsLoading(true)
+    setHasFailed(false)
+    void load()
   }
+
+  const readAgain = useEffectEvent((firstVersion: string) => {
+    if (wanted.current > 0 && firstVersion !== shown?.later.version) {
+      void load()
+    }
+  })
+
+  useEffect(() => readAgain(version), [version])
+
+  const list = shown ? joinPages(isCurrent ? first : shown.first, opened) : first
 
   return { list, isLoading, hasFailed, showMore }
 }
