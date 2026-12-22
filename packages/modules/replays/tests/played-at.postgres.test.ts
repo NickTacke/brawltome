@@ -65,12 +65,17 @@ describe.skipIf(!connectionString)('when a match was played', () => {
   })
 
   // the made-up match is between 1001 and 1002
-  async function send(brawlhallaId: number, files: SentFile[]): Promise<void> {
+  async function send(brawlhallaId: number, files: SentFile[]): Promise<string> {
     const accountId = randomUUID()
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
     verifiedPlayers.set(accountId, brawlhallaId)
+    await sendAs(accountId, files)
 
+    return accountId
+  }
+
+  async function sendAs(accountId: string, files: SentFile[]): Promise<void> {
     const times = files.flatMap((file) => (file.lastModified ? [file.lastModified.getTime()] : []))
 
     await uploadReplays(deps, {
@@ -151,6 +156,44 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     await send(1001, [{ replay }])
 
     expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('is learned from the same file sent again, and moves back but never forward', async () => {
+    const replay = fakeReplay()
+    const accountId = await send(1001, [{ replay }])
+
+    await parse()
+    await sendAs(accountId, [{ replay, lastModified: laterCopy }])
+
+    expect(await playedAt(replay)).toEqual(laterCopy)
+
+    await sendAs(accountId, [{ replay, lastModified: played }])
+    await sendAs(accountId, [{ replay, lastModified: laterCopy }])
+
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('is learned from a file sent again while it still waits', async () => {
+    const replay = fakeReplay()
+    const accountId = await send(1001, [{ replay }])
+
+    await sendAs(accountId, [{ replay, lastModified: played }])
+    await parse()
+
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('is not learned from somebody who did not play in the match, sent again too', async () => {
+    const replay = fakeReplay()
+
+    await send(1001, [{ replay }])
+    await parse()
+
+    const stranger = await send(5005, [{ replay, lastModified: played }])
+
+    await sendAs(stranger, [{ replay, lastModified: played }])
+
+    expect(await playedAt(replay)).toBeNull()
   })
 
   test('can be from the 30 days before the worker first ran its patch, and no earlier', async () => {

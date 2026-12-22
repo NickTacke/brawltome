@@ -1,7 +1,7 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
-import { owningUploads, settleUploads, waitingUploads } from './ownership'
+import { notePlayedAt, owningUploads, settleUploads, waitingUploads } from './ownership'
 import { believedPlayedAt } from './played-time'
 import type { ReplayRejection } from './rejection'
 import { storedRejection } from './rejection'
@@ -64,6 +64,8 @@ async function uploadOne(
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
   if (existing) {
+    await noteEarlierTime(deps, existing, playedAt)
+
     return { ...existing, fileName: file.name }
   }
 
@@ -91,6 +93,32 @@ async function uploadOne(
   }
 
   return { ...recorded, fileName: file.name }
+}
+
+// a file sent again may be the first to say when it was played, or the original of a copy sent before. the match is
+// locked before its upload, the order a re-parse takes them in
+async function noteEarlierTime(
+  deps: UploadDeps,
+  { uploadId, matchId }: Pick<UploadOutcome, 'uploadId' | 'matchId'>,
+  playedAt: Date | null,
+): Promise<void> {
+  if (!uploadId || !playedAt) {
+    return
+  }
+
+  await deps.database.sql.begin(async (transaction) => {
+    if (matchId) {
+      await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
+    }
+
+    await transaction`
+      UPDATE replays.uploads SET played_at = least(played_at, ${playedAt}::timestamptz) WHERE id = ${uploadId}
+    `
+
+    if (matchId) {
+      await notePlayedAt(transaction, new Set([uploadId]), matchId)
+    }
+  })
 }
 
 // a file that was already parsed needs no job: its new uploader joins the match if they played in it

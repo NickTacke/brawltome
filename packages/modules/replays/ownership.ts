@@ -61,7 +61,7 @@ export async function settleUploads(
 
 // the earliest time any of the match's uploads says, as a copied or downloaded file only ever has a later one; times
 // from before the match's patch don't count
-async function notePlayedAt(transaction: TransactionSql, owners: Set<string>, matchId: string): Promise<void> {
+export async function notePlayedAt(transaction: TransactionSql, owners: Set<string>, matchId: string): Promise<void> {
   await transaction`
     UPDATE replays.matches AS match SET played_at = least(match.played_at, owned.played_at)
     FROM (
