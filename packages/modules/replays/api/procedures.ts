@@ -6,6 +6,7 @@ import {
   matchPageInputSchema,
   myMatchesSchema,
   myReplaysSchema,
+  olderMatchesSchema,
   playerMatchesInputSchema,
   playerMatchesSchema,
   recentMatchesSchema,
@@ -20,6 +21,7 @@ import { createMapPictures } from '../map-picture'
 import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
 import { readMatchTimeline } from '../match-timeline'
 import type { ObjectStore } from '../object-store'
+import { hasOlderMatches, listOlderMatches } from '../older-matches'
 import { readPlaybackFor } from '../playback'
 import { getMatch, getReplayFile, listMyReplays } from '../reads'
 import { uploadReplays } from '../upload'
@@ -290,7 +292,31 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
 
       await requireSight(context.visitorSessionToken, 'FORBIDDEN')
 
-      return { replays: await listMyReplays(runtime.database.sql, account.id) }
+      const [replays, hasOlder] = await Promise.all([
+        listMyReplays(runtime.database.sql, account.id),
+        hasOlderMatches(runtime.database.sql, account.id),
+      ])
+
+      return hasOlder ? { replays, hasOlderMatches: true } : { replays }
+    })
+
+  // the matches the visitor uploaded that name no player's id, so no other list has them
+  const myOlderMatches = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/me/replays/older',
+      operationId: 'replays.myOlderMatches',
+      summary: 'Your older replays',
+      tags,
+    })
+    .input(matchPageInputSchema)
+    .output(olderMatchesSchema)
+    .handler(async ({ context, input }) => {
+      const account = await requireAccount(accounts, context.visitorSessionToken)
+
+      await requireSight(context.visitorSessionToken, 'FORBIDDEN')
+
+      return listOlderMatches(lists, account.id, input)
     })
 
   const access = internalProcedure
@@ -303,7 +329,19 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
       return { isOpen, canSee: isVisible, canUpload: isVisible && (await canUpload(sessionToken)) }
     })
 
-  return { access, upload, match, playerMatches, recentMatches, myMatches, replayFile, playback, timeline, mine }
+  return {
+    access,
+    upload,
+    match,
+    playerMatches,
+    recentMatches,
+    myMatches,
+    replayFile,
+    playback,
+    timeline,
+    mine,
+    myOlderMatches,
+  }
 }
 
 const emptyRecord = { games: 0, wins: 0, draws: 0, lastParsedAt: null, legends: [] }
