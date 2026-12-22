@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { StatsPageData } from '../../server/load-stats'
 import { FilterSelect } from '../FilterSelect'
-import { BetaMark } from '../page-stage'
+import { WipBadge } from '../page-stage'
 import { ClimbersSection } from './ClimbersSection'
 import { HoursSection } from './HoursSection'
 import { LegendsSection } from './LegendsSection'
@@ -26,7 +26,7 @@ export function StatsPage({ ladders, legends, hours, climbers }: StatsPageData) 
     <div className={widePage}>
       <div className="flex items-center gap-2.5 pr-11 sm:gap-4 md:pr-0">
         <h1 className="text-3xl font-bold tracking-tight text-strong sm:text-5xl">Season {ladders.season}</h1>
-        <BetaMark />
+        <WipBadge />
       </div>
       <div className="mt-3 mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="text-soft">Ranked since {dayFormat.format(new Date(ladders.startsAt))}</p>

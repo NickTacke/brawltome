@@ -17,7 +17,7 @@ type RailItem = { to: string; label: string; icon: RailIcon; exact?: boolean; st
 export const railItems: RailItem[] = [
   { to: '/', label: 'Home', icon: HouseOutline, exact: true },
   { to: '/leaderboard', label: 'Leaderboards', icon: Chart },
-  { to: '/stats', label: 'Statistics', icon: PieChart, stage: 'beta' },
+  { to: '/stats', label: 'Statistics', icon: PieChart, stage: 'wip' },
   { to: '/matches', label: 'Matches', icon: Gamepad, stage: 'soon' },
   { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
   { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'soon' },

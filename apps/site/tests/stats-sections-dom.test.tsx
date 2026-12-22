@@ -146,11 +146,11 @@ afterAll(async () => {
 })
 
 describe('the stats page', () => {
-  test('names the season, its first day and that it is a beta', async () => {
+  test('names the season, its first day and that it is unfinished', async () => {
     await mountPage({ ladders: { ...ladders, startsAt: '2026-12-16T23:30:00.000Z' } })
 
     expect(container.querySelector('h1')?.textContent).toBe('Season 43')
-    expect(container.textContent).toContain('Beta')
+    expect(container.textContent).toContain('WIP')
     expect(container.textContent).toContain('Ranked since December 16')
   })
 
@@ -349,7 +349,7 @@ describe('the rail', () => {
 
     const linkNamed = (name: string) => container.querySelector(`a[aria-label="${name}"]`)
 
-    expect(linkNamed('Statistics (Beta)')?.className).not.toContain('opacity-60')
+    expect(linkNamed('Statistics (WIP)')?.className).not.toContain('opacity-60')
     expect(linkNamed('Matches (Soon)')?.className).toContain('opacity-60')
   })
 })
