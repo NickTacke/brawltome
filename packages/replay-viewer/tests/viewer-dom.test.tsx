@@ -860,18 +860,44 @@ test('a new timeline starts from its first step, paused', () => {
   expect(button('Play')).toBeDefined()
 })
 
-test('a speed the page sets off the list shows in the select, and one past 4x plays at 4x', () => {
+test('a speed the page sets off the list shows on the button and in its menu, and one past 4x plays at 4x', () => {
   const { handle, rerender } = render({ speed: 0.75 })
-  const select = container.querySelector<HTMLSelectElement>('select[aria-label="Speed"]')
 
-  expect(select?.value).toBe('0.75')
+  act(() => button('Speed, 0.75x').click())
+
+  const chosen = container.querySelector('.btv-speed .btv-choice[aria-pressed="true"]')
+
+  expect(chosen?.textContent).toBe('0.75x')
 
   rerender({ speed: 8 })
   act(() => handle.current?.play())
   runFrames(3)
 
-  expect(select?.value).toBe('4')
+  expect(button('Speed, 4x')).toBeDefined()
   expect(stepOf(handle)).toBe(8)
+})
+
+test('a speed picked in the menu is told to the page', () => {
+  const speeds: number[] = []
+
+  render({ onSpeedChange: (speed) => speeds.push(speed) })
+  act(() => button('Speed, 1x').click())
+  act(() => button('0.5x').click())
+
+  expect(speeds).toEqual([0.5])
+  expect(container.querySelector('.btv-menu-panel')).toBeNull()
+  expect(document.activeElement).toBe(button('Speed, 0.5x'))
+})
+
+test('a menu closes when the focus moves on to another', () => {
+  render()
+  act(() => button('View').click())
+
+  expect(container.querySelector('.btv-view .btv-menu-panel')).not.toBeNull()
+
+  act(() => button('Speed, 1x').focus())
+
+  expect(container.querySelector('.btv-menu-panel')).toBeNull()
 })
 
 test('a controlled step the page never moves stays where it is', () => {
@@ -1637,7 +1663,7 @@ describe('fullscreen', () => {
     styleFullscreen()
     act(() => button('View').click())
 
-    const panel = container.querySelector('.btv-view-panel')
+    const panel = container.querySelector('.btv-menu-panel')
 
     expect(panel && getComputedStyle(panel).maxHeight).toContain(`${window.innerHeight}px`)
   })
