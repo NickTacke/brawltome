@@ -1,3 +1,4 @@
+import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts'
 import { UploadMinimalistic } from '@solar-icons/react'
 import type { ReactNode } from 'react'
 import type { MatchesPage } from '../matches-model'
@@ -41,12 +42,27 @@ export function HeadAction({ page }: HeadActionProps) {
   )
 }
 
+// the count goes up by what the api takes at once, so an upload that fits in one go does without. the count alone fits
+// beside a phone's menu button
+function UploadProgress({ sentCount, totalCount }: Pick<ReplayUpload, 'sentCount' | 'totalCount'>) {
+  if (totalCount <= MAX_REPLAYS_PER_UPLOAD) {
+    return 'Uploading…'
+  }
+
+  return (
+    <span className="tabular-nums">
+      <span className="max-[419px]:sr-only">Uploading </span>
+      {`${sentCount} of ${totalCount}`}
+    </span>
+  )
+}
+
 export function UploadAction({ upload }: { upload: ReplayUpload }) {
   return (
     <label className={`${loud} ${upload.isUploading ? 'cursor-default opacity-70' : ''}`}>
       <UploadMinimalistic className="size-5 max-sm:size-4.5" aria-hidden />
       {upload.isUploading ? (
-        'Uploading…'
+        <UploadProgress {...upload} />
       ) : (
         <span>
           Upload<NotOnNarrow> replays</NotOnNarrow>

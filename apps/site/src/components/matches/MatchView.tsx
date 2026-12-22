@@ -1,4 +1,5 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
+import { Link } from '@tanstack/react-router'
 import { formatDay } from '../../lib'
 import { formatDuration } from './matches-model'
 
@@ -60,9 +61,14 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
             {match.players.map((player) => (
               <tr key={player.slot}>
                 <td className="py-2 pr-4">
-                  <a href={`/player/${player.brawlhallaId}`} className="font-semibold text-strong hover:underline">
+                  <Link
+                    to="/player/$id"
+                    params={{ id: String(player.brawlhallaId) }}
+                    preload={false}
+                    className="font-semibold text-strong hover:underline"
+                  >
                     {player.name}
-                  </a>
+                  </Link>
                   <span className="block text-xs text-soft capitalize">{player.legendName.toLowerCase()}</span>
                 </td>
                 {stats.map((stat) => (

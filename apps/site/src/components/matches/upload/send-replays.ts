@@ -20,7 +20,8 @@ type Sending = {
   send: (files: File[]) => Promise<UploadAnswer>
   // resolves when it is worth trying again
   waitForRoom: () => Promise<void>
-  onTaken: () => void
+  // how many of the files are dealt with, taken or refused
+  onSent: (count: number) => void
 }
 
 // with a wait of five seconds, three minutes in which not one waiting replay was read
@@ -28,7 +29,7 @@ const mostWaitsInARow = 36
 
 // sends in batches the api takes. it only holds so many unread replays of one player, so what it had no room for goes
 // again once it has read some
-export async function sendReplays(files: File[], { send, waitForRoom, onTaken }: Sending): Promise<SendResult> {
+export async function sendReplays(files: File[], { send, waitForRoom, onSent }: Sending): Promise<SendResult> {
   const refusals: Refusal[] = []
   const known: ReadyMatch[] = []
   let unsent = files
@@ -50,7 +51,7 @@ export async function sendReplays(files: File[], { send, waitForRoom, onTaken }:
 
     if (turnedAway.length < batch.length) {
       waits = 0
-      onTaken()
+      onSent(files.length - unsent.length)
     }
 
     if (turnedAway.length === 0) {

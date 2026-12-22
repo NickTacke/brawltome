@@ -7,8 +7,9 @@ The `/matches` page: the visitor's own matches session by session, everyone's by
 - `head/` is the title with the page's one action, and the choices under it.
 - `upload/` sends replay files, picked or dropped, and lists the ones still being read, those that weren't taken, and
   for an hour a link to each match that didn't end up at the top of the list. A file that was a match already keeps its
-  link until the next upload.
-  `send-replays.ts` waits for room when the api holds as many unread ones as it may.
+  link until the next upload, or until the visitor leaves the page.
+  `send-replays.ts` waits for room when the api holds as many unread ones as it may. `upload-run.ts` holds the running
+  upload outside the page, so it goes on while the visitor looks at a match, and closing the tab asks first.
 - `list/` is the matches. `line-of.ts` reads a match through one player, `MatchLine.tsx` draws it: their side, the
   score, the other side. `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
   `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back. A match nobody knows
