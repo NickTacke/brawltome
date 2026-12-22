@@ -13,7 +13,7 @@ is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md).
   db/             queries and stores for the module's schema
   source/         clients for the outside APIs the module reads
   jobs/           background work the operations worker runs
-  planners/       decides on each worker tick which jobs to queue
+  planners/       runs on each worker tick, to decide which jobs to queue or to write a small record itself
   api/            what the module offers the API process (the router calls this)
   migrations/     one file per migration, plus the module's migration list
   tests/          tests for the module
