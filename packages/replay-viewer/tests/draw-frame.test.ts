@@ -547,3 +547,50 @@ describe('players drawn as portraits', () => {
     expect(playersOf(swinging)[1]).toMatchObject({ slot: 1, x: 124, y: 0 })
   })
 })
+
+describe('a player the page draws over a match that never waits for its art', () => {
+  // art over a stand-in: it always says a player is whole, and keeps a second path for pictures of a moment
+  function waitlessArt(isLegendThere: boolean) {
+    const playing: Call[] = []
+    const pictured: PlayerDrawing[] = []
+
+    const art: FrameInput['art'] = {
+      ...recordingArt(playing),
+      forStills: {
+        drawPlayer: (_, drawing) => {
+          pictured.push(drawing)
+
+          return isLegendThere
+        },
+      },
+    }
+
+    return { art, playing, pictured }
+  }
+
+  const overlaid = (art: FrameInput['art'], seen: boolean[]): FrameInput => ({
+    ...frameAt(150, art),
+    drawOverlay: (_, frame) => {
+      seen.push(frame.drawPlayer(1, 40))
+    },
+  })
+
+  test('goes through the path for pictures, so the match keeps what it drew of the player itself', () => {
+    const { art, playing, pictured } = waitlessArt(true)
+
+    drawFrame(overlaid(art, []))
+
+    const steps = playing.filter((call) => call.kind === 'player').map((call) => (call.drawing as PlayerDrawing).step)
+
+    expect(pictured.map((drawing) => drawing.step)).toEqual([40])
+    expect(steps).toEqual([150, 150])
+  })
+
+  test('tells the page when their art is on its way, and holds no clock for it', () => {
+    const { art } = waitlessArt(false)
+    const seen: boolean[] = []
+
+    expect(drawFrame(overlaid(art, seen))).toBe(true)
+    expect(seen).toEqual([false])
+  })
+})

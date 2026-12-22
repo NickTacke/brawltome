@@ -14,7 +14,7 @@ import {
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
-import type { ArtAdapter, BubbleDrawing, PlayerDrawing } from '../art-adapter'
+import type { BubbleDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
 import { toError } from '../errors'
 import { hitboxPartsAt } from '../hitbox-runs'
 import type { Match, StockPath } from '../match'
@@ -48,7 +48,7 @@ export type PlayerStillOptions = {
 export type FrameInput = {
   ctx: CanvasRenderingContext2D
   match: Match
-  art: ArtAdapter
+  art: ViewerArt
   step: number
   view: Rect
   // the canvas in device pixels, and device pixels per CSS pixel
@@ -419,8 +419,12 @@ function drawPlayerStill(frame: Frame, slot: number, step: number, options: Play
   const { hasTint = true, opacity = 1 } = options
   const shown = hasTint ? drawing : { ...drawing, tint: undefined }
 
+  // art that plays a match without waiting keeps what it drew of each player, and always says they are whole. a
+  // player the page draws is a picture of another moment, which goes through that art's path for pictures
+  const art = frame.art.forStills ?? frame.art
+
   const drawOn = (target: CanvasRenderingContext2D) =>
-    drawSafely(frame, target, `player ${slot}`, () => frame.art.drawPlayer(target, shown))
+    drawSafely(frame, target, `player ${slot}`, () => art.drawPlayer(target, shown))
 
   return opacity < 1 ? drawFaded(frame.ctx, opacity, drawOn) : drawOn(frame.ctx)
 }
@@ -439,7 +443,8 @@ function drawOverlay(frame: Frame): boolean {
     drawPlayer: (slot, atStep, options) => {
       const isPlayerWhole = drawPlayerStill(frame, slot, atStep, options)
 
-      isWhole = isWhole && isPlayerWhole
+      // a match that never waits for its art doesn't wait for the page's players either
+      isWhole = isWhole && (isPlayerWhole || frame.art.forStills !== undefined)
 
       return isPlayerWhole
     },
