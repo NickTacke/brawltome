@@ -1,5 +1,5 @@
-// where a player is and how fast they move at a step: from the api's motion, a value for every step, else from the
-// position samples taken every few steps. no Node APIs
+// where a player is and how fast they move at a step, from the api's motion: a value for every step. without it only the
+// place is known, from samples taken every few steps. no Node APIs
 import type { ReplayMotion } from './replay-timeline.ts'
 import { runningSums } from './running-sums.ts'
 import type { Timeline } from './timeline.ts'
@@ -17,9 +17,6 @@ export type MotionTrack = {
 
 // the api counts places in tenths and velocities in hundredths
 const PER_UNIT = { place: 10, velocity: 100 }
-
-// the game counts its speeds in these
-const SPEED_FRAME_MS = 1000 / 24
 
 const valuesOf = (changes: Array<number | null>, perUnit: number) =>
   runningSums(changes).map((sum) => (sum === null ? null : sum / perUnit))
@@ -86,24 +83,10 @@ export function positionAt(timeline: Timeline, slot: string | number, step: numb
   return recordedPositionAt(timeline.motion?.[String(slot)], step) ?? sampledPositionAt(timeline.positions, slot, step)
 }
 
-// velocityAt is a player's velocity at a whole step, in level units per 1/24 s. without the api's motion it is how far
-// they moved over the last step, which a grab or a wall can make differ
+// velocityAt is a player's velocity in the step a fractional one is in, in level units per 1/24 s. only the api's motion
+// has it: worked out from the samples it can point well away from where a hit sends them
 export function velocityAt(timeline: Timeline, slot: string | number, step: number): Point | undefined {
   const track = timeline.motion?.[String(slot)]
-  const recorded = track && pointIn(track.velocityX, track.velocityY, step - track.from)
 
-  if (recorded) {
-    return recorded
-  }
-
-  const now = positionAt(timeline, slot, step)
-  const before = positionAt(timeline, slot, step - 1)
-
-  if (!now || !before) {
-    return undefined
-  }
-
-  const stepsPerFrame = SPEED_FRAME_MS / (timeline.stepMs ?? 16)
-
-  return { x: (now.x - before.x) * stepsPerFrame, y: (now.y - before.y) * stepsPerFrame }
+  return track && pointIn(track.velocityX, track.velocityY, Math.floor(step) - track.from)
 }

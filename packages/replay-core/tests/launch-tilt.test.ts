@@ -4,21 +4,19 @@ import { poseAt } from '../src/index.ts'
 
 type Flight = { animation?: string; hitstun?: boolean; facingRight?: boolean; vx: number; vy: number }
 
-const poseOf = ({ animation = 'HitReactLaunch', hitstun = true, facingRight = true, vx, vy }: Flight) => {
-  const timeline: Timeline = {
-    stepMs: 16,
-    startStep: 0,
-    endStep: 100,
-    animations: [['a__Animation', animation]],
-    positions: { every: 4, '1': { from: 0, x: [0], y: [0] } },
-    motion: { '1': { from: 0, x: [500], y: [300], velocityX: [vx], velocityY: [vy] } },
-    state: {
-      '1': { animation: [[0, 0, 0, 1]], hitstun: [[0, hitstun]], facingRight: [[0, facingRight]] },
-    },
-  }
+const launched = ({ animation = 'HitReactLaunch', hitstun = true, facingRight = true, vx, vy }: Flight): Timeline => ({
+  stepMs: 16,
+  startStep: 0,
+  endStep: 100,
+  animations: [['a__Animation', animation]],
+  positions: { every: 4, '1': { from: 0, x: [0], y: [0] } },
+  motion: { '1': { from: 0, x: [500], y: [300], velocityX: [vx], velocityY: [vy] } },
+  state: {
+    '1': { animation: [[0, 0, 0, 1]], hitstun: [[0, hitstun]], facingRight: [[0, facingRight]] },
+  },
+})
 
-  return poseAt(timeline, '1', 0)
-}
+const poseOf = (flight: Flight) => poseAt(launched(flight), '1', 0)
 
 describe("a launched player's tilt", () => {
   test('lies along the way they fly, about their middle, with the back to it', () => {
@@ -40,6 +38,13 @@ describe("a launched player's tilt", () => {
   test('ends at a speed of 50', () => {
     expect(poseOf({ vx: 30, vy: 40 })?.tilt).toBeUndefined()
     expect(poseOf({ vx: 31, vy: 40 })?.tilt).toBeDefined()
+  })
+
+  test("is unknown without the api's motion", () => {
+    const timeline = launched({ vx: 100, vy: 0 })
+
+    expect(poseAt({ ...timeline, motion: undefined }, '1', 0)).toBeDefined()
+    expect(poseAt({ ...timeline, motion: undefined }, '1', 0)?.tilt).toBeUndefined()
   })
 
   test('is only for the launch animation in hitstun, and leaves the position alone', () => {

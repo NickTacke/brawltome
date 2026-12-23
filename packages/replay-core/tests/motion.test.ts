@@ -38,11 +38,11 @@ describe('velocityAt', () => {
     expect(velocityAt(timeline, 1, 11)).toEqual({ x: 3.9, y: -2.5 })
   })
 
-  test('is how far a player moved over the last step without motion', () => {
-    const velocity = velocityAt(timelineFromReplay(replayTimeline()), 1, 25)
+  test('goes by the step before at a fraction of one', () => {
+    expect(velocityAt(timeline, 1, 11.75)).toEqual({ x: 3.9, y: -2.5 })
+  })
 
-    // 10 units in a step of 16 ms
-    expect(velocity?.x).toBeCloseTo(26.04, 2)
-    expect(velocity?.y).toBe(0)
+  test('is unknown without motion', () => {
+    expect(velocityAt(timelineFromReplay(replayTimeline()), 1, 25)).toBeUndefined()
   })
 })

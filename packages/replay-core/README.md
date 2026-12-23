@@ -81,7 +81,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look, tint and tilt, or undefined while they aren't drawn: a step the replay records no animation or position for, the 146 ms after a KO, and for good after their last stock. `frameCount(animationIndex)` holds the frame on the animation's last |
 | `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
 | `positionAt(timeline, slot, step)` | a player's feet: the exact place at each step where the API has `motion`, else eased between the samples taken every `positions.every` steps |
-| `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it |
+| `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it, or undefined where the API has no `motion` |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |

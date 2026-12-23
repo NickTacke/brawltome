@@ -10,7 +10,7 @@ slotsOf(timeline) // the players' slots, in order
 ```ts
 poseAt(timeline, slot, step) // the frame to draw, and where
 positionAt(timeline, slot, step) // only their feet
-velocityAt(timeline, slot, step) // how fast they move
+velocityAt(timeline, slot, step) // how fast they move, from the timeline's motion
 playerStateAt(timeline, slot, step) // damage, stocks, weapon, move, buttons
 tintAt(timeline, slot, step) // the colour the game draws them in
 pathBetween(timeline, slot, from, to) // where they went
