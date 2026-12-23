@@ -20,6 +20,10 @@ import type {
 
 export const defaultDeepCrawlSlicePages = 100
 
+// the ladders of all regions take turns, so with equal turns the biggest ones, with over 5,000 pages late in a season,
+// took most of a day to read while the smallest were done every hour
+const deepCrawlSlicesPerLadder = 10
+
 const deepCrawlChunkPages = 20
 
 export type DeepCrawlProgress = { windowAt: Date; nextPage: number; totalPages: number }
@@ -38,6 +42,7 @@ export type LeaderboardDeepCrawlJobDependencies = AdmittedPageFetchDependencies 
     read(mode: string, region: string): Promise<DeepCrawlProgress | null>
     save(input: DeepCrawlProgress & { mode: string; region: string }): Promise<void>
   }
+  // the least a turn reads, a big ladder gets longer ones
   slicePages: number
   pageDelayMs: number
   retryTimings: RetryTimings
@@ -203,7 +208,9 @@ async function settleChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJ
 
   await flushChunk(crawl, dependencies)
 
-  if (crawl.pagesRead < dependencies.slicePages || crawl.page > crawl.totalPages) {
+  const slicePages = Math.max(dependencies.slicePages, crawl.totalPages / deepCrawlSlicesPerLadder)
+
+  if (crawl.pagesRead < slicePages || crawl.page > crawl.totalPages) {
     return
   }
 
