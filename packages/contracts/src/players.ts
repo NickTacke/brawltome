@@ -11,7 +11,7 @@ export const MAX_FOUND_PLAYERS = 20
 // the first season we know the start of
 export const FIRST_HISTORY_SEASON = 40
 
-const exampleId = 32_113_409
+const exampleId = 58_996_266
 
 const timeSchema = z.iso.datetime()
 const seasonSchema = z.int().positive()
@@ -123,7 +123,7 @@ const askedIdsSchema = z
   .transform((ids) => [...new Set(ids.split(',').map(Number))])
   .pipe(z.array(brawlhallaIdSchema).min(1).max(MAX_PLAYERS_PER_REQUEST))
   .describe('1 to 100 Brawlhalla ids, with commas between them')
-  .meta({ examples: [`${exampleId},56015955`] })
+  .meta({ examples: [`${exampleId},2752696`] })
 
 export const playersInputSchema = z.object({ ids: askedIdsSchema })
 
@@ -134,7 +134,7 @@ export const playerSearchInputSchema = z.object({
     .min(2)
     .max(100)
     .describe('A name, an old name or a Brawlhalla id, from 2 characters')
-    .meta({ examples: ['jakey'] }),
+    .meta({ examples: ['spung'] }),
 })
 
 export const playerHistoryInputSchema = z.object({
@@ -144,7 +144,7 @@ export const playerHistoryInputSchema = z.object({
     .datetime({ offset: true })
     .optional()
     .describe('Only points from this time on')
-    .meta({ examples: ['2026-12-23T18:00:00Z'] }),
+    .meta({ examples: ['2026-12-23T20:15:00Z'] }),
   mode: z.enum(ladderModes).optional().describe('Only the ladders of this mode'),
 })
 
