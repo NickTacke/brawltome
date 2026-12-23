@@ -226,6 +226,8 @@ export const playerModule = {
   routes: createPlayerProcedures,
 } satisfies BrawltomeModule
 export { createPlayerStandingsReader, type PlayerStandingsReader } from './db/standings/player-standings-reader'
+export type { LadderHistory, PlayerHistoryInput } from './db/standings/read-player-history'
 export type { PlayerStandings } from './db/standings/read-player-standings'
 export type { KnownPlayer } from './domain/player-names'
 export type { SeasonStanding } from './domain/player-standing'
+export type { HistoryPoint, LadderPoints } from './domain/rating-history'

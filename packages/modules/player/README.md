@@ -53,6 +53,8 @@ refreshed. That one also has players with fewer than 10 games, who aren't on the
 - `standingsOf(ids)`: names and standings of many players in four queries. Each mode has the standing of the newest season we
   saw them play it in, and 2v2 all teams of that season. `domain/player-standing.ts` picks between the ladder and the last
   profile refresh, the same way in every mode.
+- `historyOf({ brawlhallaId, season, since, mode })`: every ladder of a player in one season, with the last point before
+  `since`. 1v1 also gets the refresh points from before its first ladder point and after its last.
 - `currentSeason()`
 
 A standing belongs to the season we saw it in, counted from when the ladder is back after a reset (`seasonAt`).
