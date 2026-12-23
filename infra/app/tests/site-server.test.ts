@@ -93,6 +93,15 @@ describe('site server', () => {
     expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
   })
 
+  test('lets nobody keep the answer for an asset this release does not have', async () => {
+    const siteFetch = createSiteFetch(new Map(), failingStartServer, whileServing)
+
+    const response = await siteFetch(new Request('http://localhost:3000/assets/main-next99.js'))
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
   test('serves a public file whose name has a space in it', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'brawltome-site-'))
 
