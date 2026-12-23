@@ -39,6 +39,7 @@ export function createMissingFileReload(options: MissingFileReloadOptions) {
     return () => {
       if (options.currentPage() === failedPage) {
         options.reload()
+
         return
       }
 
