@@ -2,7 +2,7 @@ import type { PublicApiSection } from '@brawltome/foundation'
 
 export const playersSection: PublicApiSection = {
   name: 'players',
-  title: 'Players API',
+  title: 'Players',
   description: [
     'Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours',
     'to show, longest in 2v2.',

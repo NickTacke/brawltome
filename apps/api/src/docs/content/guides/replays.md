@@ -108,7 +108,7 @@ await brawltome.setVisibility(parse.id, 'public')
 The same calls in plain HTTP.
 
 `/data` has the match and each player's stats, `/timeline` every step for your own replay player, and `/art` where
-the match art is served, drawn once you ask for it. The [Replay API reference](/docs/reference/replay-api) lists
+the match art is served, drawn once you ask for it. The [Replays reference](/docs/reference/replay-api) lists
 every field.
 
 ```sh curl
