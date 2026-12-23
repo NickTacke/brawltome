@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { detectSeasonStarts } from '../ranked/season-starts'
+import { detectSeasonStarts } from '../domain/season-starts'
 
 const seasonThirtyNine = { season: 39, startsAt: '1970-01-01T00:00:00.000Z' }
 

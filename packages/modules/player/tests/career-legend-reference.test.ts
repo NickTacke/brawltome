@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { resolveCareerLegend } from '../career/legend-reference'
+import { resolveCareerLegend } from '../domain/career-legend-reference'
 
 describe('career legend reference', () => {
   test('matches a legend whose id and name key agree', () => {

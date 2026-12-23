@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { selectCanonicalPlayerName } from '../reference'
+import { selectCanonicalPlayerName } from '../domain/canonical-name'
 
 const older = new Date('2026-08-01T00:00:00Z')
 const newer = new Date('2026-10-01T00:00:00Z')

@@ -29,6 +29,60 @@ import { addStandingHistory } from './migrations/0026-add-standing-history'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
+export { type PlayerConfig, readPlayerConfig } from './config'
+export { createPostgresPlayerFreshness, type PostgresPlayerFreshness } from './db/background-refresh/freshness'
+export {
+  createPostgresProfileViews,
+  type PostgresProfileViews,
+  type ProfileViewDemand,
+} from './db/background-refresh/profile-views'
+export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/background-refresh/read-ranked-coverage'
+export {
+  type CanonicalCareerEffect,
+  createPostgresCareerPlayers,
+  type PostgresCareerPlayers,
+} from './db/career/postgres-career-players'
+export { type PlayerGuild, readPlayerGuilds } from './db/career/read-player-guilds'
+export {
+  createPostgresPlayerDiscoverySource,
+  type PostgresPlayerDiscoverySource,
+} from './db/discovery/postgres-discovery-source'
+export {
+  createPostgresLeaderboardRanked,
+  type LeaderboardRankedObservation,
+  type LeaderboardRankedStanding,
+  type LeaderboardTeamObservation,
+  type LeaderboardTeamStanding,
+  type PostgresLeaderboardRanked,
+} from './db/ladder/leaderboard-ranked'
+export { type LadderPlayer, readLadderPlayers, sampleLadderPlayers } from './db/ladder/read-players'
+export { readSeasonStarts } from './db/ladder/read-season-starts'
+export { createSeasonRatingsReader } from './db/ladder/season-ratings-reader'
+export { countSeasonPlayers, readSeasonPicks, type SeasonPicks } from './db/legends/read-season-picks'
+export { findPlayersNamed } from './db/names/find-players-named'
+export {
+  createPostgresLeaderboardPlayerNames,
+  type LeaderboardPlayerName,
+  type PostgresLeaderboardPlayerNames,
+} from './db/names/leaderboard-names'
+export {
+  createPostgresPlayerNameVerifications,
+  type NameVerificationBacklog,
+  type NameVerificationCandidate,
+  type NameVerificationOutcome,
+  type NameVerificationPolicy,
+  type NameVerificationPreparation,
+  type PostgresPlayerNameVerifications,
+} from './db/names/name-verification'
+export { createPostgresPlayerReferences } from './db/names/player-references'
+export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/ranked/postgres-ranked-players'
+export {
+  type CanonicalPlayerNameEvidence,
+  isUsablePlayerName,
+  type PlayerReference,
+  type PlayerReferenceQueries,
+  selectCanonicalPlayerName,
+} from './domain/canonical-name'
 export {
   CAREER_FRESHNESS_SECONDS,
   type CareerPlayerProfile,
@@ -36,35 +90,40 @@ export {
   type CareerSnapshot,
   type CareerSnapshotSource,
   careerFreshness,
-} from './career/model'
-export {
-  type CanonicalCareerEffect,
-  createPostgresCareerPlayers,
-  type PostgresCareerPlayers,
-} from './career/postgres'
-export { refreshCanonicalCareerPlayer, type V0CareerSource } from './career/refresh'
-export { type PlayerConfig, readPlayerConfig } from './config'
-export { findPlayersNamed } from './db/find-players-named'
-export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/postgres-ranked-players'
-export type { CanonicalRankedEffect } from './db/ranked-write'
-export { type LadderPlayer, readLadderPlayers, sampleLadderPlayers } from './db/read-ladder-players'
-export { type PlayerGuild, readPlayerGuilds } from './db/read-player-guilds'
-export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
-export { countSeasonPlayers, readSeasonPicks, type SeasonPicks } from './db/read-season-picks'
-export { readSeasonStarts } from './db/read-season-starts'
-export { createSeasonRatingsReader } from './db/season-ratings-reader'
+} from './domain/career-profile'
 export type {
   PlayerDiscoveryEvent,
   PlayerDiscoveryFact,
   PlayerDiscoverySnapshot,
   PlayerDiscoverySnapshotStream,
   PlayerDiscoverySource,
-} from './discovery-facts'
+} from './domain/discovery-facts'
 export {
-  createPostgresPlayerDiscoverySource,
-  type PostgresPlayerDiscoverySource,
-} from './discovery-postgres'
-export { createPostgresPlayerFreshness, type PostgresPlayerFreshness } from './freshness'
+  coverageBandOf,
+  type DueCoverageRefresh,
+  dueCoverageRefreshes,
+  isCoverageFresh,
+  type RankedCoverageAge,
+  type RankedCoverageAttempt,
+  type RankedCoverageBand,
+  type RankedCoverageCandidate,
+  type RankedCoverageSummary,
+  rankedCoverageAges,
+  rankedCoverageBands,
+  rankedCoverageMinimumRating,
+  rankedCoveragePolicy,
+  summarizeCoverage,
+} from './domain/ranked-coverage-policy'
+export {
+  type MainLegend,
+  RANKED_FRESHNESS_SECONDS,
+  type RankedPlayerProfile,
+  type RankedPlayerQueries,
+  type RankedSnapshot,
+  rankedFreshness,
+} from './domain/ranked-profile'
+export type { CanonicalRankedEffect } from './domain/ranked-write'
+export { firstDetectedSeason } from './domain/season-starts'
 export { interactivePlayerRefreshContract } from './jobs/interactive-player-refresh-contract'
 export {
   createInteractivePlayerRefreshJob,
@@ -93,28 +152,6 @@ export {
   type FreshnessAttempt,
   type RefreshRequestDemand,
 } from './jobs/recently-viewed-refreshes'
-export {
-  createPostgresLeaderboardPlayerNames,
-  type LeaderboardPlayerName,
-  type PostgresLeaderboardPlayerNames,
-} from './leaderboard-names'
-export {
-  createPostgresLeaderboardRanked,
-  type LeaderboardRankedObservation,
-  type LeaderboardRankedStanding,
-  type LeaderboardTeamObservation,
-  type LeaderboardTeamStanding,
-  type PostgresLeaderboardRanked,
-} from './leaderboard-ranked'
-export {
-  createPostgresPlayerNameVerifications,
-  type NameVerificationBacklog,
-  type NameVerificationCandidate,
-  type NameVerificationOutcome,
-  type NameVerificationPolicy,
-  type NameVerificationPreparation,
-  type PostgresPlayerNameVerifications,
-} from './name-verification'
 export { createFreshnessPlanner } from './planners/freshness-planner'
 export { createLadderDayRecorder } from './planners/ladder-day-recorder'
 export {
@@ -123,48 +160,7 @@ export {
   sourceBudgetOpen,
 } from './planners/player-name-verification'
 export { createRankedCoveragePlanner } from './planners/ranked-coverage-planner'
-export { createPostgresPlayerReferences } from './player-references'
-export {
-  createPostgresProfileViews,
-  type PostgresProfileViews,
-  type ProfileViewDemand,
-} from './profile-views'
-export {
-  coverageBandOf,
-  type DueCoverageRefresh,
-  dueCoverageRefreshes,
-  isCoverageFresh,
-  type RankedCoverageAge,
-  type RankedCoverageAttempt,
-  type RankedCoverageBand,
-  type RankedCoverageCandidate,
-  type RankedCoverageSummary,
-  rankedCoverageAges,
-  rankedCoverageBands,
-  rankedCoverageMinimumRating,
-  rankedCoveragePolicy,
-  summarizeCoverage,
-} from './ranked/coverage-policy'
-export {
-  type MainLegend,
-  RANKED_FRESHNESS_SECONDS,
-  type RankedPlayerProfile,
-  type RankedPlayerQueries,
-  type RankedSnapshot,
-  rankedFreshness,
-} from './ranked/model'
-export {
-  refreshCanonicalRankedPlayer,
-  type V0RankedSource,
-} from './ranked/refresh'
-export { firstDetectedSeason } from './ranked/season-starts'
-export {
-  type CanonicalPlayerNameEvidence,
-  isUsablePlayerName,
-  type PlayerReference,
-  type PlayerReferenceQueries,
-  selectCanonicalPlayerName,
-} from './reference'
+export { refreshCanonicalCareerPlayer, type V0CareerSource } from './refresh/career-section'
 export {
   type AdmittableRequester,
   type InteractivePlayerRefreshRequest,
@@ -172,6 +168,10 @@ export {
   type RequesterResolution,
   requestInteractivePlayerRefresh,
 } from './refresh/interactive-refresh'
+export {
+  refreshCanonicalRankedPlayer,
+  type V0RankedSource,
+} from './refresh/ranked-section'
 export {
   desktopPlayerRefreshKey,
   type PlayerRefreshPlan,
@@ -187,7 +187,7 @@ export {
   createSteamPlayerEvidenceResolver,
   type SteamPlayerEvidence,
   type SteamPlayerEvidenceResolver,
-} from './verification'
+} from './source/steam-player-evidence'
 
 const migrations = [
   initializePlayersSchema,

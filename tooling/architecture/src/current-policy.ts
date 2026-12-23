@@ -113,6 +113,18 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/statistics': ['@brawltome/player', '@brawltome/queue'],
   },
   contractsDependencies: ['@brawltome/game-data'],
+  // esports and queue have a domain/ too, but it imports types from their source/ and jobs/
+  pureDomainModules: [
+    '@brawltome/accounts',
+    '@brawltome/api-keys',
+    '@brawltome/clan',
+    '@brawltome/discovery',
+    '@brawltome/player',
+    '@brawltome/ranking',
+    '@brawltome/statistics',
+  ],
+  // modules get their client and its types from foundation, and bun has one of its own
+  databasePackages: ['@brawltome/foundation', 'bun', 'drizzle-orm', 'postgres'],
   localImportAliases: {
     '@brawltome/desktop': ['@/'],
   },

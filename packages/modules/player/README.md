@@ -8,6 +8,29 @@ the player refresh jobs on the queue.
 The `players` schema: ranked and career profiles, leaderboard observations, name verifications, profile views and the
 player discovery facts. The migrations in `migrations/` own it.
 
+## Layout
+
+- `domain/`: types and rules, no database code. `ranked-profile.ts` and `career-profile.ts` hold the profiles and how
+  long they stay fresh, `canonical-name.ts` picks a player's name from what the sources say, and `season-starts.ts`
+  finds when each season began.
+- `db/`: the SQL, in a folder per topic:
+  - `ranked/`: the ranked profile, stored and read
+  - `career/`: the career profile, and the guild it names
+  - `names/`: names from the ladders and from team names, checking them against V0, and finding a player by name
+  - `ladder/`: the ladder standings, their history, the ladder days, and which season they belong to
+  - `legends/`: legend games and picks over many players
+  - `discovery/`: the player facts and changes the search index reads
+  - `background-refresh/`: what decides who is refreshed without being asked: profile views, how old each profile is,
+    the players ranked coverage looks after, and when primary monitoring was last reconciled
+- `source/`: decodes what Brawlhalla's API sends: a ranked answer, a career answer and a Steam search.
+- `refresh/`: refreshing a player on request. `refresh-plan.ts` decides which sections are stale,
+  `interactive-refresh.ts` joins a running refresh or reserves a new one, and `refresh-settled.ts` tells when it is
+  over. `ranked-section.ts` and `career-section.ts` fetch one section and store it; the refresh job runs them.
+- `jobs/`: the player refresh and the name verification, how they are reserved and queued, and the monitoring schedules.
+- `planners/`: which players to refresh next, checking the names that wait for V0, and the recorder of the ladder days.
+- `api/`: `procedures.ts` holds the oRPC procedures. The other files read or map one answer each.
+- `config.ts`: the planners' settings, read from the environment.
+
 ## Public surface
 
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
@@ -16,9 +39,9 @@ reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 ## Standing history
 
 `players.standing_history` keeps every change of a standing the ladder scans and the deep crawl see, for 1v1, 2v2 teams
-and solo 2v2. `leaderboard-ranked.ts` writes it in the same statement as the observation, so the two can't disagree. The
-last row of a season is a player's final standing in it. Nothing is deleted: a row takes about 150 bytes and there were
-240,000 changes a day in the first week of season 43, so about 13 GB a year.
+and solo 2v2. `db/ladder/leaderboard-ranked.ts` writes it in the same statement as the observation, so the two can't
+disagree. The last row of a season is a player's final standing in it. Nothing is deleted: a row takes about 150 bytes
+and there were 240,000 changes a day in the first week of season 43, so about 13 GB a year.
 
 The profile's rating history joins these rows with `players.ranked_rating_history`, which gets a point when a profile is
 refreshed. That one also has players with fewer than 10 games, who aren't on the ladder.
@@ -41,8 +64,8 @@ is only noticed once enough game counts have fallen, and until then the rows cou
 
 ## Career legends
 
-`career/legend-reference.ts` matches each legend in career data to our game data. The id and the name key both have to
-match, otherwise the legend and its weapons are left out of the stored career until the game data has it.
+`domain/career-legend-reference.ts` matches each legend in career data to our game data. The id and the name key both
+have to match, otherwise the legend and its weapons are left out of the stored career until the game data has it.
 
 ## Refresh cohorts
 

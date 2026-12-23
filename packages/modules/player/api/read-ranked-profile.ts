@@ -1,7 +1,7 @@
 import type { PlayerRankedProfileContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import { createPostgresCareerPlayers } from '../career/postgres'
-import { createPostgresRankedPlayers } from '../db/postgres-ranked-players'
+import { createPostgresCareerPlayers } from '../db/career/postgres-career-players'
+import { createPostgresRankedPlayers } from '../db/ranked/postgres-ranked-players'
 import { mapPlayerRankedProfile } from './map-ranked-profile'
 
 export async function readPlayerRankedProfile(

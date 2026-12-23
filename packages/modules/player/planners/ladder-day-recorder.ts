@@ -1,5 +1,5 @@
 import type { Database } from '@brawltome/foundation'
-import { recordLadderDay } from '../db/record-ladder-day'
+import { recordLadderDay } from '../db/ladder/record-day'
 
 // seasons start at 14:00 utc, so in the hour before it a finished season still stands complete. later that day its
 // rows are being overwritten, so a day that missed the hour is skipped

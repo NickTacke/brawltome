@@ -52,6 +52,7 @@ export function checkArchitecture(repository: ArchitectureRepository, policy: Ar
     ...checkImports(repository.workspaces, workspaceByName, policy),
     ...checkCycles(repository.workspaces, workspaceByName),
     ...checkCrossModuleSql(repository.workspaces, policy),
+    ...checkDomainImports(repository.workspaces, policy),
   ]
 
   const matchedFiles = new Map<TemporaryArchitectureException, Set<string>>()
@@ -387,6 +388,43 @@ function migrationOwners(workspaces: Workspace[], policy: ArchitecturePolicy): M
   }
 
   return ownerByMigration
+}
+
+function checkDomainImports(workspaces: Workspace[], policy: ArchitecturePolicy): ArchitectureViolation[] {
+  const modules = workspaces.filter((workspace) => policy.pureDomainModules.includes(workspace.name))
+
+  return modules.flatMap((workspace) => {
+    const domainFiles = workspace.sourceFiles.filter(({ path }) => path.startsWith(`${workspace.path}/domain/`))
+
+    return domainFiles.flatMap((sourceFile) =>
+      sourceFile.imports
+        .filter(
+          (importPath) => leavesDomain(workspace, sourceFile.path, importPath) || isDatabaseImport(importPath, policy),
+        )
+        .map((importPath) => ({
+          rule: 'domain-import' as const,
+          importer: workspace.name,
+          file: sourceFile.path,
+          importPath,
+          message: `${workspace.name} imports ${importPath} into domain/, which only holds types and rules`,
+        })),
+    )
+  })
+}
+
+// everything else in a module builds on its domain/, so domain/ can't import it back
+function leavesDomain(workspace: Workspace, sourcePath: string, importPath: string): boolean {
+  if (importPath === workspace.name) {
+    return true
+  }
+
+  const target = normalize(`${dirname(sourcePath)}/${importPath}`)
+
+  return importPath.startsWith('.') && !target.startsWith(`${workspace.path}/domain/`)
+}
+
+function isDatabaseImport(importPath: string, policy: ArchitecturePolicy): boolean {
+  return policy.databasePackages.some((name) => importPath === name || importPath.startsWith(`${name}/`))
 }
 
 function checkDependencyRule(

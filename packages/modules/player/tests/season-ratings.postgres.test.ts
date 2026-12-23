@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { createSeasonRatingsReader } from '../db/season-ratings-reader'
+import { createSeasonRatingsReader } from '../db/ladder/season-ratings-reader'
 import { playerModule } from '../index'
 
 // a wednesday, so the season starts that day at 14:00 UTC

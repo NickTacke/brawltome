@@ -15,6 +15,7 @@ export type ArchitectureRule =
   | 'cross-package-relative-import'
   | 'cycle'
   | 'deep-import'
+  | 'domain-import'
   | 'missing-workspace-role'
   | 'package-export'
   | 'role-dependency'
@@ -65,6 +66,10 @@ export interface ArchitecturePolicy {
   toolingOnlyExports: Record<string, string[]>
   capabilityDependencies: Record<string, string[]>
   contractsDependencies: string[]
+  // modules whose domain/ imports nothing else of the module, nor a database package
+  pureDomainModules: string[]
+  // packages that hand out a database client or build queries
+  databasePackages: string[]
   localImportAliases: Record<string, string[]>
   workspaceRoleDependencies: Record<string, WorkspaceRole[]>
   // single packages a workspace may use outside the roles it may depend on
