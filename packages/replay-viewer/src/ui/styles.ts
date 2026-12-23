@@ -361,6 +361,11 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-menu { position: static; }
   .btv-view .btv-menu-panel {
     left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
+    box-sizing: border-box;
+  }
+  /* when it doesn't fit it ends halfway a row (all are 2.3em), so what is left to scroll to shows. 15px is the rest */
+  @supports (height: round(down, 1px, 1px)) {
+    .btv-view .btv-menu-panel { max-height: calc(round(down, 100% - 79px - 1.15em, 2.3em) + 1.15em + 15px); }
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
