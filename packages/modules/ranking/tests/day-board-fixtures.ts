@@ -3,7 +3,14 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import type { LeaderboardScope } from '../domain/leaderboard-publication'
 
 type Mode = '1v1' | '2v2' | 'solo2v2'
-export type Listed = { id: number; teammateId?: number; rating: number; wins: number; losses?: number }
+export type Listed = {
+  id: number
+  teammateId?: number
+  rating: number
+  wins: number
+  losses?: number
+  tier?: string
+}
 
 export type Board = { scope: LeaderboardScope; windowAt: Date; listed: Listed[]; mode?: Mode }
 
@@ -35,7 +42,7 @@ export async function publishBoard(database: TestDatabase, { scope, windowAt, li
     VALUES (${snapshotId}, ${generationId}, ${mode}, ${scope}, ${listed.length})
   `
 
-  for (const [index, { id, teammateId = null, rating, wins, losses = 10 }] of listed.entries()) {
+  for (const [index, { id, teammateId = null, rating, wins, losses = 10, tier = 'Diamond' }] of listed.entries()) {
     const rank = index + 1
 
     await sql`
@@ -44,7 +51,7 @@ export async function publishBoard(database: TestDatabase, { scope, windowAt, li
          player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
       VALUES (${snapshotId}, ${mode}, ${rank}, ${rank}, ${rank}, ${identityKinds[mode]}, ${id}, ${`Player ${id}`},
         ${teammateId}, ${teammateId && `Player ${teammateId}`},
-        ${scope === 'all' ? 'EU' : scope}, ${rating}, ${rating}, ${wins}, ${losses}, 'Diamond')
+        ${scope === 'all' ? 'EU' : scope}, ${rating}, ${rating}, ${wins}, ${losses}, ${tier})
     `
   }
 
