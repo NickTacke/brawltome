@@ -5,7 +5,7 @@ import { backgroundToCanvas } from '@brawltome/replay-core'
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from './art-options'
 import type { Backdrop } from './backdrop'
-import { drawBackdrop, releaseBackdrop } from './backdrop'
+import { drawBackdrop } from './backdrop'
 import type { BackdropSource } from './backdrop-file'
 import { imageAt } from './load-image'
 import { isNumber, isRecord } from './shape'
@@ -30,10 +30,8 @@ export type StageArt = {
   pieces: StagePiece[]
   // the images that failed to load, which the level is drawn without
   missing: string[]
-  // what the map file animates over the background, for animateStage to read and load
+  // what the map file animates over the background, which is loaded apart from the level
   animated?: BackdropSource
-  // that art once it is there; the background and the pieces are then the ones that go with it
-  backdrop?: Backdrop
 }
 
 export const noStageArt: StageArt = { background: undefined, pieces: [], missing: [] }
@@ -42,10 +40,6 @@ export const noStageArt: StageArt = { background: undefined, pieces: [], missing
 export function releaseStageArt(stage: StageArt): void {
   stage.background?.image.close()
   releasePieces(stage.pieces)
-
-  if (stage.backdrop) {
-    releaseBackdrop(stage.backdrop)
-  }
 }
 
 export const isStageDrawn = (stage: StageArt) => stage.background !== undefined || stage.pieces.length > 0
@@ -132,22 +126,30 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 
 // the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels,
 // at the size the manifest gives it: the matrix above it is built from that size, not the image's own. what the level
-// animates over it is in the same layer and the same units
-export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
+// animates over it is in the same layer and the same units. the backdrop is only for a level that has a background
+export function drawStageArt(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
+  const animated = stage.background ? backdrop : undefined
+
   if (stage.background) {
-    const pictureToCanvas = backgroundToCanvas(stage.background, frame.width, frame.height)
+    const { image, width, height } = stage.background
+    const pictureToCanvas = backgroundToCanvas({ width, height }, frame.width, frame.height)
 
     ctx.setTransform(...pictureToCanvas)
-    ctx.drawImage(stage.background.image, 0, 0, stage.background.width, stage.background.height)
+    ctx.drawImage(animated?.picture ?? image, 0, 0, width, height)
 
-    if (stage.backdrop) {
-      drawBackdrop(ctx, stage.backdrop, pictureToCanvas, frame.step)
+    if (animated) {
+      drawBackdrop(ctx, animated, pictureToCanvas, frame.step)
     }
   }
 
   ctx.setTransform(...frame.levelToCanvas)
 
-  for (const piece of stage.pieces) {
+  for (const piece of animated?.pieces ?? stage.pieces) {
     drawPiece(ctx, piece, frame.step)
   }
 }

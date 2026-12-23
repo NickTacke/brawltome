@@ -1,7 +1,8 @@
 type Matrix = [number, number, number, number, number, number]
 
-// one drawImage call: the image, the destination box it was given, and the transform in force at the time
-export type Drawn = { image: unknown; box: number[]; transform: Matrix }
+// one drawImage call: the image, the destination box it was given, and the transform and the opacity in force at the
+// time
+export type Drawn = { image: unknown; box: number[]; transform: Matrix; alpha: number }
 
 export type Written = { text: string; x: number; y: number; color: string }
 
@@ -31,7 +32,7 @@ type Counter = {
   arcs: Array<[number, number]>
   ellipses: Ellipse[]
   transform: Matrix
-  stack: Matrix[]
+  stack: Array<{ transform: Matrix; alpha: unknown }>
   images: Drawn[]
   texts: Written[]
   letterings: Lettering[]
@@ -76,11 +77,15 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     canvas,
     save: () => {
       counter.depth++
-      counter.stack.push(counter.transform)
+      counter.stack.push({ transform: counter.transform, alpha: state.globalAlpha })
     },
     restore: () => {
       counter.depth--
-      counter.transform = counter.stack.pop() ?? IDENTITY
+
+      const saved = counter.stack.pop()
+
+      counter.transform = saved?.transform ?? IDENTITY
+      state.globalAlpha = saved?.alpha
     },
     moveTo: (x: number, y: number) => {
       counter.moves.push([x, y])
@@ -120,7 +125,7 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
       counter.transform = composed(counter.transform, [cos, sin, -sin, cos, 0, 0])
     },
     drawImage: (image: unknown, ...box: number[]) => {
-      counter.images.push({ image, box, transform: counter.transform })
+      counter.images.push({ image, box, transform: counter.transform, alpha: Number(state.globalAlpha ?? 1) })
     },
     // every letter 6 px wide, so text has a width to centre by
     measureText: (text: string) => ({ width: text.length * 6 }),

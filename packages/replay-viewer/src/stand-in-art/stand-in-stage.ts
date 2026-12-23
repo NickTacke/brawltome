@@ -2,6 +2,7 @@
 // art will, else the map's picture behind the level's lines
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
+import type { Backdrop } from '../brawltome-art/backdrop'
 import { imageAt } from '../brawltome-art/load-image'
 import { isRecord } from '../brawltome-art/shape'
 import type { StageArt } from '../brawltome-art/stage-art'
@@ -104,9 +105,14 @@ export async function loadStandInStage(
 const linesAlpha = 0.55
 
 // a level without its platform art still shows where the ground is
-export function drawStandInStage(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
+export function drawStandInStage(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
   if (isStageDrawn(stage)) {
-    drawStageArt(ctx, stage, frame)
+    drawStageArt(ctx, stage, frame, backdrop)
   }
 
   if (stage.pieces.length > 0 || !frame.stage) {
