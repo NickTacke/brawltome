@@ -8,9 +8,10 @@ const FLIGHT = {
   reach: 600,
   // how long it can hang about before it sets off
   longestPauseMs: 6000,
-  // how long it takes for each unit its target is from the level's origin. from there, by a slip of the game's
+  // how long it takes for each unit of its target's distance
   msPerUnit: 6,
-  // how far it drifts in a step before it sets off, inside its area and outside
+  // how far it drifts in a step before it sets off, inside its area and outside, to a target as far from it as from the
+  // origin
   drift: 0.75,
   driftOutside: 10,
   // it shrinks back to its size of waiting, and takes on the level's colour, by this much a step
@@ -21,7 +22,8 @@ const FLIGHT = {
 
 type Point = { x: number; y: number }
 
-type Target = Point & { leavesMs: number; travelMs: number }
+// distance is from the level's origin and not from the sidekick, by a slip of the game's
+type Target = Point & { leavesMs: number; distance: number }
 
 export type Flight = Point & {
   scale: number
@@ -84,21 +86,23 @@ function nextTarget(flight: Flight, area: Rect, nowMs: number, random: () => num
     x,
     y,
     leavesMs: nowMs + Math.floor(random() * FLIGHT.longestPauseMs),
-    travelMs: FLIGHT.msPerUnit * Math.hypot(x, y),
+    distance: Math.hypot(x, y),
   }
 }
+
+const travelMsOf = ({ distance }: Target) => FLIGHT.msPerUnit * distance
 
 function driftTo(flight: Flight, target: Target, area: Rect): Point {
   const isInside = flight.x >= area.x && flight.x <= area.x + area.width
   const limit = isInside ? FLIGHT.drift : FLIGHT.driftOutside
-  const distance = Math.hypot(target.x - flight.x, target.y - flight.y)
-  const part = distance > limit ? limit / distance : 1
+  const part = target.distance > limit ? limit / target.distance : 1
 
   return { x: flight.x + (target.x - flight.x) * part, y: flight.y + (target.y - flight.y) * part }
 }
 
 function travelTo(from: Point, target: Target, nowMs: number): Point {
-  const part = target.travelMs > 0 ? Math.min(1, (nowMs - target.leavesMs) / target.travelMs) : 1
+  const travelMs = travelMsOf(target)
+  const part = travelMs > 0 ? Math.min(1, (nowMs - target.leavesMs) / travelMs) : 1
   const eased = easingFrom(from)(part)
 
   return { x: from.x + eased * (target.x - from.x), y: from.y + eased * (target.y - from.y) }
@@ -112,7 +116,7 @@ export function turnTo(flight: Flight, { x, y }: Point): Flight {
 // waitOneStep is a flight a step later, on its way from one random spot of its area to the next
 export function waitOneStep(flight: Flight, area: Rect, nowMs: number, random: () => number): Flight {
   const { target: last } = flight
-  const isDone = !last || nowMs > last.leavesMs + last.travelMs
+  const isDone = !last || nowMs > last.leavesMs + travelMsOf(last)
   const target = isDone ? nextTarget(flight, area, nowMs, random) : last
   const setOffFrom = isDone ? undefined : flight.setOffFrom
   const isOnItsWay = nowMs >= target.leavesMs
