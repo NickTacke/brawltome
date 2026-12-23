@@ -812,6 +812,12 @@ test('the inputs sit on the stage, so turning them on never grows the page', () 
 // the switches of the View menu, which has to be open
 // a failed expect on an element itself prints the whole page, which takes many seconds
 const hasSwitch = (name: string) => switchOf(name) !== undefined
+// the menu's height goes by the number of its switches
+const shownSwitches = () => String(container.querySelectorAll('.btv-toggle').length)
+
+const countedSwitches = () =>
+  container.querySelector<HTMLElement>('.btv-view')?.style.getPropertyValue('--btv-switches')
+
 const switchOf = (name: string) => [...container.querySelectorAll('label')].find((label) => label.textContent === name)
 
 test("the stage's corner shows the players, until damage and stocks is turned off", () => {
@@ -1081,8 +1087,9 @@ describe('an overlay of the page', () => {
     expect(drawn.count).toBe(0)
 
     act(() => button('View').click())
-    act(() => switchOf('Moves and knockback')?.click())
+    expect(countedSwitches()).toBe(shownSwitches())
 
+    act(() => switchOf('Moves and knockback')?.click())
     expect(drawn.count).toBeGreaterThan(0)
   })
 
@@ -1545,6 +1552,11 @@ describe('the screen shake', () => {
 
   test('has no switch for someone who asked for less motion', () => {
     withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
+  })
+
+  test('leaves the count of switches with it', () => {
+    withLessMotion(() => switchesInMenu())
+    expect(countedSwitches()).toBe(shownSwitches())
   })
 })
 

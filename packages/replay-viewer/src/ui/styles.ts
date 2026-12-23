@@ -21,7 +21,16 @@ function isThemeName(name: string): name is ThemeName {
 }
 
 // set by the viewer itself on its own elements, so they need no default
-const ownProperties = new Set(['reserved', 'player', 'switches', 'menu-room', 'menu-rows', 'menu-whole', 'menu-cut'])
+const ownProperties = new Set([
+  'reserved',
+  'player',
+  'switches',
+  'menu-room',
+  'menu-rows',
+  'menu-whole',
+  'menu-cut',
+  'menu-height',
+])
 
 function withFallbacks(css: string): string {
   return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
@@ -287,22 +296,25 @@ export const VIEWER_CSS = withFallbacks(`
   flex-direction: column; background: var(--btv-control); border: 1px solid var(--btv-line);
   border-radius: var(--btv-radius); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
 }
-/* a menu with only so much room scrolls */
-.btv-menu-panel { max-height: var(--btv-menu-room); overflow-y: auto; box-sizing: border-box; }
 .btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + var(--btv-switches)); min-width: 17em; }
-/* one that doesn't fit ends halfway a row, so what is left to scroll to shows. a row is 2.3em, unless its label wraps */
+/* where a menu has only so much room it scrolls. one that doesn't fit ends halfway a row, so what is left to scroll to
+   shows. a row is 2.3em, unless its label wraps */
+.btv-menu-panel { --btv-menu-height: var(--btv-menu-room); }
 @supports (height: round(down, 1px, 1px)) {
   .btv-view .btv-menu-panel {
     --btv-menu-whole: calc(var(--btv-menu-rows) * 2.3em + 19px);
     --btv-menu-cut: calc(round(down, var(--btv-menu-room) - 1.15em - 15px, 2.3em) + 1.15em + 15px);
-    max-height: max(
+    --btv-menu-height: max(
       var(--btv-menu-cut),
       var(--btv-menu-room) - 1000 * max(0px, var(--btv-menu-whole) - var(--btv-menu-room))
     );
   }
 }
 /* up to the top of the screen, from the bar's top edge */
-.btv:fullscreen .btv-menu-panel { --btv-menu-room: calc(100vh - var(--btv-reserved) + 40px); }
+.btv:fullscreen .btv-menu-panel {
+  --btv-menu-room: calc(100vh - var(--btv-reserved) + 40px);
+  max-height: var(--btv-menu-height); overflow-y: auto; box-sizing: border-box;
+}
 .btv-menu-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 8px;
   color: var(--btv-muted);
@@ -372,7 +384,8 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-menu { position: static; }
   .btv-view .btv-menu-panel {
     --btv-menu-rows: calc(2 + round(up, var(--btv-switches) / 2, 1)); --btv-menu-room: calc(100% - 64px);
-    left: 8px; right: 8px; bottom: 56px; min-width: 0;
+    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: var(--btv-menu-height); overflow-y: auto;
+    box-sizing: border-box;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
