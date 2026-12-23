@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ArtClient, ArtClientConfig } from '../src/art-client'
 import { createArtClient } from '../src/art-client'
-import type { Exporter } from '../src/art-export'
+import type { Exporter, StartedRender } from '../src/art-export'
 import { createExporter } from '../src/art-export'
 import type { ArtRunnerDeps } from '../src/art-runner'
 import { ArtRunner } from '../src/art-runner'
@@ -384,6 +384,22 @@ describe('the art runner', () => {
 
         return exporter.run(args, options)
       },
+      startRender: (args, options) => {
+        received.calls.push('plan')
+        received.exports.push(args)
+
+        const started = exporter.startRender(args, options)
+
+        return {
+          ...started,
+          render: () => {
+            received.calls.push('render')
+            received.haves.set('render', haveOf(args))
+
+            return started.render()
+          },
+        }
+      },
     }
   }
 
@@ -751,6 +767,56 @@ describe('the art runner', () => {
     expect(warnings()).toEqual([])
   })
 
+  test('a plan past its timeout reports export-failed', async () => {
+    nextJob = { kind: 'match', fake: 'hang-plan' }
+
+    await runner({ exportTimeoutMs: 500 }).runOnce()
+
+    expect(received.calls).toEqual(['claim', 'plan', 'failure'])
+
+    expect(received.failures).toEqual([
+      { code: 'export-failed', message: expect.stringContaining('plan was stopped after 500 ms') },
+    ])
+  })
+
+  test('an export the machine killed while it waited for its files reports worker-error', async () => {
+    nextJob = { kind: 'match', fake: 'kill-after-plan' }
+
+    await runner().runOnce()
+
+    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('was killed') }])
+  })
+
+  test('a render that prints more than a pipe holds still ends', async () => {
+    nextJob = { kind: 'match', fake: 'loud-render' }
+
+    await runner().runOnce()
+
+    expect(received.results).toHaveLength(1)
+  })
+
+  test('an export whose match is not drawn after all is stopped', async () => {
+    const exporter = createExporter({ command: fakeExport })
+    const renders: StartedRender[] = []
+
+    const kept: Exporter = {
+      ...exporter,
+      startRender: (args, options) => {
+        const started = exporter.startRender(args, options)
+
+        renders.push(started)
+
+        return started
+      },
+    }
+
+    nextJob = { kind: 'match', fake: 'bad-plan' }
+
+    await runner({ exporter: kept }).runOnce()
+
+    expect(await Promise.all(renders.map((started) => started.render()))).toEqual([{ kind: 'stopped' }])
+  })
+
   test('a render the machine killed reports worker-error, so the match is tried again', async () => {
     nextJob = { kind: 'match', fake: 'kill-render' }
 
@@ -778,15 +844,10 @@ describe('the art runner', () => {
   })
 
   test('a render that throws fails the job with worker-error', async () => {
-    const real = createExporter({ command: fakeExport })
-
     const throwing: Exporter = {
-      run: async (args, options) => {
-        if (args[0] === 'render') {
-          throw new Error('spawn failed')
-        }
-
-        return real.run(args, options)
+      ...createExporter({ command: fakeExport }),
+      startRender: () => {
+        throw new Error('spawn failed')
       },
     }
 
@@ -959,7 +1020,6 @@ describe('the art runner', () => {
 
       expect(reads.slice(1).sort()).toEqual(fakeMatchSets.map((path) => `get ${path}`).sort())
 
-      expect(argsOf('plan').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
       expect(argsOf('render').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
 
       // the render reads the sets' files to cut them down, but they aren't offered for upload, and neither are the
@@ -1032,7 +1092,6 @@ describe('the art runner', () => {
       expect(await runner({ setFormat }).runOnce()).toBe('done')
 
       expect(received.calls.slice(0, 3)).toEqual(['claim', `get ${refusedIndex.path}`, 'plan'])
-      expect(argsOf('plan')).not.toContain('--sets')
       expect(argsOf('render')).not.toContain('--sets')
       expect(received.failures).toEqual([])
 
@@ -1249,17 +1308,26 @@ describe('the art runner', () => {
       const exporter = createExporter({ command: fakeExport })
       let left = count
 
+      const queueMatch = () => {
+        if (left > 0) {
+          left -= 1
+          claimedJobId = matchJobId
+          nextJob = { kind: 'match', fake }
+        }
+      }
+
       return {
         run: (args, options) => {
-          const isFirstPart = args.includes('--shard') && args[args.indexOf('--shard') + 1]?.startsWith('1/')
-
-          if ((isFirstPart || args[0] === 'plan') && left > 0) {
-            left -= 1
-            claimedJobId = matchJobId
-            nextJob = { kind: 'match', fake }
+          if (args.includes('--shard') && args[args.indexOf('--shard') + 1]?.startsWith('1/')) {
+            queueMatch()
           }
 
           return exporter.run(args, options)
+        },
+        startRender: (args, options) => {
+          queueMatch()
+
+          return exporter.startRender(args, options)
         },
       }
     }

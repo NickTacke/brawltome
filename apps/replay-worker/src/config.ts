@@ -77,10 +77,12 @@ export function readConfig(env: Env): WorkerConfig {
   }
 }
 
-// null turns art off, for a worker without the bundle. read from the bundle's source, since asking the export means
-// loading the game
+// null turns art off, for a worker without the bundle or with one from before render --plan-first, which would fail
+// every match for good. read from the bundle's source, since asking the export means loading the game
 export function readArtFormat(animsPath: string): number | null {
-  if (!existsSync(join(animsPath, 'scripts', 'export.ts'))) {
+  const scriptPath = join(animsPath, 'scripts', 'export.ts')
+
+  if (!existsSync(scriptPath) || !readFileSync(scriptPath, 'utf8').includes('--plan-first')) {
     return null
   }
 

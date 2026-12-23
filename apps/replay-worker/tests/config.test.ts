@@ -102,7 +102,10 @@ describe('the art format', () => {
   }
 
   test('is the format the export bundle writes', () => {
-    const animsPath = bundle({ 'scripts/export.ts': '', 'src/format.ts': 'export const FORMAT = 3;\n' })
+    const animsPath = bundle({
+      'scripts/export.ts': '// render --plan-first',
+      'src/format.ts': 'export const FORMAT = 3;\n',
+    })
 
     expect(readArtFormat(animsPath)).toBe(3)
   })
@@ -112,8 +115,16 @@ describe('the art format', () => {
     expect(readArtFormat('/no/such/folder')).toBeNull()
   })
 
+  test('is null for a bundle from before render --plan-first', () => {
+    const files = { 'scripts/export.ts': '// render', 'src/format.ts': 'export const FORMAT = 3;\n' }
+
+    expect(readArtFormat(bundle(files))).toBeNull()
+  })
+
   test('is null when the bundle does not say its format', () => {
-    expect(readArtFormat(bundle({ 'scripts/export.ts': '', 'src/format.ts': 'export const OTHER = 1;\n' }))).toBeNull()
+    const files = { 'scripts/export.ts': '// render --plan-first', 'src/format.ts': 'export const OTHER = 1;\n' }
+
+    expect(readArtFormat(bundle(files))).toBeNull()
   })
 })
 

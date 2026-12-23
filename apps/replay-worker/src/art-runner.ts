@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ArtClient, ArtFailureCode, ArtJob, ArtResult, ClaimedArt, PackedArtResult } from './art-client'
 import { ArtRefusedError, LeaseLostError, ResultUnansweredError } from './art-client'
-import type { Exporter } from './art-export'
+import type { Exporter, ExportRun, StartedRender } from './art-export'
 import type { JobFiles } from './art-files'
 import {
   isSetIndexPath,
@@ -217,7 +217,22 @@ export class ArtRunner {
 
     const isFromSets = await this.canDrawFromSets(attempt, gameFolder)
     const setsArgs = isFromSets ? ['--sets', files.index] : []
-    const planned = await this.step(attempt, ['plan', gameFolder, files.line, ...setsArgs])
+    const outputArgs = ['--have', files.have, '--manifest', files.manifest]
+    const args = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
+    const options = { timeoutMs: this.deps.exportTimeoutMs, signal: attempt.leaseLost }
+    const started = this.deps.exporter.startRender(args, options)
+
+    try {
+      return await this.drawMatch(attempt, started, isFromSets)
+    } finally {
+      // it still waits for its go-ahead when the match isn't drawn after all
+      await started.stop()
+    }
+  }
+
+  private async drawMatch(attempt: Attempt, started: StartedRender, isFromSets: boolean): Promise<Outcome> {
+    const { job, files } = attempt
+    const planned = await this.planOf(attempt, started)
 
     if (planned.kind === 'failure') {
       return planned
@@ -253,9 +268,7 @@ export class ArtRunner {
     await this.download(job, downloaded, files.store)
     writeHave(files, present)
 
-    const outputArgs = ['--have', files.have, '--manifest', files.manifest]
-    const renderArgs = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
-    const rendered = await this.step(attempt, renderArgs)
+    const rendered = await this.timed(attempt, 'render', () => started.render())
 
     if (rendered.kind === 'failure') {
       return rendered
@@ -562,15 +575,37 @@ export class ArtRunner {
     }
   }
 
-  private async step(attempt: Attempt, args: string[], timeoutMs = this.deps.exportTimeoutMs): Promise<StepOutput> {
-    const command = commandOf(args)
+  // the plan's line, or why the export ended without one
+  private async planOf(attempt: Attempt, started: StartedRender): Promise<StepOutput> {
     const startedMs = performance.now()
-    const run = await this.deps.exporter.run(args, { timeoutMs, signal: attempt.leaseLost })
+    const planned = await started.planned
 
-    const elapsedSeconds = ((performance.now() - startedMs) / 1000).toFixed(1)
+    if (planned.kind !== 'planned') {
+      return this.outputOf(attempt, 'plan', planned, startedMs)
+    }
+
+    console.log(`export plan: done after ${secondsSince(startedMs)} s`)
+
+    return { kind: 'done', stdout: planned.plan }
+  }
+
+  private step(attempt: Attempt, args: string[], timeoutMs = this.deps.exportTimeoutMs): Promise<StepOutput> {
+    const options = { timeoutMs, signal: attempt.leaseLost }
+
+    return this.timed(attempt, commandOf(args), () => this.deps.exporter.run(args, options))
+  }
+
+  private async timed(attempt: Attempt, command: string, work: () => Promise<ExportRun>): Promise<StepOutput> {
+    const startedMs = performance.now()
+
+    return this.outputOf(attempt, command, await work(), startedMs)
+  }
+
+  // what a run that ended came to
+  private outputOf(attempt: Attempt, command: string, run: ExportRun, startedMs: number): StepOutput {
     const ending = run.kind === 'exited' ? `exit ${run.exitCode}` : 'stopped'
 
-    console.log(`export ${command}: ${ending} after ${elapsedSeconds} s`)
+    console.log(`export ${command}: ${ending} after ${secondsSince(startedMs)} s`)
 
     if (run.kind === 'stopped') {
       throw new LeaseLostError(`export ${command} for job ${attempt.job.jobId}: stopped`)
@@ -652,6 +687,10 @@ function throwIfLeaseLost(attempt: Attempt): void {
   if (attempt.leaseLost.aborted) {
     throw new LeaseLostError(`art job ${attempt.job.jobId}: the lease was lost`)
   }
+}
+
+function secondsSince(startedMs: number): string {
+  return ((performance.now() - startedMs) / 1000).toFixed(1)
 }
 
 function failure(code: ArtFailureCode, message: string): Failure {
