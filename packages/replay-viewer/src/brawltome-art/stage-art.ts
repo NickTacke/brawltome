@@ -11,7 +11,7 @@ import { backdropIn } from './backdrop-file'
 import { imageAt } from './load-image'
 import { isNumber, isRecord } from './shape'
 import type { StagePiece } from './stage-pieces'
-import { drawPiece, loadPieces, piecesIn, releasePieces } from './stage-pieces'
+import { drawPiece, loadPieces, movementsIn, piecesIn, releasePieces } from './stage-pieces'
 
 // what the stage needs of a loaded match: where its files are, and the two the level is drawn from
 export type StageSource = {
@@ -114,7 +114,7 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 
   const [background, { pieces, missing }] = await Promise.all([
     backgroundOf(source, wanted, get, signal),
-    loadPieces(piecesIn(art, movements, source.stepMs), pieceSource, get, signal),
+    loadPieces(piecesIn(art, movementsIn(movements, source.stepMs)), pieceSource, get, signal),
   ])
 
   // an image that was aborted counts as one that failed, so the signal is what says the level is no longer wanted

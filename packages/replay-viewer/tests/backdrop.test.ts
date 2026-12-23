@@ -67,13 +67,24 @@ const artAssets = {
   'Lit.png': 'art/lit.webp',
   'Backdrop.0': 'sheets/backdrop.webp',
   'BG_Anim.jpg': 'sheets/animated.webp',
+  'Outside.png': '../secret.webp',
 }
+
+// one round of a platform that slides so far right and back
+const sliding = (far: number) => ({
+  periodMs: 3200,
+  keys: [
+    [0, 0, 0, 0],
+    [1600, far, 0, 0],
+    [3200, 0, 0, 0],
+  ],
+})
 
 function mapWith(field: unknown) {
   return {
     format: 3,
     background: { asset: 'sheets/still.webp', width: 1920, height: 1080 },
-    layout: { art: [piece('Plat.png')] },
+    layout: { art: [piece('Plat.png')], movements: [sliding(100)] },
     artAssets,
     backdrop: field,
   }
@@ -89,8 +100,16 @@ const storeWith = (field: unknown) => (url: string) => {
 
 type Setup = { field?: unknown; options?: Partial<AnimateOptions> }
 
+function assetUrl(path: string): string {
+  if (path.startsWith('..')) {
+    throw new Error(`${path} is outside the art store`)
+  }
+
+  return path
+}
+
 async function stillStage(field: unknown): Promise<StageArt> {
-  const source = { assetUrl: (path: string) => path, mapPath: 'maps/m.json', background: undefined, stepMs: 16 }
+  const source = { assetUrl, mapPath: 'maps/m.json', background: undefined, stepMs: 16 }
 
   return loadStageArt(source, storeWith(field), new AbortController().signal)
 }
@@ -217,6 +236,30 @@ describe('the art a level animates over its background', () => {
     expect(made.filter(({ isClosed }) => isClosed).map(({ source }) => source)).toEqual(STILL)
   })
 
+  test('moves the platforms that go with it as the level moves its own', async () => {
+    const stage = await animatedStage({ field: { ...backdrop, art: [{ ...piece('Lit.png'), movement: 0 }] } })
+
+    // 50 steps are 800 ms, half the way there
+    expect(cornerOf(drawn(stage, 50)[3], 0, 0)).toEqual([50, 0])
+  })
+
+  test('moves them by its own movements where it brings those', async () => {
+    const art = [{ ...piece('Lit.png'), movement: 1 }]
+    const stage = await animatedStage({ field: { ...backdrop, art, movements: [sliding(100), sliding(300)] } })
+
+    expect(cornerOf(drawn(stage, 50)[3], 0, 0)).toEqual([150, 0])
+  })
+
+  test('takes the platforms away on a level that has none with it', async () => {
+    expect(filesOf(drawn(await animatedStage({ field: { ...backdrop, art: [] } })))).toEqual(ANIMATED.slice(0, 3))
+  })
+
+  test('does without a platform whose image the export left out', async () => {
+    const stage = await animatedStage({ field: { ...backdrop, art: [piece('Lost.png'), piece('Lit.png')] } })
+
+    expect(filesOf(drawn(stage))).toEqual([...ANIMATED.slice(0, 3), 'art/lit.webp'])
+  })
+
   test('is given back with the level', async () => {
     releaseStageArt(await animatedStage())
 
@@ -313,6 +356,10 @@ describe('the still picture is kept', () => {
       'an element of an animation that is not there',
       { ...backdrop, elements: [{ animation: 5, matrix: [1, 0, 0, 1, 0, 0] }] },
     ],
+    ['platform art that is no list', { ...backdrop, art: 'Lit.png' }],
+    ['a broken piece of platform art', { ...backdrop, art: [piece('Lit.png'), { file: 'Lit.png', x: 0 }] }],
+    ['platform art outside the store', { ...backdrop, art: [piece('Lit.png'), piece('Outside.png')] }],
+    ['a platform whose movement is not there', { ...backdrop, art: [{ ...piece('Lit.png'), movement: 7 }] }],
     ['an element without a place', { ...backdrop, elements: [{ animation: 0 }] }],
     ['an element that starts past its end', { ...backdrop, elements: [{ ...backdrop.elements[0], startFrame: 100 }] }],
   ]

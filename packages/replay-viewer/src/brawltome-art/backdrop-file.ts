@@ -3,8 +3,8 @@
 import type { Matrix } from '@brawltome/replay-core'
 import type { BackdropRound } from './backdrop-clock'
 import { isNumber, isRecord } from './shape'
-import type { MapPiece } from './stage-pieces'
-import { piecesIn } from './stage-pieces'
+import type { MapPiece, Movements, PieceSource } from './stage-pieces'
+import { mapPieceOf, movementsIn, pieceUrl } from './stage-pieces'
 
 // [sheet, sx, sy, sw, sh, x, y, w, h]: the sheet a piece is on, its rectangle there in pixels, and the rectangle it
 // covers in its own units
@@ -25,14 +25,12 @@ export type BackdropFile = {
   elements: BackdropElement[]
   // the image that takes the background's place, without the art that is animated here
   pictureUrl: string | undefined
-  // the platform art that takes the place of the level's
-  art: { mapPieces: MapPiece[]; assetUrl: (path: string) => string; assets: Record<string, string> } | undefined
+  // the platform art that takes the place of the level's, where it has some of its own
+  art: (PieceSource & { mapPieces: MapPiece[] }) | undefined
 }
 
-export type BackdropContext = {
-  assetUrl: (path: string) => string
-  // the images the map file names, by the name it has for each
-  assets: Record<string, string>
+export type BackdropContext = PieceSource & {
+  // the level's own, which its platform art names too
   movements: unknown
   stepMs: number
 }
@@ -119,6 +117,34 @@ function elementOf(value: unknown, animations: BackdropAnimation[]): BackdropEle
   return startFrame < animation.frameCount ? { ...animation, matrix, startFrame, plays } : refuse('a start frame')
 }
 
+// the level's own pieces do without one that is broken. these take the place of whole ones, so a level never swaps
+// good platforms for what is left of them
+function platformOf(value: unknown, movements: Movements, source: PieceSource): MapPiece {
+  const piece = mapPieceOf(value, movements) ?? refuse('a piece of platform art')
+  const isMovementLost = isRecord(value) && value.movement !== undefined && !piece.movement
+
+  if (isMovementLost) {
+    return refuse('the movement of a platform')
+  }
+
+  // throws for an image outside the art store
+  pieceUrl(source, piece)
+
+  return piece
+}
+
+function platformsIn(backdrop: Record<string, unknown>, context: BackdropContext): BackdropFile['art'] {
+  if (backdrop.art === undefined) {
+    return undefined
+  }
+
+  const { assetUrl, assets, stepMs } = context
+  const movements = movementsIn(backdrop.movements ?? context.movements, stepMs)
+  const mapPieces = listOf(backdrop.art, 'platform art').map((piece) => platformOf(piece, movements, context))
+
+  return { mapPieces, assetUrl, assets }
+}
+
 function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContext): BackdropFile {
   const { assetUrl, assets } = context
 
@@ -132,13 +158,12 @@ function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContex
   )
 
   const animations = listOf(backdrop.animations, 'animations').map((animation) => animationOf(animation, pieces))
-  const mapPieces = piecesIn(backdrop.art, context.movements, context.stepMs)
 
   return {
     sheetUrls,
     elements: listOf(backdrop.elements, 'elements').map((element) => elementOf(element, animations)),
     pictureUrl: backdrop.picture === undefined ? undefined : urlOf(backdrop.picture),
-    art: mapPieces.length > 0 ? { mapPieces, assetUrl, assets } : undefined,
+    art: platformsIn(backdrop, context),
   }
 }
 
