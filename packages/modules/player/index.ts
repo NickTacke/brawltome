@@ -76,6 +76,9 @@ export {
 } from './db/names/name-verification'
 export { createPostgresPlayerReferences } from './db/names/player-references'
 export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/ranked/postgres-ranked-players'
+export { createPlayerStandingsReader, type PlayerStandingsReader } from './db/standings/player-standings-reader'
+export type { LadderHistory, PlayerHistoryInput } from './db/standings/read-player-history'
+export type { PlayerStandings } from './db/standings/read-player-standings'
 export {
   type CanonicalPlayerNameEvidence,
   isUsablePlayerName,
@@ -98,6 +101,9 @@ export type {
   PlayerDiscoverySnapshotStream,
   PlayerDiscoverySource,
 } from './domain/discovery-facts'
+export { type PlaySession, playSessions } from './domain/play-sessions'
+export type { KnownPlayer } from './domain/player-names'
+export type { SeasonStanding } from './domain/player-standing'
 export {
   coverageBandOf,
   type DueCoverageRefresh,
@@ -123,6 +129,7 @@ export {
   rankedFreshness,
 } from './domain/ranked-profile'
 export type { CanonicalRankedEffect } from './domain/ranked-write'
+export type { HistoryPoint, LadderPoints } from './domain/rating-history'
 export { firstDetectedSeason } from './domain/season-starts'
 export { interactivePlayerRefreshContract } from './jobs/interactive-player-refresh-contract'
 export {

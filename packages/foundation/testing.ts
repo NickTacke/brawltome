@@ -126,8 +126,10 @@ export type PlanNode = {
   Plans?: PlanNode[]
 }
 
-// the statements a call sends, as postgres.js prepares them; without fetch_types the client's own pg_type lookup
-// is not among them
+// postgres.js looks the array types up on each new connection, or it couldn't send array parameters
+const isArrayTypeLookup = (statement: string) => statement.includes('from pg_catalog.pg_type')
+
+// the statements a call sends, as postgres.js prepares them, without the client's own
 export async function captureStatements(
   connectionString: string,
   run: (database: Database) => Promise<unknown>,
@@ -135,7 +137,7 @@ export async function captureStatements(
   const statements: string[] = []
 
   const capturing = databaseOn(
-    postgres(connectionString, { max: 1, fetch_types: false, debug: (_, query) => statements.push(query) }),
+    postgres(connectionString, { max: 1, debug: (_, statement) => statements.push(statement) }),
   )
 
   try {
@@ -144,7 +146,7 @@ export async function captureStatements(
     await capturing.close()
   }
 
-  return statements
+  return statements.filter((statement) => !isArrayTypeLookup(statement))
 }
 
 function collectPlanNodes(node: PlanNode): PlanNode[] {

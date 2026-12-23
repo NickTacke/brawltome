@@ -18,6 +18,7 @@ player discovery facts. The migrations in `migrations/` own it.
   - `career/`: the career profile, and the guild it names
   - `names/`: names from the ladders and from team names, checking them against V0, and finding a player by name
   - `ladder/`: the ladder standings, their history, the ladder days, and which season they belong to
+  - `standings/`: where many players stand in each mode, and every ladder of one player in a season
   - `legends/`: legend games and picks over many players
   - `discovery/`: the player facts and changes the search index reads
   - `background-refresh/`: what decides who is refreshed without being asked: profile views, how old each profile is,
@@ -45,6 +46,25 @@ and there were 240,000 changes a day in the first week of season 43, so about 13
 
 The profile's rating history joins these rows with `players.ranked_rating_history`, which gets a point when a profile is
 refreshed. That one also has players with fewer than 10 games, who aren't on the ladder.
+
+## Standings and history of a player
+
+`createPlayerStandingsReader(database)` answers from what we store and never calls Brawlhalla:
+
+- `standingsOf(ids)`: names and standings of many players in four queries. Each mode has the standing of the newest season we
+  saw them play it in, and 2v2 all teams of that season. `domain/player-standing.ts` picks between the ladder and the last
+  profile refresh, the same way in every mode.
+- `historyOf({ brawlhallaId, season, since, mode })`: every ladder of a player in one season, with the last point before
+  `since`. 1v1 also gets the refresh points from before its first ladder point and after its last.
+- `currentSeason()`
+
+A standing belongs to the season we saw it in, counted from when the ladder is back after a reset (`seasonAt`).
+
+`playSessions` turns one 1v1 ladder of that history into sessions. It only counts changes that start at a ladder point,
+because games before a refresh can have gone unseen.
+
+`domain/player-names.ts` has the name and aliases of a player for these reads and for the discovery facts, so an answer
+shows the name the search finds.
 
 ## Names from the ladders
 

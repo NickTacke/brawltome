@@ -1,7 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { createReadCache } from '@brawltome/foundation'
 import { firstDetectedSeason, ladderResetBy } from '../../domain/season-starts'
-import { readSeasonStarts } from './read-season-starts'
+import { createSeasonStartsReader } from './read-season-starts'
 
 export type SeasonRating = {
   brawlhallaId: number
@@ -13,12 +12,9 @@ export type SeasonRating = {
   mainLegend: string | null
 }
 
-// finding the season start goes through the whole rating history
-const seasonStartsLifetimeMs = 60 * 60 * 1000
-
 // reads the 1v1 rating of those players who were seen on the ladder this season, in no particular order
 export function createSeasonRatingsReader(database: Database): (playerIds: number[]) => Promise<SeasonRating[]> {
-  const cachedSeasonStarts = createReadCache(() => readSeasonStarts(database), seasonStartsLifetimeMs)
+  const cachedSeasonStarts = createSeasonStartsReader(database)
 
   return async (playerIds) => {
     const current = (await cachedSeasonStarts()).at(-1)

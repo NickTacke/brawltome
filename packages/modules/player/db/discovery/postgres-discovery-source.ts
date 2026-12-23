@@ -1,43 +1,33 @@
 import type { Database, Queryable } from '@brawltome/foundation'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { legendSlug } from '@brawltome/game-data/reference-data'
-import { isUsablePlayerName, selectCanonicalPlayerName } from '../../domain/canonical-name'
 import type {
   PlayerDiscoveryFact,
   PlayerDiscoverySnapshotStream,
   PlayerDiscoverySource,
 } from '../../domain/discovery-facts'
-import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
+import { choosePlayerNames } from '../../domain/player-names'
 import { isLadderNewer } from '../../domain/ranked-observation'
+import { readStoredNames } from '../names/read-stored-names'
 
 const deliveredTrimBatch = 1_000
 
 type FactRow = {
   brawlhalla_id: number
-  player_name: string | null
   last_success_at: Date | null
   region: string | null
   rating: number | null
   games: number | null
   ranked_main_legend_name_key: string | null
 }
-type CareerProfileRow = {
-  brawlhalla_id: number
-  player_name: string | null
-  last_success_at: Date | null
-  snapshot_source: string
-}
 type LegacyRow = {
   brawlhalla_id: number
-  player_name: string
   region: string | null
   rating: number | null
   view_count: number
   best_legend: number | null
 }
-type AliasRow = { brawlhalla_id: number; display_alias: string }
 type CareerLegendRow = { brawlhalla_id: number; legend_name_key: string }
-type LeaderboardNameRow = { brawlhalla_id: number; player_name: string; observed_at: Date }
 type LeaderboardRankedRow = {
   brawlhalla_id: number
   region: string
@@ -61,21 +51,11 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
     return []
   }
 
+  const names = await readStoredNames(sql, requestedIds)
+
   const ranked = await sql<FactRow[]>`
-    SELECT brawlhalla_id, player_name, last_success_at, region, rating, games, ranked_main_legend_name_key
+    SELECT brawlhalla_id, last_success_at, region, rating, games, ranked_main_legend_name_key
     FROM players.ranked_profiles
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
-  `
-
-  const careers = await sql<CareerProfileRow[]>`
-    SELECT brawlhalla_id, player_name, last_success_at, snapshot_source
-    FROM players.career_profiles
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
-  `
-
-  const leaderboardNames = await sql<LeaderboardNameRow[]>`
-    SELECT brawlhalla_id, player_name, observed_at
-    FROM players.leaderboard_name_observations
     ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
   `
 
@@ -93,34 +73,18 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
   `
 
   const legacy = await sql<LegacyRow[]>`
-    SELECT brawlhalla_id, player_name, region, rating, view_count, NULL::integer AS best_legend
+    SELECT brawlhalla_id, region, rating, view_count, NULL::integer AS best_legend
     FROM players.legacy_discovery_profiles
     ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
   `
 
   const profileLegacy = await sql<LegacyRow[]>`
-    SELECT brawlhalla_id, player_name, NULL::text AS region, rating, 0 AS view_count, best_legend
+    SELECT brawlhalla_id, NULL::text AS region, rating, 0 AS view_count, best_legend
     FROM players.legacy_profile_discovery
     ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
   `
 
-  const canonicalAliases = await sql<AliasRow[]>`
-    SELECT brawlhalla_id, display_alias
-    FROM players.discovery_aliases
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
-    ORDER BY observed_at DESC, normalized_alias
-  `
-
-  const legacyAliases = await sql<AliasRow[]>`
-    SELECT brawlhalla_id, display_alias
-    FROM players.legacy_discovery_aliases
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
-    ORDER BY observed_at DESC, normalized_alias
-  `
-
   const rankedById = new Map(ranked.map((row) => [row.brawlhalla_id, row]))
-  const careerById = new Map(careers.map((row) => [row.brawlhalla_id, row]))
-  const leaderboardById = new Map(leaderboardNames.map((row) => [row.brawlhalla_id, row]))
   const leaderboardRankedById = new Map(leaderboardRanked.map((row) => [row.brawlhalla_id, row]))
   const careerLegendById = new Map(careerLegends.map((row) => [row.brawlhalla_id, row.legend_name_key]))
   const profileLegacyById = new Map(profileLegacy.map((row) => [row.brawlhalla_id, row]))
@@ -133,74 +97,18 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
     })
   }
 
-  const aliasesById = new Map<number, string[]>()
+  return [...names]
+    .sort(([left], [right]) => left - right)
+    .flatMap(([brawlhallaId, stored]) => {
+      const chosen = choosePlayerNames(brawlhallaId, stored)
 
-  for (const alias of [...canonicalAliases, ...legacyAliases]) {
-    const aliases = aliasesById.get(alias.brawlhalla_id) ?? []
-
-    if (!aliases.includes(alias.display_alias)) {
-      aliases.push(alias.display_alias)
-    }
-
-    aliasesById.set(alias.brawlhalla_id, aliases)
-  }
-
-  const identities = new Set([
-    ...rankedById.keys(),
-    ...careerById.keys(),
-    ...leaderboardById.keys(),
-    ...legacyById.keys(),
-  ])
-
-  return [...identities]
-    .sort((left, right) => left - right)
-    .flatMap((brawlhallaId) => {
-      const canonical = rankedById.get(brawlhallaId)
-      const career = careerById.get(brawlhallaId)
-      const leaderboard = leaderboardById.get(brawlhallaId)
-      const fallback = legacyById.get(brawlhallaId)
-
-      const nameEvidence = selectCanonicalPlayerName({
-        brawlhallaId,
-        ranked: canonical?.player_name ? { name: canonical.player_name, observedAt: canonical.last_success_at } : null,
-        career: career?.player_name
-          ? {
-              name: career.player_name,
-              observedAt: career.last_success_at,
-              legacy: career.snapshot_source === 'legacy-v2',
-            }
-          : null,
-        leaderboard: leaderboard ? { name: leaderboard.player_name, observedAt: leaderboard.observed_at } : null,
-      })
-
-      const name = nameEvidence?.name ?? fallback?.player_name
-
-      if (!name || !isUsablePlayerName(name, brawlhallaId)) {
+      if (!chosen) {
         return []
       }
 
+      const canonical = rankedById.get(brawlhallaId)
+      const fallback = legacyById.get(brawlhallaId)
       const canonicalAvailable = canonical?.last_success_at !== null && canonical?.last_success_at !== undefined
-
-      const aliases = (aliasesById.get(brawlhallaId) ?? []).filter(
-        (alias) => alias !== name && decodeV0CareerNameCandidate(alias) !== name,
-      )
-
-      for (const candidate of [
-        canonical?.player_name,
-        career?.player_name,
-        leaderboard?.player_name,
-        fallback?.player_name,
-      ]) {
-        if (
-          candidate &&
-          candidate !== name &&
-          isUsablePlayerName(candidate, brawlhallaId) &&
-          decodeV0CareerNameCandidate(candidate) !== name &&
-          !aliases.includes(candidate)
-        ) {
-          aliases.push(candidate)
-        }
-      }
 
       // a leaderboard observation newer than the last V0 answer carries the current rating and region
       const observed = leaderboardRankedById.get(brawlhallaId)
@@ -220,7 +128,7 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
       return [
         {
           brawlhallaId,
-          name,
+          name: chosen.name,
           region: observedIsNewest
             ? observed.region
             : canonicalAvailable
@@ -242,7 +150,7 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
 
               return legend ? legendSlug(legend.heroId, legend.displayName) : null
             })(),
-          aliases,
+          aliases: chosen.aliases,
         },
       ]
     })
