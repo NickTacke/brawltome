@@ -94,6 +94,48 @@ describe('the items the camera frames', () => {
     expect(itemsAt(340)).toEqual([])
   })
 
+  test('a gadget from the sky that falls onto the stage', () => {
+    const object = itemOf({ class: 'a__AnimationBoomerang', owner: null, from: 100, to: 900 })
+
+    object.transform.push([120, 1, 0, 0, 1, 0, 700])
+
+    expect(framedAt(object)(120)).toEqual([{ x: 0, y: 700 - 80 / 2, hard: false }])
+  })
+
+  test('nothing from the sky once it is picked up', () => {
+    for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
+      const itemsAt = framedAt(itemOf({ class: name, owner: null, from: 100, to: 200 }))
+
+      expect(itemsAt(199)).toHaveLength(1)
+      expect(itemsAt(200)).toEqual([])
+    }
+  })
+
+  test('a thrown weapon that fades, in its last steps and in any match', () => {
+    const fading = (owner: number | null): FramedObject => ({
+      ...itemOf({ class: 'a__AnimationWeaponAxe', owner, from: 100, to: 200 }),
+      transform: [
+        [100, 1, 0, 0, 1, 0, 300],
+        [120, 1, 0, 0, 1, 600, 300],
+        [140, 1, 0, 0, 1, 0, 300],
+        [160, 1, 0, 0, 1, 0, 300],
+      ],
+      alpha: [[183, 0.97]],
+    })
+
+    for (const slots of [2, 3]) {
+      const itemsAt = framedAt(fading(1), slots)
+
+      expect(itemsAt(189)).toEqual([])
+      expect(itemsAt(190)).toEqual([{ x: 0, y: 300 - 160 / 2, hard: false }])
+      expect(itemsAt(199)).toHaveLength(1)
+      expect(itemsAt(200)).toEqual([])
+    }
+
+    // out of a knocked out player's hands
+    expect(framedAt(fading(null))(195)).toEqual([])
+  })
+
   // its art plays Ready on the step it's thrown and Danger from the next, then the runs given
   const thrownGadget = (...runs: Array<[number, number]>): FramedObject => ({
     ...itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 900 }),

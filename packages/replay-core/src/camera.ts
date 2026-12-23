@@ -27,7 +27,7 @@ export const CAMERA = {
   // while a player rides the spawn bot back after a KO and stands on it (its state 2 and 3), the bottom has this much
   // more room, but stops at the bottom of the level's collision (0x06b3-0x0757; `_-M2v._-Y1x`)
   spawnBotRoom: 350,
-  // weapons and crates: room about them (`_-U5l`, `_-X2N`), how far past the view a soft one may pull it each update
+  // weapons, gadgets and crates: room about them (`_-U5l`, `_-X2N`), how far past the view a soft one may pull it each update
   // (`_-s5f`, 25 x 0.384), and how long a dropped item stays framed after it's made (0x0f9e)
   itemRoomX: 320,
   itemRoomY: 180,
@@ -79,8 +79,8 @@ export type CameraTimeline = {
 // a player's x and y are their feet
 export type CameraInput = {
   players: Array<{ x: number; y: number; onSpawnBot: boolean }>
-  // hard: the view takes its room whole, but none below it (a thrown weapon in flight, in a match of two players);
-  // soft: the view grows towards its room by no more than itemReach an update
+  // hard: the view takes its room whole, but none below it (a thrown weapon or gadget in flight, in a match of two
+  // players); soft: the view grows towards its room by no more than itemReach an update
   items: Array<{ x: number; y: number; hard: boolean }>
 }
 
@@ -496,7 +496,8 @@ const crateLead = 38
 // throw's own first steps: it hit the ground, a wall or a player; it stops a step sooner when it stops dead
 const flightTurn = 10
 const throwSteps = 2
-// a thrown weapon that fades out once it has lain still is framed, softly, in its last 10 steps (its state 3)
+// a thrown weapon that fades out once it has lain still is framed, softly, in its last 10 steps (its state 3). one that
+// flies out of a knocked out player's hands fades too, but in its state 6, which the camera leaves out
 const fadeSteps = 10
 const defaultItemHeight = 120
 const weaponClass = 'a__AnimationWeapon'
@@ -702,7 +703,7 @@ export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = 
   })
 }
 
-// framedItems keeps the items the game frames: a thrown weapon only inside the bounds' sides and above their bottom
+// framedItems keeps the items the game frames: a thrown one only inside the bounds' sides and above their bottom
 // (0x0f2b)
 export function framedItems(input: CameraInput, bounds: Rect): CameraInput {
   const items = input.items.filter(
