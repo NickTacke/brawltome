@@ -1,7 +1,7 @@
 // the letters over a player, by the game's own rule (`_-519._-Bn` in 11.00): the first three of A to Z and 0 to 9 after
 // the clan tag, "TTM | HAKAI" as HAK. an accented letter isn't one of them, so "Lícia" is LCI
 const LENGTH = 3
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+const LETTERS = new Set('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
 
 const SEPARATORS = '|~=/'
 const TAG_WORD = 'XXX'
@@ -52,7 +52,7 @@ function lettersFrom(name: string, from: number, brackets: Bracket[], before = '
   for (let at = from; at < name.length && letters.length < LENGTH; at++) {
     const letter = name[at].toUpperCase()
 
-    if (!isIn(brackets, at) && LETTERS.includes(letter)) {
+    if (!isIn(brackets, at) && LETTERS.has(letter)) {
       letters += letter
     }
 
@@ -81,5 +81,5 @@ export function shortNameOf(name: string): string {
   // the game goes on from the start with the letters it has: "AB|CD" is CDA
   const shown = lettersFrom(name, 0, [], letters)
 
-  return shown || Array.from(name).slice(0, LENGTH).join('').toUpperCase()
+  return shown || Array.from(name.toUpperCase()).slice(0, LENGTH).join('')
 }

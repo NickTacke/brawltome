@@ -8,7 +8,7 @@ import type { Matrix, Rect } from './geometry.ts'
 import { positionAt } from './motion.ts'
 import { randomsFrom } from './random.ts'
 import type { Flight } from './sidekick-flight.ts'
-import { flightAnywhereIn, turnTo, waitOneStep } from './sidekick-flight.ts'
+import { flightAnywhereIn, settle, turnTo, waitOneStep } from './sidekick-flight.ts'
 import { lastAt, valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
 import type { LevelTint, Tint } from './tint.ts'
@@ -80,6 +80,10 @@ const LAYERS = {
 
 const isFree = (state: SidekickState | undefined) => state === 'waiting' || state === 'coming'
 
+// the states in which its place is the match's
+const isRecorded = (state: SidekickState | undefined) =>
+  state === 'carrying' || state === 'dropping' || state === 'passing'
+
 const middleOf = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 })
 
 const nearnessAlong = (shown: number, whole: number) => NEAREST + (1 - NEAREST) * (shown / whole)
@@ -115,29 +119,48 @@ function stretchesOf({ states }: Sidekick, endStep: number): Stretch[] {
 
 type Flying = { timeline: Timeline; sidekick: Sidekick; bounds: Rect; viewAt: (step: number) => Rect }
 
-// a flight that goes on from where the match had it last, or from over the view for one that was out of sight
-function returningFlight(flying: Flying, flight: Flight, step: number, before: SidekickState | undefined): Flight {
+// one that was out of sight comes from over the view
+function flightFromOverView(flying: Flying, flight: Flight, step: number): Flight {
   const { timeline, sidekick, bounds, viewAt } = flying
   const view = viewAt(step)
+  const above = { x: middleOf(view).x, y: view.y - OUT_OF_SIGHT }
+  const isFacingLeft = valueAt(timeline.state[String(sidekick.slot)]?.facingRight, step) ?? true
 
-  if (before === 'hidden') {
-    const above = { x: middleOf(view).x, y: view.y - OUT_OF_SIGHT }
-    const isFacingLeft = valueAt(timeline.state[String(sidekick.slot)]?.facingRight, step) ?? true
+  return { ...flight, ...placeDrawnAt(above, view, bounds), isFacingLeft, isReturning: true, target: undefined }
+}
 
-    return { ...flight, ...placeDrawnAt(above, view, bounds), isFacingLeft, isReturning: true, target: undefined }
-  }
-
+// one whose place was the match's goes on from where that was last. it starts to wait where it was drawn, but one that
+// comes for its player at once keeps its place as it was, and so jumps nearer to the middle of a close view, as in the
+// game
+function flightFromMatch(flying: Flying, flight: Flight, { from, state }: Stretch): Flight {
+  const { sidekick, bounds, viewAt } = flying
   const matrix = [1, 0, 0, 1, 0, 0]
 
   // its place is only recorded up to the step before, and past that it would be on its way to where it next lifts them
-  if (!keyAt(sidekick.transform, Math.max(0, step - 1), matrix)) {
+  if (!keyAt(sidekick.transform, Math.max(0, from - 1), matrix)) {
     return flight
   }
 
   const [a, , , , x, y] = matrix
-  const place = placeDrawnAt({ x, y }, view, bounds)
+  const place = state === 'waiting' ? placeDrawnAt({ x, y }, viewAt(from), bounds) : { x, y }
 
-  return { ...flight, ...place, scale: 1, share: 0, isFacingLeft: a < 0, isReturning: true, target: undefined }
+  return { ...flight, ...place, isFacingLeft: a < 0, isReturning: true, target: undefined }
+}
+
+// flightAtStartOf is a flight as a stretch finds it, after the state before
+function flightAtStartOf(flying: Flying, last: Flight, stretch: Stretch, before: SidekickState | undefined): Flight {
+  // it was drawn at its full size and in its own colours
+  const flight = isRecorded(before) ? { ...last, scale: 1, share: 0 } : last
+
+  if (!isFree(stretch.state)) {
+    return flight
+  }
+
+  if (before === 'hidden') {
+    return flightFromOverView(flying, flight, stretch.from)
+  }
+
+  return isRecorded(before) ? flightFromMatch(flying, flight, stretch) : flight
 }
 
 // comes for its player slowly first, and is there when it lifts them
@@ -157,12 +180,15 @@ function flightsOf(flying: Flying): Float32Array {
     flights.set([flight.x, flight.y, flight.scale, flight.share, flight.isFacingLeft ? 1 : 0], step * FIELDS)
   }
 
-  stretchesOf(sidekick, timeline.endStep).forEach(({ from, to, state }, index, stretches) => {
+  stretchesOf(sidekick, timeline.endStep).forEach((stretch, index, stretches) => {
+    const { from, to, state } = stretch
     const end = Math.min(to, timeline.endStep + 1)
-    const before = stretches[index - 1]?.state
 
-    if (isFree(state) && before && !isFree(before)) {
-      flight = returningFlight(flying, flight, from, before)
+    flight = flightAtStartOf(flying, flight, stretch, stretches[index - 1]?.state)
+
+    // out of sight it goes on to shrink and to take on the level's colour
+    if (state === 'hidden') {
+      flight = settle(flight, to - from)
     }
 
     if (state === 'waiting') {

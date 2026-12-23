@@ -61,6 +61,24 @@ describe('a waiting sidekick', () => {
     expect(waitOneStep(waitingAt(0), wide, 0, chances(0, 0, 0)).target?.x).toBe(-600)
   })
 
+  test('never aims further than 600 up or down', () => {
+    const tall: Rect = { ...area, y: -2000, height: 4000 }
+
+    expect(waitOneStep(waitingAt(0, 0), tall, 0, chances(0, 1, 0)).target?.y).toBe(600)
+    expect(waitOneStep(waitingAt(0, 0), tall, 0, chances(0, 0, 0)).target?.y).toBe(-600)
+  })
+
+  test('picks its next target once it is there', () => {
+    const random = chances(1, 0, 0, 0, 1, 0.5)
+    const settingOff = waitOneStep(waitingAt(0), area, 0, random)
+    const there = waitOneStep(settingOff, area, 3000, random)
+    const next = waitOneStep(there, area, 3016, random)
+
+    expect(there).toMatchObject({ x: 400, y: -300 })
+    // the far end of its area is further than 600 away
+    expect(next.target).toMatchObject({ x: -200, y: -100, leavesMs: 6016 })
+  })
+
   test('comes back into its area faster than it drifts in it', () => {
     // to 400, -300
     const { x } = waitOneStep(waitingAt(1000), area, 0, chances(0, 0, 1))
@@ -74,6 +92,23 @@ describe('a waiting sidekick', () => {
 
     expect(flightTo(false)).toBe(300)
     expect(flightTo(true)).toBe(-300)
+  })
+
+  test('that just let go aims inside its area', () => {
+    const flight = { ...waitingAt(100), isReturning: true }
+
+    expect(waitOneStep(flight, area, 0, chances(1, 0.5, 1)).target?.x).toBe(400)
+    expect(waitOneStep({ ...flight, isFacingLeft: true }, area, 0, chances(1, 0.5, 1)).target?.x).toBe(-400)
+  })
+
+  test('that let go looks anywhere for its second target', () => {
+    // it faces right, to 100, -300 first
+    const random = chances(0.5, 0, 0, 0, 0, 0)
+    const first = waitOneStep({ ...waitingAt(-200), isReturning: true }, area, 0, random)
+    const second = waitOneStep(waitOneStep(first, area, 1900, random), area, 1916, random)
+
+    expect(first.target?.x).toBe(100)
+    expect(second.target?.x).toBe(-400)
   })
 
   test('shrinks to half its size and takes on the colour of the level, a little each step', () => {
