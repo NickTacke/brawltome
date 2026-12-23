@@ -21,7 +21,7 @@ function isThemeName(name: string): name is ThemeName {
 }
 
 // set by the viewer itself on its own elements, so they need no default
-const ownProperties = new Set(['reserved', 'player'])
+const ownProperties = new Set(['reserved', 'player', 'switches', 'menu-room', 'menu-rows', 'menu-whole', 'menu-cut'])
 
 function withFallbacks(css: string): string {
   return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
@@ -287,11 +287,22 @@ export const VIEWER_CSS = withFallbacks(`
   flex-direction: column; background: var(--btv-control); border: 1px solid var(--btv-line);
   border-radius: var(--btv-radius); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
 }
-.btv-view .btv-menu-panel { min-width: 17em; }
-/* up to the top of the screen, from the bar's top edge */
-.btv:fullscreen .btv-menu-panel {
-  max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; box-sizing: border-box;
+/* a menu with only so much room scrolls */
+.btv-menu-panel { max-height: var(--btv-menu-room); overflow-y: auto; box-sizing: border-box; }
+.btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + var(--btv-switches)); min-width: 17em; }
+/* one that doesn't fit ends halfway a row, so what is left to scroll to shows. a row is 2.3em, unless its label wraps */
+@supports (height: round(down, 1px, 1px)) {
+  .btv-view .btv-menu-panel {
+    --btv-menu-whole: calc(var(--btv-menu-rows) * 2.3em + 19px);
+    --btv-menu-cut: calc(round(down, var(--btv-menu-room) - 1.15em - 15px, 2.3em) + 1.15em + 15px);
+    max-height: max(
+      var(--btv-menu-cut),
+      var(--btv-menu-room) - 1000 * max(0px, var(--btv-menu-whole) - var(--btv-menu-room))
+    );
+  }
 }
+/* up to the top of the screen, from the bar's top edge */
+.btv:fullscreen .btv-menu-panel { --btv-menu-room: calc(100vh - var(--btv-reserved) + 40px); }
 .btv-menu-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 8px;
   color: var(--btv-muted);
@@ -324,7 +335,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-toggle input:checked ~ .btv-check { opacity: 1; }
 /* in two columns before the stage gets too low for all of them under each other */
 @container (max-width: 680px) {
-  .btv-view .btv-menu-panel { min-width: 28em; }
+  .btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + round(up, var(--btv-switches) / 2, 1)); min-width: 28em; }
   .btv-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
   /* the tick goes before its label, as after it it's as close to the one beside it */
   .btv-toggle { white-space: normal; justify-content: flex-start; gap: 8px; }
@@ -360,12 +371,8 @@ export const VIEWER_CSS = withFallbacks(`
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
   .btv-menu { position: static; }
   .btv-view .btv-menu-panel {
-    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
-    box-sizing: border-box;
-  }
-  /* when it doesn't fit it ends halfway a row (all are 2.3em), so what is left to scroll to shows. 15px is the rest */
-  @supports (height: round(down, 1px, 1px)) {
-    .btv-view .btv-menu-panel { max-height: calc(round(down, 100% - 79px - 1.15em, 2.3em) + 1.15em + 15px); }
+    --btv-menu-rows: calc(2 + round(up, var(--btv-switches) / 2, 1)); --btv-menu-room: calc(100% - 64px);
+    left: 8px; right: 8px; bottom: 56px; min-width: 0;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
