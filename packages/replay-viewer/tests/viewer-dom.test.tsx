@@ -16,7 +16,7 @@ import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { VIEWER_CSS } from '../src/ui/styles'
 import { fakeContext, imagesOf, textsOf } from './fake-canvas'
-import { timelineWithSidekick, viewerTimeline } from './fixture'
+import { stageWithBlastZones, timelineWithSidekick, viewerTimeline } from './fixture'
 
 const timeline = viewerTimeline()
 
@@ -1557,6 +1557,24 @@ test('the sidekicks have a switch only in a match that records them, and are off
   expect(switchOf('Sidekicks')).toBeUndefined()
 })
 
+test('the sidekicks have no switch once the art failed and portraits stand in', async () => {
+  const standIn = { drawPlayer: () => {} }
+  const down = () => Promise.reject(new Error('art server down'))
+
+  render({
+    timeline: timelineWithSidekick(),
+    art: { drawPlayer: () => {}, drawSidekick: () => {}, preload: down },
+    standIn,
+    onError: () => {},
+  })
+
+  await act(async () => {})
+  act(() => button('View').click())
+
+  expect(switchOf('Damage and stocks')).toBeDefined()
+  expect(switchOf('Sidekicks')).toBeUndefined()
+})
+
 test('the sidekicks are drawn once they are turned on', () => {
   const drawn: string[] = []
   const drawSidekick = ({ state }: SidekickDrawing) => void drawn.push(state)
@@ -1569,6 +1587,33 @@ test('the sidekicks are drawn once they are turned on', () => {
   act(() => switchOf('Sidekicks')?.click())
 
   expect(drawn).toContain('carrying')
+})
+
+// it flies on from where it let go, as the view that is shown has it
+test.each([
+  ['game camera', 'game', {}],
+  ['whole stage', 'stage', {}],
+  ['blast zones', 'stage', { stage: true }],
+] as const)('a sidekick lets go of its player in the view of the %s', (_, defaultCamera, overlays) => {
+  const drawn: SidekickDrawing[] = []
+
+  const art = {
+    drawPlayer: () => {},
+    drawSidekick: (_ctx: unknown, sidekick: SidekickDrawing) => void drawn.push(sidekick),
+  }
+
+  render({
+    timeline: { ...timelineWithSidekick(), stage: stageWithBlastZones },
+    art,
+    defaultCamera,
+    defaultOverlays: { sidekicks: true, ...overlays },
+    defaultStep: 450,
+  })
+
+  const [, , , , x = 0, y = 0] = drawn.at(-1)?.matrix ?? []
+
+  expect(drawn.at(-1)?.state).toBe('waiting')
+  expect(Math.hypot(x - 1800, y + 700)).toBeLessThan(15)
 })
 
 test('the canvas follows the screen to a new pixel ratio', () => {

@@ -1,4 +1,5 @@
 import type { ReplayTimeline } from '@brawltome/api-client'
+import type { ReplayStage } from '@brawltome/replay-core'
 
 const noSeries = {
   move: [],
@@ -111,7 +112,7 @@ export function viewerTimeline(): ReplayTimeline {
 }
 
 // player 1's sidekick: it waits over the stage, comes for them when they are knocked out at 400, and carries them back
-// in from 425 until 450
+// in from 425 until 450. as in a replay, its last place is on the step before it lets go, here far from the middle
 export function viewerSidekick(): NonNullable<ReplayTimeline['sidekicks']>[number] {
   return {
     slot: 1,
@@ -129,7 +130,7 @@ export function viewerSidekick(): NonNullable<ReplayTimeline['sidekicks']>[numbe
     animation: [[0, 1, 0, 0]],
     transform: [
       [425, 1, 0, 0, 1, 500, -300],
-      [450, 1, 0, 0, 1, 500, 0],
+      [449, 1, 0, 0, 1, 1800, -700],
     ],
   }
 }
@@ -139,4 +140,22 @@ export function timelineWithSidekick(): ReplayTimeline {
   const objectAnimations = [...timeline.objectAnimations, { class: 'a__AnimationRobot', name: 'Ready' }]
 
   return { ...timeline, objectAnimations, sidekicks: [viewerSidekick()] }
+}
+
+export const stageWithBlastZones: ReplayStage = {
+  step: 0,
+  collisionTypes: [],
+  collisions: [],
+  respawns: [],
+  cameraBounds: [-1000, -800, 3000, 1600],
+  blastZones: {
+    left: -4000,
+    top: -3000,
+    right: 4000,
+    bottom: 3000,
+    extra: 0,
+    hardLeft: true,
+    hardRight: true,
+    softTop: true,
+  },
 }
