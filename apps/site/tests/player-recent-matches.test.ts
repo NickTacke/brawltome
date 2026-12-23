@@ -155,6 +155,11 @@ describe('recent matches', () => {
     const ladders = [teamWith(11, 'Eleven', readings), teamWith(9, 'Nine', readings)]
 
     expect(idsOf(recentRows(ladders, [doubles], 7)).timed).toEqual([['2v2-11'], ['2v2-9', 'doubles']])
+
+    // named Player 7 in the replay
+    const [untimed] = recentRows(ladders, [{ ...doubles, playedAt: null }], 7).untimed
+
+    expect(untimed?.partnerName).toBe('Nine')
   })
 
   test('matches nobody knows the time of stand apart from the rest', () => {

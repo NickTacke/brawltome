@@ -8,7 +8,6 @@ import { namesOf } from '../matches/list/names'
 import { ResultFigure } from '../matches/list/ResultFigure'
 import { figureWidth, RecentRow, rowLook } from './RecentRow'
 import type { RecentMatch } from './recent-matches'
-import { partnerIn } from './recent-matches'
 
 function Face({ player, size }: { player: RowPlayer; size: string }) {
   return (
@@ -26,11 +25,13 @@ function Faces({ line: { followed, others }, size }: { line: Line; size: string 
   return (
     <span className="flex shrink-0 items-center gap-0.5">
       {followed && <Face player={followed} size={size} />}
-      <span className="ml-1.5 flex gap-0.5 @max-[19rem]:hidden">
-        {others.map((player) => (
-          <Face key={player.slot} player={player} size={size} />
-        ))}
-      </span>
+      {others.length > 0 && (
+        <span className="ml-1.5 flex gap-0.5 @max-[19rem]:hidden">
+          {others.map((player) => (
+            <Face key={player.slot} player={player} size={size} />
+          ))}
+        </span>
+      )}
     </span>
   )
 }
@@ -43,12 +44,10 @@ function kindOf({ isRanked, isCustom }: Line['match']): string | null {
   return isCustom ? 'Custom' : 'Unranked'
 }
 
-function noteOf({ line, playedAt }: RecentMatch, now: Date): string {
-  const partner = partnerIn(line)
-
+function noteOf({ line, partnerName, playedAt }: RecentMatch, now: Date): string {
   const parts = [
     playedAt === null ? null : shortAgo(new Date(playedAt).toISOString(), now),
-    partner ? `with ${partner.name}` : null,
+    partnerName ? `with ${partnerName}` : null,
     kindOf(line.match),
     line.match.mapName,
   ]
@@ -89,7 +88,8 @@ export function MatchInRun({ match: { line } }: { match: RecentMatch }) {
       <span className={`shrink-0 ${figureWidth}`} />
       <ResultFigure line={line} size="text-sm" />
       <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-text">vs {namesOf(line.others)}</span>
-      <Faces line={line} size="size-5" />
+      {/* four names and three faces don't fit on one line */}
+      <Faces line={line.others.length > 1 ? { ...line, others: [] } : line} size="size-5" />
     </MatchLink>
   )
 }

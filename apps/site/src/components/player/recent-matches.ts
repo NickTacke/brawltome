@@ -3,7 +3,7 @@ import type { Line } from '../matches/list/line-of'
 import { lineOf } from '../matches/list/line-of'
 import { playedAtOf } from '../matches/list/played-at'
 import type { ChartMode, Ladder } from './chart-lines'
-import { ladderLineId } from './chart-lines'
+import { ladderLineId, partnerName } from './chart-lines'
 
 // ranked games the ladder scans saw a player play, without knowing against whom
 export type LadderRun = {
@@ -23,7 +23,7 @@ export type LadderRun = {
 }
 
 // null when no upload says when it was played
-export type RecentMatch = { line: Line; playedAt: number | null }
+export type RecentMatch = { line: Line; partnerName: string | null; playedAt: number | null }
 
 export type RecentRow =
   | { kind: 'run'; at: number; run: LadderRun; matches: RecentMatch[] }
@@ -93,7 +93,7 @@ function runsOf(ladder: Ladder): LadderRun[] {
   return seen.map((games) => ({ ...games, mode, partner, lineId: ladderLineId(ladder) }))
 }
 
-export function partnerIn({ lead, followed }: Line) {
+function partnerIn({ lead, followed }: Line) {
   return lead.length === 2 ? lead.find((player) => player !== followed) : undefined
 }
 
@@ -116,10 +116,23 @@ function runWith({ line, playedAt }: RecentMatch, runs: LadderRun[]): LadderRun 
   return withPartner ?? during.find(({ mode }) => mode === 'solo2v2')
 }
 
-function matchOf(match: MatchSummaryContract, playerId: number): RecentMatch {
-  const playedAt = playedAtOf(match)
+// a replay has the name of its day and the ladder the newest, so a partner on both goes by the ladder's
+function partnerNameIn(line: Line, ladders: Ladder[]): string | null {
+  const player = partnerIn(line)
+  const partner = ladders.find((ladder) => ladder.partner?.brawlhallaId === player?.brawlhallaId)?.partner
 
-  return { line: lineOf(match, playerId), playedAt: playedAt === null ? null : Date.parse(playedAt) }
+  return partner?.name ? partnerName(partner) : (player?.name ?? null)
+}
+
+function matchOf(match: MatchSummaryContract, playerId: number, ladders: Ladder[]): RecentMatch {
+  const playedAt = playedAtOf(match)
+  const line = lineOf(match, playerId)
+
+  return {
+    line,
+    partnerName: partnerNameIn(line, ladders),
+    playedAt: playedAt === null ? null : Date.parse(playedAt),
+  }
 }
 
 function playedFirst(left: RecentMatch, right: RecentMatch): number {
@@ -164,7 +177,7 @@ function fitted({ timed, untimed }: RecentRows): RecentRows {
 
 export function recentRows(ladders: Ladder[], played: MatchSummaryContract[], playerId: number): RecentRows {
   const runs = ladders.flatMap(runsOf)
-  const matches = played.map((match) => matchOf(match, playerId)).sort(playedFirst)
+  const matches = played.map((match) => matchOf(match, playerId, ladders)).sort(playedFirst)
   const runOfMatch = new Map(matches.map((match) => [match, runWith(match, runs)]))
 
   const runRows = runs.map((run) => ({

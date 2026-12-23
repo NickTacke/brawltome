@@ -158,7 +158,7 @@ export function RatingHistory({ playerId, history, seasonStarts, ladders, matche
           />
         )}
         {totals && <div className="mt-2 sm:hidden">{totals}</div>}
-        <div className="mt-3 grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1.9fr)_minmax(14rem,1fr)]">
+        <div className="mt-3 grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.5fr)_minmax(14rem,1fr)] xl:grid-cols-[minmax(0,1.9fr)_minmax(14rem,1fr)]">
           <PlotOrNote line={line} litRun={pointedRun ?? pickedRun} />
           <RecentMatches
             rows={rows}

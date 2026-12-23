@@ -28,7 +28,7 @@ export function RecentRun({ run, matches, isPicked, now, onPoint, onPick }: Rece
   const { games, wins, ratingChange, rating } = run
 
   return (
-    <li className="break-inside-avoid" onPointerEnter={() => onPoint(run)} onPointerLeave={() => onPoint(null)}>
+    <li onPointerEnter={() => onPoint(run)} onPointerLeave={() => onPoint(null)}>
       <button
         type="button"
         aria-pressed={isPicked}
@@ -51,9 +51,13 @@ export function RecentRun({ run, matches, isPicked, now, onPoint, onPick }: Rece
           }
         />
       </button>
-      {matches.map((match) => (
-        <MatchInRun key={match.line.match.id} match={match} />
-      ))}
+      {matches.length > 0 && (
+        <div className="-mt-1.5 pb-1.5">
+          {matches.map((match) => (
+            <MatchInRun key={match.line.match.id} match={match} />
+          ))}
+        </div>
+      )}
     </li>
   )
 }

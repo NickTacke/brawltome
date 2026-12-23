@@ -1,16 +1,11 @@
-import type { ReactNode } from 'react'
 import { RecentMatchRow } from './RecentMatchRow'
 import type { RunHandlers } from './RecentRun'
 import { RecentRun } from './RecentRun'
 import type { LadderRun, RecentMatch, RecentRows } from './recent-matches'
 
-function Rows({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <ul className={`gap-x-10 @min-[40rem]:columns-2 ${className}`}>{children}</ul>
-}
-
 function MatchItem({ match, now }: { match: RecentMatch; now: Date }) {
   return (
-    <li className="break-inside-avoid">
+    <li>
       <RecentMatchRow match={match} now={now} />
     </li>
   )
@@ -27,7 +22,7 @@ export function RecentMatches({ rows: { timed, untimed }, pickedRun, loadedAt, .
       <h3 className="flex h-7 items-center text-base font-bold text-strong">Recent matches</h3>
       {timed.length + untimed.length === 0 && <p className="mt-2 text-sm text-soft">Nothing yet</p>}
       {timed.length > 0 && (
-        <Rows>
+        <ul>
           {timed.map((row) =>
             row.kind === 'run' ? (
               <RecentRun
@@ -42,14 +37,14 @@ export function RecentMatches({ rows: { timed, untimed }, pickedRun, loadedAt, .
               <MatchItem key={row.match.line.match.id} match={row.match} now={now} />
             ),
           )}
-        </Rows>
+        </ul>
       )}
       {untimed.length > 0 && (
-        <Rows className={hasBoth ? 'mt-1 border-t border-line/70 pt-1' : ''}>
+        <ul className={hasBoth ? 'border-t border-line/70' : ''}>
           {untimed.map((match) => (
             <MatchItem key={match.line.match.id} match={match} now={now} />
           ))}
-        </Rows>
+        </ul>
       )}
     </div>
   )
