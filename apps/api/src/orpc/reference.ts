@@ -19,8 +19,6 @@ const PUBLIC_BASE_URL = 'https://api.brawltome.app/v1'
 
 const ACCOUNT_URL = 'https://brawltome.app/account'
 
-const DISCORD_INVITE_URL = 'https://discord.gg/ft5CJyjkkS'
-
 // what holds for every area; the docs overview shows it under its opening text
 const introduction = [
   '## Base URL',
@@ -49,7 +47,7 @@ const introduction = [
   '## Limits',
   '',
   'All your keys share them. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`.',
-  `Each area lists its limits. Need more? Ask on [Discord](${DISCORD_INVITE_URL}).`,
+  'Each area lists its limits.',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {
