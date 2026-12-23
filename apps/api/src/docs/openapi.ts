@@ -6,7 +6,6 @@ export type Parameter = {
   in: string
   required?: boolean
   description?: string
-  example?: unknown
   schema: Schema
 }
 
