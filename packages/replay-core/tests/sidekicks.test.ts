@@ -73,6 +73,12 @@ describe('sidekickTrack', () => {
     expect(pose?.layer).toBe('overPlayers')
   })
 
+  test('drops its player under them too', () => {
+    const [pose] = trackOf({ states: [[0, 'dropping']] }).at(10, bounds)
+
+    expect(pose?.layer).toBe('underPlayers')
+  })
+
   test('flies on from where it let go, and shrinks and takes on the colour of the level as it does', () => {
     const track = trackOf()
     const [first] = track.at(100, bounds)
@@ -111,6 +117,49 @@ describe('sidekickTrack', () => {
     expect(halfway.x - start.x).toBeCloseTo((1200 - start.x) / 4)
     expect(last.x).toBeWithin(1100, 1200)
     expect(track.at(725, bounds)[0]).toMatchObject({ state: 'coming', layer: 'behindLevel' })
+  })
+
+  // the player it flew in for was knocked out again on the way
+  test('comes back from where it flew across, at its full size and in its own colours', () => {
+    const track = trackOf({
+      states: [
+        [0, 'waiting'],
+        [100, 'passing'],
+        [200, 'coming'],
+        [295, 'carrying'],
+      ],
+    })
+
+    const [passing] = track.at(199, bounds)
+    const [coming] = track.at(200, bounds)
+
+    // no further than it flew each step before
+    expect(Math.hypot(placeOf(coming).x - placeOf(passing).x, placeOf(coming).y - placeOf(passing).y)).toBeLessThan(2)
+    expect(coming?.matrix[3]).toBeCloseTo(1)
+    expect(coming?.tint).toEqual({ multiply: [1, 1, 1], add: [0, 0, 0] })
+  })
+
+  test('is only part of the way there when the match ends first', () => {
+    const states: Sidekick['states'] = [
+      [0, 'waiting'],
+      [754, 'coming'],
+    ]
+
+    const track = trackOf({ states })
+    const start = placeOf(track.at(754, bounds)[0])
+    const last = placeOf(track.at(800, bounds)[0])
+
+    // 46 steps of 16 ms into the second and a half it takes
+    expect(last.x - start.x).toBeCloseTo((1200 - start.x) * ((46 * 16) / 1500) ** 2, 1)
+  })
+
+  test('starts with the match when it is recorded from before it', () => {
+    const states: Sidekick['states'] = [
+      [-1, 'waiting'],
+      [100, 'carrying'],
+    ]
+
+    expect(trackOf({ states }).at(0, bounds)[0]).toMatchObject({ state: 'waiting', layer: 'behindLevel' })
   })
 
   test('looks the way it goes', () => {
@@ -153,6 +202,23 @@ describe('sidekickTrack', () => {
     expect(track.at(99, bounds)).toEqual([])
     // it comes in by 10 a step from 50 over the view
     expect(placeOf(track.at(100, bounds)[0]).y).toBeWithin(-550, -539)
+  })
+
+  test('comes into view the way its player looks', () => {
+    const states: Sidekick['states'] = [
+      [0, 'hidden'],
+      [100, 'waiting'],
+    ]
+
+    const sideOf = (isFacingRight: boolean) => {
+      const timeline = timelineOf([{ ...sidekick, states }])
+
+      timeline.state['1'].facingRight = [[0, isFacingRight]]
+
+      return Math.sign(sidekickTrack(timeline, () => bounds).at(100, bounds)[0]?.matrix[0] ?? 0)
+    }
+
+    expect(sideOf(true)).toBe(-sideOf(false))
   })
 
   test('is not there once its player is out', () => {
