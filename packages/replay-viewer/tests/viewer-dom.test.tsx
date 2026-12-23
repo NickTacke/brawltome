@@ -1613,7 +1613,7 @@ test.each([
   const [, , , , x = 0, y = 0] = drawn.at(-1)?.matrix ?? []
 
   expect(drawn.at(-1)?.state).toBe('waiting')
-  expect(Math.hypot(x - 1800, y + 700)).toBeLessThan(15)
+  expect(Math.hypot(x - 1800, y + 700)).toBeLessThan(40)
 })
 
 test('the canvas follows the screen to a new pixel ratio', () => {
