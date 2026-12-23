@@ -71,6 +71,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
           return admission
         },
+        usageReaders: [],
       },
     }
 
@@ -98,7 +99,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     // the files stay: their rows are what a later test reads back, and every test sends bytes of its own
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
+      TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
         replays.matches CASCADE
     `
   })

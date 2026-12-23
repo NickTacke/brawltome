@@ -20,6 +20,7 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
+import { readReplayUsage } from '@brawltome/replay-api'
 import {
   createMatchArt,
   createReplayJobs,
@@ -143,6 +144,7 @@ const moduleRuntime: ApiRuntime = {
   apiKeys: {
     admitClient: ({ clientId, requestLimitPerWindow }) =>
       requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
+    usageReaders: [(clientId) => readReplayUsage(database.sql, clientId)],
   },
 }
 
