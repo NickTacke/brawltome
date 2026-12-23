@@ -14,6 +14,7 @@ export { clampStep, durationMsOf, stepAt, stepMsOf, timeAt } from './clock.ts'
 export { type Matrix, multiply, type Rect } from './geometry.ts'
 export { type Capsule, type Hurtbox, type HurtboxTrack, hurtboxesAt } from './hurtboxes.ts'
 export { type LaunchInStun, launchDirection, launchesAt } from './launches.ts'
+export type { LaunchTilt } from './launch-tilt.ts'
 export { type MotionTrack, positionAt, velocityAt } from './motion.ts'
 export {
   type Bubble,

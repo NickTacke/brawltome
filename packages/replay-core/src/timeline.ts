@@ -3,6 +3,8 @@
 
 import type { HurtboxTrack } from './hurtboxes.ts'
 import { isGoneAt } from './knockout.ts'
+import type { LaunchTilt } from './launch-tilt.ts'
+import { launchTiltAt } from './launch-tilt.ts'
 import type { MotionTrack } from './motion.ts'
 import { positionAt } from './motion.ts'
 import type { ReplayLaunch } from './replay-timeline.ts'
@@ -94,6 +96,7 @@ export type PlayerPose = {
   weapon: string // the weapon held ("Scythe", "Unarmed", an item's name)
   look?: number // the index into the line's playerLooks the player is drawn in, in lines that record them
   tint?: Tint // the colour the game draws the player with on top of their art (src/tint.ts), when there's one
+  tilt?: LaunchTilt // how the game turns a player flying from a hard hit (src/launch-tilt.ts)
 }
 
 // poseAt is a player's pose at a step, or undefined when they show no animation (not spawned, knocked out). the frame
@@ -132,15 +135,18 @@ export function poseAt(
     return undefined
   }
 
+  const facingRight = valueAt(state.facingRight, whole) ?? true
+
   return {
     animationIndex,
     frame: Math.max(0, frame),
-    facingRight: valueAt(state.facingRight, whole) ?? true,
+    facingRight,
     x: position.x,
     y: position.y,
     weapon: valueAt(state.weapon, whole) ?? 'Unarmed',
     look: valueAt(state.look, whole),
     tint: tintAt(timeline, slot, whole),
+    tilt: launchTiltAt(timeline, slot, whole, { index: animationIndex, facingRight }),
   }
 }
 

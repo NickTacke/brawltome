@@ -78,7 +78,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | Call | Gives |
 | --- | --- |
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
-| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined while they aren't drawn: a step the replay records no animation or position for, the 146 ms after a KO, and for good after their last stock. `frameCount(animationIndex)` holds the frame on the animation's last |
+| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look, tint and tilt, or undefined while they aren't drawn: a step the replay records no animation or position for, the 146 ms after a KO, and for good after their last stock. `frameCount(animationIndex)` holds the frame on the animation's last |
 | `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
 | `positionAt(timeline, slot, step)` | a player's feet: the exact place at each step where the API has `motion`, else eased between the samples taken every `positions.every` steps |
 | `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it |
@@ -133,6 +133,12 @@ as `tint`: each channel (0 to 1) times `multiply`, plus `add / 255`, alpha kept.
 | lighter for 100 ms of every 300 after a respawn, until a move or 2.5 s | the player can't be hit, as in a dodge | for 175 ms after a hit | both air jumps used |
 
 The first that matches wins. A timeline without `stepZeroTime` has no tints.
+
+## Tilt
+
+A hard hit sends a player flying along their own body: the pose then has a `tilt`. Move the art's origin by `tilt.x`
+and `tilt.y` from the feet, turn it by `tilt.angle` (radians, clockwise), then mirror it for a player facing left. It
+ends when they slow down to 50 level units per 1/24 s.
 
 ## The camera
 
