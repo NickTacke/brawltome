@@ -10,8 +10,8 @@ A typed client for the [BrawlTome replay API](https://api.brawltome.app/docs).
 npm i @brawltome/api-client
 ```
 
-You need a key: ask for one on [Discord](https://discord.gg/ft5CJyjkkS). Use it on your server only, never in a
-browser. Works anywhere with `fetch`: Node 20.3+, Bun, Deno and edge runtimes. No dependencies.
+You need a key: make one on your [account page](https://brawltome.app/account). Works anywhere with `fetch`: Node
+20.3+, Bun, Deno and edge runtimes. No dependencies.
 
 ## Example
 
@@ -72,7 +72,7 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | `expired` | the data was deleted, see [Limits](#limits) |
 | `no-timeline` | a custom room records no timeline |
 | `no-art` | BrawlTome draws only ranked games |
-| `art-failed` | drawing the match failed, or public keys used up today's drawings; those start over at 00:00 UTC |
+| `art-failed` | the match couldn't be drawn; it may work the next day |
 
 Within one process the client keeps the match of the last 200 replays it read, so a poll while the art is drawn
 costs one request, and concurrent calls for one replay share one read. A new process, such as a fresh serverless
@@ -165,7 +165,7 @@ try {
 | --- | --- | --- |
 | `UNAUTHORIZED`, `KEY_REVOKED` | 401 | the key is missing, wrong or revoked |
 | `RATE_LIMITED` | 429 | too many requests; has `retryAfterSeconds` |
-| `DAILY_LIMIT` | 429 | no uploads left today, for your key or for all public keys together; has `retryAfterSeconds` |
+| `DAILY_LIMIT` | 429 | no uploads left today; has `retryAfterSeconds` |
 | `TOO_MANY_PENDING` | 429 | 50 of your files wait on their parse |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
 | `NOT_A_REPLAY` | 422 | the file isn't a Brawlhalla replay |
@@ -180,7 +180,7 @@ try {
 
 ## Limits
 
-- Requests per 15 minutes and uploads per day are set per key. Uploads reset at 00:00 UTC.
+- 100 requests per 15 minutes\* and 100 uploads a day\*, all your keys together. Uploads reset at 00:00 UTC.
 - At most 50 parses pending at once, and 2 MiB a file.
 - Uploading a file again on the same day returns its existing parse and doesn't count toward the daily limit.
 - Ranked replays are kept 30 days after the last read, and 90 days after somebody watched them. After that,
@@ -189,6 +189,8 @@ try {
   your daily limit is used up, the parse is `expired`.
 - Unranked and custom replays are kept 7 days after the last upload, then the parse is `expired` and the file can be
   uploaded again.
+
+\* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).
 
 ## License
 

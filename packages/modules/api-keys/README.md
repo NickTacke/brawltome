@@ -35,10 +35,20 @@ there becomes the same 401.
 A site sends its key as `Authorization: Bearer <key>`, server to server only: the API's CORS rules allow only
 BrawlTome's own site and not the `Authorization` header, so a browser can't.
 
+## The account page
+
+`GET /account/api` answers the keys of the signed-in account and what it used of each part of the API, a day at a time
+for 30 days. `POST /account/api/keys` makes a key and `DELETE /account/api/keys/{id}` deletes one, and both answer the
+same list. A new key is in that one answer and never again. Only the site calls these, with the visitor's session.
+
+What was used is counted by the part it belongs to. Each hands the API process a `UsageReader`, which goes into
+`apiKeys.usageReaders` on `ApiKeysRuntime`.
+
 ## Layout
 
 - `domain/keys.ts`: making, parsing and hashing keys
 - `domain/clients.ts`: the types, limits and errors
+- `api/account-procedures.ts`: what the account page calls
 - `api/keyed-procedure.ts` and `api/runtime.ts`: the base of every endpoint that takes a key
 - `db/authentication.ts`: whose key a request carries, and the lock for recording what it used
 - `db/account-keys.ts`: listing, making and deleting an account's keys
@@ -52,5 +62,6 @@ BrawlTome's own site and not the `Authorization` header, so a browser can't.
 
 ## What it depends on
 
-- `accounts`, whose accounts a client can belong to
+- `accounts`, whose accounts a client can belong to, and which account a visitor's session is
+- `contracts`: the shapes the account page gets
 - `foundation`: the database helpers and the base procedure

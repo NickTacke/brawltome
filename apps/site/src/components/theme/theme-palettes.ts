@@ -11,6 +11,7 @@ export type ThemeTokens = {
   primaryInk: string
 }
 export type ThemePreset = { id: string; label: string; tokens: ThemeTokens }
+export type ThemeBase = { label: string; colours: ThemeColours }
 
 export const defaultThemeId = 'slate'
 
@@ -133,4 +134,12 @@ export function themeVariables(tokens: ThemeTokens): Record<string, string> {
     '--color-primary': tokens.primary,
     '--color-primary-ink': tokens.primaryInk,
   }
+}
+
+// slate's page and accent are written as hsl, a made theme stores hex
+const slateColours: ThemeColours = { page: '#1c1f29', accent: '#54a0f8' }
+
+// the two picks a new theme takes over from a preset. the preset's own text colours stay behind
+export function presetColours({ id, tokens }: ThemePreset): ThemeColours {
+  return id === defaultThemeId ? slateColours : { page: tokens.ink, accent: tokens.primary }
 }

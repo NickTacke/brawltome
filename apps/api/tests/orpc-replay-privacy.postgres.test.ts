@@ -68,7 +68,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
         operatorAccountIds: [signIn.account.id],
         isOpen: true,
       },
-      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }) as const },
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }) as const, usageReaders: [] },
     }
 
     app = new Hono()
@@ -89,7 +89,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
   beforeEach(async () => {
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.art_jobs, replays.jobs, replays.extracts,
+      TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.art_jobs, replays.jobs, replays.extracts,
         replays.match_uploads, replays.uploads, replays.match_players, replays.matches
     `
   })

@@ -1,9 +1,15 @@
 import type {
+  AccountApiContract,
   PlayerRankedProfileContract,
   PlayerReferenceContract,
   PrimaryPlayerVerificationStateContract,
+  SeasonStartContract,
 } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
+import type { ChartPoint } from '../player/rating-seasons'
+import { seasonsWithPoints } from '../player/rating-seasons'
+import type { Placed } from '../player/side-summary'
+import { rankedStanding } from '../player/side-summary'
 
 // every fact but the id is missing when the site has never stored the player
 export type PinnedPlayerRow = {
@@ -16,6 +22,24 @@ export type PinnedPlayerRow = {
   peakRating: number | null
   wins: number
   games: number
+  // the legends with the most ranked games this season
+  topLegends: TopLegend[]
+  // empty until the season has two points to draw a line between
+  seasonRatings: SeasonRating[]
+  // true for a pin of a moment ago, shown with what the search knew until the page has read the player
+  isArriving?: boolean
+}
+
+export type TopLegend = { key: string; rating: number; tier: string; games: number }
+
+export type SeasonRating = Pick<ChartPoint, 'time' | 'rating'>
+
+// null until the season has a line
+export function seasonChange({ seasonRatings }: Pick<PinnedPlayerRow, 'seasonRatings'>): number | null {
+  const first = seasonRatings[0]
+  const last = seasonRatings.at(-1)
+
+  return first && last && first !== last ? last.rating - first.rating : null
 }
 
 export function playerLabel(player: Pick<PinnedPlayerRow, 'brawlhallaId' | 'name'>): string {
@@ -23,7 +47,7 @@ export function playerLabel(player: Pick<PinnedPlayerRow, 'brawlhallaId' | 'name
 }
 
 export type Verification =
-  | { status: 'verified'; player: PinnedPlayerRow }
+  | { status: 'verified'; player: PinnedPlayerRow; standing: Placed | null }
   | { status: 'pending' }
   | { status: 'stalled' }
   | { status: 'failed' }
@@ -36,6 +60,9 @@ export type SignedInAccount = {
   createdAt: string
 }
 
+// failed when only the keys couldn't be read, the rest of the page still shows
+export type ApiState = { status: 'loaded'; api: AccountApiContract } | { status: 'failed' }
+
 export type AccountPage =
   | { kind: 'signedOut'; signInUrl: string }
   | {
@@ -47,6 +74,7 @@ export type AccountPage =
       // the stored order of every pin, which a reorder has to send back whole
       pinOrder: number[]
       verifySteamUrl: string
+      apiState: ApiState
     }
 
 export type PlayerFacts = {
@@ -54,7 +82,29 @@ export type PlayerFacts = {
   ranked: PlayerRankedProfileContract | null
 }
 
-export function toPinnedPlayerRow(brawlhallaId: number, facts: PlayerFacts | undefined): PinnedPlayerRow {
+const topLegendCount = 6
+
+function topLegends(facts: PlayerFacts | undefined): TopLegend[] {
+  const played = (facts?.ranked?.snapshot?.rankedLegends ?? []).filter(({ games }) => games > 0)
+
+  return played
+    .sort((left, right) => right.games - left.games)
+    .slice(0, topLegendCount)
+    .map(({ legendNameKey, rating, tier, games }) => ({ key: legendNameKey, rating, tier, games }))
+}
+
+function currentSeasonPoints(facts: PlayerFacts | undefined, seasonStarts: SeasonStartContract[]): ChartPoint[] {
+  const history = facts?.ranked?.snapshot?.ratingHistory ?? []
+  const currentSeason = seasonStarts.at(-1)?.season
+
+  return seasonsWithPoints(history, seasonStarts).find(({ id }) => id === currentSeason)?.points ?? []
+}
+
+export function toPinnedPlayerRow(
+  brawlhallaId: number,
+  facts: PlayerFacts | undefined,
+  seasonStarts: SeasonStartContract[],
+): PinnedPlayerRow {
   const oneVsOne = facts?.ranked?.snapshot?.oneVsOne
   const mainLegend = facts?.ranked?.snapshot?.mainLegend?.legendNameKey
 
@@ -68,6 +118,8 @@ export function toPinnedPlayerRow(brawlhallaId: number, facts: PlayerFacts | und
     peakRating: oneVsOne?.peakRating ?? null,
     wins: oneVsOne?.wins ?? 0,
     games: oneVsOne?.games ?? 0,
+    topLegends: topLegends(facts),
+    seasonRatings: currentSeasonPoints(facts, seasonStarts).map(({ time, rating }) => ({ time, rating })),
   }
 }
 
@@ -78,14 +130,21 @@ const stalledAfterMs = 15 * 60 * 1000
 export function toVerification(
   state: PrimaryPlayerVerificationStateContract,
   factsById: ReadonlyMap<number, PlayerFacts>,
+  seasonStarts: SeasonStartContract[],
   now: Date,
 ): Verification {
   const primaryPlayer = state.primaryPlayer
 
   if (primaryPlayer) {
-    const row = toPinnedPlayerRow(primaryPlayer.brawlhallaId, factsById.get(primaryPlayer.brawlhallaId))
+    const facts = factsById.get(primaryPlayer.brawlhallaId)
+    const row = toPinnedPlayerRow(primaryPlayer.brawlhallaId, facts, seasonStarts)
+    const player = { ...row, name: row.name ?? primaryPlayer.name }
 
-    return { status: 'verified', player: { ...row, name: row.name ?? primaryPlayer.name } }
+    return {
+      status: 'verified',
+      player,
+      standing: rankedStanding(facts?.ranked ?? null),
+    }
   }
 
   const latest = state.attempts[0]
@@ -105,5 +164,12 @@ export function toVerification(
 
 // a failure is never explained to the page; the server log has the detail
 export type PinWriteAnswer = { kind: 'saved'; pinOrder: number[] } | { kind: 'signedOut' } | { kind: 'failed' }
+
+// the secret is in the answer once, no later read can bring it back
+export type ApiKeyWriteAnswer =
+  | { kind: 'created'; secret: string; api: AccountApiContract }
+  | { kind: 'deleted'; api: AccountApiContract }
+  | { kind: 'signedOut' }
+  | { kind: 'failed' }
 
 export type SignOutAnswer = { kind: 'signedOut' } | { kind: 'failed' }
