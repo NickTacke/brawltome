@@ -8,6 +8,16 @@ export {
   primaryPlayerVerificationStateSchema,
 } from './account'
 export {
+  type AccountThemeContract,
+  type AccountThemesContract,
+  accountThemesSchema,
+  deleteThemeInputSchema,
+  MAX_SAVED_THEMES,
+  MAX_THEME_NAME_LENGTH,
+  saveThemeInputSchema,
+  selectThemeInputSchema,
+} from './account-themes'
+export {
   type AccountPinnedPlayersContract,
   type AccountSessionContract,
   type AccountSignOutContract,
