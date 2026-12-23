@@ -200,9 +200,10 @@ in, exports a runtime type of its own: `ModuleRuntime` plus one field named afte
 `ReplaysRuntime` adds `replays`: its file and art buckets (null where the process has none), the operator accounts,
 and whether replays are open. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
-searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys.admitClient`, which counts a
-request against the limit of its key. replay-api needs both the buckets and that, so its `ReplayApiRuntime` is
-`ReplaysRuntime` and `ApiKeysRuntime` together. `createOrpcRouter` takes the runtime type that its modules ask for,
+searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys`: `admitClient`, which counts a
+request against its client's limit, and a reader for each part of the API that counts what is used. replay-api needs
+both the buckets and `apiKeys`, so its `ReplayApiRuntime` is `ReplaysRuntime` and `ApiKeysRuntime` together.
+`createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
 `BrawltomeModule` without a type argument, which takes any module. A served list keeps its own type with

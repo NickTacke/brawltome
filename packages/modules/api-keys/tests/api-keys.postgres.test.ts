@@ -77,7 +77,7 @@ describe.skipIf(!connectionString)('api keys', () => {
     })
 
     test('is stored as a hash only', async () => {
-      const key = await createAccountKey(database.sql, await makeAccount(), 'Bot')
+      const { key } = await createAccountKey(database.sql, await makeAccount(), 'Bot')
       const rows = await database.sql`SELECT * FROM api_keys.keys`
 
       expect(JSON.stringify(rows)).not.toContain(key.slice(8))
@@ -85,7 +85,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('notes when it was last used, at most once a minute', async () => {
       const accountId = await makeAccount()
-      const key = await createAccountKey(database.sql, accountId, 'Bot')
+      const { key } = await createAccountKey(database.sql, accountId, 'Bot')
 
       expect(await readLastUse(accountId)).toBeNull()
 
@@ -109,7 +109,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('writes its last use once for many requests at the same moment', async () => {
       const accountId = await makeAccount()
-      const key = await createAccountKey(database.sql, accountId, 'Bot')
+      const { key } = await createAccountKey(database.sql, accountId, 'Bot')
       const locked = Promise.withResolvers<void>()
 
       // holds the row until every request has read that its use isn't noted yet
@@ -137,12 +137,13 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('is one client with all its keys', async () => {
       const accountId = await makeAccount()
-      const first = await createAccountKey(database.sql, accountId, 'Bot')
-      const second = await createAccountKey(database.sql, accountId, 'Website')
+      const { key: first } = await createAccountKey(database.sql, accountId, 'Bot')
+      const { key: second, keys } = await createAccountKey(database.sql, accountId, 'Website')
       const clientId = await findAccountClientId(database.sql, accountId)
 
       const client = { id: clientId ?? '', requestLimitPerWindow: DEFAULT_REQUEST_LIMIT_PER_WINDOW }
 
+      expect(keys.map(({ name }) => name)).toEqual(['Bot', 'Website'])
       expect(await authenticateKey(database.sql, first)).toMatchObject({ status: 'active', client })
       expect(await authenticateKey(database.sql, second)).toMatchObject({ status: 'active', client })
 
@@ -173,7 +174,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('deletes a key, and the key then answers that it was revoked', async () => {
       const accountId = await makeAccount()
-      const key = await createAccountKey(database.sql, accountId, 'Bot')
+      const { key } = await createAccountKey(database.sql, accountId, 'Bot')
       const keyId = await onlyKeyId(accountId)
 
       await deleteAccountKey(database.sql, accountId, keyId)
@@ -185,7 +186,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test("can't delete another account's key", async () => {
       const owner = await makeAccount()
-      const key = await createAccountKey(database.sql, owner, 'Bot')
+      const { key } = await createAccountKey(database.sql, owner, 'Bot')
       const other = await makeAccount()
 
       await createAccountKey(database.sql, other, 'Mine')
@@ -199,7 +200,7 @@ describe.skipIf(!connectionString)('api keys', () => {
       const made: ApiKey[] = []
 
       for (let count = 0; count < 22; count++) {
-        made.push(await createAccountKey(database.sql, accountId, 'Bot'))
+        made.push((await createAccountKey(database.sql, accountId, 'Bot')).key)
         await deleteAccountKey(database.sql, accountId, await onlyKeyId(accountId))
       }
 
@@ -225,7 +226,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('takes its keys along when it is deleted', async () => {
       const accountId = await makeAccount()
-      const key = await createAccountKey(database.sql, accountId, 'Bot')
+      const { key } = await createAccountKey(database.sql, accountId, 'Bot')
 
       await database.sql`DELETE FROM accounts.users WHERE id = ${accountId}`
 
@@ -344,7 +345,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('refuses a key that was deleted since the request came in', async () => {
       const accountId = await makeAccount()
-      const client = await authenticate(await createAccountKey(database.sql, accountId, 'Bot'))
+      const client = await authenticate((await createAccountKey(database.sql, accountId, 'Bot')).key)
 
       await createAccountKey(database.sql, accountId, 'Another')
       await deleteAccountKey(database.sql, accountId, client.keyId)
@@ -354,7 +355,7 @@ describe.skipIf(!connectionString)('api keys', () => {
 
     test('refuses a key of an account that was deleted', async () => {
       const accountId = await makeAccount()
-      const client = await authenticate(await createAccountKey(database.sql, accountId, 'Bot'))
+      const client = await authenticate((await createAccountKey(database.sql, accountId, 'Bot')).key)
 
       await database.sql`DELETE FROM accounts.users WHERE id = ${accountId}`
 
