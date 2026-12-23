@@ -35,7 +35,7 @@ export type ExporterConfig = {
 }
 
 export function exportCommand(animsPath: string): string[] {
-  // a 2v2 render peaks near 1.5 GB; the cap stops a runaway one before it takes the game processes' memory
+  // a 2v2 render peaks near 1.8 GB; the cap stops a runaway one before it takes the game processes' memory
   return [`${animsPath}/node/bin/node`, '--max-old-space-size=3072', `${animsPath}/scripts/export.ts`]
 }
 
@@ -54,7 +54,6 @@ export function createExporter(config: ExporterConfig): Exporter {
   }
 }
 
-// both outputs are read from the start: a process whose pipe is full stops until somebody reads it
 class ExportProcess {
   readonly ended: Promise<ExportRun>
 

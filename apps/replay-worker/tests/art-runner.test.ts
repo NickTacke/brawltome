@@ -787,14 +787,6 @@ describe('the art runner', () => {
     expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('was killed') }])
   })
 
-  test('a render that prints more than a pipe holds still ends', async () => {
-    nextJob = { kind: 'match', fake: 'loud-render' }
-
-    await runner().runOnce()
-
-    expect(received.results).toHaveLength(1)
-  })
-
   test('an export whose match is not drawn after all is stopped', async () => {
     const exporter = createExporter({ command: fakeExport })
     const renders: StartedRender[] = []

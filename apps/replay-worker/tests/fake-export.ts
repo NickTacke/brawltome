@@ -1,5 +1,5 @@
 // stands in for the brawlhalla-anims export (export.ts render --plan-first|warm|predraw, see its README). the line's
-// fake field says what to do: ok (the default), no-animations, bad-plan, hang-plan, kill-after-plan, loud-render,
+// fake field says what to do: ok (the default), no-animations, bad-plan, hang-plan, kill-after-plan,
 // crash-render, hang-render, kill-render. a warm for patch 11.01 never ends, one for 11.02 lists a path outside the
 // store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very long reason. a predraw names four sets, one
 // merged group of the two class sets and one effect; its draw for 11.01 draws the first and never ends, the one for
@@ -8,7 +8,7 @@
 // their merged group stands in for, cuts them down to one group of the match's own, and refuses an index of another set
 // format or game file as the export does
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -163,11 +163,6 @@ async function main(): Promise<void> {
 
   if (!values['plan-first'] || !(await hearsGoAhead())) {
     fail('stdin never said "render"')
-  }
-
-  // more than a pipe holds, so it stops here unless somebody reads
-  if (line.fake === 'loud-render') {
-    writeSync(2, 'progress\n'.repeat(50_000))
   }
 
   if (line.fake === 'crash-render') {

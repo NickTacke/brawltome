@@ -88,6 +88,8 @@ type ExportPlan = {
   sets: string[]
 }
 
+type PlanOutput = { kind: 'planned'; plan: ExportPlan } | Failure
+
 // null when the export printed something other than a plan
 function readExportPlan(stdout: string): ExportPlan | null {
   const plan: unknown = JSON.parse(stdout)
@@ -238,19 +240,9 @@ export class ArtRunner {
       return planned
     }
 
-    const plan = readExportPlan(planned.stdout)
-
-    if (!plan) {
-      return failure('export-failed', 'the plan is not an export plan')
-    }
-
-    const planPaths = [...plan.groupPaths, plan.mapPath]
+    const { plan } = planned
+    const planPaths = plannedPaths(plan)
     const setPaths = plan.sets
-    const strayPath = [...planPaths, ...setPaths].find((path) => !isStorePath(path))
-
-    if (strayPath !== undefined) {
-      return failure('export-failed', `the plan names ${strayPath}, not a store path`)
-    }
 
     // the api refuses a manifest naming a file it lacks, and drawing the players here would be thrown away once the
     // sets are there; a match without an index has none to wait for
@@ -575,18 +567,31 @@ export class ArtRunner {
     }
   }
 
-  // the plan's line, or why the export ended without one
-  private async planOf(attempt: Attempt, started: StartedRender): Promise<StepOutput> {
+  private async planOf(attempt: Attempt, started: StartedRender): Promise<PlanOutput> {
     const startedMs = performance.now()
     const planned = await started.planned
 
     if (planned.kind !== 'planned') {
-      return this.outputOf(attempt, 'plan', planned, startedMs)
+      const output = this.outputOf(attempt, 'plan', planned, startedMs)
+
+      return output.kind === 'failure' ? output : failure('export-failed', 'the export ended without a plan')
     }
 
     console.log(`export plan: done after ${secondsSince(startedMs)} s`)
 
-    return { kind: 'done', stdout: planned.plan }
+    const plan = readExportPlan(planned.plan)
+
+    if (!plan) {
+      return failure('export-failed', 'the plan is not an export plan')
+    }
+
+    const strayPath = [...plannedPaths(plan), ...plan.sets].find((path) => !isStorePath(path))
+
+    if (strayPath !== undefined) {
+      return failure('export-failed', `the plan names ${strayPath}, not a store path`)
+    }
+
+    return { kind: 'planned', plan }
   }
 
   private step(attempt: Attempt, args: string[], timeoutMs = this.deps.exportTimeoutMs): Promise<StepOutput> {
@@ -654,7 +659,7 @@ function fileDigest(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
-// the step as the log names it: `warm --list`, `predraw draw`, `render`
+// the step as the log names it: `warm --list`, `predraw draw`
 function commandOf(args: string[]): string {
   if (args[0] === 'predraw') {
     return `predraw ${args[1]}`
@@ -687,6 +692,11 @@ function throwIfLeaseLost(attempt: Attempt): void {
   if (attempt.leaseLost.aborted) {
     throw new LeaseLostError(`art job ${attempt.job.jobId}: the lease was lost`)
   }
+}
+
+// the files the match shares with others, without its pre-drawn sets
+function plannedPaths(plan: ExportPlan): string[] {
+  return [...plan.groupPaths, plan.mapPath]
 }
 
 function secondsSince(startedMs: number): string {
