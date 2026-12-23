@@ -56,6 +56,15 @@ describe('public API reference', () => {
     expect(others.map(({ operationId }) => operationId)).toEqual([])
   })
 
+  test('has clients encode query parameters', async () => {
+    const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
+    const text = await response.text()
+
+    expect(text).toContain('"in":"query"')
+    expect(text).not.toContain('allowReserved')
+    expect(text).not.toContain('allowEmptyValue')
+  })
+
   test('reads well: form upload, no safe-integer bounds, error codes as descriptions', async () => {
     const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
     const text = await response.text()

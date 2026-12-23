@@ -35,7 +35,7 @@ const standingSchema = z
     region: z.string().describe('Like `EU` or `US-E`'),
   })
   .extend(numbersSchema.shape)
-  .extend({ seenAt: timeSchema.describe("When we saw these numbers. It stays the same while they don't play") })
+  .extend({ seenAt: timeSchema.describe('When we saw these numbers') })
 
 const rankSchema = z.object({
   region: z.int().positive().nullable().describe('In their region'),
@@ -54,7 +54,7 @@ export const playerSchema = namedPlayerSchema.extend({
       .nullable(),
     twoVsTwo: z
       .array(z.object({ partner: namedPlayerSchema }).extend(standingSchema.shape))
-      .describe('One entry per team, best rating first'),
+      .describe('Their teams of the last season they played 2v2 in, best rating first'),
     soloTwoVsTwo: standingSchema.nullable().describe('2v2 queued alone'),
   }),
 })
@@ -101,14 +101,16 @@ const ladderHistorySchema = z.object({
   mode: z.enum(ladderModes),
   partner: namedPlayerSchema.nullable().describe('The other player of a `2v2` team'),
   before: historyPointSchema.nullable().describe('The last point of the season before `since`'),
-  points: z.array(historyPointSchema).describe('Oldest first'),
+  points: z.array(historyPointSchema).describe('Oldest first. Empty when nothing changed after `since`'),
   sessions: z.array(sessionSchema).nullable().describe('Oldest first. Null in the 2v2 modes'),
 })
 
 export const playerHistorySchema = z
   .object({
     season: seasonSchema,
-    ladders: z.array(ladderHistorySchema).describe('`1v1`, each of their `2v2` teams and `solo2v2`, if they played it'),
+    ladders: z
+      .array(ladderHistorySchema)
+      .describe('`1v1`, each of their `2v2` teams and `solo2v2`. The 2v2 ones from 10 games on'),
   })
   .meta({ id: 'PlayerHistory' })
 

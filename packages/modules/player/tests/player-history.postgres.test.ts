@@ -126,7 +126,7 @@ describe('historyOf', () => {
     expect(ladders.map(({ mode, points }) => [mode, points.map(({ games }) => games)])).toEqual([['1v1', [23, 23, 25]]])
   })
 
-  test('has the point before since, and leaves out a ladder nothing happened on after it', async () => {
+  test('has the point before since, also of a ladder nothing happened on after it', async () => {
     await ladder.oneVsOne(monday, 421, { games: 20 })
     await ladder.oneVsOne(tuesday, 421, { games: 22 })
     await ladder.oneVsOne(wednesday, 421, { games: 25 })
@@ -134,9 +134,10 @@ describe('historyOf', () => {
 
     const { ladders } = await historyOf(421, { since: wednesday })
 
-    expect(ladders).toHaveLength(1)
-    expect(ladders[0]?.before).toMatchObject({ at: new Date(tuesday), games: 22 })
-    expect(ladders[0]?.points.map(({ games }) => games)).toEqual([25])
+    expect(ladders).toMatchObject([
+      { mode: '1v1', before: { at: new Date(tuesday), games: 22 }, points: [{ games: 25 }] },
+      { mode: 'solo2v2', before: { at: new Date(monday) }, points: [] },
+    ])
   })
 
   test('never takes the point before since from another season', async () => {
