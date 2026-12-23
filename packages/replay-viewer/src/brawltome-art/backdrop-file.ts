@@ -54,6 +54,9 @@ function refuse(what: string): never {
   throw new Error(`read backdrop: ${what}`)
 }
 
+// a canvas ignores an opacity past these, and would draw with the one before it
+const isOpacity = (value: unknown): value is number => isNumber(value) && value >= 0 && value <= 1
+
 const listOf = (value: unknown, what: string): unknown[] => (Array.isArray(value) ? value : refuse(what))
 
 // a draw is [piece], [piece, ...matrix] or [piece, ...matrix, opacity]
@@ -63,7 +66,7 @@ function drawOf(value: unknown, pieces: BackdropPiece[]): BackdropDraw {
   const matrix = rest.length === 0 ? AS_IS : rest.slice(0, 6)
   const opacity = rest.length > 6 ? rest[6] : 1
 
-  return piece && isMatrix(matrix) && isNumber(opacity) ? { piece, matrix, opacity } : refuse('a draw')
+  return piece && isMatrix(matrix) && isOpacity(opacity) ? { piece, matrix, opacity } : refuse('a draw')
 }
 
 type BackdropAnimation = Pick<BackdropElement, 'frameCount' | 'frames'>

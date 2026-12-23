@@ -286,6 +286,13 @@ describe('the still picture is kept', () => {
       'a draw of a piece that is not there',
       { ...backdrop, animations: [{ frameCount: 1, frames: [[0, [7]]] }, backdrop.animations[1]] },
     ],
+    ...[-0.1, 1.5].map((opacity): [string, unknown] => [
+      `an opacity of ${opacity}`,
+      {
+        ...backdrop,
+        animations: [{ frameCount: 1, frames: [[0, [0, 1, 0, 0, 1, 0, 0, opacity]]] }, backdrop.animations[1]],
+      },
+    ]),
     [
       'an animation without a first frame',
       { ...backdrop, animations: [{ frameCount: 2, frames: [[1, [0]]] }, backdrop.animations[1]] },
