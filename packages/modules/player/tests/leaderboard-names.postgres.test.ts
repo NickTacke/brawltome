@@ -159,6 +159,7 @@ describe('Player names observed on leaderboards', () => {
         brawlhallaId,
         name: `Team Name ${brawlhallaId}`,
       }))
+
       const later = new Date('2026-10-06T00:00:00Z')
 
       expect(await names.fillMissingLeaderboardNames({ observedAt: later, players: teamRows })).toEqual({ changed: 2 })
