@@ -79,6 +79,26 @@ describe('drawFrame', () => {
     expect(calls.map((call) => call.kind)).toEqual(['stage', 'object', 'player', 'player'])
   })
 
+  test('draws the player who last picked up or lost a weapon over the others', () => {
+    const slotsDrawnAt = (step: number) => {
+      const slots: number[] = []
+      const art: ArtAdapter = { ...recordingArt([]), drawPlayer: (_, { slot }) => slots.push(slot) > 0 }
+      const frame = frameAt(step, art)
+
+      frame.match.timeline.state['1'].weapon = [
+        [0, 'Unarmed'],
+        [140, 'Bow'],
+      ]
+
+      drawFrame(frame)
+
+      return slots
+    }
+
+    expect(slotsDrawnAt(139)).toEqual([1, 2])
+    expect(slotsDrawnAt(140)).toEqual([2, 1])
+  })
+
   test('draws the shadows on the stage, under everything that casts one', () => {
     const calls: Call[] = []
     const shadows: ShadowDrawing[] = []

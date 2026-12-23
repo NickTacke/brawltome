@@ -13,6 +13,7 @@ import {
   positionAt,
   shadowsAt,
   shakeAt,
+  slotsBackToFront,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
@@ -401,6 +402,25 @@ function actingLast(frame: Frame, poses: Map<number, PlayerPose>): Map<number, P
   return new Map(ranked.map(({ slot, pose }) => [slot, pose]))
 }
 
+// the players in the order they are drawn, which is the game's own for its art
+function backToFront(frame: Frame, poses: Map<number, PlayerPose>): Map<number, PlayerPose> {
+  if (frame.arePortraits) {
+    return actingLast(frame, poses)
+  }
+
+  const ordered = new Map<number, PlayerPose>()
+
+  for (const slot of slotsBackToFront(frame.match.timeline, frame.step)) {
+    const pose = poses.get(slot)
+
+    if (pose) {
+      ordered.set(slot, pose)
+    }
+  }
+
+  return ordered
+}
+
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
 function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const { timeline } = frame.match
@@ -418,7 +438,7 @@ function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
   }
 
   const areCarryingWhole = drawSidekicks(frame, sidekicks, 'underPlayers')
-  const arePlayersWhole = drawPlayers(frame, frame.arePortraits ? actingLast(frame, poses) : poses, bubbles)
+  const arePlayersWhole = drawPlayers(frame, backToFront(frame, poses), bubbles)
   const arePassingWhole = drawSidekicks(frame, sidekicks, 'overPlayers')
   const isFrontWhole = drawObjects(frame, objects, false)
 
