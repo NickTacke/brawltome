@@ -528,8 +528,8 @@ function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   return hiddenFrom
 }
 
-// botStartAfterKo is the step a knocked out player starts back to the respawn point on the spawn bot: the first that
-// moves them away from where the KO left them
+// botStartAfterKo is the step a knocked out player starts back to the respawn point on the spawn bot: the one before
+// the first that moves them away from where the KO left them
 function botStartAfterKo(timeline: CameraTimeline, slot: string, koStep: number, until: number): number {
   const knockedOutAt = positionAt(timeline, slot, koStep)
 
@@ -541,7 +541,7 @@ function botStartAfterKo(timeline: CameraTimeline, slot: string, koStep: number,
     const { x, y } = positionAt(timeline, slot, step) ?? knockedOutAt
 
     if (Math.abs(x - knockedOutAt.x) > 0.5 || Math.abs(y - knockedOutAt.y) > 0.5) {
-      return step
+      return step - 1
     }
   }
 

@@ -89,7 +89,7 @@ describe('the players the camera frames', () => {
     ])
   })
 
-  test('a knocked out one as riding back from the step they first move', () => {
+  test('a knocked out one as riding back from the step before they first move', () => {
     const isRidingAt = (step: number) =>
       cameraInputs(
         onePlayer(
@@ -103,8 +103,8 @@ describe('the players the camera frames', () => {
         ),
       )(step).players[0]?.onSpawnBot
 
-    expect(isRidingAt(6)).toBe(false)
-    expect(isRidingAt(7)).toBe(true)
+    expect(isRidingAt(5)).toBe(false)
+    expect(isRidingAt(6)).toBe(true)
     expect(isRidingAt(17)).toBe(true)
     expect(isRidingAt(18)).toBe(false)
   })
