@@ -1,5 +1,6 @@
 import { accountsModule } from '@brawltome/accounts'
 import { analyticsModule } from '@brawltome/analytics'
+import { apiKeysModule } from '@brawltome/api-keys'
 import { clanModule } from '@brawltome/clan'
 import { discoveryModule } from '@brawltome/discovery'
 import { esportsModule } from '@brawltome/esports'
@@ -27,6 +28,7 @@ export const migrationModules: readonly BrawltomeModule[] = [
   statisticsModule,
   replayAnalysisModule,
   replaysModule,
+  apiKeysModule,
   replayApiModule,
   analyticsModule,
   legacyV2Module,
