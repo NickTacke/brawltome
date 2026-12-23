@@ -90,12 +90,13 @@ describe('the players the camera frames', () => {
   })
 
   test('a knocked out one as riding back from the step before they first move', () => {
+    // knocked out and moving again between two samples
     const isRidingAt = (step: number) =>
       cameraInputs(
         onePlayer(
           [
             [0, 'live'],
-            [2, 'ko'],
+            [5, 'ko'],
             [15, 'respawning'],
             [18, 'live'],
           ],
@@ -343,9 +344,9 @@ describe('the items the camera frames', () => {
     })
 
     test('until it lands, also right after it is thrown', () => {
-      const object = thrown(moving({ steps: 3, x: 5, y: 30 }, { steps: 20, x: 5, y: -10 }))
+      const object = thrown(moving({ steps: 2, x: 5, y: 30 }, { steps: 20, x: 5, y: -10 }))
 
-      expect(lastFramedStep(object)).toBe(103)
+      expect(lastFramedStep(object)).toBe(102)
     })
 
     test('until a later landing, once it has slowed down', () => {
@@ -369,6 +370,12 @@ describe('the items the camera frames', () => {
       const object = thrown(moving({ steps: 10, x: 1, y: -2 }, { steps: 7, x: 0, y: 0 }, { steps: 10, x: 0, y: 4 }))
 
       expect(lastFramedStep(object)).toBe(109)
+    })
+
+    test('until it hits a player, also right after it is thrown', () => {
+      const object = thrown(moving({ steps: 2, x: 30, y: 0 }, { steps: 7, x: 0, y: 0 }, { steps: 10, x: 0, y: 4 }))
+
+      expect(lastFramedStep(object)).toBe(101)
     })
 
     test('past the top of its arc, where it all but stands still', () => {
