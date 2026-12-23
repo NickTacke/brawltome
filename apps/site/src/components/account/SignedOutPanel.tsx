@@ -10,7 +10,7 @@ export function SignedOutPanel({ signInUrl, errorMessage }: SignedOutPanelProps)
       <img src="/images/logo.png" alt="" width={144} height={144} className="size-36" />
       <h1 className="mt-5 text-3xl font-bold tracking-tight text-strong">Sign in to BrawlTome</h1>
       <p className="mt-2 max-w-sm text-soft">
-        Pin the players you follow, link your own Brawlhalla account and get a key for the replay API.
+        Pin the players you follow, link your own Brawlhalla account and get an API key.
       </p>
       {/* sign-in runs on the api, which sets the session cookie and sends the browser back here */}
       <a

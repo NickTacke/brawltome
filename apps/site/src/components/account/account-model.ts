@@ -1,5 +1,5 @@
 import type {
-  AccountApiKeyContract,
+  AccountApiContract,
   PlayerRankedProfileContract,
   PlayerReferenceContract,
   PrimaryPlayerVerificationStateContract,
@@ -39,8 +39,8 @@ export type SignedInAccount = {
   createdAt: string
 }
 
-// failed when only the key couldn't be read, the rest of the page still shows
-export type ApiKeyState = { status: 'loaded'; apiKey: AccountApiKeyContract | null } | { status: 'failed' }
+// failed when only the keys couldn't be read, the rest of the page still shows
+export type ApiState = { status: 'loaded'; api: AccountApiContract } | { status: 'failed' }
 
 export type AccountPage =
   | { kind: 'signedOut'; signInUrl: string }
@@ -53,7 +53,7 @@ export type AccountPage =
       // the stored order of every pin, which a reorder has to send back whole
       pinOrder: number[]
       verifySteamUrl: string
-      apiKeyState: ApiKeyState
+      apiState: ApiState
     }
 
 export type PlayerFacts = {
@@ -115,10 +115,10 @@ export function toVerification(
 // a failure is never explained to the page; the server log has the detail
 export type PinWriteAnswer = { kind: 'saved'; pinOrder: number[] } | { kind: 'signedOut' } | { kind: 'failed' }
 
-// the key is in the answer once, no later read can bring it back
+// the secret is in the answer once, no later read can bring it back
 export type ApiKeyWriteAnswer =
-  | { kind: 'created'; key: string; apiKey: AccountApiKeyContract }
-  | { kind: 'deleted' }
+  | { kind: 'created'; secret: string; api: AccountApiContract }
+  | { kind: 'deleted'; api: AccountApiContract }
   | { kind: 'signedOut' }
   | { kind: 'failed' }
 

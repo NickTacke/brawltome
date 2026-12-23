@@ -1,10 +1,10 @@
 import '@tanstack/react-start/server-only'
 import type { AccountPinnedPlayersContract } from '@brawltome/contracts'
 import {
-  accountApiKeyStateSchema,
+  accountApiSchema,
   accountPinnedPlayersSchema,
   accountSignOutSchema,
-  createdAccountApiKeySchema,
+  createdApiKeySchema,
 } from '@brawltome/contracts'
 import type { ApiKeyWriteAnswer, PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
 import { writeApi } from './api'
@@ -99,24 +99,24 @@ async function writeApiKey(
   }
 }
 
-// a new key replaces the one before it, which stops working
-export function createApiKeyForVisitor(request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
+export function createApiKeyForVisitor(name: string, request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
   const description = 'create api key'
 
   return writeApiKey(request, description, async (options) => {
-    const created = await writeApi('POST', '/account/api-key', {}, createdAccountApiKeySchema, description, options)
+    const body = { name }
+    const created = await writeApi('POST', '/account/api/keys', body, createdApiKeySchema, description, options)
 
     return { kind: 'created', ...created }
   })
 }
 
-export function deleteApiKeyForVisitor(request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
-  const description = 'delete api key'
+export function deleteApiKeyForVisitor(id: string, request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
+  const description = `delete api key ${id}`
 
   return writeApiKey(request, description, async (options) => {
-    await writeApi('DELETE', '/account/api-key', undefined, accountApiKeyStateSchema, description, options)
+    const path = `/account/api/keys/${id}`
 
-    return { kind: 'deleted' }
+    return { kind: 'deleted', api: await writeApi('DELETE', path, undefined, accountApiSchema, description, options) }
   })
 }
 

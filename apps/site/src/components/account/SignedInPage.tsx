@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { sectionTitle } from '../player/player-styles'
 import { railAccount } from '../rail/use-rail-account'
 import { ThemePicker } from '../theme/ThemePicker'
-import { ApiKeySection } from './ApiKeySection'
+import { ApiSection } from './ApiSection'
 import type { AccountPage } from './account-model'
 import { DiscordAccount } from './DiscordAccount'
 import { PinnedPlayers } from './PinnedPlayers'
@@ -41,7 +41,7 @@ export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
       </aside>
       <div className={`${sectionsStyle} xl:border-l xl:border-line/50 xl:pl-14`}>
         <PinnedPlayers pins={pins} isBusy={isBusy} hasFailed={hasFailed} onMove={move} onUnpin={unpin} />
-        <ApiKeySection state={page.apiKeyState} />
+        <ApiSection state={page.apiState} />
         <section>
           <h2 className={sectionTitle}>Theme</h2>
           <ThemePicker tilesStyle="grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]" />
