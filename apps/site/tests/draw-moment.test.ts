@@ -31,11 +31,14 @@ function replayOf(player: PlayerAssets): Replay {
   return { manifest: {}, players: new Map([[slot, player]]), groups: [] } as unknown as Replay
 }
 
-const canvas = {
-  width: 160,
-  height: 90,
-  getContext: () => ({ clearRect() {}, save() {}, restore() {}, setTransform() {}, drawImage() {} }),
-} as unknown as HTMLCanvasElement
+// onPlace is told of the transform of each piece drawn
+function canvasOf(onPlace: (...matrix: number[]) => void = () => {}): HTMLCanvasElement {
+  const context = { clearRect() {}, save() {}, restore() {}, setTransform: onPlace, drawImage() {} }
+
+  return { width: 160, height: 90, getContext: () => context } as unknown as HTMLCanvasElement
+}
+
+const canvas = canvasOf()
 
 // the whole level in view, so no player is drawn in a bubble
 const framing: Framing = { transform: [1, 0, 0, 1, 0, 0], view: { x: -1e6, y: -1e6, width: 2e6, height: 2e6 } }
@@ -57,19 +60,13 @@ const effect: NonNullable<Timeline['objects']>[number] = {
 // where a player whose art is one piece is drawn, in level units
 function placesDrawnAt(at: Framing): Array<[number, number]> {
   const places: Array<[number, number]> = []
-
-  const context = {
-    ...canvas.getContext('2d'),
-    setTransform: (...matrix: number[]) => places.push([matrix[4], matrix[5]]),
-  }
-
+  const target = canvasOf((...matrix) => places.push([matrix[4], matrix[5]]))
   const pieceDrawn = [0, 0, 1, 1, 0, 0, 1, 0, 0]
   const frame = { draws: new Float32Array(pieceDrawn), ids: new Int32Array([0]) }
   const set = { pieces: () => new Int32Array([0, -1]), tail: () => undefined }
   const player = { ...playerOf(), info: {}, set, animations: { frameCount: () => 1, frame: () => frame } }
   const group = { json: { pieces: [[0, 0, 0, 1, 1, 0, 0, 1, 1]] }, sheets: [{}] }
   const replay = { ...replayOf(player as unknown as PlayerAssets), groups: [group], isLoaded: () => true }
-  const target = { ...canvas, getContext: () => context } as unknown as HTMLCanvasElement
 
   drawMoment(target, { replay: replay as unknown as Replay, timeline }, step, at, null)
 
