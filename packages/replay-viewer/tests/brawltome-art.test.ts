@@ -1025,6 +1025,16 @@ describe('drawSidekick', () => {
     expect(posesDrawn()[0]).toMatchObject({ frame: 2, look: '-', matrix: [-1, 0, 0, 1, 102.2, -158.3] })
   })
 
+  test('has no trails while it does anything else', async () => {
+    const art = await loadedArt()
+
+    for (const state of ['waiting', 'coming', 'carrying', 'dropping'] as const) {
+      art.drawSidekick?.(ctx(), sidekick({ state, stepsInState: 7 }))
+    }
+
+    expect(posesDrawn().map((pose) => pose.animationIndex)).toEqual([1, 1, 1, 1])
+  })
+
   // measured in the game: twelve frames in 32 steps, then from the first again
   test('starts the trails over as the game does', async () => {
     replay.objects = { ...replay.objects, animations: { ...packOf([1, 6, 7]), frameCount: () => 12 } }
