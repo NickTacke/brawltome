@@ -122,8 +122,14 @@ describe('unpinForVisitor', () => {
     expect(calls).toEqual([])
   })
 
-  test('answers failed, without upstream detail, when the api refuses the session', async () => {
+  test('answers signed out when the session ended elsewhere', async () => {
     stubApi(401, { detail: 'upstream secret' })
+
+    expect(await unpinForVisitor(7, writeRequest().request)).toEqual({ kind: 'signedOut' })
+  })
+
+  test('answers failed, without upstream detail, when the api fails', async () => {
+    stubApi(500, { detail: 'upstream secret' })
 
     expect(await unpinForVisitor(7, writeRequest().request)).toEqual({ kind: 'failed' })
   })

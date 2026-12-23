@@ -15,7 +15,7 @@ export async function findAccountClientId(sql: Sql, accountId: string): Promise<
   return client?.id ?? null
 }
 
-export async function listAccountKeys(sql: Sql, accountId: string): Promise<AccountKey[]> {
+export async function listAccountKeys(sql: Sql | TransactionSql, accountId: string): Promise<AccountKey[]> {
   return sql<AccountKey[]>`
     SELECT key.id, key.name, key.key_prefix AS prefix, key.created_at AS "createdAt", key.last_used_at AS "lastUsedAt"
     FROM api_keys.keys AS key
@@ -25,7 +25,12 @@ export async function listAccountKeys(sql: Sql, accountId: string): Promise<Acco
   `
 }
 
-export async function createAccountKey(sql: Sql, accountId: string, name: string): Promise<ApiKey> {
+// answers the account's keys with the new one, read before it is kept: a key whose answer fails would be lost to its owner
+export async function createAccountKey(
+  sql: Sql,
+  accountId: string,
+  name: string,
+): Promise<{ key: ApiKey; keys: AccountKey[] }> {
   return sql.begin(async (transaction) => {
     const clientId = await lockAccountClient(transaction, accountId)
 
@@ -33,7 +38,10 @@ export async function createAccountKey(sql: Sql, accountId: string, name: string
       throw new TooManyKeysError()
     }
 
-    return insertKey(transaction, clientId, name)
+    const key = await insertKey(transaction, clientId, name)
+    const keys = await listAccountKeys(transaction, accountId)
+
+    return { key, keys }
   })
 }
 

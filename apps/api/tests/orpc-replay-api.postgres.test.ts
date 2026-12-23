@@ -71,6 +71,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
           return admission
         },
+        usageReaders: [],
       },
     }
 
@@ -98,7 +99,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     // the files stay: their rows are what a later test reads back, and every test sends bytes of its own
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
+      TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
         replays.matches CASCADE
     `
   })
@@ -521,7 +522,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     expect(refused.status).toBe(429)
     expect(body.code).toBe('DAILY_LIMIT')
-    expect(body.message).toContain('all public keys share')
+    expect(body.message).toContain('No more uploads today')
     expect(body.data?.retryAfterSeconds).toBeGreaterThan(0)
     expect((await send(publicKey, first)).status).toBe(200)
     expect((await send(invitedKey)).status).toBe(200)

@@ -1,17 +1,19 @@
 import '@tanstack/react-start/server-only'
 import type { AccountPinnedPlayersContract, PrimaryPlayerVerificationStateContract } from '@brawltome/contracts'
 import {
+  accountApiSchema,
   accountPinnedPlayersSchema,
   accountSessionSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
-import type { AccountPage, PlayerFacts } from '../components/account/account-model'
+import type { AccountPage, ApiState, PlayerFacts } from '../components/account/account-model'
 import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
+import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
 import { logFailure } from './telemetry'
 
@@ -32,6 +34,22 @@ function readAccountParts(
     readApi('/account/pinned-players', accountPinnedPlayersSchema, description, sessionHeaders(sessionToken)),
     readApi('/account/primary-player', primaryPlayerVerificationStateSchema, description, sessionHeaders(sessionToken)),
   ])
+}
+
+export async function readApiState(sessionToken: string | undefined): Promise<ApiState> {
+  if (!sessionToken) {
+    return { status: 'failed' }
+  }
+
+  const options = { ...optionalRead, ...sessionHeaders(sessionToken) }
+
+  const readKeys = async (): Promise<ApiState> => {
+    const api = await readApi('/account/api', accountApiSchema, 'load api keys', options)
+
+    return { status: 'loaded', api }
+  }
+
+  return readOptional(readKeys, { status: 'failed' })
 }
 
 // the facts only decorate a row, so a pin whose player can't be read still shows
@@ -67,16 +85,20 @@ async function loadSignedInParts(sessionToken: string) {
   const primaryId = verificationState.primaryPlayer?.brawlhallaId ?? null
   const pinOrder = pins.map(({ brawlhallaId }) => brawlhallaId)
   const playerIds = [...new Set(primaryId === null ? pinOrder : [primaryId, ...pinOrder])]
-  const factsById = await readFactsById(playerIds)
+  const [factsById, seasonStarts] = await Promise.all([readFactsById(playerIds), readSeasonStarts()])
 
   const otherPins = pinOrder
     .filter((brawlhallaId) => brawlhallaId !== primaryId)
-    .map((brawlhallaId) => toPinnedPlayerRow(brawlhallaId, factsById.get(brawlhallaId)))
+    .map((brawlhallaId) => toPinnedPlayerRow(brawlhallaId, factsById.get(brawlhallaId), seasonStarts))
 
-  return { verification: toVerification(verificationState, factsById, new Date()), pins: otherPins, pinOrder }
+  const verification = toVerification(verificationState, factsById, seasonStarts, new Date())
+
+  return { verification, pins: otherPins, pinOrder }
 }
 
-export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'kind' | 'verifySteamUrl'>
+type SignedInPage = Extract<AccountPage, { kind: 'signedIn' }>
+
+export type SignedInParts = Omit<SignedInPage, 'kind' | 'verifySteamUrl' | 'apiState'>
 
 // null without a session the api accepts
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
@@ -102,11 +124,13 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const signedIn = await readSignedInAccount(session)
 
-  if (!signedIn) {
+  if (!signedIn || !session.token) {
     return { kind: 'signedOut', signInUrl: links.signIn }
   }
 
-  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam }
+  const apiState = await readApiState(session.token)
+
+  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam, apiState }
 }
 
 export async function loadAccount(session: AccountSession): Promise<AccountPage> {

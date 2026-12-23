@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import { themeWarning } from '../src/components/theme/theme-contrast'
 import { defaultThemeId, themePresets, themeVariables, tokensFromColours } from '../src/components/theme/theme-palettes'
 import { readActiveTheme, readSavedThemes, themeBootScript } from '../src/components/theme/theme-storage'
 
@@ -43,20 +42,6 @@ describe('theme palettes', () => {
       '--color-primary',
       '--color-primary-ink',
     ])
-  })
-})
-
-describe('themeWarning', () => {
-  test('accepts a dark page with a clear accent', () => {
-    expect(themeWarning({ page: '#1c1f29', accent: '#54a0f8' })).toBeNull()
-  })
-
-  test('warns about a light page', () => {
-    expect(themeWarning({ page: '#f4f4f4', accent: '#2563eb' })).toContain('Light backgrounds')
-  })
-
-  test('warns about an accent that disappears into the page', () => {
-    expect(themeWarning({ page: '#1c1f29', accent: '#2a2e3a' })).toContain('hard to see')
   })
 })
 

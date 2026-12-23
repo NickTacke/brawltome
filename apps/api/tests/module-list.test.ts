@@ -30,7 +30,7 @@ const runtime: ApiRuntime = {
   logger: silentLogger,
   discovery: { metrics: null },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
-  apiKeys: { admitClient: async () => ({ outcome: 'admitted' }) },
+  apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
 }
 
 // the same goes for the api's own procedures and what they are handed
@@ -71,6 +71,7 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
+      'api-keys',
       'clan',
       'discovery',
       'esports',
@@ -95,6 +96,8 @@ describe('oRPC router built from a module list', () => {
       'deleteTheme',
       'selectTheme',
     ])
+
+    expect(Object.keys(router['api-keys'])).toEqual(['account', 'createKey', 'deleteKey'])
 
     expect(Object.keys(router.clan).sort()).toEqual([
       'board',
@@ -201,6 +204,7 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
+      'api-keys',
       'discovery',
       'esports',
       'player',
