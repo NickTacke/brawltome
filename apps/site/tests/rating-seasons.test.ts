@@ -89,6 +89,15 @@ describe('seasonsWithPoints', () => {
     expect(seasonsWithPoints(history, seasonStarts)[0]?.points.map(({ rating }) => rating)).toEqual([1500, 1600])
   })
 
+  test('a rating saved without its tier gets the one it falls in', () => {
+    const history = [
+      { ...point('2026-03-26T00:00:00.000Z', 2100), tier: null },
+      point('2026-03-27T00:00:00.000Z', 1500),
+    ]
+
+    expect(seasonsWithPoints(history, seasonStarts)[0]?.points.map(({ tier }) => tier)).toEqual(['Diamond', 'Gold 1'])
+  })
+
   test('leaves out a season with one point', () => {
     const history = [
       point('2026-03-01T00:00:00.000Z'),

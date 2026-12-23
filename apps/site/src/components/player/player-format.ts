@@ -63,6 +63,11 @@ export const ratingBands = [
   { name: 'Tin', rating: 0, colour: '#4f9d69' },
 ]
 
+// some of the oldest ratings were saved without their tier. the division isn't known then
+export function tierOrBand(tier: string | null, rating: number): string | null {
+  return tier ?? ratingBands.find((band) => rating >= band.rating)?.name ?? null
+}
+
 const valhallanColour = '#e9a8f5'
 const unrankedColour = '#3b4252'
 

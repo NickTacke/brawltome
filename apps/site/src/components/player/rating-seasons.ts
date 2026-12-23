@@ -1,4 +1,5 @@
 import type { PlayerRankedProfileContract, SeasonStartContract } from '@brawltome/contracts'
+import { tierOrBand } from './player-format'
 
 type RatingHistory = NonNullable<PlayerRankedProfileContract['snapshot']>['ratingHistory']
 
@@ -46,7 +47,11 @@ function firstPointOf(points: ChartPoint[], startMs: number): number {
 // newest first
 export function seasonsWithPoints(history: HistoryPoint[], seasonStarts: SeasonStartContract[]): Season[] {
   const points = history
-    .map((point) => ({ ...point, time: Date.parse(point.recordedAt) }))
+    .map((point) => ({
+      ...point,
+      tier: tierOrBand(point.tier, point.rating),
+      time: Date.parse(point.recordedAt),
+    }))
     .sort((left, right) => left.time - right.time)
 
   const firstPoints = seasonStarts.map(({ startsAt }) => firstPointOf(points, Date.parse(startsAt)))
