@@ -120,6 +120,22 @@ describe('sidekickTrack', () => {
     expect(track.at(725, bounds)[0]).toMatchObject({ state: 'coming', layer: 'behindLevel' })
   })
 
+  test('comes for where its player was when it set off', () => {
+    const timeline = timelineOf([sidekick])
+
+    // they are at 1200 up to step 700, and on at 600 from 704
+    timeline.positions['1'] = {
+      from: 0,
+      x: Array.from({ length: 177 }, (_, sample) => (sample < 176 ? 1200 : 600)),
+      y: Array.from({ length: 177 }, () => 0),
+    }
+
+    const track = sidekickTrack(timeline, () => bounds)
+    const start = placeOf(track.at(700, bounds)[0])
+
+    expect(placeOf(track.at(725, bounds)[0]).x - start.x).toBeCloseTo((1200 - start.x) / 4)
+  })
+
   // the player it flew in for was knocked out again on the way
   test('comes back from where it flew across, at its full size and in its own colours', () => {
     const track = trackOf({
@@ -145,6 +161,28 @@ describe('sidekickTrack', () => {
     expect(placeOf(coming).y).toBeCloseTo(-300)
     expect(coming?.matrix[3]).toBeCloseTo(1)
     expect(coming?.tint).toEqual({ multiply: [1, 1, 1], add: [0, 0, 0] })
+  })
+
+  // the game does too: only one that starts to wait is moved to where it was drawn
+  test('jumps nearer to the middle of a close view when it comes back from flying across', () => {
+    const close: Rect = { x: -100, y: -200, width: 1000, height: 500 }
+
+    const track = trackOf(
+      {
+        states: [
+          [0, 'passing'],
+          [200, 'coming'],
+        ],
+        transform: [
+          [0, 1, 0, 0, 1, 900, -150],
+          [199, 1, 0, 0, 1, 0, -150],
+        ],
+      },
+      close,
+    )
+
+    // 0.875 of the way out from the middle of the view, 400 and 50
+    expect(placeOf(track.at(200, close)[0])).toEqual({ x: 400 - 400 * 0.875, y: 50 - 200 * 0.875 })
   })
 
   test.each([
@@ -195,6 +233,56 @@ describe('sidekickTrack', () => {
     const [first] = trackOf({}, close).at(100, close)
 
     expect(Math.hypot(placeOf(first).x - 300, placeOf(first).y - 50)).toBeLessThanOrEqual(0.75)
+  })
+
+  test('is as small as the side of the bounds that is less in view makes it', () => {
+    const wide: Rect = { ...bounds, height: 500 }
+    const tall: Rect = { ...bounds, width: 1000 }
+
+    expect(trackOf().at(400, wide)[0]?.matrix[3]).toBeCloseTo(0.5 * 0.875)
+    expect(trackOf().at(400, tall)[0]?.matrix[3]).toBeCloseTo(0.5 * 0.875)
+  })
+
+  // what it was on its way to before is behind it for some of the players
+  test.each([
+    ['let go', 'carrying'],
+    ['came back into view', 'hidden'],
+  ] as const)('flies on the way it faces once it %s', (_, before) => {
+    for (const slot of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const timeline = timelineOf([
+        {
+          ...sidekick,
+          slot,
+          states: [
+            [0, 'waiting'],
+            [40, before],
+            [60, 'waiting'],
+          ],
+          transform: [[40, 1, 0, 0, 1, 0, -200]],
+        },
+      ])
+
+      // out of sight, one looks the other way than its player
+      timeline.state[String(slot)] = { animation: [], facingRight: [[0, false]] }
+
+      const track = sidekickTrack(timeline, () => bounds)
+
+      expect(placeOf(track.at(60, bounds)[0]).x).toBeGreaterThan(0)
+    }
+  })
+
+  test('goes on to shrink and to take on the colour of the level out of sight', () => {
+    const [back] = trackOf({
+      states: [
+        [0, 'carrying'],
+        [100, 'hidden'],
+        [150, 'waiting'],
+      ],
+    }).at(150, bounds)
+
+    // 50 steps out of sight and one in it
+    expect(back?.matrix[3]).toBeCloseTo(1 - 51 * 0.005)
+    expect(back?.tint?.multiply[0]).toBeCloseTo(1 - 0.5 * 0.51)
   })
 
   test('comes back from over the view when it was out of sight', () => {
