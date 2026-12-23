@@ -44,4 +44,11 @@ describe('slotsBackToFront', () => {
   test("has the players in their own order when the replay doesn't record weapons", () => {
     expect(slotsBackToFront({ state: { 10: { animation: [] }, 2: { animation: [] } } }, 100)).toEqual([2, 10])
   })
+
+  test('has a player whose weapons are not recorded under one who picked one up', () => {
+    const mixed = timelineOf({ 1: [[100, 'Axe']], 2: [] })
+
+    expect(slotsBackToFront(mixed, 99)).toEqual([1, 2])
+    expect(slotsBackToFront(mixed, 100)).toEqual([2, 1])
+  })
 })
