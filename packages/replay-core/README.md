@@ -187,6 +187,32 @@ if (shake) {
 Leave it out for a visitor who asked their system for less motion. Replays parsed before the parser recorded the
 API's `shakes` have none.
 
+## The sidekicks
+
+Each player has a sidekick: it flies about near the top of the stage, comes for them after a KO, carries them back in
+and lets go. `sidekickTrack(timeline, viewAt)` plays them through the match, and `track.at(step, view)` lists the ones
+to draw, each with its animation, frame, look, matrix and `layer`:
+
+| When | `layer` | Draw it |
+| --- | --- | --- |
+| it waits or comes | `behindLevel` | over the backdrop, behind the platforms, in the level's `tint` |
+| it carries a player or lets go | `underPlayers` | over the platforms, under every player |
+| it flies across for the Sidekick Summoner | `overPlayers` | over every player |
+
+```ts
+const sidekicks = sidekickTrack(timeline, (step) => camera.at(step) ?? bounds)
+
+for (const sidekick of sidekicks.at(step, view)) {
+  drawSidekick(sidekick)
+}
+```
+
+- The game draws a waiting sidekick by its camera, so keep a track per camera, as with `cameraTrack`.
+- A replay doesn't hold where one waits: the game picks each spot at random. The track flies them by the game's own
+  rule, the same way each time. Carrying and letting go are where the match had them.
+
+Replays parsed before the parser recorded the API's `sidekicks` have none.
+
 ## Off screen
 
 `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the bubble the game draws at the edge of the view for

@@ -10,10 +10,11 @@ import { launchTiltAt } from './launch-tilt.ts'
 import type { MotionTrack } from './motion.ts'
 import { positionAt } from './motion.ts'
 import type { ReplayLaunch } from './replay-timeline.ts'
+import type { Sidekick } from './sidekicks.ts'
 import type { StageGeometry } from './stage.ts'
 import { lastAt, valueAt } from './steps.ts'
-import type { Tint } from './tint.ts'
-import { tintAt } from './tint.ts'
+import type { LevelTint, Tint } from './tint.ts'
+import { levelTintOf, tintAt } from './tint.ts'
 
 export type Timeline = {
   stepMs?: number
@@ -65,6 +66,8 @@ export type Timeline = {
   launches?: ReplayLaunch[]
   // [step, strength] in step order, each ending later than the ones before, from the timeline's shakes (src/shakes.ts)
   shakes?: Array<[number, number]>
+  // the one each player has, from the timeline's sidekicks (src/sidekicks.ts)
+  sidekicks?: Sidekick[]
 }
 
 export type LineObject = {
@@ -78,6 +81,8 @@ export type LineObject = {
   animation: AnimationRun[]
   transform: TransformKey[]
   alpha?: Array<[number, number]>
+  // the level's colour on it, on a companion only
+  tint?: LevelTint
 }
 
 export type ObjectPose = {
@@ -87,6 +92,7 @@ export type ObjectPose = {
   frame: number
   matrix: [number, number, number, number, number, number] // the object's units to level units
   alpha: number
+  tint?: Tint // the level's colour on it, on a companion only
   behind: boolean // drawn under the players
   owner: number | null
 }
@@ -177,6 +183,7 @@ function objectPoseAt(
     look,
     matrix: [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]],
     alpha: valueAt(object.alpha, whole) ?? 1,
+    tint: object.tint && levelTintOf(object.tint),
     behind: object.behind ?? false,
     owner: object.owner,
   }

@@ -8,6 +8,7 @@ import {
   objectsAt,
   poseAt,
   shakeAt,
+  sidekickTrack,
   timelineFromReplay,
 } from '../src/index.ts'
 import {
@@ -15,6 +16,7 @@ import {
   replayHitboxes,
   replayHurtboxes,
   replayLaunches,
+  replaySidekick,
   replayStage,
   replayTimeline,
 } from './replay-timeline-fixture.ts'
@@ -101,6 +103,24 @@ describe('timelineFromReplay', () => {
 
     expect(shakeAt(timeline, 40)).toBeDefined()
     expect('shakes' in timelineFromReplay({ ...replayTimeline(), shakes: [] })).toBe(false)
+  })
+
+  test("reads the api's sidekicks, so sidekickTrack shows them", () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), sidekicks: [replaySidekick()] })
+    const view = { x: 0, y: 0, width: 100, height: 100 }
+
+    expect(timeline.sidekicks?.[0]).toMatchObject({ area: { x: -40, y: -30, width: 80, height: 20 }, look: undefined })
+    expect(sidekickTrack(timeline, () => view).at(20, view)).toMatchObject([{ slot: 1, state: 'carrying' }])
+    expect('sidekicks' in timelineFromReplay({ ...replayTimeline(), sidekicks: null })).toBe(false)
+  })
+
+  test('colours a companion as the level does, and no other object', () => {
+    const input = replayTimeline()
+    const [object] = input.objects
+    const tinted = { ...input, objects: [{ ...object, tint: [0, 0x543544, 0.24] as [number, number, number] }] }
+
+    expect(objectsAt(timelineFromReplay(tinted), 25)[0]?.tint?.add).toEqual([20, 12, 16])
+    expect(objectsAt(timelineFromReplay(input), 25)[0]?.tint).toBeUndefined()
   })
 
   test("leaves the api's hitboxes out of the timeline", () => {

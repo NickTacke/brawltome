@@ -126,6 +126,21 @@ export function replayTimeline(): ReplayTimeline {
   }
 }
 
+// a sidekick that carries its player all along
+export function replaySidekick(): NonNullable<ReplayTimeline['sidekicks']>[number] {
+  return {
+    slot: 1,
+    file: 'Animation_Robot.swf',
+    class: 'a__AnimationRobot',
+    look: null,
+    tint: [0, 0x543544, 0.48],
+    area: [-40, -30, 80, 20],
+    states: [[0, 'carrying']],
+    animation: [[0, 0, 0, 0]],
+    transform: [[0, 1, 0, 0, 1, 50, 50]],
+  }
+}
+
 // the stage as the api passes it on from the parser: a floor, and a platform that moves while it's there
 export function replayStage(): NonNullable<ReplayTimeline['stage']> {
   return {

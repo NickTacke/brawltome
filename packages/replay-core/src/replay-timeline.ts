@@ -4,8 +4,10 @@
 import { keepTurning } from './falling-items.ts'
 import { hurtboxTracksOf } from './hurtboxes.ts'
 import { motionTracksOf } from './motion.ts'
+import type { Sidekick, SidekickState } from './sidekicks.ts'
 import { stageFromReplay } from './stage.ts'
 import type { LineObject, Timeline } from './timeline.ts'
+import type { LevelTint } from './tint.ts'
 
 type Series<Value> = Array<[number, Value]>
 
@@ -52,6 +54,22 @@ export type ReplayObject = {
   animation: AnimationRun[]
   transform: Array<[number, number, number, number, number, number, number]>
   alpha?: Series<number>
+  // the level's colour on a companion, null for any other object
+  tint?: LevelTint | null
+}
+
+// the sidekick a player has. area is [x, y, width, height], where it flies while it waits; transform is there only
+// while it carries, drops or passes, since the game draws it by the camera the rest of the time
+export type ReplaySidekick = {
+  slot: number
+  file: string
+  class: string
+  look: number | null
+  tint: LevelTint | null
+  area: [number, number, number, number]
+  states: Series<SidekickState>
+  animation: AnimationRun[]
+  transform: Array<[number, number, number, number, number, number, number]>
 }
 
 // a ko names the player knocked out and who did it, null for nobody
@@ -178,6 +196,7 @@ export type ReplayTimelineInput = {
   casts?: ReplayCast[] | null
   // null from older parser versions
   shakes?: Series<number> | null
+  sidekicks?: ReplaySidekick[] | null
 }
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
@@ -205,7 +224,15 @@ function objectOf(object: ReplayObject, animations: AnimationName[]): LineObject
     line.alpha = object.alpha
   }
 
+  if (object.tint) {
+    line.tint = object.tint
+  }
+
   return line
+}
+
+function sidekickOf({ look, tint, area: [x, y, width, height], ...sidekick }: ReplaySidekick): Sidekick {
+  return { ...sidekick, area: { x, y, width, height }, look: look ?? undefined, tint: tint ?? undefined }
 }
 
 function stateOf(players: ReplayPlayerState[]): Timeline['state'] {
@@ -262,6 +289,10 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
 
   if (replay.shakes && replay.shakes.length > 0) {
     timeline.shakes = replay.shakes
+  }
+
+  if (replay.sidekicks && replay.sidekicks.length > 0) {
+    timeline.sidekicks = replay.sidekicks.map(sidekickOf)
   }
 
   // tints are worked out only when the clock is known at all (src/tint.ts)
