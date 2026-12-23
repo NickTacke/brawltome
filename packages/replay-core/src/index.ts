@@ -43,6 +43,7 @@ export {
   timelineFromReplay,
 } from './replay-timeline.ts'
 export { type Shadow, shadowsAt } from './shadows.ts'
+export { type Shake, shakeAt } from './shakes.ts'
 export {
   type BlastZones,
   collisionBoundsOf,

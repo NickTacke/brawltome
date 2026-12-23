@@ -176,6 +176,8 @@ export type ReplayTimelineInput = {
   launches?: ReplayLaunch[] | null
   // null from older parser versions. not read into the Timeline
   casts?: ReplayCast[] | null
+  // null from older parser versions
+  shakes?: Series<number> | null
 }
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
@@ -256,6 +258,10 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
 
   if (replay.launches && replay.launches.length > 0) {
     timeline.launches = replay.launches
+  }
+
+  if (replay.shakes && replay.shakes.length > 0) {
+    timeline.shakes = replay.shakes
   }
 
   // tints are worked out only when the clock is known at all (src/tint.ts)

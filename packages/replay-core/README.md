@@ -168,6 +168,25 @@ camera moves differently at each frame rate and speed. A track is for one of eac
 - A speed of 0 or less throws a `RangeError`. Paused, show the view the camera last had.
 - `track.steps` holds the view the game shows at each step, without the easing between frames.
 
+### The screen shake
+
+The game shakes the screen on a hard hit and on a KO. `shakeAt(timeline, step)` is how far the level moves at a step,
+`{ x, y }` in 1920ths of the shown frame's width, or undefined while the screen is still. The game draws the backdrop
+behind the level without it. A step always gives the same shake, so a paused match stays still.
+
+```ts
+const matrix = viewToCanvas(view, canvas.width, canvas.height)
+const shake = shakeAt(timeline, step)
+
+if (shake) {
+  matrix[4] += (shake.x / 1920) * canvas.width
+  matrix[5] += (shake.y / 1920) * canvas.width
+}
+```
+
+Leave it out for a visitor who asked their system for less motion. Replays parsed before the parser recorded the
+API's `shakes` have none.
+
 ## Off screen
 
 `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the bubble the game draws at the edge of the view for

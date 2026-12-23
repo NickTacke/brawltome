@@ -120,6 +120,7 @@ export function replayTimeline(): ReplayTimeline {
     hurtboxes: null,
     launches: null,
     casts: null,
+    shakes: null,
   }
 }
 
