@@ -1,6 +1,7 @@
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { PENDING_WINDOW_DAYS } from './limits'
+import { countFileToday } from './usage'
 
 // the files each client sent. a file sent twice is one parse; where its parse stands is replays' to say, by digest
 
@@ -50,13 +51,17 @@ export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise
 
 export type Parse = { id: string; digest: string; visibility: ReplayVisibility }
 
-// a file sent before keeps its parse id, and its visibility unless the client names one now
+// under the client's lock. a file sent before keeps its parse id, and its visibility unless the client names one now
 export async function recordParse(
   transaction: TransactionSql,
   clientId: string,
   digest: string,
   visibility: ReplayVisibility | null = null,
 ): Promise<Parse> {
+  if (!(await isSentToday(transaction, clientId, digest))) {
+    await countFileToday(transaction, clientId)
+  }
+
   const [parse] = await transaction<Parse[]>`
     INSERT INTO replay_api.parses AS parse (client_id, digest, visibility)
     VALUES (${clientId}, ${digest}, coalesce(${visibility}, 'public'))

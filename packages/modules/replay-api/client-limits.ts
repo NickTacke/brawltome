@@ -13,7 +13,7 @@ export type ReplayClient = ApiClient & ReplayLimits
 // anybody with an account can have a key, so only a client with limits of its own has a row
 const publicLimits: ReplayLimits = { dailyParseLimit: DEFAULT_PUBLIC_DAILY_PARSE_LIMIT, isPublic: true }
 
-export async function readClientLimits(sql: Sql | TransactionSql, clientId: string): Promise<ReplayLimits> {
+export async function readClientLimits(sql: Sql | TransactionSql, clientId: string | null): Promise<ReplayLimits> {
   const [limits] = await sql<ReplayLimits[]>`
     SELECT daily_parse_limit AS "dailyParseLimit", is_public AS "isPublic"
     FROM replay_api.client_limits WHERE client_id = ${clientId}

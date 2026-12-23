@@ -1,6 +1,6 @@
 import type { ReplayVisibility } from '@brawltome/contracts'
 import { sql } from 'drizzle-orm'
-import { boolean, integer, pgSchema, timestamp, uuid, varchar } from 'drizzle-orm/pg-core'
+import { boolean, date, integer, pgSchema, primaryKey, timestamp, uuid, varchar } from 'drizzle-orm/pg-core'
 
 // every column of each table the code uses, since tests/tables.test.ts compares them all with the database;
 // defaults, checks and indexes stay in the migrations
@@ -12,6 +12,16 @@ export const clientLimits = replayApiSchema.table('client_limits', {
   dailyParseLimit: integer('daily_parse_limit').notNull(),
   isPublic: boolean('is_public').notNull(),
 })
+
+export const dailyFiles = replayApiSchema.table(
+  'daily_files',
+  {
+    clientId: uuid('client_id').notNull(),
+    day: date('day').notNull(),
+    files: integer('files').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.clientId, table.day] })],
+)
 
 export const parses = replayApiSchema.table('parses', {
   id: uuid('id').primaryKey().defaultRandom(),

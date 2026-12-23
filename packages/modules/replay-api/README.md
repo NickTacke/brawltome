@@ -14,6 +14,8 @@ The `replay_api` schema, described in `db/tables.ts`:
   (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public
   clients also share daily totals (`PUBLIC_DAILY_PARSE_TOTAL` and `PUBLIC_DAILY_ART_TOTAL` in `limits.ts`), and their
   parses and art wait behind those of the invited sites.
+- `daily_files`: how many files a client sent each UTC day, for its account page. Kept for 30 days; the daily limit is
+  checked against `parses`.
 - `parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at`
   moved up. Where a parse stands is never copied here: replays answers by digest. `visibility` is whether this client
   lets BrawlTome show the match. A file sent again without one keeps what it had, so a plain re-upload never publishes a
@@ -85,6 +87,7 @@ key is checked.
 ## Layout
 
 - `client-limits.ts`: what a client may send
+- `usage.ts`: what a client sent each day
 - `parses.ts`, `submit.ts`, `limits.ts`: recording what a client sent, within its limits
 - `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `visibility.ts`: whether BrawlTome may show what a client sent
@@ -98,3 +101,4 @@ key is checked.
 ## Public surface
 
 - `replayApiModule`: the module object
+- `readReplayUsage`: api-keys' `UsageReader` for replays
