@@ -9,6 +9,17 @@ function hasModifier(event: KeyboardEvent): boolean {
   return event.altKey || event.ctrlKey || event.metaKey
 }
 
+const pageFormControl = '.btv-page :is(input, select, textarea, label)'
+
+// whether the visitor clicked the viewer to use it, and not to fill in a form of the page's inside it
+function isClickForViewer(event: PointerEvent, root: HTMLElement | null): boolean {
+  // a screen reader's press comes as a mouse's, but presses with nothing. its user goes by keyboard
+  const isPressed = event.pressure > 0
+  const isInForm = event.target instanceof Element && event.target.closest(pageFormControl) !== null
+
+  return isPressed && !isInForm && isInViewer(root, event.target)
+}
+
 // a Tab the viewer has no use for moves the focus, as anywhere else on a page
 function isMovingFocus(event: KeyboardEvent, root: HTMLElement | null, isWanted: boolean): boolean {
   return event.shiftKey || !isWanted || isTypedInto(event.target) || !hasKeys(root, true)
@@ -30,22 +41,22 @@ export function useHeldTab(rootRef: RefObject<HTMLElement | null>, isEnabled: bo
     const letGo = () => setIsHeld(false)
 
     const onPointerDown = (event: PointerEvent) => {
-      isOurs = isInViewer(rootRef.current, event.target)
+      isOurs = isClickForViewer(event, rootRef.current)
     }
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      // a mac never says that a key was let go while cmd is down
-      if (hasModifier(event)) {
-        letGo()
-
-        return
-      }
-
+    const onAnyKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         isOurs = false
       }
 
-      if (event.key !== 'Tab' || isHandledByPage(event)) {
+      // a mac never says that a key was let go while cmd is down
+      if (hasModifier(event)) {
+        letGo()
+      }
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || hasModifier(event) || isHandledByPage(event)) {
         return
       }
 
@@ -66,17 +77,26 @@ export function useHeldTab(rootRef: RefObject<HTMLElement | null>, isEnabled: bo
       }
     }
 
+    // the focus went to another window or into an iframe, which tell this one neither that the key was let go nor
+    // where the next click lands
+    const onBlur = () => {
+      isOurs = false
+      letGo()
+    }
+
     window.addEventListener('pointerdown', onPointerDown)
+    // capture, since an open menu keeps Escape to itself and the page's content may keep any key
+    window.addEventListener('keydown', onAnyKey, true)
     window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
-    // a key let go in another window never tells this one
-    window.addEventListener('blur', letGo)
+    window.addEventListener('keyup', onKeyUp, true)
+    window.addEventListener('blur', onBlur)
 
     return () => {
       window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onAnyKey, true)
       window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
-      window.removeEventListener('blur', letGo)
+      window.removeEventListener('keyup', onKeyUp, true)
+      window.removeEventListener('blur', onBlur)
       letGo()
     }
   }, [rootRef, isEnabled, isWantedRef])

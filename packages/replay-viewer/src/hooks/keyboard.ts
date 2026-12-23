@@ -106,11 +106,11 @@ const typedInputs = new Set([
 
 // a field the visitor types into, such as one the page puts inside the viewer, keeps every key
 export function isTypedInto(target: EventTarget | null): boolean {
-  if (target instanceof HTMLInputElement) {
-    return typedInputs.has(target.type)
+  if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+    return true
   }
 
-  return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)
+  return target instanceof HTMLInputElement && typedInputs.has(target.type)
 }
 
 // keys a focused control handles itself: a field all of them, a button or checkbox Space and Enter, a select its

@@ -1099,9 +1099,10 @@ describe('the names over players', () => {
 
   const named: Partial<MatchPlayerProps> = { players, defaultOverlays: { names: true }, defaultStep: 310 }
 
-  function clickOn(element: Element | null): void {
+  // a real press has a pressure, on a mouse without a sensor too
+  function clickOn(element: Element | null, pressure = 0.5): void {
     act(() => {
-      element?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      element?.dispatchEvent(new PointerEvent('pointerdown', { pressure, bubbles: true }))
     })
   }
 
@@ -1189,23 +1190,134 @@ describe('the names over players', () => {
     expect(pressTab()).toBe(false)
   })
 
-  test("leave Tab to a field in the page's content and to the rest of the page", () => {
-    render({ ...named, children: <input aria-label="Note" /> })
+  test('hand Tab back on the Escape that closes a menu', () => {
+    render(named)
 
-    const field = container.querySelector<HTMLInputElement>('input[aria-label="Note"]')
+    clickOn(button('View'))
+    act(() => button('View').click())
+    act(() => button('View').focus())
+    press('Escape')
+
+    expect(container.querySelector('.btv-menu-panel')).toBeNull()
+    expect(pressTab()).toBe(false)
+  })
+
+  test("leave Tab to a form in the page's content, but take it after a click on the rest of that content", () => {
+    const form = (
+      <>
+        <input aria-label="Note" />
+        <label>
+          <input type="range" /> Volume
+        </label>
+        <button type="button">Next</button>
+      </>
+    )
+
+    render({ ...named, children: form })
+
+    for (const control of container.querySelectorAll<HTMLElement>('.btv-page input')) {
+      clickOn(control)
+      act(() => control.focus())
+      expect(pressTab()).toBe(false)
+      act(() => control.blur())
+    }
+
+    clickOn(container.querySelector('.btv-page label'))
+    expect(pressTab()).toBe(false)
+
+    clickOn(button('Next'))
+    act(() => button('Next').focus())
+    expect(pressTab()).toBe(true)
+  })
+
+  test("leave a Tab alone that the page's content handled", () => {
+    const { handle } = render({
+      ...named,
+      children: (
+        <button type="button" onKeyDown={(event) => event.preventDefault()}>
+          Next
+        </button>
+      ),
+    })
+
+    clickOn(button('Next'))
+    act(() => button('Next').focus())
+    pressTab()
+
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('leave Tab to the rest of the page', () => {
+    render(named)
+
     const outside = document.createElement('button')
 
     document.body.append(outside)
 
-    clickOn(field)
-    act(() => field?.focus())
+    clickOn(outside)
     expect(pressTab()).toBe(false)
 
     clickOn(container.querySelector('canvas'))
     act(() => outside.focus())
     expect(pressTab()).toBe(false)
 
+    clickOn(container.querySelector('canvas'))
+    act(() => outside.blur())
+    clickOn(outside)
+    expect(pressTab()).toBe(false)
+
     outside.remove()
+  })
+
+  test('leave Tab to someone whose screen reader pressed a button', () => {
+    render(named)
+
+    clickOn(button('Play'), 0)
+    act(() => button('Play').focus())
+
+    expect(pressTab()).toBe(false)
+  })
+
+  test('leave Tab alone with Ctrl or Alt, which switch tabs and windows', () => {
+    render(named)
+    clickOn(container.querySelector('canvas'))
+
+    expect(pressTab({ ctrlKey: true })).toBe(false)
+    expect(pressTab({ altKey: true })).toBe(false)
+    expect(pressTab()).toBe(true)
+  })
+
+  // a click in an iframe never tells the page around it
+  test('hand Tab back once the focus went to another window or an iframe', () => {
+    render(named)
+    clickOn(container.querySelector('canvas'))
+    act(() => void window.dispatchEvent(new Event('blur')))
+
+    expect(pressTab()).toBe(false)
+  })
+
+  test('stay whole while another key is let go, and end with Tab wherever the focus is', () => {
+    const { handle } = render({
+      ...named,
+      children: (
+        <button type="button" onKeyUp={(event) => event.stopPropagation()}>
+          Next
+        </button>
+      ),
+    })
+
+    const letGoOf = (key: string) => {
+      act(() => void button('Next').dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })))
+    }
+
+    clickOn(button('Next'))
+    act(() => button('Next').focus())
+    pressTab()
+    letGoOf('k')
+    expect(namesOn(handle)).toEqual(whole)
+
+    letGoOf('Tab')
+    expect(namesOn(handle)).toEqual(short)
   })
 
   test('are short again when the viewer can miss that Tab was let go', () => {
@@ -1852,6 +1964,27 @@ describe('the page inside the frame', () => {
     } finally {
       document.removeEventListener('keydown', blockScroll, { capture: true })
     }
+  })
+
+  test('with nothing focused the keys go to the viewer until a click on the rest of the page', () => {
+    const { handle } = render()
+    const outside = document.createElement('p')
+
+    document.body.append(outside)
+
+    const click = (element: Element | null) => {
+      act(() => void element?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+    }
+
+    click(container.querySelector('canvas'))
+    pressOnWindow('.')
+    expect(stepOf(handle)).toBe(1)
+
+    click(outside)
+    pressOnWindow('.')
+    expect(stepOf(handle)).toBe(1)
+
+    outside.remove()
   })
 
   test('a viewer that failed takes no keys after a click outside it', async () => {
