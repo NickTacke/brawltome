@@ -243,12 +243,15 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 ## Overlays
 
 Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
-`{ hud: false }` for a clean stage or `{ names: true, knockouts: true }` for all a replay in the game shows.
+`{ hud: false }` for a clean stage or `{ names: true, knockouts: true, shake: true }` for all a replay in the game shows.
 
 | `hud` | `names` | `knockouts` |
 | --- | --- | --- |
 | ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
-| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters of each name, without a clan tag before a `\|`. They grow and shrink with the camera | who knocked out whom, for three seconds. A player who falls out alone gets no line |
+| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters of each name, without a clan tag before a `\|`, and the whole name while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds. A player who falls out alone gets no line |
+
+`shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
+camera shakes, and never for a visitor who asked their system for less motion.
 
 | `inputs` | `trail` |
 | --- | --- |
@@ -273,6 +276,10 @@ Keys work while focus is inside the viewer, except while typing into a field, or
 else has focus. The track marks each KO in the colour of the player knocked out. With the track focused, the arrow
 keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
+Tab only shows names after a click in the viewer, and only while the `names` overlay is on. For anyone who gets to
+the viewer by Tab it keeps moving the focus. After a click, Escape or Shift + Tab gives it back, and so does a click
+on a form control inside `children` or a switch to another window.
+
 Inside `children`, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
 the page blocks on the document or the window still reaches the viewer, unless React renders into the document
 itself.
@@ -287,6 +294,7 @@ itself.
 | N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
+| Tab, held | the whole `names`, as in the game |
 | F | fullscreen |
 
 ## Fullscreen
@@ -322,7 +330,9 @@ The viewer takes the page's font and reads these custom properties, set on it or
   what tells who is who: `defaultOverlays={{ names: true }}`.
 - The KO line is new, and off until you turn on `knockouts`.
 - A picture from `getCanvas()` no longer has damage and stocks in it.
-- `OverlayName` has two more members, for code that lists them all.
+- The [screen shake](#overlays) is new, and off until you turn on `shake`.
+- With `names` on, holding [Tab](#keyboard) after a click in the viewer shows the whole names.
+- `OverlayName` has three more members, `names`, `knockouts` and `shake`, for code that lists them all.
 
 ## License
 

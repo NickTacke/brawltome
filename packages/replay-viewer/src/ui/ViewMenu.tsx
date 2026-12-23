@@ -1,4 +1,5 @@
 import type { Playback } from '../hooks/use-playback'
+import { prefersStill } from '../motion'
 import type { OverlayName, Overlays } from '../overlays'
 import { OVERLAY_LABELS } from '../overlays'
 import { BarMenu } from './BarMenu'
@@ -41,9 +42,12 @@ function OverlayToggles({
   onOverlaysChange,
   pageOverlay,
 }: Pick<ViewMenuProps, 'overlayNames' | 'overlays' | 'onOverlaysChange' | 'pageOverlay'>) {
+  // the screen never shakes for someone who asked for less motion, so they have nothing to switch
+  const switchable = overlayNames.filter((name) => name !== 'shake' || !prefersStill())
+
   return (
     <div className="btv-toggles" role="group" aria-label="Show">
-      {overlayNames.map((name) => (
+      {switchable.map((name) => (
         <Toggle
           key={name}
           label={OVERLAY_LABELS[name]}

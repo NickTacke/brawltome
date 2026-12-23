@@ -7,6 +7,7 @@ import {
   launchesAt,
   objectsAt,
   poseAt,
+  shakeAt,
   timelineFromReplay,
 } from '../src/index.ts'
 import {
@@ -93,6 +94,13 @@ describe('timelineFromReplay', () => {
     const timeline = timelineFromReplay({ ...replayTimeline(), hurtboxes: [], launches: null })
 
     expect('hurtboxes' in timeline || 'launches' in timeline).toBe(false)
+  })
+
+  test("reads the api's shakes, so shakeAt finds them", () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), shakes: [[40, 6]] })
+
+    expect(shakeAt(timeline, 40)).toBeDefined()
+    expect('shakes' in timelineFromReplay({ ...replayTimeline(), shakes: [] })).toBe(false)
   })
 
   test("leaves the api's hitboxes out of the timeline", () => {

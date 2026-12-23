@@ -83,7 +83,7 @@ export function drawCapsules(ctx: CanvasRenderingContext2D, capsules: Capsule[],
   }
 }
 
-type Point = { x: number; y: number }
+export type Point = { x: number; y: number }
 
 function arrow(ctx: CanvasRenderingContext2D, from: Point, angle: number, length: number, scale: number): void {
   const direction = launchDirection(angle)

@@ -39,7 +39,7 @@ export function playbackKey(matchId: string, build: string, version: number): st
 
 // goes up one whenever the replay api's timeline keeps something new, apart from the version its contract carries,
 // which only changes when a field changes. 1 was the first trim
-export const REPLAY_TIMELINE_TRIM = 6
+export const REPLAY_TIMELINE_TRIM = 7
 
 // the replay api's data was kept like its timeline until 22 december 2026, in trims 1 and 2. nothing reads those
 // copies, but they still go with their extract or match

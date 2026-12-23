@@ -15,6 +15,7 @@ import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
+import { useHeldTab } from '../hooks/use-held-tab'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
 import { usePicturesAhead } from '../hooks/use-pictures-ahead'
@@ -63,7 +64,7 @@ export type ViewOptions = {
   camera?: CameraMode
   defaultCamera?: CameraMode
   onCameraChange?: (camera: CameraMode) => void
-  // overlays left out keep their defaults: damage, stocks and names on, the rest off
+  // overlays left out keep their defaults: damage and stocks on, the rest off
   overlays?: Partial<Overlays>
   defaultOverlays?: Partial<Overlays>
   onOverlaysChange?: (overlays: Overlays) => void
@@ -449,6 +450,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useArtStateReport(artState, props.onArtStateChange)
 
+  const hasFullNames = useHeldTab(rootRef, keyboard, overlays.names)
+
   useFrameDrawing({
     canvasRef,
     size,
@@ -464,6 +467,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
     arePortraits: shown.isStandIn,
+    hasFullNames,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })

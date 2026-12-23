@@ -5,6 +5,7 @@ import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing, ViewerArt } from '../src/art-adapter'
+import type { OverlayFrame } from '../src/draw/draw-frame'
 import type { StillOptions } from '../src/draw/draw-still'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import { IDLE_MS } from '../src/hooks/use-idle-controls'
@@ -14,7 +15,7 @@ import { ReplayViewer } from '../src/ReplayViewer'
 import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { VIEWER_CSS } from '../src/ui/styles'
-import { fakeContext, imagesOf } from './fake-canvas'
+import { fakeContext, imagesOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 const timeline = viewerTimeline()
@@ -41,6 +42,9 @@ function runFrames(count: number, elapsedMs = 16): void {
 }
 
 const swappedGlobals = ['requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'] as const
+
+// a canvas has one context, however often it is asked for
+const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>()
 
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 let root: Root | undefined
@@ -70,7 +74,11 @@ beforeAll(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
     configurable: true,
     value(this: HTMLCanvasElement) {
-      return fakeContext(this)
+      const context = contexts.get(this) ?? fakeContext(this)
+
+      contexts.set(this, context)
+
+      return context
     },
   })
 })
@@ -1177,6 +1185,345 @@ test('a controlled step the page never moves stays where it is', () => {
   expect(changes.slice(3)).toEqual([101, 101])
 })
 
+describe('the names over players', () => {
+  // the names of the last frame drawn
+  function namesOn(handle: { current: ReplayViewerHandle | null }): string[] {
+    const context = handle.current?.getCanvas()?.getContext('2d')
+
+    return context
+      ? textsOf(context)
+          .slice(-2)
+          .map(({ text }) => text)
+      : []
+  }
+
+  const short = ['HAK', 'CAV']
+  const whole = ['HAKAI', 'Cavalo Silva']
+
+  const players = [
+    { slot: 1, name: 'HAKAI' },
+    { slot: 2, name: 'Cavalo Silva' },
+  ]
+
+  const named: Partial<MatchPlayerProps> = { players, defaultOverlays: { names: true }, defaultStep: 310 }
+
+  // a real press has a pressure, on a mouse without a sensor too
+  function clickOn(element: Element | null, pressure = 0.5): void {
+    act(() => {
+      element?.dispatchEvent(new PointerEvent('pointerdown', { pressure, bubbles: true }))
+    })
+  }
+
+  // whether the viewer took the key, which then doesn't move the focus
+  function pressTab(options: KeyboardEventInit = {}): boolean {
+    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...options })
+
+    act(() => {
+      document.activeElement?.dispatchEvent(event)
+    })
+
+    return event.defaultPrevented
+  }
+
+  function releaseTab(): void {
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+    })
+  }
+
+  test('are whole for as long as Tab is held, after a click in the viewer', () => {
+    const { handle } = render(named)
+
+    clickOn(container.querySelector('canvas'))
+    expect(namesOn(handle)).toEqual(short)
+
+    expect(pressTab()).toBe(true)
+    expect(pressTab({ repeat: true })).toBe(true)
+    expect(namesOn(handle)).toEqual(whole)
+
+    releaseTab()
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('take Tab with the focus on a button that was clicked', () => {
+    const { handle } = render(named)
+
+    clickOn(button('Play'))
+    act(() => button('Play').focus())
+
+    expect(pressTab()).toBe(true)
+    expect(namesOn(handle)).toEqual(whole)
+  })
+
+  test('leave Tab to someone who got to the viewer by Tab', () => {
+    const { handle } = render(named)
+
+    act(() => button('Play').focus())
+
+    expect(pressTab()).toBe(false)
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('leave Tab alone while no names are shown', () => {
+    render({ ...named, defaultOverlays: {} })
+    clickOn(container.querySelector('canvas'))
+
+    expect(pressTab()).toBe(false)
+  })
+
+  test('take Tab once the names are turned on in the menu', () => {
+    const { handle, rerender } = render({ ...named, overlays: {} })
+
+    clickOn(button('View'))
+    rerender({ ...named, overlays: { names: true } })
+
+    expect(pressTab()).toBe(true)
+    expect(namesOn(handle)).toEqual(whole)
+  })
+
+  test('hand Tab back on Shift+Tab or Escape, until the next click', () => {
+    render(named)
+
+    const canvas = container.querySelector('canvas')
+
+    clickOn(canvas)
+    expect(pressTab({ shiftKey: true })).toBe(false)
+    expect(pressTab()).toBe(false)
+
+    clickOn(canvas)
+    expect(pressTab()).toBe(true)
+    releaseTab()
+
+    press('Escape')
+    expect(pressTab()).toBe(false)
+  })
+
+  test('hand Tab back on the Escape that closes a menu', () => {
+    render(named)
+
+    clickOn(button('View'))
+    act(() => button('View').click())
+    act(() => button('View').focus())
+    press('Escape')
+
+    expect(container.querySelector('.btv-menu-panel')).toBeNull()
+    expect(pressTab()).toBe(false)
+  })
+
+  test("leave Tab to a form in the page's content, but take it after a click on the rest of that content", () => {
+    const form = (
+      <>
+        <input aria-label="Note" />
+        <label>
+          <input type="range" /> Volume
+        </label>
+        <button type="button">Next</button>
+      </>
+    )
+
+    render({ ...named, children: form })
+
+    for (const control of container.querySelectorAll<HTMLElement>('.btv-page input')) {
+      clickOn(control)
+      act(() => control.focus())
+      expect(pressTab()).toBe(false)
+      act(() => control.blur())
+    }
+
+    clickOn(container.querySelector('.btv-page label'))
+    expect(pressTab()).toBe(false)
+
+    clickOn(button('Next'))
+    act(() => button('Next').focus())
+    expect(pressTab()).toBe(true)
+  })
+
+  test("leave a Tab alone that the page's content handled", () => {
+    const { handle } = render({
+      ...named,
+      children: (
+        <button type="button" onKeyDown={(event) => event.preventDefault()}>
+          Next
+        </button>
+      ),
+    })
+
+    clickOn(button('Next'))
+    act(() => button('Next').focus())
+    pressTab()
+
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('leave Tab to the rest of the page', () => {
+    render(named)
+
+    const outside = document.createElement('button')
+
+    document.body.append(outside)
+
+    clickOn(outside)
+    expect(pressTab()).toBe(false)
+
+    clickOn(container.querySelector('canvas'))
+    act(() => outside.focus())
+    expect(pressTab()).toBe(false)
+
+    clickOn(container.querySelector('canvas'))
+    act(() => outside.blur())
+    clickOn(outside)
+    expect(pressTab()).toBe(false)
+
+    outside.remove()
+  })
+
+  test('leave Tab to someone whose screen reader pressed a button', () => {
+    render(named)
+
+    clickOn(button('Play'), 0)
+    act(() => button('Play').focus())
+
+    expect(pressTab()).toBe(false)
+  })
+
+  test('leave Tab alone with Ctrl or Alt, which switch tabs and windows', () => {
+    render(named)
+    clickOn(container.querySelector('canvas'))
+
+    expect(pressTab({ ctrlKey: true })).toBe(false)
+    expect(pressTab({ altKey: true })).toBe(false)
+    expect(pressTab()).toBe(true)
+  })
+
+  // a click in an iframe never tells the page around it
+  test('hand Tab back once the focus went to another window or an iframe', () => {
+    render(named)
+    clickOn(container.querySelector('canvas'))
+    act(() => void window.dispatchEvent(new Event('blur')))
+
+    expect(pressTab()).toBe(false)
+  })
+
+  test('stay whole while another key is let go, and end with Tab wherever the focus is', () => {
+    const { handle } = render({
+      ...named,
+      children: (
+        <button type="button" onKeyUp={(event) => event.stopPropagation()}>
+          Next
+        </button>
+      ),
+    })
+
+    const letGoOf = (key: string) => {
+      act(() => void button('Next').dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })))
+    }
+
+    clickOn(button('Next'))
+    act(() => button('Next').focus())
+    pressTab()
+    letGoOf('k')
+    expect(namesOn(handle)).toEqual(whole)
+
+    letGoOf('Tab')
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('are short again when the viewer can miss that Tab was let go', () => {
+    const { handle, rerender } = render(named)
+
+    const hold = () => {
+      clickOn(container.querySelector('canvas'))
+      pressTab()
+      expect(namesOn(handle)).toEqual(whole)
+    }
+
+    hold()
+    act(() => void window.dispatchEvent(new Event('blur')))
+    expect(namesOn(handle)).toEqual(short)
+
+    hold()
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Meta', metaKey: true })))
+    expect(namesOn(handle)).toEqual(short)
+
+    hold()
+    rerender({ ...named, keyboard: false })
+    expect(namesOn(handle)).toEqual(short)
+  })
+})
+
+describe('the screen shake', () => {
+  // where the level lies on the canvas, as the page's overlay is told
+  function levelAt(props: Pick<MatchPlayerProps, 'camera' | 'overlays'>) {
+    let levelToCanvas: OverlayFrame['levelToCanvas'] | undefined
+
+    render({
+      timeline: { ...timeline, shakes: [[300, 40]] },
+      step: 300,
+      drawOverlay: (_, frame) => {
+        levelToCanvas = frame.levelToCanvas
+      },
+      ...props,
+    })
+
+    return levelToCanvas
+  }
+
+  const isOn = { shake: true }
+
+  test('moves the level under the game camera once a page turns it on', () => {
+    const still = levelAt({ camera: 'game', overlays: {} })
+
+    expect(still).toBeDefined()
+    expect(levelAt({ camera: 'game', overlays: isOn })).not.toEqual(still)
+  })
+
+  test('leaves the whole stage still', () => {
+    const still = levelAt({ camera: 'stage', overlays: {} })
+
+    expect(levelAt({ camera: 'stage', overlays: isOn })).toEqual(still)
+  })
+
+  function withLessMotion(run: () => void): void {
+    const matchMediaBefore = window.matchMedia
+
+    window.matchMedia = ((media: string) => ({
+      matches: media.includes('prefers-reduced-motion'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia
+
+    try {
+      run()
+    } finally {
+      window.matchMedia = matchMediaBefore
+    }
+  }
+
+  test('never moves for someone who asked for less motion', () => {
+    withLessMotion(() => {
+      const still = levelAt({ camera: 'game', overlays: {} })
+
+      expect(levelAt({ camera: 'game', overlays: isOn })).toEqual(still)
+    })
+  })
+
+  // what the View menu can turn on and off
+  function switchesInMenu(): string | null | undefined {
+    levelAt({ camera: 'game', overlays: {} })
+    act(() => button('View').click())
+
+    return container.querySelector('.btv-toggles')?.textContent
+  }
+
+  test('has a switch in the View menu', () => {
+    expect(switchesInMenu()).toContain('Screen shake')
+  })
+
+  test('has no switch for someone who asked for less motion', () => {
+    withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
+  })
+})
+
 test('the canvas follows the screen to a new pixel ratio', () => {
   const queries: Array<{ media: string; onChange: () => void }> = []
   const matchMediaBefore = window.matchMedia
@@ -1725,6 +2072,27 @@ describe('the page inside the frame', () => {
     } finally {
       document.removeEventListener('keydown', blockScroll, { capture: true })
     }
+  })
+
+  test('with nothing focused the keys go to the viewer until a click on the rest of the page', () => {
+    const { handle } = render()
+    const outside = document.createElement('p')
+
+    document.body.append(outside)
+
+    const click = (element: Element | null) => {
+      act(() => void element?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+    }
+
+    click(container.querySelector('canvas'))
+    pressOnWindow('.')
+    expect(stepOf(handle)).toBe(1)
+
+    click(outside)
+    pressOnWindow('.')
+    expect(stepOf(handle)).toBe(1)
+
+    outside.remove()
   })
 
   test('a viewer that failed takes no keys after a click outside it', async () => {

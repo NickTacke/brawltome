@@ -48,6 +48,7 @@ cameraTrack(timeline, bounds, options) // the game's camera, for the whole match
 cameraAt(track, step) // what it shows, the same as `track.at(step)`
 cameraBoundsOf(timeline) // the edges the camera stays inside
 viewToCanvas(rect, width, height) // the matrix that fits it on a canvas
+shakeAt(timeline, step) // how far a hard hit or a KO shakes the level
 ```
 
 ## Camera options

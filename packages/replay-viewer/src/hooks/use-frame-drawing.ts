@@ -7,6 +7,7 @@ import { drawFrame } from '../draw/draw-frame'
 import { reportError, toError } from '../errors'
 import type { Match, StockPath } from '../match'
 import { wholeStageView } from '../match'
+import { prefersStill } from '../motion'
 import type { Overlays } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
@@ -30,6 +31,7 @@ export type FrameDrawingOptions = {
   isStageOnly?: boolean
   // the players are drawn as portraits
   arePortraits?: boolean
+  hasFullNames?: boolean
   onWaitingChange: (isWaiting: boolean) => void
   onError: ((error: Error) => void) | undefined
 }
@@ -55,7 +57,7 @@ function fitCanvas(canvas: HTMLCanvasElement, size: CanvasSize): boolean {
 export function useFrameDrawing(options: FrameDrawingOptions): void {
   const [retry, setRetry] = useState(0)
   const { canvasRef, size, match, art, step, camera, cameraTrack, overlays, paths, trailSteps, drawOverlay } = options
-  const { isReady, isStageOnly = false, arePortraits = false } = options
+  const { isReady, isStageOnly = false, arePortraits = false, hasFullNames = false } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
   // read once per canvas size, since reading a computed style every frame makes the browser work out the page's
@@ -106,7 +108,14 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
 
       const fontFamily = fontRef.current.font
       const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, onError, fontFamily, arePortraits }
-      const shown = { hasPlayers: !isStageOnly, drawOverlay: isStageOnly ? undefined : drawOverlay }
+      const isShaking = overlays.shake && camera === 'game' && !isStageOnly && !prefersStill()
+
+      const shown = {
+        isShaking,
+        hasFullNames,
+        hasPlayers: !isStageOnly,
+        drawOverlay: isStageOnly ? undefined : drawOverlay,
+      }
 
       isWhole = drawFrame({
         ...frame,
@@ -144,6 +153,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     isReady,
     isStageOnly,
     arePortraits,
+    hasFullNames,
     retry,
     onErrorRef,
     onWaitingChange,

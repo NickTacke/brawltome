@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
-import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing } from '../src/art-adapter'
+import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing, StageDrawing } from '../src/art-adapter'
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
@@ -258,6 +258,33 @@ describe('drawFrame', () => {
     expect(calls.find((call) => call.kind === 'player')?.drawing?.scale).toBe(1280 / 2400)
   })
 
+  test('a screen shake moves the level and everyone on it, but not the view the backdrop is drawn from', () => {
+    const frames: StageDrawing[] = []
+
+    const art: ArtAdapter = {
+      ...recordingArt([]),
+      drawStage: (_, frame) => {
+        frames.push(frame)
+      },
+    }
+
+    const match = prepareMatch({ ...viewerTimeline(), shakes: [[100, 20]] })
+    const drawAt = (step: number, isShaking: boolean) => drawFrame({ ...frameAt(step, art), match, isShaking })
+
+    drawAt(100, false)
+    drawAt(100, true)
+    drawAt(130, true)
+
+    const [still, shaken, after] = frames.map((frame) => frame.levelToCanvas)
+    const moved = Math.hypot((shaken?.[4] ?? 0) - (still?.[4] ?? 0), (shaken?.[5] ?? 0) - (still?.[5] ?? 0))
+
+    // 21 of the game's pixels, on a canvas 1280 of its 1920 wide
+    expect(moved).toBeCloseTo(14)
+    expect(shaken?.slice(0, 4)).toEqual(still?.slice(0, 4))
+    expect(after).toEqual(still)
+    expect(frames[1]?.view).toEqual(frames[0]?.view)
+  })
+
   test('the stun ring follows the launched player while the launch arrow stays where they were hit', () => {
     const match = prepareMatch({ ...viewerTimeline(), launches: [launchOf({ angle: 90 })] })
     const overlays = { ...DEFAULT_OVERLAYS, hud: false, launches: true, stun: true }
@@ -409,6 +436,46 @@ describe('the names over players', () => {
     expect(namesOf({ ...frame, match })).toEqual(['HAK', 'P2'])
   })
 
+  test("are whole with an arrow in the player's colour while the page asks for full names", () => {
+    const frame = namedFrame(310)
+    const players = [{ slot: 1, name: 'TTM | HAKAI', color: '#ff8800' }, { slot: 2 }]
+    const match = withPlayers(frame.match, players)
+    const arrows = () => fillsOf(frame.ctx).filter(({ color }) => color === '#ff8800')
+
+    expect(namesOf({ ...frame, match })).toEqual(['HAK', 'P2'])
+    expect(arrows()).toHaveLength(0)
+
+    const full = { ...namedFrame(310), match, hasFullNames: true }
+
+    expect(namesOf(full)).toEqual(['TTM | HAKAI', 'P2'])
+    expect(fillsOf(full.ctx).filter(({ color }) => color === '#ff8800')).toHaveLength(1)
+
+    const top = movesOf(full.ctx)[0]?.[1] ?? 0
+    const [corner, tip] = linesOf(full.ctx)
+
+    // under the letters and pointing down, at the player
+    expect(top).toBeGreaterThan(0)
+    expect(corner?.[1]).toBe(top)
+    expect(tip?.[1]).toBeGreaterThan(top)
+    expect(tip?.[0]).toBe(0)
+  })
+
+  test('a full name over a bubble has no arrow, since the bubble has its own', () => {
+    const frame = { ...namedFrame(0, besideSecond), hasFullNames: true }
+
+    const match = withPlayers(frame.match, [
+      { slot: 1, color: '#ff8800' },
+      { slot: 2, color: '#0088ff' },
+    ])
+
+    drawFrame({ ...frame, match })
+
+    const colors = fillsOf(frame.ctx).map(({ color }) => color)
+
+    expect(colors).toContain('#ff8800')
+    expect(colors).not.toContain('#0088ff')
+  })
+
   test('a knocked-out player has none until they are carried back in', () => {
     expect(namesOf(namedFrame(420))).toEqual(['P2'])
     expect(namesOf(namedFrame(452))).toEqual(['P1', 'P2'])
@@ -477,6 +544,50 @@ describe('the names over players', () => {
 
     expect(upper?.x).toBe(lower?.x)
     expect(apart).toBeGreaterThan(38 * (1280 / 2400))
+
+    const [upperFull, lowerFull] = placesOf({ ...namedFrame(0), match: prepareMatch(timeline), hasFullNames: true })
+    const fullApart = Math.abs((upperFull?.y ?? 0) - (lowerFull?.y ?? 0))
+
+    // the arrow under the upper one, 39 of the level's units long, lies between them
+    expect(fullApart - apart).toBeCloseTo(39 * (1280 / 2400))
+  })
+
+  // how far a shake moves the level at a step, in canvas pixels
+  const levelMovedAt = (step: number, match: FrameInput['match']) => {
+    const matrixOf = (isShaking: boolean) => {
+      let matrix: number[] = []
+
+      const drawStage = (_: CanvasRenderingContext2D, { levelToCanvas }: StageDrawing) => {
+        matrix = levelToCanvas
+      }
+
+      drawFrame({ ...namedFrame(step), match, isShaking, art: { ...recordingArt([]), drawStage } })
+
+      return matrix
+    }
+
+    const [still, shaken] = [matrixOf(false), matrixOf(true)]
+
+    return { x: (shaken[4] ?? 0) - (still[4] ?? 0), y: (shaken[5] ?? 0) - (still[5] ?? 0) }
+  }
+
+  test('at the top edge shake with the level, and never jump to the other side of their bubble', () => {
+    const match = prepareMatch({ ...viewerTimeline(), shakes: [[100, 20]] })
+    // both players just over the top
+    const view = { x: -1000, y: 20, width: 2400, height: 1350 }
+
+    for (let step = 100; step < 120; step++) {
+      const still = placesOf({ ...namedFrame(step, view), match })
+      const shaken = placesOf({ ...namedFrame(step, view), match, isShaking: true })
+      const byShake = levelMovedAt(step, match)
+
+      expect(Math.hypot(byShake.x, byShake.y)).toBeGreaterThan(0)
+
+      for (const [index, { x, y }] of shaken.entries()) {
+        expect(x - (still[index]?.x ?? 0)).toBeCloseTo(byShake.x)
+        expect(y - (still[index]?.y ?? 0)).toBeCloseTo(byShake.y)
+      }
+    }
   })
 })
 

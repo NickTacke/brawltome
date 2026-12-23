@@ -25,6 +25,7 @@ type RawLine = {
     hurtboxes?: unknown
     launches?: unknown
     casts?: unknown
+    shakes?: unknown
   }
 }
 
@@ -507,6 +508,26 @@ describe('replay timeline', () => {
     expect(dropped).toEqual([{ kind: 'field', field: 'casts' }])
   })
 
+  test('passes the shakes on, without one that does not fit', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    line.timeline.shakes = [
+      [40, 6],
+      [48, null],
+      [50, 4.5],
+    ]
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.shakes).toEqual([
+      [40, 6],
+      [50, 4.5],
+    ])
+
+    expect(dropped).toEqual([{ kind: 'entries', field: 'shakes', count: 1, isEmptied: false }])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
@@ -518,6 +539,7 @@ describe('replay timeline', () => {
       hurtboxes: null,
       launches: null,
       casts: null,
+      shakes: null,
       animations: [],
       playerLooks: [],
       objects: [],

@@ -72,6 +72,7 @@ describe('prepareMatch', () => {
   test('offers the overlays the timeline has data for', () => {
     expect(match.has).toEqual({
       knockouts: false,
+      shakes: false,
       inputs: true,
       hitboxes: false,
       stage: false,
@@ -94,6 +95,13 @@ describe('prepareMatch', () => {
     // they fell out alone
     expect(offersWith(1)).toBe(false)
     expect(offersWith(null)).toBe(false)
+  })
+
+  test("offers the screen shake for the api's shakes", () => {
+    const withShakes = prepareMatch({ ...viewerTimeline(), shakes: [[300, 9]] })
+
+    expect(availableOverlays(withShakes)).toContain('shake')
+    expect(availableOverlays(prepareMatch({ ...viewerTimeline(), shakes: [] }))).not.toContain('shake')
   })
 
   test("offers the hurtbox, launch and stun overlays for the api's hurtboxes and launches", () => {
