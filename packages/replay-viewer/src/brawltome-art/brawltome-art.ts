@@ -351,8 +351,13 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
       }
     })
 
-    // the match doesn't wait for it
-    void animate(loaded, timeline, options, signal, changes.notify)
+    const animated = animate(loaded, timeline, options, signal, changes.notify)
+
+    // a match that plays with a stand-in shows the level animated already, and would see it stop for a moment. any
+    // other match doesn't wait
+    if (standIn) {
+      await animated
+    }
   }
 
   const legendOf = (ctx: CanvasRenderingContext2D) => {
