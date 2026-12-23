@@ -252,11 +252,11 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
   })
 
   const manyIds = Array.from({ length: 101 }, (_, index) => index + 1).join(',')
-  const idMessage = 'id has to be a Brawlhalla id, like 32113409'
-  const idsMessage = 'ids has to be 1 to 100 Brawlhalla ids with commas between them, like 32113409,56015955'
+  const idMessage = 'id has to be a Brawlhalla id, like 58996266'
+  const idsMessage = 'ids has to be 1 to 100 Brawlhalla ids with commas between them, like 58996266,2752696'
   const queryMessage = 'query has to be 2 to 100 characters'
   const seasonMessage = 'season has to be a whole number, 40 or later'
-  const sinceMessage = 'since has to be an ISO time, like 2026-12-23T18:00:00Z'
+  const sinceMessage = 'since has to be an ISO time, like 2026-12-23T20:15:00Z'
   const modeMessage = 'mode has to be 1v1, 2v2 or solo2v2'
 
   test.each([

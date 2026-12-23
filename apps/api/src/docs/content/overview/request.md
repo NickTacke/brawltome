@@ -1,5 +1,5 @@
 ```sh curl
-curl https://api.brawltome.app/v1/players/32113409 \
+curl https://api.brawltome.app/v1/players/58996266 \
   -H "Authorization: Bearer $BRAWLTOME_KEY"
 ```
 
@@ -9,42 +9,51 @@ import { createClient } from '@brawltome/api-client'
 // on your server, where the key lives
 const brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })
 
-const { player } = await brawltome.getPlayer(32113409)
+const { player } = await brawltome.getPlayer(58996266)
 ```
 
 ```json Answer
 {
   "season": 43,
   "player": {
-    "brawlhallaId": 32113409,
-    "name": "Jakeyy",
-    "otherNames": ["jakey"],
+    "brawlhallaId": 58996266,
+    "name": "Sprite",
+    "otherNames": ["spung", "rotten", "Seraph"],
     "ranked": {
       "oneVsOne": {
         "season": 43,
-        "region": "EU",
-        "rating": 2423,
-        "peakRating": 2423,
+        "region": "US-E",
+        "rating": 2453,
+        "peakRating": 2461,
         "tier": "Diamond",
-        "wins": 40,
-        "games": 46,
-        "seenAt": "2026-12-23T16:43:20.000Z",
-        "rank": { "region": 16, "global": 41 }
+        "wins": 74,
+        "games": 87,
+        "seenAt": "2026-12-23T21:00:00.836Z",
+        "rank": { "region": 5, "global": 10 }
       },
       "twoVsTwo": [
         {
-          "partner": { "brawlhallaId": 56015955, "name": "jurgydurgy" },
+          "partner": { "brawlhallaId": 2752696, "name": "Glue" },
           "season": 43,
-          "region": "EU",
-          "rating": 2143,
-          "peakRating": 2160,
+          "region": "US-E",
+          "rating": 2182,
+          "peakRating": 2182,
           "tier": "Diamond",
-          "wins": 49,
-          "games": 84,
-          "seenAt": "2026-12-23T17:15:10.000Z"
+          "wins": 32,
+          "games": 48,
+          "seenAt": "2026-12-22T07:45:23.054Z"
         }
       ],
-      "soloTwoVsTwo": null
+      "soloTwoVsTwo": {
+        "season": 43,
+        "region": "US-E",
+        "rating": 1827,
+        "peakRating": 1827,
+        "tier": "Platinum 3",
+        "wins": 16,
+        "games": 24,
+        "seenAt": "2026-12-18T01:33:20.754Z"
+      }
     }
   }
 }

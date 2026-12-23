@@ -186,9 +186,9 @@ describe('docs pages', () => {
     const { html } = await fetchPage(playersPath)
     const text = html.replaceAll(/<[^>]+>/g, '')
 
-    expect(text).toContain('curl "https://api.brawltome.app/v1/players?ids=32113409,56015955" \\')
-    expect(text).toContain('curl "https://api.brawltome.app/v1/players/search?query=jakey" \\')
-    expect(text).toContain('curl "https://api.brawltome.app/v1/players/$ID/history?since=2026-12-23T18:00:00Z" \\')
+    expect(text).toContain('curl "https://api.brawltome.app/v1/players?ids=58996266,2752696" \\')
+    expect(text).toContain('curl "https://api.brawltome.app/v1/players/search?query=spung" \\')
+    expect(text).toContain('curl "https://api.brawltome.app/v1/players/$ID/history?since=2026-12-23T20:15:00Z" \\')
   })
 
   test('shows a JSON body, and sends its example in the curl request', async () => {
