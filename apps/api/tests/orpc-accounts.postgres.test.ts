@@ -113,6 +113,21 @@ describe('the account procedures over http', () => {
     expect(reordered.body.map((pin: { brawlhallaId: number }) => pin.brawlhallaId)).toEqual([9, 7])
   })
 
+  test('save a theme by path and body, choose it and delete it by path', async () => {
+    const { sessionToken } = await signIn('http-7')
+    const theme = { id: 'a0a0a0a0-0000-4000-8000-000000000001', name: 'Night', page: '#101010', accent: '#ffc799' }
+    const { id, ...body } = theme
+    const path = `/account/themes/${id}`
+
+    const saved = await callAsSite(path, { method: 'PUT', sessionToken, body })
+    const chosen = await callAsSite('/account/theme', { method: 'PUT', sessionToken, body: { id } })
+    const deleted = await callAsSite(path, { method: 'DELETE', sessionToken })
+
+    expect(saved).toEqual({ status: 200, body: { selectedId: null, saved: [theme] } })
+    expect(chosen.body).toEqual({ selectedId: id, saved: [theme] })
+    expect(deleted.body).toEqual({ selectedId: null, saved: [] })
+  })
+
   test('sign out ends the forwarded session', async () => {
     const { sessionToken } = await signIn('http-5')
     const signedOut = await callAsSite('/account/sign-out', { method: 'POST', sessionToken })
