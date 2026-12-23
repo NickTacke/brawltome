@@ -13,6 +13,12 @@ player discovery facts. The migrations in `migrations/` own it.
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
 reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 
+## Names from the ladders
+
+Only the 1v1 ladder shows the name a player has now. A row on the 2v2 ladders can keep the one from when the team formed,
+so `fillMissingLeaderboardNames` uses those for players we have no name for, and `applyLeaderboardNames`, which replaces
+names, only gets 1v1 rows.
+
 ## Ladder days
 
 `players.ladder_days` holds each ladder as it stood once a day: players, games and wins per rating step. A player's

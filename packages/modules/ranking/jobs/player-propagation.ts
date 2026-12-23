@@ -12,11 +12,11 @@ export type LeaderboardPlayerStanding = {
   games: number
 }
 
+type ObservedNames = { observedAt: Date; players: Array<{ brawlhallaId: number; name: string }> }
+
 export type LeaderboardPlayerNames = {
-  applyLeaderboardNames(input: {
-    observedAt: Date
-    players: Array<{ brawlhallaId: number; name: string }>
-  }): Promise<{ changed: number }>
+  applyLeaderboardNames(input: ObservedNames): Promise<{ changed: number }>
+  fillMissingLeaderboardNames(input: ObservedNames): Promise<{ changed: number }>
 }
 
 export type LeaderboardRankedStandings = {
@@ -86,11 +86,14 @@ async function propagateNames(
 ): Promise<void> {
   const { playerNames, telemetry } = dependencies
 
+  const names = { observedAt: candidate.observedAt, players: contestants(candidate) }
+
   try {
-    const { changed } = await playerNames.applyLeaderboardNames({
-      observedAt: candidate.observedAt,
-      players: contestants(candidate),
-    })
+    // only the 1v1 board shows the names players have now, the other boards can keep an older one
+    const { changed } =
+      candidate.mode === '1v1'
+        ? await playerNames.applyLeaderboardNames(names)
+        : await playerNames.fillMissingLeaderboardNames(names)
 
     recordLeaderboardTelemetry(telemetry, (active) =>
       active.logger.info('leaderboard.player_names.applied', { mode: candidate.mode, changed }),
