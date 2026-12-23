@@ -6,8 +6,9 @@ import { join } from 'node:path'
 // partner sites run @brawltome/replay-viewer 0.3.0 and later, which bundle this package's src as it was at the
 // replay-viewer-v0.3.0 tag (then packages/replay-player/src). tests/published-reader/ is that reader, and the format 4
 // tests run with it as well as with src, so any art the writer stores still passes the reader every published viewer
-// has. src has moved on from it twice: format.ts gained the types of a level's movements, which leave no trace in the
-// JavaScript a viewer bundles, and load.ts no longer gives up on everyone's art when one file of movements is lost
+// has. src has moved on from it: format.ts gained the types of a level's movements, which leave no trace in the
+// JavaScript a viewer bundles, and load.ts no longer gives up on everyone's art when one file of movements is lost. it
+// has also learned of the players' heads (portraits.ts), which that reader passes over
 const publishedReader: Record<string, string> = {
   'compose-sheet.ts': '0901464b4afd22f0',
   'compose.ts': '6ba5790d8b231150',
@@ -25,8 +26,9 @@ const publishedReader: Record<string, string> = {
 // purpose
 const changedSince: Record<string, string> = {
   'draw.ts': 'd2b2010e525da24b',
-  'format.ts': 'f4bedd6c8f206063',
-  'load.ts': 'fc716458157f22c0',
+  'format.ts': 'afdeaa37dfa50f73',
+  'load.ts': '7d167a12aa7b35e9',
+  'portraits.ts': 'acb79b25f80ed7bb',
 }
 
 const src = join(import.meta.dir, '..', 'src')

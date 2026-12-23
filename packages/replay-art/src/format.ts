@@ -33,10 +33,23 @@ export type Manifest = {
   // every sheet, in the order playback first shows something drawn from it: the order the loader fetches the rest in
   sheetOrder: string[]
   players: Record<string, ManifestPlayer>
+  // each player's head, by slot, for the corner of the screen. an older export has none, and a player whose skin draws
+  // no head isn't in it
+  portraits?: Record<string, ManifestPortrait>
   objects?: ManifestArt
   // every file's size in bytes, by path, for progress
   bytes: Record<string, number>
 }
+
+// PortraitPicture is a head in a player's skin and colours on a clear ground: a sheets/<hash>.webp, and where it goes in
+// diameters of the disc behind it, from the disc's top left corner. it stands out over the disc, so x and y can be
+// below 0. bytes leaves it out
+export type PortraitPicture = { asset: string } & Rect
+
+// ManifestPortrait is a player's head as the game shows it beside their damage, and its other faces, each left out when
+// it draws the same: ko from the step the player is eliminated on, and as the one knocked out in the line that tells a
+// KO, victory as the one who knocked them out
+export type ManifestPortrait = PortraitPicture & { ko?: PortraitPicture; victory?: PortraitPicture }
 
 // ManifestArt is what one player (or the objects) draws with: art groups, and the animation data in two packs, the
 // animations shown in the first seconds and the rest. the first group holds just what the first seconds draw, so they

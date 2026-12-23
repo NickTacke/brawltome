@@ -41,7 +41,7 @@ for (const [slot, player] of replay.players) {
 for (const object of objects) if (!object.behind) drawObject(ctx, replay, object, levelToCanvas)
 ```
 
-- `loadReplay(manifestUrl, { baseUrl, onProgress?, fetch?, signal? })` fetches the manifest, then every art group's
+- `loadReplay(manifestUrl, { baseUrl, onProgress?, onPortraits?, fetch?, signal? })` fetches the manifest, then every art group's
   piece table, the first seconds' animation packs and the sheets they draw from, and resolves with the `Replay`. Every path
   in the manifest is resolved against `baseUrl`, where the match's art is served (a file there may
   redirect to another host), not against the manifest's URL;
@@ -51,6 +51,10 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
   file of the wrong shape, saying what's wrong. Abort `signal` when the page leaves the match or opens another: every
   download stops, `loadReplay` rejects if it hasn't resolved yet, and `replay.loaded` rejects with the signal's reason
   (an `AbortError`), so catch it or ignore that error.
+- `onPortraits` is told once, as soon as the manifest is there, of each player's head by slot: the address of the picture
+  and its place in diameters of the disc behind it, from the disc's top left corner, with the `ko` and `victory` faces it
+  has. A head that isn't whole is left out, and an export from before the heads has none. The page shows the pictures
+  itself, so the loader never fetches them.
 - A bone shows the piece its row in an art group gives the sprite frame. Past the end of the row, a format 4 group
   shows the row's last piece, as the game shows a symbol's last frame, and a format 3 group shows none.
 - `drawPlayer` and `drawObject` draw a player or an object whole or not at all: while a piece of the frame hasn't
@@ -83,6 +87,7 @@ README describes their rules: tints, the camera and the bubbles.
 | `src/format.ts` | the types of the export's files, and the formats this reads |
 | `src/read.ts` | checks a fetched manifest's and art group's format, and format 4's shape |
 | `src/load.ts` | loads a match's manifest, art groups, packs and sheets |
+| `src/portraits.ts` | the players' heads a manifest names, as pictures for the page |
 | `src/map-art.ts` | finds a map's platform art in the art store |
 | `src/draw.ts` | draws players and objects on a canvas |
 | `src/placement.ts` | finds the piece each draw of a frame shows, and where (no DOM) |
@@ -92,7 +97,7 @@ Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep
 `tests/published-reader/` is the reader of 0.3.0, the oldest one, and the format 4 tests run with it as well as with
 `src`, so the art tests keep covering what those sites run. `src` differs from it in `format.ts` (types only) and in
 `load.ts`: a player whose file with the rest of their movements is lost is marked missing, and everyone else's art
-still loads. `tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
+still loads. It also passes over the players' heads, which `portraits.ts` reads. `tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package
