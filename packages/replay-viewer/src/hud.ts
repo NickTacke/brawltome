@@ -10,6 +10,9 @@ import { picturesOf } from './portraits'
 // from a KO, in ms
 const TIMES = {
   bannerFrom: 160,
+  // the line is all there, starts to go and is gone
+  bannerLanded: 288,
+  bannerFades: 2800,
   bannerTo: 3040,
   // the -1 comes up onto the portrait, stays there and fades
   lossFrom: 208,
@@ -34,7 +37,8 @@ export type HudPlayer = {
 // how far it has come onto the portrait and how much of it is left, each 0 to 1
 export type StockLoss = { landed: number; alpha: number }
 
-export type KnockoutBanner = { step: number; killer: number; victim: number }
+// landed and alpha as a stock loss has them: how far the line has come in and how much of it is left
+export type KnockoutBanner = { step: number; killer: number; victim: number } & StockLoss
 
 function msSince({ timeline }: Match, knockout: Knockout, step: number): number {
   const sinceMs = (step - knockout.step) * stepMsOf(timeline)
@@ -104,16 +108,28 @@ function killerOf(match: Match, { step, slot }: Knockout): number | undefined {
   return event?.killer ?? undefined
 }
 
+function bannerOf(match: Match, knockout: Knockout, step: number): Array<Omit<KnockoutBanner, keyof StockLoss>> {
+  const sinceMs = msSince(match, knockout, step)
+  const isTold = sinceMs >= TIMES.bannerFrom && sinceMs < TIMES.bannerTo
+  const killer = isTold ? killerOf(match, knockout) : undefined
+
+  return killer === undefined ? [] : [{ step: knockout.step, killer, victim: knockout.slot }]
+}
+
 // bannerAt is the KO the line over the stage tells: the newest only, and none of a player who fell out alone, as in
-// the game
+// the game. it comes in and goes in a moment, but takes the place of a line still there at once
 export function bannerAt(match: Match, knockouts: Knockout[], step: number): KnockoutBanner | undefined {
-  const banners = knockouts.flatMap((knockout) => {
-    const sinceMs = msSince(match, knockout, step)
-    const isTold = sinceMs >= TIMES.bannerFrom && sinceMs < TIMES.bannerTo
-    const killer = isTold ? killerOf(match, knockout) : undefined
+  const told = knockouts.flatMap((knockout) => bannerOf(match, knockout, step))
+  const newest = told.at(-1)
 
-    return killer === undefined ? [] : [{ step: knockout.step, killer, victim: knockout.slot }]
-  })
+  if (!newest) {
+    return undefined
+  }
 
-  return banners.at(-1)
+  const sinceMs = msSince(match, { step: newest.step, slot: newest.victim }, step)
+  const landed = Math.min(1, (sinceMs - TIMES.bannerFrom) / (TIMES.bannerLanded - TIMES.bannerFrom))
+  const left = Math.min(1, (TIMES.bannerTo - sinceMs) / (TIMES.bannerTo - TIMES.bannerFades))
+  const isInPlace = told.length > 1
+
+  return { ...newest, landed, alpha: Math.min(isInPlace ? 1 : landed, left) }
 }

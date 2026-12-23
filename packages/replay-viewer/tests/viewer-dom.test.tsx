@@ -892,9 +892,28 @@ test('a KO is told in a line over the stage, with a -1 on the stock it cost', ()
   expect(container.querySelector('.btv-ko .btv-said')?.textContent).toBe(
     'TTM | Cavalo Silva the Third knocked out HAKAI',
   )
+
   expect(names).toEqual(['CAV', 'HAK'])
   expect(portraits).toEqual(['https://example.com/cavalo.png', 'https://example.com/hakai.png'])
   expect([...container.querySelectorAll('.btv-hud-loss')].map((loss) => loss.textContent)).toEqual(['-1'])
+})
+
+test('the line of a KO comes in with its step, and greys only the one knocked out', () => {
+  render({
+    defaultOverlays: { knockouts: true },
+    timeline: { ...timeline, events: [{ step: 400, type: 'ko', player: 1, killer: 2 }] },
+    players: [
+      { slot: 1, name: 'HAKAI', portraitUrl: 'https://example.com/hakai.png' },
+      { slot: 2, name: 'Cavalo', portraitUrl: 'https://example.com/cavalo.png' },
+    ],
+    defaultStep: 414,
+  })
+
+  const picture = (name: string) => container.querySelector(`.btv-ko img[src$="${name}.png"]`)
+
+  expect(container.querySelector<HTMLElement>('.btv-ko')?.style.opacity).toBe('0.5')
+  expect(getComputedStyle(picture('hakai') as Element).filter).toContain('grayscale')
+  expect(getComputedStyle(picture('cavalo') as Element).filter).not.toContain('grayscale')
 })
 
 test('the damage number stops at full red, while the arc goes on darker', () => {
