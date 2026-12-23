@@ -29,6 +29,8 @@ export type Timeline = {
       weapon?: Array<[number, string]>
       // the index into the line's playerLooks the player is drawn in, in lines that record them
       look?: Array<[number, number]>
+      // where the game draws the player among the objects and the others (src/draw-order.ts), in lines that record it
+      order?: Array<[number, number]>
       status?: Array<[number, string]>
       // what the game's drawing tints a player by (src/tint.ts), in lines that record it
       damage?: Array<[number, number]>
@@ -78,6 +80,8 @@ export type LineObject = {
   class: string
   look?: number
   behind?: boolean
+  // where it is drawn, in the same numbers as the players' order
+  order?: Array<[number, number]>
   animation: AnimationRun[]
   transform: TransformKey[]
   alpha?: Array<[number, number]>
@@ -93,7 +97,8 @@ export type ObjectPose = {
   matrix: [number, number, number, number, number, number] // the object's units to level units
   alpha: number
   tint?: Tint // the level's colour on it, on a companion only
-  behind: boolean // drawn under the players
+  behind: boolean // drawn under every player
+  order?: number // where it is drawn among the players and the other objects, for drawOrderAt
   owner: number | null
 }
 
@@ -185,6 +190,7 @@ function objectPoseAt(
     alpha: valueAt(object.alpha, whole) ?? 1,
     tint: object.tint && levelTintOf(object.tint),
     behind: object.behind ?? false,
+    order: valueAt(object.order, whole),
     owner: object.owner,
   }
 }

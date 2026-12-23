@@ -42,7 +42,7 @@ export const camera = cameraTrack(timeline, bounds, {
 `draw.ts` draws it at a time:
 
 ```ts
-import { objectsAt, poseAt, slotsBackToFront, stepAt, viewToCanvas } from '@brawltome/replay-core'
+import { drawOrderAt, objectsAt, poseAt, stepAt, viewToCanvas } from '@brawltome/replay-core'
 import { camera, timeline } from './match'
 
 export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
@@ -55,17 +55,18 @@ export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
 
   ctx.setTransform(...viewToCanvas(view, ctx.canvas.width, ctx.canvas.height))
 
-  for (const slot of slotsBackToFront(timeline, step)) {
+  for (const { slot, object } of drawOrderAt(timeline, step, objectsAt(timeline, step))) {
+    if (object) {
+      // object.matrix takes the object's own units to level units
+      continue
+    }
+
     const pose = poseAt(timeline, slot, step)
 
     if (pose) {
       const [animationClass, animationName] = timeline.animations[pose.animationIndex]
       // draw frame pose.frame of that animation at pose.x, pose.y
     }
-  }
-
-  for (const object of objectsAt(timeline, step)) {
-    // object.matrix takes the object's own units to level units
   }
 }
 ```
@@ -79,12 +80,12 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | --- | --- |
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
 | `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look, tint and tilt, or undefined while they aren't drawn: a step the replay records no animation or position for, from a KO until the sidekick brings them back, and for good after their last stock. `frameCount(animationIndex)` holds the frame on the animation's last |
-| `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
+| `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under every player), `order`, owner |
 | `positionAt(timeline, slot, step)` | a player's feet: the exact place at each step where the API has `motion`, else eased between the samples taken every `positions.every` steps |
 | `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it, or undefined where the API has no `motion` |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
-| `slotsBackToFront(timeline, step)` | the slots in the order to draw them: whoever last picked up or lost a weapon covers the others, as in the game |
+| `drawOrderAt(timeline, step, objects)` | the players and the `objects` from `objectsAt` in the order to draw them, each as a `slot` or an `object`. The game puts most effects right over or under one player, so they can lie between two. For a replay parsed before the parser recorded that, the `behind` objects come first, then the players by slot, then the other objects |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
 | `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's stocks as spans of steps, from each spawn to the next, and the one a step falls in |
 | `cameraBoundsOf(timeline)` | the camera bounds from `timeline.stage`, else from where the players went |

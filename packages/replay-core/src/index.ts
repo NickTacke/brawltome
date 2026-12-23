@@ -11,6 +11,7 @@ export {
   viewToCanvas,
 } from './camera.ts'
 export { clampStep, durationMsOf, stepAt, stepMsOf, timeAt } from './clock.ts'
+export { type DrawnItem, drawOrderAt } from './draw-order.ts'
 export { type Matrix, multiply, type Rect } from './geometry.ts'
 export { type Capsule, type Hurtbox, type HurtboxTrack, hurtboxesAt } from './hurtboxes.ts'
 export type { LaunchTilt } from './launch-tilt.ts'

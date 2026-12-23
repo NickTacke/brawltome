@@ -3,6 +3,7 @@ import type { ReplayTimelineInput } from '../src/index.ts'
 import {
   cameraBoundsOf,
   cameraTrack,
+  drawOrderAt,
   hurtboxesAt,
   launchesAt,
   objectsAt,
@@ -42,7 +43,7 @@ describe('timelineFromReplay', () => {
     expect(timeline.objectAnimations).toEqual([['a_DashForward', 'Ready']])
   })
 
-  test('drops what a line leaves out: a null look, an empty alpha, a null clock', () => {
+  test('drops what a line leaves out: a null look, an empty alpha or order, a null clock', () => {
     const input = replayTimeline()
     const timeline = timelineFromReplay(input)
 
@@ -53,6 +54,10 @@ describe('timelineFromReplay', () => {
       file: 'SFX_1.swf',
       class: 'a_DashForward',
       behind: true,
+      order: [
+        [20, 0],
+        [30, 2],
+      ],
       animation: [[20, 0, 0, 1]],
       transform: [
         [20, 1, 0, 0, 1, 0, 0],
@@ -60,8 +65,11 @@ describe('timelineFromReplay', () => {
       ],
     })
 
+    const older = { ...input, stepZeroTime: null, objects: [{ ...input.objects[0], order: [] }] }
+
     expect(timeline.stepZeroTime).toBe(2000)
-    expect('stepZeroTime' in timelineFromReplay({ ...input, stepZeroTime: null })).toBe(false)
+    expect('stepZeroTime' in timelineFromReplay(older)).toBe(false)
+    expect('order' in (timelineFromReplay(older).objects?.[0] ?? {})).toBe(false)
   })
 
   test('plays back like a line: poses, objects and the camera', () => {
@@ -75,6 +83,16 @@ describe('timelineFromReplay', () => {
     const track = cameraTrack(timeline, { x: -2000, y: -1500, width: 6000, height: 3000 })
 
     expect(track.at(50)).toBeDefined()
+  })
+
+  test("reads the api's order, so drawOrderAt finds it", () => {
+    const timeline = timelineFromReplay(replayTimeline())
+
+    const drawnAt = (step: number) =>
+      drawOrderAt(timeline, step, objectsAt(timeline, step)).map(({ slot }) => slot ?? 'the object')
+
+    expect(drawnAt(29)).toEqual(['the object', 1, 2])
+    expect(drawnAt(30)).toEqual([1, 'the object', 2])
   })
 
   test('leaves the stage out when the timeline carries none', () => {

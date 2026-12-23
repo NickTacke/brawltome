@@ -40,6 +40,7 @@ export type ReplayPlayerState = {
   lastHit?: Series<number>
   input?: Series<string[]>
   look?: Series<number>
+  order?: Series<number>
 }
 
 export type ReplayObject = {
@@ -51,6 +52,7 @@ export type ReplayObject = {
   class: string
   look?: number | null
   behind?: boolean
+  order?: Series<number>
   animation: AnimationRun[]
   transform: Array<[number, number, number, number, number, number, number]>
   alpha?: Series<number>
@@ -218,6 +220,10 @@ function objectOf(object: ReplayObject, animations: AnimationName[]): LineObject
 
   if (object.behind) {
     line.behind = true
+  }
+
+  if (object.order && object.order.length > 0) {
+    line.order = object.order
   }
 
   if (object.alpha && object.alpha.length > 0) {
