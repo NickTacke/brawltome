@@ -17,6 +17,7 @@ import { dropV2AuthState } from './migrations/0010-drop-v2-auth-state'
 import { moveProofEffects } from './migrations/0011-move-proof-effects'
 import { dropProofEffectsView } from './migrations/0012-drop-proof-effects-view'
 import { dropAccountPreferences } from './migrations/0013-drop-preferences'
+import { addThemes } from './migrations/0014-add-themes'
 
 export {
   type Account,
@@ -64,6 +65,7 @@ const migrations = [
   moveProofEffects,
   dropProofEffectsView,
   dropAccountPreferences,
+  addThemes,
 ] as const
 
 export const accountsModule = {
