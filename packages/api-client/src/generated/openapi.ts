@@ -1312,7 +1312,7 @@ export interface operations {
                             class: string;
                             /** @description Index into `objectLooks` */
                             look: number | null;
-                            /** @description Drawn under every player */
+                            /** @description Drawn under every player. In a replay without `order`, under the first one */
                             behind: boolean;
                             /** @description Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the higher is drawn over the lower. Empty when not recorded */
                             order: [

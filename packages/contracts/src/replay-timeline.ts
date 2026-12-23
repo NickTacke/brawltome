@@ -115,7 +115,7 @@ const objectSchema = z.object({
   file: z.string().describe('SWF file'),
   class: z.string().describe('Animation class'),
   look: z.number().int().nonnegative().nullable().describe('Index into `objectLooks`'),
-  behind: z.boolean().describe('Drawn under every player'),
+  behind: z.boolean().describe('Drawn under every player. In a replay without `order`, under the first one'),
   order: drawOrderSchema,
   animation: animationRunsOf('objectAnimations'),
   transform: transformSchema,
