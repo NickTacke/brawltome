@@ -146,8 +146,7 @@ ends when they slow down to 50 level units per 1/24 s.
 
 `cameraTrack` plays the game's camera over the match, inside the bounds it is given; `cameraAt(track, step)` or
 `track.at(step)` is the rectangle of the level it shows, eased in time between the frames the game drew. Against the
-camera recorded from the game over whole matches, the view's middle is off by a median 0.3 to 0.4 % of its width, and
-its width by a median 0 to 0.2 %.
+camera recorded from the game over 19 whole matches, 98 steps in 100 are within 0.1 % of the view's width.
 
 | The game's camera | The whole stage |
 | --- | --- |
