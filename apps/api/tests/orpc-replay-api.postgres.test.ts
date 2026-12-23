@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
+import type { ApiClientAdmission } from '@brawltome/api-keys'
+import { apiKeysModule, createSiteKey, revokeSiteKey } from '@brawltome/api-keys'
 import { replayDataSchema, replayTimelineSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import type { ApiClientAdmission } from '@brawltome/replay-api'
 import { replayApiModule } from '@brawltome/replay-api'
 import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
 import { createReplayJobs, replaysModule } from '@brawltome/replays'
@@ -19,7 +20,7 @@ import { createOrpcRouter } from '../src/orpc/router'
 
 const connectionString = process.env.DATABASE_URL
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
-const modules = [...accountsTestModules, replaysModule, replayApiModule]
+const modules = [...accountsTestModules, apiKeysModule, replaysModule, replayApiModule]
 const artBaseUrl = 'https://art.brawltome.app'
 
 type Art = { state: string; manifestUrl: string | null; baseUrl: string | null }
@@ -64,8 +65,8 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
         operatorAccountIds: [],
         isOpen: false,
       },
-      replayApi: {
-        admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
+      apiKeys: {
+        admitClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
           admitted.push(client)
 
           return admission
@@ -97,12 +98,12 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     // the files stay: their rows are what a later test reads back, and every test sends bytes of its own
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.clients, replays.jobs, replays.extracts, replays.match_players,
+      TRUNCATE replay_api.parses, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
         replays.matches CASCADE
     `
   })
 
-  // a client as the key command leaves it: only the key's sha256 is stored
+  // a site as the key command leaves it
   async function clientWithKey(
     options: {
       dailyParseLimit?: number
@@ -111,15 +112,20 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       isPublic?: boolean
     } = {},
   ) {
-    const key = `bt_${randomUUID().replaceAll('-', '')}`
-    const keyHash = createHash('sha256').update(key).digest('hex')
+    const site = `site-${randomUUID()}`
+
+    const { clientId, key } = await database.sql.begin((transaction) =>
+      createSiteKey(transaction, { site, requestLimitPerWindow: options.requestLimitPerWindow ?? 100 }),
+    )
 
     await database.sql`
-      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window,
-        is_public)
-      VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, ${options.status ?? 'active'},
-        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100}, ${options.isPublic ?? false})
+      INSERT INTO replay_api.client_limits (client_id, daily_parse_limit, is_public)
+      VALUES (${clientId}, ${options.dailyParseLimit ?? 500}, ${options.isPublic ?? false})
     `
+
+    if (options.status === 'revoked') {
+      await revokeSiteKey(database.sql, site)
+    }
 
     return key
   }
@@ -492,8 +498,8 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     await database.sql`
       INSERT INTO replay_api.parses (client_id, digest)
-      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 8000) AS number
-      WHERE key_prefix = ${other.slice(0, 8)} AND is_public
+      SELECT client_id, 'sha256:' || number FROM api_keys.keys, generate_series(1, 8000) AS number
+      WHERE key_prefix = ${other.slice(0, 8)}
     `
 
     await database.sql`

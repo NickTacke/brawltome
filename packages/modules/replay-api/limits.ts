@@ -1,11 +1,7 @@
-// what a new key may send in one admission window, and what migration 0003 left the keys made before keys carried
-// their own budget; tests/migrations.test.ts holds the two together
-export const DEFAULT_REQUEST_LIMIT_PER_WINDOW = 100
-
-// how many files a new key may send a day unless the command names another number
+// how many files a site we invite may send a day unless the command names another number
 export const DEFAULT_DAILY_PARSE_LIMIT = 500
 
-// what a new public key may send a day unless the command names another number
+// what an account's keys may send a day together, and a public site's unless the command names another number
 export const DEFAULT_PUBLIC_DAILY_PARSE_LIMIT = 100
 
 // all public keys together. raise these with what the replay server and the storage bill can carry

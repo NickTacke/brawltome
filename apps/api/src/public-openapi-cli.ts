@@ -16,7 +16,7 @@ const runtime: ApiRuntime = {
   logger: { error: () => undefined },
   discovery: { metrics: null },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
-  replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
+  apiKeys: { admitClient: async () => ({ outcome: 'admitted' }) },
 }
 
 // prints the document /docs/openapi.json serves, for the published api client to generate its types from

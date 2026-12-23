@@ -1,7 +1,7 @@
 # Replay API
 
-Lets the sites we invite send a replay with a key and fetch the parsed match. It owns the keys and who sent which
-file; parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader,
+Takes a replay from whoever has an API key and gives back the parsed match. It owns who sent which file and how many
+they may send; the keys are the `api-keys` module's and parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader,
 unless its sender keeps it private; anything else is never published. The sites read the reference at
 <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the procedures,
 `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
@@ -10,22 +10,23 @@ unless its sender keeps it private; anything else is never published. The sites 
 
 The `replay_api` schema, described in `db/tables.ts`:
 
-- `clients`: one row per key, with the limits that key may spend (`daily_parse_limit` and
-  `request_limit_per_window`) and whether it is public (`is_public`). Public keys also share daily totals
-  (`PUBLIC_DAILY_PARSE_TOTAL` and `PUBLIC_DAILY_ART_TOTAL` in `limits.ts`), and their parses and art wait behind
-  those of the invited sites. The key itself is never stored, only its sha256 (`key_hash`) and its first 8
-  characters (`key_prefix`), to tell keys apart in logs. A site has one live key at a time; a revoked key keeps its
-  row.
+- `client_limits`: the daily limit of a client with one of its own (`daily_parse_limit`), and whether it is public
+  (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public
+  clients also share daily totals (`PUBLIC_DAILY_PARSE_TOTAL` and `PUBLIC_DAILY_ART_TOTAL` in `limits.ts`), and their
+  parses and art wait behind those of the invited sites.
 - `parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at`
   moved up. Where a parse stands is never copied here: replays answers by digest. `visibility` is whether this client
   lets BrawlTome show the match. A file sent again without one keeps what it had, so a plain re-upload never publishes a
   private replay. The file itself is private only while every client that sent it says so (`visibility.ts`), which
   replays is told in the same transaction.
 
-A key is `bt_` and 32 base62 characters. A site sends it as `Authorization: Bearer <key>`, server to server only: the
-API's CORS rules allow only BrawlTome's own site and not the `Authorization` header, so a browser can't.
+`clients` is the old table of the keys, which moved to `api-keys`. Nothing reads it any more, and a later migration
+drops it.
 
-## Keys
+Deleting an account deletes its client in `api-keys`, and its limits and parses here with it. Its files stay, and so
+does whether BrawlTome shows them.
+
+## Keys of invited sites
 
 ```bash
 DATABASE_URL=... bun run replay-api-client create --name <site> --daily-limit 500 --request-limit 100
@@ -36,22 +37,22 @@ DATABASE_URL=... bun run replay-api-client list
 ```
 
 Both limits are optional on `create`: a key made without them gets the defaults in `limits.ts`. `set-limits`
-changes either one on the live key and keeps the one it does not name.
+changes either one of a site with a live key and keeps the one it does not name.
 
 `create` writes the key to `~/.config/brawltome/replay-api-keys/<site>.key` (or `--folder <dir>`), readable by its
 owner only, and prints the path, never the key. Hand it over with `pbcopy < <file>`, then delete the file. To give a
-site a new key, revoke the old one and create again under the same name: the new key takes over the parses of the old
-one, so the site's ids go on working and it can still hide what it sent.
+site a new key, revoke the old one and create again under the same name: the site stays the same client, so its ids go
+on working and it can still hide what it sent.
 
 ## Procedures
 
-All six take the key as a bearer token, and each counts against the request budget on the client's row
-(`replayApi.admitApiClient`). The five that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
+All six are built on api-keys' `createKeyedProcedure`: they take the key as a bearer token, and each counts against its
+client's request limit. The five that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
 key is checked.
 
 - `POST /v1/replay-api/parses` with one `file` and maybe a `visibility`: checks the file, then the daily limits (files sent per UTC day, by
   this key and, for a public one, by all of them) and
-  the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
+  the pending cap (50 files waiting on their parse). The limits are checked again under api-keys' lock on the client,
   in the transaction that records the parse and queues the file with replays' `queueExtract`.
 - `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`. Reading a
   ranked parse whose match gave up its data has the file parsed again, so it is `queued`. That counts as a file sent
@@ -74,18 +75,15 @@ key is checked.
 
 ## What it needs
 
+- `api-keys`, for whose key a request carries, the lock on that client, and making the keys of invited sites.
 - `replays`, for storing and queueing files, reading where they stand, and where a match's art is served.
 - `replays.files` and `replays.art` on its runtime, which takes replays' part (`ReplaysRuntime`). Without an art
   bucket every parse reads as having no art.
-- The API reads the bearer token into the request context (`apiKey`).
-- `replayApi.admitApiClient` on its runtime (`ReplayApiRuntime`): request-admission's `api-client` actor, which counts
-  the request against the client's `request_limit_per_window`. The window is request-admission's, 15 minutes, and is
-  the same for every client.
+- `apiKeys.admitClient` on its runtime, which takes api-keys' part too (`ReplayApiRuntime`).
 
 ## Layout
 
-- `keys.ts`: making, parsing and hashing keys
-- `clients.ts`: creating, revoking and authenticating clients
+- `client-limits.ts`: what a client may send
 - `parses.ts`, `submit.ts`, `limits.ts`: recording what a client sent, within its limits
 - `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `visibility.ts`: whether BrawlTome may show what a client sent
