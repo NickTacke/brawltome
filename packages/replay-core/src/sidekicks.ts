@@ -129,7 +129,8 @@ function returningFlight(flying: Flying, flight: Flight, step: number, before: S
 
   const matrix = [1, 0, 0, 1, 0, 0]
 
-  if (!keyAt(sidekick.transform, step, matrix)) {
+  // its place is only recorded up to the step before, and past that it would be on its way to where it next lifts them
+  if (!keyAt(sidekick.transform, Math.max(0, step - 1), matrix)) {
     return flight
   }
 
@@ -174,9 +175,9 @@ function flightsOf(flying: Flying): Float32Array {
     if (state === 'coming') {
       const start = flight
       const player = positionAt(timeline, sidekick.slot, from) ?? start
-      // a match can end before it gets there
-      const isCutShort = index === stretches.length - 1
-      const steps = isCutShort ? COMING_MS / stepMs : to - from
+      // the match can end, or its player leave, before it gets there
+      const getsThere = stretches[index + 1]?.state === 'carrying'
+      const steps = getsThere ? to - from : COMING_MS / stepMs
 
       for (let step = from; step < end; step++) {
         flight = turnTo(flight, comingAt(start, player, Math.min(1, (step - from) / steps)))
@@ -226,7 +227,8 @@ function poseOf(
 ): SidekickPose | undefined {
   const { sidekick } = flying
   const whole = Math.floor(shown.step)
-  const [from, state] = sidekick.states[lastAt(sidekick.states, whole)] ?? []
+  const index = lastAt(sidekick.states, whole)
+  const [from, state] = sidekick.states[index] ?? []
 
   if (from === undefined || state === undefined || state === 'hidden' || state === 'gone') {
     return undefined
@@ -234,7 +236,11 @@ function poseOf(
 
   const look = sidekick.look === undefined ? '-' : String(sidekick.look)
   const drawn = shownFrameAt(sidekick.animation, whole, look, shown.frameCount)
-  const place = isFree(state) ? freeAt(flying, flights(), shown.step, shown.view) : recordedAt(flying, shown.step)
+  const lastStep = (sidekick.states[index + 1]?.[0] ?? Infinity) - 1
+
+  const place = isFree(state)
+    ? freeAt(flying, flights(), shown.step, shown.view)
+    : recordedAt(flying, Math.min(shown.step, lastStep))
 
   if (!drawn || !place) {
     return undefined
