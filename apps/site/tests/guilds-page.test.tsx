@@ -7,6 +7,7 @@ import type { GuildTableProps } from '../src/components/guilds/GuildTable'
 import { routeTree } from '../src/routeTree.gen'
 import type { GuildBoardPage, GuildEntry } from '../src/server/guild-board'
 import { guildBoardBody } from './ranking-fixtures'
+import { rowLinks } from './row-links'
 
 // links need a router to build their addresses
 function renderInRouter(element: ReactNode): string {
@@ -40,11 +41,11 @@ function columnNames(html: string): string[] {
 const wreath = 'viewBox="-11 -6.7 143.2 76.1"'
 
 describe('guilds page', () => {
-  test('shows every guild of the page once, linked to its page, with a pager', () => {
-    const html = renderBoard(guildBoardBody({ page: 2, entryCount: 30, totalRows: 500 }), { page: 2 })
+  test('shows every guild of the page once, opened from anywhere in its row, with a pager', () => {
+    const board = guildBoardBody({ page: 2, entryCount: 30, totalRows: 500 })
+    const html = renderBoard(board, { page: 2 })
 
-    expect(html.match(/href="\/guild\/\d+"/g)).toHaveLength(30)
-    expect(html).toContain('href="/guild/310"')
+    expect(rowLinks(html)).toEqual(board.entries.map(({ clanId }) => `/guild/${clanId}`))
     expect(html).toContain('31–60 of 500')
   })
 
