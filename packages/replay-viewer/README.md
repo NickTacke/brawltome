@@ -145,7 +145,7 @@ them.
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` and `tags` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units. `frame.drawPlayer(slot, step, { opacity, hasTint })` draws a player as they were at any step |
-| `overlaySwitch` | `{ label, defaultOn? }` | | gives `drawOverlay` a switch in the View menu, under `label`. It starts off unless `defaultOn` is `true`. Without this prop `drawOverlay` always draws |
+| `overlaySwitch` | `{ label, defaultOn? }` | | gives `drawOverlay` a switch in the View menu, under `label`. It starts off unless `defaultOn` is `true`, and with `controls` off it stays as it starts. Without this prop `drawOverlay` always draws |
 | `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
 | `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
 
@@ -181,7 +181,7 @@ given `null`, so a page can keep it in state.
 | `stepBy(steps)` | go some whole steps forward, or back when negative, and pause |
 | `playTo(step, options)` | play up to a step and pause on it |
 | `getStep()` | the step shown |
-| `getCanvas()` | the canvas the match is drawn on |
+| `getCanvas()` | the canvas the match is drawn on, without the `hud` and `inputs` that lie over it |
 | `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
 
 ```tsx
@@ -236,7 +236,7 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 | `hud` | `tags` |
 | --- | --- |
 | ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/tags.webp) |
-| as in the game: each player's portrait in the corner with their damage and stocks, and a line for each KO | the first three letters of each name, without a clan tag before a `\|` |
+| as in the game: each player's portrait in the corner with their damage and stocks, a row for each team, and a line for the last KO, but not for a fall. It lies over the canvas | as in the game: the first three letters of each name, without a clan tag before a `\|`. They grow and shrink with the camera |
 
 | `inputs` | `trail` |
 | --- | --- |

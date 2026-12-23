@@ -271,16 +271,20 @@ function useViewState(props: ViewOptions) {
   return { camera, setCamera, overlays, setOverlays }
 }
 
-function usePageOverlay(overlaySwitch: ViewOptions['overlaySwitch']): PageOverlay | undefined {
-  const [isOn, setOn] = useState(overlaySwitch?.defaultOn ?? false)
+function usePageOverlay({ drawOverlay, overlaySwitch }: ViewOptions): PageOverlay | undefined {
+  const [chosen, setChosen] = useState<boolean>()
 
-  return overlaySwitch ? { label: overlaySwitch.label, isOn, onChange: setOn } : undefined
+  if (!drawOverlay || !overlaySwitch) {
+    return undefined
+  }
+
+  return { label: overlaySwitch.label, isOn: chosen ?? overlaySwitch.defaultOn ?? false, onChange: setChosen }
 }
 
 function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
   const preparedMatch = useMemo(() => prepareMatch(timeline), [timeline])
   // read back from its key, so a new array with the same players keeps the match
-  const key = playersKey(players)
+  const key = useMemo(() => playersKey(players), [players])
 
   return useMemo(() => withPlayers(preparedMatch, readPlayers(key)), [preparedMatch, key])
 }
@@ -426,7 +430,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
-  const pageOverlay = usePageOverlay(props.overlaySwitch)
+  const pageOverlay = usePageOverlay(props)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])

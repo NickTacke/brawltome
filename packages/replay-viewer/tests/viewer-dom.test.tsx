@@ -908,6 +908,20 @@ describe('an overlay of the page', () => {
   test('is drawn from the start when its switch begins turned on', () => {
     expect(drawnWith({ label: 'Moves and knockback', defaultOn: true }).count).toBeGreaterThan(0)
   })
+
+  test('has no switch while the page draws nothing, and then starts as the switch says', () => {
+    const overlaySwitch = { label: 'Moves and knockback', defaultOn: true }
+    const { rerender } = render()
+
+    act(() => button('View').click())
+    rerender({ overlaySwitch })
+
+    expect(switchOf('Moves and knockback')).toBeUndefined()
+
+    rerender({ overlaySwitch, drawOverlay: () => {} })
+
+    expect(switchOf('Moves and knockback')?.querySelector('input')?.checked).toBe(true)
+  })
 })
 
 test('a draw call that throws every frame is reported once', () => {
