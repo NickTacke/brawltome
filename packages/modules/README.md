@@ -12,7 +12,7 @@ is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md).
   domain/         types and rules, no database or HTTP code
   db/             queries and stores for the module's schema
   source/         clients and decoders for the outside APIs the module reads
-  refresh/        what a refresh request does: which parts are stale, join a running refresh or reserve a new one
+  refresh/        refreshing on request: which parts are stale, join or reserve a refresh, fetch and store each part
   jobs/           background work the operations worker runs
   planners/       runs on each worker tick, to decide which jobs to queue or to write a small record itself
   api/            what the module offers the API process (the router calls this)
@@ -26,11 +26,11 @@ Not every module needs every folder. Leave out the ones it has no use for.
 
 - `index.ts` is the only thing other packages may import. If something is exported from there, treat it as an API.
 - A module reads and writes only its own schema. To use another module's data, call that module's exports.
-- `domain/` never imports from the module's other folders or its `index.ts`, nor from drizzle, postgres or foundation,
-  which hands out the database client. The architecture check enforces it for the modules in `pureDomainModules` of its
+- `domain/` never imports anything else of its module, nor drizzle, postgres, bun or foundation, which hands out the
+  database client. The architecture check enforces it for the modules in `pureDomainModules` of its
   policy, so a new module with a `domain/` goes on that list.
 - `db/` is one flat folder until it has more than about 25 files. Then it gets a folder per topic, such as `db/names/`
-  in [`player`](player/README.md). `clan` and `queue` are over that and still flat.
+  in [`player`](player/README.md). `clan`, `queue` and `ranking` are over that and still flat.
 - `routes` gets the shared `ModuleRuntime`. A module that needs more from the process exports a runtime type of its
   own, `ModuleRuntime` plus one field named after the module, and its procedures take that type. See replays'
   `ReplaysRuntime`, which replay-api's `ReplayApiRuntime` builds on because it reads replays' buckets too.
