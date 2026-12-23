@@ -37,8 +37,8 @@ describe('public API reference', () => {
     ])
 
     expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([
-      ['players', 'Players API'],
-      ['replay-api', 'Replay API'],
+      ['players', 'Players'],
+      ['replay-api', 'Replays'],
     ])
 
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])

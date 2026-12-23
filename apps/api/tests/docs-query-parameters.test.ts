@@ -26,7 +26,7 @@ async function renderEndpointWith(
       .handler(() => null),
   }
 
-  const section = { name: 'players-api', title: 'Players API', description: '' }
+  const section = { name: 'players-api', title: 'Players', description: '' }
   const document = await generatePublicDocument(router, [section], '/v1')
 
   if (!isOpenApiDocument(document)) {
