@@ -25,7 +25,7 @@ import {
   saveDepthOf,
   textsOf,
 } from './fake-canvas'
-import { timelineWithSidekick, viewerTimeline } from './fixture'
+import { stageWithBlastZones, timelineWithSidekick, viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
 
@@ -487,7 +487,7 @@ describe('the sidekicks', () => {
     const { kinds, drawings } = drawnAt(440)
 
     expect(kinds.slice(0, 3)).toEqual(['background', 'stage', 'sidekick'])
-    expect(drawings[0]).toMatchObject({ state: 'carrying', tint: undefined, matrix: [1, 0, 0, 1, 500, -120] })
+    expect(drawings[0]).toMatchObject({ state: 'carrying', tint: undefined, matrix: [1, 0, 0, 1, 1312.5, -550] })
   })
 
   test('one that flies across is over the players', () => {
@@ -518,32 +518,21 @@ describe('the sidekicks', () => {
     expect(sidekicksFor(match, camera)).toBe(sidekicksFor(match, camera))
     expect(sidekicksFor(match, undefined)).toBe(sidekicksFor(match, undefined))
     expect(sidekicksFor(match, camera)).not.toBe(sidekicksFor(match, undefined))
+    expect(sidekicksFor(match, undefined, true)).not.toBe(sidekicksFor(match, undefined))
   })
 
   // the view it is let go in decides where it flies on from
   test.each(['camera', 'whole stage', 'blast zones'] as const)(
     'let go of their player without a jump by the %s',
     (by) => {
-      const sides = { left: -4000, top: -3000, right: 4000, bottom: 3000 }
-      const blastZones = { ...sides, extra: 0, hardLeft: true, hardRight: true, softTop: true }
-
-      const stage: ReplayStage = {
-        step: 0,
-        collisionTypes: [],
-        collisions: [],
-        respawns: [],
-        cameraBounds: [-1000, -800, 3000, 1600],
-        blastZones,
-      }
-
-      const match = prepareMatch({ ...timelineWithSidekick(), stage })
+      const match = prepareMatch({ ...timelineWithSidekick(), stage: stageWithBlastZones })
       const camera = by === 'camera' ? cameraFor(match, 1, 16 / 9) : undefined
       const hasBlastZones = by === 'blast zones'
       const view = camera?.at(450) ?? wholeStageView(match, hasBlastZones)
       const [first] = sidekicksFor(match, camera, hasBlastZones).at(450, view)
 
       // it flies back by up to 10 a step
-      expect(Math.hypot((first?.matrix[4] ?? 0) - 500, first?.matrix[5] ?? 0)).toBeLessThan(15)
+      expect(Math.hypot((first?.matrix[4] ?? 0) - 1800, (first?.matrix[5] ?? 0) + 700)).toBeLessThan(15)
     },
   )
 })
