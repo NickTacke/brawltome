@@ -16,39 +16,41 @@ export type LevelBackdrop = {
   settled: () => Promise<void>
 }
 
-export function levelBackdrop(): LevelBackdrop {
+// the backdrop that is held, until the match it is for is left
+function holder() {
   let held: Backdrop | undefined
-  let coming: Promise<void> | undefined
 
-  const hold = async (load: Load, signal: AbortSignal) => {
-    const backdrop = await load()
+  const release = (backdrop: Backdrop) => {
+    releaseBackdrop(backdrop)
 
-    if (!backdrop) {
-      return
+    if (held === backdrop) {
+      held = undefined
     }
+  }
 
+  const hold = (backdrop: Backdrop, signal: AbortSignal) => {
     if (signal.aborted) {
-      releaseBackdrop(backdrop)
+      release(backdrop)
 
       return
     }
 
     held = backdrop
-
-    signal.addEventListener('abort', () => {
-      releaseBackdrop(backdrop)
-
-      if (held === backdrop) {
-        held = undefined
-      }
-    })
+    signal.addEventListener('abort', () => release(backdrop))
   }
 
-  const follow = (load: Load, signal: AbortSignal) => {
+  const clear = () => {
     held = undefined
+  }
 
-    const holding = hold(load, signal)
+  return { hold, clear, shown: () => held }
+}
 
+// the last load that was started, while it is under way
+function latestLoad() {
+  let coming: Promise<void> | undefined
+
+  const start = (loading: Promise<void>) => {
     // a second match may be loading its own by the time this one ends
     const end = () => {
       if (coming === ended) {
@@ -56,19 +58,35 @@ export function levelBackdrop(): LevelBackdrop {
       }
     }
 
-    const ended = holding.then(end, end)
+    const ended = loading.then(end, end)
 
     coming = ended
 
-    return ended.then(() => holding)
+    return ended.then(() => loading)
   }
 
-  return {
-    follow,
-    shown: () => held,
-    isComing: () => coming !== undefined,
-    settled: () => coming ?? Promise.resolve(),
+  return { start, isComing: () => coming !== undefined, settled: () => coming ?? Promise.resolve() }
+}
+
+export function levelBackdrop(): LevelBackdrop {
+  const { hold, clear, shown } = holder()
+  const { start, isComing, settled } = latestLoad()
+
+  const loadAndHold = async (load: Load, signal: AbortSignal) => {
+    const backdrop = await load()
+
+    if (backdrop) {
+      hold(backdrop, signal)
+    }
   }
+
+  const follow = (load: Load, signal: AbortSignal) => {
+    clear()
+
+    return start(loadAndHold(load, signal))
+  }
+
+  return { follow, shown, isComing, settled }
 }
 
 // backdropAfter is what the art of a match draws: the backdrop its stand-in has, which is on the canvas already, so
