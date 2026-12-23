@@ -36,6 +36,11 @@ function useShownRef<Value>(initial: Value) {
   return [shown, ref, set] as const
 }
 
+// a stop shows the hit landing. a KO no hit led to stops just before it, as the player is gone from there
+function haltOf({ timeMs, hits }: Moment): number {
+  return hits.length > 0 ? timeMs + holdMs : timeMs - 20
+}
+
 // a stop is played into, slowed for its last stretch and stopped just after its first hit
 function useStopDrive({ viewer, clock }: ReviewDrive) {
   const [index, indexRef, setIndex] = useShownRef(-1)
@@ -57,7 +62,7 @@ function useStopDrive({ viewer, clock }: ReviewDrive) {
     setStatus('heading')
 
     // a seek or another stop takes the ticket first, so an interruption that reaches here is a pause on the way
-    void viewer.playTo(stepOfTime(clock, moment.timeMs + holdMs), { from, slowMs: easeMs }).then((result) => {
+    void viewer.playTo(stepOfTime(clock, haltOf(moment)), { from, slowMs: easeMs }).then((result) => {
       if (ticketRef.current !== ticket) {
         return
       }
@@ -74,7 +79,7 @@ function useStopDrive({ viewer, clock }: ReviewDrive) {
   function letGo(stops: Moment[], atMs: number) {
     ticketRef.current += 1
     setStatus('free')
-    setIndex(stops.findLastIndex((moment) => moment.timeMs + holdMs <= atMs))
+    setIndex(stops.findLastIndex((moment) => haltOf(moment) <= atMs))
   }
 
   // a seek to where it is ends a playTo without stopping the replay
@@ -161,7 +166,7 @@ export function useViewerReview({ insights, selectedSlot, viewer, clock }: Viewe
 
   // playing on heads for the next stop from where the clock is, without the run-up
   function headOn(atMs: number, fromMs: number | undefined) {
-    const ahead = stops.findIndex((moment) => moment.timeMs + holdMs > atMs)
+    const ahead = stops.findIndex((moment) => haltOf(moment) > atMs)
 
     drive.headFor(stops, ahead, fromMs)
   }

@@ -223,9 +223,17 @@ export function isFall({ killer, victim }: Pick<StoryKo, 'killer' | 'victim'>): 
   return killer === null || killer === victim
 }
 
-// the hit a moment is about, or the KO itself for a fall
+// a player is gone from the picture at their KO, and a stop comes 60 ms after what it is about
+const lastSeenMs = 80
+
+// where the replay halts for a fall: on the last of the player before the KO
+export function haltOfFall({ timeMs }: Pick<StoryKo, 'timeMs'>): number {
+  return timeMs - lastSeenMs
+}
+
+// the hit a moment is about, or the end of a fall
 export function haltOfMoment({ startMs, hits, ko }: StoryMoment): number {
-  return hits.length === 0 && ko && isFall(ko) ? ko.timeMs : startMs
+  return hits.length === 0 && ko && isFall(ko) ? haltOfFall(ko) : startMs
 }
 
 // the KO an opening led to. one long after its last hit counts too, as nothing else took the stock

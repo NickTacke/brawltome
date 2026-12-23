@@ -72,7 +72,7 @@ describe('a clip', () => {
   test('is halted on its first hit, and a KO on the hit that took the stock, or on the fall', () => {
     expect(haltOf(clipOfOpening(story, opening))).toBe(opening.startMs)
     expect(haltOf(clipOfKo(story, ko))).toBe(5900)
-    expect(haltOf(clipOfKo(story, { ...ko, opening: null, killer: null }))).toBe(7000)
+    expect(haltOf(clipOfKo(story, { ...ko, opening: null, killer: null }))).toBe(6920)
   })
 
   test('starts at the last hit for a KO no opening is credited with', () => {

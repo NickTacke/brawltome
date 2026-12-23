@@ -1,5 +1,5 @@
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
-import { isFall, killingHitsOf, koAfter } from '../match-story'
+import { haltOfFall, isFall, killingHitsOf, koAfter } from '../match-story'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
 import type { LandedString } from '../strings/landed-strings'
 import type { StringRun } from '../strings/string-run'
@@ -103,7 +103,7 @@ export function clipOfString(story: MatchStory, string: LandedString): Clip | nu
 // a KO from the opening that led to it, or from the hit alone when none is credited. it is about the hit that sent them
 // out, or the fall when there was none
 export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
-  const haltMs = isFall(ko) ? ko.timeMs : ko.flightFromMs
+  const haltMs = isFall(ko) ? haltOfFall(ko) : ko.flightFromMs
 
   if (ko.opening) {
     return { ...clipOfOpening(story, ko.opening), haltMs }

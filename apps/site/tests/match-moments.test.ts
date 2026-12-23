@@ -96,14 +96,14 @@ describe('the moments of a match', () => {
     }
   })
 
-  test('without an opening begin and halt on the hit that took the stock, and a fall halts where it ends', () => {
+  test('without an opening begin and halt on the hit that took the stock, and a fall halts just before its KO', () => {
     const team = readMatchStory(readInsights('doubles-b'))
 
     for (const moment of team.moments.filter(({ hits }) => hits.length === 0)) {
       const { ko } = moment
 
       expect(moment.startMs).toBe(ko?.flightFromMs ?? 0)
-      expect(haltOfMoment(moment)).toBe(ko?.killer === null ? ko.timeMs : moment.startMs)
+      expect(haltOfMoment(moment)).toBe(ko?.killer === null ? ko.timeMs - 80 : moment.startMs)
     }
   })
 

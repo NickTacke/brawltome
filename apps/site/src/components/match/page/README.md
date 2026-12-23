@@ -49,7 +49,7 @@ dropped follow-ups come from the replay's presses; a match without its timeline 
 
 A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
 hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in
-`match-story.ts`). Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
+`match-story.ts`). A fall halts just before the KO, while the player is still drawn. Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
 others.
 
 ## One player
