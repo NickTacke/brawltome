@@ -427,6 +427,14 @@ describe('leaderboard collection job', () => {
       scheduleWindowAt: new Date().toISOString(),
     })
 
+    const filled: Array<{ observedAt: Date; players: Array<{ brawlhallaId: number; name: string }> }> = []
+
+    const recordMissing = async (input: (typeof filled)[number]) => {
+      filled.push(input)
+
+      return { changed: input.players.length }
+    }
+
     const run = async (
       lease: Lease<LeaderboardOperationPayload>,
       published: 'published' | 'already-published' | 'effect-conflict',
@@ -457,7 +465,7 @@ describe('leaderboard collection job', () => {
           admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
         },
         publication: stubPublication({ publishRegion: async () => published }),
-        playerNames: { applyLeaderboardNames },
+        playerNames: { applyLeaderboardNames, fillMissingLeaderboardNames: recordMissing },
         rankedStandings: { applyLeaderboardRanked },
         source: {
           fetchPage: async ({ region }) => {
@@ -504,11 +512,12 @@ describe('leaderboard collection job', () => {
       return { changed: input.players.length }
     }
 
-    // each region feeds its own players as it publishes
+    // each region feeds its own players as it publishes, and 2v2 rows only name players without a name
     expect(await run(leaseFor('leaderboard-2v2'), 'published', record)).toBe(true)
-    expect(applied).toHaveLength(9)
-    expect(applied[0].observedAt).toBeInstanceOf(Date)
-    const teamPlayers = applied.splice(0).flatMap(({ players }) => players)
+    expect(applied).toHaveLength(0)
+    expect(filled).toHaveLength(9)
+    expect(filled[0].observedAt).toBeInstanceOf(Date)
+    const teamPlayers = filled.splice(0).flatMap(({ players }) => players)
 
     expect(teamPlayers).toHaveLength(18)
     expect(teamPlayers).toContainEqual({ brawlhallaId: 1, name: 'First 1' })
@@ -516,6 +525,7 @@ describe('leaderboard collection job', () => {
 
     expect(await run(leaseFor('leaderboard-1v1'), 'already-published', record)).toBe(true)
     expect(applied).toHaveLength(9)
+    expect(filled).toHaveLength(0)
     expect(applied.splice(0).flatMap(({ players }) => players)).toContainEqual({ brawlhallaId: 81, name: 'Solo 81' })
 
     await run(leaseFor('leaderboard-1v1'), 'effect-conflict', record)
@@ -580,7 +590,7 @@ describe('leaderboard collection job', () => {
             admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
           },
           publication: stubPublication(),
-          playerNames: { applyLeaderboardNames: noNames },
+          playerNames: { applyLeaderboardNames: noNames, fillMissingLeaderboardNames: noNames },
           rankedStandings: { applyLeaderboardRanked },
           source: {
             fetchPage: async ({ region }) => {

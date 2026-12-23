@@ -116,7 +116,10 @@ const idleLeaderboardDependencies: RankingJobDependencies['leaderboards'] = {
   sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
   waitForSourceAdmission: waitForRenewal,
   waitForSourceRetry: waitForRenewal,
-  playerNames: { applyLeaderboardNames: async () => ({ changed: 0 }) },
+  playerNames: {
+    applyLeaderboardNames: async () => ({ changed: 0 }),
+    fillMissingLeaderboardNames: async () => ({ changed: 0 }),
+  },
   rankedStandings: { applyLeaderboardRanked: async () => ({ changed: 0 }) },
   teamModes: {
     applyLeaderboardSoloQueue: async () => ({ changed: 0 }),

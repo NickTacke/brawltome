@@ -1,4 +1,4 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { decodeV0CareerNameCandidate } from './career/source'
 import { isUsablePlayerName } from './reference'
 
@@ -27,6 +27,21 @@ function leaderboardNamesById(players: readonly LeaderboardPlayerName[]): Map<nu
   }
 
   return names
+}
+
+async function republishToDiscovery(sql: Queryable, brawlhallaIds: number[]): Promise<void> {
+  await sql`
+    WITH version AS (
+      UPDATE players.discovery_state
+      SET source_version = source_version + 1
+      WHERE singleton
+      RETURNING source_version
+    )
+    INSERT INTO players.discovery_outbox (brawlhalla_id, source_version)
+    SELECT changed.brawlhalla_id, version.source_version
+    FROM unnest(${brawlhallaIds}::integer[]) AS changed(brawlhalla_id)
+    CROSS JOIN version
+  `
 }
 
 export function createPostgresLeaderboardPlayerNames(database: Database) {
@@ -178,20 +193,63 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
           await sql`SELECT set_config('players.suppress_discovery_outbox', 'off', true)`
         }
 
-        await sql`
-          WITH version AS (
-            UPDATE players.discovery_state
-            SET source_version = source_version + 1
-            WHERE singleton
-            RETURNING source_version
-          )
-          INSERT INTO players.discovery_outbox (brawlhalla_id, source_version)
-          SELECT changed.brawlhalla_id, version.source_version
-          FROM unnest(${changed.map(({ brawlhalla_id }) => brawlhalla_id)}::integer[]) AS changed(brawlhalla_id)
-          CROSS JOIN version
-        `
+        await republishToDiscovery(
+          sql,
+          changed.map(({ brawlhalla_id }) => brawlhalla_id),
+        )
 
         return { changed: changed.length }
+      })
+    },
+
+    // for boards whose rows can carry a name the player has since changed: it is better than no name at all, but never
+    // replaces one we have
+    async fillMissingLeaderboardNames(input: {
+      observedAt: Date
+      players: readonly LeaderboardPlayerName[]
+    }): Promise<{ changed: number }> {
+      const names = [...leaderboardNamesById(input.players)].sort(([left], [right]) => left - right)
+
+      if (names.length === 0) {
+        return { changed: 0 }
+      }
+
+      return client.begin(async (sql) => {
+        const filled = await sql<Array<{ brawlhalla_id: number }>>`
+          INSERT INTO players.leaderboard_name_observations (brawlhalla_id, player_name, observed_at)
+          SELECT input.brawlhalla_id, input.player_name, ${input.observedAt}
+          FROM unnest(
+            ${names.map(([brawlhallaId]) => brawlhallaId)}::integer[],
+            ${names.map(([, name]) => name)}::text[]
+          ) AS input(brawlhalla_id, player_name)
+          -- some imported rows hold the placeholder "Player <id>", which is no name either
+          WHERE NOT EXISTS (
+            SELECT FROM (
+              SELECT player_name FROM players.leaderboard_name_observations WHERE brawlhalla_id = input.brawlhalla_id
+              UNION ALL
+              SELECT player_name FROM players.ranked_profiles WHERE brawlhalla_id = input.brawlhalla_id
+              UNION ALL
+              SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = input.brawlhalla_id
+              UNION ALL
+              SELECT player_name FROM players.legacy_discovery_profiles WHERE brawlhalla_id = input.brawlhalla_id
+              UNION ALL
+              SELECT player_name FROM players.legacy_profile_discovery WHERE brawlhalla_id = input.brawlhalla_id
+            ) known
+            WHERE known.player_name <> 'Player ' || input.brawlhalla_id
+          )
+          ORDER BY input.brawlhalla_id
+          ON CONFLICT (brawlhalla_id) DO NOTHING
+          RETURNING brawlhalla_id
+        `
+
+        if (filled.length > 0) {
+          await republishToDiscovery(
+            sql,
+            filled.map(({ brawlhalla_id }) => brawlhalla_id),
+          )
+        }
+
+        return { changed: filled.length }
       })
     },
 

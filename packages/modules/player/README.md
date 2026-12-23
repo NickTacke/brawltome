@@ -23,6 +23,12 @@ last row of a season is a player's final standing in it. Nothing is deleted: a r
 The profile's rating history joins these rows with `players.ranked_rating_history`, which gets a point when a profile is
 refreshed. That one also has players with fewer than 10 games, who aren't on the ladder.
 
+## Names from the ladders
+
+Only the 1v1 ladder shows the name a player has now. A row on the 2v2 ladders can keep the one from when the team formed,
+so `fillMissingLeaderboardNames` uses those for players we have no name for, and `applyLeaderboardNames`, which replaces
+names, only gets 1v1 rows.
+
 ## Ladder days
 
 `players.ladder_days` holds each ladder as it stood once a day: players, games and wins per rating step. A player's
