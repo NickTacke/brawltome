@@ -522,7 +522,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     expect(refused.status).toBe(429)
     expect(body.code).toBe('DAILY_LIMIT')
-    expect(body.message).toContain('all public keys share')
+    expect(body.message).toContain('No more uploads today')
     expect(body.data?.retryAfterSeconds).toBeGreaterThan(0)
     expect((await send(publicKey, first)).status).toBe(200)
     expect((await send(invitedKey)).status).toBe(200)

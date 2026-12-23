@@ -1,59 +1,41 @@
 import { Plus } from 'lucide-react'
+import { useFocusOnReturn } from '../use-focus-on-return'
+import { DeletedTheme } from './DeletedTheme'
 import { ThemeEditor } from './ThemeEditor'
-import { MiniPage, ThemeTile } from './ThemeTile'
-import { themePresets, tokensFromColours } from './theme-palettes'
+import { themeTileStyle } from './ThemeTile'
+import { ThemeTiles } from './ThemeTiles'
 import { maximumSavedThemes } from './theme-storage'
-import { usePreview, useThemes } from './use-themes'
+import { useThemeDraft } from './use-theme-draft'
+import { useThemes } from './use-themes'
 
+// the whole of choosing a theme in one small box, for the footer's menu. while a theme is made or changed its
+// editor stands in place of the tiles, there is no room for both
 export function ThemePicker() {
-  const { activeId, savedThemes, activate, createTheme, updateTheme, deleteTheme } = useThemes()
-  const { preview, endPreview } = usePreview()
-  const selectedSaved = savedThemes.find((theme) => theme.id === activeId)
-  const defaultTokens = themePresets[0].tokens
+  const { savedThemes } = useThemes()
+  const drafting = useThemeDraft()
+  const newThemeTile = useFocusOnReturn<HTMLButtonElement>(drafting.draft !== null)
+
+  if (drafting.draft) {
+    return <ThemeEditor drafting={drafting} />
+  }
 
   return (
-    <div className="mt-3">
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
-        {themePresets.map(({ id, label, tokens }) => (
-          <ThemeTile
-            key={id}
-            label={label}
-            isSelected={activeId === id}
-            onSelect={() => activate(id, tokens)}
-            onPreview={() => preview(tokens)}
-            onPreviewEnd={endPreview}
-          >
-            <MiniPage tokens={tokens} />
-          </ThemeTile>
-        ))}
-        {savedThemes.map((theme) => (
-          <ThemeTile
-            key={theme.id}
-            label={theme.name || 'Untitled'}
-            isSelected={activeId === theme.id}
-            onSelect={() => activate(theme.id, tokensFromColours(theme.colours))}
-            onPreview={() => preview(tokensFromColours(theme.colours))}
-            onPreviewEnd={endPreview}
-          >
-            <MiniPage tokens={tokensFromColours(theme.colours)} />
-          </ThemeTile>
-        ))}
+    <div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <ThemeTiles onEdit={drafting.startEdit} />
         {savedThemes.length < maximumSavedThemes && (
-          <ThemeTile label="New theme" isSelected={false} onSelect={createTheme}>
-            <span className="flex aspect-[16/10] items-center justify-center rounded-md bg-raised/60 text-soft transition-colors group-hover:text-strong">
-              <Plus className="size-5" aria-hidden="true" />
-            </span>
-          </ThemeTile>
+          <button
+            type="button"
+            ref={newThemeTile}
+            onClick={drafting.startNew}
+            className={`${themeTileStyle} items-center justify-center gap-2 text-soft ring-1 ring-line transition-colors ring-inset hover:text-strong hover:ring-soft/60`}
+          >
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            New theme
+          </button>
         )}
       </div>
-      {selectedSaved && (
-        <ThemeEditor
-          key={selectedSaved.id}
-          theme={selectedSaved}
-          onChange={updateTheme}
-          onDelete={() => deleteTheme(selectedSaved.id, defaultTokens)}
-        />
-      )}
+      <DeletedTheme drafting={drafting} />
     </div>
   )
 }

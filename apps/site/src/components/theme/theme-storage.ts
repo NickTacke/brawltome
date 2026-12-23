@@ -3,9 +3,11 @@ import { themePresets, themeVariables } from './theme-palettes'
 
 export type SavedTheme = { id: string; name: string; colours: ThemeColours }
 export type ActiveTheme = { id: string; variables: Record<string, string> }
+export type ThemeChoice = { saved: SavedTheme[]; activeId: string }
 
 export const activeThemeStorageKey = 'brawltome-theme'
 export const savedThemesStorageKey = 'brawltome-saved-themes'
+export const agreedThemesStorageKey = 'brawltome-account-themes'
 export const maximumSavedThemes = 8
 
 // runs in the head before the first paint, so a saved theme never flashes the default colours
@@ -49,6 +51,17 @@ export function readSavedThemes(stored: string | null): SavedTheme[] {
   const value = parse(stored)
 
   return Array.isArray(value) ? value.filter(isSavedTheme) : []
+}
+
+// what this browser and the account last had in common
+export function readAgreedThemes(stored: string | null): ThemeChoice | null {
+  const value = parse(stored)
+
+  if (!isRecord(value) || !Array.isArray(value.saved) || typeof value.activeId !== 'string') {
+    return null
+  }
+
+  return { saved: value.saved.filter(isSavedTheme), activeId: value.activeId }
 }
 
 // null when the theme no longer exists, so a deleted or renamed theme falls back to the default

@@ -12,12 +12,12 @@ import {
   playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
-  seasonStartsSchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'
 import { readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import { optionalRead, readOptional } from './optional-read'
+import { readSeasonStarts } from './season-starts'
 import { logFailure } from './telemetry'
 
 type PlayerClanMembership = z.infer<typeof playerClanMembershipSchema>
@@ -105,10 +105,6 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   const esports = await readOptional(read, null)
 
   return esports?.profile ?? null
-}
-
-function readSeasonStarts() {
-  return readOptional(() => readApi('/seasons', seasonStartsSchema, 'load season starts', optionalRead), [])
 }
 
 export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
