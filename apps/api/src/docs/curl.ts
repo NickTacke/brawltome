@@ -1,8 +1,7 @@
-import type { Endpoint } from './openapi'
+import type { Endpoint, Parameter } from './openapi'
 
 export function renderCurl(endpoint: Endpoint, baseUrl: string): string {
-  const url = `${baseUrl}${endpoint.path.replaceAll(/\{(\w+)\}/g, (_, name: string) => `$${name.toUpperCase()}`)}`
-  const request = `curl ${endpoint.method === 'GET' ? '' : `-X ${endpoint.method} `}${url}`
+  const request = `curl ${endpoint.method === 'GET' ? '' : `-X ${endpoint.method} `}${renderUrl(endpoint, baseUrl)}`
   const options = ['-H "Authorization: Bearer $BRAWLTOME_KEY"']
   const body = endpoint.operation.requestBody?.content
   const isCompressed = endpoint.operation.responses['200']?.headers?.['content-encoding'] !== undefined
@@ -20,6 +19,50 @@ export function renderCurl(endpoint: Endpoint, baseUrl: string): string {
   }
 
   return [request, ...options].join(' \\\n  ')
+}
+
+function renderUrl(endpoint: Endpoint, baseUrl: string): string {
+  const path = endpoint.path.replaceAll(/\{(\w+)\}/g, (_, name: string) => `$${name.toUpperCase()}`)
+  const query = renderQuery(endpoint)
+
+  if (query === '') {
+    return `${baseUrl}${path}`
+  }
+
+  // double quotes, so the shell still fills in the path's variables
+  return `"${baseUrl}${path}?${query}"`
+}
+
+function renderQuery({ operation }: Endpoint): string {
+  const parameters = (operation.parameters ?? []).filter((parameter) => parameter.in === 'query')
+  const query = new URLSearchParams()
+
+  for (const parameter of parameters) {
+    const example = readQueryExample(parameter, operation.operationId)
+
+    if (example !== undefined) {
+      query.append(parameter.name, example)
+    }
+  }
+
+  // a comma needs no encoding in a query, and a list reads better with it
+  return query.toString().replaceAll('%2C', ',')
+}
+
+function readQueryExample(parameter: Parameter, operationId: string): string | undefined {
+  // oRPC writes a zod example into the schema; a route's own spec can put one on the parameter
+  const example = parameter.example ?? parameter.schema.examples?.[0]
+
+  if (example === undefined && parameter.required) {
+    throw new Error(`render the docs: the query parameter ${parameter.name} of ${operationId} has no example`)
+  }
+
+  // the document doesn't say how the API reads a list or an object, so the example is the text in the address
+  if (typeof example === 'object') {
+    throw new Error(`render the docs: the example of ${parameter.name} of ${operationId} has to be text or a number`)
+  }
+
+  return example === undefined ? undefined : String(example)
 }
 
 function readJsonExample({ operation }: Endpoint): string {
