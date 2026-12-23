@@ -3,7 +3,7 @@ import type { Timeline } from '../src/index.ts'
 import { slotsBackToFront } from '../src/index.ts'
 
 const timelineOf = (weapons: Record<string, Array<[number, string]>>): Pick<Timeline, 'state'> => ({
-  state: Object.fromEntries(Object.entries(weapons).map(([slot, weapon]) => [slot, { weapon }])),
+  state: Object.fromEntries(Object.entries(weapons).map(([slot, weapon]) => [slot, { weapon, animation: [] }])),
 })
 
 describe('slotsBackToFront', () => {
@@ -42,6 +42,6 @@ describe('slotsBackToFront', () => {
   })
 
   test("has the players in their own order when the replay doesn't record weapons", () => {
-    expect(slotsBackToFront({ state: { 10: {}, 2: {} } }, 100)).toEqual([2, 10])
+    expect(slotsBackToFront({ state: { 10: { animation: [] }, 2: { animation: [] } } }, 100)).toEqual([2, 10])
   })
 })
