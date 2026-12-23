@@ -19,8 +19,8 @@ import type { ReplaysDeps, WorkerReport } from './model'
 // art bucket lacks, sends those, then the match's art pack: the manifest and the files no other match draws with. the
 // worker holds no storage keys and its uploads aren't trusted: every file is checked against its path before it is
 // stored, and a manifest only once the bucket or the pack has every file it names. a predraw job draws a patch's
-// pre-drawn sets and its set index the same way; once the patch has an index and an operator switched it on, a worker
-// that can draw from sets is handed it with each match job of the patch
+// pre-drawn sets and its set index the same way; while the patch's index is switched on, a worker that can draw from
+// sets is handed it with each match job of the patch
 
 export type ClaimedArtJob = {
   jobId: string

@@ -33,11 +33,14 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
-  pre-drawn sets, and its match jobs are drawn from them only while an operator has switched it on
-  (`switchSets`). It starts off, and a predraw in a new set format switches it off again; a redraw in the same
-  format keeps it. Switched off, new art is drawn per match as before, jobs already running finish as they started,
-  and stored art stays. A match names the map file of its patch and map (`mapFileUrl`), so its page can draw the
-  level before the match's own art is there.
+  pre-drawn sets, and its match jobs are drawn from them only while it is switched on. The newest patch the worker
+  plays is drawn ahead by itself, once (`queueNewestPredraw`), and its index starts on if every other patch's index in
+  the same set format is on. The first index in a new set format starts off until an operator has looked at it
+  (`switchSets`); a redraw in the same format keeps the switch. A patch that already had a predraw needs the next one
+  queued by hand: after one that failed, for a new set format, or when its game files changed under the same number.
+  Switched off, new art is drawn per match as before, jobs already running finish as they started, and stored art
+  stays. A match names the map file of its patch and map (`mapFileUrl`), so its page can draw the level before the
+  match's own art is there.
 
 A match's art is stored in two parts. Files other matches can share (sheets, map files, sets and the objects' art
 groups) are single objects in the art bucket, listed in `art_files`. What only that match draws with (its manifest, the

@@ -453,7 +453,6 @@ describe('the art runner', () => {
       warmTimeoutMs: 10_000,
       predrawTimeoutMs: 10_000,
       predrawParts: 1,
-      isPredrawChecked: false,
       uploadRetryDelaysMs: [10, 10, 10, 10],
       transfersAtOnce: 4,
       cacheBytes: 1_000_000,
@@ -1165,7 +1164,7 @@ describe('the art runner', () => {
 
       expect(argsOf('predraw name')).toContain('11.00')
       expect(argsOf('predraw name').join(' ')).toContain('--effect-pixels-per-unit 0.6')
-      expect(argsOf('predraw draw')).not.toContain('--check')
+      expect(argsOf('predraw draw')).toContain('--check')
       expect(argsOf('predraw draw').join(' ')).toContain('--shard 1/1')
 
       const folders = received.puts.map((path) => path.slice(0, path.indexOf('/')))
@@ -1426,15 +1425,6 @@ describe('the art runner', () => {
 
       expect(claims).toBe(3)
       expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
-    })
-
-    test('a draw is checked when the worker is set to', async () => {
-      nextJob = { kind: 'predraw' }
-
-      await runner({ setFormat: 4, isPredrawChecked: true }).runOnce()
-
-      expect(argsOf('predraw draw')).toContain('--check')
-      expect(received.results).toHaveLength(1)
     })
   })
 

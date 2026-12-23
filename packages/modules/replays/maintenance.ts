@@ -1,6 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ArtJobKind } from './art-lease'
-import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
+import { queueArtForFormat, queueFirstPatchArt } from './art-queue'
 import { replayKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
 import { deleteLineAndCopies } from './line-copies'
@@ -14,8 +14,8 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a patch
-// never warmed queues its warm job and a new art format re-exports the matches drawn in another
+// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a new
+// patch queues its warm and predraw jobs and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
@@ -29,8 +29,10 @@ export async function noteWorkerReport(
     // each of its matches is drawn by itself. decided from the art jobs, not from worker_reports, which holds patches
     // reported before there was art
     for (const patch of report.patches) {
-      await queueFirstWarmArt(sql, patch)
+      await queueFirstPatchArt(sql, 'warm', patch)
     }
+
+    await queueNewestPredraw(sql, report)
 
     if (report.artFormat !== null) {
       await noteArtFormat(sql, report.artFormat)
@@ -38,6 +40,16 @@ export async function noteWorkerReport(
   }
 
   return noteBuild(sql, report.build)
+}
+
+// only for the newest patch, as an older one has too few matches left to come. a worker that draws no sets reports no
+// format for them
+async function queueNewestPredraw(sql: Sql, report: WorkerReport): Promise<void> {
+  const [newestPatch] = [...report.patches].sort(comparePatchesNewestFirst)
+
+  if (newestPatch && report.setFormat) {
+    await queueFirstPatchArt(sql, 'predraw', newestPatch)
+  }
 }
 
 // in order, so two claims at once lock the rows alike. the worker claims every two seconds and files are kept by the

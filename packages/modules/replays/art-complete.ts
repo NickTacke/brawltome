@@ -286,8 +286,9 @@ function isMapEntry(map: ArtMap, patch: string): boolean {
 }
 
 // a later index of the patch replaces the one before: both name only stored sets. the index's set format is kept
-// with it, so a worker whose export draws another format is never handed it. an index in a new format is art nobody
-// has looked at, so it starts switched off; a redraw in the same format keeps the switch
+// with it, so a worker whose export draws another format is never handed it. the first index in a format is art nobody
+// has looked at, so it starts switched off. a later one in it starts switched on, unless an operator has switched off
+// another patch in it; a redraw in the same format keeps the switch
 async function storeSetIndex(
   sql: Sql,
   job: LiveArtJob & { leaseToken: string },
@@ -295,11 +296,16 @@ async function storeSetIndex(
 ): Promise<CompleteOutcome> {
   return finishJob(sql, job, async (transaction) => {
     await transaction`
-      INSERT INTO replays.set_indexes (patch, path, format) VALUES (${job.patch}, ${index.path}, ${index.format})
+      INSERT INTO replays.set_indexes (patch, path, format, is_used)
+      SELECT ${job.patch}, ${index.path}, ${index.format}::smallint, coalesce(bool_and(is_used), false)
+      FROM replays.set_indexes WHERE format = ${index.format} AND patch <> ${job.patch}
       ON CONFLICT (patch) DO UPDATE SET
         path = excluded.path,
         format = excluded.format,
-        is_used = replays.set_indexes.is_used AND replays.set_indexes.format = excluded.format,
+        is_used = CASE
+          WHEN replays.set_indexes.format = excluded.format THEN replays.set_indexes.is_used
+          ELSE excluded.is_used
+        END,
         updated_at = clock_timestamp()
     `
 
