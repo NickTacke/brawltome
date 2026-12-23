@@ -492,7 +492,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     await database.sql`
       INSERT INTO replay_api.parses (client_id, digest)
-      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 5000) AS number
+      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 8000) AS number
       WHERE key_prefix = ${other.slice(0, 8)} AND is_public
     `
 
