@@ -8,6 +8,7 @@
 
 import type { Rect } from './geometry.ts'
 import { positionAt } from './motion.ts'
+import { valueAt } from './steps.ts'
 import type { PlayerPose, Timeline } from './timeline.ts'
 
 export const OFFSCREEN = {
@@ -19,10 +20,6 @@ export const OFFSCREEN = {
   bodyMiddle: 80,
   // the art's circle, in level units: the symbol is drawn at scale 1 in the world's layer (worldUILayer3D)
   radius: 165,
-  // after a KO the bubble fades out over this long, from the KO's time (`_-7G`, set by Entity's `_-Q2q`), and slides
-  // outwards three insets by the time it's gone (0x067c-0x0879)
-  fadeMs: 146,
-  slide: 210 * 3,
   // the art: Entity's `_-93c` makes it from this SWF symbol, at its "Ready" label
   art: { file: 'SFX_KO.swf', symbol: 'a_OffScreenBubble', animation: 'Ready' },
 } as const
@@ -53,8 +50,6 @@ export type OffscreenPlayer = {
   y: number
   // in play: the game's status 0 or 5 (the line's "live")
   isLive: boolean
-  // the time since the player was knocked out, while that's the last thing that happened to them
-  msSinceKo?: number
 }
 
 export type Bubble = {
@@ -65,6 +60,7 @@ export type Bubble = {
   radius: number
   // the arrow's angle, in degrees, clockwise from pointing right
   angle: number
+  // always 1: the game's code fades the bubble of a player who is knocked out, but its replays take it away at once
   alpha: number
   // where the game draws the player instead of where they are: their feet, in level units
   player: { x: number; y: number }
@@ -89,17 +85,6 @@ function sidesOf(view: Rect, x: number, y: number): number {
   }
 
   return sides
-}
-
-// fadeOf is how far through the KO's fade the bubble is, 0 to 1, or undefined while it isn't fading
-function fadeOf(player: OffscreenPlayer): number | undefined {
-  const ms = player.msSinceKo
-
-  if (ms === undefined || ms < 0 || ms >= OFFSCREEN.fadeMs) {
-    return undefined
-  }
-
-  return ms / OFFSCREEN.fadeMs
 }
 
 // feetXOf is where the game holds a player's feet sideways: the inset inside the side they're past, or where they are
@@ -128,24 +113,9 @@ function middleYOf(view: Rect, sides: number, feetY: number): number {
   return feetY - OFFSCREEN.bodyMiddle
 }
 
-// outwards is a distance along one axis, signed to go out through the side past, or 0 when neither side is
-function outwards(sides: number, low: number, high: number, distance: number): number {
-  if (sides & low) {
-    return -distance
-  }
-
-  if (sides & high) {
-    return distance
-  }
-
-  return 0
-}
-
 // bubbleOf is a player's bubble, or undefined when the game draws none for them
 function bubbleOf(view: Rect, player: OffscreenPlayer): Bubble | undefined {
-  const fade = fadeOf(player)
-
-  if (!player.isLive && fade === undefined) {
+  if (!player.isLive) {
     return undefined
   }
 
@@ -158,17 +128,13 @@ function bubbleOf(view: Rect, player: OffscreenPlayer): Bubble | undefined {
   const feetX = feetXOf(view, sides, player.x)
   const middleY = middleYOf(view, sides, player.y)
 
-  // a fading bubble slides out through the sides it's past, the same distance on each
-  const faded = fade ?? 0
-  const slide = faded * OFFSCREEN.slide
-
   return {
     slot: player.slot,
-    x: feetX + outwards(sides, LEFT, RIGHT, slide),
-    y: middleY + outwards(sides, TOP, BOTTOM, slide),
+    x: feetX,
+    y: middleY,
     radius: OFFSCREEN.radius,
     angle: ANGLES.get(sides) ?? 0,
-    alpha: 1 - faded,
+    alpha: 1,
     player: { x: feetX, y: middleY + OFFSCREEN.bodyMiddle },
     zoom: 1,
   }
@@ -185,40 +151,10 @@ export function bubblesAt(view: Rect, players: OffscreenPlayer[]): Bubble[] {
   return players.flatMap((player) => bubbleOf(view, player) ?? [])
 }
 
-// koStepAt is the step of a player's last KO at or before a step, while nothing has happened to them since: the step
-// their status went from in play ("live" or "held") to "ko", or to "eliminated" for their last stock
-function koStepAt(status: Array<[number, string]>, step: number): number | undefined {
-  let last: number | undefined
-
-  for (let i = 1; i < status.length && status[i][0] <= step; i++) {
-    const [from, name] = status[i]
-    const wasInPlay = status[i - 1][1] === 'live' || status[i - 1][1] === 'held'
-
-    last = wasInPlay && (name === 'ko' || name === 'eliminated') ? from : undefined
-  }
-
-  return last
-}
-
-function statusAt(status: Array<[number, string]>, step: number): string | undefined {
-  let found: string | undefined
-
-  for (const [from, name] of status) {
-    if (from > step) {
-      break
-    }
-
-    found = name
-  }
-
-  return found
-}
-
 // offscreenPlayersAt is what bubblesAt reads of each player at a step of a line (fractional between steps: the
-// position follows, the status and the fade go by the step before)
+// position follows, the status goes by the step before)
 export function offscreenPlayersAt(timeline: Timeline, step: number): OffscreenPlayer[] {
   const whole = Math.floor(step)
-  const stepMs = timeline.stepMs ?? 16
 
   return Object.entries(timeline.state).flatMap(([slot, state]) => {
     const position = positionAt(timeline, slot, step)
@@ -227,11 +163,7 @@ export function offscreenPlayersAt(timeline: Timeline, step: number): OffscreenP
       return []
     }
 
-    const status = state.status ?? []
-    const koStep = koStepAt(status, whole)
-    const msSinceKo = koStep === undefined ? undefined : (whole - koStep) * stepMs
-
-    return [{ slot, x: position.x, y: position.y, isLive: statusAt(status, whole) === 'live', msSinceKo }]
+    return [{ slot, x: position.x, y: position.y, isLive: valueAt(state.status, whole) === 'live' }]
   })
 }
 

@@ -2,6 +2,7 @@
 // a viewer's art adapter). no Node APIs
 
 import type { HurtboxTrack } from './hurtboxes.ts'
+import { isGoneAt } from './knockout.ts'
 import type { MotionTrack } from './motion.ts'
 import { positionAt } from './motion.ts'
 import type { ReplayLaunch } from './replay-timeline.ts'
@@ -113,7 +114,7 @@ export function poseAt(
   const whole = Math.floor(step)
   const run = state.animation[lastAt(state.animation, whole)]
 
-  if (!run || run[1] === null) {
+  if (!run || run[1] === null || isGoneAt(state.status, whole, timeline.stepMs ?? 16)) {
     return undefined
   }
 

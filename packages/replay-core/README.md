@@ -78,7 +78,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | Call | Gives |
 | --- | --- |
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
-| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined at a step the replay records no animation or position for. `frameCount(animationIndex)` holds the frame on the animation's last |
+| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined while they aren't drawn: a step the replay records no animation or position for, the 146 ms after a KO, and for good after their last stock. `frameCount(animationIndex)` holds the frame on the animation's last |
 | `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
 | `positionAt(timeline, slot, step)` | a player's feet: the exact place at each step where the API has `motion`, else eased between the samples taken every `positions.every` steps |
 | `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it |
@@ -164,8 +164,7 @@ camera moves differently at each frame rate and speed. A track is for one of eac
 ## Off screen
 
 `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the bubble the game draws at the edge of the view for
-each player whose feet are past it: while they are in play (status `live`), and for 146 ms after a KO while it fades
-out.
+each player whose feet are past it, until the step they are knocked out.
 
 ![Teros past the right edge, drawn inside a pale bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
 

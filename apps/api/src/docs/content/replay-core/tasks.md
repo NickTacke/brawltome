@@ -1,6 +1,6 @@
 ## Draw the players
 
-A pose says which frame of which animation to draw, and where. A step the replay has nothing for gives none.
+A pose says which frame of which animation to draw, and where. A player who isn't on screen has none.
 
 ```ts draw.ts
 for (const slot of slotsOf(timeline)) {
