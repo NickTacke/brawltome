@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
 import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing, StageDrawing } from '../src/art-adapter'
-import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
+import type { FrameInput } from '../src/draw/frame'
 import { prepareMatch, stockPaths, withPlayers } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
 import {
