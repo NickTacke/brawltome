@@ -37,7 +37,6 @@ export function RowNames({ players, isValhallan, isStacked = false }: RowNamesPr
               to="/player/$id"
               params={{ id: String(player.brawlhallaId) }}
               preload={false}
-              title={fixEncoding(player.name)}
               className={`truncate transition-colors hover:text-primary ${index === 0 ? rowLinkStyle : aboveRowLinkStyle}`}
             >
               {fixEncoding(player.name)}

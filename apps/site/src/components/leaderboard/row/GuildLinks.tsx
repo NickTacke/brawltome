@@ -13,7 +13,6 @@ export function GuildLinks({ entry }: { entry: LeaderboardEntry }) {
         to="/guild/$id"
         params={{ id: String(id) }}
         preload={false}
-        title={fixEncoding(name)}
         className={`transition-colors hover:text-primary ${aboveRowLinkStyle}`}
       >
         {fixEncoding(name)}
