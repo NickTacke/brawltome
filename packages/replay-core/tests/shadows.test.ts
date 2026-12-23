@@ -62,6 +62,21 @@ describe("a player's shadow", () => {
     expect(shadowsAt(timelineOf(platforms, { x: 400, y: 400 }), 0)[0]?.fromY).toBe(450)
   })
 
+  test('moves with a platform that moves, and goes with one that does', () => {
+    const lift: StageSegment = {
+      ...line(0, 400, 1000, 400),
+      toStep: 60,
+      moves: [
+        [0, 0, 400, 1000, 400],
+        [40, 0, 440, 1000, 440],
+      ],
+    }
+
+    const timeline = timelineOf([floor, lift], { x: 400, y: 300 })
+
+    expect([0, 20, 40, 80].map((step) => shadowsAt(timeline, step)[0]?.fromY)).toEqual([400, 420, 440, 500])
+  })
+
   test('stops at the edge of the ground', () => {
     const [shadow] = shadowsAt(timelineOf([floor], { x: 980, y: 500 }), 0)
 
