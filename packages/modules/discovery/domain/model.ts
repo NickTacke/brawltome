@@ -123,6 +123,25 @@ export function normalizeDiscoveryTerm(value: string): string {
     .toLowerCase()
 }
 
+const decorationInFront = /^[^\p{L}\p{N}]+/u
+
+// what is left of a normalized query without a guild tag ("lgn | zay" -> "zay") and the symbols in front (".najm" ->
+// "najm"), or null when it has neither
+export function queryWithoutTag(query: string): string | null {
+  const name = query.slice(query.lastIndexOf('|') + 1).replace(decorationInFront, '')
+
+  return name === query ? null : name
+}
+
+// what fits the integer column the ids are in
+const largestBrawlhallaId = 2_147_483_647
+
+export function brawlhallaIdFrom(query: string): number | null {
+  const id = /^[1-9]\d{0,9}$/.test(query) ? Number(query) : null
+
+  return id !== null && id <= largestBrawlhallaId ? id : null
+}
+
 // a name, a `|` segment of it, an earlier name, or the name from a word on
 export type PlayerSearchTerm = {
   kind: 'canonical' | 'segment' | 'alias' | 'word'
@@ -182,10 +201,7 @@ function nameFromEachWord(name: string): string[] {
     const words = segment.trim().split(/\s+/)
 
     for (let index = 0; index < words.length; index++) {
-      const wordStart = words
-        .slice(index)
-        .join(' ')
-        .replace(/^[^\p{L}\p{N}]+/u, '')
+      const wordStart = words.slice(index).join(' ').replace(decorationInFront, '')
 
       if ([...normalizeDiscoveryTerm(wordStart)].length >= 2) {
         wordStarts.push(wordStart)

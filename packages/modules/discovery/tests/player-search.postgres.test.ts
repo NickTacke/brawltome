@@ -385,4 +385,50 @@ describe('Discovery player search', () => {
       expect.objectContaining({ brawlhallaId: 820, matchedAlias: 'Beacon' }),
     ])
   })
+
+  test('puts the player with a typed id before the players whose name starts with it', async () => {
+    const discovery = createPostgresDiscovery(database)
+
+    await discovery.rebuildPlayers({
+      sourceVersion: 43,
+      facts: [fact(4281946, 'Quill', 1500, 0), fact(830, '4281946 fan', 1200, 0), fact(831, '831', 1000, 0)],
+    })
+
+    const found = async (query: string) =>
+      (await playerResults(discovery, query)).map(({ brawlhallaId }) => brawlhallaId)
+
+    expect(await found(' 4281946 ')).toEqual([4281946, 830])
+    expect(await found('831')).toEqual([831])
+    expect(await found('4281947')).toEqual([])
+    expect(await found('99999999999')).toEqual([])
+  })
+
+  test('returns at most 40 players with the one found by id', async () => {
+    const discovery = createPostgresDiscovery(database)
+    const namesakes = Array.from({ length: 45 }, (_, index) => fact(1000 + index, `77 number ${index}`, 2000, 0))
+
+    await discovery.rebuildPlayers({ sourceVersion: 44, facts: [...namesakes, fact(77, 'Quill', null, 0)] })
+
+    const hits = await playerResults(discovery, '77')
+
+    expect(hits).toHaveLength(40)
+    expect(hits[0]).toMatchObject({ brawlhallaId: 77, name: 'Quill' })
+  })
+
+  test('drops a tag or symbols in front only when the whole text finds nothing', async () => {
+    const discovery = createPostgresDiscovery(database)
+
+    await discovery.rebuildPlayers({
+      sourceVersion: 45,
+      facts: [fact(840, 'Zinnia', 1500, 0), fact(841, 'ABC | Zinnia', 1200, 0)],
+    })
+
+    const found = async (query: string) =>
+      (await playerResults(discovery, query)).map(({ brawlhallaId }) => brawlhallaId)
+
+    expect(await found('abc|zinnia')).toEqual([841])
+    expect(await found('XYZ | Zinnia')).toEqual([840, 841])
+    expect(await found('.zinnia')).toEqual([840, 841])
+    expect(await found('XYZ | ')).toEqual([])
+  })
 })

@@ -4,9 +4,16 @@ export type SearchTarget = { kind: 'player' | 'guild'; id: number }
 
 const shortestQueryLength = 2
 
+// people paste the label along with their id, like "User ID: 123"
+const idLabel = /^(?:(?:user|player|brawlhalla)\s+)?id(?:\s*:\s*|\s+)/i
+
+export function typedPlayerId(query: string): number | null {
+  return parseEntityId(query.trim().replace(idLabel, ''))
+}
+
 // null while it is too short to match anything useful
 export function searchTerm(query: string): string | null {
-  const term = query.trim()
+  const term = String(typedPlayerId(query) ?? query.trim())
 
   return term.length >= shortestQueryLength ? term : null
 }
@@ -17,7 +24,7 @@ export function enterTarget(query: string, highlighted: SearchTarget | undefined
     return highlighted
   }
 
-  const playerId = parseEntityId(query.trim())
+  const playerId = typedPlayerId(query)
 
   if (playerId === null) {
     return null

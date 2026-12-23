@@ -81,6 +81,8 @@ Projection and reconciliation take these in their transaction, in this order:
 - the types that go with these
 
 A search needs at least two characters once the name is normalized, and returns up to 40 players and 5 clans.
+A number also finds the player with that Brawlhalla id, and puts them first. When a search finds nothing, it runs once more without the guild
+tag or the symbols in front of the name.
 
 ## What it depends on
 

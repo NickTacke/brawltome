@@ -1,8 +1,67 @@
 import type { Sql } from '@brawltome/foundation'
 import type { PlayerSearchHit, PlayerSearchTerm } from '../domain/model'
-import { normalizeDiscoveryTerm } from '../domain/model'
+import { brawlhallaIdFrom, normalizeDiscoveryTerm } from '../domain/model'
 
+type PlayerHitRow = {
+  entity_id: number
+  canonical_name: string
+  region: string | null
+  rating: number | null
+  view_count: number
+  best_legend_name_key: string | null
+}
+
+const largestPlayerCount = 40
+
+function playerHit(row: PlayerHitRow, matchedAlias: string | null): PlayerSearchHit {
+  return {
+    brawlhallaId: row.entity_id,
+    name: row.canonical_name,
+    region: row.region,
+    rating: row.rating,
+    viewCount: row.view_count,
+    bestLegendNameKey: row.best_legend_name_key,
+    matchedAlias,
+  }
+}
+
+async function findPlayerById(client: Sql, brawlhallaId: number): Promise<PlayerSearchHit | null> {
+  const [row] = await client<PlayerHitRow[]>`
+    SELECT term.entity_id, term.canonical_name, term.region, term.rating, term.view_count, term.best_legend_name_key
+    FROM discovery.terms term
+    JOIN discovery.generations generation
+      ON generation.entity_kind = term.entity_kind
+     AND generation.generation_id = term.generation_id AND generation.active
+    WHERE term.entity_kind = 'player' AND term.entity_id = ${brawlhallaId}
+    LIMIT 1
+  `
+
+  return row ? playerHit(row, null) : null
+}
+
+// the player whose brawlhalla id was typed, then the players whose name fits
 export async function searchPlayers(client: Sql, rawQuery: string): Promise<PlayerSearchHit[]> {
+  const brawlhallaId = brawlhallaIdFrom(rawQuery)
+
+  if (brawlhallaId === null) {
+    return searchPlayersByName(client, rawQuery)
+  }
+
+  const [namedPlayers, playerWithId] = await Promise.all([
+    searchPlayersByName(client, rawQuery),
+    findPlayerById(client, brawlhallaId),
+  ])
+
+  if (!playerWithId) {
+    return namedPlayers
+  }
+
+  const otherPlayers = namedPlayers.filter((player) => player.brawlhallaId !== brawlhallaId)
+
+  return [playerWithId, ...otherPlayers].slice(0, largestPlayerCount)
+}
+
+async function searchPlayersByName(client: Sql, rawQuery: string): Promise<PlayerSearchHit[]> {
   const query = normalizeDiscoveryTerm(rawQuery)
 
   if ([...query].length < 2) {
@@ -11,18 +70,7 @@ export async function searchPlayers(client: Sql, rawQuery: string): Promise<Play
 
   const upperBound = `${query}\u{10ffff}`
 
-  const rows = await client<
-    Array<{
-      entity_id: number
-      canonical_name: string
-      region: string | null
-      rating: number | null
-      view_count: number
-      best_legend_name_key: string | null
-      term_kind: PlayerSearchTerm['kind']
-      display_term: string
-    }>
-  >`
+  const rows = await client<Array<PlayerHitRow & { term_kind: PlayerSearchTerm['kind']; display_term: string }>>`
     WITH candidates AS (
       SELECT term.*,
              term.normalized_term = ${query} COLLATE "C" AND term.term_kind <> 'word' AS exact_match,
@@ -51,16 +99,8 @@ export async function searchPlayers(client: Sql, rawQuery: string): Promise<Play
     -- below every full name match.
     ORDER BY alias_rank, exact_match DESC, word_rank, (rating IS NULL),
              (best_legend_name_key IS NULL), rating DESC NULLS LAST, view_count DESC, entity_id
-    LIMIT 40
+    LIMIT ${largestPlayerCount}
   `
 
-  return rows.map((row) => ({
-    brawlhallaId: row.entity_id,
-    name: row.canonical_name,
-    region: row.region,
-    rating: row.rating,
-    viewCount: row.view_count,
-    bestLegendNameKey: row.best_legend_name_key,
-    matchedAlias: row.term_kind === 'alias' ? row.display_term : null,
-  }))
+  return rows.map((row) => playerHit(row, row.term_kind === 'alias' ? row.display_term : null))
 }
