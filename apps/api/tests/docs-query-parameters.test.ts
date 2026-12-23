@@ -68,6 +68,18 @@ describe('docs query parameters', () => {
     expect(textOf(queryPart)).not.toContain('The player')
   })
 
+  test('says what one that can be null falls back to', async () => {
+    const input = z.object({
+      region: z.string().default('EU').nullable(),
+      partner: z.string().nullable().default(null),
+    })
+
+    const text = textOf(await renderEndpointWith(input))
+
+    expect(text).toContain('region string optional nullable default "EU"')
+    expect(text).toContain('partner string optional nullable default null')
+  })
+
   test('gives no default on a field of the answer, which always has a value', async () => {
     const output = z.object({ limit: z.int().default(20) })
     const html = await renderEndpointWith(z.object({}), '/players', output)

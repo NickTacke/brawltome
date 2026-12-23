@@ -243,7 +243,8 @@ function renderDefault(schema: Schema, kind: FieldKind): string {
 function renderField(name: string, schema: Schema, isRequired: boolean, context: FieldContext): string {
   const { schema: inner, isNullable } = withoutNull(schema)
   const type = nestedUnionOf(inner) ? arrayOf(inner, 'object') : typeLabel(inner)
-  const flags = `${renderFlags(isRequired, isNullable, context.kind)}${renderDefault(schema, context.kind)}`
+  const fallback = renderDefault(schema.default === undefined ? inner : schema, context.kind)
+  const flags = `${renderFlags(isRequired, isNullable, context.kind)}${fallback}`
   const head = `<div class="field-head"><code class="field-name">${escapeHtml(name)}</code> ${renderType(type)} ${flags}</div>`
 
   const description = inner.description
