@@ -5,6 +5,7 @@ import { winPercent } from '../../player/player-format'
 import { columnsStyle, guildColumnStyle, rowHeightStyle } from '../board-columns'
 import { rowElementId, rowKey } from '../board-row'
 import { DayElo } from './DayElo'
+import { DayMove } from './DayMove'
 import { GamesBar } from './GamesBar'
 import { GuildLinks } from './GuildLinks'
 import { PhoneElo } from './PhoneElo'
@@ -31,7 +32,9 @@ export function BoardRow({ entry, fullBarGames, isRegionShown, isFound }: BoardR
       className={`group/row relative rounded-md ${rowHeightStyle(entryPlayers(entry).length)} ${backgroundStyle} ${columnsStyle}`}
     >
       <td>
-        <PlaceCell place={entry.standing} dayChange={entry.dayChange} isFound={isFound} />
+        <PlaceCell place={entry.standing} isFound={isFound}>
+          <DayMove entry={entry} />
+        </PlaceCell>
       </td>
       <td className="min-w-0">
         <RowPlayers entry={entry} isRegionShown={isRegionShown} isDayShown={isDayShown} />

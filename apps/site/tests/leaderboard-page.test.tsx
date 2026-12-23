@@ -68,6 +68,14 @@ describe('leaderboard page', () => {
     expect(rowLinks(renderBoard(boardWith({ identity: team(guild, guild) }), { isTeams: true }))).toEqual(['/player/1'])
   })
 
+  test("opens the player from the arrow of the day's move, which lies over the row's link", () => {
+    const dayChange = { placesClimbed: 1, rating: 47, wins: 20, losses: 1 }
+    const arrow = /<a[^>]*href="\/player\/1"[^>]*><span title="Up 1 place in 24 h"/
+
+    expect(renderBoard(boardWith({ dayChange }))).toMatch(arrow)
+    expect(renderBoard(boardWith({ dayChange, identity: team(guild, guild) }), { isTeams: true })).toMatch(arrow)
+  })
+
   test('marks a Valhallan, and nobody else', () => {
     expect(renderBoard(boardWith({ tier: 'Valhallan' }))).toContain('aria-label="Valhallan"')
     expect(renderBoard(boardWith({ tier: 'Valhallan 1' }))).toContain('aria-label="Valhallan"')
@@ -91,6 +99,8 @@ describe('leaderboard page', () => {
     const html = renderBoard(boardWith({ dayChange: { placesClimbed: 1, rating: 47, wins: 20, losses: 1 } }))
 
     expect(html).toContain('title="Up 1 place in 24 h"')
+    // the arrow's link is hidden from a screen reader
+    expect(html).toContain('<span class="sr-only">Up 1 place in 24 h</span>')
     expect(html).toContain('+47')
     expect(html).toContain('20W 1L in 24 h')
   })

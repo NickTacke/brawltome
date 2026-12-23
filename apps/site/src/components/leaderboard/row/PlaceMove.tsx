@@ -24,7 +24,6 @@ export function PlaceMove({ placesClimbed, title, colourStyle }: PlaceMoveProps)
       >
         <path d="M4 0.4 7.6 5.6H0.4Z" fill="currentColor" />
       </svg>
-      <span className="sr-only">{placesClimbed > 0 ? 'up' : 'down'}</span>
       {Math.abs(placesClimbed)}
     </span>
   )
