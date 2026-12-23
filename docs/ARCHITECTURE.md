@@ -16,7 +16,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 
 | Module | Schema | Owns |
 | --- | --- | --- |
-| `accounts` | `accounts` | Discord sign-in, pinned players, primary player verification |
+| `accounts` | `accounts` | Discord sign-in, pinned players, themes, primary player verification |
 | `analytics` | `analytics` | Counting site visits and events, and the daily secret behind the visitor keys |
 | `clan` | `clans` | Clan profiles and refreshes |
 | `discovery` | `discovery` | The index behind the player and clan search |

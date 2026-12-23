@@ -13,6 +13,7 @@ import { storeArtFile } from '../art-upload'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
+import { noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
@@ -46,11 +47,16 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
         replays.extracts, replays.replay_files, replays.worker_reports, replays.builds
     `
 
-    // the worker already ran 11.00, dev-1 and format 3, and 11.00 was warmed, so claims queue nothing of their own
+    // the worker already ran 11.00, dev-1 and format 3, and 11.00 was warmed and predrawn, so claims queue nothing of
+    // their own
     await database.sql`INSERT INTO replays.worker_reports (patch) VALUES ('11.00')`
     await database.sql`INSERT INTO replays.builds (build) VALUES ('dev-1')`
     await database.sql`INSERT INTO replays.art_formats (format) VALUES (3)`
-    await database.sql`INSERT INTO replays.art_jobs (kind, patch, status) VALUES ('warm', '11.00', 'completed')`
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, patch, status)
+      VALUES ('warm', '11.00', 'completed'), ('predraw', '11.00', 'completed')
+    `
 
     deps = {
       database,
@@ -129,11 +135,27 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     return job
   }
 
+  async function isSwitchedOn(patch: string): Promise<boolean | undefined> {
+    const [index] = await database.sql<Array<{ isUsed: boolean }>>`
+      SELECT is_used AS "isUsed" FROM replays.set_indexes WHERE patch = ${patch}
+    `
+
+    return index?.isUsed
+  }
+
+  async function predrawnPatches(): Promise<string[]> {
+    const jobs = await database.sql<Array<{ patch: string }>>`
+      SELECT patch FROM replays.art_jobs WHERE kind = 'predraw' ORDER BY patch
+    `
+
+    return jobs.map((job) => job.patch)
+  }
+
   test('a predraw job is queued once while it is active', async () => {
     await queuePredrawJob(deps, '11.00')
     await queuePredrawJob(deps, '11.00')
 
-    const jobs = await database.sql`SELECT 1 FROM replays.art_jobs WHERE kind = 'predraw'`
+    const jobs = await database.sql`SELECT 1 FROM replays.art_jobs WHERE kind = 'predraw' AND status = 'pending'`
 
     expect(jobs).toHaveLength(1)
   })
@@ -150,7 +172,8 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     expect(predrawJob).toMatchObject({ kind: 'predraw', patch: '11.00', matchId: null, line: null, setIndex: null })
 
     await database.sql`
-      UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL WHERE kind = 'predraw'
+      UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL
+      WHERE kind = 'predraw' AND status = 'processing'
     `
 
     await database.sql`
@@ -412,7 +435,59 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     expect(await database.sql`SELECT 1 FROM replays.set_indexes WHERE patch = '11.01'`).toHaveLength(0)
   })
 
-  test('a later predraw in another set format switches the patch off', async () => {
+  test('a new patch starts switched on once a patch in its set format is', async () => {
+    await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
+    await predraw(await claimedPredrawJob('11.01'))
+
+    expect(await isSwitchedOn('11.01')).toBe(true)
+  })
+
+  test('a new patch starts switched off while a patch in its set format is off, or none has been drawn', async () => {
+    await predraw(await claimedPredrawJob())
+
+    expect(await isSwitchedOn('11.00')).toBe(false)
+
+    await switchSetIndex(deps, '11.00', true)
+    await predraw(await claimedPredrawJob('11.01'))
+    await switchSetIndex(deps, '11.01', false)
+    await predraw(await claimedPredrawJob('11.02'))
+
+    expect(await isSwitchedOn('11.02')).toBe(false)
+  })
+
+  test('a new patch in another set format starts switched off', async () => {
+    await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
+    await predraw(await claimedPredrawJob('11.01'), fakeSetsExport('11.01', 'one', 5))
+
+    expect(await isSwitchedOn('11.01')).toBe(false)
+  })
+
+  test('a patch predrawn again in another set format starts switched on once a patch in that format is', async () => {
+    await predraw(await claimedPredrawJob())
+    await predraw(await claimedPredrawJob('11.01'), fakeSetsExport('11.01', 'one', 5))
+    await switchSetIndex(deps, '11.01', true)
+    await predraw(await claimedPredrawJob(), fakeSetsExport('11.00', 'two', 5))
+
+    expect(await isSwitchedOn('11.00')).toBe(true)
+  })
+
+  test('the newest patch a worker reports is predrawn once, by a worker that draws sets', async () => {
+    const patches = ['11.00', '11.02', '11.01']
+
+    await noteWorkerReport(deps, { ...report, patches })
+
+    expect(await predrawnPatches()).toEqual(['11.00'])
+
+    await noteWorkerReport(deps, { ...setsReport, patches, libraryPatches: ['11.03'] })
+    await database.sql`UPDATE replays.art_jobs SET status = 'completed' WHERE patch = '11.02'`
+    await noteWorkerReport(deps, { ...setsReport, patches })
+
+    expect(await predrawnPatches()).toEqual(['11.00', '11.02'])
+  })
+
+  test('a later predraw in a set format nobody has switched on switches the patch off', async () => {
     await predraw(await claimedPredrawJob())
     await switchSetIndex(deps, '11.00', true)
     await queuePredrawJob(deps, '11.00')

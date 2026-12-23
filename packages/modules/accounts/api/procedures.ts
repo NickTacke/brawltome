@@ -10,20 +10,11 @@ import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { createPostgresAccountsStore } from '../db/postgres-accounts-store'
-import type { Account, Accounts } from '../domain/accounts'
+import { createPostgresThemesStore } from '../db/themes'
 import { createAccounts, InvalidPinnedPlayerError } from '../domain/accounts'
 import { toAccountPinnedPlayers, toAccountSession, toVerificationState } from './account-contracts'
-
-// the site never names an account: every call carries the visitor's session token, and this checks it each time
-async function requireAccount(accounts: Accounts, sessionToken: string | undefined): Promise<Account> {
-  const authentication = await accounts.authenticate(sessionToken ?? null)
-
-  if (authentication.status === 'anonymous') {
-    throw new ORPCError('UNAUTHORIZED')
-  }
-
-  return authentication.account
-}
+import { requireAccount } from './require-account'
+import { createThemeProcedures } from './theme-procedures'
 
 async function asBadRequest<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -148,5 +139,16 @@ export function createAccountProcedures(runtime: ModuleRuntime) {
       return { status: 'signedOut' as const }
     })
 
-  return { current, pinnedPlayers, primaryPlayer, pinPlayer, unpinPlayer, reorderPinnedPlayers, signOut }
+  const themeProcedures = createThemeProcedures(accounts, createPostgresThemesStore(runtime.database))
+
+  return {
+    current,
+    pinnedPlayers,
+    primaryPlayer,
+    pinPlayer,
+    unpinPlayer,
+    reorderPinnedPlayers,
+    signOut,
+    ...themeProcedures,
+  }
 }

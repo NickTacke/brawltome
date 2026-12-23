@@ -26,22 +26,11 @@ export type PlayAnswer =
   | { kind: 'line'; raw: string }
   | { kind: 'failure'; code: 'patch-not-supported' | 'worker-error'; message: string }
 
-// isParked: stopped by limitTo, so nothing plays on it and it isn't started again until unlimit. isRecovering: started
-// again by unlimit and not running yet, so a replay for its patch waits for it
 type Slot = {
   source: GameSource
   live: BhnativeProcess | null
   inFlight: number
-  isParked: boolean
-  isRecovering: boolean
-  isRestarting: boolean
-  // a start in progress, which settles once its process holds the slot or, started into a stopped slot, has exited
-  starting: Promise<boolean> | null
 }
-
-const IDLE_POLL_MS = 50
-// as long as a game may take to say it's ready
-const RESTART_WAIT_MS = 300_000
 
 type RawAnswer = ({ kind: 'answer' } & ReplayAnswer) | Extract<PlayAnswer, { kind: 'failure' }>
 
@@ -95,10 +84,6 @@ async function startSlots(config: PoolConfig, source: GameSource, count: number)
     source,
     live: process,
     inFlight: 0,
-    isParked: false,
-    isRecovering: false,
-    isRestarting: false,
-    starting: null,
   }))
 }
 
@@ -136,9 +121,6 @@ async function startOlder(config: PoolConfig, previous: string | undefined): Pro
 
 export class ProcessPool {
   private isClosing = false
-  // resolves when the current limit lifts
-  private limitLifted: Promise<void> = Promise.resolve()
-  private liftLimit: () => void = () => undefined
 
   private constructor(
     private readonly config: PoolConfig,
@@ -178,8 +160,6 @@ export class ProcessPool {
 
   // older-patch: bh-native says the replay isn't from the newest one, so playOnOlder is next
   async playOnNewest(replayPath: string): Promise<PlayAnswer | { kind: 'older-patch'; replayVersion: string }> {
-    await this.untilUsable(this.newest)
-
     const answer = await this.playOn(this.newest, replayPath)
 
     if (answer.kind === 'answer' && answer.exit === exitOtherPatch) {
@@ -193,8 +173,6 @@ export class ProcessPool {
     if (this.older.length === 0) {
       return notSupported(replayVersion)
     }
-
-    await this.untilUsable(this.older)
 
     const answer = await this.playOn(this.older, replayPath)
 
@@ -210,10 +188,9 @@ export class ProcessPool {
   report(): { build: string; patches: string[]; libraryPatches: string[] } {
     const patches = new Set<string>()
 
-    // a process stopped by the limit still counts: it starts again once the limit lifts
     for (const slot of this.slots()) {
-      if (slot.source.patch !== null && (slot.live || slot.isParked)) {
-        patches.add(slot.live?.patch ?? slot.source.patch)
+      if (slot.source.patch !== null && slot.live) {
+        patches.add(slot.live.patch ?? slot.source.patch)
       }
     }
 
@@ -228,45 +205,12 @@ export class ProcessPool {
     return [...patches, ...libraryPatches].filter((patch) => !newest.has(patch))
   }
 
-  // the newest patch's first, the order a limit leaves them running in
   private slots(): Slot[] {
     return [...this.newest, ...this.older]
   }
 
   runningCount(): number {
     return this.slots().filter((slot) => slot.live !== null).length
-  }
-
-  // stops every process past the first count, newest patch first, once its replays are answered, so an art export has
-  // the memory. a replay for a patch left with no process waits until unlimit
-  async limitTo(count: number): Promise<void> {
-    const stopped = this.slots().slice(count)
-
-    this.limitLifted = new Promise((resolve) => {
-      this.liftLimit = resolve
-    })
-
-    for (const slot of stopped) {
-      slot.isParked = true
-    }
-
-    await Promise.all(stopped.map((slot) => this.stopWhenIdle(slot)))
-  }
-
-  unlimit(): void {
-    for (const slot of this.slots()) {
-      if (!slot.isParked) {
-        continue
-      }
-
-      slot.isParked = false
-      slot.isRecovering = slot.live === null
-      if (slot.live === null && !slot.isRestarting) {
-        void this.restart(slot)
-      }
-    }
-
-    this.liftLimit()
   }
 
   close(): void {
@@ -278,9 +222,7 @@ export class ProcessPool {
   }
 
   private async playOn(group: Slot[], replayPath: string): Promise<RawAnswer> {
-    const running = group.flatMap((slot) =>
-      slot.live !== null && !slot.isParked ? [{ slot, process: slot.live }] : [],
-    )
+    const running = group.flatMap((slot) => (slot.live !== null ? [{ slot, process: slot.live }] : []))
 
     if (running.length === 0) {
       return { kind: 'failure', code: 'worker-error', message: 'no bh-native process is running' }
@@ -314,96 +256,27 @@ export class ProcessPool {
     }
   }
 
-  // a group with no process to play on because of the limit waits for the limit to lift and one of its processes to
-  // start again. a group whose process crashed doesn't wait: that replay fails as before
-  private async untilUsable(group: Slot[]): Promise<void> {
-    const isUsable = (slot: Slot) => slot.live !== null && !slot.isParked
-
-    if (group.some(isUsable)) {
-      return
-    }
-
-    if (!group.some((slot) => slot.isParked || slot.isRecovering)) {
-      return
-    }
-
-    await this.limitLifted
-
-    for (let waitedMs = 0; waitedMs < RESTART_WAIT_MS; waitedMs += IDLE_POLL_MS) {
-      if (this.isClosing || group.some(isUsable)) {
-        return
-      }
-
-      await Bun.sleep(IDLE_POLL_MS)
-    }
-  }
-
-  private async stopWhenIdle(slot: Slot): Promise<void> {
-    while (slot.inFlight > 0) {
-      await Bun.sleep(IDLE_POLL_MS)
-    }
-
-    // a game still starting holds its memory too; its start sees the slot stopped and ends it
-    await slot.starting
-
-    const process = slot.live
-
-    // the limit may have lifted while the last replay played
-    if (!process || !slot.isParked) {
-      return
-    }
-
-    process.close()
-    await process.exited
-  }
-
-  // puts a running process in its slot and starts a new one when it exits, unless the limit stopped it
+  // puts a running process in its slot and starts a new one when it exits
   private watch(slot: Slot, process: BhnativeProcess): void {
     slot.live = process
-    slot.isRecovering = false
 
     void process.exited.then(() => {
       slot.live = null
-      if (!this.isClosing && !slot.isParked) {
-        void this.restart(slot)
-      }
+
+      return this.restart(slot)
     })
   }
 
   private async restart(slot: Slot): Promise<void> {
-    slot.isRestarting = true
-
-    while (!this.isClosing && !slot.isParked) {
-      slot.starting = this.startIn(slot)
-
-      const isStarted = await slot.starting
-
-      slot.starting = null
-
-      if (isStarted) {
-        break
-      }
-
+    while (!this.isClosing && !(await this.startIn(slot))) {
       await Bun.sleep(this.config.restartDelayMs)
     }
-
-    slot.isRestarting = false
   }
 
-  // whether a process started and took the slot. one that starts after the limit stopped the slot is closed again at
-  // once, and the loop above starts another should the limit lift meanwhile
+  // whether a process started and took the slot
   private async startIn(slot: Slot): Promise<boolean> {
     try {
-      const process = await BhnativeProcess.start(this.config.command, slot.source)
-
-      if (slot.isParked) {
-        process.close()
-        await process.exited
-
-        return false
-      }
-
-      this.watch(slot, process)
+      this.watch(slot, await BhnativeProcess.start(this.config.command, slot.source))
 
       return true
     } catch (error) {

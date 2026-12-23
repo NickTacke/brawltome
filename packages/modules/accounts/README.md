@@ -1,18 +1,21 @@
 # Accounts
 
-Signs visitors in with Discord, keeps their sessions and Pinned Players, and verifies which Brawlhalla player is
+Signs visitors in with Discord, keeps their sessions, Pinned Players and themes, and verifies which Brawlhalla player is
 theirs, their Primary Player.
 
 ## What it owns
 
 The `accounts` schema:
 
-- `users` and `oauth_identities`: one row per account, and the Discord identity that signs in to it
+- `users` and `oauth_identities`: one row per account with the theme it chose, and the Discord identity that signs in
+  to it
 - `sessions`: one row per signed-in browser, under the hash of its session token, never the token itself
 - `primary_player_verification_attempts` and `primary_player_verification_outcomes`: every try at linking a player
   through Steam and how it ended. Triggers refuse an update or delete of either
 - `primary_players`: which player belongs to which account, at most one each way
 - `pinned_players`: each account's pins in order. A new pin is refused at 20, not counting the Primary Player
+- `themes`: the themes each account made, at most 8. The site's own themes are only known to the site, so
+  `users.selected_theme_id` can name one that has no row here
 - `proof_effects`: one row per finished verification job, written only while the job holds its lease
 
 The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_ledger`, `legacy_import_rejections` and
@@ -23,10 +26,10 @@ It also owns the `primary-player-verification` queue job.
 ## Layout
 
 - `domain/accounts.ts`: the account rules (session length, token hashing, checks on pins), the types and the
-  `AccountsStore` port. No database code
+  `AccountsStore` port. `domain/themes.ts` has the same for themes. No database code
 - `db/`: one file per use case: `discord-identity.ts`, `sessions.ts`, `primary-player-verification.ts`,
   `primary-monitoring.ts`, `pinned-players.ts`, `demanded-players.ts` and `proof-effects.ts`.
-  `postgres-accounts-store.ts` binds them to a database as the `AccountsStore`
+  `postgres-accounts-store.ts` binds them to a database as the `AccountsStore`. `themes.ts` is the `ThemesStore`
 - `api/`: the oRPC procedures and the mapping to the public shapes
 - `jobs/`: the verification job, its contract and what the dead-letter CLI shows for it
 
@@ -39,8 +42,10 @@ These writes take an advisory lock in their transaction:
 | Discord sign-in           | `discord:<id>`                                                       |
 | Completing a verification | the attempt's row, `account:<id>`, `player:<id>`, the ownership rows |
 | Pin, unpin and reorder    | `account:<id>`                                                       |
+| Theme writes              | `account:<id>`                                                       |
 
-They keep one Discord user on one account, one player with one owner, and pins in an unbroken order.
+They keep one Discord user on one account, one player with one owner, pins in an unbroken order, and themes within
+their limit, with no deleted one still chosen.
 
 The order matters. Every verification takes the account before the player, so two of them can't deadlock. Pins share
 the account lock with verification, so the Primary Player can't change while a pin is checked against it. A trigger

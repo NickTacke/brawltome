@@ -1,5 +1,6 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
+import type { ArtJobKind } from './art-lease'
+import { queueArtForFormat, queueFirstPatchArt } from './art-queue'
 import { replayKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
 import { deleteLineAndCopies } from './line-copies'
@@ -13,8 +14,8 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a patch
-// never warmed queues its warm job and a new art format re-exports the matches drawn in another
+// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a new
+// patch queues its warm and predraw jobs and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
@@ -28,8 +29,10 @@ export async function noteWorkerReport(
     // each of its matches is drawn by itself. decided from the art jobs, not from worker_reports, which holds patches
     // reported before there was art
     for (const patch of report.patches) {
-      await queueFirstWarmArt(sql, patch)
+      await queueFirstPatchArt(sql, 'warm', patch)
     }
+
+    await queueNewestPredraw(sql, report)
 
     if (report.artFormat !== null) {
       await noteArtFormat(sql, report.artFormat)
@@ -37,6 +40,16 @@ export async function noteWorkerReport(
   }
 
   return noteBuild(sql, report.build)
+}
+
+// only for the newest patch, as an older one has too few matches left to come. a worker that draws no sets reports no
+// format for them
+async function queueNewestPredraw(sql: Sql, report: WorkerReport): Promise<void> {
+  const [newestPatch] = [...report.patches].sort(comparePatchesNewestFirst)
+
+  if (newestPatch && report.setFormat) {
+    await queueFirstPatchArt(sql, 'predraw', newestPatch)
+  }
 }
 
 // in order, so two claims at once lock the rows alike. the worker claims every two seconds and files are kept by the
@@ -209,6 +222,8 @@ export type ReplayQueueInspection = {
   oldestPendingAgeMs: number
   // the oldest match whose art waits to be drawn; 0 when none does
   oldestArtPendingAgeMs: number
+  // art jobs that failed for good in the last day and that no later job has replaced
+  failedArtJobs: Record<ArtJobKind, number>
 }
 
 export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspection> {
@@ -231,6 +246,26 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
       AND (status = 'pending' OR (status = 'processing' AND lease_expires_at <= clock_timestamp()))
   `
 
+  // a match without animations in its line can't be drawn, so nobody has to look at it
+  const failedArt = await sql<Array<{ kind: ArtJobKind; count: number }>>`
+    SELECT job.kind, count(*)::int AS count
+    FROM replays.art_jobs AS job
+    WHERE job.status = 'failed' AND job.updated_at > clock_timestamp() - interval '1 day'
+      AND job.failure->>'code' <> 'no-animations'
+      AND NOT EXISTS (
+        SELECT 1 FROM replays.art_jobs AS later
+        WHERE later.kind = job.kind AND later.patch = job.patch
+          AND later.match_id IS NOT DISTINCT FROM job.match_id AND later.created_at > job.created_at
+      )
+    GROUP BY job.kind
+  `
+
+  const failedArtJobs = { match: 0, warm: 0, predraw: 0 }
+
+  for (const { kind, count } of failedArt) {
+    failedArtJobs[kind] = count
+  }
+
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }
 
   for (const { status, count } of counts) {
@@ -241,5 +276,6 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
     jobsByStatus,
     oldestPendingAgeMs: Number(oldest?.ageMs ?? 0),
     oldestArtPendingAgeMs: Number(oldestArt?.ageMs ?? 0),
+    failedArtJobs,
   }
 }

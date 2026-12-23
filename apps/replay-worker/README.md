@@ -24,23 +24,23 @@ worker starts.
 
 Every claim names the library's patches, so the api keeps their replay files. A patch no claim has named for 7 days
 loses them, also when the library was only broken for that long. No warm job is queued for them: a whole patch's art
-takes 11 minutes, and an old patch has few matches. Each of those is drawn by itself, with one bh-native process left
-running for one or two minutes. The export bundle has to be brawlhalla-anims 2604b79 or later for the patches before
-9.05, whose animation files are laid out differently.
+takes 11 minutes, and an old patch has few matches. Each of those is drawn by itself.
 
 With the brawlhalla-anims export bundle mounted, one more loop draws art. It claims an art job from
-`/internal/replays/art`, runs the bundle's `export.ts plan` on the match's line, asks the api which of the planned
-files the art bucket lacks, downloads the art groups and map file it has (the render reads them), then runs `render`
-for the rest. A warm job runs `warm` for a whole patch instead. Every new file other matches can share goes up through
-the api, sheets first and map files last, since the api refuses a map file before the sheets it names. The files only
-this match draws with (its animation packs, the art groups cut down for it and its manifest) then go up as one art pack
-(`src/art-pack.ts`), so the api has to know `/packed-result` before this worker is
-rolled out. To go back to an api without it, roll the worker back first, then draw the matches again that have a pack
-(`replays.matches.art_manifest_key` ends in `art.pack`): that api can't serve them. Files
-are read and sent eight at once, as each spends about 0.2 s waiting for the bucket, and the last 100 MB read stay in
-memory, as matches share most of them. While the export draws a match without sets or warms a patch, only
-`REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export has the memory. The worker never holds storage
-keys.
+`/internal/replays/art` and runs the bundle's `export.ts render --plan-first` on the match's line. The export prints the
+files the match is drawn with, and waits. The worker asks the api which of them the art bucket lacks, downloads the art
+groups and map file it has (the render reads them), and tells the export to draw the rest. One process does both, so
+the game is opened once a match. A bundle without `--plan-first` turns art off, and the log says so.
+
+A warm job runs `warm` for a whole patch instead. Every new file other matches can share goes up through the api, sheets
+first and map files last, since the api refuses a map file before the sheets it names. The files only this match draws
+with (its animation packs, the art groups cut down for it and its manifest) then go up as one art pack
+(`src/art-pack.ts`), so the api has to know `/packed-result` before this worker is rolled out. To go back to an api
+without it, roll the worker back first, then draw the matches again that have a pack
+(`replays.matches.art_manifest_key` ends in `art.pack`): that api can't serve them. Files are read and sent eight at
+once, as each spends about 0.2 s waiting for the bucket, and the last 100 MB read stay in memory, as matches share most
+of them. Every bh-native process keeps running while art is drawn: the machine needs about 2 GB free for it. The worker
+never holds storage keys.
 
 When the api doesn't answer a request about a claimed job, or fails it with a 5xx, the worker asks again after 2, 4, 8
 and 16 s. A result that got no answer is the exception, as the api may have stored it: the job's lease runs out
@@ -53,19 +53,19 @@ later), the worker reports the sets' format with each claim, and the api hands i
 
 - A predraw job draws a patch's pre-drawn sets and effects. It runs `predraw name`, with effects and props at half a
   skin's pixels, asks which files the art bucket lacks, runs `predraw draw` with those it has in `--have`, and
-  sends the sheets, then the set and effect files. The draw is split into thirty parts (`--shard`) of about six
-  minutes; each part is sent when it ends, and up to twenty matches that wait for their art are drawn before the next. No bh-native
-  process stops for a predraw, so replays are parsed as usual meanwhile. After the last part `predraw merge` writes
-  the index's merged class groups from the class sets, after downloading those an earlier run sent, and the worker
-  sends them and the index once every file it names is stored. A merge that exits 3 fails the job and the patch gets no index. A draw that fails some
-  files or runs out of time still sends those it finished, so running the job again draws only the rest. The api keeps
-  the index as the patch's once the job ends.
+  sends the sheets, then the set and effect files. Each set is checked against the game's own drawing (`--check`), and
+  one that is too far off isn't written, so the patch gets no index. The draw is split into thirty parts (`--shard`);
+  each part is sent when it ends, and up to twenty matches that wait for their art are drawn before the next. A part of
+  a patch drawn from nothing takes about eight minutes, one of a new patch, which shares most sets with the last, about
+  ten seconds. After the last part `predraw merge` writes the index's merged class groups from the class sets, after downloading
+  those an earlier run sent, and the worker sends them and the index once every file it names is stored. A merge that
+  exits 3 fails the job and the patch gets no index. A draw that fails some files or runs out of time still sends those
+  it finished, so running the job again draws only the rest. The api keeps the index as the patch's once the job ends.
 - A match job of a patch with an index in the worker's set format, switched on for that patch, carries the index's
-  path. The worker downloads it and runs `plan --sets` and `render --sets`, which name the players' sets instead of
-  drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Otherwise the worker
-  downloads the sets' files, not their sheets, which the render reads to cut each set down to what the match draws.
-  That render took up to 1 GB when measured, so every bh-native process keeps running. Without an index the match is
-  drawn as before.
+  path. The worker downloads it and runs the render with `--sets`, which names the players' sets instead of drawing
+  them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Otherwise the worker downloads
+  the sets' files, not their sheets, which the render reads to cut each set down to what the match draws. Without an
+  index the match is drawn as before.
 - The export refuses an index of another set format, or one named from another `BrawlhallaAir.swf` than the game
   folder's, and that would fail the match for good. So the worker checks both first, and on a mismatch logs why and
   draws the match as without an index.
@@ -80,10 +80,8 @@ later), the worker reports the sets' format with each claim, and the api hands i
 | `REPLAY_WORK_DIR` | `/work` |
 | `REPLAY_NEWEST_PROCESSES` / `REPLAY_PREVIOUS_PROCESSES` | `3` / `1`, for the newest patch and for older ones; each takes about 1.5 GB |
 | `REPLAY_ANIMS_PATH` | `/opt/anims/current`, the export bundle; art is off without its `scripts/export.ts` |
-| `REPLAY_PROCESSES_DURING_ART` | `1`, the bh-native processes left running while the export draws a match without sets or warms a patch |
-| `REPLAY_ART_WARM_TIMEOUT_MS` | `3600000`; a plan or render is stopped after 15 minutes, a warm after this |
+| `REPLAY_ART_WARM_TIMEOUT_MS` | `3600000`; a plan or a render is stopped after 15 minutes, a warm after this |
 | `REPLAY_ART_PREDRAW_TIMEOUT_MS` | `43200000`, for `predraw name` and for all parts of `predraw draw` each |
-| `REPLAY_PREDRAW_CHECK` | off; `1` runs `predraw draw --check`, which leaves out a set further than its limit from the look baked in |
 
 Tests use a fake bh-native (`tests/fake-bhnative.ts`) and a fake export (`tests/fake-export.ts`):
 `bun test apps/replay-worker`.

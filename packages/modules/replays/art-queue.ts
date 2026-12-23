@@ -14,8 +14,8 @@ export async function queueArtJob(deps: Pick<ReplaysDeps, 'database' | 'artStore
   await queueMatchArt(deps.database.sql, matchId)
 }
 
-// after its warm job and ahead of its matches. nothing queues one on its own: an operator does, once the sets are
-// to be used
+// after its warm job and ahead of its matches. a new patch gets its first one by itself (queueFirstPatchArt); an
+// operator queues any later one
 export async function queuePredrawJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, patch: string): Promise<void> {
   if (!deps.artStore) {
     return
@@ -136,12 +136,12 @@ export async function queueWarmArt(sql: Sql, patch: string): Promise<void> {
   `
 }
 
-// unless it ever had one, whatever became of it
-export async function queueFirstWarmArt(sql: Sql, patch: string): Promise<void> {
+// unless the patch ever had one of the kind, whatever became of it
+export async function queueFirstPatchArt(sql: Sql, kind: 'warm' | 'predraw', patch: string): Promise<void> {
   await sql`
     INSERT INTO replays.art_jobs (kind, patch)
-    SELECT 'warm', ${patch}
-    WHERE NOT EXISTS (SELECT 1 FROM replays.art_jobs WHERE kind = 'warm' AND patch = ${patch})
+    SELECT ${kind}, ${patch}
+    WHERE NOT EXISTS (SELECT 1 FROM replays.art_jobs WHERE kind = ${kind} AND patch = ${patch})
     ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
   `
 }

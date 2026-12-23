@@ -504,6 +504,48 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await inspectReplayQueue(database.sql)).oldestArtPendingAgeMs).toBe(0)
   })
 
+  describe('art jobs that failed for good', () => {
+    const failedArtJob = (
+      job: { kind: 'match' | 'warm' | 'predraw'; matchId?: string },
+      code: string,
+      daysAgo: number,
+    ) => database.sql`
+      INSERT INTO replays.art_jobs (kind, match_id, patch, status, failure, created_at, updated_at)
+      VALUES (${job.kind}, ${job.matchId ?? null}, '11.00', 'failed',
+        ${JSON.stringify({ code, message: 'x' })}::text::jsonb,
+        clock_timestamp() - ${daysAgo} * interval '1 day', clock_timestamp() - ${daysAgo} * interval '1 day')
+    `
+
+    const failedArtJobs = async () => (await inspectReplayQueue(database.sql)).failedArtJobs
+
+    test('are counted by kind for a day', async () => {
+      const matchId = await apiMatch()
+
+      await failedArtJob({ kind: 'match', matchId }, 'worker-error', 0.5)
+      await failedArtJob({ kind: 'predraw' }, 'export-failed', 0.5)
+      await failedArtJob({ kind: 'warm' }, 'export-failed', 1.5)
+
+      expect(await failedArtJobs()).toEqual({ match: 1, warm: 0, predraw: 1 })
+    })
+
+    test('stop counting once a later job replaces them', async () => {
+      await failedArtJob({ kind: 'predraw' }, 'export-failed', 0.5)
+      await database.sql`INSERT INTO replays.art_jobs (kind, patch) VALUES ('predraw', '11.01')`
+
+      expect(await failedArtJobs()).toEqual({ match: 0, warm: 0, predraw: 1 })
+
+      await database.sql`INSERT INTO replays.art_jobs (kind, patch) VALUES ('predraw', '11.00')`
+
+      expect(await failedArtJobs()).toEqual({ match: 0, warm: 0, predraw: 0 })
+    })
+
+    test('leave out a match without animations, which nobody can draw', async () => {
+      await failedArtJob({ kind: 'match', matchId: await apiMatch() }, 'no-animations', 0.5)
+
+      expect(await failedArtJobs()).toEqual({ match: 0, warm: 0, predraw: 0 })
+    })
+  })
+
   test('a parse whose file became no match has no art and no addresses', async () => {
     expect(await readParseArt(artReadDeps(), fakeReplay().digest)).toEqual({
       state: 'none',

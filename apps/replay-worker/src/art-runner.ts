@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ArtClient, ArtFailureCode, ArtJob, ArtResult, ClaimedArt, PackedArtResult } from './art-client'
 import { ArtRefusedError, LeaseLostError, ResultUnansweredError } from './art-client'
-import type { Exporter } from './art-export'
+import type { Exporter, ExportRun, StartedRender } from './art-export'
 import type { JobFiles } from './art-files'
 import {
   isSetIndexPath,
@@ -40,7 +40,7 @@ const JOBS_BETWEEN_PARTS = 20
 
 export type ArtRunnerDeps = {
   art: ArtClient
-  pool: Pick<ProcessPool, 'report' | 'limitTo' | 'unlimit'>
+  pool: Pick<ProcessPool, 'report'>
   exporter: Exporter
   // the game folder of a patch is <gameRoot>/<patch>, as for the parse processes
   gameRoot: string
@@ -49,8 +49,6 @@ export type ArtRunnerDeps = {
   // the format of the pre-drawn sets the export draws, null when it draws none: the api then hands out no predraw job
   // and no set index
   setFormat: number | null
-  // bh-native processes left running while the export draws a match without sets or warms a patch
-  processesDuringArt: number
   renewEveryMs: number
   exportTimeoutMs: number
   warmTimeoutMs: number
@@ -58,8 +56,6 @@ export type ArtRunnerDeps = {
   predrawTimeoutMs: number
   // how many draws a patch's sets are split over; matches that wait for their art are drawn between them
   predrawParts: number
-  // whether predraw checks each set against the look baked in (`predraw draw --check`)
-  isPredrawChecked: boolean
   // the waits between tries of a file another attempt is uploading
   uploadRetryDelaysMs: number[]
   // how many art files are read or sent at once
@@ -89,6 +85,8 @@ type ExportPlan = {
   mapPath: string
   sets: string[]
 }
+
+type PlanOutput = { kind: 'planned'; plan: ExportPlan } | Failure
 
 // null when the export printed something other than a plan
 function readExportPlan(stdout: string): ExportPlan | null {
@@ -219,25 +217,30 @@ export class ArtRunner {
 
     const isFromSets = await this.canDrawFromSets(attempt, gameFolder)
     const setsArgs = isFromSets ? ['--sets', files.index] : []
-    const planned = await this.step(attempt, ['plan', gameFolder, files.line, ...setsArgs])
+    const outputArgs = ['--have', files.have, '--manifest', files.manifest]
+    const args = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
+    const options = { timeoutMs: this.deps.exportTimeoutMs, signal: attempt.leaseLost }
+    const started = this.deps.exporter.startRender(args, options)
+
+    try {
+      return await this.drawMatch(attempt, started, isFromSets)
+    } finally {
+      // it still waits for its go-ahead when the match isn't drawn after all
+      await started.stop()
+    }
+  }
+
+  private async drawMatch(attempt: Attempt, started: StartedRender, isFromSets: boolean): Promise<Outcome> {
+    const { job, files } = attempt
+    const planned = await this.planOf(attempt, started)
 
     if (planned.kind === 'failure') {
       return planned
     }
 
-    const plan = readExportPlan(planned.stdout)
-
-    if (!plan) {
-      return failure('export-failed', 'the plan is not an export plan')
-    }
-
-    const planPaths = [...plan.groupPaths, plan.mapPath]
+    const { plan } = planned
+    const planPaths = plannedPaths(plan)
     const setPaths = plan.sets
-    const strayPath = [...planPaths, ...setPaths].find((path) => !isStorePath(path))
-
-    if (strayPath !== undefined) {
-      return failure('export-failed', `the plan names ${strayPath}, not a store path`)
-    }
 
     // the api refuses a manifest naming a file it lacks, and drawing the players here would be thrown away once the
     // sets are there; a match without an index has none to wait for
@@ -255,13 +258,7 @@ export class ArtRunner {
     await this.download(job, downloaded, files.store)
     writeHave(files, present)
 
-    const outputArgs = ['--have', files.have, '--manifest', files.manifest]
-    const renderArgs = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
-    const render = () => this.step(attempt, renderArgs)
-    // a render from sets took up to 1 GB when measured, and one that has to draw every player after all about 1.5 GB.
-    // either fits beside the game processes, and stopping them leaves replays one process until the others have
-    // started again, about 13 s
-    const rendered = isFromSets ? await render() : await this.whileLimited(render)
+    const rendered = await this.timed(attempt, 'render', () => started.render())
 
     if (rendered.kind === 'failure') {
       return rendered
@@ -342,8 +339,6 @@ export class ArtRunner {
     await this.deps.art.wait(job)
   }
 
-  // takes hours, so unlike the other kinds it stops no game process: a replay of the previous patch would wait for its
-  // end, and a few of those would hold every parse loop. a predraw process takes about the memory of one of them.
   // names the patch's sets and effects, draws those the art bucket lacks and sends them, merges the class sets into the
   // index's merged groups and sends those, then the index once every file it names is stored. a match's manifest names
   // a merged group in place of its class sets, so a patch with one missing gets no index. a draw that failed some sets
@@ -409,14 +404,15 @@ export class ArtRunner {
 
     writeHave(files, await this.presentOf(job, setPaths))
 
-    const checkArgs = this.deps.isPredrawChecked ? ['--check'] : []
-    const drawArgs = ['predraw', 'draw', gameFolder, files.store, '--index', files.index, '--have', files.have]
+    const fileArgs = ['--index', files.index, '--have', files.have]
+    // a new patch's index is switched on without anybody looking at it, so a set that isn't drawn right has to fail
+    const drawArgs = ['predraw', 'draw', gameFolder, files.store, ...fileArgs, '--check']
     const parts = this.deps.predrawParts
     const partTimeoutMs = Math.ceil(this.deps.predrawTimeoutMs / parts)
     let firstFailure: Failure | null = null
 
     for (let part = 1; part <= parts; part++) {
-      const partArgs = [...drawArgs, '--shard', `${part}/${parts}`, ...checkArgs]
+      const partArgs = [...drawArgs, '--shard', `${part}/${parts}`]
       const drawn = await this.step(attempt, partArgs, partTimeoutMs)
 
       // asks about the whole store each time: a killed worker leaves files there it never sent
@@ -498,7 +494,7 @@ export class ArtRunner {
     writeHave(files, present)
 
     const warmHaveArgs = [...warmArgs, '--have', files.have]
-    const warmed = await this.whileLimited(() => this.step(attempt, warmHaveArgs, this.deps.warmTimeoutMs))
+    const warmed = await this.step(attempt, warmHaveArgs, this.deps.warmTimeoutMs)
 
     if (warmed.kind === 'failure') {
       return warmed
@@ -570,28 +566,50 @@ export class ArtRunner {
     }
   }
 
-  // drawing a match without sets or warming a patch takes memory the game processes would otherwise use, so only a
-  // few of them run meanwhile
-  private async whileLimited<T>(work: () => Promise<T>): Promise<T> {
-    try {
-      // inside the try, so processes a limit that failed halfway already stopped start again
-      await this.deps.pool.limitTo(this.deps.processesDuringArt)
+  private async planOf(attempt: Attempt, started: StartedRender): Promise<PlanOutput> {
+    const startedMs = performance.now()
+    const planned = await started.planned
 
-      return await work()
-    } finally {
-      this.deps.pool.unlimit()
+    if (planned.kind !== 'planned') {
+      const output = this.outputOf(attempt, 'plan', planned, startedMs)
+
+      return output.kind === 'failure' ? output : failure('export-failed', 'the export ended without a plan')
     }
+
+    console.log(`export plan: done after ${secondsSince(startedMs)} s`)
+
+    const plan = readExportPlan(planned.plan)
+
+    if (!plan) {
+      return failure('export-failed', 'the plan is not an export plan')
+    }
+
+    const strayPath = [...plannedPaths(plan), ...plan.sets].find((path) => !isStorePath(path))
+
+    if (strayPath !== undefined) {
+      return failure('export-failed', `the plan names ${strayPath}, not a store path`)
+    }
+
+    return { kind: 'planned', plan }
   }
 
-  private async step(attempt: Attempt, args: string[], timeoutMs = this.deps.exportTimeoutMs): Promise<StepOutput> {
-    const command = commandOf(args)
-    const startedMs = performance.now()
-    const run = await this.deps.exporter.run(args, { timeoutMs, signal: attempt.leaseLost })
+  private step(attempt: Attempt, args: string[], timeoutMs = this.deps.exportTimeoutMs): Promise<StepOutput> {
+    const options = { timeoutMs, signal: attempt.leaseLost }
 
-    const elapsedSeconds = ((performance.now() - startedMs) / 1000).toFixed(1)
+    return this.timed(attempt, commandOf(args), () => this.deps.exporter.run(args, options))
+  }
+
+  private async timed(attempt: Attempt, command: string, work: () => Promise<ExportRun>): Promise<StepOutput> {
+    const startedMs = performance.now()
+
+    return this.outputOf(attempt, command, await work(), startedMs)
+  }
+
+  // what a run that ended came to
+  private outputOf(attempt: Attempt, command: string, run: ExportRun, startedMs: number): StepOutput {
     const ending = run.kind === 'exited' ? `exit ${run.exitCode}` : 'stopped'
 
-    console.log(`export ${command}: ${ending} after ${elapsedSeconds} s`)
+    console.log(`export ${command}: ${ending} after ${secondsSince(startedMs)} s`)
 
     if (run.kind === 'stopped') {
       throw new LeaseLostError(`export ${command} for job ${attempt.job.jobId}: stopped`)
@@ -640,7 +658,7 @@ function fileDigest(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
-// the step as the log names it: `warm --list`, `predraw draw`, `render`
+// the step as the log names it: `warm --list`, `predraw draw`
 function commandOf(args: string[]): string {
   if (args[0] === 'predraw') {
     return `predraw ${args[1]}`
@@ -673,6 +691,15 @@ function throwIfLeaseLost(attempt: Attempt): void {
   if (attempt.leaseLost.aborted) {
     throw new LeaseLostError(`art job ${attempt.job.jobId}: the lease was lost`)
   }
+}
+
+// the files the match shares with others, without its pre-drawn sets
+function plannedPaths(plan: ExportPlan): string[] {
+  return [...plan.groupPaths, plan.mapPath]
+}
+
+function secondsSince(startedMs: number): string {
+  return ((performance.now() - startedMs) / 1000).toFixed(1)
 }
 
 function failure(code: ArtFailureCode, message: string): Failure {
