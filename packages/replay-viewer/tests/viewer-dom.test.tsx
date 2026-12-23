@@ -810,6 +810,8 @@ test('the inputs sit on the stage, so turning them on never grows the page', () 
 })
 
 // the switches of the View menu, which has to be open
+// a failed expect on an element itself prints the whole page, which takes many seconds
+const hasSwitch = (name: string) => switchOf(name) !== undefined
 const switchOf = (name: string) => [...container.querySelectorAll('label')].find((label) => label.textContent === name)
 
 test("the stage's corner shows the players, until damage and stocks is turned off", () => {
@@ -1095,7 +1097,7 @@ describe('an overlay of the page', () => {
     act(() => button('View').click())
     rerender({ overlaySwitch })
 
-    expect(switchOf('Moves and knockback')).toBeUndefined()
+    expect(hasSwitch('Moves and knockback')).toBe(false)
 
     rerender({ overlaySwitch, drawOverlay: () => {} })
 
@@ -1554,7 +1556,7 @@ test('the sidekicks have a switch only in a match that records them, and are off
   expect(switchOf('Sidekicks')?.querySelector('input')?.checked).toBe(false)
 
   render({ timeline, art })
-  expect(switchOf('Sidekicks')).toBeUndefined()
+  expect(hasSwitch('Sidekicks')).toBe(false)
 })
 
 test('the sidekicks have no switch once the art failed and portraits stand in', async () => {
@@ -1571,8 +1573,8 @@ test('the sidekicks have no switch once the art failed and portraits stand in', 
   await act(async () => {})
   act(() => button('View').click())
 
-  expect(switchOf('Damage and stocks')).toBeDefined()
-  expect(switchOf('Sidekicks')).toBeUndefined()
+  expect(hasSwitch('Damage and stocks')).toBe(true)
+  expect(hasSwitch('Sidekicks')).toBe(false)
 })
 
 test('the sidekicks are drawn once they are turned on', () => {
