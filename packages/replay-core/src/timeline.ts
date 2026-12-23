@@ -1,6 +1,8 @@
 // reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-art's src/draw.ts,
 // a viewer's art adapter). no Node APIs
 
+import type { AnimationRun, FrameCount, TransformKey } from './animation.ts'
+import { keyAt, shownFrameAt } from './animation.ts'
 import type { HurtboxTrack } from './hurtboxes.ts'
 import { isGoneAt } from './knockout.ts'
 import type { LaunchTilt } from './launch-tilt.ts'
@@ -73,8 +75,8 @@ export type LineObject = {
   class: string
   look?: number
   behind?: boolean
-  animation: Array<[number, number | null, number, number]>
-  transform: Array<[number, number, number, number, number, number, number]>
+  animation: AnimationRun[]
+  transform: TransformKey[]
   alpha?: Array<[number, number]>
 }
 
@@ -152,25 +154,6 @@ export function poseAt(
   }
 }
 
-// keyAt interpolates [step, ...values] keys in a straight line between the two around a step (steps may be
-// fractional); before the first and after the last it holds
-function keyAt(keys: ReadonlyArray<readonly [number, ...number[]]>, step: number, into: number[]): boolean {
-  if (keys.length === 0) {
-    return false
-  }
-
-  const i = lastAt(keys, step)
-  const a = keys[Math.max(0, i)]
-  const b = keys[Math.min(keys.length - 1, i + 1)]
-  const t = i < 0 || b[0] === a[0] ? 0 : Math.min(1, (step - a[0]) / (b[0] - a[0]))
-
-  for (let v = 1; v < a.length; v++) {
-    into[v - 1] = a[v] + (b[v] - a[v]) * t
-  }
-
-  return true
-}
-
 // objectPoseAt is an object's pose at a step, or undefined while it shows no animation. matrix is filled with its
 // transform, kept between objects so a step allocates no more than its poses
 function objectPoseAt(
@@ -178,33 +161,20 @@ function objectPoseAt(
   index: number,
   step: number,
   matrix: number[],
-  frameCount?: (animationIndex: number, look: string) => number,
+  frameCount?: FrameCount,
 ): ObjectPose | undefined {
   const whole = Math.floor(step)
-  const run = object.animation[lastAt(object.animation, whole)]
-
-  if (!run || run[1] === null) {
-    return undefined
-  }
-
-  const [start, animationIndex, first, perStep] = run
   const look = object.look === undefined ? '-' : String(object.look)
-  let frame = Math.max(0, Math.floor(first + perStep * (whole - start) + 1e-9))
-  const count = frameCount?.(animationIndex, look)
+  const shown = shownFrameAt(object.animation, whole, look, frameCount)
 
-  if (count !== undefined && count > 0 && frame >= count) {
-    frame = count - 1
-  }
-
-  if (!keyAt(object.transform, step, matrix)) {
+  if (!shown || !keyAt(object.transform, step, matrix)) {
     return undefined
   }
 
   return {
     index,
-    animationIndex,
+    ...shown,
     look,
-    frame,
     matrix: [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]],
     alpha: valueAt(object.alpha, whole) ?? 1,
     behind: object.behind ?? false,
@@ -214,11 +184,7 @@ function objectPoseAt(
 
 // objectsAt lists the objects drawn at a step, in the order the line has them (the order they appeared). frameCount,
 // when given, keeps a frame on its animation's last
-export function objectsAt(
-  timeline: Timeline,
-  step: number,
-  frameCount?: (animationIndex: number, look: string) => number,
-): ObjectPose[] {
+export function objectsAt(timeline: Timeline, step: number, frameCount?: FrameCount): ObjectPose[] {
   const poses: ObjectPose[] = []
   const whole = Math.floor(step)
   const objects = timeline.objects ?? []
