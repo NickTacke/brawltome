@@ -326,7 +326,9 @@ export const VIEWER_CSS = withFallbacks(`
 @container (max-width: 680px) {
   .btv-view .btv-menu-panel { min-width: 28em; }
   .btv-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
-  .btv-toggle { white-space: normal; }
+  /* the tick goes before its label, as after it it's as close to the one beside it */
+  .btv-toggle { white-space: normal; justify-content: flex-start; gap: 8px; }
+  .btv-check { order: -1; }
 }
 @container (max-width: 560px) {
   .btv-bar-note { gap: 6px; }
