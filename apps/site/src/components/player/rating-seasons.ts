@@ -7,19 +7,40 @@ export type Season = { id: number; points: ChartPoint[] }
 const minimumSeasonPoints = 2
 const seasonTileCount = 4
 
+// after a season starts the ladder keeps last season's standings for up to an hour, then it is down until this long after
+const ladderResetMs = 2 * 60 * 60 * 1000
+
+// games only grow within a season, so a point from before the reset has at least as many as the one before it. without
+// one before it, the next point having fewer gives it away
+function isFromSeasonBefore(points: ChartPoint[], index: number): boolean {
+  const { games } = points[index]
+  const previous = points[index - 1]
+  const next = points[index + 1]
+
+  return previous ? games >= previous.games : next !== undefined && next.games < games
+}
+
+// a player who plays on right after the start still adds to last season's games until the ladder resets
+function firstPointOf(points: ChartPoint[], startMs: number): number {
+  const index = points.findIndex(
+    ({ time }, at) => time >= startMs && (time >= startMs + ladderResetMs || !isFromSeasonBefore(points, at)),
+  )
+
+  return index === -1 ? points.length : index
+}
+
 // newest first
 export function seasonsWithPoints(history: HistoryPoint[], seasonStarts: SeasonStartContract[]): Season[] {
   const points = history
     .map((point) => ({ ...point, time: Date.parse(point.recordedAt) }))
     .sort((left, right) => left.time - right.time)
 
-  const seasons = seasonStarts.map(({ season, startsAt }, index) => {
-    const startMs = Date.parse(startsAt)
-    const nextStart = seasonStarts[index + 1]?.startsAt
-    const endMs = nextStart ? Date.parse(nextStart) : Number.POSITIVE_INFINITY
+  const firstPoints = seasonStarts.map(({ startsAt }) => firstPointOf(points, Date.parse(startsAt)))
 
-    return { id: season, points: points.filter(({ time }) => time >= startMs && time < endMs) }
-  })
+  const seasons = seasonStarts.map(({ season }, index) => ({
+    id: season,
+    points: points.slice(firstPoints[index], firstPoints[index + 1]),
+  }))
 
   return seasons.filter((season) => season.points.length >= minimumSeasonPoints).reverse()
 }

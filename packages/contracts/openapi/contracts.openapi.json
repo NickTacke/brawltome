@@ -1546,7 +1546,7 @@
               },
               "observationCount": {
                 "format": "int32",
-                "maximum": 365,
+                "maximum": 2000,
                 "minimum": 2,
                 "type": "integer"
               },
@@ -1747,7 +1747,7 @@
               ],
               "type": "object"
             },
-            "maxItems": 365,
+            "maxItems": 2000,
             "type": "array"
           },
           "soloQueue": {

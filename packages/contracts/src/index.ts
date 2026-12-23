@@ -200,6 +200,7 @@ export {
   parsePlayerCareerProfileOutput,
 } from './player-career'
 export {
+  maximumRatingHistoryPoints,
   nullablePlayerRankedProfileSchema,
   type PlayerRankedProfileContract,
   type PlayerRankedSummaryContract,

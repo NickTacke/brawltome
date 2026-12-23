@@ -2,13 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import type { Season } from '../src/components/player/rating-seasons'
 import { seasonsWithPoints, shownSeasons } from '../src/components/player/rating-seasons'
 
-function point(recordedAt: string, rating = 1500) {
+function point(recordedAt: string, rating = 1500, games = 2) {
   return {
     rating,
     peakRating: rating,
     tier: 'Gold 1',
     wins: 1,
-    games: 2,
+    games,
     source: 'v0-player-snapshot' as const,
     recordedAt,
   }
@@ -28,7 +28,7 @@ describe('seasonsWithPoints', () => {
     const history = [
       point('2026-03-01T00:00:00.000Z'),
       point('2026-03-25T13:59:59.000Z'),
-      point('2026-03-25T14:00:00.000Z'),
+      point('2026-03-25T14:00:00.000Z', 1500, 1),
       point('2026-03-26T00:00:00.000Z'),
     ]
 
@@ -37,6 +37,35 @@ describe('seasonsWithPoints', () => {
     expect(ids(seasons)).toEqual([40, 39])
     expect(seasons[0]?.points).toHaveLength(2)
     expect(seasons[0]?.points[0]?.recordedAt).toBe('2026-03-25T14:00:00.000Z')
+  })
+
+  test('games played before the ladder resets still belong to the season that ended', () => {
+    const history = [
+      point('2026-03-24T00:00:00.000Z', 2000, 100),
+      point('2026-03-25T14:20:00.000Z', 2010, 101),
+      point('2026-03-25T14:50:00.000Z', 2020, 102),
+      point('2026-03-25T15:30:00.000Z', 1500, 3),
+      point('2026-03-25T18:00:00.000Z', 1510, 12),
+    ]
+
+    const seasons = seasonsWithPoints(history, seasonStarts)
+
+    expect(seasons.map(({ points }) => points.map(({ games }) => games))).toEqual([
+      [3, 12],
+      [100, 101, 102],
+    ])
+  })
+
+  test('a first point from before the ladder reset belongs to the season that ended', () => {
+    const history = [
+      point('2026-03-25T14:30:00.000Z', 2100, 300),
+      point('2026-04-01T00:00:00.000Z', 1500, 3),
+      point('2026-04-02T00:00:00.000Z', 1510, 12),
+    ]
+
+    const seasons = seasonsWithPoints(history, seasonStarts)
+
+    expect(seasons.map(({ id, points }) => [id, points.map(({ games }) => games)])).toEqual([[40, [3, 12]]])
   })
 
   test('sorts the points of a season by time', () => {

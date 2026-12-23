@@ -1,3 +1,4 @@
+import { maximumRatingHistoryPoints } from '@brawltome/contracts'
 import type { Queryable } from '@brawltome/foundation'
 
 type ProfileSnapshotRow = {
@@ -43,7 +44,7 @@ export type ValuesRow = {
 export type HistoryRow = Omit<ValuesRow, 'tier'> & {
   tier: string | null
   recorded_at: Date
-  history_source: 'v0-player-snapshot' | 'v2-legacy'
+  history_source: 'v0-player-snapshot' | 'v2-legacy' | 'ladder'
 }
 
 export type ObservationValuesRow = {
@@ -134,12 +135,32 @@ export async function readSoloQueueRows(sql: Queryable, brawlhallaId: number): P
   `
 }
 
+// newest first. a player who plays a lot gets dozens of ladder points a day, so past the last week only the last one of
+// each day is read. the ladder is down for its reset at the end of a season until 16:00 UTC, and these days start then, so
+// none holds points of two seasons
 export async function readHistoryRows(sql: Queryable, brawlhallaId: number): Promise<HistoryRow[]> {
   return sql<HistoryRow[]>`
+    WITH ladder AS (
+      SELECT DISTINCT ON (slot) slot, rating, peak_rating, tier, wins, games, observed_at
+      FROM (
+        SELECT *, CASE
+          WHEN observed_at >= now() - interval '7 days' THEN observed_at
+          ELSE date_bin('1 day', observed_at, '2026-01-01T16:00:00Z')
+        END AS slot
+        FROM players.standing_history
+        WHERE brawlhalla_id_one = ${brawlhallaId} AND brawlhalla_id_two = 0 AND mode = '1v1' AND rating > 0
+      ) points
+      ORDER BY slot, observed_at DESC
+    )
     SELECT rating, peak_rating, tier, wins, games, recorded_at, history_source
-    FROM players.ranked_rating_history
-    WHERE brawlhalla_id = ${brawlhallaId}
+    FROM (
+      SELECT rating, peak_rating, tier, wins, games, recorded_at, history_source, source_order, id
+      FROM players.ranked_rating_history
+      WHERE brawlhalla_id = ${brawlhallaId}
+      UNION ALL
+      SELECT rating, peak_rating, tier, wins, games, observed_at, 'ladder', NULL, NULL FROM ladder
+    ) history
     ORDER BY recorded_at DESC, source_order DESC NULLS LAST, id DESC
-    LIMIT 365
+    LIMIT ${maximumRatingHistoryPoints}
   `
 }
