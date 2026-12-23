@@ -3,12 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./testing": "./tests/test-modules.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
+    "@brawltome/api-keys": "workspace:*",
     "@brawltome/contracts": "workspace:*",
     "@brawltome/foundation": "workspace:*",
     "@brawltome/game-data": "workspace:*",

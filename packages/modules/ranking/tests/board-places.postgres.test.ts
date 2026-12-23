@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { leaderboardSourcePageSize } from '../domain/leaderboard-source'
 import { rankingModule, readBoardPlaces } from '../index'
 import type { Listed } from './day-board-fixtures'
@@ -30,7 +29,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'ranking_board_places',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   const boards = [

@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { esportsModule } from '@brawltome/esports'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -60,7 +59,7 @@ async function storePlayers() {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'orpc_esports',
-    modules: [queueModule, playerModule, esportsModule],
+    modules: [...playerTestModules, esportsModule],
   })
 
   await storePlayers()

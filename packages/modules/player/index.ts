@@ -228,7 +228,7 @@ const migrations = [
 export const playerModule = {
   // a literal, so the API router can serve the procedures under this name with their types
   name: 'player' as const,
-  dependsOn: ['queue'],
+  dependsOn: ['api-keys', 'queue'],
   migrations,
   routes: createPlayerProcedures,
 } satisfies BrawltomeModule

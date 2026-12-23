@@ -12,12 +12,11 @@ import {
   createPostgresPlayerDiscoverySource,
   createPostgresPlayerNameVerifications,
   createPostgresRankedPlayers,
-  playerModule,
   readPlayerConfig,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { PostgresRefreshOperations } from '@brawltome/queue'
-import { queueModule } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
@@ -51,7 +50,7 @@ const admission = {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'teammate_name_signals',
-    modules: [queueModule, requestAdmissionModule, playerModule, discoveryModule],
+    modules: [...playerTestModules, requestAdmissionModule, discoveryModule],
   })
 
   control = postgres(database.connectionString, { max: 1, onnotice: () => {} })

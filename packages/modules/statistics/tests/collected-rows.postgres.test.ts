@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { statisticsModule } from '../index'
 import { insertCollectedRun } from './season-legend-fixtures'
 
@@ -31,7 +30,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_collected_rows',
-    modules: [queueModule, playerModule, statisticsModule],
+    modules: [...playerTestModules, statisticsModule],
   })
 
   await insertCollectedRun(database, {

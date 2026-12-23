@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { rankingModule } from '@brawltome/ranking'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -82,7 +81,7 @@ async function publishOneVsOneBoards() {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'orpc_ranking',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   await publishOneVsOneBoards()

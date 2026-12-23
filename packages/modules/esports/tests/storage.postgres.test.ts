@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { listEventsMissingSets } from '../db/list-events-missing-sets'
 import { readStoredEsports } from '../db/read-stored-esports'
 import { recordFailure } from '../db/record-failure'
@@ -19,7 +18,7 @@ const now = new Date('2026-11-23T12:00:00Z')
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'esports_storage', modules: [queueModule, playerModule, esportsModule] })
+  database = await createTestDatabase({ label: 'esports_storage', modules: [...playerTestModules, esportsModule] })
 }, 20_000)
 
 afterAll(async () => {

@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'b
 import { playerEsportsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { acceptOperation, queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
+import { acceptOperation } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { call } from '@orpc/server'
 import { createEsportsProcedures } from '../api/procedures'
@@ -33,7 +33,7 @@ let nextBrawlhallaId = 5_000
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'esports_read',
-    modules: [queueModule, playerModule, esportsModule],
+    modules: [...playerTestModules, esportsModule],
   })
 }, 20_000)
 

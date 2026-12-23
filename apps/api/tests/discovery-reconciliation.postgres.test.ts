@@ -12,9 +12,8 @@ import type { BrawltomeModule, Database } from '@brawltome/foundation'
 import { migratePostgres, orderMigrations } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { AdmissionConfig } from '@brawltome/queue'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
 
@@ -49,7 +48,7 @@ beforeAll(async () => {
     await setup.end()
   }
 
-  const modules: readonly BrawltomeModule[] = [playerModule, clanModule, queueModule, discoveryModule]
+  const modules: readonly BrawltomeModule[] = [...playerTestModules, clanModule, discoveryModule]
 
   await migratePostgres(connectionString, orderMigrations(modules.flatMap((module) => module.migrations)))
 }, 30_000)

@@ -7,12 +7,11 @@ import {
   createPlayerRefreshReservations,
   createPostgresCareerPlayers,
   createPostgresRankedPlayers,
-  playerModule,
   refreshCanonicalCareerPlayer,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestQueue } from './fixtures/queue'
 
@@ -43,7 +42,7 @@ const emptySnapshot = {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_career', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_career', modules: playerTestModules })
   connectionString = database.connectionString
 })
 

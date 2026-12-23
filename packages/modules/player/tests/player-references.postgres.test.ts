@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { getLegendById, legendSlug } from '@brawltome/game-data'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createPostgresPlayerReferences, playerModule } from '../index'
+import { createPostgresPlayerReferences } from '../index'
+import { playerTestModules } from './test-modules'
 
 const archiveChecksum = 'a'.repeat(64)
 let database: TestDatabase
@@ -13,7 +13,7 @@ let control: ReturnType<typeof postgres>
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_references',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 
   control = postgres(database.connectionString, { max: 1 })

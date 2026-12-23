@@ -3,8 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { LeaderboardRecentActivityEntry } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
@@ -166,7 +165,7 @@ async function insertNamedPlayer() {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'recent_activity_procedures',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   // 1v1 has a full hour of scans

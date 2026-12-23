@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
 import { createPlayerProcedures } from '../api/procedures'
 import { readMetaLegends } from '../api/read-meta-legends'
-import { playerModule } from '../index'
+import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -64,7 +63,7 @@ function procedures() {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_meta_legends', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_meta_legends', modules: playerTestModules })
 
   await insertReset()
 

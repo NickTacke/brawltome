@@ -9,9 +9,8 @@ import {
   createPostgresLeaderboardRanked,
   createPostgresPlayerReferences,
   createPostgresRankedPlayers,
-  playerModule,
 } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { rankingModule, readPlayerBoardRanks } from '@brawltome/ranking'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import { createTelemetry } from '@brawltome/telemetry'
@@ -24,7 +23,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'desktop_lobby',
-    modules: [queueModule, playerModule, rankingModule, requestAdmissionModule],
+    modules: [...playerTestModules, rankingModule, requestAdmissionModule],
   })
 }, 20_000)
 

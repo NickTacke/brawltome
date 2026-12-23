@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import type { PlayerDiscoveryFact } from '../index'
-import { createPostgresPlayerDiscoverySource, playerModule } from '../index'
+import { createPostgresPlayerDiscoverySource } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 let connectionString = ''
@@ -12,7 +12,7 @@ let connectionString = ''
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_discovery_snapshot',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 
   connectionString = database.connectionString

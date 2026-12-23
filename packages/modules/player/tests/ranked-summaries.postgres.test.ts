@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
 import { createPlayerProcedures } from '../api/procedures'
-import { playerModule } from '../index'
+import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -50,7 +49,7 @@ function createProcedures() {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_ranked_summaries', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_ranked_summaries', modules: playerTestModules })
 
   await insertRatedProfile({
     brawlhallaId: ratedPlayerId,

@@ -2,8 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'b
 import type { ModuleLogger } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { readStoredEsports } from '../../db/read-stored-esports'
 import { saveEventSets } from '../../db/save-event-sets'
@@ -26,7 +25,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'esports_backfill',
-    modules: [queueModule, playerModule, esportsModule],
+    modules: [...playerTestModules, esportsModule],
   })
 }, 20_000)
 

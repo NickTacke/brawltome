@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
-import { interactivePlayerRefreshContract, playerModule } from '../../index'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { interactivePlayerRefreshContract } from '../../index'
 import { enqueueRankedCoverageRefresh } from '../../jobs/ranked-coverage-refreshes'
 import { findActiveRefreshForVisitor, takeOverPlayerRefresh } from '../../jobs/visitor-refresh-takeover'
+import { playerTestModules } from '../test-modules'
 
 const admission = {
   totalConcurrency: 4,
@@ -29,7 +30,7 @@ const admission = {
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'visitor_refresh_takeover', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'visitor_refresh_takeover', modules: playerTestModules })
 }, 30_000)
 
 afterAll(async () => {

@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { leaderboardFindCount } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
@@ -59,7 +58,7 @@ async function insertSeenName(brawlhallaId: number, name: string) {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'leaderboard_find',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   const listed = Array.from({ length: 20 }, (_, index) => ({ id: index + 1, rating: 2_490 - index * 10, wins: 10 }))
