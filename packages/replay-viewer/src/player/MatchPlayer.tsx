@@ -62,7 +62,7 @@ export type ViewOptions = {
   camera?: CameraMode
   defaultCamera?: CameraMode
   onCameraChange?: (camera: CameraMode) => void
-  // overlays left out keep their defaults: damage, stocks and names on, the rest off
+  // overlays left out keep their defaults: damage and stocks on, the rest off
   overlays?: Partial<Overlays>
   defaultOverlays?: Partial<Overlays>
   onOverlaysChange?: (overlays: Overlays) => void

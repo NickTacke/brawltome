@@ -146,7 +146,8 @@ function drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily, arrowColor }
 type NamePlace = { levelToCanvas: Matrix; scale: number }
 
 // where a player's name sits, in device pixels: over their head, or over their bubble when they're off screen. a bubble
-// at the top edge has no room over it, so the name goes under it, and one never runs off the top
+// at the top edge has no room over it, so the name goes under it. none runs off the top until a shake
+// moves it
 export function namePointOf(pose: PlayerPose, bubble: Bubble | undefined, { levelToCanvas, scale }: NamePlace) {
   const [scaleX, , , scaleY, offsetX, offsetY] = levelToCanvas
   const height = nameHeightOf(scale)

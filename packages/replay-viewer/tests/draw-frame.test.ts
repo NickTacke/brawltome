@@ -552,6 +552,25 @@ describe('the names over players', () => {
     expect(fullApart - apart).toBeCloseTo(39 * (1280 / 2400))
   })
 
+  // how far a shake moves the level at a step, in canvas pixels
+  const levelMovedAt = (step: number, match: FrameInput['match']) => {
+    const matrixOf = (isShaking: boolean) => {
+      let matrix: number[] = []
+
+      const drawStage = (_: CanvasRenderingContext2D, { levelToCanvas }: StageDrawing) => {
+        matrix = levelToCanvas
+      }
+
+      drawFrame({ ...namedFrame(step), match, isShaking, art: { ...recordingArt([]), drawStage } })
+
+      return matrix
+    }
+
+    const [still, shaken] = [matrixOf(false), matrixOf(true)]
+
+    return { x: (shaken[4] ?? 0) - (still[4] ?? 0), y: (shaken[5] ?? 0) - (still[5] ?? 0) }
+  }
+
   test('at the top edge shake with the level, and never jump to the other side of their bubble', () => {
     const match = prepareMatch({ ...viewerTimeline(), shakes: [[100, 20]] })
     // both players just over the top
@@ -560,10 +579,14 @@ describe('the names over players', () => {
     for (let step = 100; step < 120; step++) {
       const still = placesOf({ ...namedFrame(step, view), match })
       const shaken = placesOf({ ...namedFrame(step, view), match, isShaking: true })
-      const moved = shaken.map(({ y }, index) => Math.abs(y - (still[index]?.y ?? 0)))
+      const byShake = levelMovedAt(step, match)
 
-      expect(shaken).not.toEqual(still)
-      expect(Math.max(...moved)).toBeLessThan(15)
+      expect(Math.hypot(byShake.x, byShake.y)).toBeGreaterThan(0)
+
+      for (const [index, { x, y }] of shaken.entries()) {
+        expect(x - (still[index]?.x ?? 0)).toBeCloseTo(byShake.x)
+        expect(y - (still[index]?.y ?? 0)).toBeCloseTo(byShake.y)
+      }
     }
   })
 })
