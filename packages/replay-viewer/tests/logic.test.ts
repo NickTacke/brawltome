@@ -503,6 +503,15 @@ test('a name under a bubble goes up past the name of a player in the level, not 
   ]
 
   expect(stackNames(names, 40, 2).map((box) => box.y)).toEqual([100 - 42, 100])
+
+  // also when the first in its way is under a bubble
+  const pile = [
+    { x: 100, y: 90, width: 80, isUnderBubble: true },
+    { x: 110, y: 88, width: 80, isUnderBubble: true },
+    { x: 120, y: 130, width: 80 },
+  ]
+
+  expect(stackNames(pile, 40, 2).map((box) => box.y)).toEqual([90, 90 - 42, 130])
 })
 
 test('names under bubbles at the top edge stack downwards, off the bubbles', () => {
