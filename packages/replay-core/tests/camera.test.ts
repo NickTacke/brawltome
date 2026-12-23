@@ -108,6 +108,14 @@ describe('the players the camera frames', () => {
     expect(isRidingAt(17)).toBe(true)
     expect(isRidingAt(18)).toBe(false)
   })
+
+  test('one out of the match for 94 steps more', () => {
+    const { players: framed } = cameraInputs(onePlayer([[3, 'eliminated']], []))(3 + 93)
+    const { players: gone } = cameraInputs(onePlayer([[3, 'eliminated']], []))(3 + 94)
+
+    expect(framed).toHaveLength(1)
+    expect(gone).toEqual([])
+  })
 })
 
 // an item that lies still, 300 above the players' feet

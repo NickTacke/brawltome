@@ -54,9 +54,9 @@ export const CAMERA = {
   settleMs: 6000,
   holdMs: 500,
   stepMs: 16,
-  // a player knocked out of their last stock is framed this many steps more, until the stock mode hides them
+  // a player knocked out of their last stock is framed this many steps more (1500 ms), until the stock mode hides them
   // (`_-S6O._-f58` sets Entity's flag `_-33N`, which the update skips at 0x07f2)
-  eliminatedSteps: 95,
+  eliminatedSteps: 94,
   // a 1080p screen, headless and the commonest
   screen: { width: 1920, height: 1080 },
 }
