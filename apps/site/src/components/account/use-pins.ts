@@ -1,3 +1,4 @@
+import { MAX_PINNED_PLAYERS } from '@brawltome/contracts'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { pinAccountPlayer, reorderAccountPins, unpinAccountPlayer } from '../../server/account'
@@ -5,7 +6,7 @@ import { railAccount } from '../rail/use-rail-account'
 import type { PinnedPlayerRow, PinWriteAnswer } from './account-model'
 import { isStaleSnapshot, movePin, orderRows } from './pin-order'
 
-type PinsFromPage = { pins: PinnedPlayerRow[]; pinOrder: number[]; suggestions: PinnedPlayerRow[] }
+type PinsFromPage = { pins: PinnedPlayerRow[]; pinOrder: number[] }
 
 const failed: PinWriteAnswer = { kind: 'failed' }
 
@@ -14,8 +15,6 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
   const router = useRouter()
   const [pins, setPins] = useState(page.pins)
   const [pinOrder, setPinOrder] = useState(page.pinOrder)
-  // kept from the first load: a reload after the first pin brings none, and the rest should stay to be pinned too
-  const [suggestions] = useState(page.suggestions)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
   const savedOrder = useRef<number[] | null>(null)
@@ -35,32 +34,33 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
     setPinOrder(page.pinOrder)
   }, [page.pins, page.pinOrder])
 
+  function keep(answer: PinWriteAnswer) {
+    if (answer.kind === 'failed') {
+      setHasFailed(true)
+    }
+
+    if (answer.kind === 'saved') {
+      savedOrder.current = answer.pinOrder
+      setPinOrder(answer.pinOrder)
+      setPins((current) => orderRows(current, answer.pinOrder))
+    }
+  }
+
   async function write(brawlhallaId: number, send: () => Promise<PinWriteAnswer>) {
     setBusyId(brawlhallaId)
     setHasFailed(false)
 
     const answer = await send().catch(() => failed)
 
-    setBusyId(null)
     void railAccount.followPinWrite(answer)
+    keep(answer)
 
-    if (answer.kind === 'signedOut') {
+    // a new pin has no row until the page has read its player, so the write stays busy until that reload is in
+    if (answer.kind !== 'failed') {
       await router.invalidate()
-
-      return
     }
 
-    if (answer.kind === 'failed') {
-      setHasFailed(true)
-
-      return
-    }
-
-    savedOrder.current = answer.pinOrder
-    setPinOrder(answer.pinOrder)
-    // a row pinned from the suggestions shows with the facts it came with, the reload brings them again
-    setPins((current) => orderRows([...current, ...suggestions], answer.pinOrder))
-    await router.invalidate()
+    setBusyId(null)
   }
 
   function move(brawlhallaId: number, step: -1 | 1) {
@@ -79,8 +79,7 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
     void write(brawlhallaId, () => pinAccountPlayer({ data: brawlhallaId }))
   }
 
-  const pinnedIds = new Set(pins.map(({ brawlhallaId }) => brawlhallaId))
-  const openSuggestions = suggestions.filter(({ brawlhallaId }) => !pinnedIds.has(brawlhallaId))
+  const isFull = pinOrder.length >= MAX_PINNED_PLAYERS
 
-  return { pins, suggestions: openSuggestions, isBusy: busyId !== null, hasFailed, move, unpin, pin }
+  return { pins, pinnedIds: new Set(pinOrder), isFull, isBusy: busyId !== null, hasFailed, move, unpin, pin }
 }

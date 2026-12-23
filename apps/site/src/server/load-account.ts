@@ -8,11 +8,10 @@ import {
   nullablePlayerReferenceSchema,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
-import type { AccountPage, ApiState, PinnedPlayerRow, PlayerFacts } from '../components/account/account-model'
+import type { AccountPage, ApiState, PlayerFacts } from '../components/account/account-model'
 import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
-import { loadTopPlayers } from './load-top-players'
 import { optionalRead, readOptional } from './optional-read'
 import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
@@ -95,7 +94,7 @@ async function loadSignedInParts(sessionToken: string) {
 
 type SignedInPage = Extract<AccountPage, { kind: 'signedIn' }>
 
-export type SignedInParts = Omit<SignedInPage, 'kind' | 'verifySteamUrl' | 'apiState' | 'suggestions'>
+export type SignedInParts = Omit<SignedInPage, 'kind' | 'verifySteamUrl' | 'apiState'>
 
 // null without a session the api accepts
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
@@ -117,24 +116,6 @@ export async function readSignedInAccount(session: AccountSession): Promise<Sign
   return { account: { displayName, avatarUrl, createdAt }, ...parts }
 }
 
-// the top of the ladder for an account that follows nobody yet, only the account page asks for them
-async function readSuggestions({ verification, pins }: SignedInParts): Promise<PinnedPlayerRow[]> {
-  if (pins.length > 0) {
-    return []
-  }
-
-  const ownId = verification.status === 'verified' ? verification.player.brawlhallaId : null
-  const entries = (await loadTopPlayers('1v1', 'all')) ?? []
-
-  const suggestedIds = entries
-    .flatMap(({ identity }) => (identity.type === 'one-vs-one-player' ? identity.player.brawlhallaId : []))
-    .filter((brawlhallaId) => brawlhallaId !== ownId)
-
-  const [factsById, seasonStarts] = await Promise.all([readFactsById(suggestedIds), readSeasonStarts()])
-
-  return suggestedIds.map((brawlhallaId) => toPinnedPlayerRow(brawlhallaId, factsById.get(brawlhallaId), seasonStarts))
-}
-
 async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage> {
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const signedIn = await readSignedInAccount(session)
@@ -143,9 +124,9 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
     return { kind: 'signedOut', signInUrl: links.signIn }
   }
 
-  const [apiState, suggestions] = await Promise.all([readApiState(session.token), readSuggestions(signedIn)])
+  const apiState = await readApiState(session.token)
 
-  return { kind: 'signedIn', ...signedIn, suggestions, verifySteamUrl: links.verifySteam, apiState }
+  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam, apiState }
 }
 
 export async function loadAccount(session: AccountSession): Promise<AccountPage> {

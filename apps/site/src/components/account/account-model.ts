@@ -71,8 +71,6 @@ export type AccountPage =
       pins: PinnedPlayerRow[]
       // the stored order of every pin, which a reorder has to send back whole
       pinOrder: number[]
-      // the top of the ladder, for an account that follows nobody yet
-      suggestions: PinnedPlayerRow[]
       verifySteamUrl: string
       apiState: ApiState
     }

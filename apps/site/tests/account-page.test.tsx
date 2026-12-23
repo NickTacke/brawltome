@@ -37,10 +37,10 @@ const noKeys = {
   usage: [{ area: 'replays' as const, dailyLimit: 100, recentDays: [{ day: '2026-12-23', used: 0 }] }],
 }
 
-type PageParts = { pins?: PinnedPlayerRow[]; suggestions?: PinnedPlayerRow[] }
+type PageParts = { pins?: PinnedPlayerRow[] }
 
 function signedInPage(verification: Verification, parts: PageParts): SignedIn {
-  const { pins = [row(8, 'Eight'), row(9, 'Nine')], suggestions = [] } = parts
+  const { pins = [row(8, 'Eight'), row(9, 'Nine')] } = parts
 
   return {
     kind: 'signedIn',
@@ -48,7 +48,6 @@ function signedInPage(verification: Verification, parts: PageParts): SignedIn {
     verification,
     pins,
     pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId),
-    suggestions,
     verifySteamUrl,
     apiState: { status: 'loaded', api: noKeys },
   }
@@ -120,16 +119,37 @@ describe('signed in', () => {
     expect(await renderSignedIn(verifiedSeven)).toContain('+110')
   })
 
-  test('offers the top players to an account that follows nobody', async () => {
-    const html = await renderSignedIn({ status: 'unverified' }, { pins: [], suggestions: [row(3, 'Three')] })
-
-    expect(html).toContain('Top players')
-    expect(buttonFor(html, 'Pin Three')).not.toBe('')
-    expect(html).not.toContain('Pinned players')
+  test('offers a search to pin a player, with and without pins', async () => {
+    expect(await renderSignedIn({ status: 'unverified' }, { pins: [] })).toContain('Pin a player by name or ID...')
+    expect(await renderSignedIn(verifiedSeven)).toContain('Pin a player by name or ID...')
   })
 
-  test('says when nothing is pinned and nobody can be offered', async () => {
-    expect(await renderSignedIn({ status: 'unverified' }, { pins: [] })).toContain('No pinned players yet')
+  test('says the list is full instead of offering the search', async () => {
+    const pins = Array.from({ length: 20 }, (_, index) => row(index + 100, `Pin ${index}`))
+    const html = await renderSignedIn({ status: 'unverified' }, { pins })
+
+    expect(html).toContain('of 20 pinned')
+    expect(html).not.toContain('Pin a player by name or ID...')
+  })
+
+  test('draws no chart while nobody has a line', async () => {
+    const html = await renderSignedIn({ status: 'unverified' }, { pins: [] })
+
+    expect(html).not.toContain('<path d="M 0')
+    expect(html).toContain('Pinned players')
+  })
+
+  test('draws the linked player alone when nothing is pinned', async () => {
+    const html = await renderSignedIn(verifiedSeven, { pins: [] })
+
+    expect(html).toContain('stroke="var(--color-strong)"')
+    expect(html).not.toContain('stroke="#3987e5"')
+  })
+
+  test('tells pins past the sixteenth apart by dots', async () => {
+    const pins = Array.from({ length: 17 }, (_, index) => row(index + 100, `Pin ${index}`))
+
+    expect(await renderSignedIn({ status: 'unverified' }, { pins })).toContain('dotted #3987e5')
   })
 
   test('names a player the site has never stored by id', async () => {

@@ -13,7 +13,7 @@ type SignedInPageProps = { page: Extract<AccountPage, { kind: 'signedIn' }>; err
 
 export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
   const verifiedId = page.verification.status === 'verified' ? page.verification.player.brawlhallaId : null
-  const { pins, suggestions, hasFailed, ...writes } = usePins(page, verifiedId)
+  const { pins, hasFailed, ...writes } = usePins(page, verifiedId)
   const alert = hasFailed ? "Couldn't save that change. Try again." : errorMessage
 
   useReloadWhilePending(page.verification.status === 'pending')
@@ -36,7 +36,6 @@ export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
           verification={page.verification}
           verifySteamUrl={page.verifySteamUrl}
           pins={pins}
-          suggestions={suggestions}
           writes={writes}
         />
         <div className={sheetStyle}>
