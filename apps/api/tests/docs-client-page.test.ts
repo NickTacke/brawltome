@@ -29,8 +29,8 @@ describe('the api-client page', () => {
     expect(states).toContain('/* 9779 steps */')
   })
 
-  test('says where to ask for a key', async () => {
-    expect(await clientPage()).toContain('<a href="https://discord.gg/ft5CJyjkkS">Discord</a>')
+  test('says where to get a key', async () => {
+    expect(await clientPage()).toContain('<a href="https://brawltome.app/account">account page</a>')
   })
 
   // the call list as a reader sees it, a line of code each

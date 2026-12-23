@@ -1,82 +1,68 @@
-import type { ReactNode } from 'react'
+import { Pencil } from 'lucide-react'
 import type { ThemeTokens } from './theme-palettes'
-
-const previewLine = 'rgb(127 127 127 / 0.25)'
-
-// a small drawing of a page in the theme, so a tile shows the whole palette and not just two swatches
-export function MiniPage({ tokens }: { tokens: ThemeTokens }) {
-  return (
-    <span
-      className="relative block aspect-[16/10] overflow-hidden rounded-md shadow-[inset_0_0_0_1px_rgb(127_127_127/0.25)]"
-      style={{ backgroundColor: tokens.ink }}
-    >
-      <span
-        className="absolute inset-y-0 left-0 w-[11%]"
-        style={{ backgroundColor: tokens.rail, boxShadow: `inset -1px 0 0 ${previewLine}` }}
-      />
-      <span
-        className="absolute top-[11%] left-[19%] size-[20%] rounded-[0.1875rem]"
-        style={{ backgroundColor: tokens.raised }}
-      />
-      <span
-        className="absolute top-[13%] left-[34%] h-[8%] w-[32%] rounded-full"
-        style={{ backgroundColor: tokens.strong }}
-      />
-      <span
-        className="absolute top-[26%] left-[34%] h-[5%] w-[20%] rounded-full"
-        style={{ backgroundColor: tokens.soft }}
-      />
-      <span className="absolute top-[46%] right-[8%] left-[19%] h-px" style={{ backgroundColor: tokens.line }} />
-      <span
-        className="absolute top-[56%] left-[19%] h-[6%] w-[42%] rounded-full"
-        style={{ backgroundColor: tokens.text }}
-      />
-      <span
-        className="absolute top-[56%] right-[8%] h-[6%] w-[14%] rounded-full"
-        style={{ backgroundColor: tokens.primary }}
-      />
-      <span
-        className="absolute top-[71%] left-[19%] h-[6%] w-[30%] rounded-full"
-        style={{ backgroundColor: tokens.soft }}
-      />
-      <span
-        className="absolute top-[71%] right-[8%] h-[6%] w-[10%] rounded-full"
-        style={{ backgroundColor: tokens.primary, opacity: 0.6 }}
-      />
-    </span>
-  )
-}
+import { useHoverPreview } from './use-hover-preview'
 
 type ThemeTileProps = {
   label: string
+  tokens: ThemeTokens
   isSelected: boolean
   onSelect: () => void
-  onPreview?: () => void
-  onPreviewEnd?: () => void
-  children: ReactNode
+  onPreview: () => void
+  onPreviewEnd: () => void
+  // only for a theme the visitor made
+  onEdit?: () => void
 }
 
-export function ThemeTile({ label, isSelected, onSelect, onPreview, onPreviewEnd, children }: ThemeTileProps) {
-  const labelStyle = isSelected ? 'text-strong' : 'text-soft group-hover:text-strong'
-  const markerStyle = isSelected ? '' : 'opacity-0 group-hover:opacity-50'
+export const themeTileStyle =
+  'relative flex h-[5.5rem] w-full min-w-0 cursor-pointer overflow-hidden rounded-control text-left text-sm font-semibold whitespace-nowrap'
+
+const ringBase = 'pointer-events-none absolute inset-0 rounded-control ring-inset transition-shadow'
+
+// a corner of the site in the theme: its sidebar, a heading, a line of text, a link and a button
+export function ThemeTile({ label, tokens, isSelected, onSelect, onPreview, onPreviewEnd, onEdit }: ThemeTileProps) {
+  const hover = useHoverPreview(onPreview, onPreviewEnd)
+  const ringStyle = isSelected ? 'ring-2 ring-strong' : 'ring-1 ring-line group-hover:ring-soft/60'
 
   return (
-    <button
-      type="button"
-      aria-pressed={isSelected}
-      onClick={onSelect}
-      onMouseEnter={onPreview}
-      onMouseLeave={onPreviewEnd}
-      className="group relative block min-w-0 cursor-pointer pb-1.5 text-left"
-    >
-      <span className="block transition-transform duration-150 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100">
-        {children}
-      </span>
-      <span className={`mt-1 block truncate text-xs font-bold transition-colors ${labelStyle}`}>{label}</span>
-      <span
-        className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary transition-opacity duration-150 ${markerStyle}`}
-        aria-hidden="true"
-      />
-    </button>
+    <div className="group relative min-w-0" {...hover}>
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        onClick={onSelect}
+        className={themeTileStyle}
+        style={{ backgroundColor: tokens.ink, color: tokens.strong }}
+      >
+        <span
+          className="w-3 shrink-0 border-r"
+          style={{ backgroundColor: tokens.rail, borderColor: tokens.line }}
+          aria-hidden="true"
+        />
+        <span className="flex min-w-0 flex-1 flex-col justify-between px-3 py-2.5">
+          <span className={`truncate text-base leading-tight font-bold ${onEdit ? 'pr-7' : ''}`}>{label}</span>
+          <span className="flex items-center gap-2 text-xs" aria-hidden="true">
+            <span style={{ color: tokens.soft }}>Text</span>
+            <span style={{ color: tokens.primary }}>Link</span>
+            <span
+              className="ml-auto rounded-sm px-1.5 py-0.5"
+              style={{ backgroundColor: tokens.raised, color: tokens.strong }}
+            >
+              Button
+            </span>
+          </span>
+        </span>
+        <span className={`${ringBase} ${ringStyle}`} aria-hidden="true" />
+      </button>
+      {onEdit && (
+        <button
+          type="button"
+          aria-label={`Edit ${label}`}
+          onClick={onEdit}
+          className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-md transition-colors hover:bg-white/[0.12]"
+          style={{ color: tokens.soft }}
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+        </button>
+      )}
+    </div>
   )
 }

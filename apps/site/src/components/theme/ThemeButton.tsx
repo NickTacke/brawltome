@@ -18,7 +18,7 @@ function useCloseOnOutsidePress(isOpen: boolean, close: () => void) {
     }
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         close()
       }
     }
@@ -47,7 +47,7 @@ export function ThemeButton({ className }: { className: string }) {
       </button>
       {isOpen && (
         <div className="fixed inset-x-3 bottom-3 z-50 max-h-[85dvh] overflow-y-auto rounded-control border border-line bg-ink p-4 shadow-xl md:absolute md:inset-x-auto md:right-0 md:bottom-full md:mb-3 md:max-h-none md:w-[21.25rem] md:overflow-visible">
-          <h2 className="text-base font-bold text-strong">Theme</h2>
+          <h2 className="mb-3 text-base font-bold text-strong">Theme</h2>
           <ThemePicker />
         </div>
       )}

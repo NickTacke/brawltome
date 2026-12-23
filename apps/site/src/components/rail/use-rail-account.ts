@@ -1,11 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { getRailAccount } from '../../server/account'
+import { themeAccount } from '../theme/account-themes'
 import type { RailAccount } from './rail-account'
 import { signedOutRail } from './rail-account'
 import { createRailAccountStore } from './rail-account-store'
 
 // one account for the whole page, shared by the rail, the mobile menu, the account page and the pin button
-export const railAccount = createRailAccountStore(() => getRailAccount())
+export const railAccount = createRailAccountStore(() => themeAccount.followRead(() => getRailAccount()))
 
 const serverSnapshot = () => signedOutRail
 

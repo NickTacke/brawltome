@@ -17,7 +17,7 @@ const DOCUMENT_PATH = '/docs/openapi.json'
 
 const PUBLIC_BASE_URL = 'https://api.brawltome.app/v1'
 
-const DISCORD_INVITE_URL = 'https://discord.gg/ft5CJyjkkS'
+const ACCOUNT_URL = 'https://brawltome.app/account'
 
 // what holds for every area; the docs overview shows it under its opening text
 const introduction = [
@@ -27,9 +27,8 @@ const introduction = [
   '',
   '## Authentication',
   '',
-  '`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site: ask for one on',
-  `[Discord](${DISCORD_INVITE_URL}) and say which site it is for. A leaked key is replaced on request, and the old one`,
-  'stops working.',
+  '`Authorization: Bearer bt_<32 letters and digits>`. Make a key on your',
+  `[account page](${ACCOUNT_URL}), up to five. Leaked one? Delete it there and it stops working at once.`,
   '',
   '## Errors',
   '',
@@ -47,8 +46,8 @@ const introduction = [
   '',
   '## Limits',
   '',
-  'Per key. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`. Each area',
-  'lists its limits.',
+  'All your keys share them. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`.',
+  'Each area lists its limits.',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {

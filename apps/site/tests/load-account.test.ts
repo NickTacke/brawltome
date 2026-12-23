@@ -188,6 +188,8 @@ describe('loadAccount for a signed in visitor', () => {
       peakRating: 1550,
       wins: 10,
       games: 20,
+      topLegends: [],
+      seasonRatings: [],
     })
 
     expect(page.pins[1]).toMatchObject({ brawlhallaId: 8, name: 'Eight', tier: null, rating: null, games: 0 })
@@ -201,7 +203,7 @@ describe('loadAccount for a signed in visitor', () => {
     const accountCalls = calls.filter(({ path }) => path.startsWith('/account'))
     const playerCalls = calls.filter(({ path }) => path.startsWith('/players'))
 
-    expect(accountCalls).toHaveLength(3)
+    expect(accountCalls).toHaveLength(4)
     expect(accountCalls.every(({ headers }) => headers.get('x-visitor-session') === token)).toBe(true)
     expect(playerCalls.some(({ headers }) => headers.has('x-visitor-session'))).toBe(false)
   })

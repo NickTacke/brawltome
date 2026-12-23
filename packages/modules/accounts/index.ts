@@ -19,6 +19,7 @@ import { dropProofEffectsView } from './migrations/0012-drop-proof-effects-view'
 import { dropAccountPreferences } from './migrations/0013-drop-preferences'
 import { addThemes } from './migrations/0014-add-themes'
 
+export { requireAccount } from './api/require-account'
 export {
   type Account,
   type AccountAuthentication,
