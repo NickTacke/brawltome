@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { pointsSince, withRefreshes } from '../domain/rating-history'
+import { pointsSince, withoutRepeats, withRefreshes } from '../domain/rating-history'
 import { onLadder, refreshed } from './fixtures/history-points'
 
 const first = onLadder('2026-12-24T12:00:00Z', 20)
@@ -8,12 +8,38 @@ const ladder = [first, last]
 
 const withRefresh = (at: string, games: number) => withRefreshes(ladder, [refreshed(at, games)])
 
+describe('withoutRepeats', () => {
+  const repeated = onLadder('2026-12-24T13:00:00Z', 17)
+
+  test('leaves out an older answer the ladder gave again for a while', () => {
+    const repeatedAgain = onLadder('2026-12-24T14:00:00Z', 18)
+
+    expect(withoutRepeats([first, repeated, repeatedAgain, last])).toEqual(ladder)
+  })
+
+  test('keeps fewer games that never come back, as a new season starts with those', () => {
+    const next = onLadder('2026-12-24T14:00:00Z', 19)
+
+    expect(withoutRepeats([first, repeated, next])).toEqual([first, repeated, next])
+  })
+
+  test('keeps a change without a game', () => {
+    const newTier = onLadder('2026-12-24T13:00:00Z', 20, { tier: 'Valhallan' })
+
+    expect(withoutRepeats([first, newTier, last])).toEqual([first, newTier, last])
+  })
+})
+
 describe('withRefreshes', () => {
   test('adds the refreshes before the first ladder point and after the last', () => {
     const before = refreshed('2026-12-24T09:00:00Z', 8)
     const after = refreshed('2026-12-24T18:20:00Z', 33)
 
     expect(withRefreshes(ladder, [before, after])).toEqual([before, first, last, after])
+  })
+
+  test('ignores a refresh before the first ladder point with more games', () => {
+    expect(withRefresh('2026-12-24T11:00:00Z', 300)).toEqual(ladder)
   })
 
   test('ignores a refresh between two ladder points', () => {

@@ -17,9 +17,11 @@ export type PlayerStandingsReader = {
   ): Promise<{ season: number; ladders: LadderHistory[] }>
 }
 
-export function createPlayerStandingsReader(database: Database): PlayerStandingsReader {
-  const cachedSeasonStarts = createSeasonStartsReader(database)
-
+// hand in the season starts when something else reads them too, finding them goes through the whole rating history
+export function createPlayerStandingsReader(
+  database: Database,
+  cachedSeasonStarts = createSeasonStartsReader(database),
+): PlayerStandingsReader {
   return {
     async currentSeason() {
       return seasonAt(await cachedSeasonStarts(), new Date())

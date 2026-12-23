@@ -22,9 +22,10 @@ function changesOf({ before, points }: LadderPoints): Change[] {
   return seen.slice(1).map((to, index) => ({ from: seen[index], to }))
 }
 
-// a player on the ladder can't play without us seeing it. a new tier or region alone is no play
+// a player on the ladder can't play without us seeing it. a new tier or region alone is no play, and fewer games are the
+// start of a season
 function isWatchedPlay({ from, to }: Change): boolean {
-  return from.source === 'ladder' && to.at > historyBeganAt && to.games !== from.games
+  return from.source === 'ladder' && to.at > historyBeganAt && to.games > from.games
 }
 
 function isSameSession(session: PlaySession, { to }: Change): boolean {
@@ -60,6 +61,5 @@ export function playSessions(ladder: LadderPoints): PlaySession[] {
     }
   }
 
-  // the ladder can repeat an older answer, which takes games back for a moment
-  return sessions.filter(({ games }) => games > 0)
+  return sessions
 }

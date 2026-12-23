@@ -24,6 +24,15 @@ describe('choosePlayerNames', () => {
     })
   })
 
+  test('leaves a placeholder out of the other names', () => {
+    const names = stored({
+      ranked: { name: 'Now', observedAt: new Date('2026-10-05T12:00:00Z') },
+      career: { name: `Player ${brawlhallaId}`, observedAt: new Date('2026-10-01T12:00:00Z') },
+    })
+
+    expect(choosePlayerNames(brawlhallaId, names)?.aliases).toEqual([])
+  })
+
   test('falls back to the imported name', () => {
     expect(choosePlayerNames(brawlhallaId, stored({ imported: 'Long ago' }))?.name).toBe('Long ago')
   })

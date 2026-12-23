@@ -114,6 +114,18 @@ describe('historyOf', () => {
     expect(await historyOf(411, { season: 55 })).toEqual({ season: 55, ladders: [] })
   })
 
+  test('leaves out an older answer the ladder repeated, and rows without a rating', async () => {
+    await ladder.oneVsOne(monday, 413, { games: 23 })
+    await ladder.oneVsOne(tuesday, 413, { games: 20 })
+    await ladder.oneVsOne(wednesday, 413, { games: 23 })
+    await ladder.oneVsOne(thursday, 413, { games: 25 })
+    await ladder.soloTwoVsTwo(monday, 413, { rating: 0 })
+
+    const { ladders } = await historyOf(413)
+
+    expect(ladders.map(({ mode, points }) => [mode, points.map(({ games }) => games)])).toEqual([['1v1', [23, 23, 25]]])
+  })
+
   test('has the point before since, and leaves out a ladder nothing happened on after it', async () => {
     await ladder.oneVsOne(monday, 421, { games: 20 })
     await ladder.oneVsOne(tuesday, 421, { games: 22 })
