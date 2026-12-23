@@ -264,6 +264,44 @@ describe('the items the camera frames', () => {
     ])
   })
 
+  describe('a crate a sidekick carries across the stage', () => {
+    // let go at 160, a little lower and to the side, from where it falls
+    const carried: FramedObject = {
+      ...itemOf({ class: 'a__AnimationWeaponCrate', owner: null, from: 100, to: 900 }),
+      transform: [
+        [100, 1, 0, 0, 1, 3000, 300],
+        [159, 1, 0, 0, 1, 640, 300],
+        [160, 1, 0, 0, 1, 700, 350],
+        [180, 1, 0, 0, 1, 700, 600],
+      ],
+    }
+
+    test('until it lets go, in any match', () => {
+      const itemsAt = framedAt(carried, 4)
+
+      expect(itemsAt(99)).toEqual([])
+      expect(itemsAt(100)).toEqual([{ x: 3000, y: 300 - 75 / 2, hard: false }])
+      expect(itemsAt(159)).toEqual([{ x: 640, y: 300 - 75 / 2, hard: false }])
+      expect(itemsAt(160)).toEqual([])
+    })
+
+    test('until someone takes it from the sidekick', () => {
+      const itemsAt = framedAt({ ...carried, to: 182, transform: carried.transform.slice(0, 2) }, 4)
+
+      expect(itemsAt(159)).toHaveLength(1)
+      expect(itemsAt(160)).toEqual([])
+    })
+
+    test('for 5 seconds with two players, as every item from the sky', () => {
+      const itemsAt = framedAt(carried)
+
+      expect(itemsAt(100)).toHaveLength(1)
+      expect(itemsAt(180)).toEqual([{ x: 700, y: 600 - 75 / 2, hard: false }])
+      expect(itemsAt(411)).toHaveLength(1)
+      expect(itemsAt(412)).toEqual([])
+    })
+  })
+
   test('no item with more than two players', () => {
     for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
       expect(framedAt(itemOf({ class: name, owner: null, from: 100, to: 900 }), 3)(200)).toEqual([])

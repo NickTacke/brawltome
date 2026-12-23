@@ -495,6 +495,8 @@ function keyAt(keys: Key[], step: number): { x: number; y: number } {
 // many steps after it's made, and a gadget's from when it falls
 const spawnWait = 73
 const crateLead = 38
+// how long an item is framed after it's made
+const framedSteps = Math.ceil(CAMERA.itemMs / CAMERA.stepMs)
 // a thrown weapon is in flight (its state 1) until its art's speed changes by more than this in a step, past the
 // throw's own first steps: it hit the ground, a wall or a player; it stops a step sooner when it stops dead
 const flightTurn = 10
@@ -601,10 +603,24 @@ function dangerEndOf(object: CameraObject, animations: Array<[string, string]>):
 // one that falls from the sky falls straight down, and one knocked out of a player's hands flies off to a side
 const fallsFromSky = ({ transform: [first, second] }: CameraObject) => !second || first[5] === second[5]
 
+// carriedEndOf is the step a sidekick that flies across the stage lets go of its crate, or someone takes it. such a crate
+// moves left from the start, where one from the sky falls. undefined for every other item
+function carriedEndOf({ class: name, transform }: CameraObject): number | undefined {
+  const next = transform.findIndex(([, , , , , x, y], index) => {
+    const before = transform[index - 1]
+
+    return before !== undefined && (x >= before[5] || y !== before[6])
+  })
+
+  const last = next < 0 ? transform.length - 1 : next - 1
+
+  return name === crateClass && last > 0 ? transform[last][0] + 1 : undefined
+}
+
 // skySpanOf is when an item from the sky is framed: from when it falls until 5 seconds after it was made
 function skySpanOf(object: CameraObject): Span {
   const made = object.from - (object.class === crateClass ? crateLead : spawnWait)
-  const to = Math.min(object.to, made + Math.ceil(CAMERA.itemMs / CAMERA.stepMs))
+  const to = Math.min(object.to, made + framedSteps)
 
   return { from: made + spawnWait, to, hard: false }
 }
@@ -612,7 +628,11 @@ function skySpanOf(object: CameraObject): Span {
 // duelSpanOf is when an item is framed in a match of two players: a thrown weapon in flight, a thrown gadget while it's
 // a danger, and a crate or a gadget from the sky
 function duelSpanOf(object: CameraObject, animations: Array<[string, string]>): Span | undefined {
-  const { from, owner } = object
+  const { from, to, owner } = object
+
+  if (carriedEndOf(object) !== undefined) {
+    return { from, to: Math.min(to, from + framedSteps - 1), hard: false }
+  }
 
   if (object.class === crateClass) {
     return skySpanOf(object)
@@ -636,6 +656,13 @@ function fadeSpanOf({ owner, alpha, to }: CameraObject): Span | undefined {
   return owner !== null && alpha?.length ? { from: to - fadeSteps, to, hard: false } : undefined
 }
 
+// carriedSpanOf is when a crate is framed in any match because a sidekick carries it across the stage (its state 3)
+function carriedSpanOf(object: CameraObject): Span | undefined {
+  const to = carriedEndOf(object)
+
+  return to === undefined ? undefined : { from: object.from, to, hard: false }
+}
+
 function itemsOfObject(object: CameraObject, timeline: CameraTimeline, options: CameraOptions): Item[] {
   const isWeapon = object.class.startsWith(weaponClass)
   const height = options.itemHeights?.[object.class] ?? ITEM_HEIGHTS[object.class]
@@ -645,11 +672,11 @@ function itemsOfObject(object: CameraObject, timeline: CameraTimeline, options: 
   }
 
   const isDuel = Object.keys(timeline.state).length === 2
-  const duelSpan = isDuel ? duelSpanOf(object, timeline.objectAnimations ?? []) : undefined
-  const spans = [duelSpan, fadeSpanOf(object)].filter((span) => span !== undefined)
+  const span = isDuel ? duelSpanOf(object, timeline.objectAnimations ?? []) : carriedSpanOf(object)
+  const spans = [span, fadeSpanOf(object)].filter((each) => each !== undefined)
   const drop = (height ?? defaultItemHeight) / 2
 
-  return spans.map((span) => ({ ...span, keys: object.transform, drop }))
+  return spans.map((each) => ({ ...each, keys: object.transform, drop }))
 }
 
 function itemAt(item: Item, step: number) {
