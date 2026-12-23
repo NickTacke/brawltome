@@ -10,7 +10,6 @@ function PlayerName({ player }: { player: SittingPlayer }) {
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
       preload={false}
-      title={player.name}
       className="min-w-0 truncate transition-colors hover:text-primary"
     >
       {player.name}

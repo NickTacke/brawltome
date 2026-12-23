@@ -68,6 +68,14 @@ describe('leaderboard page', () => {
     expect(rowLinks(renderBoard(boardWith({ identity: team(guild, guild) }), { isTeams: true }))).toEqual(['/player/1'])
   })
 
+  test('does not repeat a name or a guild in a tooltip', () => {
+    const html = renderBoard(boardWith({ identity: team(guild, guild) }), { isTeams: true })
+    const nameLinks = html.match(/<a[^>]*href="\/(player|guild)\/[^>]*>/g) ?? []
+
+    expect(nameLinks).not.toBeEmpty()
+    expect(nameLinks.filter((link) => link.includes('title='))).toEqual([])
+  })
+
   test("opens the player from the arrow of the day's move, which lies over the row's link", () => {
     const dayChange = { placesClimbed: 1, rating: 47, wins: 20, losses: 1 }
     const arrow = /<a[^>]*href="\/player\/1"[^>]*><span title="Up 1 place in 24 h"/
