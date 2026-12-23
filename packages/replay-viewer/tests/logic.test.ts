@@ -3,7 +3,7 @@ import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-cor
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
 import { namePointOf, nameScaleOf, stackNames } from '../src/draw/draw-names'
 import { hitboxPartsAt } from '../src/hitbox-runs'
-import { actionOfHeldKey, actionOfKey, actionOfReleasedKey } from '../src/hooks/keyboard'
+import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
@@ -42,9 +42,6 @@ test('the shortcuts', () => {
   expect(actionOfKey(']', false)).toEqual({ type: 'speed', direction: 1 })
   expect(actionOfKey('c', false)).toEqual({ type: 'camera' })
   expect(actionOfKey('f', false)).toEqual({ type: 'fullscreen' })
-  expect(actionOfKey('t', false)).toEqual({ type: 'names', isHeld: true })
-  expect(actionOfReleasedKey('T')).toEqual({ type: 'names', isHeld: false })
-  expect(actionOfReleasedKey('f')).toBeUndefined()
   expect(actionOfKey('n', false)).toEqual({ type: 'knockout', direction: 1 })
   expect(actionOfKey('P', false)).toEqual({ type: 'knockout', direction: -1 })
   expect(actionOfKey('x', false)).toBeUndefined()

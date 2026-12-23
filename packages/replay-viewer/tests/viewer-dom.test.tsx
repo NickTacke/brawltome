@@ -1089,41 +1089,145 @@ describe('the names over players', () => {
       : []
   }
 
-  function release(key: string): void {
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
-    })
-  }
+  const short = ['HAK', 'CAV']
+  const whole = ['HAKAI', 'Cavalo Silva']
 
   const players = [
     { slot: 1, name: 'HAKAI' },
     { slot: 2, name: 'Cavalo Silva' },
   ]
 
-  test('are whole for as long as T is held', () => {
-    const { handle } = render({ players, defaultOverlays: { names: true }, defaultStep: 310 })
+  const named: Partial<MatchPlayerProps> = { players, defaultOverlays: { names: true }, defaultStep: 310 }
 
-    act(() => button('Play').focus())
-    expect(namesOn(handle)).toEqual(['HAK', 'CAV'])
+  function clickOn(element: Element | null): void {
+    act(() => {
+      element?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    })
+  }
 
-    press('t')
-    expect(namesOn(handle)).toEqual(['HAKAI', 'Cavalo Silva'])
-
-    release('t')
-    expect(namesOn(handle)).toEqual(['HAK', 'CAV'])
-  })
-
-  test('are short again when the window loses the key', () => {
-    const { handle } = render({ players, defaultOverlays: { names: true }, defaultStep: 310 })
-
-    act(() => button('Play').focus())
-    press('t')
+  // whether the viewer took the key, which then doesn't move the focus
+  function pressTab(options: KeyboardEventInit = {}): boolean {
+    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...options })
 
     act(() => {
-      window.dispatchEvent(new Event('blur'))
+      document.activeElement?.dispatchEvent(event)
     })
 
-    expect(namesOn(handle)).toEqual(['HAK', 'CAV'])
+    return event.defaultPrevented
+  }
+
+  function releaseTab(): void {
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+    })
+  }
+
+  test('are whole for as long as Tab is held, after a click in the viewer', () => {
+    const { handle } = render(named)
+
+    clickOn(container.querySelector('canvas'))
+    expect(namesOn(handle)).toEqual(short)
+
+    expect(pressTab()).toBe(true)
+    expect(pressTab({ repeat: true })).toBe(true)
+    expect(namesOn(handle)).toEqual(whole)
+
+    releaseTab()
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('take Tab with the focus on a button that was clicked', () => {
+    const { handle } = render(named)
+
+    clickOn(button('Play'))
+    act(() => button('Play').focus())
+
+    expect(pressTab()).toBe(true)
+    expect(namesOn(handle)).toEqual(whole)
+  })
+
+  test('leave Tab to someone who got to the viewer by Tab', () => {
+    const { handle } = render(named)
+
+    act(() => button('Play').focus())
+
+    expect(pressTab()).toBe(false)
+    expect(namesOn(handle)).toEqual(short)
+  })
+
+  test('leave Tab alone while no names are shown', () => {
+    render({ ...named, defaultOverlays: {} })
+    clickOn(container.querySelector('canvas'))
+
+    expect(pressTab()).toBe(false)
+  })
+
+  test('take Tab once the names are turned on in the menu', () => {
+    const { handle, rerender } = render({ ...named, overlays: {} })
+
+    clickOn(button('View'))
+    rerender({ ...named, overlays: { names: true } })
+
+    expect(pressTab()).toBe(true)
+    expect(namesOn(handle)).toEqual(whole)
+  })
+
+  test('hand Tab back on Shift+Tab or Escape, until the next click', () => {
+    render(named)
+
+    const canvas = container.querySelector('canvas')
+
+    clickOn(canvas)
+    expect(pressTab({ shiftKey: true })).toBe(false)
+    expect(pressTab()).toBe(false)
+
+    clickOn(canvas)
+    expect(pressTab()).toBe(true)
+    releaseTab()
+
+    press('Escape')
+    expect(pressTab()).toBe(false)
+  })
+
+  test("leave Tab to a field in the page's content and to the rest of the page", () => {
+    render({ ...named, children: <input aria-label="Note" /> })
+
+    const field = container.querySelector<HTMLInputElement>('input[aria-label="Note"]')
+    const outside = document.createElement('button')
+
+    document.body.append(outside)
+
+    clickOn(field)
+    act(() => field?.focus())
+    expect(pressTab()).toBe(false)
+
+    clickOn(container.querySelector('canvas'))
+    act(() => outside.focus())
+    expect(pressTab()).toBe(false)
+
+    outside.remove()
+  })
+
+  test('are short again when the viewer can miss that Tab was let go', () => {
+    const { handle, rerender } = render(named)
+
+    const hold = () => {
+      clickOn(container.querySelector('canvas'))
+      pressTab()
+      expect(namesOn(handle)).toEqual(whole)
+    }
+
+    hold()
+    act(() => void window.dispatchEvent(new Event('blur')))
+    expect(namesOn(handle)).toEqual(short)
+
+    hold()
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Meta', metaKey: true })))
+    expect(namesOn(handle)).toEqual(short)
+
+    hold()
+    rerender({ ...named, keyboard: false })
+    expect(namesOn(handle)).toEqual(short)
   })
 })
 
@@ -1173,6 +1277,30 @@ describe('the screen shake', () => {
     } finally {
       window.matchMedia = matchMediaBefore
     }
+  }
+
+  test('never moves for someone who asked for less motion', () => {
+    withLessMotion(() => {
+      const still = levelAt({ camera: 'game', overlays: {} })
+
+      expect(levelAt({ camera: 'game', overlays: isOn })).toEqual(still)
+    })
+  })
+
+  // what the View menu can turn on and off
+  function switchesInMenu(): string | null | undefined {
+    levelAt({ camera: 'game', overlays: {} })
+    act(() => button('View').click())
+
+    return container.querySelector('.btv-toggles')?.textContent
+  }
+
+  test('has a switch in the View menu', () => {
+    expect(switchesInMenu()).toContain('Screen shake')
+  })
+
+  test('has no switch for someone who asked for less motion', () => {
+    withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
   })
 })
 
@@ -1277,30 +1405,6 @@ describe('the control bar', () => {
 
     if (!track) {
       throw new Error('no track')
-  }
-
-  test('never moves for someone who asked for less motion', () => {
-    withLessMotion(() => {
-      const still = levelAt({ camera: 'game', overlays: {} })
-
-      expect(levelAt({ camera: 'game', overlays: isOn })).toEqual(still)
-    })
-  })
-
-  // what the View menu can turn on and off
-  function switchesInMenu(): string | null | undefined {
-    levelAt({ camera: 'game', overlays: {} })
-    act(() => button('View').click())
-
-    return container.querySelector('.btv-toggles')?.textContent
-  }
-
-  test('has a switch in the View menu', () => {
-    expect(switchesInMenu()).toContain('Screen shake')
-  })
-
-  test('has no switch for someone who asked for less motion', () => {
-    withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
     }
 
     let isCaptured = false

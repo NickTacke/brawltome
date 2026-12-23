@@ -15,6 +15,7 @@ import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
+import { useHeldTab } from '../hooks/use-held-tab'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
@@ -156,7 +157,6 @@ type KeyContext = {
   onMarkerSelect: ((id: string) => void) | undefined
   toggleCamera: () => void
   toggleFullscreen: () => void
-  showFullNames: (isShown: boolean) => void
 }
 
 function jumpToMarker(context: KeyContext, direction: -1 | 1): void {
@@ -230,12 +230,6 @@ function runKeyAction(action: KeyAction, context: KeyContext): void {
 
     case 'fullscreen': {
       context.toggleFullscreen()
-
-      return
-    }
-
-    case 'names': {
-      context.showFullNames(action.isHeld)
 
       return
     }
@@ -451,7 +445,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useArtStateReport(artState, props.onArtStateChange)
 
-  const [hasFullNames, setHasFullNames] = useState(false)
+  const hasFullNames = useHeldTab(rootRef, keyboard, overlays.names)
 
   useFrameDrawing({
     canvasRef,
@@ -524,7 +518,6 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       onMarkerSelect: props.onMarkerSelect,
       toggleCamera: () => setCamera(camera === 'game' ? 'stage' : 'game'),
       toggleFullscreen: fullscreen.toggle,
-      showFullNames: setHasFullNames,
     })
   })
 

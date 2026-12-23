@@ -8,8 +8,6 @@ export type KeyAction =
   | { type: 'camera' }
   | { type: 'fullscreen' }
   | { type: 'knockout'; direction: -1 | 1 }
-  // the full names show for as long as the key is down
-  | { type: 'names'; isHeld: boolean }
 
 // the shortcuts, as the README lists them
 export function actionOfKey(key: string, isShift: boolean): KeyAction | undefined {
@@ -82,11 +80,6 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
       return { type: 'knockout', direction: -1 }
     }
 
-    case 't':
-    case 'T': {
-      return { type: 'names', isHeld: true }
-    }
-
     default: {
       return undefined
     }
@@ -112,12 +105,12 @@ const typedInputs = new Set([
 ])
 
 // a field the visitor types into, such as one the page puts inside the viewer, keeps every key
-function isTypedInto(target: HTMLElement): boolean {
-  if (target instanceof HTMLTextAreaElement || target.isContentEditable) {
-    return true
+export function isTypedInto(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) {
+    return typedInputs.has(target.type)
   }
 
-  return target instanceof HTMLInputElement && typedInputs.has(target.type)
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)
 }
 
 // keys a focused control handles itself: a field all of them, a button or checkbox Space and Enter, a select its
@@ -160,13 +153,6 @@ export function keyActionOf(event: KeyboardEvent): KeyAction | undefined {
   }
 
   return actionOfHeldKey(event.key, event.shiftKey, event.repeat)
-}
-
-// what letting a key go does, wherever the focus is by then
-export function actionOfReleasedKey(key: string): KeyAction | undefined {
-  const action = actionOfKey(key, false)
-
-  return action?.type === 'names' ? { type: 'names', isHeld: false } : undefined
 }
 
 function isToggle(action: KeyAction): boolean {
