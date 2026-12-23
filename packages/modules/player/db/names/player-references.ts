@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { CanonicalPlayerNameEvidence, PlayerReference, PlayerReferenceQueries } from '../../domain/canonical-name'
 import { isUsablePlayerName, selectCanonicalPlayerName } from '../../domain/canonical-name'
-import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
+import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
 import { createPostgresCareerPlayers } from '../career/postgres-career-players'
 import { createPostgresRankedPlayers } from '../ranked/postgres-ranked-players'
 import { createPostgresLeaderboardPlayerNames } from './leaderboard-names'

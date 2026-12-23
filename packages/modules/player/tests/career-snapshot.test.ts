@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { decodeV0CareerNameCandidate, decodeV0CareerSnapshot } from '../source/career-snapshot'
+import { decodeV0CareerNameCandidate } from '../domain/name-encoding'
+import { decodeV0CareerSnapshot } from '../source/career-snapshot'
 
 const completeSnapshot = {
   brawlhalla_id: 91913839,

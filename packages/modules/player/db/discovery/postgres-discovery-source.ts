@@ -7,8 +7,8 @@ import type {
   PlayerDiscoverySnapshotStream,
   PlayerDiscoverySource,
 } from '../../domain/discovery-facts'
+import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
 import { isLadderNewer } from '../../domain/ranked-observation'
-import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
 
 const deliveredTrimBatch = 1_000
 

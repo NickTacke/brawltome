@@ -7,7 +7,7 @@ import type {
   V0CareerSnapshot,
 } from '../../domain/career-profile'
 import { CAREER_FRESHNESS_SECONDS, careerFreshness } from '../../domain/career-profile'
-import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
+import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
 
 export type CanonicalCareerEffect = {
   operationId: string

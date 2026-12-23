@@ -23,11 +23,11 @@ player discovery facts. The migrations in `migrations/` own it.
   - `background-refresh/`: what decides who is refreshed without being asked: profile views, how old each profile is,
     the players ranked coverage looks after, and when primary monitoring was last reconciled
 - `source/`: decodes what Brawlhalla's API sends: a ranked answer, a career answer and a Steam search.
-- `refresh/`: what a refresh request does. `refresh-plan.ts` decides which sections are stale, `interactive-refresh.ts`
-  joins a running refresh or reserves a new one, `ranked-section.ts` and `career-section.ts` fetch one section and store
-  it, and `refresh-settled.ts` tells when a refresh is over.
+- `refresh/`: refreshing a player on request. `refresh-plan.ts` decides which sections are stale,
+  `interactive-refresh.ts` joins a running refresh or reserves a new one, and `refresh-settled.ts` tells when it is
+  over. `ranked-section.ts` and `career-section.ts` fetch one section and store it; the refresh job runs them.
 - `jobs/`: the player refresh and the name verification, how they are reserved and queued, and the monitoring schedules.
-- `planners/`: which players to refresh or verify next, and the recorder of the ladder days.
+- `planners/`: which players to refresh next, checking the names that wait for V0, and the recorder of the ladder days.
 - `api/`: `procedures.ts` holds the oRPC procedures. The other files read or map one answer each.
 - `config.ts`: the planners' settings, read from the environment.
 
