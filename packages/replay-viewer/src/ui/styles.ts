@@ -149,7 +149,7 @@ export const VIEWER_CSS = withFallbacks(`
 /* the game's HUD. one em is a portrait, which follows the stage's width */
 .btv-hud {
   position: absolute; inset: 0 0 auto; padding: 0.2em 0.4em; box-sizing: border-box; pointer-events: none;
-  font-size: clamp(24px, 3.9cqw, 64px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+  font-size: max(24px, 3.67cqw); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
   /* the KO in the middle, or left of it where the players leave no room */
   display: grid; grid-template-columns: minmax(0, 1fr) fit-content(100%) minmax(max-content, 1fr); column-gap: 0.4em;
 }
