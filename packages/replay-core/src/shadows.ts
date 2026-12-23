@@ -1,6 +1,6 @@
-// the shadow the game draws on the ground under a player or an item. no Node APIs. the rules are class `_-T1` in 11.00
-// and the bounds Entity and the items give it, as `bhnative dump --code` prints them; compared with the game's own
-// replays frame by frame
+// the shadow the game draws on the ground under a player, a companion or an item. no Node APIs. the rules are class
+// `_-T1` in 11.00 and the bounds Entity, the companions and the items give it, as `bhnative dump --code` prints them;
+// compared with the game's own replays frame by frame
 import { positionAt } from './motion.ts'
 import type { StageSegment } from './stage.ts'
 import { segmentAt } from './stage.ts'
@@ -43,6 +43,18 @@ const SIDES = new Map<string, [number, number]>([
 ])
 
 const DEFAULT_SIDES: [number, number] = [39.1, 60.6]
+
+// half the width of each companion, by its animation class, and where it casts from, y down from its place
+const COMPANIONS = new Map<string, { side: number; y: number }>([
+  ['a__CompanionAnimation', { side: 53.4, y: -5 }],
+  ['a__CompanionAnimationGhost1', { side: 32.7, y: -130 }],
+  ['a__CompanionAnimationNix1', { side: 32.7, y: -5 }],
+  ['a__CompanionAnimationButterscotch', { side: 32.7, y: -5 }],
+  ['a__CompanionAnimationDomoJr', { side: 32.7, y: -5 }],
+  ['a__CompanionAnimationMurphy1', { side: 32.7, y: -5 }],
+  ['a__CompanionAnimationTanuki1', { side: 27.5, y: 0 }],
+  ['a__CompanionAnimationDonkey1', { side: 45, y: 0 }],
+])
 
 // players and items fall through these
 const OPEN_KINDS = new Set(['TriggerCollision', 'MudCollision'])
@@ -158,13 +170,19 @@ function playerCaster(timeline: Timeline, slot: string, step: number): Caster[] 
   return [{ ...position, left: isFacingRight ? behind : ahead, right: isFacingRight ? ahead : behind }]
 }
 
-// a weapon that was thrown or knocked away. one that waits in its light to be picked up casts none
-function itemCaster(timeline: Timeline, pose: ObjectPose): Caster[] {
+// a weapon that was thrown or knocked away, or a companion. one that waits in its light to be picked up casts none
+function objectCaster(timeline: Timeline, pose: ObjectPose): Caster[] {
   const name = timeline.objects?.[pose.index]?.class ?? ''
   const isItem = name.startsWith('a__AnimationWeapon') && name !== 'a__AnimationWeaponCrate'
   const [, , , , x, y] = pose.matrix
 
-  return isItem ? [{ x, y: y - SHADOW.itemLift, left: SHADOW.itemSide, right: SHADOW.itemSide }] : []
+  if (isItem) {
+    return [{ x, y: y - SHADOW.itemLift, left: SHADOW.itemSide, right: SHADOW.itemSide }]
+  }
+
+  const companion = COMPANIONS.get(name)
+
+  return companion ? [{ x, y: y + companion.y, left: companion.side, right: companion.side }] : []
 }
 
 // shadowsAt lists the shadows on the ground at a step; none for a timeline without its stage
@@ -177,7 +195,7 @@ export function shadowsAt(timeline: Timeline, step: number): Shadow[] {
 
   const casters = [
     ...Object.keys(timeline.state).flatMap((slot) => playerCaster(timeline, slot, step)),
-    ...objectsAt(timeline, step).flatMap((pose) => itemCaster(timeline, pose)),
+    ...objectsAt(timeline, step).flatMap((pose) => objectCaster(timeline, pose)),
   ]
 
   return casters.flatMap((caster) => shadowOf(caster, grounds))

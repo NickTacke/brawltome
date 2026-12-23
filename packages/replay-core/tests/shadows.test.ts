@@ -121,17 +121,17 @@ describe("a player's shadow", () => {
   })
 })
 
-test('a thrown weapon casts one too, one waiting to be picked up or an effect none', () => {
-  const objectAt = (name: string, x: number): NonNullable<Timeline['objects']>[number] => ({
-    from: 0,
-    to: 100,
-    owner: null,
-    file: 'Gfx.swf',
-    class: name,
-    animation: [[0, 0, 0, 0]],
-    transform: [[0, 1, 0, 0, 1, x, 499]],
-  })
+const objectAt = (name: string, x: number): NonNullable<Timeline['objects']>[number] => ({
+  from: 0,
+  to: 100,
+  owner: null,
+  file: 'Gfx.swf',
+  class: name,
+  animation: [[0, 0, 0, 0]],
+  transform: [[0, 1, 0, 0, 1, x, 499]],
+})
 
+test('a thrown weapon casts one too, one waiting to be picked up or an effect none', () => {
   const objects = [
     objectAt('a__AnimationWeaponAxe', 200),
     objectAt('a__AnimationWeaponCrate', 500),
@@ -142,4 +142,15 @@ test('a thrown weapon casts one too, one waiting to be picked up or an effect no
 
   expect(shadows).toHaveLength(1)
   expect(shadows[0]?.fromX).toBeCloseTo(200 - 80 * (1 - 10 / 350))
+})
+
+test('a companion casts one as wide as it is', () => {
+  const objects = [objectAt('a__CompanionAnimationNix1', 200), objectAt('a__CompanionAnimationDonkey1', 600)]
+  const shadows = shadowsAt(timelineOf([floor], { x: 400, y: 0 }, objects), 0)
+  const strength = 1 - 6 / 350
+
+  expect(shadows.map(({ fromX, toX }) => toX - fromX)).toEqual([
+    expect.closeTo(65.4 * strength),
+    expect.closeTo(90 * (1 - 1 / 350)),
+  ])
 })
