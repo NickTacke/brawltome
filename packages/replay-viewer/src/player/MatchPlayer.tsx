@@ -145,7 +145,6 @@ export type ReplayViewerHandle = {
 const defaultTrailSteps = 60
 const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
-const noUrls: string[] = []
 // while nothing can draw the match yet, nothing is drawn
 const noArt: ViewerArt = { drawPlayer: () => undefined }
 
@@ -435,7 +434,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const pageOverlay = usePageOverlay(props)
-  const headUrls = useMemo(() => headUrlsOf(match), [match])
+  const headUrls = useMemo(() => headUrlsOf(match, overlays), [match, overlays])
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
@@ -446,7 +445,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useTakeOver(shown)
 
-  usePicturesAhead(overlays.hud || overlays.knockouts ? headUrls : noUrls)
+  usePicturesAhead(headUrls)
 
   useArtStateReport(artState, props.onArtStateChange)
 

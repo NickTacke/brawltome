@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 // usePicturesAhead loads pictures before they show, so a face that shows for a moment is there at once
 export function usePicturesAhead(urls: string[]): void {
-  const key = JSON.stringify([...new Set(urls)])
+  const key = JSON.stringify(urls)
 
   useEffect(() => {
     const images = readUrls(key).map((url) => {

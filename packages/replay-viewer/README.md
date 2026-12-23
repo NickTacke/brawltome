@@ -115,8 +115,9 @@ const match = {
 A picture that fails to load is left out, and the match plays without it. Pictures on another origin need CORS
 headers, as the viewer fetches them itself.
 
-The heads are images from the art's host. A page with a content security policy allows that host in `img-src` as well as
-in `connect-src`; without it the corner falls back as above.
+A page with a content security policy allows both `https://api.brawltome.app` and `https://art.brawltome.app` in
+`connect-src`, for the art, and in `img-src`, for the heads: the API sends the browser on to the art's host for files
+that matches share. Without them in `img-src` the corner falls back as above.
 
 ## Props
 

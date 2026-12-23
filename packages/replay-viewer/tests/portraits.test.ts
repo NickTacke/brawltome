@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { PlayerInfo } from '../src/match'
 import { prepareMatch, withPlayers } from '../src/match'
+import { DEFAULT_OVERLAYS } from '../src/overlays'
 import { headUrlsOf, picturesOf } from '../src/portraits'
 import { viewerTimeline } from './fixture'
 
@@ -42,6 +43,26 @@ describe('picturesOf', () => {
   })
 })
 
-test('headUrlsOf is every face of every head', () => {
-  expect(headUrlsOf(matchOf({ head, portraitUrl: 'page.webp' }))).toEqual(['head.webp', 'ko.webp'])
+describe('headUrlsOf', () => {
+  const whole = { ...head, victory: { url: 'victory.webp', ...place } }
+
+  const urlsWith = (
+    overlays: { hud: boolean; knockouts: boolean },
+    player: Omit<PlayerInfo, 'slot'> = { head: whole },
+  ) => headUrlsOf(matchOf(player), { ...DEFAULT_OVERLAYS, ...overlays })
+
+  test('is the faces the corner and the KO line can show', () => {
+    expect(urlsWith({ hud: true, knockouts: false })).toEqual(['head.webp', 'ko.webp'])
+    expect(urlsWith({ hud: false, knockouts: true })).toEqual(['ko.webp', 'victory.webp'])
+    expect(urlsWith({ hud: true, knockouts: true })).toEqual(['head.webp', 'ko.webp', 'victory.webp'])
+    expect(urlsWith({ hud: false, knockouts: false })).toEqual([])
+  })
+
+  test('has the usual face for one the head does not have', () => {
+    expect(urlsWith({ hud: false, knockouts: true }, { head })).toEqual(['ko.webp', 'head.webp'])
+  })
+
+  test("leaves out a head the page's own portrait hides", () => {
+    expect(urlsWith({ hud: true, knockouts: true }, { head: whole, portraitUrl: 'page.webp' })).toEqual([])
+  })
 })

@@ -1,6 +1,7 @@
 // which pictures a player's portrait in the corner and in the KO line can show, the one to show first
 import type { Rect } from '@brawltome/replay-core'
 import type { Match } from './match'
+import type { Overlays } from './overlays'
 
 // one picture of a head, as the match's art has it. the place is where it goes on its disc, in the disc's diameters from
 // its top left corner: it stands out over the disc, as in the game
@@ -25,11 +26,23 @@ function facesOf(head: Head, face: FaceName): PortraitPicture[] {
   return asked ? [onDisc(asked), onDisc(head)] : [onDisc(head)]
 }
 
-// headUrlsOf is every face the match's art has, so a page can load them before they show
-export function headUrlsOf(match: Match): string[] {
-  const faces = [...match.heads.values()].flatMap((head) => [head, head.ko, head.victory])
+// the faces the corner and the KO line can come to
+function facesIn({ hud, knockouts }: Overlays): FaceName[] {
+  return [
+    ...(hud ? (['idle'] as const) : []),
+    ...(hud || knockouts ? (['ko'] as const) : []),
+    ...(knockouts ? (['victory'] as const) : []),
+  ]
+}
 
-  return faces.flatMap((face) => (face ? [face.url] : []))
+// headUrlsOf is every face that can come to show, to load it before it does. a picture of the page's own hides a head
+export function headUrlsOf(match: Match, overlays: Overlays): string[] {
+  const heads = [...match.heads].flatMap(([slot, head]) => (match.portraits.has(slot) ? [] : [head]))
+  const urls = heads.flatMap((head) =>
+    facesIn(overlays).map((face) => (face === 'idle' ? head : (head[face] ?? head)).url),
+  )
+
+  return [...new Set(urls)]
 }
 
 // picturesOf lists the page's own portrait, the match's head and the picture of the player's tile, as far as there are

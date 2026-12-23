@@ -157,8 +157,10 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-players { display: flex; gap: 0.3em; margin: 0; padding: 0; list-style: none; }
 /* the second row stands half a portrait to the left, as the second team in the game */
 .btv-hud-players + .btv-hud-players { margin-right: 0.6em; }
-/* a hat that reaches the name lies under it, and over the player before */
-.btv-hud-player { isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
+/* every name and number lies over every head, however wide its hat */
+.btv-hud-rows, .btv-ko { isolation: isolate; }
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-hud-loss, .btv-ko-name { z-index: 1; }
+.btv-hud-player { display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
 .btv-hud-face { position: relative; display: block; width: 1em; height: 1em; }
 .btv-hud-portrait {
   display: block; width: 1em; height: 1em; box-sizing: border-box; overflow: hidden;
@@ -181,7 +183,7 @@ export const VIEWER_CSS = withFallbacks(`
 }
 /* white in the thin teal the name over the player has */
 .btv-hud-name {
-  position: relative; z-index: 1; color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700;
+  position: relative; color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700;
   letter-spacing: 0.04em; -webkit-text-stroke: 0.2em #20707f;
 }
 .btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: max(10px, 0.36em); font-style: italic; }
@@ -190,17 +192,15 @@ export const VIEWER_CSS = withFallbacks(`
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f0141e;
   font-size: 0.72em; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
 }
+/* lower than the corner, which leaves room for hats, as in the game */
 .btv-ko {
-  isolation: isolate; grid-area: 1 / 2; align-self: start; min-width: 0; display: flex; align-items: center;
-  gap: 0.22em;
+  grid-area: 1 / 2; align-self: start; min-width: 0; margin-top: 0.2em; display: flex; align-items: center; gap: 0.22em;
 }
-/* lower for the hats of heads, as in the game */
-.btv-ko:has([data-head]) { margin-top: 0.2em; }
 .btv-ko .btv-hud-portrait { flex: none; }
 /* the game sets a head a little lower here than in the corner */
 .btv-ko .btv-hud-portrait[data-head] img { transform: translate(-0.023em, 0.063em); }
 .btv-ko-name {
-  position: relative; z-index: 1; padding: 0.15em; overflow: hidden; font-size: max(11px, 0.32em);
+  position: relative; padding: 0.15em; overflow: hidden; font-size: max(11px, 0.32em);
   text-overflow: ellipsis; white-space: nowrap;
 }
 .btv-ko-arrow {

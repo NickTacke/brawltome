@@ -965,6 +965,50 @@ describe("the head the match's art has", () => {
     expect(portrait()?.querySelector('img')).toBeNull()
   })
 
+  test("takes the place of the tile's picture only once it has loaded", () => {
+    const tilePictureUrl = 'https://example.com/tile.png'
+    const { rerender } = render({ players: [{ slot: 1, tilePictureUrl }] })
+    const images = () => [...(portrait()?.querySelectorAll('img') ?? [])]
+    const seen = () => images().filter((image) => image.style.visibility !== 'hidden')
+    const load = (image: Element | undefined) => act(() => void image?.dispatchEvent(new Event('load')))
+
+    load(images()[0])
+    rerender({ players: [{ slot: 1, tilePictureUrl, head }] })
+
+    expect(images()).toHaveLength(2)
+    expect(seen().map((image) => image.src)).toEqual([tilePictureUrl])
+    expect(portrait()?.hasAttribute('data-head')).toBe(false)
+
+    load(images().find((image) => image.src === head.url))
+
+    expect(images().map((image) => image.src)).toEqual([head.url])
+    expect(seen()).toHaveLength(1)
+    expect(portrait()?.hasAttribute('data-head')).toBe(true)
+  })
+
+  test('loads the faces to come before they show', () => {
+    const ImageBefore = globalThis.Image
+    const asked: string[] = []
+
+    globalThis.Image = class {
+      set src(url: string) {
+        asked.push(url)
+      }
+    } as unknown as typeof Image
+
+    try {
+      const { rerender } = render({ players: [{ slot: 1, head }], overlays: {} })
+
+      expect(asked).toEqual([head.url, head.ko.url])
+
+      rerender({ players: [{ slot: 1, head }], overlays: { knockouts: true } })
+
+      expect(asked).toContain(head.victory.url)
+    } finally {
+      globalThis.Image = ImageBefore
+    }
+  })
+
   test('is told a KO with the face of the winner and of the one knocked out', () => {
     render({
       defaultOverlays: { knockouts: true },
@@ -2665,11 +2709,19 @@ describe('the public viewer', () => {
     })
 
     expect(pictures()).toEqual(['https://art.test/sheets/aaaaaaaaaaaaaaaa.webp', tilePictureUrl])
+
+    const nextArt = { ...storedArt, manifestUrl: 'https://art.test/next/manifest.json' }
+
+    await show({ replay: { state: 'ready', id: 'b', match, timeline, art: nextArt }, onError: () => {} })
+
+    // the next match never shows a head of the last one
+    expect(pictures()).toEqual([tilePictureUrl, tilePictureUrl])
   })
 
   test('who plays is shown with the pictures of their tiles', async () => {
     const tilePictureUrl = 'https://site.test/legends/kor.webp'
-    const players = lineupMatch.players.map((player) => ({ ...player, tilePictureUrl }))
+    const portraitUrl = 'https://site.test/mine.webp'
+    const players = lineupMatch.players.map((player) => ({ ...player, portraitUrl, tilePictureUrl }))
 
     await show({ replay: { state: 'parsing', id: 'a', match: { ...lineupMatch, players } } })
 
