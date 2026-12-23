@@ -24,11 +24,13 @@ export function ApiUsage({ usage }: { usage: ApiUsageContract }) {
   const { area, dailyLimit, recentDays } = usage
   const usedToday = recentDays.at(-1)?.used ?? 0
   const busiest = Math.max(1, ...recentDays.map(({ used }) => used))
+  const usedInAll = recentDays.reduce((total, { used }) => total + used, 0)
+  const chartLabel = `${areaNames[area]} in the last ${recentDays.length} days: ${formatWhole(usedInAll)}`
 
   return (
     <div className="flex h-14 items-center gap-4 border-t border-line/40 sm:h-12">
       <h3 className="font-semibold text-strong sm:w-40 sm:shrink-0">{areaNames[area]}</h3>
-      <div className="flex h-7 min-w-0 flex-1 gap-0.5">
+      <div role="img" aria-label={chartLabel} className="flex h-7 min-w-0 flex-1 gap-0.5">
         {recentDays.map((dailyUse, index) => (
           <DayBar key={dailyUse.day} {...dailyUse} busiest={busiest} isToday={index === recentDays.length - 1} />
         ))}

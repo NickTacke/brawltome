@@ -101,7 +101,7 @@ describe('a made key', () => {
 
 describe('deleting a key', () => {
   test('keeps the last use in sight while it asks, with the focus on cancel', () => {
-    show(<ApiKeyRow apiKey={usedKey} hasFailed={false} onDelete={countPress} />)
+    show(<ApiKeyRow apiKey={usedKey} hasFailed={false} onDelete={countPress} onCancel={() => {}} />)
     press('Delete Tournament bot')
 
     expect(host.textContent).toContain('Used 9 min ago')
@@ -113,15 +113,16 @@ describe('deleting a key', () => {
   })
 
   test('cancel puts the row back', () => {
-    show(<ApiKeyRow apiKey={usedKey} hasFailed={false} onDelete={() => {}} />)
+    show(<ApiKeyRow apiKey={usedKey} hasFailed={false} onDelete={() => {}} onCancel={countPress} />)
     press('Delete Tournament bot')
     press('Cancel')
 
     expect(button('Delete Tournament bot')).toBeDefined()
+    expect(presses).toBe(1)
   })
 
   test('says where it was pressed that the delete failed', () => {
-    show(<ApiKeyRow apiKey={usedKey} hasFailed onDelete={() => {}} />)
+    show(<ApiKeyRow apiKey={usedKey} hasFailed onDelete={() => {}} onCancel={() => {}} />)
     press('Delete Tournament bot')
 
     expect(host.querySelector('[role="alert"]')?.textContent).toBe('Not deleted')

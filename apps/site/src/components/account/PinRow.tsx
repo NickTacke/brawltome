@@ -59,7 +59,7 @@ export function PinRow({ row, line, isLifted, isEditing, actions, onHighlight }:
   return (
     <PlayerRow row={row} line={line} isLifted={isLifted} isEditing={isEditing} onHighlight={onHighlight}>
       <div
-        className={`flex xl:opacity-0 xl:group-focus-within:opacity-100 xl:group-hover:opacity-100 ${isEditing ? '' : 'max-xl:hidden'} ${aboveRowLinkStyle}`}
+        className={`flex xl:pointer-fine:opacity-0 xl:pointer-fine:group-focus-within:opacity-100 xl:pointer-fine:group-hover:opacity-100 ${isEditing ? '' : 'max-xl:hidden'} ${aboveRowLinkStyle}`}
       >
         <PinButtons label={playerLabel(row)} actions={actions} />
       </div>

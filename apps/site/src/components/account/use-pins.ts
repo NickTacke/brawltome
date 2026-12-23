@@ -91,7 +91,9 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
     apply({ order, arriving: arrivingRow(choice), send: () => pinAccountPlayer({ data: choice.brawlhallaId }) })
   }
 
-  const isFull = pinOrder.length >= MAX_PINNED_PLAYERS
+  // the linked player doesn't count, the api leaves it out too
+  const countedPins = pinOrder.filter((pinnedId) => pinnedId !== verifiedId)
+  const isFull = countedPins.length >= MAX_PINNED_PLAYERS
 
   return { pins, pinnedIds: new Set(pinOrder), isFull, hasFailed, move, unpin, pin }
 }

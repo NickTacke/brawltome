@@ -1,5 +1,6 @@
 import type { SubmitEvent } from 'react'
 import { useState } from 'react'
+import { plainText } from '../../lib'
 import { useFocusOnShow } from '../use-focus-on-show'
 import { listRowStyle, quietButtonStyle, rowButtonStyle } from './account-styles'
 
@@ -10,7 +11,7 @@ type NewKeyFormProps = { hasFailed: boolean; onCreate: (name: string) => void; o
 // the row the key will have in the list, while it only has a name to type
 export function NewKeyForm({ hasFailed, onCreate, onClose }: NewKeyFormProps) {
   const [name, setName] = useState('')
-  const trimmedName = name.trim()
+  const trimmedName = plainText(name).trim()
   // the button that opened the form is not where the typing happens
   const nameInput = useFocusOnShow<HTMLInputElement>()
 

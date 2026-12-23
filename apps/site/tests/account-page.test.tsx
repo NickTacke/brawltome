@@ -37,17 +37,17 @@ const noKeys = {
   usage: [{ area: 'replays' as const, dailyLimit: 100, recentDays: [{ day: '2026-12-23', used: 0 }] }],
 }
 
-type PageParts = { pins?: PinnedPlayerRow[] }
+type PageParts = { pins?: PinnedPlayerRow[]; pinOrder?: number[] }
 
 function signedInPage(verification: Verification, parts: PageParts): SignedIn {
-  const { pins = [row(8, 'Eight'), row(9, 'Nine')] } = parts
+  const { pins = [row(8, 'Eight'), row(9, 'Nine')], pinOrder = pins.map(({ brawlhallaId }) => brawlhallaId) } = parts
 
   return {
     kind: 'signedIn',
     account: { displayName: 'Ada', avatarUrl: null, createdAt: '2025-03-12T10:00:00.000Z' },
     verification,
     pins,
-    pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId),
+    pinOrder,
     verifySteamUrl,
     apiState: { status: 'loaded', api: noKeys },
   }
@@ -130,6 +130,13 @@ describe('signed in', () => {
 
     expect(html).toContain('of 20 pinned')
     expect(html).not.toContain('Pin a player by name or ID...')
+  })
+
+  test('leaves the linked player out of the limit', async () => {
+    const pins = Array.from({ length: 19 }, (_, index) => row(index + 100, `Pin ${index}`))
+    const pinOrder = [7, ...pins.map(({ brawlhallaId }) => brawlhallaId)]
+
+    expect(await renderSignedIn(verifiedSeven, { pins, pinOrder })).toContain('Pin a player by name or ID...')
   })
 
   test('draws no chart while nobody has a line', async () => {

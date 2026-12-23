@@ -5,11 +5,21 @@ import { timeAgo } from '../../lib'
 import { iconButtonStyle, listRowStyle } from './account-styles'
 import { DeleteKeyAsk } from './DeleteKeyAsk'
 
-type ApiKeyRowProps = { apiKey: AccountApiKeyContract; hasFailed: boolean; onDelete: () => void }
+type ApiKeyRowProps = {
+  apiKey: AccountApiKeyContract
+  hasFailed: boolean
+  onDelete: () => void
+  onCancel: () => void
+}
 
 // asking before a delete keeps the last use in sight: whether a key is still in use is what decides it
-export function ApiKeyRow({ apiKey, hasFailed, onDelete }: ApiKeyRowProps) {
+export function ApiKeyRow({ apiKey, hasFailed, onDelete, onCancel }: ApiKeyRowProps) {
   const [isAsking, setIsAsking] = useState(false)
+
+  function cancel() {
+    setIsAsking(false)
+    onCancel()
+  }
 
   return (
     <li className={`flex items-center gap-4 ${listRowStyle} ${isAsking ? 'bg-white/[0.05]!' : ''}`}>
@@ -24,7 +34,7 @@ export function ApiKeyRow({ apiKey, hasFailed, onDelete }: ApiKeyRowProps) {
         {apiKey.lastUsedAt ? `Used ${timeAgo(apiKey.lastUsedAt)}` : 'Never used'}
       </span>
       {isAsking ? (
-        <DeleteKeyAsk hasFailed={hasFailed} onDelete={onDelete} onCancel={() => setIsAsking(false)} />
+        <DeleteKeyAsk hasFailed={hasFailed} onDelete={onDelete} onCancel={cancel} />
       ) : (
         <button
           type="button"
