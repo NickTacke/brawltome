@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { CAMERA, cameraInputs, framedItems, GameCamera } from '../src/camera.ts'
+import {
+  CAMERA,
+  type CameraOptions,
+  type CameraTimeline,
+  cameraInputs,
+  framedItems,
+  GameCamera,
+} from '../src/camera.ts'
 import type { Rect, Timeline } from '../src/index.ts'
 import { cameraAt, cameraTrack } from '../src/index.ts'
 
@@ -49,20 +56,27 @@ test('cameraAt stays inside the camera bounds', () => {
 })
 
 // an item that lies still, 300 above the players' feet
-const itemOf = (item: { class: string; owner: number | null; from: number; to: number }) => ({
+const itemOf = (item: { class: string; owner: number | null; from: number; to: number }): FramedObject => ({
   ...item,
-  transform: [[item.from, 1, 0, 0, 1, 0, 300] as [number, number, number, number, number, number, number]],
+  transform: [[item.from, 1, 0, 0, 1, 0, 300]],
 })
 
+type FramedObject = NonNullable<CameraTimeline['objects']>[number]
+
 describe('the items the camera frames', () => {
-  const framedAt = (object: ReturnType<typeof itemOf>, slots = 2) => {
+  const objectAnimations: Array<[string, string]> = [
+    ['a__AnimationSpikeBall', 'Ready'],
+    ['a__AnimationSpikeBall', 'Danger'],
+  ]
+
+  const framedAt = (object: FramedObject, slots = 2, options: CameraOptions = {}) => {
     const timeline = twoPlayerTimeline()
 
     for (let slot = 3; slot <= slots; slot++) {
       timeline.state[String(slot)] = { animation: [], status: [[0, 'live']] }
     }
 
-    const inputs = cameraInputs({ ...timeline, objects: [object] })
+    const inputs = cameraInputs({ ...timeline, objects: [object], objectAnimations }, options)
 
     return (step: number) => inputs(step).items
   }
@@ -86,54 +100,72 @@ describe('the items the camera frames', () => {
     expect(itemsAt(340)).toEqual([])
   })
 
-  // a throw from (0, 0): one key every three steps, each so much further along and down
-  const thrown = (moves: Array<[number, number]>) => {
-    const object = itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 100 + moves.length * 3 + 500 })
-    let [x, y] = [0, 0]
-
-    object.transform = [[100, 1, 0, 0, 1, x, y]]
-
-    moves.forEach(([alongBy, downBy], index) => {
-      x += alongBy
-      y += downBy
-      object.transform.push([100 + (index + 1) * 3, 1, 0, 0, 1, x, y])
-    })
-
-    return framedAt(object)
-  }
-
-  test('a thrown gadget past its bounces, until it is slow on level ground', () => {
-    const itemsAt = thrown([
-      [60, 40],
-      [60, -40],
-      [60, 0],
-      [60, 0],
-      [50, 0],
-      [40, 0],
-    ])
-
-    // 19.2 a step is slow
-    expect(itemsAt(100)).toEqual([{ x: 0, y: -125 / 2, hard: true }])
-    expect(itemsAt(111)).toHaveLength(1)
-    expect(itemsAt(112)).toEqual([])
+  // its art plays Ready on the step it's thrown and Danger from the next, then the runs given
+  const thrownGadget = (...runs: Array<[number, number]>): FramedObject => ({
+    ...itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 900 }),
+    animation: [[100, 0], [101, 1], ...runs],
   })
 
-  test('a thrown gadget at the top of its arc, where it is slow and level for a moment', () => {
-    const itemsAt = thrown([
-      [10, -5],
-      [10, 0],
-      [10, 5],
-      [10, 10],
-    ])
+  test('a thrown gadget while it is a danger, from the step it is thrown', () => {
+    const itemsAt = framedAt(thrownGadget([150, 0]))
 
-    expect(itemsAt(106)).toHaveLength(1)
-    expect(itemsAt(400)).toHaveLength(1)
+    expect(itemsAt(99)).toEqual([])
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 125 / 2, hard: true }])
+    expect(itemsAt(149)).toHaveLength(1)
+    expect(itemsAt(150)).toEqual([])
   })
 
-  test('no crate or gadget with more than two players', () => {
+  test('a thrown gadget to its end, when it never comes to rest', () => {
+    const itemsAt = framedAt(thrownGadget([150, 1]))
+
+    expect(itemsAt(899)).toHaveLength(1)
+    expect(itemsAt(900)).toEqual([])
+  })
+
+  test('a gadget from the sky as one, whoever it belongs to', () => {
+    const itemsAt = framedAt(itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 900 }))
+
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 125 / 2, hard: false }])
+    expect(itemsAt(340)).toEqual([])
+  })
+
+  test('no gadget or weapon knocked out of a player’s hands', () => {
+    for (const name of ['a__AnimationSpikeBall', 'a__AnimationWeaponAxe']) {
+      const object = itemOf({ class: name, owner: null, from: 100, to: 900 })
+
+      object.transform.push([103, 1, 0, 0, 1, -23, 270])
+
+      expect(framedAt(object)(101)).toEqual([])
+    }
+  })
+
+  test('a thrown weapon until it hits something', () => {
+    const object = itemOf({ class: 'a__AnimationWeaponAxe', owner: 1, from: 100, to: 900 })
+
+    object.transform.push([120, 1, 0, 0, 1, 600, 300], [140, 1, 0, 0, 1, 0, 300])
+
+    const itemsAt = framedAt(object)
+
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 160 / 2, hard: true }])
+    expect(itemsAt(120)).toHaveLength(1)
+    expect(itemsAt(121)).toEqual([])
+  })
+
+  test('an item at the height the options give its class', () => {
+    const object = itemOf({ class: 'a__AnimationBoomerang', owner: null, from: 100, to: 900 })
+
+    expect(framedAt(object, 2, { itemHeights: { a__AnimationBoomerang: 40 } })(100)).toEqual([
+      { x: 0, y: 300 - 40 / 2, hard: false },
+    ])
+  })
+
+  test('no item with more than two players', () => {
     for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
       expect(framedAt(itemOf({ class: name, owner: null, from: 100, to: 900 }), 3)(200)).toEqual([])
     }
+
+    expect(framedAt(itemOf({ class: 'a__AnimationWeaponAxe', owner: 1, from: 100, to: 900 }), 3)(200)).toEqual([])
+    expect(framedAt(thrownGadget(), 3)(200)).toEqual([])
   })
 
   test('nothing that is no item', () => {
