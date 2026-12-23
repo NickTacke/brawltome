@@ -70,6 +70,9 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
   is its platform's place in `layout.movements`: one round of the platform's origin and turn, as
   `[ms, x, y, rotation]` keys, straight between them and repeated every `periodMs` from step 0. Turn the piece about
   the origin by how far the rotation is from the first key's, and move it along with the origin.
+- A map file with a `backdrop` animates art over its background, under the level, where the camera never moves it.
+  This package doesn't draw it; `replay-viewer` does, in `src/brawltome-art/backdrop*.ts`, and brawlhalla-anims'
+  README describes the field. Without it the background is the still picture.
 - `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the off-screen bubbles for a view.
 
 The parts that need no art (`poseAt`, `objectsAt`, `positionAt`, `tintAt`, the camera and the off-screen bubbles) live
