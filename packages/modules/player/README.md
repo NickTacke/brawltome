@@ -8,6 +8,29 @@ the player refresh jobs on the queue.
 The `players` schema: ranked and career profiles, leaderboard observations, name verifications, profile views and the
 player discovery facts. The migrations in `migrations/` own it.
 
+## Layout
+
+- `domain/`: types and rules, no database code. `ranked-profile.ts` and `career-profile.ts` hold the profiles and how
+  long they stay fresh, `canonical-name.ts` picks a player's name from what the sources say, and `season-starts.ts`
+  finds when each season began.
+- `db/`: the SQL, in a folder per topic:
+  - `ranked/`: the ranked profile, stored and read
+  - `career/`: the career profile, and the guild it names
+  - `names/`: names from the ladders and from team names, checking them against V0, and finding a player by name
+  - `ladder/`: the ladder standings, their history, the ladder days, and which season they belong to
+  - `legends/`: legend games and picks over many players
+  - `discovery/`: the player facts and changes the search index reads
+  - `background-refresh/`: what decides who is refreshed without being asked: profile views, how old each profile is,
+    the players ranked coverage looks after, and when primary monitoring was last reconciled
+- `source/`: decodes what Brawlhalla's API sends: a ranked answer, a career answer and a Steam search.
+- `refresh/`: what a refresh request does. `refresh-plan.ts` decides which sections are stale, `interactive-refresh.ts`
+  joins a running refresh or reserves a new one, `ranked-section.ts` and `career-section.ts` fetch one section and store
+  it, and `refresh-settled.ts` tells when a refresh is over.
+- `jobs/`: the player refresh and the name verification, how they are reserved and queued, and the monitoring schedules.
+- `planners/`: which players to refresh or verify next, and the recorder of the ladder days.
+- `api/`: `procedures.ts` holds the oRPC procedures. The other files read or map one answer each.
+- `config.ts`: the planners' settings, read from the environment.
+
 ## Public surface
 
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
