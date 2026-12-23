@@ -200,7 +200,15 @@ export const VIEWER_CSS = withFallbacks(`
 }
 /* the game sets a head a little lower here than in the corner */
 .btv-ko .btv-hud-portrait[data-head] img { transform: translate(-0.023em, 0.063em); }
-.btv-ko-word { flex: none; margin-bottom: 0.5em; font-size: 0.5em; transform: rotate(-8deg); }
+/* its slant leans it to the right, so it stands a little to the left to sit in the middle */
+.btv-ko-word { flex: none; margin: 0 0.06em 0.5em -0.06em; font-size: 0.5em; transform: rotate(-8deg); }
+/* the one knocked out stands back, in the ring of their own colour */
+.btv-ko [data-face='ko'] img { filter: grayscale(1) brightness(0.85); }
+/* its coming and going is set from the step, so someone who asked for less motion gets none here */
+@media (prefers-reduced-motion: reduce) {
+  .btv-ko { opacity: 1 !important; }
+  .btv-ko-word { scale: 1 !important; }
+}
 .btv-start {
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;

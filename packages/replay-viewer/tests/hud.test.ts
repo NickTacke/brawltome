@@ -150,8 +150,8 @@ describe('bannerAt', () => {
 
   test('tells who knocked out whom from 160 to 3040 ms after a KO', () => {
     expect(bannerWith({ killer: 2 }, 409)).toBeUndefined()
-    expect(bannerWith({ killer: 2 }, 410)).toEqual({ step: 400, killer: 2, victim: 1 })
-    expect(bannerWith({ killer: 2 }, 589)).toEqual({ step: 400, killer: 2, victim: 1 })
+    expect(bannerWith({ killer: 2 }, 410)).toMatchObject({ step: 400, killer: 2, victim: 1 })
+    expect(bannerWith({ killer: 2 }, 589)).toMatchObject({ step: 400, killer: 2, victim: 1 })
     expect(bannerWith({ killer: 2 }, 590)).toBeUndefined()
   })
 
@@ -169,8 +169,38 @@ describe('bannerAt', () => {
       { step: 420, slot: 2 },
     ]
 
-    expect(bannerAt(match, knockouts, 415)).toEqual({ step: 400, killer: 2, victim: 1 })
-    expect(bannerAt(match, knockouts, 435)).toEqual({ step: 420, killer: 1, victim: 2 })
+    expect(bannerAt(match, knockouts, 415)).toMatchObject({ step: 400, killer: 2, victim: 1 })
+    expect(bannerAt(match, knockouts, 435)).toMatchObject({ step: 420, killer: 1, victim: 2 })
+  })
+
+  test('comes in over 128 ms and goes over the last 240', () => {
+    const shownAt = (step: number) => {
+      const banner = bannerWith({ killer: 2 }, step)
+
+      return banner && { landed: banner.landed, alpha: banner.alpha }
+    }
+
+    expect(shownAt(410)).toEqual({ landed: 0, alpha: 0 })
+    expect(shownAt(414)).toEqual({ landed: 0.5, alpha: 0.5 })
+    expect(shownAt(418)).toEqual({ landed: 1, alpha: 1 })
+    expect(shownAt(575)).toEqual({ landed: 1, alpha: 1 })
+    expect(shownAt(582.5)).toEqual({ landed: 1, alpha: 0.5 })
+  })
+
+  test('takes the place of a line still there at once', () => {
+    const events = [
+      { step: 400, type: 'ko', player: 1, killer: 2 },
+      { step: 420, type: 'ko', player: 2, killer: 1 },
+    ]
+
+    const { match } = matchWith(events)
+
+    const knockouts = [
+      { step: 400, slot: 1 },
+      { step: 420, slot: 2 },
+    ]
+
+    expect(bannerAt(match, knockouts, 434)).toMatchObject({ step: 420, landed: 0.5, alpha: 1 })
   })
 
   test('tells the KO that ends the match on its last step, with the -1 beside it', () => {
@@ -181,7 +211,7 @@ describe('bannerAt', () => {
     const [rowOfBoth] = hudRowsAt(match, alsoBefore, 625)
 
     expect(bannerAt(match, last, 624.9)).toBeUndefined()
-    expect(bannerAt(match, last, 625)).toEqual({ step: 625, killer: 2, victim: 1 })
+    expect(bannerAt(match, last, 625)).toEqual({ step: 625, killer: 2, victim: 1, landed: 1, alpha: 1 })
     expect(rowOfBoth?.map((player) => player.loss)).toEqual([{ landed: 1, alpha: 1 }, undefined])
   })
 
