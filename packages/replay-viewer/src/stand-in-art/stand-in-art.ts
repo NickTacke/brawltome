@@ -4,10 +4,12 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import type { ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
+import { animateStage } from '../brawltome-art/animate-stage'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import { drawBubbleRing } from '../brawltome-art/bubble-ring'
+import { imageAt } from '../brawltome-art/load-image'
 import type { StageArt } from '../brawltome-art/stage-art'
-import { imageAt, isStageDrawn, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
+import { isStageDrawn, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
 import type { FightSigns } from './fight-signs'
 import { fightSigns, noFightSigns } from './fight-signs'
 import { drawPortrait } from './portrait'
@@ -89,7 +91,18 @@ export function standInArt(options: StandInOptions): ViewerArt {
     }
   }
 
-  const loadStage = async (stepMs: number, signal: AbortSignal) => {
+  // a stage whose animated background fails stays the still one it was
+  const animate = async (loaded: StageArt, timeline: ReplayTimelineInput, signal: AbortSignal) => {
+    const playerCount = timeline.positions.slots.length
+    const options = { playerCount, stepMs: stepMsOf(timeline), get, signal }
+
+    if (await animateStage(loaded, options).catch(() => false)) {
+      redraw()
+    }
+  }
+
+  const loadStage = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
+    const stepMs = stepMsOf(timeline)
     const source = { map: options.map, art: options.art, pictureUrl: options.pictureUrl, stepMs }
     const loaded = await loadStandInStage(source, get, signal)
 
@@ -110,6 +123,9 @@ export function standInArt(options: StandInOptions): ViewerArt {
         stage = noStageArt
       }
     })
+
+    // the match doesn't wait for it
+    void animate(loaded, timeline, signal)
   }
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
@@ -124,7 +140,7 @@ export function standInArt(options: StandInOptions): ViewerArt {
     signal.addEventListener('abort', () => badges.clear())
 
     const pictures = [
-      loadStage(stepMsOf(timeline), signal),
+      loadStage(timeline, signal),
       ...options.players.map((player) => loadPortrait(player, loading, signal)),
       loadWeaponPictures(options.weaponPictures ?? {}, badges, { get, signal, onLoaded: redraw }),
     ]

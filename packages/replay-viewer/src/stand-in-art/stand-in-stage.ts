@@ -2,8 +2,9 @@
 // art will, else the map's picture behind the level's lines
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
+import { imageAt } from '../brawltome-art/load-image'
 import type { StageArt } from '../brawltome-art/stage-art'
-import { drawStageArt, imageAt, isStageDrawn, loadStageArt, noStageArt } from '../brawltome-art/stage-art'
+import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from '../brawltome-art/stage-art'
 import { drawCollisions } from '../draw/draw-stage-lines'
 
 export type StandInMap = { url: string; baseUrl: string }
