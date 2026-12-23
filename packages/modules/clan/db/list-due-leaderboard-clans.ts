@@ -11,9 +11,12 @@ export type DueClanRules = {
   rosterStaleBefore: Date
   // a section checked after this rests, whether the check succeeded or not
   restedBefore: Date
-  // a section that never answered, or last did before this, is taken for broken and rests longer
+  // a section that last answered before this is taken for broken and rests longer. so is one that never answered, once
+  // the clan has been known since before this
   brokenBefore: Date
   brokenRestedBefore: Date
+  // a section of a newer clan that never answered
+  unansweredRestedBefore: Date
   // how many clans to take from the top of the all-time points, and as many by lifetime xp
   allTimeClans: number
   limit: number
@@ -22,13 +25,15 @@ export type DueClanRules = {
 type SectionState = typeof profileState | typeof rosterState
 
 function isSectionDue(state: SectionState, staleBefore: Date, rules: DueClanRules) {
-  const { restedBefore, brokenBefore, brokenRestedBefore } = rules
+  const { restedBefore, brokenBefore, brokenRestedBefore, unansweredRestedBefore } = rules
   const isStale = or(isNull(state.lastSuccessAt), lt(state.lastSuccessAt, staleBefore))
   const answeredLately = gte(state.lastSuccessAt, brokenBefore)
+  const isUnansweredNewClan = and(isNull(state.lastSuccessAt), gte(clans.createdAt, brokenBefore))
 
   const isRested = or(
     isNull(state.checkedAt),
     lt(state.checkedAt, brokenRestedBefore),
+    and(isUnansweredNewClan, lt(state.checkedAt, unansweredRestedBefore)),
     and(answeredLately, lt(state.checkedAt, restedBefore)),
   )
 

@@ -28,10 +28,11 @@ const profileStaleMs = 12 * hourMs
 const rosterStaleMs = 24 * hourMs
 const restAfterCheckMs = hourMs
 
-// guilds that are gone stay on the rankings, and each costs a run about half a minute of waiting. an outage makes guilds
-// never fetched before look the same, so they can't rest for much longer
+// guilds that are gone stay on the rankings. each failed check costs a run about half a minute of waiting, and fails that
+// page for everybody meanwhile. an outage makes guilds we have just heard of look the same, so those are asked sooner
 const brokenAfterMs = 48 * hourMs
-const brokenRestMs = 4 * hourMs
+const brokenRestMs = 24 * hourMs
+const unansweredRestMs = 4 * hourMs
 
 const guildDelayMs = 250
 
@@ -67,6 +68,7 @@ function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies):
     restedBefore: new Date(nowMs - restAfterCheckMs),
     brokenBefore: new Date(nowMs - brokenAfterMs),
     brokenRestedBefore: new Date(nowMs - brokenRestMs),
+    unansweredRestedBefore: new Date(nowMs - unansweredRestMs),
     allTimeClans: allTimeLeaderboardGuilds,
     limit: clanLeaderboardRefreshGuilds,
   })
