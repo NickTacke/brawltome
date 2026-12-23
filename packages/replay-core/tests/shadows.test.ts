@@ -76,6 +76,30 @@ describe("a player's shadow", () => {
     expect([shadow?.toX, shadow?.toY]).toEqual([1041.25, 541.25])
   })
 
+  test('runs on to the left too, over a step of a few units but not over a drop', () => {
+    const near = shadowsAt(timelineOf([floor, line(0, 501, -500, 501)], { x: 20, y: 500 }), 0)
+    const deep = shadowsAt(timelineOf([floor, line(0, 503, -500, 503)], { x: 20, y: 500 }), 0)
+
+    expect([near[0]?.fromX, near[0]?.fromY]).toEqual([-14.5, 501])
+    expect([deep[0]?.fromX, deep[0]?.fromY]).toEqual([0, 500])
+  })
+
+  test('never lies on a wall, upright or nearly so', () => {
+    const upright = line(1000, 500, 1000, 2100)
+    const steep = line(1000, 500, 1080, 2100)
+    const [shadow] = shadowsAt(timelineOf([floor, upright, steep], { x: 980, y: 500 }), 0)
+
+    expect([shadow?.toX, shadow?.toY]).toEqual([1000, 500])
+    expect(shadowsAt(timelineOf([upright], { x: 1000, y: 500 }), 0)).toEqual([])
+  })
+
+  test('stays when feet between two steps cut under the corner of a slope', () => {
+    const slope = line(900, 600, 1000, 500)
+    const [shadow] = shadowsAt(timelineOf([slope, line(1000, 500, 2000, 500)], { x: 1007.5, y: 501.5 }), 0)
+
+    expect([shadow?.fromY, shadow?.alpha]).toEqual([527, 0.5])
+  })
+
   test('is missing while they are out of play, and on a match without its stage', () => {
     expect(shadowsAt(timelineOf([floor], { x: 400, y: 500, status: 'respawning' }), 0)).toEqual([])
     expect(shadowsAt({ ...timelineOf([], { x: 400, y: 500 }), stage: undefined }, 0)).toEqual([])

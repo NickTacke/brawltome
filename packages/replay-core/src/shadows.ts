@@ -17,8 +17,10 @@ const SHADOW = {
   // an item casts from its middle: this far to each side, from this far above its place
   itemSide: 80,
   itemLift: 9,
-  // how far apart two lines of the ground may be for a shadow to run on over both
-  gap: 3,
+  // a shadow runs on over the ground one unit past an edge, if that lies no more than this much below the line it left
+  drop: 2,
+  // feet eased between two steps can cut this far under the corner of a slope
+  cornerCut: 8,
 }
 
 // how far a shadow goes to the left and right of a player facing right, by the weapon held
@@ -74,9 +76,9 @@ const spans = (ground: Ground, x: number) => x >= ground.left && x <= ground.rig
 const heightAt = ({ left, leftY, right, rightY }: Ground, x: number) =>
   leftY + ((rightY - leftY) * (x - left)) / (right - left)
 
-function firstBelow(grounds: Ground[], x: number, y: number): Ground | undefined {
+function firstBelow(grounds: Ground[], x: number, y: number, reach: number): Ground | undefined {
   let nearest: Ground | undefined
-  let nearestY = y + SHADOW.reach
+  let nearestY = y + reach
 
   for (const ground of grounds) {
     const groundY = spans(ground, x) ? heightAt(ground, x) : Infinity
@@ -90,23 +92,25 @@ function firstBelow(grounds: Ground[], x: number, y: number): Ground | undefined
   return nearest
 }
 
+// the ground past an edge, looked for from just over the line it is the edge of. a wall or a steep drop isn't found
+function groundPast(grounds: Ground[], { leftY, rightY }: Ground, x: number): Ground | undefined {
+  const top = Math.min(leftY, rightY) - 1
+
+  return firstBelow(grounds, x, top, Math.max(leftY, rightY) + SHADOW.drop - top)
+}
+
 // where a shadow that reaches for x ends: there, or at the edge of the last ground that goes on towards it
 function endTowards(grounds: Ground[], start: Ground, x: number): { x: number; y: number } {
-  const side = x < start.left ? 'left' : 'right'
+  const isLeft = x < start.left
   let ground = start
 
   // each round moves on to ground further out, so it ends at the latest with the last
   while (!spans(ground, x)) {
-    const edgeX = ground[side]
-    const edgeY = heightAt(ground, edgeX)
-    const isFurther = (other: Ground) => (side === 'left' ? other.left < edgeX : other.right > edgeX)
-
-    const next = grounds.find(
-      (other) => isFurther(other) && spans(other, edgeX) && Math.abs(heightAt(other, edgeX) - edgeY) <= SHADOW.gap,
-    )
+    const edgeX = isLeft ? ground.left : ground.right
+    const next = groundPast(grounds, ground, isLeft ? edgeX - 1 : edgeX + 1)
 
     if (!next) {
-      return { x: edgeX, y: edgeY }
+      return { x: edgeX, y: heightAt(ground, edgeX) }
     }
 
     ground = next
@@ -116,13 +120,14 @@ function endTowards(grounds: Ground[], start: Ground, x: number): { x: number; y
 }
 
 function shadowOf(caster: Caster, grounds: Ground[]): Shadow[] {
-  const ground = firstBelow(grounds, caster.x, caster.y)
+  const ground = firstBelow(grounds, caster.x, caster.y - SHADOW.cornerCut, SHADOW.reach + SHADOW.cornerCut)
 
   if (!ground) {
     return []
   }
 
-  const strength = 1 - (heightAt(ground, caster.x) - caster.y) / SHADOW.reach
+  const height = Math.max(0, heightAt(ground, caster.x) - caster.y)
+  const strength = 1 - height / SHADOW.reach
   const from = endTowards(grounds, ground, caster.x - caster.left * strength)
   const to = endTowards(grounds, ground, caster.x + caster.right * strength)
 
