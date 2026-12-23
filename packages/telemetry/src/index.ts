@@ -49,6 +49,7 @@ export type MetricName =
   | 'replay_jobs'
   | 'replay_oldest_pending_age_ms'
   | 'replay_art_oldest_pending_age_ms'
+  | 'replay_art_failed_jobs'
   | 'schedule_lateness_ms'
   | 'schedule_materializations_total'
   | 'schedule_missed_windows_total'
@@ -252,6 +253,11 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
     kind: 'gauge',
     help: 'Age of the oldest match waiting for its art to be drawn',
     labels: {},
+  },
+  replay_art_failed_jobs: {
+    kind: 'gauge',
+    help: 'Art jobs that failed for good in the last day',
+    labels: { kind: ['match', 'warm', 'predraw'] },
   },
   operations_pruned_total: {
     kind: 'counter',
