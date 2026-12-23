@@ -45,7 +45,7 @@ const options = {
 
 ```ts
 'parse-failed' // the file couldn't be read
-'patch-not-supported' // the parser doesn't play this patch yet
+'patch-not-supported' // from before patch 8.03, or too new for the parser yet
 'no-art' // not a ranked game, so it isn't drawn
 'no-timeline' // a custom room records none
 'art-failed' // drawing the match failed

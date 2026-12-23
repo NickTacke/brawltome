@@ -163,7 +163,7 @@ export interface operations {
                         build: string | null;
                         /** @description Set when `done`. False when the parse disagrees with the game's end-of-match counters */
                         isReliable: boolean | null;
-                        /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
+                        /** @description Set when `failed`. `patch-not-supported`: from before patch 8.03, or too new; retry a new one after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
                         /** @description Set when `done`, once `/art` was called for this match */
                         art: {
@@ -379,7 +379,7 @@ export interface operations {
                         build: string | null;
                         /** @description Set when `done`. False when the parse disagrees with the game's end-of-match counters */
                         isReliable: boolean | null;
-                        /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
+                        /** @description Set when `failed`. `patch-not-supported`: from before patch 8.03, or too new; retry a new one after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
                         /** @description Set when `done`, once `/art` was called for this match */
                         art: {

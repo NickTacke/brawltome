@@ -15,14 +15,20 @@ export type ReplayStatesData = {
 type NamedState<Name extends StateName> = { name: Name; note: string }
 
 export const waysThere: ReadonlyArray<NamedState<Exclude<StateName, ReplayFailureReason>>> = [
-  { name: 'parsing', note: 'The file is being read, for about 10 seconds.' },
-  { name: 'drawing', note: 'The legends and the map are being drawn, for 10 to 20 seconds or longer when busy.' },
+  { name: 'parsing', note: 'The file is being read, for about 10 seconds or longer for an older patch.' },
+  {
+    name: 'drawing',
+    note: 'The legends and the map are being drawn, for 10 to 20 seconds, longer when busy or for an older patch.',
+  },
   { name: 'ready', note: 'Everything it takes to play the match.' },
 ]
 
 export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
   { name: 'parse-failed', note: "The file couldn't be read." },
-  { name: 'patch-not-supported', note: "The parser doesn't play this patch yet. Try again after an update." },
+  {
+    name: 'patch-not-supported',
+    note: 'From before patch 8.03, or too new for the parser yet. Try a new one again after an update.',
+  },
   { name: 'no-art', note: 'Only ranked games are drawn.' },
   { name: 'no-timeline', note: 'A custom room records no timeline.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },
