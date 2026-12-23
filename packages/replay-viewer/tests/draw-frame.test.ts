@@ -71,6 +71,13 @@ function frameAt(step: number, art: ArtAdapter, view = { x: -1000, y: -700, widt
   }
 }
 
+// the players by slot and the objects, in the order they were drawn
+function placesOf(calls: Call[]): Array<number | 'object'> {
+  const drawings = calls.flatMap(({ drawing }) => (drawing ? [drawing] : []))
+
+  return drawings.map((drawing) => ('slot' in drawing ? drawing.slot : 'object'))
+}
+
 describe('drawFrame', () => {
   test("draws the stage, the objects behind, then the players, in the game's order", () => {
     const calls: Call[] = []
@@ -86,9 +93,7 @@ describe('drawFrame', () => {
     change(frame)
     drawFrame(frame)
 
-    const drawings = calls.flatMap(({ drawing }) => (drawing ? [drawing] : []))
-
-    return drawings.map((drawing) => ('slot' in drawing ? drawing.slot : 'object'))
+    return placesOf(calls)
   }
 
   test('draws an object between two players, and the players over each other, as the game did', () => {
@@ -112,6 +117,15 @@ describe('drawFrame', () => {
     }
 
     expect(placesDrawnAt(150, putInFront)).toEqual([1, 2, 'object'])
+  })
+
+  test('draws the objects of a match without players once', () => {
+    const removePlayers = ({ match: { timeline } }: FrameInput) => {
+      timeline.state = {}
+      timeline.objects = timeline.objects?.flatMap((object) => [object, object])
+    }
+
+    expect(placesDrawnAt(150, removePlayers)).toEqual(['object', 'object'])
   })
 
   test('draws the shadows on the stage, under everything that casts one', () => {
@@ -921,6 +935,21 @@ describe('players drawn as portraits', () => {
     expect(slotsOf(idle)).toEqual([1, 2])
     expect(slotsOf(asArt)).toEqual([1, 2])
     expect(playersOf(swinging)[1]).toMatchObject({ slot: 1, x: 124, y: 0 })
+  })
+
+  test('keeps the objects under or over every portrait', () => {
+    const placesWith = (behind: boolean) => {
+      const calls: Call[] = []
+      const frame = fightAt(155, recordingArt(calls))
+
+      frame.match.timeline.objects = frame.match.timeline.objects?.map((object) => ({ ...object, behind }))
+      drawFrame(frame)
+
+      return placesOf(calls)
+    }
+
+    expect(placesWith(true)).toEqual(['object', 2, 1])
+    expect(placesWith(false)).toEqual([2, 1, 'object'])
   })
 })
 

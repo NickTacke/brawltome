@@ -385,7 +385,7 @@ function drawReach(frame: Frame): void {
 }
 
 // for pictures that each cover what is before them: a player in a move over the others, one who was just hit under
-// them, and the rest between in their own order
+// them, the rest between in the game's order, and the objects under or over them all
 function actingLast(frame: Frame, items: DrawnItem[]): DrawnItem[] {
   const rankOf = ({ slot, object }: DrawnItem) => {
     if (object) {
