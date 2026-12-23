@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import { useEffect } from 'react'
 import type { KeyAction } from './keyboard'
-import { keyActionOf } from './keyboard'
+import { actionOfReleasedKey, keyActionOf } from './keyboard'
 import { isHandledByPage } from './page-keys'
 import { useLatest } from './use-latest'
 
@@ -49,12 +49,27 @@ export function useViewerKeys(
       onActionRef.current(action)
     }
 
+    const onKeyUp = (event: KeyboardEvent) => {
+      const action = actionOfReleasedKey(event.key)
+
+      if (action) {
+        onActionRef.current(action)
+      }
+    }
+
+    // a key let go in another window never tells this one
+    const onBlur = () => onActionRef.current({ type: 'names', isHeld: false })
+
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
 
     return () => {
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
     }
   }, [rootRef, isEnabled, onActionRef])
 }

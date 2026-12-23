@@ -15,7 +15,7 @@ import { ReplayViewer } from '../src/ReplayViewer'
 import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { VIEWER_CSS } from '../src/ui/styles'
-import { fakeContext, imagesOf } from './fake-canvas'
+import { fakeContext, imagesOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 const timeline = viewerTimeline()
@@ -42,6 +42,9 @@ function runFrames(count: number, elapsedMs = 16): void {
 }
 
 const swappedGlobals = ['requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'] as const
+
+// a canvas has one context, however often it is asked for
+const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>()
 
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 let root: Root | undefined
@@ -71,7 +74,11 @@ beforeAll(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
     configurable: true,
     value(this: HTMLCanvasElement) {
-      return fakeContext(this)
+      const context = contexts.get(this) ?? fakeContext(this)
+
+      contexts.set(this, context)
+
+      return context
     },
   })
 })
@@ -1068,6 +1075,56 @@ test('a controlled step the page never moves stays where it is', () => {
   act(() => handle.current?.stepBy(1))
 
   expect(changes.slice(3)).toEqual([101, 101])
+})
+
+describe('the names over players', () => {
+  // the names of the last frame drawn
+  function namesOn(handle: { current: ReplayViewerHandle | null }): string[] {
+    const context = handle.current?.getCanvas()?.getContext('2d')
+
+    return context
+      ? textsOf(context)
+          .slice(-2)
+          .map(({ text }) => text)
+      : []
+  }
+
+  function release(key: string): void {
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
+    })
+  }
+
+  const players = [
+    { slot: 1, name: 'HAKAI' },
+    { slot: 2, name: 'Cavalo Silva' },
+  ]
+
+  test('are whole for as long as T is held', () => {
+    const { handle } = render({ players, defaultOverlays: { names: true }, defaultStep: 310 })
+
+    act(() => button('Play').focus())
+    expect(namesOn(handle)).toEqual(['HAK', 'CAV'])
+
+    press('t')
+    expect(namesOn(handle)).toEqual(['HAKAI', 'Cavalo Silva'])
+
+    release('t')
+    expect(namesOn(handle)).toEqual(['HAK', 'CAV'])
+  })
+
+  test('are short again when the window loses the key', () => {
+    const { handle } = render({ players, defaultOverlays: { names: true }, defaultStep: 310 })
+
+    act(() => button('Play').focus())
+    press('t')
+
+    act(() => {
+      window.dispatchEvent(new Event('blur'))
+    })
+
+    expect(namesOn(handle)).toEqual(['HAK', 'CAV'])
+  })
 })
 
 describe('the screen shake', () => {

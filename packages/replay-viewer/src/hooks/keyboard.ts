@@ -8,6 +8,8 @@ export type KeyAction =
   | { type: 'camera' }
   | { type: 'fullscreen' }
   | { type: 'knockout'; direction: -1 | 1 }
+  // the full names show for as long as the key is down
+  | { type: 'names'; isHeld: boolean }
 
 // the shortcuts, as the README lists them
 export function actionOfKey(key: string, isShift: boolean): KeyAction | undefined {
@@ -78,6 +80,11 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
     case 'p':
     case 'P': {
       return { type: 'knockout', direction: -1 }
+    }
+
+    case 't':
+    case 'T': {
+      return { type: 'names', isHeld: true }
     }
 
     default: {
@@ -153,6 +160,13 @@ export function keyActionOf(event: KeyboardEvent): KeyAction | undefined {
   }
 
   return actionOfHeldKey(event.key, event.shiftKey, event.repeat)
+}
+
+// what letting a key go does, wherever the focus is by then
+export function actionOfReleasedKey(key: string): KeyAction | undefined {
+  const action = actionOfKey(key, false)
+
+  return action?.type === 'names' ? { type: 'names', isHeld: false } : undefined
 }
 
 function isToggle(action: KeyAction): boolean {

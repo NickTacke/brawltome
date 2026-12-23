@@ -239,7 +239,7 @@ Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
 | `hud` | `names` | `knockouts` |
 | --- | --- | --- |
 | ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
-| each player's [portrait](#pictures-of-your-own), damage and stocks, a row for each team. It lies over the canvas | the first three letters of each name, without a clan tag before a `\|`. They grow and shrink with the camera | who knocked out whom, for three seconds. A player who falls out alone gets no line |
+| each player's [portrait](#pictures-of-your-own), damage and stocks, a row for each team. It lies over the canvas | the first three letters of each name, without a clan tag before a `\|`, and the whole name while T is held. They grow and shrink with the camera | who knocked out whom, for three seconds. A player who falls out alone gets no line |
 
 `shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
 camera shakes, and never for a visitor who asked their system for less motion.
@@ -281,6 +281,7 @@ itself.
 | N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
+| T, held | the full `names`, as Tab in the game |
 | F | fullscreen |
 
 ## Fullscreen

@@ -156,6 +156,7 @@ type KeyContext = {
   onMarkerSelect: ((id: string) => void) | undefined
   toggleCamera: () => void
   toggleFullscreen: () => void
+  showFullNames: (isShown: boolean) => void
 }
 
 function jumpToMarker(context: KeyContext, direction: -1 | 1): void {
@@ -229,6 +230,12 @@ function runKeyAction(action: KeyAction, context: KeyContext): void {
 
     case 'fullscreen': {
       context.toggleFullscreen()
+
+      return
+    }
+
+    case 'names': {
+      context.showFullNames(action.isHeld)
 
       return
     }
@@ -444,6 +451,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useArtStateReport(artState, props.onArtStateChange)
 
+  const [hasFullNames, setHasFullNames] = useState(false)
+
   useFrameDrawing({
     canvasRef,
     size,
@@ -459,6 +468,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
     arePortraits: shown.isStandIn,
+    hasFullNames,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })
@@ -514,6 +524,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       onMarkerSelect: props.onMarkerSelect,
       toggleCamera: () => setCamera(camera === 'game' ? 'stage' : 'game'),
       toggleFullscreen: fullscreen.toggle,
+      showFullNames: setHasFullNames,
     })
   })
 

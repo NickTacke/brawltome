@@ -17,6 +17,9 @@ const LETTERS = {
   edgeColor: '#20707f',
 }
 
+// the arrow from a full name to its player, down from the foot of the letters
+const ARROW = { top: 21, halfWidth: 27, tip: 39, edge: 6, edgeColor: '#000000' }
+
 // on a phone the level is so small that its letters would be, in CSS pixels
 const smallestFontPx = 11
 const smallestEdgePx = 2
@@ -31,6 +34,7 @@ type NameInput = {
   scale: number
   pixelRatio: number
   fontFamily: string
+  arrowColor?: string
 }
 
 export function nameScaleOf(levelToCanvas: Matrix, pixelRatio: number): number {
@@ -103,8 +107,22 @@ export function stackNames(boxes: NameBox[], height: number, gap: number): NameB
   return result
 }
 
+function drawArrow(ctx: CanvasRenderingContext2D, color: string): void {
+  ctx.beginPath()
+  ctx.moveTo(-ARROW.halfWidth, ARROW.top)
+  ctx.lineTo(ARROW.halfWidth, ARROW.top)
+  ctx.lineTo(0, ARROW.tip)
+  ctx.closePath()
+  ctx.lineJoin = 'miter'
+  ctx.lineWidth = ARROW.edge
+  ctx.strokeStyle = ARROW.edgeColor
+  ctx.stroke()
+  ctx.fillStyle = color
+  ctx.fill()
+}
+
 // drawName draws one name, centred over its point, with its bottom line there
-function drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily }: NameInput): void {
+function drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily, arrowColor }: NameInput): void {
   ctx.save()
   ctx.setTransform(scale, 0, 0, scale, x, y)
   ctx.textAlign = 'center'
@@ -116,6 +134,11 @@ function drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily }: NameInput)
   ctx.strokeText(name, 0, 0)
   ctx.fillStyle = LETTERS.fill
   ctx.fillText(name, 0, 0)
+
+  if (arrowColor) {
+    drawArrow(ctx, arrowColor)
+  }
+
   ctx.restore()
 }
 
@@ -145,7 +168,13 @@ export function namePointOf(pose: PlayerPose, bubble: Bubble | undefined, { leve
 const gapPx = 2
 
 // a player to name: where they are, and the bubble that holds them while they're off screen
-export type NamedPlayer = { name: string; pose: PlayerPose; bubble: Bubble | undefined }
+export type NamedPlayer = {
+  name: string
+  pose: PlayerPose
+  bubble: Bubble | undefined
+  // for a name with an arrow down to its player
+  arrowColor?: string
+}
 
 type NamesInput = { levelToCanvas: Matrix; pixelRatio: number; fontFamily: string }
 
@@ -159,9 +188,12 @@ export function drawNames(ctx: CanvasRenderingContext2D, players: NamedPlayer[],
     width: nameWidthOf({ ctx, name, fontFamily, scale }),
   }))
 
-  const stacked = stackNames(boxes, nameHeightOf(scale), gapPx * pixelRatio)
+  const arrowRoom = players.some(({ arrowColor }) => arrowColor) ? ARROW.tip * scale : 0
+  const stacked = stackNames(boxes, nameHeightOf(scale) + arrowRoom, gapPx * pixelRatio)
 
   for (const [index, { x, y }] of stacked.entries()) {
-    drawName({ ctx, name: players[index]?.name ?? '', x, y, scale, pixelRatio, fontFamily })
+    const { name = '', arrowColor } = players[index] ?? {}
+
+    drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily, arrowColor })
   }
 }

@@ -436,6 +436,37 @@ describe('the names over players', () => {
     expect(namesOf({ ...frame, match })).toEqual(['HAK', 'P2'])
   })
 
+  test("are whole with an arrow in the player's colour while the page asks for full names", () => {
+    const frame = namedFrame(310)
+    const players = [{ slot: 1, name: 'TTM | HAKAI', color: '#ff8800' }, { slot: 2 }]
+    const match = withPlayers(frame.match, players)
+    const arrows = () => fillsOf(frame.ctx).filter(({ color }) => color === '#ff8800')
+
+    expect(namesOf({ ...frame, match })).toEqual(['HAK', 'P2'])
+    expect(arrows()).toHaveLength(0)
+
+    const full = { ...namedFrame(310), match, hasFullNames: true }
+
+    expect(namesOf(full)).toEqual(['TTM | HAKAI', 'P2'])
+    expect(fillsOf(full.ctx).filter(({ color }) => color === '#ff8800')).toHaveLength(1)
+  })
+
+  test('a full name over a bubble has no arrow, since the bubble has its own', () => {
+    const frame = { ...namedFrame(0, besideSecond), hasFullNames: true }
+
+    const match = withPlayers(frame.match, [
+      { slot: 1, color: '#ff8800' },
+      { slot: 2, color: '#0088ff' },
+    ])
+
+    drawFrame({ ...frame, match })
+
+    const colors = fillsOf(frame.ctx).map(({ color }) => color)
+
+    expect(colors).toContain('#ff8800')
+    expect(colors).not.toContain('#0088ff')
+  })
+
   test('a knocked-out player has none until they are carried back in', () => {
     expect(namesOf(namedFrame(420))).toEqual(['P2'])
     expect(namesOf(namedFrame(452))).toEqual(['P1', 'P2'])

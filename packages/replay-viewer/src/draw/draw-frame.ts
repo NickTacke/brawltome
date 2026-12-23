@@ -58,6 +58,8 @@ export type FrameInput = {
   height: number
   pixelRatio: number
   overlays: Overlays
+  // the names over players in full, as the game shows them while Tab is held
+  hasFullNames?: boolean
   // moves the level as the game's screen shake does, over a backdrop that stays
   isShaking?: boolean
   // false leaves the players and the objects out, for a page that draws its own over the stage
@@ -367,11 +369,14 @@ function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: 
   const { ctx, match, levelToCanvas, pixelRatio } = frame
   const named = [...poses].filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
 
-  const players = named.map(([slot, pose]) => ({
-    name: shortNameOf(match.names.get(slot) ?? `P${slot}`),
-    pose,
-    bubble: bubbles.get(String(slot)),
-  }))
+  const players = named.map(([slot, pose]) => {
+    const fullName = match.names.get(slot) ?? `P${slot}`
+    const bubble = bubbles.get(String(slot))
+    // a bubble points at its player by itself
+    const arrowColor = frame.hasFullNames && !bubble ? match.colors.get(slot) : undefined
+
+    return { name: frame.hasFullNames ? fullName : shortNameOf(fullName), pose, bubble, arrowColor }
+  })
 
   drawNames(ctx, players, { levelToCanvas, pixelRatio, fontFamily: frame.fontFamily || 'system-ui, sans-serif' })
 }
