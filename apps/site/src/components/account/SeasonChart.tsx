@@ -9,18 +9,31 @@ import { SeasonEndMarks } from './SeasonEndMarks'
 import type { DrawnLine, LineWeight } from './SeasonLines'
 import { SeasonLines } from './SeasonLines'
 import type { ChartDomain, ChartPlayer } from './season-chart'
-import { chartDomain, dayTicks, ratingAt } from './season-chart'
+import { axisCutPercent, axisCuts, chartDomain, dayTicks, hasSeasonLine, ratingAt, ratingPercent } from './season-chart'
 import { usePlotHeightRem } from './use-plot-height'
 
 const mostDayLabels = 7
 
 type Scale = { xPercent: (time: number) => number; yPercent: (rating: number) => number }
 
-function scaleFor({ start, end, low, high }: ChartDomain): Scale {
+function scaleFor(domain: ChartDomain): Scale {
+  const { start, end } = domain
+
   return {
     xPercent: (time) => (end === start ? 0 : ((time - start) / (end - start)) * 100),
-    yPercent: (rating) => 100 - ((rating - low) / (high - low)) * 100,
+    yPercent: (rating) => ratingPercent(domain, rating),
   }
+}
+
+// a cut runs through the axis too, so the numbers on both sides are not read as one scale
+function AxisCuts({ domain }: { domain: ChartDomain }) {
+  return axisCuts(domain).map((top) => (
+    <div
+      key={top}
+      className="pointer-events-none absolute -right-12 -left-12 border-y border-dashed border-line bg-black/[0.14]"
+      style={{ top: `${top}%`, height: `${axisCutPercent}%` }}
+    />
+  ))
 }
 
 const bannerRoomRem = 1.25
@@ -30,13 +43,15 @@ type GuidesProps = { domain: ChartDomain; yPercent: Scale['yPercent']; plotHeigh
 
 function Guides({ domain, yPercent, plotHeightRem }: GuidesProps) {
   const nearTierPercent = plotHeightRem === null ? 5 : (bannerRoomRem / plotHeightRem) * 100
-  const isInside = (rating: number) => yPercent(rating) > 4 && yPercent(rating) < 96
+  const isInBand = (rating: number) => domain.bands.some(({ low, high }) => rating > low && rating < high)
+  const isInside = (rating: number) => isInBand(rating) && yPercent(rating) > 4 && yPercent(rating) < 96
   const tiers = ratingBands.filter(({ rating }) => isInside(rating))
 
   const isNearTier = (tick: number) =>
     tiers.some(({ rating }) => Math.abs(yPercent(rating) - yPercent(tick)) < nearTierPercent)
 
-  const ticks = ratingAxisTicks(domain.low, domain.high).filter((tick) => isInside(tick) && !isNearTier(tick))
+  const bandTicks = domain.bands.flatMap(({ low, high }) => ratingAxisTicks(low, high))
+  const ticks = bandTicks.filter((tick) => isInside(tick) && !isNearTier(tick))
 
   return (
     <>
@@ -101,15 +116,20 @@ function weightOf(player: ChartPlayer, ownId: number | null, highlightedId: numb
   return player.brawlhallaId === ownId ? 'own' : 'plain'
 }
 
+type Pointer = { time: number; yPercent: number }
+
 // the player whose line passes closest under the pointer
-function nearestReadout(players: ChartPlayer[], time: number, rating: number): Readout | null {
+function nearestReadout(players: ChartPlayer[], pointer: Pointer, yPercent: Scale['yPercent']): Readout | null {
   let nearest: Readout | null = null
+  let nearestDistance = Number.POSITIVE_INFINITY
 
   for (const player of players) {
-    const playerRating = ratingAt(player.seasonRatings, time)
+    const rating = ratingAt(player.seasonRatings, pointer.time)
+    const distance = rating === null ? Number.POSITIVE_INFINITY : Math.abs(yPercent(rating) - pointer.yPercent)
 
-    if (playerRating !== null && (!nearest || Math.abs(playerRating - rating) < Math.abs(nearest.rating - rating))) {
-      nearest = { player, time, rating: playerRating }
+    if (rating !== null && distance < nearestDistance) {
+      nearest = { player, time: pointer.time, rating }
+      nearestDistance = distance
     }
   }
 
@@ -141,8 +161,8 @@ function Plot({ players, ownId, highlightedId, onHighlight, domain }: SeasonChar
   function readNearestLine(event: MouseEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect()
     const time = domain.start + ((event.clientX - box.left) / box.width) * (domain.end - domain.start)
-    const rating = domain.high - ((event.clientY - box.top) / box.height) * (domain.high - domain.low)
-    const nearest = nearestReadout(players, time, rating)
+    const pointer = { time, yPercent: ((event.clientY - box.top) / box.height) * 100 }
+    const nearest = nearestReadout(players, pointer, scale.yPercent)
 
     setReadout(nearest)
     onHighlight(nearest?.player.brawlhallaId ?? null)
@@ -157,6 +177,7 @@ function Plot({ players, ownId, highlightedId, onHighlight, domain }: SeasonChar
     <div className={`relative min-h-0 flex-1 border-b border-line/70 ${plotInsetStyle}`}>
       {/* a pointer-only readout, the list beside the chart carries the same numbers */}
       <div ref={plotRef} className="absolute inset-0" onMouseMove={readNearestLine} onMouseLeave={endReadout}>
+        <AxisCuts domain={domain} />
         <Guides domain={domain} yPercent={scale.yPercent} plotHeightRem={plotHeightRem} />
         <SeasonLines lines={lines} />
         {readout && <ReadoutMark readout={readout} {...scale} />}
@@ -168,15 +189,11 @@ function Plot({ players, ownId, highlightedId, onHighlight, domain }: SeasonChar
 
 // this season's elo of the visitor and everyone they follow, on one scale
 export function SeasonChart(props: SeasonChartProps) {
-  const drawn = props.players.filter(({ seasonRatings }) => seasonRatings.length > 1)
+  const drawn = props.players.filter(hasSeasonLine)
   const domain = chartDomain(drawn)
 
   if (!domain) {
-    return (
-      <div className={`flex flex-1 items-center justify-center border-b border-line/70 text-soft ${plotInsetStyle}`}>
-        No ranked games this season yet
-      </div>
-    )
+    return null
   }
 
   return (

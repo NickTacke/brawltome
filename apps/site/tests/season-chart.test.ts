@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { chartDomain, dayTicks, ratingAt, spreadEndMarks } from '../src/components/account/season-chart'
+import {
+  axisCuts,
+  chartDomain,
+  dayTicks,
+  ratingAt,
+  ratingPercent,
+  spreadEndMarks,
+} from '../src/components/account/season-chart'
 
 const ratings = [
   { time: 100, rating: 1800 },
@@ -14,9 +21,72 @@ describe('chartDomain', () => {
   })
 
   test('spans every player and leaves room above and below', () => {
-    const later = { ...player, brawlhallaId: 2, seasonRatings: [{ time: 300, rating: 2400 }] }
+    const later = { ...player, brawlhallaId: 2, seasonRatings: [{ time: 300, rating: 2150 }] }
 
-    expect(chartDomain([player, later])).toEqual({ start: 100, end: 300, low: 1728, high: 2472 })
+    expect(chartDomain([player, later])).toEqual({
+      start: 100,
+      end: 300,
+      low: 1758,
+      high: 2192,
+      bands: [{ low: 1758, high: 2192 }],
+    })
+  })
+})
+
+describe('a cut axis', () => {
+  const low = {
+    ...player,
+    seasonRatings: [
+      { time: 100, rating: 1250 },
+      { time: 200, rating: 1350 },
+    ],
+  }
+
+  const high = {
+    ...player,
+    seasonRatings: [
+      { time: 100, rating: 2350 },
+      { time: 200, rating: 2450 },
+    ],
+  }
+
+  const domain = chartDomain([low, high])
+
+  test('cuts the empty elo between players far apart', () => {
+    expect(domain?.bands).toEqual([
+      { low: 1210, high: 1390 },
+      { low: 2310, high: 2490 },
+    ])
+  })
+
+  test('gives both bands the same height and the cut the rest', () => {
+    const bands = domain ?? { bands: [] }
+
+    expect(ratingPercent(bands, 2490)).toBe(0)
+    expect(ratingPercent(bands, 2310)).toBeCloseTo(47)
+    expect(ratingPercent(bands, 1390)).toBeCloseTo(53)
+    expect(ratingPercent(bands, 1210)).toBeCloseTo(100)
+    expect(axisCuts(bands)).toHaveLength(1)
+    expect(axisCuts(bands)[0]).toBeCloseTo(47)
+  })
+
+  test('keeps an elo inside the cut between the two bands', () => {
+    const inCut = ratingPercent(domain ?? { bands: [] }, 1800)
+
+    expect(inCut).toBeGreaterThanOrEqual(47)
+    expect(inCut).toBeLessThanOrEqual(53)
+  })
+
+  test('leaves the axis whole when a climbing player fills the gap', () => {
+    const climber = {
+      ...player,
+      seasonRatings: [
+        { time: 100, rating: 1500 },
+        { time: 200, rating: 2300 },
+      ],
+    }
+
+    expect(chartDomain([low, climber, high])?.bands).toHaveLength(1)
   })
 })
 

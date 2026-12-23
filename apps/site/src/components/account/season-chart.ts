@@ -5,28 +5,96 @@ export type ChartPlayer = Pick<PinnedPlayerRow, 'brawlhallaId' | 'name' | 'legen
   line: LineStyle
 }
 
-export type ChartDomain = { start: number; end: number; low: number; high: number }
+// a stretch of elo that holds lines
+export type RatingBand = { low: number; high: number }
+
+// bands run from the lowest up. between two of them the axis is cut, so players far apart keep a readable line
+export type ChartDomain = { start: number; end: number; low: number; high: number; bands: RatingBand[] }
 
 const verticalPadding = 0.12
 const minimumPaddingRating = 40
+// an empty stretch of elo this tall is cut out of the axis
+const smallestCutRating = 200
+const cutPercent = 6
 const dayMs = 24 * 60 * 60 * 1000
+
+// a line needs two points
+export function hasSeasonLine({ seasonRatings }: Pick<ChartPlayer, 'seasonRatings'>): boolean {
+  return seasonRatings.length > 1
+}
+
+function ratingRange({ seasonRatings }: Pick<ChartPlayer, 'seasonRatings'>): RatingBand {
+  const values = seasonRatings.map(({ rating }) => rating)
+
+  return { low: Math.min(...values), high: Math.max(...values) }
+}
+
+function mergedBands(ranges: RatingBand[]): RatingBand[] {
+  const bands: RatingBand[] = []
+
+  for (const range of [...ranges].sort((lower, higher) => lower.low - higher.low)) {
+    const below = bands.at(-1)
+
+    if (below && range.low - below.high < smallestCutRating) {
+      below.high = Math.max(below.high, range.high)
+    } else {
+      bands.push({ ...range })
+    }
+  }
+
+  return bands
+}
+
+function bandHeights(bands: RatingBand[]): number {
+  return bands.reduce((sum, { low, high }) => sum + high - low, 0)
+}
+
+// room above and below the lines. beside a cut it stays small enough that two bands can't meet
+function paddedBands(bands: RatingBand[]): RatingBand[] {
+  const roomy = Math.max(bandHeights(bands) * verticalPadding, minimumPaddingRating)
+  const padding = bands.length > 1 ? Math.min(roomy, smallestCutRating / 4) : roomy
+
+  return bands.map(({ low, high }) => ({ low: low - padding, high: high + padding }))
+}
 
 // null when nobody has a line this season
 export function chartDomain(players: Array<Pick<ChartPlayer, 'seasonRatings'>>): ChartDomain | null {
-  const ratings = players.flatMap(({ seasonRatings }) => seasonRatings)
+  const drawn = players.filter(({ seasonRatings }) => seasonRatings.length > 0)
+  const times = drawn.flatMap(({ seasonRatings }) => seasonRatings.map(({ time }) => time))
+  const bands = paddedBands(mergedBands(drawn.map(ratingRange)))
+  const lowest = bands[0]
+  const highest = bands.at(-1)
 
-  if (ratings.length === 0) {
+  if (!lowest || !highest) {
     return null
   }
 
-  const times = ratings.map(({ time }) => time)
-  const values = ratings.map(({ rating }) => rating)
-  const low = Math.min(...values)
-  const high = Math.max(...values)
-  const padding = Math.max((high - low) * verticalPadding, minimumPaddingRating)
-
-  return { start: Math.min(...times), end: Math.max(...times), low: low - padding, high: high + padding }
+  return { start: Math.min(...times), end: Math.max(...times), low: lowest.low, high: highest.high, bands }
 }
+
+// how far down the plot an elo sits, in percent. every band has the same height per point of elo
+export function ratingPercent({ bands }: Pick<ChartDomain, 'bands'>, rating: number): number {
+  const percentPerRating = (100 - cutPercent * (bands.length - 1)) / bandHeights(bands)
+  let top = 0
+
+  for (const band of [...bands].reverse()) {
+    if (rating >= band.low) {
+      // an elo inside a cut stays inside it
+      return Math.max(top + (band.high - rating) * percentPerRating, top === 0 ? -Infinity : top - cutPercent)
+    }
+
+    top += (band.high - band.low) * percentPerRating + cutPercent
+  }
+
+  return top - cutPercent
+}
+
+// where the axis is cut, as the top of each cut in percent
+export function axisCuts(domain: Pick<ChartDomain, 'bands'>): number[] {
+  return domain.bands.slice(1).map(({ low }) => ratingPercent(domain, low))
+}
+
+export const axisCutPercent = cutPercent
 
 // every nth utc midnight inside the season so far, so the labels are whole days at even steps
 export function dayTicks(start: number, end: number, mostTicks: number): number[] {
