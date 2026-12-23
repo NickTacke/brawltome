@@ -84,6 +84,7 @@ player a tile in their colour. `getReplay` sends the timeline with `ready` only,
 | art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
 | art that fails to load | the same, with Try again in the control bar |
 | a map that fails to load, or some of its images | the match without them once its art is there, with Try again in the control bar |
+| a map whose background moves in the game (light, smoke, water) | the same movement, on the step the game has it. It is a still picture until that art has loaded or when it fails, with more than four players, as in the game, and for a visitor who asked their system for less motion |
 
 ### Pictures of your own
 

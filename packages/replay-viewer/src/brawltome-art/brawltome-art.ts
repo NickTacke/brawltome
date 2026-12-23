@@ -9,6 +9,7 @@ import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-a
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
+import { animateStage } from './animate-stage'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
 import { drawGroundShadow } from './ground-shadow'
@@ -287,6 +288,27 @@ async function loadStage(
   }
 }
 
+// the level is drawn as a still picture until what it animates is there, and stays one when that fails
+async function animate(
+  stage: StageArt,
+  timeline: ReplayTimelineInput,
+  options: BrawltomeArtOptions,
+  signal: AbortSignal,
+  onChange: () => void,
+): Promise<void> {
+  const playerCount = timeline.positions.slots.length
+
+  try {
+    if (await animateStage(stage, { playerCount, stepMs: stepMsOf(timeline), get: options.fetch ?? fetch, signal })) {
+      onChange()
+    }
+  } catch (error) {
+    if (!signal.aborted && !isAbort(error)) {
+      options.onError?.(new Error(`load the animated background of ${options.manifestUrl}`, { cause: error }))
+    }
+  }
+}
+
 // brawltomeArt draws a match with the art BrawlTome drew for it, from the manifest the replay's answer names. until
 // the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
 // viewer passes to onError
@@ -335,6 +357,14 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
         stage = noStageArt
       }
     })
+
+    const animated = animate(loaded, timeline, options, signal, changes.notify)
+
+    // a match that plays with a stand-in shows the level animated already, and would see it stop for a moment. any
+    // other match doesn't wait
+    if (standIn) {
+      await animated
+    }
   }
 
   const legendOf = (ctx: CanvasRenderingContext2D) => {
