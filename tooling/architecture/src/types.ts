@@ -66,7 +66,7 @@ export interface ArchitecturePolicy {
   toolingOnlyExports: Record<string, string[]>
   capabilityDependencies: Record<string, string[]>
   contractsDependencies: string[]
-  // modules whose domain/ imports neither the folders around it nor a database package
+  // modules whose domain/ imports nothing else of the module, nor a database package
   pureDomainModules: string[]
   // packages that hand out a database client or build queries
   databasePackages: string[]

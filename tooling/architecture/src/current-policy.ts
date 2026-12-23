@@ -123,8 +123,8 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/ranking',
     '@brawltome/statistics',
   ],
-  // modules get their client and its types from foundation
-  databasePackages: ['@brawltome/foundation', 'drizzle-orm', 'postgres'],
+  // modules get their client and its types from foundation, and bun has one of its own
+  databasePackages: ['@brawltome/foundation', 'bun', 'drizzle-orm', 'postgres'],
   localImportAliases: {
     '@brawltome/desktop': ['@/'],
   },

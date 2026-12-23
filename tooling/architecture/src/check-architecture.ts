@@ -1,5 +1,5 @@
 import { builtinModules } from 'node:module'
-import { dirname, normalize, relative, resolve } from 'node:path'
+import { dirname, normalize, resolve } from 'node:path'
 import { readMigrationDeclaration } from './migration-declarations'
 import { findSchemaReferences } from './sql-references'
 import type {
@@ -20,9 +20,6 @@ const nodeBuiltins = new Set(
     return [bareName, `node:${bareName}`]
   }),
 )
-
-// what builds on a module's domain/, so domain/ can't import it back; index re-exports all of them
-const foldersAroundDomain = new Set(['api', 'db', 'index', 'jobs', 'planners', 'refresh', 'source'])
 
 const allowedRoleDependencies: Record<WorkspaceRole, WorkspaceRole[]> = {
   application: ['adapter', 'browser', 'capability', 'contracts', 'foundation'],
@@ -402,9 +399,7 @@ function checkDomainImports(workspaces: Workspace[], policy: ArchitecturePolicy)
     return domainFiles.flatMap((sourceFile) =>
       sourceFile.imports
         .filter(
-          (importPath) =>
-            foldersAroundDomain.has(moduleFolderOf(workspace, sourceFile.path, importPath)) ||
-            isDatabaseImport(importPath, policy),
+          (importPath) => leavesDomain(workspace, sourceFile.path, importPath) || isDatabaseImport(importPath, policy),
         )
         .map((importPath) => ({
           rule: 'domain-import' as const,
@@ -417,20 +412,15 @@ function checkDomainImports(workspaces: Workspace[], policy: ArchitecturePolicy)
   })
 }
 
-// the folder or root file of its own module an import points at, empty for an import from anywhere else
-function moduleFolderOf(workspace: Workspace, sourcePath: string, importPath: string): string {
+// everything else in a module builds on its domain/, so domain/ can't import it back
+function leavesDomain(workspace: Workspace, sourcePath: string, importPath: string): boolean {
   if (importPath === workspace.name) {
-    return 'index'
+    return true
   }
 
-  if (!importPath.startsWith('.')) {
-    return ''
-  }
+  const target = normalize(`${dirname(sourcePath)}/${importPath}`)
 
-  const target = resolve('/', dirname(sourcePath), importPath)
-  const [folder] = relative(resolve('/', workspace.path), target).split('/')
-
-  return folder === '' ? 'index' : folder.replace(/\.ts$/, '')
+  return importPath.startsWith('.') && !target.startsWith(`${workspace.path}/domain/`)
 }
 
 function isDatabaseImport(importPath: string, policy: ArchitecturePolicy): boolean {

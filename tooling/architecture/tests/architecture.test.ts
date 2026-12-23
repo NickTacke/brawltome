@@ -287,6 +287,9 @@ describe('dependency architecture', () => {
     '../source/client',
     '../source',
     '../index',
+    '../index.js',
+    '../config',
+    '../migrations/0001-create-players',
     '..',
     '@fixture/players',
     'database-client',
@@ -302,12 +305,22 @@ describe('dependency architecture', () => {
     ])
   })
 
-  it.each(['./season', '../model', '../database', '@fixture/game-data'])(
-    'allows %s in a domain folder',
-    (importPath) => {
-      const fixture = withImport('@fixture/players', importPath, { file: 'packages/players/domain/rating.ts' })
+  it.each(['./season', './seasons/start', '@fixture/game-data'])('allows %s in a domain folder', (importPath) => {
+    const fixture = withImport('@fixture/players', importPath, { file: 'packages/players/domain/rating.ts' })
 
-      expect(checkArchitecture(fixture, policy).violations).toEqual([])
+    expect(checkArchitecture(fixture, policy).violations).toEqual([])
+  })
+
+  it('allows a nested domain folder to import the domain files above it', () => {
+    const fixture = withImport('@fixture/players', '../rating', { file: 'packages/players/domain/seasons/start.ts' })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([])
+  })
+
+  it.each(['@brawltome/foundation', 'bun', 'drizzle-orm', 'postgres'])(
+    'counts %s as a database package in this repository',
+    (packageName) => {
+      expect(currentArchitecturePolicy.databasePackages).toContain(packageName)
     },
   )
 
