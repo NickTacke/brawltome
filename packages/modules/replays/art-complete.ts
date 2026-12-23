@@ -156,7 +156,7 @@ async function failResult(
   problem: string,
 ): Promise<CompleteOutcome> {
   const failure = { code: 'export-failed' as const, message: problem.slice(0, 500) }
-  const outcome = await finishArtWithFailure(sql, job, failure, true)
+  const outcome = await finishArtWithFailure(sql, job, failure, null)
 
   // given back means the line was replaced, which a result answers as for a lost lease
   return outcome === 'failed' ? 'failed' : 'lease-lost'
