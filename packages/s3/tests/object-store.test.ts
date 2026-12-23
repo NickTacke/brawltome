@@ -18,6 +18,8 @@ type ReceivedRequest = {
 function startFakeS3() {
   const objects = new Map<string, StoredObject>()
   const requests: ReceivedRequest[] = []
+  // what the next requests get instead of their answer: a status, or nothing for as long as the caller waits
+  const troubles: Array<number | 'silence'> = []
 
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -33,11 +35,21 @@ function startFakeS3() {
 
       requests.push(received)
 
+      const trouble = troubles.shift()
+
+      if (trouble === 'silence') {
+        await Bun.sleep(SILENCE_MS)
+      }
+
+      if (typeof trouble === 'number') {
+        return new Response(null, { status: trouble })
+      }
+
       return answer(objects, received)
     },
   })
 
-  return { server, objects, requests }
+  return { server, objects, requests, troubles }
 }
 
 function answer(objects: Map<string, StoredObject>, request: ReceivedRequest): Response {
@@ -50,15 +62,12 @@ function answer(objects: Map<string, StoredObject>, request: ReceivedRequest): R
       return new Response(null, { headers: { etag: '"fake"' } })
     }
 
-    case 'HEAD':
     case 'GET': {
       if (!stored) {
-        return new Response(request.method === 'GET' ? noSuchKey : null, { status: 404 })
+        return new Response(noSuchKey, { status: 404 })
       }
 
-      const headers = { 'content-type': stored.contentType, 'content-length': String(stored.body.byteLength) }
-
-      return new Response(request.method === 'GET' ? stored.body : null, { headers })
+      return new Response(stored.body, { headers: { 'content-type': stored.contentType } })
     }
 
     case 'DELETE': {
@@ -75,6 +84,8 @@ function answer(objects: Map<string, StoredObject>, request: ReceivedRequest): R
 const noSuchKey = '<?xml version="1.0" encoding="UTF-8"?><Error><Code>NoSuchKey</Code></Error>'
 
 const accessKeyId = 'test-access-key'
+const TRY_TIMEOUT_MS = 50
+const SILENCE_MS = 500
 const bucket = 'replays-test'
 
 // a SigV4 header for the access key: Credential=<key>/<date>/<region>/s3/aws4_request
@@ -90,6 +101,7 @@ describe('s3 object store', () => {
     bucket,
     accessKeyId,
     secretAccessKey: 'test-secret-key',
+    tryTimeoutMs: TRY_TIMEOUT_MS,
   })
 
   function receivedCalls() {
@@ -99,6 +111,7 @@ describe('s3 object store', () => {
   beforeEach(() => {
     fakeS3.objects.clear()
     fakeS3.requests.length = 0
+    fakeS3.troubles.length = 0
   })
 
   afterAll(async () => {
@@ -118,12 +131,12 @@ describe('s3 object store', () => {
     fakeS3.requests.length = 0
 
     expect(await store.get('replays/a.replay')).toEqual(Uint8Array.of(4, 5, 6))
-    expect(receivedCalls()).toEqual([`HEAD /${bucket}/replays/a.replay`, `GET /${bucket}/replays/a.replay`])
+    expect(receivedCalls()).toEqual([`GET /${bucket}/replays/a.replay`])
   })
 
   test('answers null for a key the bucket does not have', async () => {
     expect(await store.get('replays/missing.replay')).toBeNull()
-    expect(receivedCalls()).toEqual([`HEAD /${bucket}/replays/missing.replay`])
+    expect(receivedCalls()).toEqual([`GET /${bucket}/replays/missing.replay`])
   })
 
   test('deletes a key, and deleting it again is fine', async () => {
@@ -137,7 +150,7 @@ describe('s3 object store', () => {
       `PUT /${bucket}/replays/c.replay`,
       `DELETE /${bucket}/replays/c.replay`,
       `DELETE /${bucket}/replays/c.replay`,
-      `HEAD /${bucket}/replays/c.replay`,
+      `GET /${bucket}/replays/c.replay`,
     ])
   })
 
@@ -147,10 +160,64 @@ describe('s3 object store', () => {
     await store.get('replays/missing.replay')
     await store.delete('replays/d.replay')
 
-    expect(fakeS3.requests).toHaveLength(5)
+    expect(fakeS3.requests).toHaveLength(4)
 
     for (const request of fakeS3.requests) {
       expect(request.authorization).toMatch(signedByAccessKey)
     }
+  })
+
+  test('a request the bucket leaves without an answer is dropped and sent again', async () => {
+    await store.put('art/a.json', Uint8Array.of(1), 'application/json')
+    fakeS3.requests.length = 0
+    fakeS3.troubles.push('silence')
+
+    const startedMs = performance.now()
+
+    expect(await store.get('art/a.json')).toEqual(Uint8Array.of(1))
+    expect(performance.now() - startedMs).toBeLessThan(SILENCE_MS)
+    expect(receivedCalls()).toEqual([`GET /${bucket}/art/a.json`, `GET /${bucket}/art/a.json`])
+  })
+
+  test('a put the bucket fails with a 5xx is sent again with the same bytes', async () => {
+    fakeS3.troubles.push(503)
+
+    await store.put('art/b.json', Uint8Array.of(2, 3), 'application/json')
+
+    expect(fakeS3.requests.map((request) => request.body)).toEqual([Uint8Array.of(2, 3), Uint8Array.of(2, 3)])
+    expect(fakeS3.objects.get(`/${bucket}/art/b.json`)?.body).toEqual(Uint8Array.of(2, 3))
+  })
+
+  test('a second failure is thrown, with the key and the reason', async () => {
+    fakeS3.troubles.push(500, 500)
+
+    await expect(store.get('art/c.json')).rejects.toThrow('GET art/c.json: the bucket answered 500 (2 tries)')
+
+    fakeS3.troubles.push('silence', 'silence')
+
+    await expect(store.get('art/c.json')).rejects.toMatchObject({ cause: { name: 'TimeoutError' } })
+    expect(fakeS3.requests).toHaveLength(4)
+  })
+
+  test('a request the bucket refuses is thrown at once, never taken for a missing key', async () => {
+    fakeS3.troubles.push(403)
+
+    await expect(store.get('art/d.json')).rejects.toThrow('GET art/d.json: the bucket answered 403')
+
+    fakeS3.troubles.push(403)
+
+    await expect(store.put('art/d.json', Uint8Array.of(4), 'application/json')).rejects.toThrow('403')
+    expect(fakeS3.requests).toHaveLength(2)
+  })
+
+  test('a delete waits for its answer, however long it takes', async () => {
+    await store.put('art/e.json', Uint8Array.of(5), 'application/json')
+    fakeS3.requests.length = 0
+    fakeS3.troubles.push('silence')
+
+    await store.delete('art/e.json')
+
+    expect(receivedCalls()).toEqual([`DELETE /${bucket}/art/e.json`])
+    expect(await store.get('art/e.json')).toBeNull()
   })
 })
