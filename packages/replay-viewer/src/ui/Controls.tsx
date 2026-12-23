@@ -1,4 +1,5 @@
 import { timeAt } from '@brawltome/replay-core'
+import type { ArtAdapter } from '../art-adapter'
 import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
@@ -18,14 +19,15 @@ import { ViewMenu } from './ViewMenu'
 // game: the game's own camera, as a player saw the match. stage: the whole level at once
 export type CameraMode = 'game' | 'stage'
 
-// an overlay for a field the timeline doesn't carry has nothing to show, so it isn't offered
-export function availableOverlays(match: Match): OverlayName[] {
+// an overlay for a field the timeline doesn't carry has nothing to show, so it isn't offered; nor are the sidekicks for
+// art that can't draw them
+export function availableOverlays(match: Match, art?: ArtAdapter): OverlayName[] {
   const has: Record<OverlayName, boolean> = {
     hud: true,
     names: true,
     knockouts: match.has.knockouts,
     shake: match.has.shakes,
-    sidekicks: match.has.sidekicks,
+    sidekicks: match.has.sidekicks && art?.drawSidekick !== undefined,
     inputs: match.has.inputs,
     trail: true,
     path: true,
@@ -41,6 +43,8 @@ export function availableOverlays(match: Match): OverlayName[] {
 
 type ControlsProps = {
   match: Match
+  // the match's own art; none while it is still drawn, or when it never will be
+  art: ArtAdapter | undefined
   playback: Playback
   knockouts: Knockout[]
   marked: TrackMarkers
@@ -107,7 +111,7 @@ export function Controls(props: ControlsProps) {
       <div className="btv-bar-end">
         <SpeedMenu playback={playback} />
         <ViewMenu
-          overlayNames={availableOverlays(props.match)}
+          overlayNames={availableOverlays(props.match, props.art)}
           playback={playback}
           camera={props.camera}
           onCameraChange={props.onCameraChange}
