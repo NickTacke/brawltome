@@ -9,10 +9,9 @@ import {
 import { z } from 'zod'
 import type { ThemeWriteAnswer } from '../components/theme/theme-account'
 import type { AccountWriteRequest } from './account-writes'
-import { refusesRequest } from './account-writes'
+import { failedWrite, refusesRequest } from './account-writes'
 import { ApiAnswerError, readApi, writeApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
-import { logFailure } from './telemetry'
 
 export const themeWriteSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('save'), theme: saveThemeInputSchema }),
@@ -87,8 +86,6 @@ export async function writeThemeForVisitor(
 
     return { kind: 'saved' }
   } catch (error) {
-    logFailure('site.account.theme_write_failed', error)
-
-    return { kind: 'failed' }
+    return failedWrite('site.account.theme_write_failed', error)
   }
 }

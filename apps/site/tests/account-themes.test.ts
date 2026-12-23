@@ -105,6 +105,13 @@ describe('writeThemeForVisitor', () => {
     ])
   })
 
+  test('answers signed out for a session that ended, without logging a failure', async () => {
+    stubApi(401, {})
+
+    expect(await writeThemeForVisitor({ kind: 'delete', id }, request)).toEqual({ kind: 'signedOut' })
+    expect(logError).not.toHaveBeenCalled()
+  })
+
   test('refuses a request from another site before the api sees it', async () => {
     const calls = stubApi(200, themes)
     const answer = await writeThemeForVisitor({ kind: 'delete', id }, { ...request, isSameOrigin: false })

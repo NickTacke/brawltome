@@ -38,6 +38,7 @@ describe('legal pages', () => {
 
     expect(text).toContain('the players you pin')
     expect(text).toContain('any themes you make')
+    expect(text).toContain('the names of your API keys')
   })
 
   // only the visitor who made a theme ever sees it, so the terms have no say over their names

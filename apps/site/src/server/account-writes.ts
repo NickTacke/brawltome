@@ -7,13 +7,24 @@ import {
   createdApiKeySchema,
 } from '@brawltome/contracts'
 import type { ApiKeyWriteAnswer, PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
-import { writeApi } from './api'
+import { ApiAnswerError, writeApi } from './api'
 import type { VisitorSession } from './session-cookie'
 import { logFailure, siteTelemetry } from './telemetry'
 
 export type AccountWriteRequest = {
   session: Pick<VisitorSession, 'token' | 'drop'>
   isSameOrigin: boolean
+}
+
+// a failure for the visitor to retry, unless the session ended elsewhere or ran out
+export function failedWrite(event: string, error: unknown): { kind: 'signedOut' } | { kind: 'failed' } {
+  if (error instanceof ApiAnswerError && error.status === 401) {
+    return { kind: 'signedOut' }
+  }
+
+  logFailure(event, error)
+
+  return { kind: 'failed' }
 }
 
 type PinWrite = (sessionHeaders: { headers: Record<string, string> }) => Promise<AccountPinnedPlayersContract>
@@ -43,9 +54,7 @@ async function writePins(request: AccountWriteRequest, description: string, writ
 
     return { kind: 'saved', pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId) }
   } catch (error) {
-    logFailure('site.account.pins_write_failed', error)
-
-    return { kind: 'failed' }
+    return failedWrite('site.account.pins_write_failed', error)
   }
 }
 
@@ -93,9 +102,7 @@ async function writeApiKey(
   try {
     return await write({ headers: { 'x-visitor-session': request.session.token } })
   } catch (error) {
-    logFailure('site.account.api_key_write_failed', error)
-
-    return { kind: 'failed' }
+    return failedWrite('site.account.api_key_write_failed', error)
   }
 }
 

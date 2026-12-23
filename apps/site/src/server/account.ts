@@ -36,7 +36,8 @@ export const getRailAccount = createServerFn({ method: 'GET' }).handler(async ()
   const session = currentSession()
   const [account, themes] = await Promise.all([loadRailAccount(session), loadAccountThemes(session.token)])
 
-  return { account, themes }
+  // beside the account, not around it: a tab from before the last deploy calls this too and reads the account from it
+  return { ...account, themes }
 })
 
 export const pinAccountPlayer = createServerFn({ method: 'POST' })

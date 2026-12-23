@@ -6,11 +6,7 @@ import { signedOutRail } from './rail-account'
 import { createRailAccountStore } from './rail-account-store'
 
 // one account for the whole page, shared by the rail, the mobile menu, the account page and the pin button
-export const railAccount = createRailAccountStore(async () => {
-  const { account } = await themeAccount.followRead(() => getRailAccount())
-
-  return account
-})
+export const railAccount = createRailAccountStore(() => themeAccount.followRead(() => getRailAccount()))
 
 const serverSnapshot = () => signedOutRail
 
