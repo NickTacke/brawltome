@@ -56,6 +56,11 @@ const lookSchema = z.object({
     .describe("A colour takes its first swap of the piece's art type, else its first of type 0"),
 })
 
+const drawOrderSchema = seriesOf(z.number().int().nonnegative()).describe(
+  'Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the ' +
+    'higher is drawn over the lower. Empty when not recorded',
+)
+
 const buttonsSchema = z
   .array(z.string())
   .describe(
@@ -84,6 +89,7 @@ const timelineStateSchema = z
     input: seriesOf(buttonsSchema),
     animation: animationRunsOf('animations'),
     look: seriesOf(z.number().int().nonnegative()).describe('Index into `playerLooks`'),
+    order: drawOrderSchema,
   })
   .describe('`[step, value]` pairs, one per change. Empty when not recorded')
 
@@ -109,7 +115,8 @@ const objectSchema = z.object({
   file: z.string().describe('SWF file'),
   class: z.string().describe('Animation class'),
   look: z.number().int().nonnegative().nullable().describe('Index into `objectLooks`'),
-  behind: z.boolean().describe('Drawn under the players'),
+  behind: z.boolean().describe('Drawn under every player'),
+  order: drawOrderSchema,
   animation: animationRunsOf('objectAnimations'),
   transform: transformSchema,
   alpha: seriesOf(z.number()).describe('0 to 1. 1 when empty'),

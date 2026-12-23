@@ -68,6 +68,7 @@ export function replayTimeline(): ReplayTimeline {
           [80, 1, 0, 1],
         ],
         look: [[10, 0]],
+        order: [[10, 1]],
       },
       {
         slot: 2,
@@ -84,6 +85,7 @@ export function replayTimeline(): ReplayTimeline {
         input: [],
         animation: [[10, 1, 0, 1]],
         look: [[10, 1]],
+        order: [[10, 3]],
       },
     ],
     animations: [
@@ -104,6 +106,10 @@ export function replayTimeline(): ReplayTimeline {
         class: 'a_DashForward',
         look: null,
         behind: true,
+        order: [
+          [20, 0],
+          [30, 2],
+        ],
         animation: [[20, 0, 0, 1]],
         transform: [
           [20, 1, 0, 0, 1, 0, 0],

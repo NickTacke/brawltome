@@ -49,6 +49,7 @@ const stateSchema = z.object({
   input: seriesOf(inputSchema),
   animation: animationRunsSchema,
   look: seriesOf(index),
+  order: seriesOf(index),
 })
 
 const animationNamesSchema = z.array(z.tuple([z.string(), z.string()])).default([])
@@ -68,6 +69,7 @@ const objectSchema = z.object({
   class: z.string(),
   look: index.optional(),
   behind: z.boolean().optional(),
+  order: seriesOf(index),
   animation: animationRunsSchema,
   transform: z.array(z.tuple([step, z.number(), z.number(), z.number(), z.number(), z.number(), z.number()])),
   alpha: seriesOf(z.number()),
@@ -412,6 +414,7 @@ function objectOf(object: LineObject): ReplayTimelineContract['objects'][number]
     class: object.class,
     look: object.look ?? null,
     behind: object.behind ?? false,
+    order: object.order,
     animation: object.animation,
     transform: object.transform,
     alpha: object.alpha,

@@ -116,13 +116,34 @@ describe('replay timeline', () => {
         animation: [[380, 3, 0.384, 0.384]],
         transform: [[380, 0.8, 0, 0, 0.8, -375, 369]],
       },
-      { ...line.timeline.objects[0], follows: 2, look: 1, behind: true, alpha: [[390, 0.5]] },
+      { ...line.timeline.objects[0], follows: 2, look: 1, behind: true, order: [[380, 4]], alpha: [[390, 0.5]] },
     ]
 
     const [plain, full] = trimmed(line).objects
 
-    expect(plain).toMatchObject({ owner: 1, follows: null, look: null, behind: false, alpha: [] })
-    expect(full).toMatchObject({ follows: 2, look: 1, behind: true, alpha: [[390, 0.5]] })
+    expect(plain).toMatchObject({ owner: 1, follows: null, look: null, behind: false, order: [], alpha: [] })
+    expect(full).toMatchObject({ follows: 2, look: 1, behind: true, order: [[380, 4]], alpha: [[390, 0.5]] })
+  })
+
+  test('keeps where the players are drawn among the objects, empty for a line from before it was recorded', () => {
+    const line = readFixtureLine()
+
+    line.timeline.state['1'] = {
+      ...line.timeline.state['1'],
+      order: [
+        [375, 0],
+        [900, 2],
+      ],
+    }
+
+    const [first, second] = trimmed(line).state
+
+    expect(first?.order).toEqual([
+      [375, 0],
+      [900, 2],
+    ])
+
+    expect(second?.order).toEqual([])
   })
 
   test('reads custom art and colour swaps into named fields', () => {

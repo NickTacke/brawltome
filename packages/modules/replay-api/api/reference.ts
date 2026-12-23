@@ -21,7 +21,7 @@ export const replayApiSection: PublicApiSection = {
     'timeline (`NO_TIMELINE`).',
     '',
     '`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches`, `casts`, `shakes` and `sidekicks` are',
-    'null, and `playerLooks` is empty, for replays parsed before the parser recorded them.',
+    'null, and `playerLooks` and every `order` are empty, for replays parsed before the parser recorded them.',
     '',
     '## Art',
     '',

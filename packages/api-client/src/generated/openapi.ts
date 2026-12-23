@@ -1261,6 +1261,11 @@ export interface operations {
                                 number,
                                 number
                             ][];
+                            /** @description Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the higher is drawn over the lower. Empty when not recorded */
+                            order: [
+                                number,
+                                number
+                            ][];
                         }[];
                         /** @description Indexed by `state.animation` */
                         animations: {
@@ -1307,8 +1312,13 @@ export interface operations {
                             class: string;
                             /** @description Index into `objectLooks` */
                             look: number | null;
-                            /** @description Drawn under the players */
+                            /** @description Drawn under every player */
                             behind: boolean;
+                            /** @description Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the higher is drawn over the lower. Empty when not recorded */
+                            order: [
+                                number,
+                                number
+                            ][];
                             /** @description `[step, animation, firstFrame, framesPerStep]`. `animation` indexes `objectAnimations`, null while nothing is shown. Frame at step s: `floor(firstFrame + framesPerStep * (s - step))`, held on the last frame */
                             animation: [
                                 number,

@@ -13,10 +13,11 @@ const noSeries = {
   lastHit: [],
   input: [],
   look: [],
+  order: [],
 }
 
 // two players for steps 0 to 625 (10 s): player 1 walks right holding a sword, player 2 stands still facing left. a
-// thrown hammer flies from step 100 to 200, drawn behind the players
+// thrown hammer flies from step 100 to 200, drawn under the players
 export function viewerTimeline(): ReplayTimeline {
   return {
     version: 1,
@@ -89,6 +90,7 @@ export function viewerTimeline(): ReplayTimeline {
         class: 'a__AnimationWeaponHammer',
         look: null,
         behind: true,
+        order: [],
         animation: [[100, 0, 0, 1]],
         transform: [
           [100, 1, 0, 0, 1, 0, -100],
