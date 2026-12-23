@@ -195,6 +195,27 @@ describe('the animated background', () => {
     }
   })
 
+  test('keeps a picture of a moment from being whole until it is there or has failed', async () => {
+    for (const isGone of [false, true]) {
+      const arts: ViewerArt[] = [artOfMatch(), artBefore()]
+
+      for (const art of arts) {
+        const arrival = Promise.withResolvers<void>()
+
+        isBackdropGone = isGone
+        backdropArrives = arrival.promise
+        await filesOfLevel(art)
+
+        expect(art.arePicturesComing?.()).toBe(true)
+
+        arrival.resolve()
+        await settled()
+
+        expect(art.arePicturesComing?.()).toBe(false)
+      }
+    }
+  })
+
   test('that fails is told to the page, and leaves the still level', async () => {
     isBackdropGone = true
 
@@ -238,6 +259,7 @@ describe('the animated background as the art takes over', () => {
     await art.preload?.(viewerTimeline(), anySignal())
 
     expect(levelOf(art)).toEqual(still)
+    expect(art.arePicturesComing?.()).toBe(true)
   })
 
   test('is the one the stand-in has, from the first frame on', async () => {

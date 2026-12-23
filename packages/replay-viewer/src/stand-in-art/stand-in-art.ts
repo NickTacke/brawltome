@@ -187,7 +187,7 @@ export function standInArt(options: StandInOptions): StandInArt {
     backdrop,
     drawStage: (ctx, drawing) => drawStandInStage(ctx, stage, drawing, backdrop.shown()),
     hasStage: () => isStageDrawn(stage),
-    arePicturesComing: () => coming !== null,
+    arePicturesComing: () => coming !== null || backdrop.isComing(),
     drawPlayer,
     drawObject,
     drawBubble: drawBubbleRing,

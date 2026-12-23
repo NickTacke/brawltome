@@ -374,14 +374,16 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     subscribe: changes.listen,
   }
 
+  const level = { hasStage: () => isStageDrawn(stage), arePicturesComing: backdrop.isComing }
+
   if (!standIn || !players) {
-    return { ...shared, preload, hasStage: () => isStageDrawn(stage) }
+    return { ...shared, ...level, preload }
   }
 
   return {
     ...shared,
+    ...level,
     preload,
-    hasStage: () => isStageDrawn(stage),
     drawPlayer: (ctx, drawing) => {
       players.draw(ctx, drawing, legendOf(ctx))
 
