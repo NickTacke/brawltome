@@ -15,6 +15,7 @@
 // and the speed, and plays the camera as the game would at them
 
 import type { Rect } from './geometry.ts'
+import { ITEM_HEIGHTS } from './item-heights.ts'
 
 export const CAMERA = {
   // where a player is framed from: x, and y this far above their feet (the entity's own camera point, which the game
@@ -482,9 +483,10 @@ function keyAt(keys: Key[], step: number): { x: number; y: number } {
   return { x: a[5] + (b[5] - a[5]) * t, y: a[6] + (b[6] - a[6]) * t }
 }
 
-// the steps a crate is made before its art is drawn, and how long it waits unseen before it falls (its state 4)
+// how long a crate or a gadget waits before it falls (its state 4). a crate's art is drawn while it still waits, this
+// many steps after it's made, and a gadget's from when it falls
+const spawnWait = 73
 const crateLead = 38
-const crateWait = 73
 // a thrown weapon is in flight (its state 1) until its art's speed changes by more than this in a step, past the
 // throw's own first steps: it hit the ground, a wall or a player; it stops a step sooner when it stops dead
 const flightTurn = 10
@@ -492,6 +494,8 @@ const throwSteps = 2
 // a thrown weapon that fades out once it has lain still is framed, softly, in its last 10 steps (its state 3)
 const fadeSteps = 10
 const defaultItemHeight = 120
+const weaponClass = 'a__AnimationWeapon'
+const crateClass = 'a__AnimationWeaponCrate'
 
 function samplesOf(timeline: CameraTimeline, slot: string): Samples | undefined {
   const samples = timeline.positions[slot]
@@ -585,25 +589,30 @@ function flightEndOf(object: CameraObject): number {
 }
 
 // itemsOfObject is what an object pulls at the camera with: in a match of two players, a thrown weapon in flight, and
-// a crate from when it falls until 5 seconds after it was made; in any match, a thrown weapon in its last steps as it
-// fades
+// a crate or a gadget from when it falls until 5 seconds after it was made; in any match, a thrown weapon in its last
+// steps as it fades
 function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: CameraOptions): Item[] {
-  if (!object.class.startsWith('a__AnimationWeapon') || object.transform.length === 0) {
+  const isWeapon = object.class.startsWith(weaponClass)
+  const height = options.itemHeights?.[object.class] ?? ITEM_HEIGHTS[object.class]
+
+  if ((!isWeapon && height === undefined) || object.transform.length === 0) {
     return []
   }
 
-  const drop = (options.itemHeights?.[object.class] ?? defaultItemHeight) / 2
+  const drop = (height ?? defaultItemHeight) / 2
   const keys = object.transform
+  const isCrate = object.class === crateClass
+  const isGadget = !isWeapon && object.owner === null
 
-  if (object.class === 'a__AnimationWeaponCrate') {
+  if (isCrate || isGadget) {
     if (!isTwoPlayers) {
       return []
     }
 
-    const made = object.from - crateLead
+    const made = object.from - (isCrate ? crateLead : spawnWait)
     const to = Math.min(object.to, made + Math.ceil(CAMERA.itemMs / CAMERA.stepMs))
 
-    return [{ from: made + crateWait, to, hard: false, keys, drop }]
+    return [{ from: made + spawnWait, to, hard: false, keys, drop }]
   }
 
   if (object.owner === null) {

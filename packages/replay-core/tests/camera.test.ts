@@ -48,6 +48,55 @@ test('cameraAt stays inside the camera bounds', () => {
   }
 })
 
+// an item that lies still, 300 above the players' feet
+const itemOf = (item: { class: string; owner: number | null; from: number; to: number }) => ({
+  ...item,
+  transform: [[item.from, 1, 0, 0, 1, 0, 300] as [number, number, number, number, number, number, number]],
+})
+
+describe('the items the camera frames', () => {
+  const framedAt = (object: ReturnType<typeof itemOf>, slots = 2) => {
+    const timeline = twoPlayerTimeline()
+
+    for (let slot = 3; slot <= slots; slot++) {
+      timeline.state[String(slot)] = { animation: [], status: [[0, 'live']] }
+    }
+
+    const inputs = cameraInputs({ ...timeline, objects: [object] })
+
+    return (step: number) => inputs(step).items
+  }
+
+  test('a crate from when it falls until 5 seconds after it was made', () => {
+    // its art is drawn 38 steps after it was made, and it falls 35 later
+    const itemsAt = framedAt(itemOf({ class: 'a__AnimationWeaponCrate', owner: null, from: 100, to: 900 }))
+
+    expect(itemsAt(134)).toEqual([])
+    expect(itemsAt(135)).toEqual([{ x: 0, y: 300 - 75 / 2, hard: false }])
+    expect(itemsAt(374)).toHaveLength(1)
+    expect(itemsAt(375)).toEqual([])
+  })
+
+  test('a gadget from when it falls, which is when its art is drawn', () => {
+    const itemsAt = framedAt(itemOf({ class: 'a__AnimationBoomerang', owner: null, from: 100, to: 900 }))
+
+    expect(itemsAt(99)).toEqual([])
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 80 / 2, hard: false }])
+    expect(itemsAt(339)).toHaveLength(1)
+    expect(itemsAt(340)).toEqual([])
+  })
+
+  test('no crate or gadget with more than two players', () => {
+    for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
+      expect(framedAt(itemOf({ class: name, owner: null, from: 100, to: 900 }), 3)(200)).toEqual([])
+    }
+  })
+
+  test('nothing that is no item', () => {
+    expect(framedAt(itemOf({ class: 'a_JumpDust01', owner: null, from: 100, to: 900 }))(200)).toEqual([])
+  })
+})
+
 // two players over 3000 steps, sampled every 4, in whole numbers only so the track is the same on every machine: one
 // runs out to the right and back, the other climbs and drops near the middle and is knocked out once
 function zigzagTimeline(): Timeline {
