@@ -12,9 +12,12 @@ export type BackdropPiece = [number, number, number, number, number, number, num
 
 export type BackdropDraw = { piece: BackdropPiece; matrix: Matrix; opacity: number }
 
-// one animation at its place: what each of its frames draws, bottom first, and the matrix from its units to the
-// background's
-export type BackdropElement = BackdropRound & { frames: BackdropDraw[][]; matrix: Matrix }
+// what an animation draws, bottom first, from this frame on
+export type BackdropFrame = { from: number; draws: BackdropDraw[] }
+
+// one animation at its place: the frames that show something else than the one before, in order, and the matrix from
+// its units to the background's
+export type BackdropElement = BackdropRound & { frames: BackdropFrame[]; matrix: Matrix }
 
 export type BackdropFile = {
   sheetUrls: string[]
@@ -63,43 +66,54 @@ function drawOf(value: unknown, pieces: BackdropPiece[]): BackdropDraw {
   return piece && isMatrix(matrix) && isNumber(opacity) ? { piece, matrix, opacity } : refuse('a draw')
 }
 
-// framesOf spreads an animation's listed frames over all of them: one that isn't listed shows what the one before does
-function framesOf(value: unknown, pieces: BackdropPiece[]): BackdropDraw[][] {
-  const { frameCount, frames } = isRecord(value) ? value : {}
+type BackdropAnimation = Pick<BackdropElement, 'frameCount' | 'frames'>
 
-  if (!isWhole(frameCount) || frameCount === 0) {
-    return refuse('a frame count')
-  }
+function frameOf(value: unknown, pieces: BackdropPiece[]): BackdropFrame {
+  const [from, ...draws] = listOf(value, 'a frame')
 
-  const listed = new Map<unknown, BackdropDraw[]>()
-
-  for (const frame of listOf(frames, 'frames')) {
-    const [at, ...draws] = listOf(frame, 'a frame')
-
-    listed.set(
-      at,
-      draws.map((draw) => drawOf(draw, pieces)),
-    )
-  }
-
-  let shown = listed.get(0) ?? refuse('a first frame')
-
-  return Array.from({ length: frameCount }, (_, frame) => {
-    shown = listed.get(frame) ?? shown
-
-    return shown
-  })
+  return isWhole(from) ? { from, draws: draws.map((draw) => drawOf(draw, pieces)) } : refuse('a frame')
 }
 
-function elementOf(value: unknown, animations: BackdropDraw[][][]): BackdropElement {
-  const { animation, matrix, startFrame = 0, plays = 0 } = isRecord(value) ? value : {}
-  const frames = isWhole(animation) ? animations[animation] : undefined
+function animationOf(value: unknown, pieces: BackdropPiece[]): BackdropAnimation {
+  const { frameCount, frames: listed } = isRecord(value) ? value : {}
+  const frames = listOf(listed, 'frames').map((frame) => frameOf(frame, pieces))
+  const lastListed = frames.at(-1)?.from
+  const isInOrder = frames.every(({ from }, index) => (index === 0 ? from === 0 : from > frames[index - 1].from))
 
-  if (!frames || !isMatrix(matrix) || !isWhole(startFrame) || !isWhole(plays) || startFrame >= frames.length) {
+  if (!isWhole(frameCount) || lastListed === undefined || !isInOrder || lastListed >= frameCount) {
+    return refuse('an animation')
+  }
+
+  return { frameCount, frames }
+}
+
+// drawsAt is what an animation draws at a frame: what the last one listed up to there does
+export function drawsAt(frames: BackdropFrame[], frame: number): BackdropDraw[] {
+  let first = 0
+  let last = frames.length - 1
+
+  while (first < last) {
+    const middle = Math.ceil((first + last) / 2)
+
+    if (frames[middle].from <= frame) {
+      first = middle
+    } else {
+      last = middle - 1
+    }
+  }
+
+  return frames[first].draws
+}
+
+function elementOf(value: unknown, animations: BackdropAnimation[]): BackdropElement {
+  const { animation: index, matrix, startFrame = 0, plays = 0 } = isRecord(value) ? value : {}
+  const animation = isWhole(index) ? animations[index] : undefined
+
+  if (!animation || !isMatrix(matrix) || !isWhole(startFrame) || !isWhole(plays)) {
     return refuse('an element')
   }
 
-  return { frames, matrix, frameCount: frames.length, startFrame, plays }
+  return startFrame < animation.frameCount ? { ...animation, matrix, startFrame, plays } : refuse('a start frame')
 }
 
 function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContext): BackdropFile {
@@ -114,7 +128,7 @@ function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContex
     isPiece(piece, sheetUrls.length) ? piece : refuse('a piece'),
   )
 
-  const animations = listOf(backdrop.animations, 'animations').map((animation) => framesOf(animation, pieces))
+  const animations = listOf(backdrop.animations, 'animations').map((animation) => animationOf(animation, pieces))
   const mapPieces = piecesIn(backdrop.art, context.movements, context.stepMs)
 
   return {

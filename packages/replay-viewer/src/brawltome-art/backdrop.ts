@@ -5,6 +5,7 @@ import { multiply } from '@brawltome/replay-core'
 import type { ArtFetch } from './art-options'
 import { backdropFrameAt, TICK_MS } from './backdrop-clock'
 import type { BackdropElement, BackdropFile } from './backdrop-file'
+import { drawsAt } from './backdrop-file'
 import { imageAt } from './load-image'
 import type { StagePiece } from './stage-pieces'
 import { loadPieces, releasePieces } from './stage-pieces'
@@ -77,7 +78,7 @@ function drawElement(
 ): void {
   const elementToCanvas = multiply(pictureToCanvas, element.matrix)
 
-  for (const { piece, matrix, opacity } of element.frames[frame]) {
+  for (const { piece, matrix, opacity } of drawsAt(element.frames, frame)) {
     const [sheet, sx, sy, sw, sh, x, y, w, h] = piece
 
     ctx.setTransform(...multiply(elementToCanvas, matrix))

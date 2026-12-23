@@ -144,6 +144,25 @@ describe('the art a level animates over its background', () => {
     expect(cornerOf(drawn(stage, 0, small)[1], 0, 0)).toEqual(onCanvas(90, 188, small))
   })
 
+  test('shows at a frame that is not listed what the one before it does', async () => {
+    const frames = [0, 3, 4, 10].map((from) => [from, [0, 1, 0, 0, 1, from, 0]])
+    const animations = [{ frameCount: 12, frames }, backdrop.animations[1]]
+    const stage = await animatedStage({ field: { ...backdrop, animations } })
+    const leftAt = (step: number) => cornerOf(drawn(stage, step)[1], 0, 0)[0].toFixed(6)
+
+    // steps of the frames 0, 2, 3, 4, 9, 10 and 11. each listed frame puts the piece its own number right, doubled
+    expect([0, 5, 7, 10, 23, 26, 28].map(leftAt)).toEqual(
+      [0, 0, 3, 4, 4, 10, 10].map((shown) => onCanvas(90 + 2 * shown, 188)[0].toFixed(6)),
+    )
+  })
+
+  test('takes a frame count of any size, as only the listed frames are kept', async () => {
+    const animations = [{ ...backdrop.animations[0], frameCount: 2 ** 40 }, backdrop.animations[1]]
+    const stage = await animatedStage({ field: { ...backdrop, animations } })
+
+    expect(cornerOf(drawn(stage, 100_000)[1], 0, 0)).toEqual(onCanvas(94, 188))
+  })
+
   test('shows the frame of the step alone, so a step looks the same after a jump back', async () => {
     const stage = await animatedStage()
     const before = drawn(stage, 2)
@@ -270,6 +289,14 @@ describe('the still picture is kept', () => {
     [
       'an animation without a first frame',
       { ...backdrop, animations: [{ frameCount: 2, frames: [[1, [0]]] }, backdrop.animations[1]] },
+    ],
+    [
+      'frames out of order',
+      { ...backdrop, animations: [{ frameCount: 9, frames: [[0], [5], [2]] }, backdrop.animations[1]] },
+    ],
+    [
+      'a frame past the end',
+      { ...backdrop, animations: [{ frameCount: 2, frames: [[0], [2]] }, backdrop.animations[1]] },
     ],
     [
       'an animation without frames',
