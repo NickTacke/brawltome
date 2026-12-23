@@ -7,6 +7,8 @@ export const DEFAULT_REQUEST_LIMIT_PER_WINDOW = 100
 // key brings no second allowance
 export interface ApiClient {
   id: string
+  // the key this request came with
+  keyId: string
   requestLimitPerWindow: number
 }
 
@@ -31,6 +33,18 @@ export interface SiteKey {
   requestLimitPerWindow: number
   isRevoked: boolean
   createdAt: Date
+}
+
+export interface SiteLimit {
+  clientId: string
+  requestLimitPerWindow: number
+}
+
+export class KeyRevokedError extends Error {
+  constructor(keyId: string) {
+    super(`Key ${keyId} was revoked`)
+    this.name = 'KeyRevokedError'
+  }
 }
 
 export class TooManyKeysError extends Error {

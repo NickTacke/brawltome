@@ -2,6 +2,7 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { AccountKey } from '../domain/clients'
 import { DEFAULT_REQUEST_LIMIT_PER_WINDOW, MAX_ACCOUNT_KEYS, TooManyKeysError } from '../domain/clients'
 import type { ApiKey } from '../domain/keys'
+import { lockClientRow } from './client-lock'
 import { countLiveKeys, insertKey } from './insert-key'
 
 // a deleted key still answers that it was revoked. only the newest ones do, so an account can't fill the table
@@ -41,7 +42,7 @@ async function lockAccountClient(transaction: TransactionSql, accountId: string)
   const [client] = await transaction<Array<{ id: string }>>`
     INSERT INTO api_keys.clients (account_id, request_limit_per_window)
     VALUES (${accountId}, ${DEFAULT_REQUEST_LIMIT_PER_WINDOW})
-    ON CONFLICT (account_id) DO UPDATE SET account_id = EXCLUDED.account_id
+    ON CONFLICT (account_id) DO UPDATE SET request_limit_per_window = clients.request_limit_per_window
     RETURNING id
   `
 
@@ -54,23 +55,24 @@ async function lockAccountClient(transaction: TransactionSql, accountId: string)
 
 // a key that is gone already, or another account's, is left alone
 export async function deleteAccountKey(sql: Sql, accountId: string, keyId: string): Promise<void> {
-  await sql.begin(async (transaction) => {
-    const [revoked] = await transaction<Array<{ clientId: string }>>`
-      UPDATE api_keys.keys AS key SET revoked_at = clock_timestamp()
-      FROM api_keys.clients AS client
-      WHERE client.id = key.client_id AND client.account_id = ${accountId} AND key.id = ${keyId}
-        AND key.revoked_at IS NULL
-      RETURNING client.id AS "clientId"
-    `
+  const clientId = await findAccountClientId(sql, accountId)
 
-    if (!revoked) {
-      return
-    }
+  if (!clientId) {
+    return
+  }
+
+  await sql.begin(async (transaction) => {
+    await lockClientRow(transaction, clientId)
+
+    await transaction`
+      UPDATE api_keys.keys SET revoked_at = clock_timestamp()
+      WHERE id = ${keyId} AND client_id = ${clientId} AND revoked_at IS NULL
+    `
 
     await transaction`
       DELETE FROM api_keys.keys WHERE id IN (
         SELECT id FROM api_keys.keys
-        WHERE client_id = ${revoked.clientId} AND revoked_at IS NOT NULL
+        WHERE client_id = ${clientId} AND revoked_at IS NOT NULL
         ORDER BY revoked_at DESC, id
         OFFSET ${REVOKED_KEYS_KEPT}
       )

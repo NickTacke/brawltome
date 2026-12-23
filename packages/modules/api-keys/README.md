@@ -18,14 +18,15 @@ account keeps the newest 20 of those. Deleting an account deletes its client and
 
 ## Locks
 
-Making a key and `lockApiClient` lock the client's row until their transaction ends. The first keeps an account within
-its 5 keys, the second lets a part of the API check and record what a client used one request at a time.
+Every write to a client's keys locks the client's row until its transaction ends, which keeps an account within its 5
+keys. A part of the API takes the same lock with `lockApiClient` before it records what a client used. So it can check
+and count one request at a time, and a key deleted while its request was running records nothing.
 
 ## Layout
 
 - `domain/keys.ts`: making, parsing and hashing keys
 - `domain/clients.ts`: the types, limits and errors
-- `db/authentication.ts`: whose key a request carries, and the client's lock
+- `db/authentication.ts`: whose key a request carries, and the lock for recording what it used
 - `db/account-keys.ts`: listing, making and deleting an account's keys
 - `db/site-keys.ts`: the same for invited sites
 - `migrations/`, `db/tables.ts`, `tests/`

@@ -9,9 +9,11 @@ export {
   type ApiClient,
   DEFAULT_REQUEST_LIMIT_PER_WINDOW,
   type KeyAuthentication,
+  KeyRevokedError,
   MAX_ACCOUNT_KEYS,
   SiteHasKeyError,
   type SiteKey,
+  type SiteLimit,
   TooManyKeysError,
 } from './domain/clients'
 export type { ApiKey } from './domain/keys'

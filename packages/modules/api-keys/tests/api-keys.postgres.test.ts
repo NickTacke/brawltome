@@ -3,7 +3,7 @@ import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { ApiKey } from '../index'
+import type { ApiClient, ApiKey } from '../index'
 import {
   apiKeysModule,
   authenticateKey,
@@ -12,6 +12,7 @@ import {
   DEFAULT_REQUEST_LIMIT_PER_WINDOW,
   deleteAccountKey,
   findAccountClientId,
+  KeyRevokedError,
   listAccountKeys,
   listSiteKeys,
   lockApiClient,
@@ -106,6 +107,25 @@ describe.skipIf(!connectionString)('api keys', () => {
 
       expect(await readLastUse(accountId)).toBeGreaterThan(longAgo ?? Number.POSITIVE_INFINITY)
     })
+
+    test('writes its last use once for many requests at the same moment', async () => {
+      const accountId = await makeAccount()
+      const key = await createAccountKey(database.sql, accountId, 'Bot')
+      const locked = Promise.withResolvers<void>()
+
+      // holds the row until every request has read that its use isn't noted yet
+      const holder = database.sql.begin(async (transaction) => {
+        await transaction`SELECT id FROM api_keys.keys FOR UPDATE`
+        locked.resolve()
+        await Bun.sleep(100)
+        await transaction`UPDATE api_keys.keys SET last_used_at = clock_timestamp() - interval '30 seconds'`
+      })
+
+      await locked.promise
+      await Promise.all([holder, ...Array.from({ length: 3 }, () => authenticateKey(database.sql, key))])
+
+      expect(await readLastUse(accountId)).toBeLessThan(Date.now() - 20_000)
+    })
   })
 
   describe('an account', () => {
@@ -122,7 +142,7 @@ describe.skipIf(!connectionString)('api keys', () => {
       const second = await createAccountKey(database.sql, accountId, 'Website')
       const clientId = await findAccountClientId(database.sql, accountId)
 
-      const client = { id: clientId, requestLimitPerWindow: DEFAULT_REQUEST_LIMIT_PER_WINDOW }
+      const client = { id: clientId ?? '', requestLimitPerWindow: DEFAULT_REQUEST_LIMIT_PER_WINDOW }
 
       expect(await authenticateKey(database.sql, first)).toMatchObject({ status: 'active', client })
       expect(await authenticateKey(database.sql, second)).toMatchObject({ status: 'active', client })
@@ -191,6 +211,17 @@ describe.skipIf(!connectionString)('api keys', () => {
       }
 
       expect(statuses).toEqual(['unknown', 'unknown', ...Array.from({ length: 20 }, () => 'revoked')])
+
+      // also when several go at the same moment
+      for (let count = 0; count < MAX_ACCOUNT_KEYS; count++) {
+        await createAccountKey(database.sql, accountId, 'Bot')
+      }
+
+      const live = await listAccountKeys(database.sql, accountId)
+
+      await Promise.all(live.map(({ id }) => deleteAccountKey(database.sql, accountId, id)))
+
+      expect(await database.sql`SELECT id FROM api_keys.keys`).toHaveLength(20)
     })
 
     test('takes its keys along when it is deleted', async () => {
@@ -205,25 +236,38 @@ describe.skipIf(!connectionString)('api keys', () => {
 
   describe('an invited site', () => {
     test('has one live key at a time, and stays the same client with the next one', async () => {
-      const { client, key } = await makeSiteKey('site-a')
+      const { clientId, key } = await makeSiteKey('site-a')
+      const active = { status: 'active', client: { id: clientId, requestLimitPerWindow: 100 } } as const
 
-      await expect(makeSiteKey('site-a', 400)).rejects.toBeInstanceOf(SiteHasKeyError)
-      expect(await authenticateKey(database.sql, key)).toEqual({ status: 'active', client })
+      expect(await authenticateKey(database.sql, key)).toMatchObject(active)
+
+      await database.sql.begin(async (transaction) => {
+        const second = createSiteKey(transaction, { site: 'site-a', requestLimitPerWindow: 400 })
+
+        await expect(second).rejects.toBeInstanceOf(SiteHasKeyError)
+      })
+
+      expect(await authenticateKey(database.sql, key)).toMatchObject(active)
 
       expect(await revokeSiteKey(database.sql, 'site-a')).toBe(true)
       expect(await revokeSiteKey(database.sql, 'site-a')).toBe(false)
+      expect(await revokeSiteKey(database.sql, 'site-b')).toBe(false)
       expect(await authenticateKey(database.sql, key)).toEqual({ status: 'revoked' })
 
       const next = await makeSiteKey('site-a', 400)
 
-      expect(next.client).toEqual({ id: client.id, requestLimitPerWindow: 400 })
-      expect(await authenticateKey(database.sql, next.key)).toEqual({ status: 'active', client: next.client })
+      expect(next.clientId).toBe(clientId)
+
+      expect(await authenticateKey(database.sql, next.key)).toMatchObject({
+        status: 'active',
+        client: { id: clientId, requestLimitPerWindow: 400 },
+      })
     })
 
     test('gets another request limit only while it has a live key', async () => {
-      const { client } = await makeSiteKey('site-a')
+      const { clientId } = await makeSiteKey('site-a')
 
-      expect(await setSiteRequestLimit(database.sql, 'site-a', 450)).toEqual({ ...client, requestLimitPerWindow: 450 })
+      expect(await setSiteRequestLimit(database.sql, 'site-a', 450)).toEqual({ clientId, requestLimitPerWindow: 450 })
       expect(await setSiteRequestLimit(database.sql, 'site-a', undefined)).toMatchObject({ requestLimitPerWindow: 450 })
       expect(await setSiteRequestLimit(database.sql, 'site-b', 450)).toBeNull()
 
@@ -233,7 +277,7 @@ describe.skipIf(!connectionString)('api keys', () => {
     })
 
     test('is listed with every key it had, and accounts are not', async () => {
-      const { client, key } = await makeSiteKey('site-a')
+      const { clientId, key } = await makeSiteKey('site-a')
 
       await revokeSiteKey(database.sql, 'site-a')
 
@@ -242,37 +286,97 @@ describe.skipIf(!connectionString)('api keys', () => {
       await createAccountKey(database.sql, await makeAccount(), 'Bot')
 
       expect(await listSiteKeys(database.sql)).toMatchObject([
-        { clientId: client.id, site: 'site-a', prefix: key.slice(0, 8), isRevoked: true },
-        { clientId: client.id, site: 'site-a', prefix: next.key.slice(0, 8), isRevoked: false },
+        { clientId, site: 'site-a', prefix: key.slice(0, 8), isRevoked: true },
+        { clientId, site: 'site-a', prefix: next.key.slice(0, 8), isRevoked: false },
       ])
     })
   })
 
-  test('a locked client is one at a time, and one that is gone fails', async () => {
-    const { client } = await makeSiteKey('site-a')
-    const order: string[] = []
-    const locked = Promise.withResolvers<void>()
+  describe('a locked client', () => {
+    async function authenticate(key: ApiKey): Promise<ApiClient> {
+      const authentication = await authenticateKey(database.sql, key)
 
-    const first = database.sql.begin(async (transaction) => {
-      await lockApiClient(transaction, client.id)
-      locked.resolve()
+      if (authentication.status !== 'active') {
+        throw new Error(`expected a live key, got ${authentication.status}`)
+      }
+
+      return authentication.client
+    }
+
+    // takes the lock and gives it back when release is called
+    async function holdLock(client: ApiClient) {
+      const locked = Promise.withResolvers<void>()
+      const released = Promise.withResolvers<void>()
+
+      const holder = database.sql.begin(async (transaction) => {
+        await lockApiClient(transaction, client)
+        locked.resolve()
+        await released.promise
+      })
+
+      await locked.promise
+
+      return async () => {
+        released.resolve()
+        await holder
+      }
+    }
+
+    function lockOnce(client: ApiClient) {
+      return database.sql.begin((transaction) => lockApiClient(transaction, client))
+    }
+
+    test('is locked by one request at a time', async () => {
+      const client = await authenticate((await makeSiteKey('site-a')).key)
+      const release = await holdLock(client)
+      let isSecondThrough = false
+
+      const second = lockOnce(client).then(() => {
+        isSecondThrough = true
+      })
+
       await Bun.sleep(50)
-      order.push('first')
+
+      expect(isSecondThrough).toBe(false)
+
+      await release()
+      await second
     })
 
-    await locked.promise
+    test('refuses a key that was deleted since the request came in', async () => {
+      const accountId = await makeAccount()
+      const client = await authenticate(await createAccountKey(database.sql, accountId, 'Bot'))
 
-    const second = database.sql.begin(async (transaction) => {
-      await lockApiClient(transaction, client.id)
-      order.push('second')
+      await createAccountKey(database.sql, accountId, 'Another')
+      await deleteAccountKey(database.sql, accountId, client.keyId)
+
+      await expect(lockOnce(client)).rejects.toBeInstanceOf(KeyRevokedError)
     })
 
-    await Promise.all([first, second])
+    test('refuses a key of an account that was deleted', async () => {
+      const accountId = await makeAccount()
+      const client = await authenticate(await createAccountKey(database.sql, accountId, 'Bot'))
 
-    expect(order).toEqual(['first', 'second'])
+      await database.sql`DELETE FROM accounts.users WHERE id = ${accountId}`
 
-    const gone = database.sql.begin((transaction) => lockApiClient(transaction, crypto.randomUUID()))
+      await expect(lockOnce(client)).rejects.toBeInstanceOf(KeyRevokedError)
+    })
 
-    await expect(gone).rejects.toThrow('its account was deleted')
+    test('keeps its key until the request is done', async () => {
+      const client = await authenticate((await makeSiteKey('site-a')).key)
+      const release = await holdLock(client)
+      let isRevoked = false
+
+      const revoke = revokeSiteKey(database.sql, 'site-a').then(() => {
+        isRevoked = true
+      })
+
+      await Bun.sleep(50)
+
+      expect(isRevoked).toBe(false)
+
+      await release()
+      await revoke
+    })
   })
 })

@@ -1,4 +1,7 @@
-const sql = `CREATE SCHEMA api_keys;
+// the foreign key locks accounts.users for a moment
+const sql = `SET LOCAL lock_timeout = '5s';
+
+CREATE SCHEMA api_keys;
 
 -- who uses the api: an account, or a site we invited
 CREATE TABLE api_keys.clients (
@@ -28,7 +31,7 @@ CREATE INDEX keys_client_idx ON api_keys.keys (client_id);
 export const createApiKeys = {
   identity: 'api-keys/0001',
   predecessor: null,
-  checksum: 'fc25c57d1b965ce2bc221a3fc8781b68188b1d0d09d969036e54e50fd9683cfd',
+  checksum: '737549616c3007687242259ea90bb8a3315fc6eb32f5346a8afc1919f2d3f61b',
   requires: ['accounts/0001'],
   sql,
 } as const
