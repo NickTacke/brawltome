@@ -244,16 +244,82 @@ describe('the items the camera frames', () => {
     }
   })
 
-  test('a thrown weapon until it hits something', () => {
-    const object = itemOf({ class: 'a__AnimationWeaponAxe', owner: 1, from: 100, to: 900 })
+  describe('a thrown weapon', () => {
+    // a weapon at each place given, one a step from 100
+    const thrown = (places: Array<[number, number]>): FramedObject => ({
+      ...itemOf({ class: 'a__AnimationWeaponAxe', owner: 1, from: 100, to: 100 + places.length }),
+      transform: places.map(([x, y], step) => [100 + step, 1, 0, 0, 1, x, y]),
+    })
 
-    object.transform.push([120, 1, 0, 0, 1, 600, 300], [140, 1, 0, 0, 1, 0, 300])
+    // the places of one that moves by each speed given, for so many steps
+    const moving = (...speeds: Array<{ steps: number; x: number; y: number }>) => {
+      const places: Array<[number, number]> = [[0, 300]]
 
-    const itemsAt = framedAt(object)
+      for (const { steps, x, y } of speeds) {
+        for (let step = 0; step < steps; step++) {
+          const [lastX, lastY] = places.at(-1) ?? [0, 300]
 
-    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 160 / 2, hard: true }])
-    expect(itemsAt(120)).toHaveLength(1)
-    expect(itemsAt(121)).toEqual([])
+          places.push([lastX + x, lastY + y])
+        }
+      }
+
+      return places
+    }
+
+    const lastFramedStep = (object: FramedObject) => {
+      const itemsAt = framedAt(object)
+      const steps = Array.from({ length: object.to - object.from + 5 }, (_, index) => object.from + index)
+
+      return steps.filter((step) => itemsAt(step).length > 0).at(-1)
+    }
+
+    test('whole, from the step it is thrown', () => {
+      const object = thrown(moving({ steps: 20, x: 30, y: 0 }))
+
+      expect(framedAt(object)(99)).toEqual([])
+      expect(framedAt(object)(100)).toEqual([{ x: 0, y: 300 - 160 / 2, hard: true }])
+    })
+
+    test('until it comes down on the ground and is slow', () => {
+      const object = thrown(moving({ steps: 10, x: 5, y: 30 }, { steps: 20, x: 5, y: -10 }))
+
+      expect(lastFramedStep(object)).toBe(110)
+    })
+
+    test('until its last step, when it comes down fast and skids on', () => {
+      const object = thrown(moving({ steps: 10, x: 20, y: 30 }, { steps: 20, x: 20, y: -7 }))
+
+      expect(lastFramedStep(object)).toBe(129)
+    })
+
+    test('until a later landing, once it has slowed down', () => {
+      const skid = moving(
+        { steps: 10, x: 20, y: 30 },
+        { steps: 6, x: 20, y: -7 },
+        { steps: 6, x: 17, y: 7 },
+        { steps: 9, x: 17, y: -2 },
+      )
+
+      expect(lastFramedStep(thrown(skid))).toBe(122)
+    })
+
+    test('past a wall it bounces off', () => {
+      const object = thrown(moving({ steps: 10, x: 15, y: 0 }, { steps: 20, x: -15, y: 0 }))
+
+      expect(lastFramedStep(object)).toBe(129)
+    })
+
+    test('until it hits a player, where it hangs still, however slow it was', () => {
+      const object = thrown(moving({ steps: 10, x: 1, y: -2 }, { steps: 7, x: 0, y: 0 }, { steps: 10, x: 0, y: 4 }))
+
+      expect(lastFramedStep(object)).toBe(109)
+    })
+
+    test('past the top of its arc, where it all but stands still', () => {
+      const arc = moving({ steps: 8, x: 0, y: -1 }, { steps: 3, x: 0, y: 0 }, { steps: 8, x: 0, y: 1 })
+
+      expect(lastFramedStep(thrown(arc))).toBe(118)
+    })
   })
 
   test('an item at the height the options give its class', () => {

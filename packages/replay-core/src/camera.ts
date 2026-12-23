@@ -497,10 +497,15 @@ const spawnWait = 73
 const crateLead = 38
 // how long an item is framed after it's made
 const framedSteps = Math.ceil(CAMERA.itemMs / CAMERA.stepMs)
-// a thrown weapon is in flight (its state 1) until its art's speed changes by more than this in a step, past the
-// throw's own first steps: it hit the ground, a wall or a player; it stops a step sooner when it stops dead
-const flightTurn = 10
+// a thrown weapon is in flight (its state 1), past the throw's own first steps, until it hits a player, where it hangs
+// still for 7 steps, or comes down on the ground and goes on at 50 units a 24th of a second or slower (`_-U3X._-C1D`
+// 0x1c2b-0x1cde; `_-WB` is that squared). a faster one bounces or skids on, still in flight. its art shows a landing as
+// a turn in its speed, with its new speed two steps later
 const throwSteps = 2
+const hangSteps = 5
+const landingTurn = 5
+const bounceSteps = 2
+const flightSpeed = 50 * 0.384
 // a thrown weapon that fades out once it has lain still is framed, softly, in its last 10 steps (its state 3). one that
 // flies out of a knocked out player's hands fades too, but in its state 6, which the camera leaves out
 const fadeSteps = 10
@@ -565,20 +570,49 @@ function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number,
   return spans
 }
 
-// flightEndOf is the step a thrown weapon stops flying: its art turns sharply, or stops dead a step sooner
-function flightEndOf(object: CameraObject): number {
-  const at = (step: number) => keyAt(object.transform, step)
+// hangsFrom says whether an object's art stands still from a step on, for longer than it does at the top of its arc
+function hangsFrom(keys: Key[], step: number): boolean {
+  const start = keyAt(keys, step)
 
-  for (let step = object.from + throwSteps + 1; step < object.to; step++) {
-    const [a, b, c] = [at(step - 2), at(step - 1), at(step)]
-    const turn = Math.hypot(c.x - 2 * b.x + a.x, c.y - 2 * b.y + a.y)
+  for (let later = step + 1; later <= step + hangSteps; later++) {
+    const { x, y } = keyAt(keys, later)
 
-    if (turn > flightTurn) {
-      return Math.hypot(c.x - b.x, c.y - b.y) < 0.5 ? step - 1 : step
+    if (x !== start.x || y !== start.y) {
+      return false
     }
   }
 
-  return object.to
+  return true
+}
+
+// landsAt says whether a thrown weapon comes down on the ground at a step and goes on too slowly to fly on
+function landsAt(keys: Key[], step: number): boolean {
+  const [before, now, after] = [step - 1, step, step + bounceSteps].map((each) => {
+    const [from, to] = [keyAt(keys, each - 1), keyAt(keys, each)]
+
+    return { x: to.x - from.x, y: to.y - from.y }
+  })
+
+  const isTurn = Math.hypot(now.x - before.x, now.y - before.y) > landingTurn
+
+  return isTurn && before.y > 0 && Math.hypot(after.x, after.y) <= flightSpeed
+}
+
+// flightEndOf is the step a thrown weapon stops flying: at the latest its last, when it has been caught or is gone
+function flightEndOf({ from, to, transform }: CameraObject): number {
+  const lastStep = to - 1
+
+  for (let step = from + throwSteps; step < lastStep; step++) {
+    if (hangsFrom(transform, step)) {
+      return step
+    }
+
+    if (step > from + throwSteps && landsAt(transform, step)) {
+      return step
+    }
+  }
+
+  return lastStep
 }
 
 // dangerEndOf is the step a thrown gadget stops being a danger, when it lies still, sticks or has hit someone: the game
