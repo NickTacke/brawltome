@@ -13,7 +13,7 @@
     {
       "name": "players",
       "x-displayName": "Players API",
-      "description": "Where a player stands in ranked, how their rating got there, and who is behind a name.\n\nNothing here is live. A game can take a few hours to show, longest in 2v2.\n\n## Standings\n\nThe ranked ladder lists a player or a team from 10 games on. Before that a player keeps the standing of the last\nseason they played the mode in, or has none. The `season` on a standing says which one it is from, and the `season`\nat the top of the answer is the one running now. On the day a season starts, both can stay on the old one for a few\nhours.\n\n`rank` is the place on the 1v1 leaderboards, which hold about the top 1,000 of each region. Everybody below has none.\n\n## History\n\nA point is a change we saw, so a player can have played several games between two of them. We record every change we\nsee since 23 December 2026. Seasons before that have a few points in 1v1 and hardly any in 2v2.\n\nWith `since` you get the points from that time on, and `before` is the last one ahead of it. What a player won or\nlost since then is the last point minus `before`.\n\n## Sessions\n\nA session is 1v1 play without a break of more than 3 hours. Sessions exist from 23 December 2026 on, and only in\n1v1. They start and end at changes we saw, so the first game was a little before `startedAt`.\n\n## Limits\n\nA request for 100 players counts as one."
+      "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. The numbers run a little\nbehind: a game can take a few hours to show, longest in 2v2.\n\n## Standings\n\nThe ranked ladder lists a player or a team from 10 games on. Until then you mostly get their standing from an\nearlier season, or null. `season` on a standing says which season it is from, and `season` at the top of the answer\nis the one running now. On the day a season starts, both can stay on the old one for a few hours.\n\n`rank` is the place on the 1v1 leaderboards, which hold about the top 1,000 of each region. Everybody below has none.\n\n## History\n\nA point is a change we saw, so a player can have played several games between two of them. Since 23 December 2026 we\nkeep every change we see. Before that there are a few points in 1v1 and hardly any in 2v2.\n\nWith `since` you get the points from that time on, and `before` is the last one ahead of it. What a player won or\nlost since then is the last point minus `before`.\n\n## Sessions\n\nA session is 1v1 play without a break of more than 3 hours. Sessions exist from 23 December 2026 on, and only in\n1v1. They start and end at changes we saw, so the first game was a little before `startedAt`."
     },
     {
       "name": "replay-api",
@@ -662,7 +662,7 @@
       "get": {
         "operationId": "player.byIds",
         "summary": "Get many players",
-        "description": "Up to 100 players in one request, in the order you ask for them. Ids we never saw are left out.",
+        "description": "Up to 100 players, in the order you ask for them. It counts as one request. Ids we never saw are left out.",
         "tags": [
           "players"
         ],

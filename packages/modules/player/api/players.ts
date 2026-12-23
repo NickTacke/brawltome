@@ -106,7 +106,8 @@ export function createPublicProcedures(
       path: '/players',
       operationId: 'player.byIds',
       summary: 'Get many players',
-      description: 'Up to 100 players in one request, in the order you ask for them. Ids we never saw are left out.',
+      description:
+        'Up to 100 players, in the order you ask for them. It counts as one request. Ids we never saw are left out.',
       tags,
     })
     .input(playersInputSchema)
