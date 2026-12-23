@@ -1,3 +1,4 @@
+import { lockApiClient } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
 import type { FileRejection, ObjectStore, ReplayFile, UploadFile } from '@brawltome/replays'
@@ -10,10 +11,10 @@ import {
   storeReplayFile,
   trackReplayFile,
 } from '@brawltome/replays'
-import type { ApiClient } from './clients'
+import type { ReplayClient } from './client-limits'
 import { MAX_PENDING_PARSES, PUBLIC_DAILY_PARSE_TOTAL } from './limits'
 import type { Parse } from './parses'
-import { countPublicParsesToday, isSentToday, lockClient, readParseCounts, recordParse } from './parses'
+import { countPublicParsesToday, isSentToday, readParseCounts, recordParse } from './parses'
 import { settleFilePrivacy } from './visibility'
 
 export type SubmitRefusal =
@@ -36,7 +37,7 @@ const fileRefusals: Record<FileRejection, SubmitRefusal> = {
 // keeps the one it was sent with before, and a new one is public
 export async function submitParse(
   deps: SubmitDeps,
-  client: ApiClient,
+  client: ReplayClient,
   upload: UploadFile,
   visibility?: ReplayVisibility,
 ): Promise<SubmitOutcome> {
@@ -57,7 +58,7 @@ export async function submitParse(
   await storeReplayFile(deps, file)
 
   return deps.database.sql.begin(async (transaction): Promise<SubmitOutcome> => {
-    await lockClient(transaction, client.id)
+    await lockApiClient(transaction, client)
 
     const refusal = await checkLimits(transaction, client, file.digest)
 
@@ -75,7 +76,7 @@ export async function submitParse(
 async function takeFile(
   deps: SubmitDeps,
   transaction: TransactionSql,
-  client: ApiClient,
+  client: ReplayClient,
   file: ReplayFile,
   visibility?: ReplayVisibility,
 ): Promise<Parse> {
@@ -96,9 +97,9 @@ async function takeFile(
 
 // a client reads a parse whose match gave up its line, so its file is played again. that counts as a file sent today,
 // and past the client's limits the parse stays expired
-export async function reviveParse(database: Database, client: ApiClient, digest: string): Promise<void> {
+export async function reviveParse(database: Database, client: ReplayClient, digest: string): Promise<void> {
   await database.sql.begin(async (transaction) => {
-    await lockClient(transaction, client.id)
+    await lockApiClient(transaction, client)
 
     if (await checkLimits(transaction, client, digest)) {
       return
@@ -114,7 +115,7 @@ export async function reviveParse(database: Database, client: ApiClient, digest:
 
 async function checkLimits(
   sql: Sql | TransactionSql,
-  client: ApiClient,
+  client: ReplayClient,
   digest: string,
 ): Promise<'daily-limit' | 'public-daily-limit' | 'too-many-pending' | null> {
   const counts = await readParseCounts(sql, client.id, digest)

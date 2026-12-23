@@ -140,8 +140,8 @@ const moduleRuntime: ApiRuntime = {
     operatorAccountIds: replaysConfig.operatorAccountIds,
     isOpen: replaysConfig.isOpen,
   },
-  replayApi: {
-    admitApiClient: ({ clientId, requestLimitPerWindow }) =>
+  apiKeys: {
+    admitClient: ({ clientId, requestLimitPerWindow }) =>
       requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
   },
 }

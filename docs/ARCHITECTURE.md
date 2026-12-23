@@ -25,7 +25,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `player` | `players` | Profiles, career and ranked stats, freshness, name verification |
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
-| `replay-api` | `replay_api` | Keys of the sites we invite to the replay API, and the files they sent ([reference](https://api.brawltome.app/docs)) |
+| `replay-api` | `replay_api` | The files sent to the replay API, and how many each client may send ([reference](https://api.brawltome.app/docs)) |
 | `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
 | `statistics` | `statistics` | The season's legend picks and win rates, and what the old collector stored |
@@ -200,8 +200,9 @@ in, exports a runtime type of its own: `ModuleRuntime` plus one field named afte
 `ReplaysRuntime` adds `replays`: its file and art buckets (null where the process has none), the operator accounts,
 and whether replays are open. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
-searches, null where nothing reads the counts. replay-api reads replays' buckets too, so its `ReplayApiRuntime` is
-`ReplaysRuntime` plus `replayApi.admitApiClient`. `createOrpcRouter` takes the runtime type that its modules ask for,
+searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys.admitClient`, which counts a
+request against the limit of its key. replay-api needs both the buckets and that, so its `ReplayApiRuntime` is
+`ReplaysRuntime` and `ApiKeysRuntime` together. `createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
 `BrawltomeModule` without a type argument, which takes any module. A served list keeps its own type with

@@ -15,7 +15,7 @@ const runtime: ApiRuntime = {
   logger: silentLogger,
   discovery: { metrics: null },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
-  replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
+  apiKeys: { admitClient: async () => ({ outcome: 'admitted' }) },
 }
 
 export function createPublicApiApp(options: { readArt?: ReadArt } = {}): Hono {

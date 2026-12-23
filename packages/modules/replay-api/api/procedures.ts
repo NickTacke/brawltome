@@ -1,3 +1,4 @@
+import { createKeyedProcedure, keySecurity } from '@brawltome/api-keys'
 import {
   replayArtSchema,
   replayDataSchema,
@@ -9,7 +10,6 @@ import {
   replayVisibilityAnswerSchema,
   replayVisibilityInputSchema,
 } from '@brawltome/contracts'
-import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import type { ObjectStore } from '@brawltome/replays'
 import {
   peekParseArt,
@@ -25,33 +25,24 @@ import { ORPCError, ValidationError } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
 import { acceptsGzip } from '../accept-encoding'
-import type { ApiClient } from '../clients'
-import { authenticateClient } from '../clients'
+import type { ReplayClient } from '../client-limits'
+import { readClientLimits } from '../client-limits'
 import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
 import type { Parse } from '../parses'
-import { findParse, KeyRevokedError } from '../parses'
+import { findParse } from '../parses'
 import type { SubmitRefusal } from '../submit'
 import { reviveParse, submitParse } from '../submit'
 import { setParseVisibility } from '../visibility'
 import type { ReplayApiRuntime } from './runtime'
 
 const tags = ['replay-api']
-const keySecurity = [{ [apiKeySecuritySchemeName]: [] }]
 const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
 const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
 const invalidVisibility = { status: 400, message: 'The visibility has to be public or private' }
-
-const wrongKeyMessage = "This key isn't known; check that it was copied whole"
-
-const keyErrors = {
-  UNAUTHORIZED: { status: 401, message: 'Send your key in the header Authorization: Bearer <key>' },
-  KEY_REVOKED: { status: 401, message: 'This key was revoked' },
-  RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
-}
 
 const publicDailyLimitMessage = 'The daily limit all public keys share is used up; it starts over at midnight UTC'
 
@@ -135,7 +126,7 @@ const gzippedJsonOutput = z.object({
 
 // what the sites we invite call with their key, server to server
 export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
-  const { database, replays, replayApi } = runtime
+  const { database, replays } = runtime
 
   function objectStore(): ObjectStore {
     if (!replays.files) {
@@ -154,7 +145,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
 
   // a done parse carries its art once somebody asked for it. reading the parse asks for nothing: a site polls every
   // parse it sent, and watches few of them
-  async function readParse(client: ApiClient, sent: Parse) {
+  async function readParse(client: ReplayClient, sent: Parse) {
     const { digest } = sent
     let state = await readExtract(database.sql, digest)
 
@@ -169,34 +160,12 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     return describeParse(sent, state, art)
   }
 
-  // every request of a client counts against the burst budget its key carries, reads included
-  const keyedProcedure = publicProcedure
-    .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
-    .errors(keyErrors)
-    .use(async ({ context, next, errors }) => {
-      const authentication = await authenticateClient(database.sql, context.apiKey)
+  const keyedProcedure = createKeyedProcedure(runtime).use(async ({ context, next }) => {
+    const { apiClient } = context
+    const client: ReplayClient = { ...apiClient, ...(await readClientLimits(database.sql, apiClient.id)) }
 
-      if (authentication.status === 'revoked') {
-        throw errors.KEY_REVOKED()
-      }
-
-      if (authentication.status === 'unknown') {
-        throw context.apiKey ? errors.UNAUTHORIZED({ message: wrongKeyMessage }) : errors.UNAUTHORIZED()
-      }
-
-      const { id, requestLimitPerWindow } = authentication.client
-      const admission = await replayApi.admitApiClient({ clientId: id, requestLimitPerWindow })
-
-      if (admission.outcome === 'rate-limited') {
-        throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
-      }
-
-      try {
-        return await next({ context: { client: authentication.client } })
-      } catch (error) {
-        throw error instanceof KeyRevokedError ? errors.KEY_REVOKED() : error
-      }
-    })
+    return next({ context: { client } })
+  })
 
   // oRPC checks the input where .input() is called, after these middlewares, so its 400 for a bad id is caught here,
   // after the key. the middleware has to stay before .input()
