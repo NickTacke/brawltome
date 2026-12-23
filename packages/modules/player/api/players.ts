@@ -28,6 +28,16 @@ const playerNotFound = { status: 404, message: 'We never saw a player with this 
 
 const nowhere: PlayerBoardPlaces = { globalRank: null, regionRank: null, valhallan: null }
 
+function brawlhallaIdFrom(query: string): number | null {
+  if (!/^\d+$/.test(query)) {
+    return null
+  }
+
+  const input = playerInputSchema.safeParse({ id: Number(query) })
+
+  return input.success ? input.data.id : null
+}
+
 function rankedRegionOf(region: string | undefined): RankedRegion | null {
   return rankedRegions.find((known) => known === region) ?? null
 }
@@ -128,11 +138,15 @@ export function createPublicProcedures(
     .handler(async ({ input }) => {
       const found = (await others.searchPlayers(input.query)).slice(0, MAX_FOUND_PLAYERS)
       const matchedAliasById = new Map(found.map(({ brawlhallaId, matchedAlias }) => [brawlhallaId, matchedAlias]))
-      const { season, players } = await readPlayers([...matchedAliasById.keys()])
+      const typedId = brawlhallaIdFrom(input.query)
+
+      // the search only knows players with a name, we may know this one by id
+      const foundIds = [...matchedAliasById.keys()]
+      const { season, players } = await readPlayers(typedId === null ? foundIds : [typedId, ...foundIds])
 
       return {
         season,
-        players: players.map((player) => ({
+        players: players.slice(0, MAX_FOUND_PLAYERS).map((player) => ({
           ...player,
           matchedName: matchedOtherName(player.otherNames, matchedAliasById.get(player.brawlhallaId) ?? null),
         })),

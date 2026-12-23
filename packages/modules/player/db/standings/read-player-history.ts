@@ -142,7 +142,8 @@ async function readSeasonPoints(
   })
 }
 
-// 1v1 first, then their teams and solo queue. a ladder without a point in the answer is left out
+// 1v1 first, then their teams and solo queue. a ladder they didn't play that season is left out, one that didn't change
+// since the asked time only has the point before it
 export async function readPlayerHistory(
   database: Database,
   seasons: readonly SeasonStartContract[],
@@ -160,7 +161,7 @@ export async function readPlayerHistory(
 
     const shown = ladders
       .map(({ mode, partnerId, points }) => ({ mode, partnerId, ...pointsSince(points, input.since) }))
-      .filter(({ points }) => points.length > 0)
+      .filter(({ before, points }) => before !== null || points.length > 0)
 
     const namesById = await readStoredNames(
       sql,
