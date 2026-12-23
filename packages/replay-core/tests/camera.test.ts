@@ -345,10 +345,22 @@ describe('the items the camera frames', () => {
     test('until it lets go, in any match', () => {
       const itemsAt = framedAt(carried, 4)
 
-      expect(itemsAt(99)).toEqual([])
-      expect(itemsAt(100)).toEqual([{ x: 3000, y: 300 - 75 / 2, hard: false }])
+      expect(itemsAt(98)).toEqual([])
+      expect(itemsAt(99)).toEqual([{ x: 3000, y: 300 - 75 / 2, hard: false }])
       expect(itemsAt(159)).toEqual([{ x: 640, y: 300 - 75 / 2, hard: false }])
       expect(itemsAt(160)).toEqual([])
+    })
+
+    test('until it lets go further on and lower', () => {
+      const [start, end] = carried.transform
+      const itemsAt = framedAt({ ...carried, transform: [start, end, [160, 1, 0, 0, 1, 600, 350]] }, 4)
+
+      expect(itemsAt(159)).toHaveLength(1)
+      expect(itemsAt(160)).toEqual([])
+    })
+
+    test('and no gadget that moves the same way', () => {
+      expect(framedAt({ ...carried, class: 'a__AnimationBoomerang' }, 4)(120)).toEqual([])
     })
 
     test('until someone takes it from the sidekick', () => {
@@ -361,7 +373,8 @@ describe('the items the camera frames', () => {
     test('for 5 seconds with two players, as every item from the sky', () => {
       const itemsAt = framedAt(carried)
 
-      expect(itemsAt(100)).toHaveLength(1)
+      expect(itemsAt(98)).toEqual([])
+      expect(itemsAt(99)).toHaveLength(1)
       expect(itemsAt(180)).toEqual([{ x: 700, y: 600 - 75 / 2, hard: false }])
       expect(itemsAt(411)).toHaveLength(1)
       expect(itemsAt(412)).toEqual([])

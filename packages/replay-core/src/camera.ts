@@ -665,7 +665,7 @@ function duelSpanOf(object: CameraObject, animations: Array<[string, string]>): 
   const { from, to, owner } = object
 
   if (carriedEndOf(object) !== undefined) {
-    return { from, to: Math.min(to, from + framedSteps - 1), hard: false }
+    return { from: from - 1, to: Math.min(to, from + framedSteps - 1), hard: false }
   }
 
   if (object.class === crateClass) {
@@ -690,11 +690,12 @@ function fadeSpanOf({ owner, alpha, to }: CameraObject): Span | undefined {
   return owner !== null && alpha?.length ? { from: to - fadeSteps, to, hard: false } : undefined
 }
 
-// carriedSpanOf is when a crate is framed in any match because a sidekick carries it across the stage (its state 3)
+// carriedSpanOf is when a crate is framed in any match because a sidekick carries it across the stage (its state 3),
+// from a step before its art is drawn
 function carriedSpanOf(object: CameraObject): Span | undefined {
   const to = carriedEndOf(object)
 
-  return to === undefined ? undefined : { from: object.from, to, hard: false }
+  return to === undefined ? undefined : { from: object.from - 1, to, hard: false }
 }
 
 function itemsOfObject(object: CameraObject, timeline: CameraTimeline, options: CameraOptions): Item[] {
