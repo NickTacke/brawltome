@@ -23,7 +23,7 @@ async function renderEndpointWith(
       .route({ method: 'GET', path, summary: 'Get the history', tags: ['players-api'] })
       .input(input)
       .output(output)
-      .handler(() => null as never),
+      .handler(() => null),
   }
 
   const section = { name: 'players-api', title: 'Players API', description: '' }
