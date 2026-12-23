@@ -39,7 +39,7 @@ async function findPlayerById(client: Sql, brawlhallaId: number): Promise<Player
   return row ? playerHit(row, null) : null
 }
 
-// the players whose name fits, then the one whose brawlhalla id was typed
+// the player whose brawlhalla id was typed, then the players whose name fits
 export async function searchPlayers(client: Sql, rawQuery: string): Promise<PlayerSearchHit[]> {
   const brawlhallaId = brawlhallaIdFrom(rawQuery)
 
@@ -52,11 +52,13 @@ export async function searchPlayers(client: Sql, rawQuery: string): Promise<Play
     findPlayerById(client, brawlhallaId),
   ])
 
-  if (!playerWithId || namedPlayers.some((player) => player.brawlhallaId === brawlhallaId)) {
+  if (!playerWithId) {
     return namedPlayers
   }
 
-  return [...namedPlayers.slice(0, largestPlayerCount - 1), playerWithId]
+  const otherPlayers = namedPlayers.filter((player) => player.brawlhallaId !== brawlhallaId)
+
+  return [playerWithId, ...otherPlayers].slice(0, largestPlayerCount)
 }
 
 async function searchPlayersByName(client: Sql, rawQuery: string): Promise<PlayerSearchHit[]> {

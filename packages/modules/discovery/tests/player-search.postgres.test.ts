@@ -386,7 +386,7 @@ describe('Discovery player search', () => {
     ])
   })
 
-  test('finds a player by their id, after the players whose name starts with it', async () => {
+  test('puts the player with a typed id before the players whose name starts with it', async () => {
     const discovery = createPostgresDiscovery(database)
 
     await discovery.rebuildPlayers({
@@ -397,13 +397,13 @@ describe('Discovery player search', () => {
     const found = async (query: string) =>
       (await playerResults(discovery, query)).map(({ brawlhallaId }) => brawlhallaId)
 
-    expect(await found(' 4281946 ')).toEqual([830, 4281946])
+    expect(await found(' 4281946 ')).toEqual([4281946, 830])
     expect(await found('831')).toEqual([831])
     expect(await found('4281947')).toEqual([])
     expect(await found('99999999999')).toEqual([])
   })
 
-  test('keeps a player found by id when 40 names start with it too', async () => {
+  test('returns at most 40 players with the one found by id', async () => {
     const discovery = createPostgresDiscovery(database)
     const namesakes = Array.from({ length: 45 }, (_, index) => fact(1000 + index, `77 number ${index}`, 2000, 0))
 
@@ -412,7 +412,7 @@ describe('Discovery player search', () => {
     const hits = await playerResults(discovery, '77')
 
     expect(hits).toHaveLength(40)
-    expect(hits.at(-1)).toMatchObject({ brawlhallaId: 77, name: 'Quill' })
+    expect(hits[0]).toMatchObject({ brawlhallaId: 77, name: 'Quill' })
   })
 
   test('drops a tag or symbols in front only when the whole text finds nothing', async () => {
