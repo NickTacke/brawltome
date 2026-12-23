@@ -90,6 +90,10 @@ describe('oRPC router built from a module list', () => {
       'unpinPlayer',
       'reorderPinnedPlayers',
       'signOut',
+      'themes',
+      'saveTheme',
+      'deleteTheme',
+      'selectTheme',
     ])
 
     expect(Object.keys(router.clan).sort()).toEqual([
