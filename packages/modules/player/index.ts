@@ -103,7 +103,7 @@ export type {
 } from './domain/discovery-facts'
 export { type PlaySession, playSessions } from './domain/play-sessions'
 export type { KnownPlayer } from './domain/player-names'
-export type { SeasonStanding } from './domain/player-standing'
+export { officialTier, type SeasonStanding } from './domain/player-standing'
 export {
   coverageBandOf,
   type DueCoverageRefresh,

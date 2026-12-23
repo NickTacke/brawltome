@@ -24,11 +24,13 @@ function isPlayed({ rating, games }: SeenStanding): boolean {
   return rating > 0 && games > 0
 }
 
-// V0 stops at Diamond, so only the ladder can say somebody is Valhallan
-export function refreshedTier(refreshTier: string | null, ladderTier: string | null): string | null {
-  const isValhallan = refreshTier?.startsWith('Diamond') && ladderTier?.startsWith('Valhallan')
+// V0 stops at Diamond, so whether somebody is Valhallan is for the ladder or an official board to say
+export function officialTier<Tier extends string | null>(tier: Tier, isListedValhallan: boolean): Tier | 'Valhallan' {
+  return isListedValhallan && tier?.startsWith('Diamond') ? 'Valhallan' : tier
+}
 
-  return isValhallan ? ladderTier : refreshTier
+export function refreshedTier(refreshTier: string | null, ladderTier: string | null): string | null {
+  return officialTier(refreshTier, ladderTier?.startsWith('Valhallan') ?? false)
 }
 
 function isNewerOnLadder(ladder: SeenStanding, refresh: SeenStanding): boolean {
