@@ -44,7 +44,11 @@ const ranked = {
 const boardRanksPath = '/players/7/board-ranks?region=EU'
 const boardRanks = { globalRank: 184, regionRank: 61 }
 const esportsPath = '/players/7/esports'
+const historyPath = '/players/7/history'
+const matchesPath = '/players/7/matches?limit=8'
 const esportsProfile = { earnings: 1200, rankings: [], results: [] }
+
+const soloQueue = { mode: 'solo2v2', partner: null, before: null, points: [], sessions: null }
 
 type Answers = Record<string, { status: number; body: unknown }>
 
@@ -57,6 +61,8 @@ function healthyAnswers(): Answers {
     [boardRanksPath]: { status: 200, body: { globalRank: null, regionRank: null } },
     '/seasons': { status: 200, body: seasons },
     [esportsPath]: { status: 200, body: { profile: null, freshness: 'fresh' } },
+    [historyPath]: { status: 200, body: { season: 43, ladders: [soloQueue] } },
+    [matchesPath]: { status: 200, body: { matches: [], nextCursor: null } },
   }
 }
 
@@ -223,6 +229,21 @@ describe('loadPlayer', () => {
 
     expect(page?.player.name).toBe('Seven')
     expect(page?.player.esports).toBeNull()
+  })
+
+  test('returns the ladders of the running season', async () => {
+    stubApi(healthyAnswers())
+
+    expect((await loadPlayer(7))?.ladders).toMatchObject([{ mode: 'solo2v2' }])
+  })
+
+  test.each([historyPath, matchesPath])('a failed %s loads the page without it', async (path) => {
+    stubApi(failing(path))
+
+    const page = await loadPlayer(7)
+
+    expect(page?.player.name).toBe('Seven')
+    expect(path === historyPath ? page?.ladders : page?.matches).toEqual([])
   })
 
   test('an esports read that gets no answer gives up after 3 s and loads the page', async () => {

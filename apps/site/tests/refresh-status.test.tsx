@@ -22,6 +22,8 @@ const page: PlayerPageData = {
     esports: null,
   },
   seasonStarts: [],
+  ladders: [],
+  matches: [],
   loadedAt,
 }
 

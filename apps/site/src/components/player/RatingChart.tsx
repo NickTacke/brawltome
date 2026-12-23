@@ -1,56 +1,36 @@
-import type { MouseEvent } from 'react'
-import { useId, useState } from 'react'
-import { formatDay, formatDayAndMonth } from '../../lib'
-import { ActivityBars } from './ActivityBars'
-import { axisDates, ratingAxisTicks, ratingRange, smoothPath } from './chart-geometry'
-import { formatGrouped, ratingBands, tierColour, tierName } from './player-format'
+import { useMemo } from 'react'
+import { formatDayAndMonth } from '../../lib'
+import { ChartCurve } from './ChartCurve'
+import { ChartGuides } from './ChartGuides'
+import { ChartReadout } from './ChartReadout'
+import type { DayMark } from './chart-geometry'
+import { dayMarks, knotsOf, placePoints, ratingRange } from './chart-geometry'
+import type { ChartShape } from './chart-shape'
+import { curvePath, ratingsAlong, sampledPath } from './chart-shape'
+import { formatGrouped, tierColour } from './player-format'
 import type { ChartPoint } from './rating-seasons'
 import { highestPoint, lastPoint } from './rating-seasons'
+import { useChartPointer } from './use-chart-pointer'
+import { useShapeGlide } from './use-shape-glide'
 
-const lowestTierLabelPercent = 92
-const markerLabelGapPercent = { x: 20, y: 12 }
+const markerLabelGap = { x: 0.14, y: 12 }
 
-type Scale = { xPercent: (time: number) => number; yPercent: (rating: number) => number }
-
-function clampPercent(value: number): number {
-  return Math.min(100, Math.max(0, value))
-}
-
-// hard stops, so the line changes colour exactly where it crosses into a tier
-function TierGradient({ id, yPercent, high }: { id: string; yPercent: Scale['yPercent']; high: number }) {
-  const stops = ratingBands.flatMap((band, index) => {
-    const upperRating = ratingBands[index - 1]?.rating ?? Number.POSITIVE_INFINITY
-    const start = upperRating > high ? 0 : clampPercent(yPercent(upperRating))
-    const end = band.rating === 0 ? 100 : clampPercent(yPercent(band.rating))
-
-    return [
-      { key: `${band.name}-top`, offset: start, colour: band.colour },
-      { key: `${band.name}-bottom`, offset: end, colour: band.colour },
-    ]
-  })
-
-  return (
-    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-      {stops.map(({ key, offset, colour }) => (
-        <stop key={key} offset={`${offset}%`} stopColor={colour} />
-      ))}
-    </linearGradient>
-  )
-}
-
-type MarkerProps = { x: number; y: number; colour: string; label: string; isBelow?: boolean }
+type MarkerProps = { x: number; y: number; colour: string; label: string; isBelow?: boolean; isFaded?: boolean }
 
 function markerAlignment(x: number): string {
-  if (x > 82) {
+  if (x > 0.86) {
     return 'right-0'
   }
 
-  return x < 18 ? 'left-0' : '-translate-x-1/2'
+  return x < 0.14 ? 'left-0' : '-translate-x-1/2'
 }
 
-function Marker({ x, y, colour, label, isBelow = false }: MarkerProps) {
+function Marker({ x, y, colour, label, isBelow = false, isFaded = false }: MarkerProps) {
   return (
-    <div className="pointer-events-none absolute" style={{ left: `${x}%`, top: `${y}%` }}>
+    <div
+      className={`pointer-events-none absolute transition-opacity duration-200 motion-reduce:transition-none ${isFaded ? 'opacity-0' : ''}`}
+      style={{ left: `${x * 100}%`, top: `${y}%` }}
+    >
       <div
         className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-ink"
         style={{ backgroundColor: colour }}
@@ -64,199 +44,122 @@ function Marker({ x, y, colour, label, isBelow = false }: MarkerProps) {
   )
 }
 
-function PeakAndLastMarkers({ points, xPercent, yPercent }: Scale & { points: ChartPoint[] }) {
+type Placed = { points: ChartPoint[]; places: number[] }
+
+// the last rating rides on the end of the line, and the peak shows up once the line stands still
+function Markers({ points, places, shape, toY, isMoving, isRead }: Placed & MarkersState) {
   const peak = highestPoint(points)
   const last = lastPoint(points)
-
-  const isLastFarFromPeak =
-    Math.abs(xPercent(last.time) - xPercent(peak.time)) > markerLabelGapPercent.x ||
-    Math.abs(yPercent(last.rating) - yPercent(peak.rating)) > markerLabelGapPercent.y
+  const peakX = places[points.indexOf(peak)]
+  const peakY = toY(peak.rating)
+  const endY = toY(shape.ratings.at(-1) ?? last.rating)
+  const isApart = 1 - peakX > markerLabelGap.x || Math.abs(endY - peakY) > markerLabelGap.y
 
   return (
     <>
-      <Marker
-        x={xPercent(peak.time)}
-        y={yPercent(peak.rating)}
-        colour={tierColour(peak.tier)}
-        label={formatGrouped(peak.rating)}
-      />
       {last !== peak && (
         <Marker
-          x={xPercent(last.time)}
-          y={yPercent(last.rating)}
-          colour={tierColour(last.tier)}
-          label={isLastFarFromPeak ? formatGrouped(last.rating) : ''}
-          isBelow
+          x={peakX}
+          y={peakY}
+          colour={tierColour(peak.tier)}
+          label={formatGrouped(peak.rating)}
+          isFaded={isMoving || isRead}
         />
       )}
+      <Marker
+        x={1}
+        y={endY}
+        colour={tierColour(last.tier)}
+        label={isApart || last === peak ? formatGrouped(last.rating) : ''}
+        isBelow={last !== peak}
+        isFaded={isRead}
+      />
     </>
   )
 }
 
-function ChartGuides({ yPercent, low, high }: { yPercent: Scale['yPercent']; low: number; high: number }) {
-  const visibleTiers = ratingBands.filter(({ rating }) => rating > low && rating < high)
-  const axisTicks = ratingAxisTicks(low, high).filter((tick) => yPercent(tick) > 6 && yPercent(tick) < 94)
+type MarkersState = { shape: ChartShape; toY: (rating: number) => number; isMoving: boolean; isRead: boolean }
 
+function DayLabels({ marks }: { marks: DayMark[] }) {
   return (
-    <>
-      {visibleTiers.map(({ name, rating, colour }) => (
-        <div
-          key={name}
-          className="pointer-events-none absolute inset-x-0 border-t border-dashed"
-          style={{ top: `${yPercent(rating)}%`, borderColor: `${colour}55` }}
+    <div className="relative mt-2 ml-12 h-4 numeric text-xs text-soft">
+      {marks.map(({ time, x }) => (
+        <span
+          key={time}
+          className={`chart-label absolute whitespace-nowrap ${x > 0.92 ? '-translate-x-full' : ''}`}
+          style={{ left: `${x * 100}%` }}
         >
-          {yPercent(rating) < lowestTierLabelPercent && (
-            <span className="absolute top-1 right-0 text-[0.6875rem] leading-none font-bold text-soft">{name}</span>
-          )}
-        </div>
+          {formatDayAndMonth(time)}
+        </span>
       ))}
-      {axisTicks.map((tick) => (
-        <div
-          key={tick}
-          className="pointer-events-none absolute inset-x-0 border-t border-line/20"
-          style={{ top: `${yPercent(tick)}%` }}
-        >
-          <span className="absolute -top-1.5 -left-12 w-10 text-right numeric text-[0.6875rem] leading-none text-soft/60">
-            {formatGrouped(tick)}
-          </span>
-        </div>
-      ))}
-    </>
-  )
-}
-
-function ChartLine({ line, yPercent, high }: { line: string; yPercent: Scale['yPercent']; high: number }) {
-  const gradientId = `tier-${useId().replaceAll(/[^a-zA-Z0-9]/g, '')}`
-
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      className="absolute inset-0 size-full overflow-visible"
-      aria-hidden="true"
-    >
-      <defs>
-        <TierGradient id={gradientId} yPercent={yPercent} high={high} />
-        <linearGradient id={`${gradientId}-fade`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="white" stopOpacity="0.3" />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </linearGradient>
-        <mask id={`${gradientId}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-          <rect width="100" height="100" fill={`url(#${gradientId}-fade)`} />
-        </mask>
-      </defs>
-      <path d={`${line} L 100 100 L 0 100 Z`} fill={`url(#${gradientId})`} mask={`url(#${gradientId}-mask)`} />
-      <path
-        d={line}
-        fill="none"
-        stroke={`url(#${gradientId})`}
-        strokeWidth="0.15625rem"
-        vectorEffect="non-scaling-stroke"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function ChangeSincePrevious({ hovered, previous }: { hovered: ChartPoint; previous: ChartPoint | undefined }) {
-  if (!previous || hovered.rating === previous.rating) {
-    return null
-  }
-
-  const change = hovered.rating - previous.rating
-
-  return (
-    <span className={`text-xs ${change > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-      {change > 0 ? '+' : '−'}
-      {formatGrouped(Math.abs(change))}
-    </span>
-  )
-}
-
-type HoverReadoutProps = Scale & { hovered: ChartPoint; previous: ChartPoint | undefined }
-
-function HoverReadout({ hovered, previous, xPercent, yPercent }: HoverReadoutProps) {
-  const isTooltipOnLeft = xPercent(hovered.time) > 72
-
-  return (
-    <div className="pointer-events-none absolute inset-y-0" style={{ left: `${xPercent(hovered.time)}%` }}>
-      <div className="absolute inset-y-0 w-px bg-soft/50" />
-      <div
-        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-ink"
-        style={{ top: `${yPercent(hovered.rating)}%`, backgroundColor: tierColour(hovered.tier) }}
-      />
-      <div
-        className={`absolute top-1 w-max rounded-control bg-ink px-2.5 py-1.5 text-sm ring-1 ring-line ${isTooltipOnLeft ? 'right-3' : 'left-3'}`}
-      >
-        <div className="numeric font-semibold text-strong">
-          {formatGrouped(hovered.rating)} <ChangeSincePrevious hovered={hovered} previous={previous} />
-        </div>
-        <div className="text-xs text-soft">
-          {tierName(hovered.tier)} · {formatDay(hovered.recordedAt)}
-        </div>
-        <div className="numeric text-xs text-soft">
-          {formatGrouped(hovered.wins)}W {formatGrouped(hovered.games - hovered.wins)}L
-        </div>
-      </div>
     </div>
   )
 }
 
-function nearestIndex(xPositions: number[], percent: number): number {
-  let nearest = 0
-
-  xPositions.forEach((x, index) => {
-    if (Math.abs(x - percent) < Math.abs((xPositions[nearest] ?? 0) - percent)) {
-      nearest = index
-    }
-  })
-
-  return nearest
+function DayTicks({ marks }: { marks: DayMark[] }) {
+  return marks
+    .filter(({ x }) => x > 0)
+    .map(({ time, x }) => (
+      <div
+        key={time}
+        className="chart-label pointer-events-none absolute -bottom-1.5 h-1.5 w-px bg-line"
+        style={{ left: `${x * 100}%` }}
+      />
+    ))
 }
 
-export function RatingChart({ points, heightClass }: { points: ChartPoint[]; heightClass: string }) {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
-  const start = points[0]?.time ?? 0
-  const end = points.at(-1)?.time ?? 1
-  const { low, high } = ratingRange(points)
-  const xPercent = (time: number) => (end === start ? 0 : ((time - start) / (end - start)) * 100)
-  const yPercent = (rating: number) => 100 - ((rating - low) / (high - low)) * 100
-  const scale = { xPercent, yPercent }
-  const coordinates = points.map((point) => ({ x: xPercent(point.time), y: yPercent(point.rating) }))
-  const hovered = hoveredIndex === null ? null : (points[hoveredIndex] ?? null)
-  const previous = hoveredIndex === null ? undefined : points[hoveredIndex - 1]
+export type TimeSpan = { from: number; to: number }
 
-  function hoverNearestPoint(event: MouseEvent<HTMLDivElement>) {
-    const box = event.currentTarget.getBoundingClientRect()
-    const percent = ((event.clientX - box.left) / box.width) * 100
+// from the point the first of its games was counted from, to the last one it saw
+function litPart({ points, places }: Placed, span: TimeSpan | null): TimeSpan | null {
+  const lastBefore = span ? points.findLastIndex(({ time }) => time < span.from) : -1
+  const end = span ? points.findLastIndex(({ time }) => time <= span.to) : -1
 
-    setHoveredIndex(
-      nearestIndex(
-        coordinates.map(({ x }) => x),
-        percent,
-      ),
-    )
-  }
+  return lastBefore === -1 || end <= lastBefore ? null : { from: places[lastBefore], to: places[end] }
+}
+
+type RatingChartProps = { label: string; points: ChartPoint[]; litSpan: TimeSpan | null; heightClass: string }
+
+export function RatingChart({ label, points, litSpan, heightClass }: RatingChartProps) {
+  const { places, knots, target } = useMemo(() => {
+    const placed = placePoints(points)
+    const joined = knotsOf(points, placed)
+
+    return { places: placed, knots: joined, target: { ratings: ratingsAlong(joined), ...ratingRange(points) } }
+  }, [points])
+
+  const { from, to, progress, shape } = useShapeGlide(target)
+  const { pointed, handlers } = useChartPointer(places)
+  const toY = (rating: number) => 100 - ((rating - shape.low) / (shape.high - shape.low)) * 100
+  const isMoving = progress < 1
+  const marks = dayMarks(points, places)
+  const point = points[pointed.index]
+  const path = isMoving ? sampledPath(shape.ratings, toY) : curvePath(knots, toY)
 
   return (
-    <div className="min-w-0">
-      {/* a pointer-only readout, the markers and axis carry the same numbers */}
+    // the marker at the end needs room where the closed section cuts off its sides
+    <div className="min-w-0 max-md:pr-1.5">
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys step through the points */}
       <div
-        className={`relative ml-12 border-b border-line/70 ${heightClass}`}
-        onMouseMove={hoverNearestPoint}
-        onMouseLeave={() => setHoveredIndex(null)}
+        role="img"
+        aria-label={label}
+        tabIndex={0}
+        className={`relative ml-12 touch-pan-y border-b border-line/70 outline-offset-8 ${heightClass}`}
+        {...handlers}
       >
-        <ChartGuides yPercent={yPercent} low={low} high={high} />
-        <ChartLine line={smoothPath(coordinates)} yPercent={yPercent} high={high} />
-        {!hovered && <PeakAndLastMarkers points={points} {...scale} />}
-        {hovered && <HoverReadout hovered={hovered} previous={previous} {...scale} />}
+        <ChartGuides from={from} to={to} progress={progress} toY={toY} />
+        <ChartCurve path={path} toY={toY} high={shape.high} lit={litPart({ points, places }, litSpan)} />
+        <DayTicks marks={marks} />
+        <Markers {...{ points, places, shape, toY, isMoving }} isRead={pointed.isShown} />
+        <ChartReadout
+          {...pointed}
+          point={point}
+          previous={points[pointed.index - 1]}
+          x={places[pointed.index] * 100}
+          y={toY(point.rating)}
+        />
       </div>
-      <ActivityBars points={points} start={start} end={end} hoveredTime={hovered?.time ?? null} />
-      <div className="mt-1.5 ml-12 flex justify-between numeric text-xs text-soft">
-        {axisDates(start, end).map((time) => (
-          <span key={time}>{formatDayAndMonth(time)}</span>
-        ))}
-      </div>
+      <DayLabels marks={marks} />
     </div>
   )
 }

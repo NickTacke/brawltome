@@ -192,3 +192,20 @@ body[data-searching="true"] [data-search-dim] {
     transition: none;
   }
 }
+
+/* the days under a rating graph change with its line */
+.chart-label {
+  animation: chart-label-in 290ms ease-out 120ms backwards;
+}
+
+@keyframes chart-label-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-label {
+    animation: none;
+  }
+}

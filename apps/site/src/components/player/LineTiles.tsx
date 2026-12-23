@@ -1,20 +1,16 @@
 import { FilterSelect } from '../FilterSelect'
-import { smoothPath } from './chart-geometry'
+import { knotsOf, placePoints } from './chart-geometry'
+import type { ChartLine } from './chart-lines'
+import { curvePath } from './chart-shape'
 import { formatGrouped, rankBanner, tierColour, winPercent, winRateColour } from './player-format'
-import type { ChartPoint, Season } from './rating-seasons'
-import { seasonTotals, shownSeasons } from './rating-seasons'
+import type { ChartPoint } from './rating-seasons'
+import { shownLines } from './rating-seasons'
 
 function TileLine({ points, colour }: { points: ChartPoint[]; colour: string }) {
   const ratings = points.map((point) => point.rating)
   const low = Math.min(...ratings)
   const span = Math.max(Math.max(...ratings) - low, 1)
-  const start = points[0]?.time ?? 0
-  const duration = Math.max((points.at(-1)?.time ?? 1) - start, 1)
-
-  const coordinates = points.map((point) => ({
-    x: ((point.time - start) / duration) * 100,
-    y: 28 - ((point.rating - low) / span) * 26,
-  }))
+  const toY = (rating: number) => 28 - ((rating - low) / span) * 26
 
   return (
     <svg
@@ -24,7 +20,7 @@ function TileLine({ points, colour }: { points: ChartPoint[]; colour: string }) 
       aria-hidden="true"
     >
       <path
-        d={smoothPath(coordinates)}
+        d={curvePath(knotsOf(points, placePoints(points)), toY)}
         fill="none"
         stroke={colour}
         strokeOpacity="0.7"
@@ -35,8 +31,8 @@ function TileLine({ points, colour }: { points: ChartPoint[]; colour: string }) 
   )
 }
 
-function SeasonTile({ season, isSelected, onSelect }: { season: Season; isSelected: boolean; onSelect: () => void }) {
-  const totals = seasonTotals(season)
+function LineTile({ line, isSelected, onSelect }: { line: ChartLine; isSelected: boolean; onSelect: () => void }) {
+  const { totals } = line
   const percent = winPercent(totals.wins, totals.games)
   const colour = tierColour(totals.tier)
 
@@ -56,7 +52,7 @@ function SeasonTile({ season, isSelected, onSelect }: { season: Season; isSelect
         <span
           className={`block truncate text-xs font-bold transition-colors ${isSelected ? 'text-strong' : 'text-soft group-hover:text-strong'}`}
         >
-          Season {season.id}
+          {line.title}
         </span>
         <span className="block text-xl leading-tight font-bold tracking-tight text-strong">
           {formatGrouped(totals.peak)}
@@ -66,7 +62,7 @@ function SeasonTile({ season, isSelected, onSelect }: { season: Season; isSelect
           {formatGrouped(totals.games)}
         </span>
       </span>
-      <TileLine points={season.points} colour={colour} />
+      {line.points.length > 1 && <TileLine points={line.points} colour={colour} />}
       <span
         className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full transition-opacity duration-150 ${isSelected ? '' : 'opacity-0 group-hover:opacity-60'}`}
         style={{ backgroundColor: `color-mix(in srgb, ${colour} 70%, var(--color-ink))` }}
@@ -76,36 +72,34 @@ function SeasonTile({ season, isSelected, onSelect }: { season: Season; isSelect
   )
 }
 
-type SeasonTilesProps = { seasons: Season[]; selectedId: string; onSelect: (id: string) => void }
+type LineTilesProps = {
+  lines: ChartLine[]
+  // what the menu with the rest is called
+  restLabel: string
+  selectedId: string
+  onSelect: (id: string) => void
+}
 
-export function SeasonTiles({ seasons, selectedId, onSelect }: SeasonTilesProps) {
-  const shown = shownSeasons(seasons, selectedId)
-
-  const older = seasons
-    .filter((season) => !shown.includes(season))
-    .map((season) => ({ value: String(season.id), label: `Season ${season.id}` }))
+export function LineTiles({ lines, restLabel, selectedId, onSelect }: LineTilesProps) {
+  const shown = shownLines(lines, selectedId)
+  const rest = lines.filter((line) => !shown.includes(line)).map(({ id, title }) => ({ value: id, label: title }))
 
   return (
     <div className="mt-1 flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
       <div
-        data-season-picker
+        data-line-picker
         className="grid min-w-0 flex-1 basis-full grid-cols-2 gap-x-6 gap-y-2 sm:basis-0 sm:grid-cols-4"
       >
-        {shown.map((season) => (
-          <SeasonTile
-            key={season.id}
-            season={season}
-            isSelected={String(season.id) === selectedId}
-            onSelect={() => onSelect(String(season.id))}
-          />
+        {shown.map((line) => (
+          <LineTile key={line.id} line={line} isSelected={line.id === selectedId} onSelect={() => onSelect(line.id)} />
         ))}
       </div>
-      {older.length > 0 && (
+      {rest.length > 0 && (
         <FilterSelect
-          label="Older seasons"
+          label={restLabel}
           value=""
-          options={older}
-          placeholder="Older"
+          options={rest}
+          placeholder={restLabel}
           isLabelHidden
           onChange={onSelect}
         />

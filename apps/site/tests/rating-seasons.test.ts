@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Season } from '../src/components/player/rating-seasons'
-import { seasonsWithPoints, shownSeasons } from '../src/components/player/rating-seasons'
+import { seasonsWithPoints, shownLines } from '../src/components/player/rating-seasons'
 
 function point(recordedAt: string, rating = 1500, games = 2) {
   return {
@@ -9,7 +9,6 @@ function point(recordedAt: string, rating = 1500, games = 2) {
     tier: 'Gold 1',
     wins: 1,
     games,
-    source: 'v0-player-snapshot' as const,
     recordedAt,
   }
 }
@@ -109,18 +108,19 @@ describe('seasonsWithPoints', () => {
   })
 })
 
-describe('shownSeasons', () => {
-  const seasons: Season[] = [47, 46, 45, 44, 43, 42].map((id) => ({ id, points: [] }))
+describe('shownLines', () => {
+  const lines = ['47', '46', '45', '44', '43', '42'].map((id) => ({ id }))
+  const shownIds = (selectedId: string) => shownLines(lines, selectedId).map(({ id }) => id)
 
   test('shows the newest four', () => {
-    expect(ids(shownSeasons(seasons, '47'))).toEqual([47, 46, 45, 44])
+    expect(shownIds('47')).toEqual(['47', '46', '45', '44'])
   })
 
   test('an older pick replaces only the fourth tile', () => {
-    expect(ids(shownSeasons(seasons, '42'))).toEqual([47, 46, 45, 42])
+    expect(shownIds('42')).toEqual(['47', '46', '45', '42'])
   })
 
   test('a season already on show changes nothing', () => {
-    expect(ids(shownSeasons(seasons, '45'))).toEqual([47, 46, 45, 44])
+    expect(shownIds('45')).toEqual(['47', '46', '45', '44'])
   })
 })

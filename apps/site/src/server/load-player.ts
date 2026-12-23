@@ -1,6 +1,8 @@
 import type {
+  MatchSummaryContract,
   PlayerCareerProfileContract,
   PlayerEsportsContract,
+  PlayerHistoryContract,
   PlayerRankedProfileContract,
   PlayerReferenceContract,
   SeasonStartContract,
@@ -12,6 +14,8 @@ import {
   playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
+  playerHistorySchema,
+  playerMatchesSchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'
 import { readApi } from './api'
@@ -39,9 +43,14 @@ export type PlayerData = {
 export type PlayerPage = {
   player: PlayerData
   seasonStarts: SeasonStartContract[]
+  ladders: PlayerHistoryContract['ladders']
+  matches: MatchSummaryContract[]
   // one clock for anything that depends on the time, so the server render and hydration can't disagree
   loadedAt: string
 }
+
+// as many as the player page's list has room for
+const shownMatches = 8
 
 type RequiredParts = [
   PlayerReferenceContract | null,
@@ -107,12 +116,33 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   return esports?.profile ?? null
 }
 
+// every ladder of the running season
+async function readLadders(playerId: number): Promise<PlayerHistoryContract['ladders']> {
+  const description = `load rating history of player ${playerId}`
+  const read = () => readApi(`/players/${playerId}/history`, playerHistorySchema, description, optionalRead)
+  const history = await readOptional(read, null)
+
+  return history?.ladders ?? []
+}
+
+// the ones whose replay somebody uploaded, the newest first
+async function readMatches(playerId: number): Promise<MatchSummaryContract[]> {
+  const description = `load matches of player ${playerId}`
+  const path = `/players/${playerId}/matches?limit=${shownMatches}`
+  const read = () => readApi(path, playerMatchesSchema, description, optionalRead)
+  const page = await readOptional(read, { matches: [], nextCursor: null })
+
+  return page.matches
+}
+
 export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
-  const [[reference, ranked, career], clan, seasonStarts, esports] = await Promise.all([
+  const [[reference, ranked, career], clan, seasonStarts, esports, ladders, matches] = await Promise.all([
     readRequiredParts(playerId),
     readClan(playerId),
     readSeasonStarts(),
     readEsports(playerId),
+    readLadders(playerId),
+    readMatches(playerId),
   ])
 
   if (!reference) {
@@ -130,5 +160,5 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     esports,
   }
 
-  return { player, seasonStarts, loadedAt: new Date().toISOString() }
+  return { player, seasonStarts, ladders, matches, loadedAt: new Date().toISOString() }
 }
