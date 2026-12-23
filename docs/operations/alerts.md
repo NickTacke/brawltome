@@ -215,8 +215,9 @@ match first. One worker draws about six matches a minute. A match whose worker d
 
 **Likely causes:** a replay-api client asking for the art of every parse faster than the worker draws; a burst of
 uploads; an art format bump, which queues every match again; a patch whose pre-drawn sets are missing, so its
-matches keep being put back; a match the worker failed on twice, whose last try comes 45 minutes later; the worker
-stopped (then `ReplayQueueStuck` usually fires too).
+matches keep being put back; a match the worker failed on twice, whose last try comes 45 minutes later; art turned off
+in the worker, because its export bundle is missing or too old (its log says `art export off`); the worker stopped (then
+`ReplayQueueStuck` usually fires too).
 
 **First steps:** see which jobs wait and since when.
 
