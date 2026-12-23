@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { ApiClient, ApiKey } from '../index'
 import {
-  apiKeysModule,
   authenticateKey,
   createAccountKey,
   createSiteKey,
@@ -22,6 +20,7 @@ import {
   setSiteRequestLimit,
   TooManyKeysError,
 } from '../index'
+import { apiKeysTestModules } from './test-modules'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -30,7 +29,7 @@ describe.skipIf(!connectionString)('api keys', () => {
   let signIns = 0
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'api_keys', modules: [...accountsTestModules, apiKeysModule] })
+    database = await createTestDatabase({ label: 'api_keys', modules: apiKeysTestModules })
   }, 30_000)
 
   afterAll(async () => {
