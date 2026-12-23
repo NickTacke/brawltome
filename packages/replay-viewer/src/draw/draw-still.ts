@@ -20,7 +20,7 @@ export type StillOptions = {
 
 type StillSource = Pick<FrameInput, 'match' | 'art' | 'onError'> & { cameraView: Rect }
 
-const noOverlays = overlaysWith({ hud: false })
+const noOverlays = overlaysWith({ hud: false, tags: false })
 
 // the largest part of a view with the given shape, around the view's middle
 export function cropTo(view: Rect, aspectRatio: number): Rect {

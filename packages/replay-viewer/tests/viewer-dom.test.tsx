@@ -801,13 +801,31 @@ test('the inputs sit on the stage, so turning them on never grows the page', () 
   expect(container.querySelector('.btv-stage .btv-inputs')).not.toBeNull()
 })
 
-test('the hud toggle says what it shows', () => {
-  render()
+// the switches of the View menu, which has to be open
+const switchOf = (name: string) => [...container.querySelectorAll('label')].find((label) => label.textContent === name)
+
+test("the stage's corner shows the players, until damage and stocks is turned off", () => {
+  render({
+    players: [
+      { slot: 1, name: 'TTM | HAKAI' },
+      { slot: 2, name: 'Cavalo Silva' },
+    ],
+    defaultStep: 310,
+  })
+
+  const shown = [...container.querySelectorAll('.btv-hud-player')].map((player) =>
+    ['name', 'stocks', 'damage'].map((part) => player.querySelector(`.btv-hud-${part}`)?.textContent),
+  )
+
+  expect(shown).toEqual([
+    ['HAK', '3', '38'],
+    ['CAV', '2', '0'],
+  ])
+
   act(() => button('View').click())
+  act(() => switchOf('Damage and stocks')?.click())
 
-  const labels = [...container.querySelectorAll('label')].map((label) => label.textContent)
-
-  expect(labels).toContain('Damage and stocks')
+  expect(container.querySelector('.btv-hud')).toBeNull()
 })
 
 test('a draw call that throws every frame is reported once', () => {

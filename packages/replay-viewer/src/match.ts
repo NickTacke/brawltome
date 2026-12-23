@@ -12,7 +12,7 @@ import {
 import { slotColor } from './slot-colors'
 
 // side groups teammates, as the replay's match lists them
-export type PlayerInfo = { slot: number; name?: string; color?: string; side?: number }
+export type PlayerInfo = { slot: number; name?: string; color?: string; side?: number; portraitUrl?: string | null }
 
 // everything the viewer works out once per timeline, and the players' names and colours
 export type Match = {
@@ -24,6 +24,8 @@ export type Match = {
   has: { inputs: boolean; hitboxes: boolean; stage: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
   colors: Map<number, string>
   names: Map<number, string>
+  // the legends' portraits, for the slots the page has one of
+  portraits: Map<number, string>
   // the slots with teammates next to each other, for anything that lists the players
   teamOrder: number[]
   // the box around the level's collision lines, which the camera takes as its floor
@@ -61,6 +63,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
     has,
     colors: new Map(),
     names: new Map(),
+    portraits: new Map(),
     teamOrder: slots,
     floor,
   }
@@ -129,10 +132,19 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const infoOf = (slot: number) => players.find((player) => player.slot === slot)
   const colors = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.color ?? slotColor(slot)]))
   const names = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.name ?? `P${slot}`]))
+
+  const portraits = new Map(
+    match.slots.flatMap((slot): Array<[number, string]> => {
+      const url = infoOf(slot)?.portraitUrl
+
+      return url ? [[slot, url]] : []
+    }),
+  )
+
   const sideOf = (slot: number) => infoOf(slot)?.side ?? 0
   const teamOrder = [...match.slots].sort((left, right) => sideOf(left) - sideOf(right) || left - right)
 
-  return { ...match, colors, names, teamOrder }
+  return { ...match, colors, names, portraits, teamOrder }
 }
 
 // runsUntil cuts a path at a step, for the part of it a player has already been along

@@ -103,7 +103,7 @@ const match = {
 
 | Field | |
 | --- | --- |
-| `players[].portraitUrl` | the legend's picture, shown in the player's tile instead of their colour alone. Its top is cut square |
+| `players[].portraitUrl` | the legend's picture, shown in the corner with their damage, and in the player's tile instead of their colour alone. Its top is cut square |
 | `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
 | `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
 
@@ -142,7 +142,7 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
-| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
+| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` and `tags` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units. `frame.drawPlayer(slot, step, { opacity, hasTint })` draws a player as they were at any step |
 | `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
@@ -232,10 +232,15 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 
 ## Overlays
 
-| `hud` | `inputs` | `trail` |
-| --- | --- | --- |
-| ![Name, damage and stocks over Volkov and Teros](https://api.brawltome.app/docs/stills/hud.webp) | ![Each player's move and held buttons in a bar along the bottom](https://api.brawltome.app/docs/stills/inputs.webp) | ![A line behind each player, in their colour](https://api.brawltome.app/docs/stills/trail.webp) |
-| name, damage and stocks left | the buttons each player holds and their move | the last `trailSteps` of each path |
+| `hud` | `tags` |
+| --- | --- |
+| ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/tags.webp) |
+| as in the game: each player's portrait in the corner with their damage and stocks, and a line for each KO | the first three letters of each name, without a clan tag before a `\|` |
+
+| `inputs` | `trail` |
+| --- | --- |
+| ![Each player's move and held buttons in a bar along the bottom](https://api.brawltome.app/docs/stills/inputs.webp) | ![A line behind each player, in their colour](https://api.brawltome.app/docs/stills/trail.webp) |
+| the buttons each player holds and their move | the last `trailSteps` of each path |
 
 | `hitboxes` | `hurtboxes` | `launches` |
 | --- | --- | --- |

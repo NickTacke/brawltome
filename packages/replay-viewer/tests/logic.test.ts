@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
-import { damageColor, stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
+import { stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
 import { hitboxPartsAt } from '../src/hitbox-runs'
 import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
@@ -79,7 +79,7 @@ describe('prepareMatch', () => {
       stun: true,
     })
 
-    expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
+    expect(availableOverlays(match)).toEqual(['hud', 'tags', 'inputs', 'trail', 'path', 'stun'])
   })
 
   test("offers the hurtbox, launch and stun overlays for the api's hurtboxes and launches", () => {
@@ -91,7 +91,17 @@ describe('prepareMatch', () => {
     const withBoth = prepareMatch({ ...source, state: withoutHitstun, hurtboxes, launches })
 
     expect(withBoth.has).toMatchObject({ hurtboxes: true, launches: true, stun: false })
-    expect(availableOverlays(withBoth)).toEqual(['hud', 'inputs', 'trail', 'path', 'hurtboxes', 'launches', 'stun'])
+
+    expect(availableOverlays(withBoth)).toEqual([
+      'hud',
+      'tags',
+      'inputs',
+      'trail',
+      'path',
+      'hurtboxes',
+      'launches',
+      'stun',
+    ])
   })
 
   test("offers the hitbox overlay for the api's hitboxes, and finds each part out at a step", () => {
@@ -376,14 +386,7 @@ describe('knockouts', () => {
   })
 })
 
-describe('damage tags', () => {
-  test('damage runs from white through orange to dark red, as in the game', () => {
-    expect(damageColor(0)).toBe('rgb(255, 255, 255)')
-    expect(damageColor(100)).toBe('rgb(255, 157, 58)')
-    expect(damageColor(125)).toBe('rgb(248, 115, 57)')
-    expect(damageColor(400)).toBe('rgb(178, 24, 42)')
-  })
-
+describe('the names over players', () => {
   test('shrink with the stage, faster below a tablet, down to 0.62 on a phone', () => {
     expect(tagSizeFor(1920)).toBe(1)
     expect(tagSizeFor(1120)).toBe(0.875)
@@ -419,7 +422,7 @@ describe('damage tags', () => {
   })
 
   test('go under a bubble at the top edge, and never run off the top', () => {
-    const tagHeight = (13 + 18 + 2) * 2
+    const tagHeight = 18 * 2
 
     expect(tagPointOf(pose, bubbleAt(60), place)).toEqual({ x: 100, y: 110 + 20 + tagHeight })
     expect(tagPointOf({ ...pose, y: 230 }, undefined, place)).toEqual({ x: 100, y: tagHeight })

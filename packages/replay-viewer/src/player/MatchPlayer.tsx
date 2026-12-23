@@ -34,6 +34,7 @@ import { overlaysWith } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
 import { FrameState } from '../ui/FrameState'
+import { Hud } from '../ui/Hud'
 import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
@@ -59,7 +60,7 @@ export type ViewOptions = {
   camera?: CameraMode
   defaultCamera?: CameraMode
   onCameraChange?: (camera: CameraMode) => void
-  // overlays left out keep their defaults: damage and stocks on, the rest off
+  // overlays left out keep their defaults: damage, stocks and names on, the rest off
   overlays?: Partial<Overlays>
   defaultOverlays?: Partial<Overlays>
   onOverlaysChange?: (overlays: Overlays) => void
@@ -314,6 +315,8 @@ type PlayerStageProps = {
   pictureUrl: string | null
   note: StageNoteContent | undefined
   isShowingInputs: boolean
+  isShowingHud: boolean
+  knockouts: Knockout[]
   // the controls over a fullscreen stage have gone
   isIdle: boolean
 }
@@ -360,6 +363,7 @@ function PlayerStage(props: PlayerStageProps) {
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
+      {props.isShowingHud ? <Hud match={match} knockouts={props.knockouts} step={playback.step} /> : null}
       {props.note ? <StageNote {...props.note} /> : null}
       {isShowingStart ? (
         <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
@@ -517,6 +521,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}
       note={controls ? undefined : note}
       isShowingInputs={overlays.inputs}
+      isShowingHud={overlays.hud && shown.drawn !== null}
+      knockouts={knockouts}
       isIdle={isIdle}
     />
   )

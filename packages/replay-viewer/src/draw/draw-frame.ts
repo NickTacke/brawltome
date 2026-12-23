@@ -1,6 +1,6 @@
 // one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
 // order. it holds no state, so the same step always draws the same picture
-import type { Bubble, Matrix, ObjectPose, PlayerPose, PlayerState, Rect, ReplayLook } from '@brawltome/replay-core'
+import type { Bubble, Matrix, ObjectPose, PlayerPose, Rect, ReplayLook } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
   hurtboxesAt,
@@ -21,6 +21,7 @@ import { hitboxPartsAt } from '../hitbox-runs'
 import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
+import { shortNameOf } from '../short-name'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import type { TagBox } from './draw-tags'
@@ -69,7 +70,7 @@ export type FrameInput = {
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
   // a draw call that threw; the rest of the frame is still drawn
   onError: (error: Error) => void
-  // the page's font, for the damage tags
+  // the page's font, for the names over players
   fontFamily?: string
 }
 
@@ -352,22 +353,21 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
   return isWhole
 }
 
-type TagPlan = { name: string; color: string; state: PlayerState; box: TagBox }
+type TagPlan = { name: string; color: string; box: TagBox }
 
 function tagPlanOf(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined, size: number): TagPlan[] {
   const { match, ctx, levelToCanvas, pixelRatio } = frame
-  const state = playerStateAt(match.timeline, slot, frame.step)
 
-  if (!state?.isInPlay) {
+  if (!playerStateAt(match.timeline, slot, frame.step)?.isInPlay) {
     return []
   }
 
-  const name = match.names.get(slot) ?? `P${slot}`
+  const name = shortNameOf(match.names.get(slot) ?? `P${slot}`)
   const color = match.colors.get(slot) ?? '#888888'
   const point = tagPointOf(pose, bubble, { levelToCanvas, pixelRatio, size })
-  const width = tagWidthOf({ ctx, name, state, pixelRatio, fontFamily: fontOf(frame), size })
+  const width = tagWidthOf({ ctx, name, pixelRatio, fontFamily: fontOf(frame), size })
 
-  return [{ name, color, state, box: { ...point, width } }]
+  return [{ name, color, box: { ...point, width } }]
 }
 
 function fontOf(frame: Frame): string {
@@ -377,7 +377,7 @@ function fontOf(frame: Frame): string {
 // between stacked tags, in CSS pixels
 const tagGapPx = 2
 
-// over the bubbles, as the game's damage readout is the last thing it draws
+// over the bubbles, as the game's names are the last thing it draws
 function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
   const { ctx, pixelRatio } = frame
   const size = tagSizeFor(frame.width / pixelRatio)
@@ -527,7 +527,7 @@ function drawMatch(frame: Frame): boolean {
 
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
 
-  if (frame.overlays.hud) {
+  if (frame.overlays.tags) {
     drawTags(frame, poses, bubbles)
   }
 

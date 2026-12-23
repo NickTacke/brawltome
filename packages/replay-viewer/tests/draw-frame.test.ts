@@ -4,7 +4,7 @@ import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing } from '..
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
-import { prepareMatch, stockPaths } from '../src/match'
+import { prepareMatch, stockPaths, withPlayers } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
 import { arcsOf, fakeContext, fillsOf, linesOf, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
@@ -367,30 +367,27 @@ function launchOf(overrides: Partial<ReplayLaunch>): ReplayLaunch {
   }
 }
 
-describe('damage tags', () => {
-  test('each player in play gets their name and damage over their head, in the damage colour', () => {
-    const frame = frameAt(310, recordingArt([]))
+describe('the names over players', () => {
+  const namesAt = (step: number, overlays = DEFAULT_OVERLAYS) => {
+    const frame = { ...frameAt(step, recordingArt([])), overlays }
 
     drawFrame(frame)
 
-    const texts = textsOf(frame.ctx).map(({ text, color }) => ({ text, color }))
+    return textsOf(frame.ctx).map(({ text }) => text)
+  }
 
-    expect(texts).toContainEqual({ text: '38', color: 'rgb(255, 233, 155)' })
-    expect(texts.map(({ text }) => text)).toEqual(['38', 'P1', '0', 'P2'])
+  test('each player in play gets their short name over their head', () => {
+    const frame = frameAt(310, recordingArt([]))
+    const match = withPlayers(frame.match, [{ slot: 1, name: 'TTM | HAKAI' }, { slot: 2 }])
+
+    drawFrame({ ...frame, match })
+
+    expect(textsOf(frame.ctx).map(({ text }) => text)).toEqual(['HAK', 'P2'])
   })
 
-  test('a knocked-out player has no tag, and turning the overlay off draws none', () => {
-    const knockedOut = frameAt(420, recordingArt([]))
-
-    drawFrame(knockedOut)
-
-    expect(textsOf(knockedOut.ctx).map(({ text }) => text)).toEqual(['0', 'P2'])
-
-    const off = { ...frameAt(310, recordingArt([])), overlays: { ...DEFAULT_OVERLAYS, hud: false } }
-
-    drawFrame(off)
-
-    expect(textsOf(off.ctx)).toEqual([])
+  test('a knocked-out player has none, and turning the overlay off draws none', () => {
+    expect(namesAt(420)).toEqual(['P2'])
+    expect(namesAt(310, { ...DEFAULT_OVERLAYS, tags: false })).toEqual([])
   })
 })
 

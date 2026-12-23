@@ -21,6 +21,7 @@ export type CameraMode = 'game' | 'stage'
 export function availableOverlays(match: Match): OverlayName[] {
   const has: Record<OverlayName, boolean> = {
     hud: true,
+    tags: true,
     inputs: match.has.inputs,
     trail: true,
     path: true,

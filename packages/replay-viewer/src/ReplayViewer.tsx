@@ -49,6 +49,7 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined):
     name: player.name,
     color: colors.get(player.slot),
     side: player.side,
+    portraitUrl: player.portraitUrl,
   }))
 }
 
