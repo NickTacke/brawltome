@@ -5,6 +5,7 @@ import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing, ViewerArt } from '../src/art-adapter'
+import type { OverlayFrame } from '../src/draw/draw-frame'
 import type { StillOptions } from '../src/draw/draw-still'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import { IDLE_MS } from '../src/hooks/use-idle-controls'
@@ -1067,6 +1068,57 @@ test('a controlled step the page never moves stays where it is', () => {
   act(() => handle.current?.stepBy(1))
 
   expect(changes.slice(3)).toEqual([101, 101])
+})
+
+describe('the screen shake', () => {
+  // where the level lies on the canvas, as the page's overlay is told
+  function levelAt(props: Pick<MatchPlayerProps, 'camera' | 'overlays'>) {
+    let levelToCanvas: OverlayFrame['levelToCanvas'] | undefined
+
+    render({
+      timeline: { ...timeline, shakes: [[300, 40]] },
+      step: 300,
+      drawOverlay: (_, frame) => {
+        levelToCanvas = frame.levelToCanvas
+      },
+      ...props,
+    })
+
+    return levelToCanvas
+  }
+
+  const isOn = { shake: true }
+
+  test('moves the level under the game camera once a page turns it on', () => {
+    const still = levelAt({ camera: 'game', overlays: {} })
+
+    expect(still).toBeDefined()
+    expect(levelAt({ camera: 'game', overlays: isOn })).not.toEqual(still)
+  })
+
+  test('leaves the whole stage still', () => {
+    const still = levelAt({ camera: 'stage', overlays: {} })
+
+    expect(levelAt({ camera: 'stage', overlays: isOn })).toEqual(still)
+  })
+
+  test('never moves for someone who asked for less motion', () => {
+    const matchMediaBefore = window.matchMedia
+
+    window.matchMedia = ((media: string) => ({
+      matches: media.includes('prefers-reduced-motion'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia
+
+    try {
+      const still = levelAt({ camera: 'game', overlays: {} })
+
+      expect(levelAt({ camera: 'game', overlays: isOn })).toEqual(still)
+    } finally {
+      window.matchMedia = matchMediaBefore
+    }
+  })
 })
 
 test('the canvas follows the screen to a new pixel ratio', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
-import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing } from '../src/art-adapter'
+import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing, StageDrawing } from '../src/art-adapter'
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
@@ -256,6 +256,33 @@ describe('drawFrame', () => {
     drawFrame({ ...frameAt(10, recordingArt(calls)), width: 2560, height: 1440, pixelRatio: 2 })
 
     expect(calls.find((call) => call.kind === 'player')?.drawing?.scale).toBe(1280 / 2400)
+  })
+
+  test('a screen shake moves the level and everyone on it, but not the view the backdrop is drawn from', () => {
+    const frames: StageDrawing[] = []
+
+    const art: ArtAdapter = {
+      ...recordingArt([]),
+      drawStage: (_, frame) => {
+        frames.push(frame)
+      },
+    }
+
+    const match = prepareMatch({ ...viewerTimeline(), shakes: [[100, 20]] })
+    const drawAt = (step: number, isShaking: boolean) => drawFrame({ ...frameAt(step, art), match, isShaking })
+
+    drawAt(100, false)
+    drawAt(100, true)
+    drawAt(130, true)
+
+    const [still, shaken, after] = frames.map((frame) => frame.levelToCanvas)
+    const moved = Math.hypot((shaken?.[4] ?? 0) - (still?.[4] ?? 0), (shaken?.[5] ?? 0) - (still?.[5] ?? 0))
+
+    // 21 of the game's pixels, on a canvas 1280 of its 1920 wide
+    expect(moved).toBeCloseTo(14)
+    expect(shaken?.slice(0, 4)).toEqual(still?.slice(0, 4))
+    expect(after).toEqual(still)
+    expect(frames[1]?.view).toEqual(frames[0]?.view)
   })
 
   test('the stun ring follows the launched player while the launch arrow stays where they were hit', () => {

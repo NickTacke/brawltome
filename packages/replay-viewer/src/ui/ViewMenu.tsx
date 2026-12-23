@@ -25,9 +25,11 @@ const cameras: Array<{ value: CameraMode; label: string }> = [
   { value: 'stage', label: 'Whole stage' },
 ]
 
-function Toggle({ label, isOn, onChange }: PageOverlay) {
+type ToggleProps = PageOverlay & { className?: string }
+
+function Toggle({ label, isOn, onChange, className = '' }: ToggleProps) {
   return (
-    <label className="btv-toggle">
+    <label className={`btv-toggle ${className}`}>
       <input type="checkbox" checked={isOn} onChange={(event) => onChange(event.currentTarget.checked)} />
       <span>{label}</span>
       <CheckIcon />
@@ -46,6 +48,7 @@ function OverlayToggles({
       {overlayNames.map((name) => (
         <Toggle
           key={name}
+          className={`btv-toggle-${name}`}
           label={OVERLAY_LABELS[name]}
           isOn={overlays[name]}
           onChange={(isOn) => onOverlaysChange({ ...overlays, [name]: isOn })}

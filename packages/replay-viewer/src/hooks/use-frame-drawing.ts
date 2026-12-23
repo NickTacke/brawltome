@@ -7,6 +7,7 @@ import { drawFrame } from '../draw/draw-frame'
 import { reportError, toError } from '../errors'
 import type { Match, StockPath } from '../match'
 import { wholeStageView } from '../match'
+import { prefersStill } from '../motion'
 import type { Overlays } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
@@ -106,7 +107,8 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
 
       const fontFamily = fontRef.current.font
       const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, onError, fontFamily, arePortraits }
-      const shown = { hasPlayers: !isStageOnly, drawOverlay: isStageOnly ? undefined : drawOverlay }
+      const isShaking = overlays.shake && camera === 'game' && !isStageOnly && !prefersStill()
+      const shown = { isShaking, hasPlayers: !isStageOnly, drawOverlay: isStageOnly ? undefined : drawOverlay }
 
       isWhole = drawFrame({
         ...frame,

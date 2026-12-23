@@ -12,6 +12,7 @@ import {
   poseAt,
   positionAt,
   shadowsAt,
+  shakeAt,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
@@ -57,6 +58,8 @@ export type FrameInput = {
   height: number
   pixelRatio: number
   overlays: Overlays
+  // moves the level as the game's screen shake does, over a backdrop that stays
+  isShaking?: boolean
   // false leaves the players and the objects out, for a page that draws its own over the stage
   hasPlayers?: boolean
   // false draws nobody for a player out of view, instead of the bubble at the edge
@@ -508,10 +511,27 @@ function drawMatch(frame: Frame): boolean {
   return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
 }
 
+// the game counts a shake in pixels of a screen this wide
+const shakeScreenWidth = 1920
+
+function shaken(matrix: Matrix, { match, step, width }: FrameInput): Matrix {
+  const shake = shakeAt(match.timeline, step)
+
+  if (!shake) {
+    return matrix
+  }
+
+  const [a, b, c, d, x, y] = matrix
+  const pixels = width / shakeScreenWidth
+
+  return [a, b, c, d, x + shake.x * pixels, y + shake.y * pixels]
+}
+
 // drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
 // false while its art is still loading)
 export function drawFrame(input: FrameInput): boolean {
-  const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const viewMatrix = viewToCanvas(input.view, input.width, input.height)
+  const levelToCanvas = input.isShaking ? shaken(viewMatrix, input) : viewMatrix
   // line widths are set in screen pixels, so they keep their size on a 2x screen
   const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
 
