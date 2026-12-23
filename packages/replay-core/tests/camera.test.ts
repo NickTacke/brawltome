@@ -310,6 +310,44 @@ describe('the items the camera frames', () => {
       expect(lastFramedStep(object)).toBe(129)
     })
 
+    // its art lands within a step, and makes up for what it lost of it in the next
+    test('by its speed two steps after it comes down', () => {
+      const fast = moving(
+        { steps: 10, x: 21, y: 25 },
+        { steps: 1, x: 5, y: 8 },
+        { steps: 1, x: 41, y: -6 },
+        { steps: 8, x: 20, y: -7 },
+      )
+
+      const slow = moving(
+        { steps: 10, x: 10, y: 30 },
+        { steps: 1, x: 2, y: 15 },
+        { steps: 1, x: 30, y: -5 },
+        { steps: 8, x: 10, y: -6 },
+      )
+
+      expect(lastFramedStep(thrown(fast))).toBe(119)
+      expect(lastFramedStep(thrown(slow))).toBe(110)
+    })
+
+    test('while it falls faster and faster', () => {
+      const fall = moving(...Array.from({ length: 20 }, (_, step) => ({ steps: 1, x: 0, y: step * 2 })))
+
+      expect(lastFramedStep(thrown(fall))).toBe(119)
+    })
+
+    test('whatever its art does as it leaves the hand', () => {
+      const object = thrown(moving({ steps: 1, x: 0, y: 12 }, { steps: 20, x: 5, y: 0 }))
+
+      expect(lastFramedStep(object)).toBe(120)
+    })
+
+    test('until it lands, also right after it is thrown', () => {
+      const object = thrown(moving({ steps: 3, x: 5, y: 30 }, { steps: 20, x: 5, y: -10 }))
+
+      expect(lastFramedStep(object)).toBe(103)
+    })
+
     test('until a later landing, once it has slowed down', () => {
       const skid = moving(
         { steps: 10, x: 20, y: 30 },
@@ -377,6 +415,14 @@ describe('the items the camera frames', () => {
       expect(itemsAt(160)).toEqual([])
     })
 
+    test('and no crate that goes the other way', () => {
+      const [start, end] = carried.transform
+      const right = { ...carried, transform: [start, [159, 1, 0, 0, 1, 3600, 300]] as typeof carried.transform }
+
+      expect(end[5]).toBeLessThan(start[5])
+      expect(framedAt(right, 4)(120)).toEqual([])
+    })
+
     test('and no gadget that moves the same way', () => {
       expect(framedAt({ ...carried, class: 'a__AnimationBoomerang' }, 4)(120)).toEqual([])
     })
@@ -396,6 +442,21 @@ describe('the items the camera frames', () => {
       expect(itemsAt(180)).toEqual([{ x: 700, y: 600 - 75 / 2, hard: false }])
       expect(itemsAt(411)).toHaveLength(1)
       expect(itemsAt(412)).toEqual([])
+    })
+
+    test('no longer than it is there, with two players', () => {
+      expect(framedAt({ ...carried, to: 182 })(181)).toHaveLength(1)
+      expect(framedAt({ ...carried, to: 182 })(182)).toEqual([])
+    })
+
+    test('for as long as it is carried, with two players', () => {
+      const slowly = {
+        ...carried,
+        transform: [carried.transform[0], [600, 1, 0, 0, 1, 640, 300]] as typeof carried.transform,
+      }
+
+      expect(framedAt(slowly)(600)).toHaveLength(1)
+      expect(framedAt(slowly)(601)).toEqual([])
     })
   })
 
@@ -443,21 +504,6 @@ function zigzagTimeline(): Timeline {
     endStep: (samples - 1) * 4,
     animations: [],
     state: { '1': { animation: [], status: [[0, 'live']] }, '2': { animation: [], status: knockedOut } },
-
-    test('no longer than it is there, with two players', () => {
-      expect(framedAt({ ...carried, to: 182 })(181)).toHaveLength(1)
-      expect(framedAt({ ...carried, to: 182 })(182)).toEqual([])
-    })
-
-    test('for as long as it is carried, with two players', () => {
-      const slowly = {
-        ...carried,
-        transform: [carried.transform[0], [600, 1, 0, 0, 1, 640, 300]] as typeof carried.transform,
-      }
-
-      expect(framedAt(slowly)(600)).toHaveLength(1)
-      expect(framedAt(slowly)(601)).toEqual([])
-    })
     positions: { every: 4, '1': runner, '2': climber },
   }
 }
