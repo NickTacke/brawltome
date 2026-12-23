@@ -611,6 +611,11 @@ export class ArtRunner {
       return failure('export-failed', failedFilesMessage(command, run.stdout))
     }
 
+    // 137: killed from outside, most likely for the machine's memory, so another try may do better
+    if (run.exitCode === 137) {
+      return failure('worker-error', `export ${command} was killed`)
+    }
+
     if (run.exitCode !== 0) {
       return failure('export-failed', `export ${command} exited with ${run.exitCode}: ${run.stderr.trim().slice(-400)}`)
     }

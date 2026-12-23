@@ -1,5 +1,6 @@
 // stands in for the brawlhalla-anims export (export.ts plan|render|warm|predraw, see its README). the line's fake field
-// says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. a warm for patch 11.01 never
+// says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render,
+// kill-render. a warm for patch 11.01 never
 // ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
 // long reason. a predraw names four sets, one merged group of the two class sets and one effect; its draw for 11.01
 // draws the first and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a
@@ -157,6 +158,10 @@ async function main(): Promise<void> {
   if (line.fake === 'crash-render') {
     console.error(warningBeforeFailure)
     fail('boom')
+  }
+
+  if (line.fake === 'kill-render') {
+    process.kill(process.pid, 'SIGKILL')
   }
 
   if (line.fake === 'hang-render') {

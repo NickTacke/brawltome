@@ -760,6 +760,14 @@ describe('the art runner', () => {
     expect(warnings()).toEqual([])
   })
 
+  test('a render the machine killed reports worker-error, so the match is tried again', async () => {
+    nextJob = { kind: 'match', fake: 'kill-render' }
+
+    await runner().runOnce()
+
+    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('was killed') }])
+  })
+
   test('a pack the api finds too large fails the job for good, since drawing it again makes the same one', async () => {
     isPackTooLarge = true
     nextJob = { kind: 'match', fake: 'ok' }
