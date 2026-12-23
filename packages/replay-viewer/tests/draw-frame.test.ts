@@ -72,6 +72,9 @@ function frameAt(step: number, art: ArtAdapter, view = { x: -1000, y: -700, widt
   }
 }
 
+// player 2 at x 800 is right of this view, so a bubble holds them. player 1 at x 0 is well inside
+const besideSecond = { x: -800, y: -700, width: 1400, height: 788 }
+
 // the players by slot and the objects, in the order they were drawn
 function placesOf(calls: Call[]): Array<number | 'object'> {
   const drawings = calls.flatMap(({ drawing }) => (drawing ? [drawing] : []))
@@ -258,10 +261,8 @@ describe('drawFrame', () => {
 
   test('moves a player out of view into a bubble at the edge, drawn last and covered', () => {
     const calls: Call[] = []
-    // player 2 at x 800 is right of this view, player 1 at x 0 well inside
-    const view = { x: -800, y: -700, width: 1400, height: 788 }
 
-    drawFrame(frameAt(0, recordingArt(calls), view))
+    drawFrame(frameAt(0, recordingArt(calls), besideSecond))
 
     expect(calls.map((call) => call.kind)).toEqual(['stage', 'player', 'bubble', 'player', 'cover'])
     expect(calls.at(-2)?.drawing).toMatchObject({ slot: 2, inBubble: true })
@@ -568,10 +569,10 @@ describe('the sidekicks', () => {
     return { ...timeline, sidekicks: timeline.sidekicks?.map((sidekick) => ({ ...sidekick, states })) ?? null }
   }
 
-  const drawnIn = (timeline: ReplayTimeline, step: number) => {
+  const drawnIn = (timeline: ReplayTimeline, step: number, view = frameAt(step, recordingArt([])).view) => {
     const match = prepareMatch(timeline)
 
-    return drawnAt(step, {}, { match, sidekicks: sidekicksFor(match, undefined) }).kinds.slice(2)
+    return drawnAt(step, {}, { match, sidekicks: sidekicksFor(match, undefined), view }).kinds.slice(2)
   }
 
   test('one that carries its player is over what lies under every player', () => {
@@ -590,6 +591,18 @@ describe('the sidekicks', () => {
     const kinds = drawnIn(passingFrom(425, surroundedTimeline([3, 1])), 440)
 
     expect(kinds).toEqual(['object', 'player', 'sidekick', 'object', 'object'])
+  })
+
+  test('go by the players in the level, not by one in a bubble', () => {
+    const kinds = drawnIn(passingFrom(100, surroundedTimeline([1, 3])), 150, besideSecond)
+
+    expect(kinds).toEqual(['object', 'player', 'sidekick', 'object', 'object', 'bubble', 'player', 'cover'])
+  })
+
+  test('keep what lies over every player over them with nobody in the level', () => {
+    const kinds = drawnIn(passingFrom(425, surroundedTimeline([1, 3])), 440, besideSecond)
+
+    expect(kinds).toEqual(['object', 'object', 'sidekick', 'object', 'bubble', 'player', 'cover'])
   })
 
   test('are left out until they are asked for, for art without them and with the stage alone', () => {
@@ -632,8 +645,6 @@ describe('the sidekicks', () => {
 
 describe('the names over players', () => {
   const withNames = { ...DEFAULT_OVERLAYS, names: true }
-  // player 2 at x 800 is right of this view, so a bubble holds them. player 1 at x 0 is well inside
-  const besideSecond = { x: -800, y: -700, width: 1400, height: 788 }
 
   const namedFrame = (step: number, view?: FrameInput['view'], calls: Call[] = []): FrameInput => ({
     ...frameAt(step, recordingArt(calls), view),
