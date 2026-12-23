@@ -168,21 +168,39 @@ function comingAt(start: Flight, player: Point, part: number): Point {
   return { x: start.x + part ** 2 * (player.x - start.x), y: start.y + part ** 2 * (player.y - start.y) }
 }
 
+// wayOf is how a free sidekick goes on from each step of a stretch to the next
+function wayOf(
+  flying: Flying,
+  random: () => number,
+  start: Flight,
+  stretch: Stretch,
+  next: SidekickState | undefined,
+): (flight: Flight, step: number) => Flight {
+  const { timeline, sidekick } = flying
+  const stepMs = stepMsOf(timeline)
+  const { from, to, state } = stretch
+
+  if (state === 'waiting') {
+    return (flight, step) => waitOneStep(flight, sidekick.area, step * stepMs, random)
+  }
+
+  const player = positionAt(timeline, sidekick.slot, from) ?? start
+  // the match can end, or its player leave, before it gets there
+  const steps = next === 'carrying' ? to - from : COMING_MS / stepMs
+
+  return (flight, step) => turnTo(flight, comingAt(start, player, Math.min(1, (step - from) / steps)))
+}
+
 // flightsOf plays a sidekick through the match, for the steps its place isn't recorded
 function flightsOf(flying: Flying): Float32Array {
   const { timeline, sidekick } = flying
-  const stepMs = stepMsOf(timeline)
   const flights = new Float32Array(Math.max(0, timeline.endStep + 1) * FIELDS)
   const random = randomsFrom(sidekick.slot * 7919 + timeline.endStep)
+  const stretches = stretchesOf(sidekick, timeline.endStep)
   let flight = flightAnywhereIn(sidekick.area, random)
 
-  const keep = (step: number) => {
-    flights.set([flight.x, flight.y, flight.scale, flight.share, flight.isFacingLeft ? 1 : 0], step * FIELDS)
-  }
-
-  stretchesOf(sidekick, timeline.endStep).forEach((stretch, index, stretches) => {
+  for (const [index, stretch] of stretches.entries()) {
     const { from, to, state } = stretch
-    const end = Math.min(to, timeline.endStep + 1)
 
     flight = flightAtStartOf(flying, flight, stretch, stretches[index - 1]?.state)
 
@@ -191,26 +209,17 @@ function flightsOf(flying: Flying): Float32Array {
       flight = settle(flight, to - from)
     }
 
-    if (state === 'waiting') {
-      for (let step = from; step < end; step++) {
-        flight = waitOneStep(flight, sidekick.area, step * stepMs, random)
-        keep(step)
-      }
+    if (!isFree(state)) {
+      continue
     }
 
-    if (state === 'coming') {
-      const start = flight
-      const player = positionAt(timeline, sidekick.slot, from) ?? start
-      // the match can end, or its player leave, before it gets there
-      const getsThere = stretches[index + 1]?.state === 'carrying'
-      const steps = getsThere ? to - from : COMING_MS / stepMs
+    const goOn = wayOf(flying, random, flight, stretch, stretches[index + 1]?.state)
 
-      for (let step = from; step < end; step++) {
-        flight = turnTo(flight, comingAt(start, player, Math.min(1, (step - from) / steps)))
-        keep(step)
-      }
+    for (let step = from; step < Math.min(to, timeline.endStep + 1); step++) {
+      flight = goOn(flight, step)
+      flights.set([flight.x, flight.y, flight.scale, flight.share, flight.isFacingLeft ? 1 : 0], step * FIELDS)
     }
-  })
+  }
 
   return flights
 }
