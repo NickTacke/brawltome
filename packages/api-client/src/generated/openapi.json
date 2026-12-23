@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Make a key on your\n[account page](https://brawltome.app/account), up to five. Leaked one? Delete it there and it stops working at once.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\n100 requests per 15 minutes, shared by all your keys and every area. Over it a call answers 429 `RATE_LIMITED`; retry\nafter `data.retryAfterSeconds`. Need more? Ask on [Discord](https://discord.gg/ft5CJyjkkS)."
+    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\nv1 only gets additions: new fields and values can appear, nothing goes away.\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Make a key on your\n[account page](https://brawltome.app/account), up to five. Leaked one? Delete it there and it stops working at once.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\n100 requests per 15 minutes, shared by all your keys and every area. Over it a call answers 429 `RATE_LIMITED`; retry\nafter `data.retryAfterSeconds`. Need more? Ask on [Discord](https://discord.gg/ft5CJyjkkS)."
   },
   "servers": [
     {
@@ -140,7 +140,7 @@
                                     "seenAt": {
                                       "type": "string",
                                       "format": "date-time",
-                                      "description": "When we saw these numbers. It stays the same while they don't play"
+                                      "description": "When we saw these numbers"
                                     },
                                     "rank": {
                                       "anyOf": [
@@ -269,7 +269,7 @@
                                   "seenAt": {
                                     "type": "string",
                                     "format": "date-time",
-                                    "description": "When we saw these numbers. It stays the same while they don't play"
+                                    "description": "When we saw these numbers"
                                   }
                                 },
                                 "required": [
@@ -284,7 +284,7 @@
                                   "seenAt"
                                 ]
                               },
-                              "description": "One entry per team, best rating first"
+                              "description": "Their teams of the last season they played 2v2 in, best rating first"
                             },
                             "soloTwoVsTwo": {
                               "anyOf": [
@@ -329,7 +329,7 @@
                                     "seenAt": {
                                       "type": "string",
                                       "format": "date-time",
-                                      "description": "When we saw these numbers. It stays the same while they don't play"
+                                      "description": "When we saw these numbers"
                                     }
                                   },
                                   "required": [
@@ -678,9 +678,7 @@
               "examples": [
                 "58996266,2752696"
               ]
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
+            }
           }
         ],
         "responses": {
@@ -770,7 +768,7 @@
                                       "seenAt": {
                                         "type": "string",
                                         "format": "date-time",
-                                        "description": "When we saw these numbers. It stays the same while they don't play"
+                                        "description": "When we saw these numbers"
                                       },
                                       "rank": {
                                         "anyOf": [
@@ -899,7 +897,7 @@
                                     "seenAt": {
                                       "type": "string",
                                       "format": "date-time",
-                                      "description": "When we saw these numbers. It stays the same while they don't play"
+                                      "description": "When we saw these numbers"
                                     }
                                   },
                                   "required": [
@@ -914,7 +912,7 @@
                                     "seenAt"
                                   ]
                                 },
-                                "description": "One entry per team, best rating first"
+                                "description": "Their teams of the last season they played 2v2 in, best rating first"
                               },
                               "soloTwoVsTwo": {
                                 "anyOf": [
@@ -959,7 +957,7 @@
                                       "seenAt": {
                                         "type": "string",
                                         "format": "date-time",
-                                        "description": "When we saw these numbers. It stays the same while they don't play"
+                                        "description": "When we saw these numbers"
                                       }
                                     },
                                     "required": [
@@ -1250,9 +1248,7 @@
               "examples": [
                 "spung"
               ]
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
+            }
           }
         ],
         "responses": {
@@ -1343,7 +1339,7 @@
                                       "seenAt": {
                                         "type": "string",
                                         "format": "date-time",
-                                        "description": "When we saw these numbers. It stays the same while they don't play"
+                                        "description": "When we saw these numbers"
                                       },
                                       "rank": {
                                         "anyOf": [
@@ -1472,7 +1468,7 @@
                                     "seenAt": {
                                       "type": "string",
                                       "format": "date-time",
-                                      "description": "When we saw these numbers. It stays the same while they don't play"
+                                      "description": "When we saw these numbers"
                                     }
                                   },
                                   "required": [
@@ -1487,7 +1483,7 @@
                                     "seenAt"
                                   ]
                                 },
-                                "description": "One entry per team, best rating first"
+                                "description": "Their teams of the last season they played 2v2 in, best rating first"
                               },
                               "soloTwoVsTwo": {
                                 "anyOf": [
@@ -1532,7 +1528,7 @@
                                       "seenAt": {
                                         "type": "string",
                                         "format": "date-time",
-                                        "description": "When we saw these numbers. It stays the same while they don't play"
+                                        "description": "When we saw these numbers"
                                       }
                                     },
                                     "required": [
@@ -1844,9 +1840,7 @@
               "type": "integer",
               "minimum": 40,
               "description": "40 or later. The season running now when left out"
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
+            }
           },
           {
             "name": "since",
@@ -1858,9 +1852,7 @@
               "examples": [
                 "2026-12-23T20:15:00Z"
               ]
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
+            }
           },
           {
             "name": "mode",
@@ -1873,9 +1865,7 @@
               ],
               "type": "string",
               "description": "Only the ladders of this mode"
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
+            }
           }
         ],
         "responses": {
@@ -2058,7 +2048,7 @@
                                 "games"
                               ]
                             },
-                            "description": "Oldest first"
+                            "description": "Oldest first. Empty when nothing changed after `since`"
                           },
                           "sessions": {
                             "anyOf": [
@@ -2112,7 +2102,7 @@
                           "sessions"
                         ]
                       },
-                      "description": "`1v1`, each of their `2v2` teams and `solo2v2`, if they played it"
+                      "description": "`1v1`, each of their `2v2` teams and `solo2v2`. The 2v2 ones from 10 games on"
                     }
                   },
                   "required": [

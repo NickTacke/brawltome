@@ -238,7 +238,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                     /** @description Null outside about the top 1,000 of a region, and on an earlier season's standing */
@@ -249,7 +249,7 @@ export interface operations {
                                         global: number | null;
                                     } | null;
                                 } | null;
-                                /** @description One entry per team, best rating first */
+                                /** @description Their teams of the last season they played 2v2 in, best rating first */
                                 twoVsTwo: {
                                     partner: {
                                         brawlhallaId: number;
@@ -269,7 +269,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                 }[];
@@ -288,7 +288,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                 } | null;
@@ -456,7 +456,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                     /** @description Null outside about the top 1,000 of a region, and on an earlier season's standing */
@@ -467,7 +467,7 @@ export interface operations {
                                         global: number | null;
                                     } | null;
                                 } | null;
-                                /** @description One entry per team, best rating first */
+                                /** @description Their teams of the last season they played 2v2 in, best rating first */
                                 twoVsTwo: {
                                     partner: {
                                         brawlhallaId: number;
@@ -487,7 +487,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                 }[];
@@ -506,7 +506,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                 } | null;
@@ -648,7 +648,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                     /** @description Null outside about the top 1,000 of a region, and on an earlier season's standing */
@@ -659,7 +659,7 @@ export interface operations {
                                         global: number | null;
                                     } | null;
                                 } | null;
-                                /** @description One entry per team, best rating first */
+                                /** @description Their teams of the last season they played 2v2 in, best rating first */
                                 twoVsTwo: {
                                     partner: {
                                         brawlhallaId: number;
@@ -679,7 +679,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                 }[];
@@ -698,7 +698,7 @@ export interface operations {
                                     games: number;
                                     /**
                                      * Format: date-time
-                                     * @description When we saw these numbers. It stays the same while they don't play
+                                     * @description When we saw these numbers
                                      */
                                     seenAt: string;
                                 } | null;
@@ -824,7 +824,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         season: number;
-                        /** @description `1v1`, each of their `2v2` teams and `solo2v2`, if they played it */
+                        /** @description `1v1`, each of their `2v2` teams and `solo2v2`. The 2v2 ones from 10 games on */
                         ladders: {
                             /** @enum {string} */
                             mode: "1v1" | "2v2" | "solo2v2";
@@ -851,7 +851,7 @@ export interface operations {
                                 wins: number;
                                 games: number;
                             } | null;
-                            /** @description Oldest first */
+                            /** @description Oldest first. Empty when nothing changed after `since` */
                             points: {
                                 /**
                                  * Format: date-time
