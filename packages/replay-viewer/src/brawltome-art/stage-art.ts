@@ -6,8 +6,7 @@ import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from './art-options'
 import type { Backdrop } from './backdrop'
 import { drawBackdrop, releaseBackdrop } from './backdrop'
-import type { BackdropFile } from './backdrop-file'
-import { backdropIn } from './backdrop-file'
+import type { BackdropSource } from './backdrop-file'
 import { imageAt } from './load-image'
 import { isNumber, isRecord } from './shape'
 import type { StagePiece } from './stage-pieces'
@@ -31,8 +30,8 @@ export type StageArt = {
   pieces: StagePiece[]
   // the images that failed to load, which the level is drawn without
   missing: string[]
-  // the art the map file animates over the background, for animateStage to load
-  animated?: BackdropFile
+  // what the map file animates over the background, for animateStage to read and load
+  animated?: BackdropSource
   // that art once it is there; the background and the pieces are then the ones that go with it
   backdrop?: Backdrop
 }
@@ -124,9 +123,11 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
     missing.push(wanted.asset)
   }
 
-  const animated = backdropIn(backdrop, { ...pieceSource, movements, stepMs: source.stepMs })
+  if (backdrop === undefined || backdrop === null) {
+    return { background, pieces, missing }
+  }
 
-  return { background, pieces, missing, ...(animated ? { animated } : {}) }
+  return { background, pieces, missing, animated: { ...pieceSource, backdrop, movements, stepMs: source.stepMs } }
 }
 
 // the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels,

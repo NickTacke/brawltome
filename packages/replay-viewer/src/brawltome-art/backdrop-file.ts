@@ -29,7 +29,9 @@ export type BackdropFile = {
   art: (PieceSource & { mapPieces: MapPiece[] }) | undefined
 }
 
-export type BackdropContext = PieceSource & {
+// a map file's backdrop as it came, with the rest of the file that it names
+export type BackdropSource = PieceSource & {
+  backdrop: unknown
   // the level's own, which its platform art names too
   movements: unknown
   stepMs: number
@@ -47,7 +49,7 @@ const isMatrix = (value: unknown): value is Matrix => isNumbers(value, 6)
 const isPiece = (value: unknown, sheetCount: number): value is BackdropPiece =>
   isNumbers(value, 9) && isWhole(value[0]) && value[0] < sheetCount
 
-// thrown for what isn't the shape the format promises, and caught in backdropIn
+// thrown for what isn't the shape the format promises
 function refuse(what: string): never {
   throw new Error(`read backdrop: ${what}`)
 }
@@ -133,20 +135,23 @@ function platformOf(value: unknown, movements: Movements, source: PieceSource): 
   return piece
 }
 
-function platformsIn(backdrop: Record<string, unknown>, context: BackdropContext): BackdropFile['art'] {
+function platformsIn(backdrop: Record<string, unknown>, source: BackdropSource): BackdropFile['art'] {
   if (backdrop.art === undefined) {
     return undefined
   }
 
-  const { assetUrl, assets, stepMs } = context
-  const movements = movementsIn(backdrop.movements ?? context.movements, stepMs)
-  const mapPieces = listOf(backdrop.art, 'platform art').map((piece) => platformOf(piece, movements, context))
+  const { assetUrl, assets, stepMs } = source
+  const movements = movementsIn(backdrop.movements ?? source.movements, stepMs)
+  const mapPieces = listOf(backdrop.art, 'platform art').map((piece) => platformOf(piece, movements, source))
 
   return { mapPieces, assetUrl, assets }
 }
 
-function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContext): BackdropFile {
-  const { assetUrl, assets } = context
+// readBackdrop throws for one that isn't the shape the format promises, or that names an image outside the art store:
+// the still picture is right on its own, and part of the art over it wouldn't be
+export function readBackdrop(source: BackdropSource): BackdropFile {
+  const { assetUrl, assets } = source
+  const backdrop = isRecord(source.backdrop) ? source.backdrop : refuse('no object')
 
   const urlOf = (name: unknown) =>
     typeof name === 'string' && Object.hasOwn(assets, name) ? assetUrl(assets[name]) : refuse('an image name')
@@ -163,21 +168,6 @@ function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContex
     sheetUrls,
     elements: listOf(backdrop.elements, 'elements').map((element) => elementOf(element, animations)),
     pictureUrl: backdrop.picture === undefined ? undefined : urlOf(backdrop.picture),
-    art: platformsIn(backdrop, context),
-  }
-}
-
-// backdropIn is none for a map file without one. the file comes off the network, so one that isn't the shape the
-// format promises, or that names an image outside the art store, is none too: the still picture is right on its own,
-// and part of the art over it wouldn't be
-export function backdropIn(backdrop: unknown, context: BackdropContext): BackdropFile | undefined {
-  if (!isRecord(backdrop)) {
-    return undefined
-  }
-
-  try {
-    return readBackdrop(backdrop, context)
-  } catch {
-    return undefined
+    art: platformsIn(backdrop, source),
   }
 }

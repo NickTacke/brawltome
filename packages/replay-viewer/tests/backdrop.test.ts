@@ -317,7 +317,6 @@ describe('the still picture is kept', () => {
   })
 
   const broken: Array<[string, unknown]> = [
-    ['an empty backdrop', null],
     ['one that is no object', 'smoke'],
     ['a sheet the file has no path for', { ...backdrop, sheets: ['Backdrop.9'] }],
     [
@@ -364,10 +363,12 @@ describe('the still picture is kept', () => {
     ['an element that starts past its end', { ...backdrop, elements: [{ ...backdrop.elements[0], startFrame: 100 }] }],
   ]
 
-  test.each(broken)('for a map file with %s', async (_, field) => {
-    const stage = await animatedStage({ field })
+  test.each(broken)('for a map file with %s, which is told', async (_, field) => {
+    await expect(animatedStage({ field })).rejects.toThrow()
+    expect(made.map(({ source }) => source)).toEqual(STILL)
+  })
 
-    expect(stage.animated).toBeUndefined()
-    expect(filesOf(drawn(stage))).toEqual(STILL)
+  test('for a map file with none in its place', async () => {
+    expect(filesOf(drawn(await animatedStage({ field: null })))).toEqual(STILL)
   })
 })

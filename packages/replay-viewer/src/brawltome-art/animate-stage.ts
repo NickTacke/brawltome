@@ -4,6 +4,7 @@ import { prefersStill } from '../motion'
 import type { ArtFetch } from './art-options'
 import type { LoadedBackdrop } from './backdrop'
 import { loadBackdrop } from './backdrop'
+import { readBackdrop } from './backdrop-file'
 import type { StageArt } from './stage-art'
 import { releasePieces } from './stage-pieces'
 
@@ -31,8 +32,8 @@ function putInto(stage: StageArt, { backdrop, picture, pieces }: LoadedBackdrop)
   stage.backdrop = backdrop
 }
 
-// animateStage says whether the level is animated now. a level whose art fails stays the still one it was, and
-// rejects. the picture stays still for whoever asked their system for less motion
+// animateStage says whether the level is animated now. a level whose art is broken or fails to load stays the still
+// one it was, and rejects. the picture stays still for whoever asked their system for less motion
 export async function animateStage(stage: StageArt, options: AnimateOptions): Promise<boolean> {
   const { playerCount, stepMs, get, signal } = options
 
@@ -40,7 +41,7 @@ export async function animateStage(stage: StageArt, options: AnimateOptions): Pr
     return false
   }
 
-  putInto(stage, await loadBackdrop(stage.animated, stepMs, get, signal))
+  putInto(stage, await loadBackdrop(readBackdrop(stage.animated), stepMs, get, signal))
 
   return true
 }

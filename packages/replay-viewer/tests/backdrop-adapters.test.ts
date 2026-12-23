@@ -40,6 +40,7 @@ const mapFile = {
 }
 
 let isBackdropGone: boolean
+let artMap: unknown
 let backdropArrives: Promise<void>
 
 async function storeFetch(url: string): Promise<Response> {
@@ -50,7 +51,7 @@ async function storeFetch(url: string): Promise<Response> {
   }
 
   if (path === 'maps/abc123.json') {
-    return Response.json(mapFile)
+    return Response.json(artMap)
   }
 
   if (path === files.backdrop) {
@@ -77,6 +78,7 @@ afterAll(() => {
 
 beforeEach(() => {
   isBackdropGone = false
+  artMap = mapFile
   backdropArrives = Promise.resolve()
   errors = []
 })
@@ -156,6 +158,13 @@ describe('the animated background', () => {
 
   test('that fails is told to the page, and leaves the still level', async () => {
     isBackdropGone = true
+
+    expect(await filesOfLevel(artOfMatch())).toEqual(still)
+    expect(errors.map((error) => error.message)).toEqual([`load the animated background of ${manifestUrl}`])
+  })
+
+  test('that is broken is told to the page too', async () => {
+    artMap = { ...mapFile, backdrop: { ...mapFile.backdrop, pieces: [[0, 1, 2]] } }
 
     expect(await filesOfLevel(artOfMatch())).toEqual(still)
     expect(errors.map((error) => error.message)).toEqual([`load the animated background of ${manifestUrl}`])
