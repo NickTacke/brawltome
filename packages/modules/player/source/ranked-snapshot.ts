@@ -1,4 +1,5 @@
 import type { RankedValues } from '../domain/ranked-observation'
+import type { V0RankedSnapshot } from '../domain/ranked-profile'
 
 const REGION_BY_ID: ReadonlyMap<number, string> = new Map([
   [2, 'US-E'],
@@ -16,40 +17,6 @@ const PLAYER_REGIONS: ReadonlySet<string> = new Set(REGION_BY_ID.values())
 const INT32_MAX = 2_147_483_647
 
 type RecordValue = Record<string, unknown>
-
-export type V0RankedSnapshot = {
-  brawlhallaId: number
-  name: string | null
-  oneVsOne: RankedValues & {
-    region: string
-    globalRank: number | null
-    regionRank: number | null
-  }
-  rankedLegends: Array<
-    RankedValues & {
-      legendId: number
-      legendNameKey: string
-    }
-  >
-  rankedMainLegend: { legendId: number; legendNameKey: string } | null
-  fixedTeams: Array<
-    RankedValues & {
-      brawlhallaIdOne: number
-      brawlhallaIdTwo: number
-      teamName: string
-      region: string
-      globalRank: number | null
-    }
-  >
-  soloQueue: Array<
-    RankedValues & {
-      secondPlayerId: 0
-      teamName: string
-      region: string
-      globalRank: number | null
-    }
-  >
-}
 
 function isRecordValue(value: unknown): value is RecordValue {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

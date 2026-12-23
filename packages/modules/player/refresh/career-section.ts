@@ -1,5 +1,5 @@
 import type { CanonicalCareerEffect, PostgresCareerPlayers } from '../db/career/postgres-career-players'
-import type { V0CareerSnapshot } from '../source/career-snapshot'
+import type { V0CareerSnapshot } from '../domain/career-profile'
 import { decodeV0CareerSnapshot } from '../source/career-snapshot'
 
 export interface V0CareerSource {

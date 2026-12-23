@@ -1,10 +1,62 @@
-import type { V0CareerSnapshot } from '../source/career-snapshot'
-
 export const CAREER_FRESHNESS_SECONDS = 12 * 60 * 60
 export const CAREER_FRESHNESS_MS = CAREER_FRESHNESS_SECONDS * 1_000
 
 export type CareerFreshness = 'fresh' | 'stale' | 'unavailable'
 export type CareerSnapshotSource = 'v0-player-snapshot' | 'legacy-v2'
+
+export type CareerLegendSnapshot = {
+  legendId: number
+  legendNameKey: string
+  xp: number
+  level: number
+  xpPercentage: number
+  games: number
+  wins: number
+  matchTime: number
+  kos: number
+  falls: number
+  suicides: number
+  teamKos: number
+  damageDealt: string
+  damageTaken: string
+  unarmed: { damage: string; kos: number }
+  thrownItem: { damage: string; kos: number }
+  gadgets: { damage: string; kos: number }
+  weaponOne: { damage: string; kos: number; heldTime: number }
+  weaponTwo: { damage: string; kos: number; heldTime: number }
+}
+
+export type CareerWeaponSnapshot = {
+  weapon: string
+  heldTime: number
+  damage: string
+  kos: number
+}
+
+export type V0CareerSnapshot = {
+  brawlhallaId: number
+  name: string
+  guild: { guildId: number; guildName: string } | null
+  account: { xp: number; level: number; xpPercentage: number }
+  combat: {
+    games: number
+    wins: number
+    matchTime: number
+    damageBomb: string
+    damageMine: string
+    damageSpikeball: string
+    damageSidekick: string
+    snowballHits: number
+    bombKos: number
+    mineKos: number
+    spikeballKos: number
+    sidekickKos: number
+    snowballKos: number
+  }
+  legends: CareerLegendSnapshot[]
+  weapons: CareerWeaponSnapshot[]
+}
+
 export type CareerSnapshot = Omit<V0CareerSnapshot, 'brawlhallaId' | 'name'>
 export type CareerPlayerProfile = {
   brawlhallaId: number

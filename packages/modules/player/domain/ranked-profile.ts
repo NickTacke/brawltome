@@ -1,4 +1,4 @@
-import type { V0RankedSnapshot } from '../source/ranked-snapshot'
+import type { RankedValues } from './ranked-observation'
 
 export const RANKED_FRESHNESS_SECONDS = 60 * 60
 export const RANKED_FRESHNESS_MS = RANKED_FRESHNESS_SECONDS * 1_000
@@ -25,6 +25,41 @@ export type ObservedRatingDirection = {
   fromObservedAt: Date
   toObservedAt: Date
 }
+
+export type V0RankedSnapshot = {
+  brawlhallaId: number
+  name: string | null
+  oneVsOne: RankedValues & {
+    region: string
+    globalRank: number | null
+    regionRank: number | null
+  }
+  rankedLegends: Array<
+    RankedValues & {
+      legendId: number
+      legendNameKey: string
+    }
+  >
+  rankedMainLegend: { legendId: number; legendNameKey: string } | null
+  fixedTeams: Array<
+    RankedValues & {
+      brawlhallaIdOne: number
+      brawlhallaIdTwo: number
+      teamName: string
+      region: string
+      globalRank: number | null
+    }
+  >
+  soloQueue: Array<
+    RankedValues & {
+      secondPlayerId: 0
+      teamName: string
+      region: string
+      globalRank: number | null
+    }
+  >
+}
+
 export type RankedSnapshot = Omit<V0RankedSnapshot, 'brawlhallaId' | 'name' | 'rankedMainLegend'> & {
   mainLegend: MainLegend | null
   ratingHistory: RatingHistoryPoint[]

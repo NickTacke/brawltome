@@ -3,8 +3,8 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import type { TeammateName } from '../db/names/teammate-name-signals'
 import { recordTeammateNameSignals } from '../db/names/teammate-name-signals'
+import type { TeammateName } from '../domain/teammate-names'
 import { createPostgresLeaderboardPlayerNames, playerModule } from '../index'
 
 let database: TestDatabase

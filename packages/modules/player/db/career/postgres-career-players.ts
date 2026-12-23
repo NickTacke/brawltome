@@ -1,8 +1,12 @@
 import type { Database } from '@brawltome/foundation'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
-import type { CareerPlayerProfile, CareerPlayerQueries, CareerSnapshotSource } from '../../domain/career-profile'
+import type {
+  CareerPlayerProfile,
+  CareerPlayerQueries,
+  CareerSnapshotSource,
+  V0CareerSnapshot,
+} from '../../domain/career-profile'
 import { CAREER_FRESHNESS_SECONDS, careerFreshness } from '../../domain/career-profile'
-import type { V0CareerSnapshot } from '../../source/career-snapshot'
 import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
 
 export type CanonicalCareerEffect = {

@@ -1,9 +1,10 @@
 import type { Database, Queryable } from '@brawltome/foundation'
 import { commitInteractiveSection } from '@brawltome/queue'
+import type { V0RankedSnapshot } from '../../domain/ranked-profile'
 import type { CanonicalRankedEffect, CanonicalWriteResult } from '../../domain/ranked-write'
+import { readTeammateNames } from '../../domain/teammate-names'
 import { isNewerUpdate } from '../../domain/update-order'
-import type { V0RankedSnapshot } from '../../source/ranked-snapshot'
-import { readTeammateNames, recordTeammateNameSignals } from '../names/teammate-name-signals'
+import { recordTeammateNameSignals } from '../names/teammate-name-signals'
 
 const RANKED_PLAYER_LOCK_NAMESPACE = 196
 

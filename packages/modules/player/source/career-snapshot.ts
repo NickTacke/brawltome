@@ -1,4 +1,5 @@
 import { resolveCareerLegend } from '../domain/career-legend-reference'
+import type { V0CareerSnapshot } from '../domain/career-profile'
 
 const INT32_MAX = 2_147_483_647
 const DECIMAL_PATTERN = /^(0|[1-9]\d*)$/
@@ -6,59 +7,6 @@ const UTF8_AS_LATIN1_SEQUENCE = /[\u00c2-\u00f4][\u0080-\u00bf]/u
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
 type RecordValue = Record<string, unknown>
-
-export type CareerLegendSnapshot = {
-  legendId: number
-  legendNameKey: string
-  xp: number
-  level: number
-  xpPercentage: number
-  games: number
-  wins: number
-  matchTime: number
-  kos: number
-  falls: number
-  suicides: number
-  teamKos: number
-  damageDealt: string
-  damageTaken: string
-  unarmed: { damage: string; kos: number }
-  thrownItem: { damage: string; kos: number }
-  gadgets: { damage: string; kos: number }
-  weaponOne: { damage: string; kos: number; heldTime: number }
-  weaponTwo: { damage: string; kos: number; heldTime: number }
-}
-
-export type CareerWeaponSnapshot = {
-  weapon: string
-  heldTime: number
-  damage: string
-  kos: number
-}
-
-export type V0CareerSnapshot = {
-  brawlhallaId: number
-  name: string
-  guild: { guildId: number; guildName: string } | null
-  account: { xp: number; level: number; xpPercentage: number }
-  combat: {
-    games: number
-    wins: number
-    matchTime: number
-    damageBomb: string
-    damageMine: string
-    damageSpikeball: string
-    damageSidekick: string
-    snowballHits: number
-    bombKos: number
-    mineKos: number
-    spikeballKos: number
-    sidekickKos: number
-    snowballKos: number
-  }
-  legends: CareerLegendSnapshot[]
-  weapons: CareerWeaponSnapshot[]
-}
 
 function isRecordValue(value: unknown): value is RecordValue {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { maxTeammateNamesPerRefresh, readTeammateNames } from '../db/names/teammate-name-signals'
+import { maxTeammateNamesPerRefresh, readTeammateNames } from '../domain/teammate-names'
 
 const ownerId = 700
 

@@ -1,7 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import type { RankedPlayerQueries } from '../../domain/ranked-profile'
+import type { RankedPlayerQueries, V0RankedSnapshot } from '../../domain/ranked-profile'
 import type { CanonicalRankedEffect, CanonicalWriteResult, FencedResult } from '../../domain/ranked-write'
-import type { V0RankedSnapshot } from '../../source/ranked-snapshot'
 import { applyRankedSnapshot } from './apply-snapshot'
 import type { CareerMainLegendResolver } from './read-profile'
 import { readRankedProfile } from './read-profile'
