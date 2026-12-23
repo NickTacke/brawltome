@@ -6,7 +6,7 @@ import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { railAccount } from '../rail/use-rail-account'
 import type { SignedInAccount } from './account-model'
 
-function useSignOut() {
+export function useSignOut() {
   const router = useRouter()
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)

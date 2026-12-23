@@ -15,7 +15,7 @@ const longestPendingCheckMs = 60_000
 type VerifiedState = Extract<Verification, { status: 'verified' }>
 type UnverifiedStatus = Exclude<Verification['status'], 'verified' | 'pending'>
 
-function useReloadWhilePending(isPending: boolean) {
+export function useReloadWhilePending(isPending: boolean) {
   const router = useRouter()
 
   useEffect(() => {
