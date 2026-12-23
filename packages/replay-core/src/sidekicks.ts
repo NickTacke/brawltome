@@ -58,6 +58,9 @@ type Stretch = { from: number; to: number; state: SidekickState }
 
 type Point = { x: number; y: number }
 
+// how long it takes to come for a player who was knocked out
+const COMING_MS = 1500
+
 // one step of a path: x, y, scale, share of the level's colour, and 1 when it faces left
 const FIELDS = 5
 
@@ -103,12 +106,16 @@ function placeDrawnAt(drawn: Point, view: Rect, bounds: Rect): Point {
 }
 
 function stretchesOf({ states }: Sidekick, endStep: number): Stretch[] {
-  return states.map(([from, state], index) => ({ from, to: states[index + 1]?.[0] ?? endStep + 1, state }))
+  return states.map(([from, state], index) => ({
+    from: Math.max(0, from),
+    to: states[index + 1]?.[0] ?? endStep + 1,
+    state,
+  }))
 }
 
 type Flying = { timeline: Timeline; sidekick: Sidekick; bounds: Rect; viewAt: (step: number) => Rect }
 
-// a flight that goes on from where its player was let go, or from over the view for one that was out of sight
+// a flight that goes on from where the match had it last, or from over the view for one that was out of sight
 function returningFlight(flying: Flying, flight: Flight, step: number, before: SidekickState | undefined): Flight {
   const { timeline, sidekick, bounds, viewAt } = flying
   const view = viewAt(step)
@@ -151,12 +158,13 @@ function flightsOf(flying: Flying): Float32Array {
 
   stretchesOf(sidekick, timeline.endStep).forEach(({ from, to, state }, index, stretches) => {
     const end = Math.min(to, timeline.endStep + 1)
+    const before = stretches[index - 1]?.state
+
+    if (isFree(state) && before && !isFree(before)) {
+      flight = returningFlight(flying, flight, from, before)
+    }
 
     if (state === 'waiting') {
-      const before = stretches[index - 1]?.state
-
-      flight = before && !isFree(before) ? returningFlight(flying, flight, from, before) : flight
-
       for (let step = from; step < end; step++) {
         flight = waitOneStep(flight, sidekick.area, step * stepMs, random)
         keep(step)
@@ -166,9 +174,12 @@ function flightsOf(flying: Flying): Float32Array {
     if (state === 'coming') {
       const start = flight
       const player = positionAt(timeline, sidekick.slot, from) ?? start
+      // a match can end before it gets there
+      const isCutShort = index === stretches.length - 1
+      const steps = isCutShort ? COMING_MS / stepMs : to - from
 
       for (let step = from; step < end; step++) {
-        flight = turnTo(flight, comingAt(start, player, (step - from) / (to - from)))
+        flight = turnTo(flight, comingAt(start, player, Math.min(1, (step - from) / steps)))
         keep(step)
       }
     }

@@ -11,7 +11,7 @@ import type {
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
 import type { FrameInput } from '../src/draw/frame'
-import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../src/match'
+import { cameraFor, prepareMatch, stockPaths, wholeStageView, withPlayers } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
 import { sidekicksFor } from '../src/sidekicks'
 import {
@@ -432,6 +432,19 @@ function launchOf(overrides: Partial<ReplayLaunch>): ReplayLaunch {
   }
 }
 
+test("hands on the level's colour an object carries", () => {
+  const calls: Call[] = []
+  const timeline = viewerTimeline()
+  const [object] = timeline.objects
+  const match = prepareMatch({ ...timeline, objects: [{ ...object, tint: [0, 0x64c832, 0.5] }] })
+
+  drawFrame({ ...frameAt(150, recordingArt(calls)), match })
+
+  expect(calls.find((call) => call.kind === 'object')?.drawing).toMatchObject({
+    tint: { multiply: [0.5, 0.5, 0.5], add: [50, 100, 25] },
+  })
+})
+
 describe('the sidekicks', () => {
   type Shown = { kinds: string[]; drawings: SidekickDrawing[]; isWhole: boolean }
 
@@ -477,6 +490,15 @@ describe('the sidekicks', () => {
     expect(drawings[0]).toMatchObject({ state: 'carrying', tint: undefined, matrix: [1, 0, 0, 1, 500, -120] })
   })
 
+  test('one that flies across is over the players', () => {
+    const timeline = timelineWithSidekick()
+    const [sidekick] = timeline.sidekicks ?? []
+    const match = prepareMatch({ ...timeline, sidekicks: [{ ...sidekick, states: [[425, 'passing']] }] })
+    const { kinds } = drawnAt(440, {}, { match, sidekicks: sidekicksFor(match, undefined) })
+
+    expect(kinds).toEqual(['background', 'stage', 'player', 'sidekick'])
+  })
+
   test('are left out until they are asked for, for art without them and with the stage alone', () => {
     expect(drawnAt(300, {}, { sidekicks: undefined }).kinds).not.toContain('sidekick')
     expect(drawnAt(300, { drawSidekick: undefined }).kinds).not.toContain('sidekick')
@@ -497,6 +519,33 @@ describe('the sidekicks', () => {
     expect(sidekicksFor(match, undefined)).toBe(sidekicksFor(match, undefined))
     expect(sidekicksFor(match, camera)).not.toBe(sidekicksFor(match, undefined))
   })
+
+  // the view it is let go in decides where it flies on from
+  test.each(['camera', 'whole stage', 'blast zones'] as const)(
+    'let go of their player without a jump by the %s',
+    (by) => {
+      const sides = { left: -4000, top: -3000, right: 4000, bottom: 3000 }
+      const blastZones = { ...sides, extra: 0, hardLeft: true, hardRight: true, softTop: true }
+
+      const stage: ReplayStage = {
+        step: 0,
+        collisionTypes: [],
+        collisions: [],
+        respawns: [],
+        cameraBounds: [-1000, -800, 3000, 1600],
+        blastZones,
+      }
+
+      const match = prepareMatch({ ...timelineWithSidekick(), stage })
+      const camera = by === 'camera' ? cameraFor(match, 1, 16 / 9) : undefined
+      const hasBlastZones = by === 'blast zones'
+      const view = camera?.at(450) ?? wholeStageView(match, hasBlastZones)
+      const [first] = sidekicksFor(match, camera, hasBlastZones).at(450, view)
+
+      // it flies back by up to 10 a step
+      expect(Math.hypot((first?.matrix[4] ?? 0) - 500, first?.matrix[5] ?? 0)).toBeLessThan(15)
+    },
+  )
 })
 
 describe('the names over players', () => {
