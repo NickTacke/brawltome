@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { DEFAULT_REQUEST_LIMIT_PER_WINDOW } from '@brawltome/api-keys'
 import { checksumSql } from '@brawltome/foundation/migrations'
 import { replayApiModule } from '../index'
-import { DEFAULT_REQUEST_LIMIT_PER_WINDOW } from '../limits'
 import { addClientRequestLimits } from '../migrations/0003-add-client-request-limits'
 
 describe('replay-api migrations', () => {

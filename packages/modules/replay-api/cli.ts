@@ -1,9 +1,16 @@
 import { mkdir, open, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
+import {
+  createSiteKey,
+  DEFAULT_REQUEST_LIMIT_PER_WINDOW,
+  keyPrefixOf,
+  listSiteKeys,
+  revokeSiteKey,
+  setSiteRequestLimit,
+} from '@brawltome/api-keys'
 import type { Sql } from '@brawltome/foundation'
-import type { ApiClient } from './clients'
-import { createClient, listClients, revokeClient, setClientLimits } from './clients'
-import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT, DEFAULT_REQUEST_LIMIT_PER_WINDOW } from './limits'
+import { readClientLimits, setClientLimits } from './client-limits'
+import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from './limits'
 
 // bun run replay-api-client create --name <site> [--daily-limit <parses>] [--request-limit <requests>]
 //   [--public] [--folder <dir>]
@@ -64,10 +71,16 @@ async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
   })
 
   try {
-    const { client, key } = await createClient(deps.sql, { name, dailyParseLimit, requestLimitPerWindow, isPublic })
+    const key = await deps.sql.begin(async (transaction) => {
+      const created = await createSiteKey(transaction, { site: name, requestLimitPerWindow })
+
+      await setClientLimits(transaction, created.clientId, { dailyParseLimit, isPublic })
+
+      return created.key
+    })
 
     await file.writeFile(key)
-    deps.print(`created ${client.name} (${client.keyPrefix}), ${describeLimits(client)}`)
+    deps.print(`created ${name} (${keyPrefixOf(key)}), ${describeLimits({ dailyParseLimit, requestLimitPerWindow })}`)
     deps.print(`its key is in ${path}`)
   } catch (error) {
     await unlink(path)
@@ -84,28 +97,35 @@ function isAlreadyThere(error: unknown): boolean {
 async function changeLimits(args: string[], deps: ClientCommandDeps): Promise<void> {
   const name = nameOf(args)
 
-  const limits = {
-    dailyParseLimit: limitOf(args, '--daily-limit'),
-    requestLimitPerWindow: limitOf(args, '--request-limit'),
-  }
+  const dailyParseLimit = limitOf(args, '--daily-limit')
+  const requestLimit = limitOf(args, '--request-limit')
 
-  if (limits.dailyParseLimit === undefined && limits.requestLimitPerWindow === undefined) {
+  if (dailyParseLimit === undefined && requestLimit === undefined) {
     throw new ClientCommandError('set-limits needs --daily-limit, --request-limit or both')
   }
 
-  const client = await setClientLimits(deps.sql, name, limits)
+  const limits = await deps.sql.begin(async (transaction) => {
+    const site = await setSiteRequestLimit(transaction, name, requestLimit)
 
-  if (!client) {
-    throw new ClientCommandError(`${name} has no live key`)
-  }
+    if (!site) {
+      throw new ClientCommandError(`${name} has no live key`)
+    }
 
-  deps.print(`${client.name} now has ${describeLimits(client)}`)
+    const current = await readClientLimits(transaction, site.clientId)
+    const changed = { ...current, dailyParseLimit: dailyParseLimit ?? current.dailyParseLimit }
+
+    await setClientLimits(transaction, site.clientId, changed)
+
+    return { ...changed, requestLimitPerWindow: site.requestLimitPerWindow }
+  })
+
+  deps.print(`${name} now has ${describeLimits(limits)}`)
 }
 
 async function revoke(args: string[], deps: ClientCommandDeps): Promise<void> {
   const name = nameOf(args)
 
-  if (!(await revokeClient(deps.sql, name))) {
+  if (!(await revokeSiteKey(deps.sql, name))) {
     throw new ClientCommandError(`${name} has no live key`)
   }
 
@@ -113,18 +133,19 @@ async function revoke(args: string[], deps: ClientCommandDeps): Promise<void> {
 }
 
 async function list(deps: ClientCommandDeps): Promise<void> {
-  for (const client of await listClients(deps.sql)) {
-    const created = client.createdAt.toISOString().slice(0, 10)
-    const limits = `${client.dailyParseLimit} parses/day  ${client.requestLimitPerWindow} requests/window`
+  for (const key of await listSiteKeys(deps.sql)) {
+    const { dailyParseLimit, isPublic } = await readClientLimits(deps.sql, key.clientId)
+    const status = key.isRevoked ? 'revoked' : 'active'
+    const kind = isPublic ? 'public' : 'invited'
+    const limits = `${dailyParseLimit} parses/day  ${key.requestLimitPerWindow} requests/window`
+    const created = key.createdAt.toISOString().slice(0, 10)
 
-    deps.print(
-      `${client.name}  ${client.keyPrefix}  ${client.status}  ${client.isPublic ? 'public' : 'invited'}  ${limits}  since ${created}`,
-    )
+    deps.print(`${key.site}  ${key.prefix}  ${status}  ${kind}  ${limits}  since ${created}`)
   }
 }
 
-function describeLimits(client: ApiClient): string {
-  return `${client.dailyParseLimit} parses a day and ${client.requestLimitPerWindow} requests a window`
+function describeLimits(limits: { dailyParseLimit: number; requestLimitPerWindow: number }): string {
+  return `${limits.dailyParseLimit} parses a day and ${limits.requestLimitPerWindow} requests a window`
 }
 
 function nameOf(args: string[]): string {

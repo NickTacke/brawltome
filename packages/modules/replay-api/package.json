@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@brawltome/api-keys": "workspace:*",
     "@brawltome/contracts": "workspace:*",
     "@brawltome/foundation": "workspace:*",
     "@brawltome/replays": "workspace:*",

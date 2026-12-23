@@ -22,10 +22,24 @@ Every write to a client's keys locks the client's row until its transaction ends
 keys. A part of the API takes the same lock with `lockApiClient` before it records what a client used. So it can check
 and count one request at a time, and a key deleted while its request was running records nothing.
 
+## Requests with a key
+
+Every public endpoint that takes a key is built on `createKeyedProcedure`. It reads the key from the request, answers
+an unknown or revoked one with a 401, counts the request against the client's limit, and hands the endpoint its
+`apiClient`. The same limit covers every part of the API. The counting itself is request-admission's, which the API
+process passes in as `apiKeys.admitClient` on `ApiKeysRuntime`; the window is 15 minutes.
+
+An endpoint that records what a client used calls `lockApiClient` in its transaction, and a `KeyRevokedError` from
+there becomes the same 401.
+
+A site sends its key as `Authorization: Bearer <key>`, server to server only: the API's CORS rules allow only
+BrawlTome's own site and not the `Authorization` header, so a browser can't.
+
 ## Layout
 
 - `domain/keys.ts`: making, parsing and hashing keys
 - `domain/clients.ts`: the types, limits and errors
+- `api/keyed-procedure.ts` and `api/runtime.ts`: the base of every endpoint that takes a key
 - `db/authentication.ts`: whose key a request carries, and the lock for recording what it used
 - `db/account-keys.ts`: listing, making and deleting an account's keys
 - `db/site-keys.ts`: the same for invited sites
@@ -33,9 +47,10 @@ and count one request at a time, and a key deleted while its request was running
 
 ## What it exposes
 
-`index.ts` exports the module object `apiKeysModule`, the functions in `db/` named above, and their types and errors.
+`index.ts` exports the module object `apiKeysModule`, `createKeyedProcedure` with its `ApiKeysRuntime`, the functions in
+`db/` named above, and their types and errors. `@brawltome/api-keys/testing` is for tests only.
 
 ## What it depends on
 
 - `accounts`, whose accounts a client can belong to
-- `foundation`: the database helpers
+- `foundation`: the database helpers and the base procedure

@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
+import { apiKeysModule, createSiteKey } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -19,7 +20,7 @@ import { createOrpcRouter } from '../src/orpc/router'
 const connectionString = process.env.DATABASE_URL
 const secret = 'orpc-replay-privacy-test-secret'
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
-const modules = [...accountsTestModules, replaysModule, replayApiModule]
+const modules = [...accountsTestModules, apiKeysModule, replaysModule, replayApiModule]
 const line = realLine()
 
 type Parse = { id: string; status: string; visibility: string }
@@ -67,7 +68,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
         operatorAccountIds: [signIn.account.id],
         isOpen: true,
       },
-      replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) as const },
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }) as const },
     }
 
     app = new Hono()
@@ -88,18 +89,18 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
   beforeEach(async () => {
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.clients, replays.art_jobs, replays.jobs, replays.extracts,
+      TRUNCATE replay_api.parses, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.art_jobs, replays.jobs, replays.extracts,
         replays.match_uploads, replays.uploads, replays.match_players, replays.matches
     `
   })
 
   async function clientKey(): Promise<string> {
-    const key = `bt_${randomUUID().replaceAll('-', '')}`
-    const keyHash = createHash('sha256').update(key).digest('hex')
+    const { clientId, key } = await database.sql.begin((transaction) =>
+      createSiteKey(transaction, { site: `site-${randomUUID()}`, requestLimitPerWindow: 100 }),
+    )
 
     await database.sql`
-      INSERT INTO replay_api.clients (name, key_hash, key_prefix, daily_parse_limit, request_limit_per_window)
-      VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, 500, 100)
+      INSERT INTO replay_api.client_limits (client_id, daily_parse_limit, is_public) VALUES (${clientId}, 500, false)
     `
 
     return key
@@ -264,7 +265,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
     const put = spyOn(objectStore, 'put').mockImplementationOnce(async (...file) => {
       await store(...file)
-      await database.sql`UPDATE replay_api.clients SET status = 'revoked'`
+      await database.sql`UPDATE api_keys.keys SET revoked_at = now()`
     })
 
     const response = await sendForm(key, replayBytes())

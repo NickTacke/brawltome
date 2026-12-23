@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import { checksumSql } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { clients, keys } from '../db/tables'
 import { apiKeysModule } from '../index'
+import { apiKeysTestModules } from './test-modules'
 
 const tables = [clients, keys]
 const connectionString = process.env.DATABASE_URL
@@ -21,7 +21,7 @@ describe.skipIf(!connectionString)('api-keys drizzle tables', () => {
   let database: TestDatabase
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'api_keys_tables', modules: [...accountsTestModules, apiKeysModule] })
+    database = await createTestDatabase({ label: 'api_keys_tables', modules: apiKeysTestModules })
   }, 20_000)
 
   afterAll(async () => {
