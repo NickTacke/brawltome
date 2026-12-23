@@ -321,7 +321,7 @@ export const replayTimelineSchema = z
       .describe(
         '`[step, strength]` pairs, in step order: the game shakes the screen from `step` for `strength` steps, not ' +
           'always a whole number. At step `s` the level moves `step + strength - s + 1` 1920ths of the screen width ' +
-          'in a random direction. One that would end before the shake still going is left out',
+          'in a random direction. One that would end no later than the shake still going is left out',
       ),
   })
   .meta({ id: 'ReplayTimeline' })
