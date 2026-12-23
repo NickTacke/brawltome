@@ -36,7 +36,7 @@ export function ThemePicker({ tilesStyle = 'grid-cols-2' }: ThemePickerProps) {
           <button
             type="button"
             onClick={createTheme}
-            className={`${themeTileStyle} text-soft ring-1 ring-line hover:text-strong hover:ring-soft/60`}
+            className={`${themeTileStyle} items-center justify-center gap-2 text-soft ring-1 ring-line transition-colors ring-inset hover:text-strong hover:ring-soft/60`}
           >
             <Plus className="size-4 shrink-0" aria-hidden="true" />
             New theme

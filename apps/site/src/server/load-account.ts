@@ -13,6 +13,7 @@ import { toPinnedPlayerRow, toVerification } from '../components/account/account
 import { accountLinks } from './account-links'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
+import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
 import { logFailure } from './telemetry'
 
@@ -80,13 +81,15 @@ async function loadSignedInParts(sessionToken: string) {
   const primaryId = verificationState.primaryPlayer?.brawlhallaId ?? null
   const pinOrder = pins.map(({ brawlhallaId }) => brawlhallaId)
   const playerIds = [...new Set(primaryId === null ? pinOrder : [primaryId, ...pinOrder])]
-  const factsById = await readFactsById(playerIds)
+  const [factsById, seasonStarts] = await Promise.all([readFactsById(playerIds), readSeasonStarts()])
 
   const otherPins = pinOrder
     .filter((brawlhallaId) => brawlhallaId !== primaryId)
-    .map((brawlhallaId) => toPinnedPlayerRow(brawlhallaId, factsById.get(brawlhallaId)))
+    .map((brawlhallaId) => toPinnedPlayerRow(brawlhallaId, factsById.get(brawlhallaId), seasonStarts))
 
-  return { verification: toVerification(verificationState, factsById, new Date()), pins: otherPins, pinOrder }
+  const verification = toVerification(verificationState, factsById, seasonStarts, new Date())
+
+  return { verification, pins: otherPins, pinOrder }
 }
 
 export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'kind' | 'verifySteamUrl' | 'apiState'>

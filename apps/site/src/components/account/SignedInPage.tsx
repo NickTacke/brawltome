@@ -4,7 +4,7 @@ import { ThemePicker } from '../theme/ThemePicker'
 import { AccountHead } from './AccountHead'
 import { ApiKeys } from './ApiKeys'
 import type { AccountPage } from './account-model'
-import { pageStyle, sectionStyle, sectionTitleStyle } from './account-styles'
+import { pageStyle, sectionTitleStyle } from './account-styles'
 import { OwnPlayer } from './OwnPlayer'
 import { PinnedPlayers } from './PinnedPlayers'
 import { usePins } from './use-pins'
@@ -27,18 +27,24 @@ export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
   return (
     <div className={pageStyle}>
       <AccountHead account={page.account} />
-      {alert && (
-        <p role="alert" className="pb-5 font-medium text-red-400">
-          {alert}
-        </p>
-      )}
-      <OwnPlayer verification={page.verification} verifySteamUrl={page.verifySteamUrl} />
-      <PinnedPlayers pins={pins} isBusy={isBusy} onMove={move} onUnpin={unpin} />
-      <ApiKeys state={page.apiState} />
-      <section className={sectionStyle}>
-        <h2 className={sectionTitleStyle}>Theme</h2>
-        <ThemePicker tilesStyle="grid-cols-2 sm:grid-cols-4" />
-      </section>
+      <div className="divide-y divide-line/50 border-t border-line/50 *:py-6 [&>*:last-child]:pb-0">
+        {alert && (
+          <p role="alert" className="py-4! font-medium text-red-400">
+            {alert}
+          </p>
+        )}
+        <OwnPlayer verification={page.verification} verifySteamUrl={page.verifySteamUrl} />
+        <PinnedPlayers pins={pins} isBusy={isBusy} onMove={move} onUnpin={unpin} />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 xl:grid-cols-2">
+          <ApiKeys state={page.apiState} />
+          <section>
+            <h2 className={`flex h-11 items-center ${sectionTitleStyle}`}>Theme</h2>
+            <div className="mt-3">
+              <ThemePicker tilesStyle="grid-cols-2 sm:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4" />
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

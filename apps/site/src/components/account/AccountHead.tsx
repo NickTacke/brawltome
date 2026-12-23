@@ -7,7 +7,7 @@ export function AccountHead({ account }: { account: SignedInAccount }) {
   const { signOut, isSigningOut, hasFailed } = useSignOut()
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pb-6">
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pb-5">
       <h1 className="text-3xl font-bold tracking-tight text-strong max-sm:w-full sm:text-5xl">Account</h1>
       <div className="flex min-w-0 items-center gap-3 max-sm:w-full">
         <img

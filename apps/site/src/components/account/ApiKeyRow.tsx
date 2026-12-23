@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { timeAgo } from '../../lib'
 import { iconButtonStyle, listRowStyle, quietButtonStyle, rowButtonStyle } from './account-styles'
 
-const nameStyle = 'min-w-0 truncate font-semibold text-strong max-sm:flex-1 sm:w-52 sm:shrink-0'
+const nameStyle = 'min-w-0 truncate font-semibold text-strong max-sm:flex-1 sm:w-40 sm:shrink-0'
 
 const copyLabels = { ready: 'Copy', copied: 'Copied', failed: 'Copy by hand' }
 
@@ -32,7 +32,9 @@ function CopyButton({ text }: { text: string }) {
 // the only time the whole key can be read
 export function NewApiKeyRow({ apiKey, secret }: { apiKey: AccountApiKeyContract; secret: string }) {
   return (
-    <li className={`${listRowStyle} bg-white/[0.05]! max-sm:h-auto! max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3`}>
+    <li
+      className={`flex items-center gap-4 ${listRowStyle} bg-white/[0.05]! max-sm:h-auto! max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3`}
+    >
       <span className={nameStyle}>{apiKey.name}</span>
       <code className="min-w-0 flex-1 font-mono text-sm break-all text-strong select-all max-sm:order-last max-sm:basis-full">
         {secret}
@@ -49,7 +51,7 @@ export function ApiKeyRow({ apiKey, isBusy, onDelete }: ApiKeyRowProps) {
   const [isAsking, setIsAsking] = useState(false)
 
   return (
-    <li className={`${listRowStyle} ${isAsking ? 'bg-white/[0.05]!' : ''}`}>
+    <li className={`flex items-center gap-4 ${listRowStyle} ${isAsking ? 'bg-white/[0.05]!' : ''}`}>
       <span className={nameStyle}>{apiKey.name}</span>
       <span className="flex-1 font-mono text-sm text-soft max-sm:hidden">{apiKey.prefix}…</span>
       {isAsking ? (

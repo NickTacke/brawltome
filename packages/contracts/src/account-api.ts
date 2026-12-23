@@ -8,6 +8,7 @@ const utcDateTime = z.iso
 const count = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
 
 export const MAX_API_KEYS = 5
+export const API_USAGE_DAYS = 30
 
 // the parts of the api that count what an account uses, each with a daily limit of its own
 const apiAreas = ['replays'] as const
@@ -26,8 +27,17 @@ const accountApiKeySchema = z
   })
   .strict()
 
-// all keys of an account share it, so a second key brings no second allowance
-const apiUsageSchema = z.object({ area: z.enum(apiAreas), usedToday: count, dailyLimit: count.min(1) }).strict()
+const dailyUseSchema = z.object({ day: z.iso.date(), used: count }).strict()
+
+// all keys of an account share the limit, so a second key brings no second allowance. days are utc, oldest first, and
+// today is the last one
+const apiUsageSchema = z
+  .object({
+    area: z.enum(apiAreas),
+    dailyLimit: count.min(1),
+    recentDays: z.array(dailyUseSchema).min(1).max(API_USAGE_DAYS),
+  })
+  .strict()
 
 export const accountApiSchema = z
   .object({ keys: z.array(accountApiKeySchema).max(MAX_API_KEYS), usage: z.array(apiUsageSchema) })

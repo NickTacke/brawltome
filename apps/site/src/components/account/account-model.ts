@@ -3,8 +3,11 @@ import type {
   PlayerRankedProfileContract,
   PlayerReferenceContract,
   PrimaryPlayerVerificationStateContract,
+  SeasonStartContract,
 } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
+import type { ChartPoint } from '../player/rating-seasons'
+import { seasonsWithPoints } from '../player/rating-seasons'
 import type { Placed } from '../player/side-summary'
 import { rankedStanding } from '../player/side-summary'
 
@@ -19,14 +22,21 @@ export type PinnedPlayerRow = {
   peakRating: number | null
   wins: number
   games: number
+  // the legends with the most ranked games this season
+  topLegends: TopLegend[]
+  // empty until the season has two points to draw a line between
+  seasonRatings: SeasonRating[]
 }
+
+export type TopLegend = { key: string; rating: number; tier: string; games: number }
+export type SeasonRating = Pick<ChartPoint, 'time' | 'rating'>
 
 export function playerLabel(player: Pick<PinnedPlayerRow, 'brawlhallaId' | 'name'>): string {
   return player.name ? fixEncoding(player.name) : `Player ${player.brawlhallaId}`
 }
 
 export type Verification =
-  | { status: 'verified'; player: PinnedPlayerRow; standing: Placed | null }
+  | { status: 'verified'; player: PinnedPlayerRow; standing: Placed | null; seasonPoints: ChartPoint[] }
   | { status: 'pending' }
   | { status: 'stalled' }
   | { status: 'failed' }
@@ -61,7 +71,29 @@ export type PlayerFacts = {
   ranked: PlayerRankedProfileContract | null
 }
 
-export function toPinnedPlayerRow(brawlhallaId: number, facts: PlayerFacts | undefined): PinnedPlayerRow {
+const topLegendCount = 6
+
+function topLegends(facts: PlayerFacts | undefined): TopLegend[] {
+  const played = (facts?.ranked?.snapshot?.rankedLegends ?? []).filter(({ games }) => games > 0)
+
+  return played
+    .sort((left, right) => right.games - left.games)
+    .slice(0, topLegendCount)
+    .map(({ legendNameKey, rating, tier, games }) => ({ key: legendNameKey, rating, tier, games }))
+}
+
+function currentSeasonPoints(facts: PlayerFacts | undefined, seasonStarts: SeasonStartContract[]): ChartPoint[] {
+  const history = facts?.ranked?.snapshot?.ratingHistory ?? []
+  const currentSeason = seasonStarts.at(-1)?.season
+
+  return seasonsWithPoints(history, seasonStarts).find(({ id }) => id === currentSeason)?.points ?? []
+}
+
+export function toPinnedPlayerRow(
+  brawlhallaId: number,
+  facts: PlayerFacts | undefined,
+  seasonStarts: SeasonStartContract[],
+): PinnedPlayerRow {
   const oneVsOne = facts?.ranked?.snapshot?.oneVsOne
   const mainLegend = facts?.ranked?.snapshot?.mainLegend?.legendNameKey
 
@@ -75,6 +107,8 @@ export function toPinnedPlayerRow(brawlhallaId: number, facts: PlayerFacts | und
     peakRating: oneVsOne?.peakRating ?? null,
     wins: oneVsOne?.wins ?? 0,
     games: oneVsOne?.games ?? 0,
+    topLegends: topLegends(facts),
+    seasonRatings: currentSeasonPoints(facts, seasonStarts).map(({ time, rating }) => ({ time, rating })),
   }
 }
 
@@ -85,16 +119,22 @@ const stalledAfterMs = 15 * 60 * 1000
 export function toVerification(
   state: PrimaryPlayerVerificationStateContract,
   factsById: ReadonlyMap<number, PlayerFacts>,
+  seasonStarts: SeasonStartContract[],
   now: Date,
 ): Verification {
   const primaryPlayer = state.primaryPlayer
 
   if (primaryPlayer) {
     const facts = factsById.get(primaryPlayer.brawlhallaId)
-    const row = toPinnedPlayerRow(primaryPlayer.brawlhallaId, facts)
+    const row = toPinnedPlayerRow(primaryPlayer.brawlhallaId, facts, seasonStarts)
     const player = { ...row, name: row.name ?? primaryPlayer.name }
 
-    return { status: 'verified', player, standing: rankedStanding(facts?.ranked ?? null) }
+    return {
+      status: 'verified',
+      player,
+      standing: rankedStanding(facts?.ranked ?? null),
+      seasonPoints: currentSeasonPoints(facts, seasonStarts),
+    }
   }
 
   const latest = state.attempts[0]
