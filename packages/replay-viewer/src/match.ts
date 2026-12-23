@@ -134,7 +134,7 @@ export function wholeStageView(match: Match, isShowingBlastZones: boolean): Rect
 export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const infoOf = (slot: number) => players.find((player) => player.slot === slot)
   const colors = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.color ?? slotColor(slot)]))
-  const names = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.name ?? `P${slot}`]))
+  const names = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.name?.trim() || `P${slot}`]))
 
   const portraits = new Map(
     match.slots.flatMap((slot): Array<[number, string]> => {

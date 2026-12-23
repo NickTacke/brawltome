@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import { damageColor } from '../damage-color'
 import type { HudPlayer, KnockoutBanner, StockLoss } from '../hud'
-import { bannerAt, hudTeamsAt } from '../hud'
+import { bannerAt, hudRowsAt } from '../hud'
 import type { Knockout } from '../knockouts'
 import type { Match } from '../match'
 import { shortNameOf } from '../short-name'
@@ -106,8 +106,8 @@ export function Hud({ match, knockouts, step }: HudProps) {
   return (
     <div className="btv-hud">
       {banner ? <KnockoutLine match={match} banner={banner} /> : null}
-      <div className="btv-hud-teams" role="group" aria-label="Damage and stocks">
-        {hudTeamsAt(match, knockouts, step).map((players) => (
+      <div className="btv-hud-rows" role="group" aria-label="Damage and stocks">
+        {hudRowsAt(match, knockouts, step).map((players) => (
           <ul key={players.map((player) => player.slot).join()} className="btv-hud-players">
             {players.map((player) => (
               <PlayerHud key={player.slot} player={player} />

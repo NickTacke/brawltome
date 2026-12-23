@@ -105,7 +105,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-state-picture { position: absolute; inset: 0; background: left top / cover no-repeat; }
 .btv-state-picture[data-dimmed='true'] { opacity: 0.45; }
 .btv-state > :not(.btv-state-picture) { position: relative; }
-/* over the map, so its words are outlined as a name over a player is */
+/* over the map, so its words are outlined */
 .btv-state-line, .btv-lineup-about, .btv-lineup-name, .btv-lineup-legend {
   color: rgba(255, 255, 255, 0.95); paint-order: stroke fill; -webkit-text-stroke: 3px rgba(8, 9, 11, 0.9);
 }
@@ -136,7 +136,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-lineup-legend { font-size: 12px; margin-top: -6px; }
 /* a replay that never plays needs no room for a match */
 .btv-stage[data-compact='true'] { min-height: 196px; }
-/* over the level's art, so it is outlined as a name over a player is */
+/* over the level's art, so it is outlined */
 .btv-note {
   position: absolute; left: 12px; top: 10px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap;
   align-items: center; gap: 2px 10px; color: rgba(255, 255, 255, 0.92); font-size: 13px; font-weight: 600;
@@ -149,13 +149,13 @@ export const VIEWER_CSS = withFallbacks(`
 /* the game's HUD. one em is a portrait, which follows the stage's width */
 .btv-hud {
   position: absolute; inset: 0 0 auto; padding: 0.2em 0.4em; box-sizing: border-box; pointer-events: none;
-  font-size: clamp(30px, 4.4cqw, 72px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+  font-size: clamp(24px, 3.9cqw, 64px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
   /* the KO in the middle, or left of it where the players leave no room */
   display: grid; grid-template-columns: minmax(0, 1fr) fit-content(100%) minmax(max-content, 1fr); column-gap: 0.4em;
 }
-.btv-hud-teams { grid-area: 1 / 3; justify-self: end; display: flex; flex-direction: column; align-items: end; gap: 0.12em; }
-.btv-hud-players { display: flex; gap: 0.42em; margin: 0; padding: 0; list-style: none; }
-/* the second team stands half a portrait to the left, as in the game */
+.btv-hud-rows { grid-area: 1 / 3; justify-self: end; display: flex; flex-direction: column; align-items: end; gap: 0.12em; }
+.btv-hud-players { display: flex; gap: 0.3em; margin: 0; padding: 0; list-style: none; }
+/* the second row stands half a portrait to the left, as the second team in the game */
 .btv-hud-players + .btv-hud-players { margin-right: 0.6em; }
 .btv-hud-player { display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
 .btv-hud-face { position: relative; display: block; width: 1em; height: 1em; }
@@ -178,15 +178,15 @@ export const VIEWER_CSS = withFallbacks(`
   color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700; letter-spacing: 0.04em;
   -webkit-text-stroke: 0.2em #20707f;
 }
-.btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: 0.38em; font-style: italic; }
-.btv-hud-damage { position: absolute; right: -16%; top: 14%; font-size: 0.36em; font-style: italic; }
+.btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: max(10px, 0.36em); font-style: italic; }
+.btv-hud-damage { position: absolute; right: -16%; top: 14%; font-size: max(10px, 0.34em); font-style: italic; }
 .btv-hud-loss {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f0141e;
   font-size: 0.72em; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
 }
 .btv-ko { grid-area: 1 / 2; align-self: start; min-width: 0; display: flex; align-items: center; gap: 0.22em; }
 .btv-ko .btv-hud-portrait { flex: none; }
-.btv-ko-name { padding: 0.15em; overflow: hidden; font-size: 0.4em; text-overflow: ellipsis; white-space: nowrap; }
+.btv-ko-name { padding: 0.15em; overflow: hidden; font-size: max(11px, 0.32em); text-overflow: ellipsis; white-space: nowrap; }
 .btv-ko-arrow {
   flex: none; width: 0; height: 0; border-style: solid; border-color: transparent transparent transparent #fff;
   border-width: 0.18em 0 0.18em 0.26em; filter: drop-shadow(0 0 1px rgba(8, 9, 11, 0.9));
@@ -344,6 +344,10 @@ export const VIEWER_CSS = withFallbacks(`
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
 /* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */
+/* four players leave no room for a name beside them */
+@container (max-width: 340px) {
+  .btv-ko-name { display: none; }
+}
 @container (max-width: 400px) {
   .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-time { display: none; }

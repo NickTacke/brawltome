@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayEvent } from '@brawltome/replay-core'
 import { damageColor } from '../src/damage-color'
-import { bannerAt, hudTeamsAt } from '../src/hud'
+import { bannerAt, hudRowsAt } from '../src/hud'
 import { knockoutsOf } from '../src/knockouts'
 import { prepareMatch, withPlayers } from '../src/match'
 import { viewerTimeline } from './fixture'
@@ -19,10 +19,10 @@ function matchWith(events: ReplayEvent[] = []) {
 const playersAt = (step: number) => {
   const { match, knockouts } = matchWith()
 
-  return hudTeamsAt(match, knockouts, step).flat()
+  return hudRowsAt(match, knockouts, step).flat()
 }
 
-describe('hudTeamsAt', () => {
+describe('hudRowsAt', () => {
   test("is each player's damage and stocks, in their colour and portrait", () => {
     const [first, second] = playersAt(310)
 
@@ -56,41 +56,69 @@ describe('hudTeamsAt', () => {
       { step: 500, slot: 1 },
     ]
 
-    expect(hudTeamsAt(match, twice, 517)[0]?.[0]?.loss).toEqual({ landed: 0.5, alpha: 0.5 })
+    expect(hudRowsAt(match, twice, 517)[0]?.[0]?.loss).toEqual({ landed: 0.5, alpha: 0.5 })
   })
 
-  test('has no stocks to count in a match without them', () => {
+  test('has a -1 for each KO of a player, not for the last alone', () => {
+    const { match } = matchWith()
+
+    const twice = [
+      { step: 200, slot: 1 },
+      { step: 400, slot: 1 },
+    ]
+
+    const lossAt = (step: number) => hudRowsAt(match, twice, step)[0]?.[0]?.loss
+
+    expect(lossAt(221)).toEqual({ landed: 1, alpha: 1 })
+    expect(lossAt(399)).toBeUndefined()
+    expect(lossAt(421)).toEqual({ landed: 1, alpha: 1 })
+  })
+
+  test.each([
+    ['none recorded', []],
+    ['zero recorded', [[0, 0]] as Array<[number, number]>],
+  ])('has no stocks to count in a match without them, with %s', (_, stocks) => {
     const timeline = viewerTimeline()
-    const state = timeline.state.map((player) => ({ ...player, stocks: [] }))
+    const state = timeline.state.map((player) => ({ ...player, stocks }))
     const match = prepareMatch({ ...timeline, state })
-    const [player] = hudTeamsAt(match, knockoutsOf(match.timeline, match.slots), 421).flat()
+    const [player] = hudRowsAt(match, knockoutsOf(match.timeline, match.slots), 421).flat()
 
     expect(player).toMatchObject({ slot: 1, stocks: undefined, loss: undefined })
   })
 
-  test('is a row for each team, and one row without teams', () => {
-    const [first, second] = viewerTimeline().state
+  test('is a row for each team, and one for every four without teams', () => {
+    const [first] = viewerTimeline().state
 
-    if (!first || !second) {
-      throw new Error('the fixture has two players')
+    if (!first) {
+      throw new Error('the fixture has no first player')
     }
 
-    const four = [first, second, { ...first, slot: 3 }, { ...second, slot: 4 }]
-    const match = prepareMatch({ ...viewerTimeline(), state: four })
-
-    const rowsWith = (sides: number[]) => {
+    const rowsWith = (count: number, sides: number[]) => {
+      const state = Array.from({ length: count }, (_, index) => ({ ...first, slot: index + 1 }))
       const players = sides.map((side, index) => ({ slot: index + 1, side }))
+      const match = withPlayers(prepareMatch({ ...viewerTimeline(), state }), players)
 
-      return hudTeamsAt(withPlayers(match, players), [], 10).map((row) => row.map((player) => player.slot))
+      return hudRowsAt(match, [], 10).map((row) => row.map((player) => player.slot))
     }
 
-    expect(rowsWith([1, 2, 1, 2])).toEqual([
+    expect(rowsWith(4, [1, 2, 1, 2])).toEqual([
       [1, 3],
       [2, 4],
     ])
 
-    expect(rowsWith([1, 2, 3, 4])).toEqual([[1, 2, 3, 4]])
-    expect(rowsWith([])).toEqual([[1, 2, 3, 4]])
+    expect(rowsWith(4, [1, 2, 3, 4])).toEqual([[1, 2, 3, 4]])
+    expect(rowsWith(4, [])).toEqual([[1, 2, 3, 4]])
+
+    expect(rowsWith(8, [])).toEqual([
+      [1, 2, 3, 4],
+      [5, 6, 7, 8],
+    ])
+  })
+
+  test('calls a player without a name by their slot', () => {
+    const match = withPlayers(prepareMatch(viewerTimeline()), [{ slot: 1, name: ' ' }])
+
+    expect(hudRowsAt(match, [], 10)[0]?.map((player) => player.name)).toEqual(['P1', 'P2'])
   })
 })
 
@@ -130,9 +158,12 @@ describe('bannerAt', () => {
     const { match } = matchWith([{ step: 625, type: 'ko', player: 1, killer: 2 }])
     const last = [{ step: 625, slot: 1 }]
 
+    const alsoBefore = [{ step: 300, slot: 2 }, ...last]
+    const [rowOfBoth] = hudRowsAt(match, alsoBefore, 625)
+
     expect(bannerAt(match, last, 624.9)).toBeUndefined()
     expect(bannerAt(match, last, 625)).toEqual({ step: 625, killer: 2, victim: 1 })
-    expect(hudTeamsAt(match, last, 625)[0]?.[0]?.loss).toEqual({ landed: 1, alpha: 1 })
+    expect(rowOfBoth?.map((player) => player.loss)).toEqual([{ landed: 1, alpha: 1 }, undefined])
   })
 
   test('tells of no one who fell out alone', () => {

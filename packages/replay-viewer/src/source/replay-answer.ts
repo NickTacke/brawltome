@@ -16,7 +16,8 @@ export type ReplayPlayerInput = {
   side: number
   name: string
   legendDisplayName: string
-  // the legend's portrait, which stands in for the player until the match's art is drawn
+  // the legend's portrait, for the corner, the KO line and the tile that stands in for the player without the match's
+  // art
   portraitUrl?: string | null
 }
 

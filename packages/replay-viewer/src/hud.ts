@@ -53,15 +53,24 @@ function lossAt(match: Match, knockouts: Knockout[], slot: number, step: number)
   return { landed, alpha: Math.min(landed, left) }
 }
 
-// hudTeamsAt lists the players as the HUD stands them, a row for each team
-export function hudTeamsAt(match: Match, knockouts: Knockout[], step: number): HudPlayer[][] {
-  return match.teams.map((slots) => hudPlayersAt(match, knockouts, slots, step))
+// as many as a phone's width holds
+const longestRow = 4
+
+function rowsOf(slots: number[]): number[][] {
+  const count = Math.ceil(slots.length / longestRow)
+
+  return Array.from({ length: count }, (_, row) => slots.slice(row * longestRow, (row + 1) * longestRow))
+}
+
+// hudRowsAt lists the players as the corner stands them: a row for each team, and for every four without teams
+export function hudRowsAt(match: Match, knockouts: Knockout[], step: number): HudPlayer[][] {
+  return match.teams.flatMap(rowsOf).map((slots) => hudPlayersAt(match, knockouts, slots, step))
 }
 
 function hudPlayersAt(match: Match, knockouts: Knockout[], slots: number[], step: number): HudPlayer[] {
   return slots.flatMap((slot) => {
     const state = playerStateAt(match.timeline, slot, step)
-    const hasStocks = (match.timeline.state[String(slot)]?.stocks?.length ?? 0) > 0
+    const hasStocks = match.timeline.state[String(slot)]?.stocks?.some(([, stocks]) => stocks > 0) ?? false
 
     if (!state) {
       return []

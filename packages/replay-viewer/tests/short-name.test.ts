@@ -11,6 +11,8 @@ test.each([
   // the game's font has no ﾒ
   ['ﾒsenju', 'SEN'],
   ['Zoë', 'ZOË'],
+  // the capital of one letter can be two
+  ['Fuß', 'FUS'],
   ['メロン味', 'メロン'],
   ['🔥🔥🔥🔥', '🔥🔥🔥'],
 ])('%s is %s over a player', (name, short) => {

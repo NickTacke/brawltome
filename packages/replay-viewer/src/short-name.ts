@@ -7,8 +7,8 @@ export function shortNameOf(name: string): string {
   // the game leaves out what its font has no letter for: "ﾒsenju" is SEN
   const latin = shown.replaceAll(/[^!-\u024f]/g, '')
 
-  return Array.from(latin || shown)
+  // upper case first, since one letter can become two: "ß" is SS
+  return Array.from((latin || shown).toUpperCase())
     .slice(0, letters)
     .join('')
-    .toUpperCase()
 }
