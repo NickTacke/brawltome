@@ -881,15 +881,18 @@ test('a KO is told in a line over the stage, with a -1 on the stock it cost', ()
     timeline: { ...timeline, events: [{ step: 400, type: 'ko', player: 1, killer: 2 }] },
     players: [
       { slot: 1, name: 'HAKAI', portraitUrl: 'https://example.com/hakai.png' },
-      { slot: 2, name: 'Cavalo Silva', portraitUrl: 'https://example.com/cavalo.png' },
+      { slot: 2, name: 'TTM | Cavalo Silva the Third', portraitUrl: 'https://example.com/cavalo.png' },
     ],
     defaultStep: 421,
   })
 
+  const names = [...container.querySelectorAll('.btv-ko .btv-hud-name')].map((name) => name.textContent)
   const portraits = [...container.querySelectorAll<HTMLImageElement>('.btv-ko img')].map((image) => image.src)
 
-  expect(container.querySelector('.btv-ko .btv-said')?.textContent).toBe('Cavalo Silva knocked out HAKAI')
-  expect(container.querySelector('.btv-ko-name')?.textContent).toBe('Cavalo Silva')
+  expect(container.querySelector('.btv-ko .btv-said')?.textContent).toBe(
+    'TTM | Cavalo Silva the Third knocked out HAKAI',
+  )
+  expect(names).toEqual(['CAV', 'HAK'])
   expect(portraits).toEqual(['https://example.com/cavalo.png', 'https://example.com/hakai.png'])
   expect([...container.querySelectorAll('.btv-hud-loss')].map((loss) => loss.textContent)).toEqual(['-1'])
 })

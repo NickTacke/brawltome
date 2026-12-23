@@ -159,7 +159,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-players + .btv-hud-players { margin-right: 0.6em; }
 /* every name and number lies over every head, however wide its hat */
 .btv-hud-rows, .btv-ko { isolation: isolate; }
-.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-hud-loss, .btv-ko-name { z-index: 1; }
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-hud-loss, .btv-ko-word { z-index: 1; }
 .btv-hud-player { display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
 .btv-hud-face { position: relative; display: block; width: 1em; height: 1em; }
 .btv-hud-portrait {
@@ -178,7 +178,7 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-hud-arc-edge { stroke: rgba(8, 9, 11, 0.9); stroke-width: 17; }
 .btv-hud-arc-fill { stroke-width: 11; }
-.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-ko-name {
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage {
   color: #fff; paint-order: stroke fill; -webkit-text-stroke: 0.22em rgba(8, 9, 11, 0.9);
 }
 /* white in the thin teal the name over the player has */
@@ -189,24 +189,18 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: max(10px, 0.36em); font-style: italic; }
 .btv-hud-damage { position: absolute; right: -16%; top: 14%; font-size: max(10px, 0.34em); font-style: italic; }
 .btv-hud-loss {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f0141e;
-  font-size: 0.72em; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.72em;
 }
-/* lower than the corner, which leaves room for hats, as in the game */
+.btv-hud-loss, .btv-ko-word {
+  color: #f0141e; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
+}
+/* larger than the corner, as in the game */
 .btv-ko {
-  grid-area: 1 / 2; align-self: start; min-width: 0; margin-top: 0.2em; display: flex; align-items: center; gap: 0.22em;
+  grid-area: 1 / 2; align-self: start; display: flex; align-items: end; gap: 0.16em; font-size: 1.25em;
 }
-.btv-ko .btv-hud-portrait { flex: none; }
 /* the game sets a head a little lower here than in the corner */
 .btv-ko .btv-hud-portrait[data-head] img { transform: translate(-0.023em, 0.063em); }
-.btv-ko-name {
-  position: relative; padding: 0.15em; overflow: hidden; font-size: max(11px, 0.32em);
-  text-overflow: ellipsis; white-space: nowrap;
-}
-.btv-ko-arrow {
-  flex: none; width: 0; height: 0; border-style: solid; border-color: transparent transparent transparent #fff;
-  border-width: 0.18em 0 0.18em 0.26em; filter: drop-shadow(0 0 1px rgba(8, 9, 11, 0.9));
-}
+.btv-ko-word { flex: none; margin-bottom: 0.5em; font-size: 0.5em; transform: rotate(-8deg); }
 .btv-start {
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
@@ -342,6 +336,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }
   .btv-note { left: 8px; top: 6px; font-size: 11px; }
+  .btv-ko { font-size: 1em; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
@@ -360,10 +355,6 @@ export const VIEWER_CSS = withFallbacks(`
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
 /* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */
-/* four players leave no room for a name beside them */
-@container (max-width: 340px) {
-  .btv-ko-name { display: none; }
-}
 @container (max-width: 400px) {
   .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-time { display: none; }
