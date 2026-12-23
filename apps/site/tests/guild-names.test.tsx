@@ -13,11 +13,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildHeader } from '../src/components/guild/GuildHeader'
 import { guildNameColour, rankInWreath } from '../src/components/guilds/guild-styles'
 import { TopGuildRow } from '../src/components/home/TopGuildRow'
+import { TopGuilds } from '../src/components/home/TopGuilds'
 import { Identity } from '../src/components/player/Identity'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
 import { routeTree } from '../src/routeTree.gen'
 import type { GuildPage } from '../src/server/load-guild'
 import type { PlayerData } from '../src/server/load-player'
+import { guildBoardBody } from './ranking-fixtures'
+import { rowLinks } from './row-links'
 
 const purple = 'text-[#b98aff]'
 const teal = 'text-[#70c9d3]'
@@ -139,17 +142,25 @@ describe('guild names', () => {
     expect(small).not.toContain(wreath)
   })
 
-  test("a guild on Home shows its tier's colour", () => {
-    const guild = {
-      rank: 1,
-      clanId: 77,
-      clanName: 'Valhalla',
-      guildPoints: '5',
-      lifetimeXp: '5',
-      memberCount: 3,
-      tier: 1,
+  test("a guild on Home shows its tier's colour, and the rank of a purple guild", () => {
+    const [guild] = guildBoardBody({ page: 1, entryCount: 1, totalRows: 1 }).entries
+
+    if (!guild) {
+      throw new Error('the board has no guild')
     }
 
-    expect(render(<TopGuildRow guild={guild} place={1} />)).toContain(teal)
+    const top = render(<TopGuildRow guild={{ ...guild, tier: 5, weekRank: 12 }} />)
+    const small = render(<TopGuildRow guild={{ ...guild, tier: 1, weekRank: 12 }} />)
+
+    expect(top).toContain(purple)
+    expect(top).toMatch(/Rank last week<\/span>.*>12</)
+    expect(small).toContain(teal)
+    expect(small).not.toContain(wreath)
+  })
+
+  test('a guild on Home opens from anywhere in its row', () => {
+    const { entries } = guildBoardBody({ page: 1, entryCount: 2, totalRows: 2 })
+
+    expect(rowLinks(render(<TopGuilds guilds={entries} />))).toEqual(['/guild/10', '/guild/20'])
   })
 })

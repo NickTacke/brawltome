@@ -1,49 +1,33 @@
 import { describe, expect, test } from 'bun:test'
 import { loadTopGuilds } from '../src/server/load-top-guilds'
 import { stubFetch, useApiSettings } from './api-stub'
+import { guildBoardBody } from './ranking-fixtures'
 
-function guild(rank: number) {
-  return {
-    rank,
-    clanId: rank * 10,
-    clanName: `Guild${rank}`,
-    guildPoints: String(10_000 - rank),
-    lifetimeXp: '5000000',
-    memberCount: 100,
-  }
-}
-
-function page(entryCount: number) {
-  return {
-    page: 1,
-    pageSize: 30,
-    hasMore: false,
-    totalRows: entryCount,
-    entries: Array.from({ length: entryCount }, (_, index) => guild(index + 1)),
-  }
+function answerWith(entryCount: number) {
+  return () => ({ status: 200, body: guildBoardBody({ page: 1, entryCount, totalRows: entryCount }) })
 }
 
 describe('loadTopGuilds', () => {
   useApiSettings()
 
-  test('reads the first page of ranked guilds', async () => {
-    const urls = stubFetch(() => ({ status: 200, body: page(30) }))
+  test('reads the first page of guilds by all-time points', async () => {
+    const urls = stubFetch(answerWith(30))
 
     await loadTopGuilds()
 
-    expect(urls).toEqual(['/clans?page=1'])
+    expect(urls).toEqual(['/clans/board?order=allTime&page=1'])
   })
 
   test('keeps the top five in the order the api gave', async () => {
-    stubFetch(() => ({ status: 200, body: page(30) }))
+    stubFetch(answerWith(30))
 
     const guilds = await loadTopGuilds()
 
-    expect(guilds?.map(({ rank }) => rank)).toEqual([1, 2, 3, 4, 5])
+    expect(guilds?.map(({ place }) => place)).toEqual([1, 2, 3, 4, 5])
   })
 
   test('no ranked guilds is empty, not a failure', async () => {
-    stubFetch(() => ({ status: 200, body: page(0) }))
+    stubFetch(answerWith(0))
 
     expect(await loadTopGuilds()).toEqual([])
   })
