@@ -250,7 +250,7 @@ in the game shows.
 | `hud` | `names` | `knockouts` |
 | --- | --- | --- |
 | ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
-| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters of each name, without a clan tag before a `\|`, and the whole name while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
+| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters after the clan tag, as the game picks them: only A to Z and 0 to 9. The whole name shows while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
 
 `shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
 camera shakes, and never for a visitor who asked their system for less motion.
