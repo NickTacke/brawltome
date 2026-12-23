@@ -111,13 +111,14 @@ export interface DiscoveryQueries {
 }
 
 // folds what people don't type when searching: accents ("La Fée" -> "la fee") and styled letters like full-width or
-// mathematical alphabets ("𝓐𝓵𝓹𝓱𝓪" -> "alpha"). only marks on Latin letters go, so Japanese voicing marks stay
+// mathematical alphabets ("𝓐𝓵𝓹𝓱𝓪" -> "alpha"). only marks on Latin letters go, so Japanese voicing marks stay. a zero
+// character goes too, since postgres refuses text with one
 export function normalizeDiscoveryTerm(value: string): string {
   return value
     .normalize('NFKD')
     .replaceAll(/(?<=\p{Script=Latin})\p{M}+/gu, '')
     .normalize('NFC')
-    .replaceAll(/[%\\_]/g, '')
+    .replaceAll(/[%\\_\0]/g, '')
     .trim()
     .replaceAll(/\s*\|\s*/g, ' | ')
     .toLowerCase()
