@@ -3,6 +3,7 @@
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import { imageAt } from '../brawltome-art/load-image'
+import { isRecord } from '../brawltome-art/shape'
 import type { StageArt } from '../brawltome-art/stage-art'
 import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from '../brawltome-art/stage-art'
 import { drawCollisions } from '../draw/draw-stage-lines'
@@ -57,8 +58,6 @@ async function mapStage(map: StandInMap, stepMs: number, get: ArtFetch, signal: 
 
   return loadStageArt(source, get, signal)
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 async function mapIn(art: StandInManifest, get: ArtFetch, signal: AbortSignal): Promise<StandInMap | null> {
   const response = await get(art.manifestUrl, { signal })
