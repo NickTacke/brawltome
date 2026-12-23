@@ -19,7 +19,7 @@ export type AccountWriteRequest = {
 type PinWrite = (sessionHeaders: { headers: Record<string, string> }) => Promise<AccountPinnedPlayersContract>
 
 // with the session cookie a write from another site would act as the visitor, so it never reaches the api
-function refusesRequest(request: AccountWriteRequest, description: string): boolean {
+export function refusesRequest(request: AccountWriteRequest, description: string): boolean {
   if (request.isSameOrigin) {
     return false
   }

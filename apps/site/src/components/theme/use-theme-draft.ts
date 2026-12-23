@@ -3,7 +3,8 @@ import { copyName, freeName } from './theme-names'
 import type { ThemeBase } from './theme-palettes'
 import { presetColours, themePresets, tokensFromColours } from './theme-palettes'
 import type { SavedTheme } from './theme-storage'
-import { previewTheme, restoreActiveTheme, useThemes } from './use-themes'
+import { previewTheme, restoreActiveTheme } from './theme-store'
+import { useThemes } from './use-themes'
 
 // a theme being made or changed. the page shows it, storage doesn't have it yet
 export type ThemeDraft = { theme: SavedTheme; isNew: boolean }

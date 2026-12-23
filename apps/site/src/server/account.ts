@@ -2,6 +2,7 @@ import { newApiKeyInputSchema } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import { loadAccountThemes, themeWriteSchema, writeThemeForVisitor } from './account-themes'
 import {
   createApiKeyForVisitor,
   deleteApiKeyForVisitor,
@@ -29,10 +30,13 @@ export const getAccount = createServerFn({ method: 'GET' }).handler(() => {
 })
 
 // after hydration on every page, so a visitor without the session cookie gets an answer without an api call
-export const getRailAccount = createServerFn({ method: 'GET' }).handler(() => {
+export const getRailAccount = createServerFn({ method: 'GET' }).handler(async () => {
   setResponseHeader('cache-control', 'private, no-store')
 
-  return loadRailAccount(currentSession())
+  const session = currentSession()
+  const [account, themes] = await Promise.all([loadRailAccount(session), loadAccountThemes(session.token)])
+
+  return { account, themes }
 })
 
 export const pinAccountPlayer = createServerFn({ method: 'POST' })
@@ -58,5 +62,9 @@ export const createAccountApiKey = createServerFn({ method: 'POST' })
 export const deleteAccountApiKey = createServerFn({ method: 'POST' })
   .validator(z.uuid())
   .handler(({ data: id }) => deleteApiKeyForVisitor(id, currentWriteRequest()))
+
+export const writeAccountTheme = createServerFn({ method: 'POST' })
+  .validator(themeWriteSchema)
+  .handler(({ data: write }) => writeThemeForVisitor(write, currentWriteRequest()))
 
 export const signOutAccount = createServerFn({ method: 'POST' }).handler(() => signOutVisitor(currentWriteRequest()))
