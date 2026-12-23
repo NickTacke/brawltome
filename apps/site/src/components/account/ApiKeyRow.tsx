@@ -69,7 +69,7 @@ export function ApiKeyRow({ apiKey, isNew, isBusy, onDelete }: ApiKeyRowProps) {
         </div>
       ) : (
         <>
-          <span className="text-sm whitespace-nowrap text-soft">
+          <span suppressHydrationWarning className="text-sm whitespace-nowrap text-soft">
             {apiKey.lastUsedAt ? `Used ${timeAgo(apiKey.lastUsedAt)}` : 'Never used'}
           </span>
           <button
