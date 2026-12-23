@@ -663,12 +663,14 @@ function skySpanOf(object: CameraObject): Span {
 }
 
 // duelSpanOf is when an item is framed in a match of two players: a thrown weapon in flight, a thrown gadget while it's
-// a danger, and a crate or a gadget from the sky
+// a danger, a crate or a gadget from the sky, and a crate a sidekick carries, for 5 seconds and at least until it lets go
 function duelSpanOf(object: CameraObject, animations: Array<[string, string]>): Span | undefined {
   const { from, to, owner } = object
 
-  if (carriedEndOf(object) !== undefined) {
-    return { from: from - 1, to: Math.min(to, from + framedSteps - 1), hard: false }
+  const carriedEnd = carriedEndOf(object)
+
+  if (carriedEnd !== undefined) {
+    return { from: from - 1, to: Math.max(carriedEnd, Math.min(to, from + framedSteps - 1)), hard: false }
   }
 
   if (object.class === crateClass) {

@@ -443,6 +443,21 @@ function zigzagTimeline(): Timeline {
     endStep: (samples - 1) * 4,
     animations: [],
     state: { '1': { animation: [], status: [[0, 'live']] }, '2': { animation: [], status: knockedOut } },
+
+    test('no longer than it is there, with two players', () => {
+      expect(framedAt({ ...carried, to: 182 })(181)).toHaveLength(1)
+      expect(framedAt({ ...carried, to: 182 })(182)).toEqual([])
+    })
+
+    test('for as long as it is carried, with two players', () => {
+      const slowly = {
+        ...carried,
+        transform: [carried.transform[0], [600, 1, 0, 0, 1, 640, 300]] as typeof carried.transform,
+      }
+
+      expect(framedAt(slowly)(600)).toHaveLength(1)
+      expect(framedAt(slowly)(601)).toEqual([])
+    })
     positions: { every: 4, '1': runner, '2': climber },
   }
 }
