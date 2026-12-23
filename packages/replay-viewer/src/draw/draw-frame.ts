@@ -409,16 +409,19 @@ function actingLast(frame: Frame, items: DrawnItem[]): DrawnItem[] {
 
 type Layers = { under: DrawnItem[]; among: DrawnItem[]; over: DrawnItem[] }
 
-// the players and the objects as they are drawn over each other, with what is under and over every player apart. a
-// player who is knocked out isn't drawn, so nothing lies under or over them
-function layersOf(frame: Frame, poses: Map<number, PlayerPose>): Layers {
+const isPlayer = ({ slot }: DrawnItem): boolean => slot !== undefined
+
+// the players and the objects as they are drawn over each other, with what is under and over every player apart. only
+// the players seen in the level count, unless there are none
+function layersOf(frame: Frame, { poses, bubbles }: Players): Layers {
   const { match, step, arePortraits } = frame
   const objects = objectsAt(match.timeline, step, frameCounter(frame, 'object'))
   const everything = drawOrderAt(match.timeline, step, objects)
-  const inGameOrder = everything.filter(({ slot }) => slot === undefined || poses.has(slot))
+  const seen = everything.filter(({ slot }) => slot === undefined || (poses.has(slot) && !bubbles.has(String(slot))))
+  const inGameOrder = seen.some(isPlayer) ? seen : everything
   const items = arePortraits ? actingLast(frame, inGameOrder) : inGameOrder
 
-  const arePlayers = items.map(({ slot }) => slot !== undefined)
+  const arePlayers = items.map(isPlayer)
   const first = arePlayers.indexOf(true)
 
   if (first === -1) {
@@ -433,9 +436,9 @@ function layersOf(frame: Frame, poses: Map<number, PlayerPose>): Layers {
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
 function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const poses = posesOf(frame)
-  const { under, among, over } = layersOf(frame, poses)
   const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(frame.match.timeline, frame.view, frame.step)
   const players = { poses, bubbles }
+  const { under, among, over } = layersOf(frame, players)
 
   drawShadows(frame)
   drawPaths(frame)
