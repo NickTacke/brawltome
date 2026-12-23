@@ -45,7 +45,13 @@ const backdrop = {
     [0, 50, 60, 70, 80, 0, 0, 70, 80],
   ],
   animations: [
-    { frameCount: 100, frames: [[0, [0, 1, 0, 0, 1, 0, 0, 0.25]], [1, [0, 1, 0, 0, 1, 2, 0]]] },
+    {
+      frameCount: 100,
+      frames: [
+        [0, [0, 1, 0, 0, 1, 0, 0, 0.25]],
+        [1, [0, 1, 0, 0, 1, 2, 0]],
+      ],
+    },
     { frameCount: 1, frames: [[0, [1]]] },
   ],
   elements: [
@@ -165,14 +171,21 @@ describe('the art a level animates over its background', () => {
     const draw = ctx.drawImage.bind(ctx)
 
     ctx.globalAlpha = 1
+
     ctx.drawImage = ((...call: Parameters<typeof draw>) => {
       alphas.push(ctx.globalAlpha)
+
       draw(...call)
     }) as never
 
     const stage = await animatedStage()
 
-    drawStageArt(ctx, { ...stage, pieces: [] }, { width: 1920, height: 1080, levelToCanvas: [1, 0, 0, 1, 0, 0], step: 0 } as never)
+    drawStageArt(ctx, { ...stage, pieces: [] }, {
+      width: 1920,
+      height: 1080,
+      levelToCanvas: [1, 0, 0, 1, 0, 0],
+      step: 0,
+    } as never)
 
     expect(alphas).toEqual([1, 0.25, 1])
   })
@@ -245,12 +258,27 @@ describe('the still picture is kept', () => {
     ['an empty backdrop', null],
     ['one that is no object', 'smoke'],
     ['a sheet the file has no path for', { ...backdrop, sheets: ['Backdrop.9'] }],
-    ['a piece of a sheet that is not there', { ...backdrop, pieces: [[1, ...backdrop.pieces[0].slice(1)], backdrop.pieces[1]] }],
+    [
+      'a piece of a sheet that is not there',
+      { ...backdrop, pieces: [[1, ...backdrop.pieces[0].slice(1)], backdrop.pieces[1]] },
+    ],
     ['a piece short of a number', { ...backdrop, pieces: [[0, 1, 2], backdrop.pieces[1]] }],
-    ['a draw of a piece that is not there', { ...backdrop, animations: [{ frameCount: 1, frames: [[0, [7]]] }, backdrop.animations[1]] }],
-    ['an animation without a first frame', { ...backdrop, animations: [{ frameCount: 2, frames: [[1, [0]]] }, backdrop.animations[1]] }],
-    ['an animation without frames', { ...backdrop, animations: [{ frameCount: 0, frames: [[0, [0]]] }, backdrop.animations[1]] }],
-    ['an element of an animation that is not there', { ...backdrop, elements: [{ animation: 5, matrix: [1, 0, 0, 1, 0, 0] }] }],
+    [
+      'a draw of a piece that is not there',
+      { ...backdrop, animations: [{ frameCount: 1, frames: [[0, [7]]] }, backdrop.animations[1]] },
+    ],
+    [
+      'an animation without a first frame',
+      { ...backdrop, animations: [{ frameCount: 2, frames: [[1, [0]]] }, backdrop.animations[1]] },
+    ],
+    [
+      'an animation without frames',
+      { ...backdrop, animations: [{ frameCount: 0, frames: [[0, [0]]] }, backdrop.animations[1]] },
+    ],
+    [
+      'an element of an animation that is not there',
+      { ...backdrop, elements: [{ animation: 5, matrix: [1, 0, 0, 1, 0, 0] }] },
+    ],
     ['an element without a place', { ...backdrop, elements: [{ animation: 0 }] }],
     ['an element that starts past its end', { ...backdrop, elements: [{ ...backdrop.elements[0], startFrame: 100 }] }],
   ]

@@ -36,7 +36,7 @@ export type BackdropContext = {
 
 const AS_IS: Matrix = [1, 0, 0, 1, 0, 0]
 
-const isWhole = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+const isWhole = (value: unknown): value is number => isNumber(value) && Number.isInteger(value) && value >= 0
 
 const isNumbers = (value: unknown, length: number): value is number[] =>
   Array.isArray(value) && value.length === length && value.every(isNumber)
