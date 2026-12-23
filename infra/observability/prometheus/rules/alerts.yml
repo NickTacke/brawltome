@@ -90,6 +90,19 @@ groups:
           description: "The oldest match waiting for its art has waited more than an hour for the replay worker on VM 106."
           runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayartqueuebackedup"
 
+      # a job that failed for good is never tried again. the count covers the last day, so the alert ends by itself
+      - alert: ReplayArtJobFailed
+        expr: max by (kind) (replay_art_failed_jobs) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: brawltome
+          signal: replay-art-failed
+        annotations:
+          summary: "A {{ $labels.kind }} art job failed for good"
+          description: "An art job of the replay worker on VM 106 failed for good in the last day. Nothing draws it again by itself."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayartjobfailed"
+
       # The leaderboard deep crawl runs for hours by design, so its schedule is always "late" while it works.
       - alert: ScheduleMaterializationLate
         expr: max by (kind) (schedule_lateness_ms{kind!="leaderboard-deep-crawl"}) > 300000

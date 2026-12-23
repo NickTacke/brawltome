@@ -229,6 +229,37 @@ WHERE status IN ('pending', 'processing') GROUP BY kind, status, patch ORDER BY 
 A backlog from one client can be eased with a second worker VM, or by asking the client to read the art only when
 one of its users opens the match.
 
+### ReplayArtJobFailed
+
+**Severity:** warning.
+
+**Meaning:** an art job failed for good in the last day, and no later job of the same match or patch has replaced it.
+Nothing tries it again by itself. What visitors notice depends on the `kind` label:
+
+- `match`: one match keeps its older art, or has none.
+- `predraw`: a patch has no pre-drawn sets, so each of its matches is drawn the slow way.
+- `warm`: a patch's maps and default looks aren't drawn ahead, so its first matches take longer.
+
+**Likely causes:** the export can't draw something in the replay or in a new patch; a set of a new patch is too far off
+the game's own drawing, so its predraw stops before the index; the api or the art bucket didn't answer for longer than
+the worker waits.
+
+**First steps:** read why it failed.
+
+```sql
+SELECT id, kind, match_id, patch, updated_at, failure FROM replays.art_jobs
+WHERE status = 'failed' AND updated_at > now() - interval '1 day' ORDER BY updated_at DESC;
+```
+
+For a predraw, the worker's log on VM 106 names the sets that failed. Once the cause is fixed, queue the job again. A
+predraw keeps the sets it finished and draws only the rest.
+
+```sql
+INSERT INTO replays.art_jobs (kind, patch) VALUES ('predraw', '11.02');
+```
+
+The alert ends when the new job is queued, or a day after the failure.
+
 ### RuntimeNotReady
 
 **Severity:** critical.
