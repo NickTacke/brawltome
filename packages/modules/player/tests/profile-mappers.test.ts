@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
 import { mapPlayerRankedProfile } from '../api/map-ranked-profile'
-import type { CareerPlayerProfile } from '../career/model'
-import type { RankedPlayerProfile } from '../ranked/model'
+import type { CareerPlayerProfile } from '../domain/career-profile'
+import type { RankedPlayerProfile } from '../domain/ranked-profile'
 
 const observedAt = new Date('2026-08-09T22:00:00Z')
 

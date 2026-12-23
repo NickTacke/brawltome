@@ -1,5 +1,5 @@
-import { CAREER_FRESHNESS_SECONDS } from '../career/model'
-import { RANKED_FRESHNESS_SECONDS } from '../ranked/model'
+import { CAREER_FRESHNESS_SECONDS } from '../domain/career-profile'
+import { RANKED_FRESHNESS_SECONDS } from '../domain/ranked-profile'
 
 export type PlayerRefreshSection = 'ranked' | 'stats'
 

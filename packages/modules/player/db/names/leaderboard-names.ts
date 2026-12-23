@@ -1,6 +1,6 @@
 import type { Database, Queryable } from '@brawltome/foundation'
-import { decodeV0CareerNameCandidate } from './career/source'
-import { isUsablePlayerName } from './reference'
+import { isUsablePlayerName } from '../../domain/canonical-name'
+import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
 
 export type LeaderboardPlayerName = { brawlhallaId: number; name: string }
 

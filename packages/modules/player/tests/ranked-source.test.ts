@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { decodeV0RankedSnapshot } from '../ranked/source'
+import { decodeV0RankedSnapshot } from '../source/ranked-snapshot'
 
 const completeSnapshot = {
   name: 'Measured Zero',

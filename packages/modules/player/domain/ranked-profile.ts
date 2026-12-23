@@ -1,4 +1,4 @@
-import type { V0RankedSnapshot } from './source'
+import type { V0RankedSnapshot } from '../source/ranked-snapshot'
 
 export const RANKED_FRESHNESS_SECONDS = 60 * 60
 export const RANKED_FRESHNESS_MS = RANKED_FRESHNESS_SECONDS * 1_000

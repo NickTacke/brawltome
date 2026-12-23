@@ -1,9 +1,9 @@
 import type { Database, Queryable } from '@brawltome/foundation'
 import { commitInteractiveSection } from '@brawltome/queue'
-import { isNewerUpdate } from '../domain/update-order'
-import type { V0RankedSnapshot } from '../ranked/source'
-import { readTeammateNames, recordTeammateNameSignals } from '../teammate-name-signals'
-import type { CanonicalRankedEffect, CanonicalWriteResult } from './ranked-write'
+import type { CanonicalRankedEffect, CanonicalWriteResult } from '../../domain/ranked-write'
+import { isNewerUpdate } from '../../domain/update-order'
+import type { V0RankedSnapshot } from '../../source/ranked-snapshot'
+import { readTeammateNames, recordTeammateNameSignals } from '../names/teammate-name-signals'
 
 const RANKED_PLAYER_LOCK_NAMESPACE = 196
 

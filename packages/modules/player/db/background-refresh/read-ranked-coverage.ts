@@ -1,5 +1,5 @@
 import type { Database } from '@brawltome/foundation'
-import type { RankedCoverageCandidate } from '../ranked/coverage-policy'
+import type { RankedCoverageCandidate } from '../../domain/ranked-coverage-policy'
 
 type CandidateRow = { brawlhalla_id: number; rating: number; last_success_at: Date | null }
 

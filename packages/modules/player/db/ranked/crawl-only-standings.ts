@@ -1,6 +1,6 @@
 import type { Queryable } from '@brawltome/foundation'
-import type { V0RankedSnapshot } from '../ranked/source'
-import { selectCanonicalPlayerName } from '../reference'
+import { selectCanonicalPlayerName } from '../../domain/canonical-name'
+import type { V0RankedSnapshot } from '../../source/ranked-snapshot'
 
 type FixedTeam = V0RankedSnapshot['fixedTeams'][number]
 type SoloQueue = V0RankedSnapshot['soloQueue'][number]

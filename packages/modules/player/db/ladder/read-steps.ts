@@ -2,7 +2,7 @@ import type { LadderModeContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
-import { ladderResetBy } from '../ranked/season-starts'
+import { ladderResetBy } from '../../domain/season-starts'
 
 // ten elo a step, so the last one starts at 2490
 export const ladderLowestRating = 200

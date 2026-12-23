@@ -1,4 +1,4 @@
-import type { V0CareerSnapshot } from './source'
+import type { V0CareerSnapshot } from '../source/career-snapshot'
 
 export const CAREER_FRESHNESS_SECONDS = 12 * 60 * 60
 export const CAREER_FRESHNESS_MS = CAREER_FRESHNESS_SECONDS * 1_000

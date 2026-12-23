@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createSteamPlayerEvidenceResolver } from '../verification'
+import { createSteamPlayerEvidenceResolver } from '../source/steam-player-evidence'
 
 const checkedAt = new Date('2026-08-10T10:01:00.000Z')
 

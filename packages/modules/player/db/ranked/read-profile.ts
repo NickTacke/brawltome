@@ -1,17 +1,11 @@
 import type { Database, Queryable } from '@brawltome/foundation'
-import type { MainLegend, RankedPlayerProfile } from '../ranked/model'
-import { RANKED_FRESHNESS_SECONDS, rankedFreshness } from '../ranked/model'
+import type { MainLegend, RankedPlayerProfile } from '../../domain/ranked-profile'
+import { RANKED_FRESHNESS_SECONDS, rankedFreshness } from '../../domain/ranked-profile'
 import { readCrawlOnlyRows } from './crawl-only-standings'
-import type { RankedSnapshotRows } from './map-ranked-snapshot'
-import { mapRankedSnapshot } from './map-ranked-snapshot'
-import type { RefreshedProfileRow } from './ranked-profile-rows'
-import {
-  readFixedTeamRows,
-  readHistoryRows,
-  readLegendRows,
-  readProfileRow,
-  readSoloQueueRows,
-} from './ranked-profile-rows'
+import type { RankedSnapshotRows } from './map-snapshot'
+import { mapRankedSnapshot } from './map-snapshot'
+import type { RefreshedProfileRow } from './profile-rows'
+import { readFixedTeamRows, readHistoryRows, readLegendRows, readProfileRow, readSoloQueueRows } from './profile-rows'
 
 export type CareerMainLegendResolver = (brawlhallaId: number) => Promise<Omit<MainLegend, 'source'> | null>
 

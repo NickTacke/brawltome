@@ -1,6 +1,6 @@
 import type { Queryable } from '@brawltome/foundation'
-import type { V0RankedSnapshot } from './ranked/source'
-import { isUsablePlayerName } from './reference'
+import { isUsablePlayerName } from '../../domain/canonical-name'
+import type { V0RankedSnapshot } from '../../source/ranked-snapshot'
 
 export type TeammateName = { brawlhallaId: number; playerName: string }
 

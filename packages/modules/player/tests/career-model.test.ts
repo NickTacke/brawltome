@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { careerFreshness } from '../career/model'
+import { careerFreshness } from '../domain/career-profile'
 
 describe('career freshness', () => {
   test('uses last success with an inclusive twelve-hour freshness boundary', () => {

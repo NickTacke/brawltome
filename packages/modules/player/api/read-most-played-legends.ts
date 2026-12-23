@@ -1,8 +1,8 @@
 import type { MostPlayedLegendsContract, SeasonStartContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import type { LegendGames } from '../db/read-legend-games'
-import { readLegendGames } from '../db/read-legend-games'
-import { firstDetectedSeason } from '../ranked/season-starts'
+import type { LegendGames } from '../db/legends/read-legend-games'
+import { readLegendGames } from '../db/legends/read-legend-games'
+import { firstDetectedSeason } from '../domain/season-starts'
 
 function withShares(legends: LegendGames[]) {
   const totalGames = legends.reduce((sum, legend) => sum + legend.games, 0)

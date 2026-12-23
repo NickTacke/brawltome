@@ -1,6 +1,6 @@
 import type { Database } from '@brawltome/foundation'
 import { acquireActiveLease } from '@brawltome/queue'
-import type { CanonicalRankedEffect, FencedResult } from './ranked-write'
+import type { CanonicalRankedEffect, FencedResult } from '../../domain/ranked-write'
 
 export async function recordRankedCheck(
   database: Database,

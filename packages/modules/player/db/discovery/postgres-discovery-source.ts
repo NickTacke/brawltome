@@ -1,10 +1,14 @@
 import type { Database, Queryable } from '@brawltome/foundation'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { legendSlug } from '@brawltome/game-data/reference-data'
-import { decodeV0CareerNameCandidate } from './career/source'
-import type { PlayerDiscoveryFact, PlayerDiscoverySnapshotStream, PlayerDiscoverySource } from './discovery-facts'
-import { isLadderNewer } from './domain/ranked-observation'
-import { isUsablePlayerName, selectCanonicalPlayerName } from './reference'
+import { isUsablePlayerName, selectCanonicalPlayerName } from '../../domain/canonical-name'
+import type {
+  PlayerDiscoveryFact,
+  PlayerDiscoverySnapshotStream,
+  PlayerDiscoverySource,
+} from '../../domain/discovery-facts'
+import { isLadderNewer } from '../../domain/ranked-observation'
+import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
 
 const deliveredTrimBatch = 1_000
 

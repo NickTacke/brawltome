@@ -1,13 +1,13 @@
 import type { Database } from '@brawltome/foundation'
-import type { RankedPlayerQueries } from '../ranked/model'
-import type { V0RankedSnapshot } from '../ranked/source'
-import { applyRankedSnapshot } from './apply-ranked-snapshot'
-import type { CanonicalRankedEffect, CanonicalWriteResult, FencedResult } from './ranked-write'
-import type { CareerMainLegendResolver } from './read-ranked-profile'
-import { readRankedProfile } from './read-ranked-profile'
-import type { RankedReference } from './read-ranked-reference'
-import { readRankedReference } from './read-ranked-reference'
-import { recordRankedCheck } from './record-ranked-check'
+import type { RankedPlayerQueries } from '../../domain/ranked-profile'
+import type { CanonicalRankedEffect, CanonicalWriteResult, FencedResult } from '../../domain/ranked-write'
+import type { V0RankedSnapshot } from '../../source/ranked-snapshot'
+import { applyRankedSnapshot } from './apply-snapshot'
+import type { CareerMainLegendResolver } from './read-profile'
+import { readRankedProfile } from './read-profile'
+import type { RankedReference } from './read-reference'
+import { readRankedReference } from './read-reference'
+import { recordRankedCheck } from './record-check'
 
 export function createPostgresRankedPlayers(
   database: Database,

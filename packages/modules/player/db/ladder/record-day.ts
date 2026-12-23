@@ -1,5 +1,5 @@
 import type { Database } from '@brawltome/foundation'
-import { readRankedLadders } from './read-ranked-ladders'
+import { readRankedLadders } from './read-ladders'
 import { readSeasonStarts } from './read-season-starts'
 
 // a ladder nobody stands on yet is left out, and a day that was already recorded stays as it is

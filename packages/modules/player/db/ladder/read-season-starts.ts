@@ -1,7 +1,7 @@
 import type { SeasonStartContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import type { DailyGameCountDrops } from '../ranked/season-starts'
-import { detectSeasonStarts } from '../ranked/season-starts'
+import type { DailyGameCountDrops } from '../../domain/season-starts'
+import { detectSeasonStarts } from '../../domain/season-starts'
 
 export async function readSeasonStarts(database: Database): Promise<SeasonStartContract[]> {
   const days = await database.sql<DailyGameCountDrops[]>`

@@ -1,7 +1,7 @@
-import type { PostgresRankedPlayers } from '../db/postgres-ranked-players'
-import type { CanonicalRankedEffect } from '../db/ranked-write'
-import type { V0RankedSnapshot } from './source'
-import { decodeV0RankedSnapshot } from './source'
+import type { PostgresRankedPlayers } from '../db/ranked/postgres-ranked-players'
+import type { CanonicalRankedEffect } from '../domain/ranked-write'
+import type { V0RankedSnapshot } from '../source/ranked-snapshot'
+import { decodeV0RankedSnapshot } from '../source/ranked-snapshot'
 
 export interface V0RankedSource {
   getRanked(

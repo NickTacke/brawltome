@@ -8,9 +8,9 @@ import { ladderModes } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
-import { firstDetectedSeason } from '../ranked/season-starts'
-import type { LadderStep } from './read-ladder-steps'
-import { ladderLowestRating, ladderRatingStep, ladderStepCount, readLadderSteps } from './read-ladder-steps'
+import { firstDetectedSeason } from '../../domain/season-starts'
+import type { LadderStep } from './read-steps'
+import { ladderLowestRating, ladderRatingStep, ladderStepCount, readLadderSteps } from './read-steps'
 
 function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderStep[]): RankedLadderContract {
   const ladder = {

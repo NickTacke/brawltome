@@ -1,7 +1,7 @@
-import type { RankedObservation, RankedValues } from '../domain/ranked-observation'
-import { isRepeatedV0Answer, withNewerObservation, withNewerOneVsOneObservation } from '../domain/ranked-observation'
-import type { MainLegend, RankedSnapshot, RatingHistoryPoint } from '../ranked/model'
-import { deriveObservedRatingDirection } from '../ranked/model'
+import type { RankedObservation, RankedValues } from '../../domain/ranked-observation'
+import { isRepeatedV0Answer, withNewerObservation, withNewerOneVsOneObservation } from '../../domain/ranked-observation'
+import type { MainLegend, RankedSnapshot, RatingHistoryPoint } from '../../domain/ranked-profile'
+import { deriveObservedRatingDirection } from '../../domain/ranked-profile'
 import type { CrawlOnlyRow } from './crawl-only-standings'
 import { crawlOnlyFixedTeams, crawlOnlySoloQueue } from './crawl-only-standings'
 import type {
@@ -12,7 +12,7 @@ import type {
   RefreshedProfileRow,
   SoloQueueRow,
   ValuesRow,
-} from './ranked-profile-rows'
+} from './profile-rows'
 
 export type RankedSnapshotRows = {
   profile: RefreshedProfileRow

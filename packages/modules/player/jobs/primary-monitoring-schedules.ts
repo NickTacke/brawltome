@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { ReconcileResourceSchedulesResult, ResourceSchedule } from '@brawltome/queue'
 import { reconcileResourceSchedules } from '@brawltome/queue'
-import { primaryMonitoringWatermark } from '../db/primary-monitoring-watermark'
+import { primaryMonitoringWatermark } from '../db/background-refresh/primary-monitoring-watermark'
 import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 
 const primaryMonitoringSource = 'primary-player-monitoring'

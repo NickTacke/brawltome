@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { deriveObservedRatingDirection, rankedFreshness } from '../ranked/model'
+import { deriveObservedRatingDirection, rankedFreshness } from '../domain/ranked-profile'
 
 describe('ranked freshness', () => {
   test('uses last success with an inclusive one-hour freshness boundary', () => {

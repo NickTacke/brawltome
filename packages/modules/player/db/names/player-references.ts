@@ -1,10 +1,10 @@
 import type { Database } from '@brawltome/foundation'
-import { createPostgresCareerPlayers } from './career/postgres'
-import { decodeV0CareerNameCandidate } from './career/source'
-import { createPostgresRankedPlayers } from './db/postgres-ranked-players'
+import type { CanonicalPlayerNameEvidence, PlayerReference, PlayerReferenceQueries } from '../../domain/canonical-name'
+import { isUsablePlayerName, selectCanonicalPlayerName } from '../../domain/canonical-name'
+import { decodeV0CareerNameCandidate } from '../../source/career-snapshot'
+import { createPostgresCareerPlayers } from '../career/postgres-career-players'
+import { createPostgresRankedPlayers } from '../ranked/postgres-ranked-players'
 import { createPostgresLeaderboardPlayerNames } from './leaderboard-names'
-import type { CanonicalPlayerNameEvidence, PlayerReference, PlayerReferenceQueries } from './reference'
-import { isUsablePlayerName, selectCanonicalPlayerName } from './reference'
 
 export function createPostgresPlayerReferences(database: Database): PlayerReferenceQueries {
   const ranked = createPostgresRankedPlayers(database)

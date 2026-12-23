@@ -1,6 +1,6 @@
 import type { Database } from '@brawltome/foundation'
 import { createReadCache } from '@brawltome/foundation'
-import { firstDetectedSeason, ladderResetBy } from '../ranked/season-starts'
+import { firstDetectedSeason, ladderResetBy } from '../../domain/season-starts'
 import { readSeasonStarts } from './read-season-starts'
 
 export type SeasonRating = {

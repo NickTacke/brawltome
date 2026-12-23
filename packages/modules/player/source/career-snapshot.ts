@@ -1,4 +1,4 @@
-import { resolveCareerLegend } from './legend-reference'
+import { resolveCareerLegend } from '../domain/career-legend-reference'
 
 const INT32_MAX = 2_147_483_647
 const DECIMAL_PATTERN = /^(0|[1-9]\d*)$/

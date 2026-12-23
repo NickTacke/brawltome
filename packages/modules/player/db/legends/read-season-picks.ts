@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
-import { ladderResetBy } from '../ranked/season-starts'
+import { ladderResetBy } from '../../domain/season-starts'
 
 type PicksFilter = { startsAt: string; playerIds: number[] }
 type LadderFilter = { startsAt: string; ratingFloor: number; gamesFloor: number }

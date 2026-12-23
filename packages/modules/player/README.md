@@ -16,9 +16,9 @@ reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 ## Standing history
 
 `players.standing_history` keeps every change of a standing the ladder scans and the deep crawl see, for 1v1, 2v2 teams
-and solo 2v2. `leaderboard-ranked.ts` writes it in the same statement as the observation, so the two can't disagree. The
-last row of a season is a player's final standing in it. Nothing is deleted: a row takes about 150 bytes and there were
-240,000 changes a day in the first week of season 43, so about 13 GB a year.
+and solo 2v2. `db/ladder/leaderboard-ranked.ts` writes it in the same statement as the observation, so the two can't
+disagree. The last row of a season is a player's final standing in it. Nothing is deleted: a row takes about 150 bytes
+and there were 240,000 changes a day in the first week of season 43, so about 13 GB a year.
 
 The profile's rating history joins these rows with `players.ranked_rating_history`, which gets a point when a profile is
 refreshed. That one also has players with fewer than 10 games, who aren't on the ladder.
@@ -41,8 +41,8 @@ is only noticed once enough game counts have fallen, and until then the rows cou
 
 ## Career legends
 
-`career/legend-reference.ts` matches each legend in career data to our game data. The id and the name key both have to
-match, otherwise the legend and its weapons are left out of the stored career until the game data has it.
+`domain/career-legend-reference.ts` matches each legend in career data to our game data. The id and the name key both
+have to match, otherwise the legend and its weapons are left out of the stored career until the game data has it.
 
 ## Refresh cohorts
 
