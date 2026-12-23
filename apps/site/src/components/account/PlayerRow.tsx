@@ -30,8 +30,21 @@ function Legends({ row }: { row: PinnedPlayerRow }) {
   )
 }
 
+// only the elo is known yet, the other columns stay empty rather than say something untrue
+function ArrivingStanding({ rating }: { rating: number | null }) {
+  return (
+    <span className="text-right numeric text-lg font-bold whitespace-nowrap text-strong sm:col-span-3 xl:col-span-1 2xl:col-span-3">
+      {rating}
+    </span>
+  )
+}
+
 function Standing({ row }: { row: PinnedPlayerRow }) {
   const change = seasonChange(row)
+
+  if (row.isArriving) {
+    return <ArrivingStanding rating={row.rating} />
+  }
 
   if (row.rating === null || row.games === 0) {
     return <span className="text-right text-sm text-soft sm:col-span-4 xl:col-span-2 2xl:col-span-4">Unranked</span>

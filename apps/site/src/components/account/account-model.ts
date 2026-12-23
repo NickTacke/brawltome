@@ -26,6 +26,8 @@ export type PinnedPlayerRow = {
   topLegends: TopLegend[]
   // empty until the season has two points to draw a line between
   seasonRatings: SeasonRating[]
+  // true for a pin of a moment ago, shown with what the search knew until the page has read the player
+  isArriving?: boolean
 }
 
 export type TopLegend = { key: string; rating: number; tier: string; games: number }

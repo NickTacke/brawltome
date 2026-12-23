@@ -1,5 +1,6 @@
 import type { DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { typedPlayerId } from '../search/search-keys'
+import type { PinnedPlayerRow } from './account-model'
 
 // own is the visitor's linked player, which is always on the page and can't be pinned
 export type PinChoiceState = 'open' | 'pinned' | 'own'
@@ -40,4 +41,22 @@ export function enterChoice(choices: PinChoice[], activeIndex: number, query: st
   const choice = choices[activeIndex] ?? choices.find(({ brawlhallaId }) => brawlhallaId === typedId)
 
   return choice?.state === 'open' ? choice : null
+}
+
+// the row a pin gets the moment it is pressed, from what its search result said
+export function arrivingRow({ brawlhallaId, hit }: PinChoice): PinnedPlayerRow {
+  return {
+    brawlhallaId,
+    name: hit?.name ?? null,
+    legendNameKey: hit?.bestLegendNameKey ?? null,
+    region: hit?.region ?? null,
+    tier: null,
+    rating: hit?.rating ?? null,
+    peakRating: null,
+    wins: 0,
+    games: 0,
+    topLegends: [],
+    seasonRatings: [],
+    isArriving: true,
+  }
 }

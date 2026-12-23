@@ -7,10 +7,10 @@ import { PinChoices } from './PinChoices'
 import type { PinChoice, Taken } from './pin-choices'
 import { enterChoice, pinChoices } from './pin-choices'
 
-type PinSearchProps = { taken: Taken; isBusy: boolean; onPin: (brawlhallaId: number) => void }
+type PinSearchProps = { taken: Taken; onPin: (choice: PinChoice) => void }
 
 // finds a player by name or id and pins them, without leaving the page. reads only after typing, never on hover
-export function PinSearch({ taken, isBusy, onPin }: PinSearchProps) {
+export function PinSearch({ taken, onPin }: PinSearchProps) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -23,9 +23,9 @@ export function PinSearch({ taken, isBusy, onPin }: PinSearchProps) {
   const choices = pinChoices(answer.results.players, answer.status === 'done' ? query : '', taken)
   const isPanelShown = isOpen && searchTerm(query) !== null
 
-  function pin({ brawlhallaId }: PinChoice) {
+  function pin(choice: PinChoice) {
     setQuery('')
-    onPin(brawlhallaId)
+    onPin(choice)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -34,7 +34,7 @@ export function PinSearch({ taken, isBusy, onPin }: PinSearchProps) {
     }
 
     if (event.key === 'Enter') {
-      const choice = isBusy ? null : enterChoice(choices, activeIndex, query)
+      const choice = enterChoice(choices, activeIndex, query)
 
       if (choice) {
         pin(choice)
@@ -70,20 +70,13 @@ export function PinSearch({ taken, isBusy, onPin }: PinSearchProps) {
         query={query}
         isOpen={isOpen}
         isPanelShown={isPanelShown}
-        isSearching={answer.status === 'searching' || isBusy}
+        isSearching={answer.status === 'searching'}
         onQuery={setQuery}
         onFocus={() => setIsOpen(true)}
         onKeyDown={handleKeyDown}
       />
       {isPanelShown && (
-        <PinChoices
-          answer={answer}
-          choices={choices}
-          query={query}
-          activeIndex={activeIndex}
-          isBusy={isBusy}
-          onPin={pin}
-        />
+        <PinChoices answer={answer} choices={choices} query={query} activeIndex={activeIndex} onPin={pin} />
       )}
     </div>
   )

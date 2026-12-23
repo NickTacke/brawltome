@@ -6,16 +6,16 @@ import { lineStyleAt, ownLineStyle } from './line-styles'
 import { OwnPlayer } from './OwnPlayer'
 import { PinnedPlayers } from './PinnedPlayers'
 import { PinSearch } from './PinSearch'
+import type { PinChoice } from './pin-choices'
 import { SeasonChart } from './SeasonChart'
 import { hasSeasonLine } from './season-chart'
 
 export type PinWrites = {
   pinnedIds: ReadonlySet<number>
   isFull: boolean
-  isBusy: boolean
   move: (brawlhallaId: number, step: -1 | 1) => void
   unpin: (brawlhallaId: number) => void
-  pin: (brawlhallaId: number) => void
+  pin: (choice: PinChoice) => void
 }
 
 type PlayersSheetProps = {
@@ -56,7 +56,6 @@ export function PlayersSheet({ verification, verifySteamUrl, pins, writes }: Pla
       <div className={hasChart ? 'xl:col-start-1 xl:row-start-2' : 'xl:mx-12'}>
         <PinnedPlayers
           pins={pins}
-          isBusy={writes.isBusy}
           onMove={writes.move}
           onUnpin={writes.unpin}
           lineOf={lineOf}
@@ -68,7 +67,7 @@ export function PlayersSheet({ verification, verifySteamUrl, pins, writes }: Pla
               {MAX_PINNED_PLAYERS} of {MAX_PINNED_PLAYERS} pinned
             </p>
           ) : (
-            <PinSearch taken={taken} isBusy={writes.isBusy} onPin={writes.pin} />
+            <PinSearch taken={taken} onPin={writes.pin} />
           )}
         </PinnedPlayers>
       </div>

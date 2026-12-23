@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { enterChoice, pinChoices } from '../src/components/account/pin-choices'
+import { arrivingRow, enterChoice, pinChoices } from '../src/components/account/pin-choices'
 
 function hit(brawlhallaId: number) {
   return {
@@ -54,5 +54,18 @@ describe('enterChoice', () => {
 
   test('pins a typed id without a highlight', () => {
     expect(enterChoice(pinChoices([], '77', nobody), -1, '77')?.brawlhallaId).toBe(77)
+  })
+})
+
+describe('arrivingRow', () => {
+  test('shows what the search knew until the page has read the rest', () => {
+    const arriving = arrivingRow({ brawlhallaId: 4, hit: hit(4), state: 'open' })
+
+    expect(arriving).toMatchObject({ brawlhallaId: 4, name: 'Player 4', rating: 1300, isArriving: true })
+    expect(arriving.seasonRatings).toEqual([])
+  })
+
+  test('has only the id for a player the search does not know', () => {
+    expect(arrivingRow({ brawlhallaId: 4, hit: null, state: 'open' })).toMatchObject({ name: null, rating: null })
   })
 })

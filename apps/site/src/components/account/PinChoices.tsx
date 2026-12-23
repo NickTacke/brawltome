@@ -7,9 +7,9 @@ import type { PinChoice, PinChoiceState } from './pin-choices'
 
 const stateLabels: Record<PinChoiceState, string> = { open: 'Pin', pinned: 'Pinned', own: 'You' }
 
-type ChoiceRowProps = { choice: PinChoice; query: string; isActive: boolean; isBusy: boolean; onPin: () => void }
+type ChoiceRowProps = { choice: PinChoice; query: string; isActive: boolean; onPin: () => void }
 
-function ChoiceRow({ choice, query, isActive, isBusy, onPin }: ChoiceRowProps) {
+function ChoiceRow({ choice, query, isActive, onPin }: ChoiceRowProps) {
   const { brawlhallaId, hit, state } = choice
   const isOpen = state === 'open'
 
@@ -19,7 +19,7 @@ function ChoiceRow({ choice, query, isActive, isBusy, onPin }: ChoiceRowProps) {
       role="option"
       aria-selected={isActive}
       data-active={isActive}
-      disabled={!isOpen || isBusy}
+      disabled={!isOpen}
       onMouseDown={keepFieldFocus}
       onClick={onPin}
       className={`w-full text-left ${resultRowStyle} ${isActive ? activeResultRowStyle : ''}`}
@@ -41,11 +41,10 @@ export type PinChoicesProps = {
   choices: PinChoice[]
   query: string
   activeIndex: number
-  isBusy: boolean
   onPin: (choice: PinChoice) => void
 }
 
-function ChoicesBody({ answer, choices, query, activeIndex, isBusy, onPin }: PinChoicesProps) {
+function ChoicesBody({ answer, choices, query, activeIndex, onPin }: PinChoicesProps) {
   if (answer.status === 'failed') {
     return <SearchMessage text="Search failed. Try again in a moment." />
   }
@@ -64,7 +63,6 @@ function ChoicesBody({ answer, choices, query, activeIndex, isBusy, onPin }: Pin
       choice={choice}
       query={query}
       isActive={index === activeIndex}
-      isBusy={isBusy}
       onPin={() => onPin(choice)}
     />
   ))

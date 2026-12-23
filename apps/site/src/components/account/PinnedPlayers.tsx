@@ -42,7 +42,6 @@ function ColumnNames() {
 
 type PinnedPlayersProps = Listed & {
   pins: PinnedPlayerRow[]
-  isBusy: boolean
   onMove: (brawlhallaId: number, step: -1 | 1) => void
   onUnpin: (brawlhallaId: number) => void
   // the way to pin another player, under the last row
@@ -51,7 +50,6 @@ type PinnedPlayersProps = Listed & {
 
 export function PinnedPlayers({
   pins,
-  isBusy,
   onMove,
   onUnpin,
   lineOf,
@@ -76,7 +74,6 @@ export function PinnedPlayers({
             actions={{
               canMoveUp: index > 0,
               canMoveDown: index < pins.length - 1,
-              isBusy,
               onMove: (step) => onMove(row.brawlhallaId, step),
               onUnpin: () => onUnpin(row.brawlhallaId),
             }}

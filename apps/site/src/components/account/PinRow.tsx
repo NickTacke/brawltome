@@ -9,7 +9,6 @@ import { PlayerRow } from './PlayerRow'
 export type PinActions = {
   canMoveUp: boolean
   canMoveDown: boolean
-  isBusy: boolean
   onMove: (step: -1 | 1) => void
   onUnpin: () => void
 }
@@ -17,14 +16,14 @@ export type PinActions = {
 const pinButtonStyle = `${iconButtonStyle} xl:size-7`
 
 function PinButtons({ label, actions }: { label: string; actions: PinActions }) {
-  const { canMoveUp, canMoveDown, isBusy, onMove, onUnpin } = actions
+  const { canMoveUp, canMoveDown, onMove, onUnpin } = actions
 
   return (
     <>
       <button
         type="button"
         aria-label={`Move ${label} up`}
-        disabled={!canMoveUp || isBusy}
+        disabled={!canMoveUp}
         onClick={() => onMove(-1)}
         className={pinButtonStyle}
       >
@@ -33,19 +32,13 @@ function PinButtons({ label, actions }: { label: string; actions: PinActions }) 
       <button
         type="button"
         aria-label={`Move ${label} down`}
-        disabled={!canMoveDown || isBusy}
+        disabled={!canMoveDown}
         onClick={() => onMove(1)}
         className={pinButtonStyle}
       >
         <ArrowDown className="size-4" aria-hidden="true" />
       </button>
-      <button
-        type="button"
-        aria-label={`Unpin ${label}`}
-        disabled={isBusy}
-        onClick={onUnpin}
-        className={pinButtonStyle}
-      >
+      <button type="button" aria-label={`Unpin ${label}`} onClick={onUnpin} className={pinButtonStyle}>
         <X className="size-4" aria-hidden="true" />
       </button>
     </>
