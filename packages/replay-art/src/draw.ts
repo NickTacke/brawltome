@@ -163,6 +163,21 @@ function setOfPose(player: PlayerAssets, pose: PlayerPose): ArtSet {
   return player.sets.get(String(lookIndexOf(player.info.looks, pose))) ?? player.set
 }
 
+// facing left mirrors the animation around its origin: the player's position, unless a hard hit turns them in flight
+function playerToLevel(pose: PlayerPose): Matrix {
+  const side = pose.facingRight ? 1 : -1
+
+  if (!pose.tilt) {
+    return [side, 0, 0, 1, pose.x, pose.y]
+  }
+
+  const { angle, x, y } = pose.tilt
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+
+  return [side * cos, side * sin, -sin, cos, pose.x + x, pose.y + y]
+}
+
 // drawPlayer draws one player's pose. levelToCanvas takes level units to canvas pixels (include devicePixelRatio). it
 // draws nothing and returns false while a piece of the frame hasn't loaded, and draws nothing and returns true for a
 // missing player, whom there's no waiting for. a pose with a tint (from poseAt) is drawn in the game's colours: see
@@ -186,8 +201,7 @@ export function drawPlayer(
 
   const set = setOfPose(player, pose)
 
-  // facing left mirrors the animation around the player's position
-  const place = multiply(levelToCanvas, [pose.facingRight ? 1 : -1, 0, 0, 1, pose.x, pose.y])
+  const place = multiply(levelToCanvas, playerToLevel(pose))
 
   ctx.save()
 

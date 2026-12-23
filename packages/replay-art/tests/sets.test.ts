@@ -3,7 +3,7 @@
 // colours; player 2 wears the same skin in another colour. the start pack draws the body, the rest pack an arm, and
 // nothing draws the leg, whose sheet is never fetched
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { PlayerPose, Replay } from '..'
+import type { Matrix, PlayerPose, Replay } from '..'
 import { drawPlayer, isReady, loadReplay } from '..'
 import type { ArtGroupFormat4, Manifest, ManifestFormat4, ManifestLook } from '../src/format.ts'
 import { groupOf } from '../src/placement.ts'
@@ -438,12 +438,12 @@ describe('a player whose art cannot load', () => {
 
 type DrawnSheet = FakeBitmap
 
-// contextDrawingInto is a 2D context that records the sheets drawn from
-function contextDrawingInto(sheets: unknown[]): CanvasRenderingContext2D {
+// contextDrawingInto is a 2D context that records the sheets drawn from, and the transforms they are drawn with
+function contextDrawingInto(sheets: unknown[], places: Matrix[] = []): CanvasRenderingContext2D {
   return {
     save() {},
     restore() {},
-    setTransform() {},
+    setTransform: (...matrix: Matrix) => places.push(matrix),
     globalAlpha: 1,
     drawImage: (sheet: unknown) => sheets.push(sheet),
   } as unknown as CanvasRenderingContext2D
@@ -463,6 +463,38 @@ function drawn(replay: Replay, slot: string, pose: PlayerPose): DrawnSheet[] {
 function poseOf(pose: Partial<PlayerPose>): PlayerPose {
   return { animationIndex: ARM_ANIMATION, frame: 0, facingRight: true, x: 0, y: 0, weapon: 'Unarmed', ...pose }
 }
+
+// the transforms a pose's pieces are drawn with
+async function placesOf(pose: Partial<PlayerPose>): Promise<Matrix[]> {
+  const { replay } = await loaded()
+  const player = replay.players.get('1')
+  const places: Matrix[] = []
+
+  if (player) {
+    drawPlayer(contextDrawingInto([], places), replay, player, poseOf(pose), [1, 0, 0, 1, 0, 0])
+  }
+
+  return places
+}
+
+test('a launched player is turned about their middle, and mirrored before the turn', async () => {
+  const [upright] = await placesOf({ x: 100, y: 200, facingRight: false })
+  const [turned] = await placesOf({ x: 100, y: 200, facingRight: false, tilt: { angle: Math.PI / 2, x: 5, y: -80 } })
+
+  if (!upright || !turned) {
+    throw new Error('the pose draws nothing')
+  }
+
+  // a quarter turn takes what lies right of the feet to below the new origin, and what lies below them to its left
+  const [right, down] = [upright[4] - 100, upright[5] - 200]
+
+  expect(turned[4]).toBeCloseTo(105 - down)
+  expect(turned[5]).toBeCloseTo(120 + right)
+
+  expect(turned.slice(0, 2).map((value) => Math.round(value * 1e6))).toEqual(
+    [-upright[1], upright[0]].map((value) => Math.round(value * 1e6)),
+  )
+})
 
 describe('drawing a player in a look', () => {
   test.each([

@@ -24,6 +24,7 @@ const publishedReader: Record<string, string> = {
 // the files of src that differ from the published reader, pinned so a change to the reader is always one made on
 // purpose
 const changedSince: Record<string, string> = {
+  'draw.ts': 'd2b2010e525da24b',
   'format.ts': 'f4bedd6c8f206063',
   'load.ts': 'fc716458157f22c0',
 }
