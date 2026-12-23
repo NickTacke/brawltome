@@ -50,8 +50,7 @@ function renderQuery({ operation }: Endpoint): string {
 }
 
 function readQueryExample(parameter: Parameter, operationId: string): string | undefined {
-  // oRPC writes a zod example into the schema; a route's own spec can put one on the parameter
-  const example = parameter.example ?? parameter.schema.examples?.[0]
+  const example = parameter.schema.examples?.[0]
 
   if (example === undefined && parameter.required) {
     throw new Error(`render the docs: the query parameter ${parameter.name} of ${operationId} has no example`)
