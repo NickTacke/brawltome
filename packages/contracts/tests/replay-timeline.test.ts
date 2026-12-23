@@ -152,6 +152,10 @@ const timeline: ReplayTimelineContract = {
     { step: 654, player: 2, move: 'LanceNeutralCombo', powerId: 73, flags: 2147484296, exhausted: false, parent: 0 },
     { step: 1888, player: 1, move: 'PistolAirUpHeavyExhaust', powerId: 176, flags: 0, exhausted: true, parent: null },
   ],
+  shakes: [
+    [40, 6],
+    [50, 4.5],
+  ],
 }
 
 describe('replay timeline contract', () => {
@@ -159,8 +163,8 @@ describe('replay timeline contract', () => {
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
   })
 
-  test('reads a timeline from an older parser, without the stage, motion, boxes, launches or casts', () => {
-    const empty = { hitboxes: null, hurtboxes: null, launches: null, casts: null }
+  test('reads a timeline from an older parser, without the stage, motion, boxes, launches, casts or shakes', () => {
+    const empty = { hitboxes: null, hurtboxes: null, launches: null, casts: null, shakes: null }
     const older = { ...timeline, stage: null, motion: null, ...empty }
 
     expect(replayTimelineSchema.parse(older)).toEqual(older)
