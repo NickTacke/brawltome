@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  CAMERA,
-  type CameraOptions,
-  type CameraTimeline,
-  cameraInputs,
-  framedItems,
-  GameCamera,
-} from '../src/camera.ts'
+import type { CameraOptions, CameraTimeline } from '../src/camera.ts'
+import { CAMERA, cameraInputs, framedItems, GameCamera } from '../src/camera.ts'
 import type { Rect, Timeline } from '../src/index.ts'
 import { cameraAt, cameraTrack } from '../src/index.ts'
 

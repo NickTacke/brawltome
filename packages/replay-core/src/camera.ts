@@ -600,6 +600,7 @@ function dangerEndOf(object: CameraObject, animations: Array<[string, string]>):
     from,
     isDanger: index !== null && animations[index]?.[1] === 'Danger',
   }))
+
   const start = runs.findIndex((run) => run.isDanger)
 
   if (start < 0) {
