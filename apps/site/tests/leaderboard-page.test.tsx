@@ -99,6 +99,8 @@ describe('leaderboard page', () => {
     const html = renderBoard(boardWith({ dayChange: { placesClimbed: 1, rating: 47, wins: 20, losses: 1 } }))
 
     expect(html).toContain('title="Up 1 place in 24 h"')
+    // the arrow's link is hidden from a screen reader
+    expect(html).toContain('<span class="sr-only">Up 1 place in 24 h</span>')
     expect(html).toContain('+47')
     expect(html).toContain('20W 1L in 24 h')
   })
