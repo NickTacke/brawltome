@@ -8,6 +8,10 @@
     "height": 1140
   },
   "hud": {
+    "width": 1152,
+    "height": 648
+  },
+  "tags": {
     "width": 882,
     "height": 495
   },

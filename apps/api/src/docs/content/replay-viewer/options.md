@@ -57,6 +57,7 @@ viewer.current?.drawStill(canvas, { step: 3591 }) // a picture of a step, on you
   defaultOverlays={{ stun: true }} // what is drawn over the match
   trailSteps={60} // how far back the trail goes
   drawOverlay={(ctx, frame) => {}} // draw something of your own
+  overlaySwitch={{ label: 'My lines' }} // a switch for it in the View menu, off at first
   playerColors={{ 1: '#3987e5' }} // a colour per player slot
   aspectRatio={16 / 9} // the shape of the stage
 />

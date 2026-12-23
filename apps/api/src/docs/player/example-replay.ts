@@ -6,7 +6,7 @@ const demoReplay = new URL('../../../../../packages/replay-viewer/demo/public/du
 // the file of that match, which its art is looked up by
 const exampleDigest = 'sha256:4a03d9fca5808f69e961d05df60ff3b04213c6b9a8d5182686d64ea39a425689'
 
-const standInNames = ['Player A', 'Player B']
+const standInNames = ['Alpha', 'Bravo']
 
 type ExampleReplay = {
   id: string

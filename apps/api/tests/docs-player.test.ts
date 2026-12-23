@@ -42,8 +42,8 @@ describe('the docs player', () => {
       id: 'example',
       match: {
         players: [
-          { name: 'Player A', brawlhallaId: 1 },
-          { name: 'Player B', brawlhallaId: 2 },
+          { name: 'Alpha', brawlhallaId: 1 },
+          { name: 'Bravo', brawlhallaId: 2 },
         ],
       },
     })
