@@ -1,5 +1,5 @@
 import type { RankedObservation, RankedValues } from '../domain/ranked-observation'
-import { withNewerObservation, withNewerOneVsOneObservation } from '../domain/ranked-observation'
+import { isRepeatedV0Answer, withNewerObservation, withNewerOneVsOneObservation } from '../domain/ranked-observation'
 import type { MainLegend, RankedSnapshot, RatingHistoryPoint } from '../ranked/model'
 import { deriveObservedRatingDirection } from '../ranked/model'
 import type { CrawlOnlyRow } from './crawl-only-standings'
@@ -98,14 +98,29 @@ function mapHistoryPoint(row: HistoryRow): RatingHistoryPoint {
     tier: row.tier,
     wins: row.wins,
     games: row.games,
+    // installed overlays reject a source they don't know, so ladder points go out as the kind they already know
     source: row.history_source === 'v2-legacy' ? 'legacy-v2' : 'v0-player-snapshot',
     recordedAt: row.recorded_at,
   }
 }
 
+function isRepeatedAnswer({
+  history_source,
+  games,
+  recorded_at,
+  ladder_games,
+  ladder_observed_at,
+}: HistoryRow): boolean {
+  if (history_source !== 'v0-player-snapshot' || ladder_games === null || !ladder_observed_at) {
+    return false
+  }
+
+  return isRepeatedV0Answer({ games, at: recorded_at }, { games: ladder_games, at: ladder_observed_at })
+}
+
 export function mapRankedSnapshot(rows: RankedSnapshotRows): RankedSnapshot {
   const refreshedAt = rows.profile.last_success_at
-  const ratingHistory = rows.history.map(mapHistoryPoint)
+  const ratingHistory = rows.history.filter((row) => !isRepeatedAnswer(row)).map(mapHistoryPoint)
 
   return {
     oneVsOne: mapOneVsOne(rows.profile),

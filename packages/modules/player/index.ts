@@ -25,6 +25,7 @@ import { dropPrimaryMonitoringWatermarkView } from './migrations/0022-drop-prima
 import { addTeammateNameSignals } from './migrations/0023-add-teammate-name-signals'
 import { dropRankedPulseTables } from './migrations/0024-drop-ranked-pulse-tables'
 import { addLadderDays } from './migrations/0025-add-ladder-days'
+import { addStandingHistory } from './migrations/0026-add-standing-history'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
@@ -214,6 +215,7 @@ const migrations = [
   addTeammateNameSignals,
   dropRankedPulseTables,
   addLadderDays,
+  addStandingHistory,
 ] as const
 
 export const playerModule = {

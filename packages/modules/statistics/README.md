@@ -33,6 +33,9 @@ V1 drops out for everybody at once, mostly for less than a minute, and answers 4
 tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a
 rate limit or after four minutes, the run stops and the next one goes on.
 
+A row keeps each legend's rating and peak rating too. Nothing shows them yet, and rows from before 2026-12-23 don't have
+them until the player is read again.
+
 A new season is only noticed some time after it started. Until then its first games come in under the old season: a read
 with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a
 reader has to leave out the rows of a season whose `observed_at` is after the next one started.

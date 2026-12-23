@@ -3,6 +3,7 @@ import { getLegendById } from '@brawltome/game-data/legends'
 import { legendSlug } from '@brawltome/game-data/reference-data'
 import { decodeV0CareerNameCandidate } from './career/source'
 import type { PlayerDiscoveryFact, PlayerDiscoverySnapshotStream, PlayerDiscoverySource } from './discovery-facts'
+import { isLadderNewer } from './domain/ranked-observation'
 import { isUsablePlayerName, selectCanonicalPlayerName } from './reference'
 
 const deliveredTrimBatch = 1_000
@@ -13,6 +14,7 @@ type FactRow = {
   last_success_at: Date | null
   region: string | null
   rating: number | null
+  games: number | null
   ranked_main_legend_name_key: string | null
 }
 type CareerProfileRow = {
@@ -32,7 +34,13 @@ type LegacyRow = {
 type AliasRow = { brawlhalla_id: number; display_alias: string }
 type CareerLegendRow = { brawlhalla_id: number; legend_name_key: string }
 type LeaderboardNameRow = { brawlhalla_id: number; player_name: string; observed_at: Date }
-type LeaderboardRankedRow = { brawlhalla_id: number; region: string; rating: number; observed_at: Date }
+type LeaderboardRankedRow = {
+  brawlhalla_id: number
+  region: string
+  rating: number
+  games: number
+  observed_at: Date
+}
 
 const snapshotBatchSize = 1_000
 
@@ -50,7 +58,7 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
   }
 
   const ranked = await sql<FactRow[]>`
-    SELECT brawlhalla_id, player_name, last_success_at, region, rating, ranked_main_legend_name_key
+    SELECT brawlhalla_id, player_name, last_success_at, region, rating, games, ranked_main_legend_name_key
     FROM players.ranked_profiles
     ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
   `
@@ -68,7 +76,7 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
   `
 
   const leaderboardRanked = await sql<LeaderboardRankedRow[]>`
-    SELECT brawlhalla_id, region, rating, observed_at
+    SELECT brawlhalla_id, region, rating, games, observed_at
     FROM players.leaderboard_ranked_observations
     ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
   `
@@ -190,14 +198,18 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
         }
       }
 
-      // a leaderboard observation newer than the last V0 refresh carries the current rating and region
+      // a leaderboard observation newer than the last V0 answer carries the current rating and region
       const observed = leaderboardRankedById.get(brawlhallaId)
 
       const canonicalSuccessAt = canonical?.last_success_at ?? null
 
       const observedIsNewest =
         observed !== undefined &&
-        (canonicalSuccessAt === null || observed.observed_at.getTime() > canonicalSuccessAt.getTime())
+        (canonicalSuccessAt === null ||
+          isLadderNewer(
+            { games: canonical?.games ?? 0, at: canonicalSuccessAt },
+            { games: observed.games, at: observed.observed_at },
+          ))
 
       const rawRating = observedIsNewest ? observed.rating : canonicalAvailable ? canonical.rating : fallback?.rating
 

@@ -9573,7 +9573,7 @@ pub mod types {
     ///        "observationCount": {
     ///          "type": "integer",
     ///          "format": "int32",
-    ///          "maximum": 365.0,
+    ///          "maximum": 2000.0,
     ///          "minimum": 2.0
     ///        },
     ///        "ratingChange": {
@@ -9775,7 +9775,7 @@ pub mod types {
     ///        },
     ///        "additionalProperties": false
     ///      },
-    ///      "maxItems": 365
+    ///      "maxItems": 2000
     ///    },
     ///    "soloQueue": {
     ///      "type": "array",
@@ -10027,7 +10027,7 @@ pub mod types {
     ///        "observationCount": {
     ///          "type": "integer",
     ///          "format": "int32",
-    ///          "maximum": 365.0,
+    ///          "maximum": 2000.0,
     ///          "minimum": 2.0
     ///        },
     ///        "ratingChange": {
@@ -10229,7 +10229,7 @@ pub mod types {
     ///        },
     ///        "additionalProperties": false
     ///      },
-    ///      "maxItems": 365
+    ///      "maxItems": 2000
     ///    },
     ///    "soloQueue": {
     ///      "type": "array",
@@ -10817,7 +10817,7 @@ pub mod types {
     ///    "observationCount": {
     ///      "type": "integer",
     ///      "format": "int32",
-    ///      "maximum": 365.0,
+    ///      "maximum": 2000.0,
     ///      "minimum": 2.0
     ///    },
     ///    "ratingChange": {

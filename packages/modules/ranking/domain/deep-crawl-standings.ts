@@ -1,9 +1,9 @@
 import type { SourceLeaderboardPage } from './leaderboard-source'
 import { resolveTier } from './resolve-tier'
 
-export type LeaderboardDeepCrawlStanding = {
-  brawlhallaId: number
-  name: string
+export type LeaderboardDeepCrawlName = { brawlhallaId: number; name: string }
+
+export type LeaderboardDeepCrawlStanding = LeaderboardDeepCrawlName & {
   region: string
   rating: number
   peakRating: number
@@ -40,7 +40,15 @@ export type LeaderboardDeepCrawlTeam = Omit<LeaderboardDeepCrawlStanding, 'brawl
   brawlhallaIdTwo: number
 }
 
-// fixed 2v2 rows carry the usernames from when the team formed, so only the team's numbers are kept
+// fixed 2v2 rows carry the usernames from when the team formed, so these only name players we have no name for
+export function leaderboardDeepCrawlTeamNames(page: SourceLeaderboardPage): LeaderboardDeepCrawlName[] {
+  return page.rankings.flatMap(({ identity }) =>
+    identity.type === 'fixed-two-vs-two-team'
+      ? identity.players.map(({ id, username }) => ({ brawlhallaId: id, name: username }))
+      : [],
+  )
+}
+
 export function leaderboardDeepCrawlTeams(page: SourceLeaderboardPage): LeaderboardDeepCrawlTeam[] {
   return page.rankings.flatMap((row) => {
     if (row.identity.type !== 'fixed-two-vs-two-team') {
