@@ -208,6 +208,7 @@
         "@brawltome/accounts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
         "drizzle-orm": "0.45.4",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "typescript": "^5.7.0",
@@ -317,6 +318,7 @@
     "packages/modules/replay-api": {
       "name": "@brawltome/replay-api",
       "dependencies": {
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
         "@brawltome/replays": "workspace:*",
