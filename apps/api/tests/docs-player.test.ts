@@ -98,10 +98,11 @@ describe('the docs player', () => {
     expect((await failing.fetch(new Request(`http://api.test${exampleReplayPath}`))).status).toBe(200)
   })
 
-  test('has a button for the screen shake only while its match has shakes', async () => {
+  test('has a button for the screen shake and the sidekicks only while its match has them', async () => {
     const { timeline } = await readExampleReplay()
 
     expect(overlayChoices.includes('shake')).toBe(Boolean(timeline.shakes?.length))
+    expect(overlayChoices.includes('sidekicks')).toBe(Boolean(timeline.sidekicks?.length))
   })
 
   test('only loads its script and styles on the pages that play a match', async () => {

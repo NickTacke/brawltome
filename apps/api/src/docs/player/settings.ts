@@ -18,14 +18,17 @@ export const moments: readonly Moment[] = [
   { label: 'Last stock', step: 10150, options: { from: 10000, slowMs: 400 } },
 ]
 
-// the example match was read before a replay had its screen shakes, so there is nothing to switch
-export const overlayChoices: readonly OverlayName[] = OVERLAY_NAMES.filter((name) => name !== 'shake')
+// the example match was read before a replay had its screen shakes and sidekicks, so there is nothing to switch
+const notInExample = new Set<OverlayName>(['shake', 'sidekicks'])
+
+export const overlayChoices = OVERLAY_NAMES.filter((name) => !notInExample.has(name))
 
 export const overlayNotes: Record<OverlayName, string> = {
   hud: "Each player's damage and stocks, in the corner.",
   names: 'The first three letters of each name. Click the match and hold Tab for the whole name.',
   knockouts: 'Who knocked out whom, right after it.',
   shake: 'The screen shakes on a hard hit or a KO.',
+  sidekicks: 'Who carries a player back in after a KO.',
   inputs: 'The buttons each player holds, and their move.',
   trail: 'The last second of each path.',
   path: 'Where each player went this stock.',
