@@ -39,7 +39,11 @@ console.log(
 
 console.log(`patches from the library: ${pool.report().libraryPatches.length}`)
 
-console.log(artFormat === null ? `art export off: none at ${config.animsPath}` : `art export on: format ${artFormat}`)
+console.log(
+  artFormat === null
+    ? `art export off: no bundle with render --plan-first at ${config.animsPath}`
+    : `art export on: format ${artFormat}`,
+)
 
 if (artFormat !== null) {
   console.log(setFormat === null ? 'pre-drawn sets off' : `pre-drawn sets on: format ${setFormat}`)
@@ -76,7 +80,6 @@ async function artLoop(format: number): Promise<void> {
     workDir: config.workDir,
     artFormat: format,
     setFormat,
-    processesDuringArt: config.processesDuringArt,
     renewEveryMs: config.renewEveryMs,
     exportTimeoutMs: config.exportTimeoutMs,
     warmTimeoutMs: config.warmTimeoutMs,

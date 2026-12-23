@@ -22,7 +22,6 @@ describe('worker settings', () => {
       replayTimeoutMs: 300_000,
       restartDelayMs: 10_000,
       animsPath: '/opt/anims/current',
-      processesDuringArt: 1,
       exportTimeoutMs: 900_000,
       warmTimeoutMs: 3_600_000,
       predrawTimeoutMs: 43_200_000,
@@ -54,10 +53,10 @@ describe('worker settings', () => {
     expect(readConfig({ ...env, REPLAY_LIBRARY_PATH: '/other/library.json' }).libraryPath).toBe('/other/library.json')
   })
 
-  test('the export bundle and the processes left during an export can be changed', () => {
-    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_ANIMS_PATH: '/srv/anims', REPLAY_PROCESSES_DURING_ART: '2' }
+  test('the export bundle can be somewhere else', () => {
+    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_ANIMS_PATH: '/srv/anims' }
 
-    expect(readConfig(env)).toMatchObject({ animsPath: '/srv/anims', processesDuringArt: 2 })
+    expect(readConfig(env).animsPath).toBe('/srv/anims')
   })
 
   test('the time a warm may take can be changed, to a whole number of milliseconds', () => {
@@ -103,7 +102,10 @@ describe('the art format', () => {
   }
 
   test('is the format the export bundle writes', () => {
-    const animsPath = bundle({ 'scripts/export.ts': '', 'src/format.ts': 'export const FORMAT = 3;\n' })
+    const animsPath = bundle({
+      'scripts/export.ts': '// render --plan-first',
+      'src/format.ts': 'export const FORMAT = 3;\n',
+    })
 
     expect(readArtFormat(animsPath)).toBe(3)
   })
@@ -113,8 +115,16 @@ describe('the art format', () => {
     expect(readArtFormat('/no/such/folder')).toBeNull()
   })
 
+  test('is null for a bundle from before render --plan-first', () => {
+    const files = { 'scripts/export.ts': '// render', 'src/format.ts': 'export const FORMAT = 3;\n' }
+
+    expect(readArtFormat(bundle(files))).toBeNull()
+  })
+
   test('is null when the bundle does not say its format', () => {
-    expect(readArtFormat(bundle({ 'scripts/export.ts': '', 'src/format.ts': 'export const OTHER = 1;\n' }))).toBeNull()
+    const files = { 'scripts/export.ts': '// render --plan-first', 'src/format.ts': 'export const OTHER = 1;\n' }
+
+    expect(readArtFormat(bundle(files))).toBeNull()
   })
 })
 

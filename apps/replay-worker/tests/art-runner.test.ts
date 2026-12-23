@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ArtClient, ArtClientConfig } from '../src/art-client'
 import { createArtClient } from '../src/art-client'
-import type { Exporter } from '../src/art-export'
+import type { Exporter, StartedRender } from '../src/art-export'
 import { createExporter } from '../src/art-export'
 import type { ArtRunnerDeps } from '../src/art-runner'
 import { ArtRunner } from '../src/art-runner'
@@ -384,6 +384,22 @@ describe('the art runner', () => {
 
         return exporter.run(args, options)
       },
+      startRender: (args, options) => {
+        received.calls.push('plan')
+        received.exports.push(args)
+
+        const started = exporter.startRender(args, options)
+
+        return {
+          ...started,
+          render: () => {
+            received.calls.push('render')
+            received.haves.set('render', haveOf(args))
+
+            return started.render()
+          },
+        }
+      },
     }
   }
 
@@ -426,19 +442,12 @@ describe('the art runner', () => {
       art: artClient(),
       pool: {
         report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
-        limitTo: async (count) => {
-          received.calls.push(`limit ${count}`)
-        },
-        unlimit: () => {
-          received.calls.push('unlimit')
-        },
       },
       exporter: recorded(exporter),
       gameRoot: join(root, 'games'),
       workDir: join(root, 'work'),
       artFormat: 3,
       setFormat: null,
-      processesDuringArt: 1,
       renewEveryMs: 60_000,
       exportTimeoutMs: 10_000,
       warmTimeoutMs: 10_000,
@@ -470,9 +479,7 @@ describe('the art runner', () => {
       'plan',
       'missing',
       `get ${presentGroup}`,
-      'limit 1',
       'render',
-      'unlimit',
       'missing',
       ...received.puts.map(() => 'put'),
       'packed-result',
@@ -750,14 +757,56 @@ describe('the art runner', () => {
     expect(warnings()).toEqual([])
   })
 
-  test('a failed render reports export-failed, and the pool is unlimited after it', async () => {
+  test('a failed render reports export-failed', async () => {
     nextJob = { kind: 'match', fake: 'crash-render' }
 
     await runner().runOnce()
 
-    expect(received.calls.slice(-4)).toEqual(['limit 1', 'render', 'unlimit', 'failure'])
+    expect(received.calls.slice(-2)).toEqual(['render', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('boom') }])
     expect(warnings()).toEqual([])
+  })
+
+  test('a plan past its timeout reports export-failed', async () => {
+    nextJob = { kind: 'match', fake: 'hang-plan' }
+
+    await runner({ exportTimeoutMs: 500 }).runOnce()
+
+    expect(received.calls).toEqual(['claim', 'plan', 'failure'])
+
+    expect(received.failures).toEqual([
+      { code: 'export-failed', message: expect.stringContaining('plan was stopped after 500 ms') },
+    ])
+  })
+
+  test('an export the machine killed while it waited for its files reports worker-error', async () => {
+    nextJob = { kind: 'match', fake: 'kill-after-plan' }
+
+    await runner().runOnce()
+
+    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('was killed') }])
+  })
+
+  test('an export whose match is not drawn after all is stopped', async () => {
+    const exporter = createExporter({ command: fakeExport })
+    const renders: StartedRender[] = []
+
+    const kept: Exporter = {
+      ...exporter,
+      startRender: (args, options) => {
+        const started = exporter.startRender(args, options)
+
+        renders.push(started)
+
+        return started
+      },
+    }
+
+    nextJob = { kind: 'match', fake: 'bad-plan' }
+
+    await runner({ exporter: kept }).runOnce()
+
+    expect(await Promise.all(renders.map((started) => started.render()))).toEqual([{ kind: 'stopped' }])
   })
 
   test('a render the machine killed reports worker-error, so the match is tried again', async () => {
@@ -777,25 +826,20 @@ describe('the art runner', () => {
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('413') }])
   })
 
-  test('a render past its timeout reports export-failed, and the pool is unlimited after it', async () => {
+  test('a render past its timeout reports export-failed', async () => {
     nextJob = { kind: 'match', fake: 'hang-render' }
 
     await runner({ exportTimeoutMs: 500, warmTimeoutMs: 60_000 }).runOnce()
 
-    expect(received.calls.slice(-4)).toEqual(['limit 1', 'render', 'unlimit', 'failure'])
+    expect(received.calls.slice(-2)).toEqual(['render', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('500 ms') }])
   })
 
-  test('the pool is unlimited even when the render throws, and the job fails with worker-error', async () => {
-    const real = createExporter({ command: fakeExport })
-
+  test('a render that throws fails the job with worker-error', async () => {
     const throwing: Exporter = {
-      run: async (args, options) => {
-        if (args[0] === 'render') {
-          throw new Error('spawn failed')
-        }
-
-        return real.run(args, options)
+      ...createExporter({ command: fakeExport }),
+      startRender: () => {
+        throw new Error('spawn failed')
       },
     }
 
@@ -803,27 +847,7 @@ describe('the art runner', () => {
 
     await runner({ exporter: throwing }).runOnce()
 
-    expect(received.calls.slice(-3)).toEqual(['limit 1', 'unlimit', 'failure'])
     expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('spawn failed') }])
-  })
-
-  test('the pool is unlimited even when limiting it fails', async () => {
-    nextJob = { kind: 'match', fake: 'ok' }
-
-    const pool = {
-      report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
-      limitTo: async () => {
-        throw new Error('the pool could not stop a process')
-      },
-      unlimit: () => {
-        received.calls.push('unlimit')
-      },
-    }
-
-    await runner({ pool }).runOnce()
-
-    expect(received.calls.slice(-2)).toEqual(['unlimit', 'failure'])
-    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('could not stop') }])
   })
 
   test('renews the lease while the export runs', async () => {
@@ -843,7 +867,7 @@ describe('the art runner', () => {
     await runner({ renewEveryMs: 100, exportTimeoutMs: 10_000 }).runOnce()
 
     expect(Date.now() - startedMs).toBeLessThan(3000)
-    expect(received.calls.filter((call) => call !== 'renew').slice(-3)).toEqual(['limit 1', 'render', 'unlimit'])
+    expect(received.calls.filter((call) => call !== 'renew').at(-1)).toBe('render')
     expect(received.puts).toEqual([])
     expect(received.results).toEqual([])
     expect(received.failures).toEqual([])
@@ -863,9 +887,7 @@ describe('the art runner', () => {
       'warm --list',
       'missing',
       `get ${presentMap}`,
-      'limit 1',
       'warm',
-      'unlimit',
       'missing',
       ...received.puts.map(() => 'put'),
       'result',
@@ -942,7 +964,7 @@ describe('the art runner', () => {
 
     await runner({ exportTimeoutMs: 60_000, warmTimeoutMs: 500 }).runOnce()
 
-    expect(received.calls.slice(-4)).toEqual(['limit 1', 'warm', 'unlimit', 'failure'])
+    expect(received.calls.slice(-2)).toEqual(['warm', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('500 ms') }])
   })
 
@@ -990,7 +1012,6 @@ describe('the art runner', () => {
 
       expect(reads.slice(1).sort()).toEqual(fakeMatchSets.map((path) => `get ${path}`).sort())
 
-      expect(argsOf('plan').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
       expect(argsOf('render').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
 
       // the render reads the sets' files to cut them down, but they aren't offered for upload, and neither are the
@@ -1063,7 +1084,6 @@ describe('the art runner', () => {
       expect(await runner({ setFormat }).runOnce()).toBe('done')
 
       expect(received.calls.slice(0, 3)).toEqual(['claim', `get ${refusedIndex.path}`, 'plan'])
-      expect(argsOf('plan')).not.toContain('--sets')
       expect(argsOf('render')).not.toContain('--sets')
       expect(received.failures).toEqual([])
 
@@ -1280,17 +1300,26 @@ describe('the art runner', () => {
       const exporter = createExporter({ command: fakeExport })
       let left = count
 
+      const queueMatch = () => {
+        if (left > 0) {
+          left -= 1
+          claimedJobId = matchJobId
+          nextJob = { kind: 'match', fake }
+        }
+      }
+
       return {
         run: (args, options) => {
-          const isFirstPart = args.includes('--shard') && args[args.indexOf('--shard') + 1]?.startsWith('1/')
-
-          if ((isFirstPart || args[0] === 'plan') && left > 0) {
-            left -= 1
-            claimedJobId = matchJobId
-            nextJob = { kind: 'match', fake }
+          if (args.includes('--shard') && args[args.indexOf('--shard') + 1]?.startsWith('1/')) {
+            queueMatch()
           }
 
           return exporter.run(args, options)
+        },
+        startRender: (args, options) => {
+          queueMatch()
+
+          return exporter.startRender(args, options)
         },
       }
     }
@@ -1344,9 +1373,7 @@ describe('the art runner', () => {
         'predraw name',
         'predraw draw',
         'plan',
-        'limit 1',
         'render',
-        'unlimit',
         'packed-result',
         'predraw draw',
         'predraw merge',

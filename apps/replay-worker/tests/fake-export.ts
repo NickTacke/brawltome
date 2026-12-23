@@ -1,12 +1,11 @@
-// stands in for the brawlhalla-anims export (export.ts plan|render|warm|predraw, see its README). the line's fake field
-// says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render,
-// kill-render. a warm for patch 11.01 never
-// ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
-// long reason. a predraw names four sets, one merged group of the two class sets and one effect; its draw for 11.01
-// draws the first and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a
-// draw run without --shard writes the merged group itself, as the export's does. with --sets, plan and render name
-// every set of the index but the class sets, which their merged group stands in for, the render cuts them down to one
-// group of the match's own, and both refuse an index of another set
+// stands in for the brawlhalla-anims export (export.ts render --plan-first|warm|predraw, see its README). the line's
+// fake field says what to do: ok (the default), no-animations, bad-plan, hang-plan, kill-after-plan,
+// crash-render, hang-render, kill-render. a warm for patch 11.01 never ends, one for 11.02 lists a path outside the
+// store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very long reason. a predraw names four sets, one
+// merged group of the two class sets and one effect; its draw for 11.01 draws the first and never ends, the one for
+// 11.03 fails the last, and the merged group of 11.04 can't be written. a draw run without --shard writes the merged
+// group itself, as the export's does. with --sets, a render names every set of the index but the class sets, which
+// their merged group stands in for, cuts them down to one group of the match's own, and refuses an index of another set
 // format or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -117,6 +116,7 @@ async function main(): Promise<void> {
       check: { type: 'boolean' },
       shard: { type: 'string' },
       'effect-pixels-per-unit': { type: 'string' },
+      'plan-first': { type: 'boolean' },
     },
   })
 
@@ -134,7 +134,7 @@ async function main(): Promise<void> {
     fail(`no game folder ${gameFolder}`)
   }
 
-  // warm <game folder> <store>; plan and render <game folder> <line> [<store>]
+  // warm <game folder> <store>; render <game folder> <line> <store>
   if (command === 'warm') {
     return warm(positionals[2] ?? '', values)
   }
@@ -151,8 +151,18 @@ async function main(): Promise<void> {
 
   const sets = values.sets ? setsOf(values.sets, gameFolder) : null
 
-  if (command === 'plan') {
-    return plan(basename(gameFolder), line.fake === 'bad-plan', sets)
+  if (line.fake === 'hang-plan') {
+    await new Promise<never>(() => {})
+  }
+
+  plan(basename(gameFolder), line.fake === 'bad-plan', sets)
+
+  if (line.fake === 'kill-after-plan') {
+    process.kill(process.pid, 'SIGKILL')
+  }
+
+  if (!values['plan-first'] || !(await hearsGoAhead())) {
+    fail('stdin never said "render"')
   }
 
   if (line.fake === 'crash-render') {
@@ -171,6 +181,14 @@ async function main(): Promise<void> {
   render(store, values.have ?? '', values.manifest ?? '', sets)
 }
 
+async function hearsGoAhead(): Promise<boolean> {
+  for await (const line of console) {
+    return line === 'render'
+  }
+
+  return false
+}
+
 function plan(patch: string, isBad: boolean, sets: string[] | null): void {
   const paths = isBad ? [...fakeGroups, '../../outside.json'] : fakeGroups
   const groups = paths.map((path) => ({ fingerprint: path.slice(4, 36), path, kind: 'core' }))
@@ -181,8 +199,8 @@ function plan(patch: string, isBad: boolean, sets: string[] | null): void {
 
 type FakeIndex = { skins: Record<string, string>; format: unknown; game: unknown }
 
-// the sets a match of the index is drawn from. like the export, plan and render refuse an index of another set
-// format or one named from another game file
+// the sets a match of the index is drawn from. like the export, a render refuses an index of another set format
+// or one named from another game file
 function setsOf(indexFile: string, gameFolder: string): string[] {
   const index = JSON.parse(readFileSync(indexFile, 'utf8')) as FakeIndex
 
