@@ -13,7 +13,7 @@ const loads: Array<{ manifestUrl: string; baseUrl: string; signal: AbortSignal |
 // the pack of a drawable: the animations it has, each five frames long
 const packOf = (has: number[]) => ({
   has: (index: number) => has.includes(index),
-  frameCount: (index: number) => (has.includes(index) ? 5 : 0),
+  frameCount: (index: number): number => (has.includes(index) ? 5 : 0),
 })
 
 type FakeReplay = ReturnType<typeof fakeReplay>
@@ -1014,6 +1014,31 @@ describe('drawSidekick', () => {
     expect(posesDrawn().map((pose) => pose.animationIndex)).toEqual([7, 1, 6])
     // six steps of 0.384 frames in, and turned with the sidekick
     expect(posesDrawn()[0]).toMatchObject({ frame: 2, look: '-', matrix: [-1, 0, 0, 1, 102.2, -158.3] })
+  })
+
+  // measured in the game: twelve frames in 32 steps, then from the first again
+  test('starts the trails over as the game does', async () => {
+    replay.objects = { ...replay.objects, animations: { ...packOf([1, 6, 7]), frameCount: () => 12 } }
+
+    const art = await loadedArt()
+
+    for (const stepsInState of [1, 32, 33]) {
+      art.drawSidekick?.(ctx(), sidekick({ state: 'passing', stepsInState }))
+    }
+
+    const trails = posesDrawn().filter((pose) => pose.animationIndex === 6)
+
+    expect(trails.map((pose) => pose.frame)).toEqual([0, 11, 0])
+  })
+
+  test('asks for the first frame of a trail that is still on its way', async () => {
+    replay.objects = { ...replay.objects, animations: packOf([1]) }
+
+    const art = await loadedArt()
+
+    art.drawSidekick?.(ctx(), sidekick({ state: 'passing', stepsInState: 7 }))
+
+    expect(posesDrawn().map((pose) => pose.frame)).toEqual([0, 3, 0])
   })
 
   test('flies without its trails in a match drawn before they were', async () => {

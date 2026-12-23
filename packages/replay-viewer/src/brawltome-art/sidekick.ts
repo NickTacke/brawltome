@@ -11,7 +11,8 @@ import { animationIndexOf, animationKey } from './poses'
 // where the game hangs the trails on it, in its own units
 const TRAIL_PLACES = { over: [-94.2, -222.35], under: [-2.2, -208.3] } as const
 
-// the game starts them on its second step, and plays every animation at 24 frames a second
+// the game starts them on its second step, plays every animation at 24 frames a second, and starts a trail over from
+// its first frame on the step after its last
 const TRAIL = { fromStep: 1, framesPerStep: 0.384 }
 
 const poseOf = (animationIndex: number, frame: number, matrix: Matrix): ObjectPose => ({
@@ -34,8 +35,10 @@ function trailPose(replay: Replay, drawing: SidekickDrawing, trail: keyof typeof
   }
 
   const [x, y] = TRAIL_PLACES[trail]
-  const count = replay.objects?.animations.frameCount(animationIndex) ?? 0
-  const frame = Math.min(Math.floor(steps * TRAIL.framesPerStep), Math.max(0, count - 1))
+  // none while the trail is on its way
+  const count = replay.objects?.animations.frameCount(animationIndex) || 1
+  const stepsPerRound = Math.ceil(count / TRAIL.framesPerStep)
+  const frame = Math.floor((steps % stepsPerRound) * TRAIL.framesPerStep)
 
   return [poseOf(animationIndex, frame, multiply(drawing.matrix, [1, 0, 0, 1, x, y]))]
 }
