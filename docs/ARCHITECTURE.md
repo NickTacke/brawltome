@@ -144,6 +144,10 @@ Migrations still have to be backward compatible with the release that serves dur
   queue lease call the fence functions `@brawltome/queue` exports, which take the caller's transaction. Deployed
   migrations are skipped; a new migration may name another module's schema only when its `requires` lists a
   migration of that module.
+- A module's `domain/` never imports its own `api/`, `db/`, `jobs/`, `planners/`, `refresh/`, `source/` or `index.ts`,
+  nor a package that gives access to a database (`databasePackages`: drizzle, postgres and foundation). Type imports
+  count too. It covers the modules in `pureDomainModules`, which is every module with a `domain/` except `esports`,
+  whose domain imports types from its `source/`, and `queue`, whose domain imports one from its `jobs/`.
 - A module's `index.ts` exports no drizzle tables, views or schemas. drizzle queries hold no `schema.table` text, so the
   SQL check above couldn't see another module querying them.
 - Every module a module may import is in its `dependsOn`, so an import never points at a module that isn't loaded.

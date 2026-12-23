@@ -277,6 +277,67 @@ describe('dependency architecture', () => {
     expect(rulesFor(fixture)).toContain('app-to-app')
   })
 
+  it.each([
+    '../api/procedures',
+    '../db/tables',
+    '../db/ranked/read-profile',
+    '../jobs/refresh-job',
+    '../planners/freshness',
+    '../refresh/plan',
+    '../source/client',
+    '../source',
+    '../index',
+    '..',
+    '@fixture/players',
+    'database-client',
+    'database-client/core',
+  ])('rejects %s in the domain folder of a module on the list', (importPath) => {
+    const fixture = withImport('@fixture/players', importPath, {
+      dependency: 'database-client',
+      file: 'packages/players/domain/rating.ts',
+    })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([
+      expect.objectContaining({ rule: 'domain-import', file: 'packages/players/domain/rating.ts', importPath }),
+    ])
+  })
+
+  it.each(['./season', '../model', '../database', '@fixture/game-data'])(
+    'allows %s in a domain folder',
+    (importPath) => {
+      const fixture = withImport('@fixture/players', importPath, { file: 'packages/players/domain/rating.ts' })
+
+      expect(checkArchitecture(fixture, policy).violations).toEqual([])
+    },
+  )
+
+  it('leaves other folders and modules off the list out of the domain rule', () => {
+    const outsideDomain = withImport('@fixture/players', '../db/tables', { file: 'packages/players/api/profile.ts' })
+
+    const domainTest = withImport('@fixture/players', '../../source', {
+      file: 'packages/players/tests/domain/a.test.ts',
+    })
+
+    const unlisted = withImport('@fixture/rankings', '../db/tables', { file: 'packages/rankings/domain/board.ts' })
+
+    for (const fixture of [outsideDomain, domainTest, unlisted]) {
+      expect(checkArchitecture(fixture, policy).violations).toEqual([])
+    }
+  })
+
+  // a new module with a domain folder has to go on the list. these two import types from source/ and jobs/
+  it('keeps the domain folder of every module pure, except in esports and queue', () => {
+    const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
+
+    const modulesWithDomain = repository.workspaces
+      .filter(({ path, sourceFiles }) => sourceFiles.some((file) => file.path.startsWith(`${path}/domain/`)))
+      .map(({ name }) => name)
+
+    const unlisted = modulesWithDomain.filter((name) => !currentArchitecturePolicy.pureDomainModules.includes(name))
+
+    expect(unlisted).toEqual(['@brawltome/esports', '@brawltome/queue'])
+  })
+
   it('reads type-only contract imports without exposing application source', () => {
     const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
     const site = repository.workspaces.find(({ name }) => name === '@brawltome/site')

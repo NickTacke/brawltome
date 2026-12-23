@@ -25,6 +25,9 @@ Not every module needs every folder. Leave out the ones it has no use for.
 
 - `index.ts` is the only thing other packages may import. If something is exported from there, treat it as an API.
 - A module reads and writes only its own schema. To use another module's data, call that module's exports.
+- `domain/` never imports from the module's other folders or its `index.ts`, nor from drizzle, postgres or foundation,
+  which hands out the database client. The architecture check enforces it for the modules in `pureDomainModules` of its
+  policy, so a new module with a `domain/` goes on that list.
 - `routes` gets the shared `ModuleRuntime`. A module that needs more from the process exports a runtime type of its
   own, `ModuleRuntime` plus one field named after the module, and its procedures take that type. See replays'
   `ReplaysRuntime`, which replay-api's `ReplayApiRuntime` builds on because it reads replays' buckets too.
