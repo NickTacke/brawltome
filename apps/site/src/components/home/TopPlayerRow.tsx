@@ -18,7 +18,7 @@ export function TopPlayerRow({ entry, isRegionShown }: { entry: LeaderboardEntry
 
   return (
     <tr
-      className={`group/row rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] ${heightStyle} ${topPlayersGridStyle}`}
+      className={`group/row relative rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] ${heightStyle} ${topPlayersGridStyle}`}
     >
       <td>
         <PlaceCell place={entry.standing} dayChange={entry.dayChange} isFound={false} />
@@ -30,7 +30,7 @@ export function TopPlayerRow({ entry, isRegionShown }: { entry: LeaderboardEntry
         <Rating rating={entry.rating} peakRating={entry.peakRating} />
         <PhoneElo entry={entry} isDayShown={isDayShown} onDayShown={setIsDayShown} />
       </td>
-      <td className="relative flex justify-end max-md:hidden">
+      <td className="flex justify-end max-md:hidden">
         <DayElo entry={entry} />
       </td>
       <td className={`${statStyle} text-soft ${recordColumnStyle}`}>

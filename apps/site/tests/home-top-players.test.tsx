@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { TopPlayers } from '../src/components/home/TopPlayers'
 import { routeTree } from '../src/routeTree.gen'
 import { leaderboardBody } from './ranking-fixtures'
+import { rowLinks } from './row-links'
 
 type Shown = { changes?: Partial<LeaderboardEntry>; isRegionShown?: boolean; isLoading?: boolean }
 
@@ -33,6 +34,10 @@ describe("home's top players", () => {
     expect(html).toContain('title="Up 2 places in 24 h"')
     expect(html).toContain('+47')
     expect(html).toContain('13W 2L in 24 h')
+  })
+
+  test('open from anywhere in their row', () => {
+    expect(rowLinks(renderPlayers())).toEqual(['/player/1'])
   })
 
   test('name the region, except on the board of one region', () => {

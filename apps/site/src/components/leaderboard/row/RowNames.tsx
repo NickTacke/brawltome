@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { fixEncoding } from '../../../lib'
 import type { EntryPlayer } from '../../home/entry-players'
+import { aboveRowLinkStyle, rowLinkStyle } from '../../table-styles'
 import { ValhallanStar } from './ValhallanStar'
 
 const stackedTeamStyle = 'text-[0.9375rem] leading-[1.15rem]'
@@ -14,6 +15,7 @@ type RowNamesProps = {
   isStacked?: boolean
 }
 
+// the first player's link covers the whole row, a teammate's name keeps its own.
 // two names share a line only where there is room for both, and there only the longer one gives way
 export function RowNames({ players, isValhallan, isStacked = false }: RowNamesProps) {
   const isTeam = players.length > 1
@@ -36,7 +38,7 @@ export function RowNames({ players, isValhallan, isStacked = false }: RowNamesPr
               params={{ id: String(player.brawlhallaId) }}
               preload={false}
               title={fixEncoding(player.name)}
-              className="truncate transition-colors hover:text-primary"
+              className={`truncate transition-colors hover:text-primary ${index === 0 ? rowLinkStyle : aboveRowLinkStyle}`}
             >
               {fixEncoding(player.name)}
             </Link>

@@ -4,6 +4,7 @@ import type { TopGuild } from '../../server/load-top-guilds'
 import { guildNameColour } from '../guilds/guild-styles'
 import { PlaceCell } from '../leaderboard/row/PlaceCell'
 import { columnLabel } from '../player/player-styles'
+import { rowLinkStyle } from '../table-styles'
 import { lifetimeXpColumnStyle, topGuildsGridStyle } from './top-columns'
 
 const numberLabel = `${columnLabel} text-right!`
@@ -35,7 +36,7 @@ export function TopGuildRow({ guild, place }: { guild: TopGuild; place: number }
   const guildPoints = guild.guildPoints === null ? '—' : formatWhole(guild.guildPoints)
 
   return (
-    <tr className={`h-14 rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] md:h-12 ${topGuildsGridStyle}`}>
+    <tr className={`relative h-14 rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] md:h-12 ${topGuildsGridStyle}`}>
       <td className="[--place-number:auto]">
         <PlaceCell place={guild.rank ?? place} dayChange={null} isFound={false} />
       </td>
@@ -45,7 +46,7 @@ export function TopGuildRow({ guild, place }: { guild: TopGuild; place: number }
           to="/guild/$id"
           params={{ id: String(guild.clanId) }}
           preload={false}
-          className={`block truncate text-base font-semibold transition-colors hover:text-primary ${guildNameColour(guild.tier)}`}
+          className={`block truncate text-base font-semibold transition-colors hover:text-primary ${rowLinkStyle} ${guildNameColour(guild.tier)}`}
         >
           {fixEncoding(guild.clanName)}
         </Link>

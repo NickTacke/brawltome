@@ -8,6 +8,7 @@ import { LeaderboardBoard } from '../src/components/leaderboard/LeaderboardBoard
 import type { BoardPage } from '../src/components/leaderboard/leaderboard-search'
 import { routeTree } from '../src/routeTree.gen'
 import { leaderboardBody } from './ranking-fixtures'
+import { rowLinks } from './row-links'
 
 // links need a router to build their addresses
 function renderInRouter(element: ReactNode): string {
@@ -60,6 +61,11 @@ describe('leaderboard page', () => {
     expect(html.match(/id="row-\d+"/g)).toHaveLength(30)
     expect(html).toContain('href="/player/31"')
     expect(html).toContain('31–60 of 200')
+  })
+
+  test('opens the player from anywhere in the row, and the first one of a team', () => {
+    expect(rowLinks(renderBoard(boardPage(1, 2, 2)))).toEqual(['/player/1', '/player/2'])
+    expect(rowLinks(renderBoard(boardWith({ identity: team(guild, guild) }), { isTeams: true }))).toEqual(['/player/1'])
   })
 
   test('marks a Valhallan, and nobody else', () => {

@@ -2,6 +2,7 @@ import type { LeaderboardEntry } from '@brawltome/contracts'
 import { entryPlayers } from '../../home/entry-players'
 import { formatChange } from '../../queue/queue-format'
 import { regionOption } from '../../regions'
+import { aboveRowLinkStyle } from '../../table-styles'
 import { dayRecord } from '../board-row'
 import { DayChange } from './DayElo'
 
@@ -50,7 +51,7 @@ export function PhoneElo({ entry, isDayShown, onDayShown }: PhoneEloProps) {
       aria-label={spokenRow(entry)}
       onClick={() => onDayShown(!isDayShown)}
       onBlur={() => onDayShown(false)}
-      className="-ml-3 flex h-full flex-col items-end justify-center pl-3 numeric whitespace-nowrap md:hidden"
+      className={`-ml-3 flex h-full flex-col items-end justify-center pl-3 numeric whitespace-nowrap md:hidden ${aboveRowLinkStyle}`}
     >
       <span className={`flex ${isTeam ? 'flex-col items-end' : 'items-baseline'}`}>
         <span className="text-lg leading-tight font-bold text-strong">{entry.rating}</span>

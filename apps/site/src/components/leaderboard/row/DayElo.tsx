@@ -1,5 +1,6 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
 import { changeColour, formatChange } from '../../queue/queue-format'
+import { aboveRowLinkStyle } from '../../table-styles'
 import { dayRecord } from '../board-row'
 
 export function DayChange({ change }: { change: number }) {
@@ -16,7 +17,11 @@ export function DayElo({ entry }: { entry: LeaderboardEntry }) {
   }
 
   return (
-    <button type="button" aria-label={`${formatChange(change)}, ${record}`} className="group/day cursor-help">
+    <button
+      type="button"
+      aria-label={`${formatChange(change)}, ${record}`}
+      className={`group/day cursor-help ${aboveRowLinkStyle}`}
+    >
       <span className="decoration-soft/60 decoration-dotted underline-offset-4 group-hover/row:underline">
         <DayChange change={change} />
       </span>
