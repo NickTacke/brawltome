@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { HomeFilters } from '../components/home/HomeFilters'
 import { HomeHero } from '../components/home/HomeHero'
 import { defaultMode, parseBoardSearch, parseRegion } from '../components/home/home-filters'
@@ -7,6 +7,7 @@ import { PatchNews } from '../components/home/PatchNews'
 import { rememberRegion } from '../components/home/region-cookie'
 import { TopGuilds } from '../components/home/TopGuilds'
 import { TopPlayers } from '../components/home/TopPlayers'
+import { usePickedSearch } from '../components/leaderboard/use-picked-search'
 import { useSlowNavigation } from '../components/use-slow-navigation'
 import { getMetaLegends, getMostPlayedLegends, getPatches, getTopGuilds, getTopPlayers } from '../server/home'
 
@@ -38,10 +39,8 @@ const halvesStyle =
 function Home() {
   const { board, guilds, mostPlayedLegends, metaLegends, patches } = Route.useLoaderData()
   const isSlow = useSlowNavigation()
-
-  // the location changes as soon as a filter is picked, the route's own search only once the board has loaded
-  const locationSearch = useRouterState({ select: (state) => state.location.search })
-  const search = parseBoardSearch(locationSearch)
+  const shown = Route.useSearch()
+  const search = usePickedSearch({ path: Route.fullPath, shown, parse: parseBoardSearch })
   const mode = search.mode ?? defaultMode
   const region = search.region ?? board.region
   const navigate = Route.useNavigate()
