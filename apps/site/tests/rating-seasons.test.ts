@@ -56,8 +56,9 @@ describe('seasonsWithPoints', () => {
     ])
   })
 
-  test('a first point from before the ladder reset belongs to the season that ended', () => {
+  test('first points from before the ladder reset belong to the season that ended', () => {
     const history = [
+      point('2026-03-25T14:20:00.000Z', 2090, 299),
       point('2026-03-25T14:30:00.000Z', 2100, 300),
       point('2026-04-01T00:00:00.000Z', 1500, 3),
       point('2026-04-02T00:00:00.000Z', 1510, 12),
@@ -65,7 +66,22 @@ describe('seasonsWithPoints', () => {
 
     const seasons = seasonsWithPoints(history, seasonStarts)
 
-    expect(seasons.map(({ id, points }) => [id, points.map(({ games }) => games)])).toEqual([[40, [3, 12]]])
+    expect(seasons.map(({ id, points }) => [id, points.map(({ games }) => games)])).toEqual([
+      [40, [3, 12]],
+      [39, [299, 300]],
+    ])
+  })
+
+  test('first points right after the ladder reset belong to the new season', () => {
+    const history = [
+      point('2026-03-25T15:20:00.000Z', 1500, 3),
+      point('2026-03-25T15:40:00.000Z', 1510, 5),
+      point('2026-03-26T00:00:00.000Z', 1520, 12),
+    ]
+
+    const seasons = seasonsWithPoints(history, seasonStarts)
+
+    expect(seasons.map(({ id, points }) => [id, points.map(({ games }) => games)])).toEqual([[40, [3, 5, 12]]])
   })
 
   test('sorts the points of a season by time', () => {

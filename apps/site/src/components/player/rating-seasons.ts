@@ -10,23 +10,35 @@ const seasonTileCount = 4
 // after a season starts the ladder keeps last season's standings for up to an hour, then it is down until this long after
 const ladderResetMs = 2 * 60 * 60 * 1000
 
-// games only grow within a season, so a point from before the reset has at least as many as the one before it. without
-// one before it, the next point having fewer gives it away
-function isFromSeasonBefore(points: ChartPoint[], index: number): boolean {
-  const { games } = points[index]
-  const previous = points[index - 1]
-  const next = points[index + 1]
-
-  return previous ? games >= previous.games : next !== undefined && next.games < games
-}
-
-// a player who plays on right after the start still adds to last season's games until the ladder resets
+// a player who plays on right after the start still adds to last season's games until the ladder resets. games only grow
+// within a season, so the new one begins where they drop
 function firstPointOf(points: ChartPoint[], startMs: number): number {
-  const index = points.findIndex(
-    ({ time }, at) => time >= startMs && (time >= startMs + ladderResetMs || !isFromSeasonBefore(points, at)),
-  )
+  const first = points.findIndex(({ time }) => time >= startMs)
 
-  return index === -1 ? points.length : index
+  if (first === -1) {
+    return points.length
+  }
+
+  const resetEndMs = startMs + ladderResetMs
+
+  const drop = points.findIndex((point, index) => {
+    const previous = points[index - 1]
+
+    return index >= first && previous?.time < resetEndMs && point.games < previous.games
+  })
+
+  if (drop !== -1) {
+    return drop
+  }
+
+  // with nothing from before the start and no drop, all of it is the new season
+  if (first === 0) {
+    return first
+  }
+
+  const afterReset = points.findIndex(({ time }) => time >= resetEndMs)
+
+  return afterReset === -1 ? points.length : afterReset
 }
 
 // newest first

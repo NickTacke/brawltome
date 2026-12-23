@@ -147,7 +147,10 @@ describe('ranked rating history', () => {
 
       await addLadderPoint(longAgo - hour, 1500, 10)
       await addLadderPoint(longAgo + hour, 1510, 11)
-      await addLadderPoint(longAgo + 20 * hour, 1520, 12)
+      await addLadderPoint(longAgo + 19 * hour, 1515, 12)
+      // a repeated answer stays out after the ladder point that gives it away is thinned
+      await addRefreshPoint(longAgo + 19 * hour + 60_000, 1510, 11)
+      await addLadderPoint(longAgo + 20 * hour, 1520, 13)
       await addLadderPoint(now - 5 * hour, 1690, 42)
       await addLadderPoint(now - 4 * hour, 1700, 44)
       // V0 repeated its answer from before the last two games
@@ -161,7 +164,7 @@ describe('ranked rating history', () => {
         [1705, 45],
         [1700, 44],
         [1690, 42],
-        [1520, 12],
+        [1520, 13],
         [1500, 10],
       ])
     } finally {

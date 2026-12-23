@@ -104,25 +104,23 @@ function mapHistoryPoint(row: HistoryRow): RatingHistoryPoint {
   }
 }
 
-function standing({ games, recorded_at }: HistoryRow) {
-  return { games, at: recorded_at }
-}
+function isRepeatedAnswer({
+  history_source,
+  games,
+  recorded_at,
+  ladder_games,
+  ladder_observed_at,
+}: HistoryRow): boolean {
+  if (history_source !== 'v0-player-snapshot' || ladder_games === null || !ladder_observed_at) {
+    return false
+  }
 
-function withoutRepeatedAnswers(newestFirst: HistoryRow[]): HistoryRow[] {
-  return newestFirst.filter((row, index) => {
-    if (row.history_source !== 'v0-player-snapshot') {
-      return true
-    }
-
-    const ladder = newestFirst.find((earlier, at) => at > index && earlier.history_source === 'ladder')
-
-    return !ladder || !isRepeatedV0Answer(standing(row), standing(ladder))
-  })
+  return isRepeatedV0Answer({ games, at: recorded_at }, { games: ladder_games, at: ladder_observed_at })
 }
 
 export function mapRankedSnapshot(rows: RankedSnapshotRows): RankedSnapshot {
   const refreshedAt = rows.profile.last_success_at
-  const ratingHistory = withoutRepeatedAnswers(rows.history).map(mapHistoryPoint)
+  const ratingHistory = rows.history.filter((row) => !isRepeatedAnswer(row)).map(mapHistoryPoint)
 
   return {
     oneVsOne: mapOneVsOne(rows.profile),
