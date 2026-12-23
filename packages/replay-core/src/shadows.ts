@@ -158,9 +158,10 @@ function playerCaster(timeline: Timeline, slot: string, step: number): Caster[] 
   return [{ ...position, left: isFacingRight ? behind : ahead, right: isFacingRight ? ahead : behind }]
 }
 
-// weapons in the air or on the ground, and the crates they come in
+// a weapon that was thrown or knocked away. one that waits in its light to be picked up casts none
 function itemCaster(timeline: Timeline, pose: ObjectPose): Caster[] {
-  const isItem = timeline.objects?.[pose.index]?.class.startsWith('a__AnimationWeapon')
+  const name = timeline.objects?.[pose.index]?.class ?? ''
+  const isItem = name.startsWith('a__AnimationWeapon') && name !== 'a__AnimationWeaponCrate'
   const [, , , , x, y] = pose.matrix
 
   return isItem ? [{ x, y: y - SHADOW.itemLift, left: SHADOW.itemSide, right: SHADOW.itemSide }] : []

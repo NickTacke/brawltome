@@ -121,7 +121,7 @@ describe("a player's shadow", () => {
   })
 })
 
-test('a weapon or crate casts one too, an effect none', () => {
+test('a thrown weapon casts one too, one waiting to be picked up or an effect none', () => {
   const objectAt = (name: string, x: number): NonNullable<Timeline['objects']>[number] => ({
     from: 0,
     to: 100,
@@ -132,7 +132,12 @@ test('a weapon or crate casts one too, an effect none', () => {
     transform: [[0, 1, 0, 0, 1, x, 499]],
   })
 
-  const objects = [objectAt('a__AnimationWeaponCrate', 200), objectAt('a_DashForward', 600)]
+  const objects = [
+    objectAt('a__AnimationWeaponAxe', 200),
+    objectAt('a__AnimationWeaponCrate', 500),
+    objectAt('a_DashForward', 600),
+  ]
+
   const shadows = shadowsAt(timelineOf([floor], { x: 400, y: 0 }, objects), 0)
 
   expect(shadows).toHaveLength(1)
