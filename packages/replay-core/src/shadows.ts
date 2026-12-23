@@ -1,0 +1,178 @@
+// the shadow the game draws on the ground under a player or an item. no Node APIs. the rules are class `_-T1` in 11.00
+// and the bounds Entity and the items give it, as `bhnative dump --code` prints them; compared with the game's own
+// replays frame by frame
+import { positionAt } from './motion.ts'
+import type { StageSegment } from './stage.ts'
+import { segmentAt } from './stage.ts'
+import { valueAt } from './steps.ts'
+import type { ObjectPose, Timeline } from './timeline.ts'
+import { objectsAt } from './timeline.ts'
+
+const SHADOW = {
+  // a shadow shrinks and pales with the height over the ground, and is gone at this many level units
+  reach: 350,
+  // on the ground
+  height: 18,
+  alpha: 0.5,
+  // an item casts from its middle: this far to each side, from this far above its place
+  itemSide: 80,
+  itemLift: 9,
+  // how far apart two lines of the ground may be for a shadow to run on over both
+  gap: 3,
+}
+
+// how far a shadow goes to the left and right of a player facing right, by the weapon held
+const SIDES = new Map<string, [number, number]>([
+  ['Pistol', [37.9, 42.75]],
+  ['Sword', [53.1, 48.2]],
+  ['RocketLance', [30.05, 34.05]],
+  ['Hammer', [34.5, 61.25]],
+  ['Spear', [49.7, 54.6]],
+  ['Katar', [49.15, 48.8]],
+  ['Bow', [66.3, 36.5]],
+  ['Axe', [57.15, 51.35]],
+  ['Fists', [39.7, 51.35]],
+  ['Scythe', [55.35, 47.85]],
+  ['Cannon', [39.9, 61.05]],
+  ['Orb', [55.5, 45.85]],
+  ['Greatsword', [39.4, 67.55]],
+  ['Boots', [39.7, 51.35]],
+  ['Chakram', [39.7, 51.35]],
+])
+
+const DEFAULT_SIDES: [number, number] = [39.1, 60.6]
+
+// players and items fall through these
+const OPEN_KINDS = new Set(['TriggerCollision', 'MudCollision'])
+
+// a flat ellipse from its left end to its right one, along the ground, in level units. it is thinner and paler the
+// higher its player or item is
+export type Shadow = { fromX: number; fromY: number; toX: number; toY: number; height: number; alpha: number }
+
+// a line of the ground, from left to right
+type Ground = { left: number; leftY: number; right: number; rightY: number }
+
+type Caster = { x: number; y: number; left: number; right: number }
+
+function groundOf(segment: StageSegment, step: number): Ground[] {
+  const line = OPEN_KINDS.has(segment.kind ?? '') ? undefined : segmentAt(segment, step)
+
+  // a wall holds no shadow
+  if (!line || line.fromX === line.toX) {
+    return []
+  }
+
+  const { fromX, fromY, toX, toY } = line
+
+  return fromX < toX
+    ? [{ left: fromX, leftY: fromY, right: toX, rightY: toY }]
+    : [{ left: toX, leftY: toY, right: fromX, rightY: fromY }]
+}
+
+const spans = (ground: Ground, x: number) => x >= ground.left && x <= ground.right
+
+const heightAt = ({ left, leftY, right, rightY }: Ground, x: number) =>
+  leftY + ((rightY - leftY) * (x - left)) / (right - left)
+
+function firstBelow(grounds: Ground[], x: number, y: number): Ground | undefined {
+  let nearest: Ground | undefined
+  let nearestY = y + SHADOW.reach
+
+  for (const ground of grounds) {
+    const groundY = spans(ground, x) ? heightAt(ground, x) : Infinity
+
+    if (groundY >= y && groundY < nearestY) {
+      nearest = ground
+      nearestY = groundY
+    }
+  }
+
+  return nearest
+}
+
+// where a shadow that reaches for x ends: there, or at the edge of the last ground that goes on towards it
+function endTowards(grounds: Ground[], start: Ground, x: number): { x: number; y: number } {
+  const side = x < start.left ? 'left' : 'right'
+  let ground = start
+
+  // each round moves on to ground further out, so it ends at the latest with the last
+  while (!spans(ground, x)) {
+    const edgeX = ground[side]
+    const edgeY = heightAt(ground, edgeX)
+    const isFurther = (other: Ground) => (side === 'left' ? other.left < edgeX : other.right > edgeX)
+
+    const next = grounds.find(
+      (other) => isFurther(other) && spans(other, edgeX) && Math.abs(heightAt(other, edgeX) - edgeY) <= SHADOW.gap,
+    )
+
+    if (!next) {
+      return { x: edgeX, y: edgeY }
+    }
+
+    ground = next
+  }
+
+  return { x, y: heightAt(ground, x) }
+}
+
+function shadowOf(caster: Caster, grounds: Ground[]): Shadow[] {
+  const ground = firstBelow(grounds, caster.x, caster.y)
+
+  if (!ground) {
+    return []
+  }
+
+  const strength = 1 - (heightAt(ground, caster.x) - caster.y) / SHADOW.reach
+  const from = endTowards(grounds, ground, caster.x - caster.left * strength)
+  const to = endTowards(grounds, ground, caster.x + caster.right * strength)
+
+  return [
+    {
+      fromX: from.x,
+      fromY: from.y,
+      toX: to.x,
+      toY: to.y,
+      height: SHADOW.height * strength,
+      alpha: SHADOW.alpha * strength,
+    },
+  ]
+}
+
+function playerCaster(timeline: Timeline, slot: string, step: number): Caster[] {
+  const state = timeline.state[slot]
+  const status = valueAt(state?.status, step) ?? 'live'
+  const position = positionAt(timeline, slot, step)
+
+  if (!position || (status !== 'live' && status !== 'held')) {
+    return []
+  }
+
+  const [behind, ahead] = SIDES.get(valueAt(state?.weapon, step) ?? '') ?? DEFAULT_SIDES
+  const isFacingRight = valueAt(state?.facingRight, step) ?? true
+
+  return [{ ...position, left: isFacingRight ? behind : ahead, right: isFacingRight ? ahead : behind }]
+}
+
+// weapons in the air or on the ground, and the crates they come in
+function itemCaster(timeline: Timeline, pose: ObjectPose): Caster[] {
+  const isItem = timeline.objects?.[pose.index]?.class.startsWith('a__AnimationWeapon')
+  const [, , , , x, y] = pose.matrix
+
+  return isItem ? [{ x, y: y - SHADOW.itemLift, left: SHADOW.itemSide, right: SHADOW.itemSide }] : []
+}
+
+// shadowsAt lists the shadows on the ground at a step; none for a timeline without its stage
+export function shadowsAt(timeline: Timeline, step: number): Shadow[] {
+  const grounds = (timeline.stage?.platforms ?? []).flatMap((segment) => groundOf(segment, step))
+
+  if (grounds.length === 0) {
+    return []
+  }
+
+  const casters = [
+    ...Object.keys(timeline.state).flatMap((slot) => playerCaster(timeline, slot, step)),
+    ...objectsAt(timeline, step).flatMap((pose) => itemCaster(timeline, pose)),
+  ]
+
+  return casters.flatMap((caster) => shadowOf(caster, grounds))
+}

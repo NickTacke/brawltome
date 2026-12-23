@@ -65,6 +65,7 @@ const options = {
 ```ts
 segmentAt(segment, step) // where a platform is
 collisionBoundsOf(stage) // the box around every platform
+shadowsAt(timeline, step) // the shadows under players and items
 stageFromReplay(stage) // only the stage, without a timeline
 ```
 
