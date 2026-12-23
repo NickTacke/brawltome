@@ -1,24 +1,11 @@
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { PENDING_WINDOW_DAYS } from './limits'
+import { countFileToday } from './usage'
 
 // the files each client sent. a file sent twice is one parse; where its parse stands is replays' to say, by digest
 
 export type ParseCounts = { sentToday: number; recentDigests: string[] }
-
-export class KeyRevokedError extends Error {}
-
-// held until the transaction ends, so a client's requests are counted and recorded one at a time. the key may have been
-// revoked since the request came in, and a parse written now would be left behind when the site's next key takes over
-export async function lockClient(transaction: TransactionSql, clientId: string): Promise<void> {
-  const [client] = await transaction<Array<{ status: 'active' | 'revoked' }>>`
-    SELECT status FROM replay_api.clients WHERE id = ${clientId} FOR UPDATE
-  `
-
-  if (client?.status !== 'active') {
-    throw new KeyRevokedError(`lock replay-api client ${clientId}: its key was revoked`)
-  }
-}
 
 // the client's other files sent today (UTC) and in the pending window. this file is left out, so sending it again
 // costs nothing
@@ -54,8 +41,8 @@ export async function isSentToday(sql: Sql | TransactionSql, clientId: string, d
 export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise<number> {
   const [row] = await sql<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM replay_api.parses AS parse
-    JOIN replay_api.clients AS client ON client.id = parse.client_id
-    WHERE client.is_public
+    LEFT JOIN replay_api.client_limits AS limits USING (client_id)
+    WHERE coalesce(limits.is_public, true)
       AND parse.requested_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
 
@@ -64,13 +51,17 @@ export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise
 
 export type Parse = { id: string; digest: string; visibility: ReplayVisibility }
 
-// a file sent before keeps its parse id, and its visibility unless the client names one now
+// under the client's lock. a file sent before keeps its parse id, and its visibility unless the client names one now
 export async function recordParse(
   transaction: TransactionSql,
   clientId: string,
   digest: string,
   visibility: ReplayVisibility | null = null,
 ): Promise<Parse> {
+  if (!(await isSentToday(transaction, clientId, digest))) {
+    await countFileToday(transaction, clientId)
+  }
+
   const [parse] = await transaction<Parse[]>`
     INSERT INTO replay_api.parses AS parse (client_id, digest, visibility)
     VALUES (${clientId}, ${digest}, coalesce(${visibility}, 'public'))

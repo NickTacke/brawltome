@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from '../keys'
+import { generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from '../domain/keys'
 
-describe('replay-api keys', () => {
+describe('api keys', () => {
   test('are bt_ and 32 base62 characters, different every time', () => {
     const keys = Array.from({ length: 100 }, generateApiKey)
 

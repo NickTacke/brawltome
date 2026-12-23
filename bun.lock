@@ -18,6 +18,7 @@
       "dependencies": {
         "@brawltome/accounts": "workspace:*",
         "@brawltome/analytics": "workspace:*",
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/bhapi": "workspace:*",
         "@brawltome/clan": "workspace:*",
         "@brawltome/contracts": "workspace:*",
@@ -201,6 +202,20 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/modules/api-keys": {
+      "name": "@brawltome/api-keys",
+      "dependencies": {
+        "@brawltome/accounts": "workspace:*",
+        "@brawltome/contracts": "workspace:*",
+        "@brawltome/foundation": "workspace:*",
+        "@orpc/server": "1.16.2",
+        "drizzle-orm": "0.45.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/modules/clan": {
       "name": "@brawltome/clan",
       "dependencies": {
@@ -305,6 +320,7 @@
     "packages/modules/replay-api": {
       "name": "@brawltome/replay-api",
       "dependencies": {
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
         "@brawltome/replays": "workspace:*",
@@ -447,6 +463,7 @@
       "devDependencies": {
         "@brawltome/accounts": "workspace:*",
         "@brawltome/analytics": "workspace:*",
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/clan": "workspace:*",
         "@brawltome/discovery": "workspace:*",
         "@brawltome/esports": "workspace:*",
@@ -466,6 +483,7 @@
       "dependencies": {
         "@brawltome/accounts": "workspace:*",
         "@brawltome/analytics": "workspace:*",
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/clan": "workspace:*",
         "@brawltome/discovery": "workspace:*",
         "@brawltome/esports": "workspace:*",
@@ -558,6 +576,8 @@
     "@brawltome/api": ["@brawltome/api@workspace:apps/api"],
 
     "@brawltome/api-client": ["@brawltome/api-client@workspace:packages/api-client"],
+
+    "@brawltome/api-keys": ["@brawltome/api-keys@workspace:packages/modules/api-keys"],
 
     "@brawltome/architecture": ["@brawltome/architecture@workspace:tooling/architecture"],
 

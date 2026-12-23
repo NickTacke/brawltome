@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import * as accounts from '@brawltome/accounts'
 import * as analytics from '@brawltome/analytics'
+import * as apiKeys from '@brawltome/api-keys'
 import * as clan from '@brawltome/clan'
 import * as discovery from '@brawltome/discovery'
 import * as esports from '@brawltome/esports'
@@ -25,6 +26,7 @@ type ModulePackage = {
 const modulePackages: Record<string, ModulePackage> = {
   '@brawltome/accounts': { exports: accounts, module: accounts.accountsModule },
   '@brawltome/analytics': { exports: analytics, module: analytics.analyticsModule },
+  '@brawltome/api-keys': { exports: apiKeys, module: apiKeys.apiKeysModule },
   '@brawltome/clan': { exports: clan, module: clan.clanModule },
   '@brawltome/discovery': { exports: discovery, module: discovery.discoveryModule },
   '@brawltome/esports': { exports: esports, module: esports.esportsModule },

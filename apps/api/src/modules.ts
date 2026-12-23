@@ -1,5 +1,6 @@
 import { accountsModule } from '@brawltome/accounts'
 import { analyticsModule } from '@brawltome/analytics'
+import { apiKeysModule } from '@brawltome/api-keys'
 import { clanModule } from '@brawltome/clan'
 import type { DiscoveryRuntime } from '@brawltome/discovery'
 import { discoveryModule } from '@brawltome/discovery'
@@ -27,6 +28,7 @@ export const apiModules = [
   rankingModule,
   statisticsModule,
   replaysModule,
+  apiKeysModule,
   replayApiModule,
   analyticsModule,
 ] as const satisfies readonly BrawltomeModule[]

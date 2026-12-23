@@ -8,9 +8,12 @@ import { addClientRequestLimits } from './migrations/0003-add-client-request-lim
 import { addPublicClients } from './migrations/0004-add-public-clients'
 import { addVisibility } from './migrations/0005-add-visibility'
 import { handOverParses } from './migrations/0006-hand-over-parses'
+import { moveKeys } from './migrations/0007-move-keys'
+import { addDailyFiles } from './migrations/0008-add-daily-files'
 
 export { acceptsGzip } from './accept-encoding'
-export type { ApiClientAdmission, ReplayApiRuntime } from './api/runtime'
+export type { ReplayApiRuntime } from './api/runtime'
+export { readReplayUsage } from './usage'
 
 const migrations = [
   createReplayApi,
@@ -19,11 +22,13 @@ const migrations = [
   addPublicClients,
   addVisibility,
   handOverParses,
+  moveKeys,
+  addDailyFiles,
 ] as const
 
 export const replayApiModule = {
   name: 'replay-api' as const,
-  dependsOn: ['replays'],
+  dependsOn: ['api-keys', 'replays'],
   migrations,
   routes: createReplayApiProcedures,
   publicApi: replayApiSection,

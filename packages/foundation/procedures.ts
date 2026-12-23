@@ -4,7 +4,7 @@ export type RequestContext = {
   isInternalCaller: boolean
   // the raw session token of the visitor an internal caller acts for, so accounts can check it; never set for others
   visitorSessionToken?: string
-  // the raw key a replay-api client sends as a bearer token, so replay-api can check it
+  // the raw key a client of the public api sends as a bearer token, so api-keys can check it
   apiKey?: string
   // the caller's Accept-Encoding, for a procedure that answers with an encoded body; absent when they sent none
   acceptEncoding?: string

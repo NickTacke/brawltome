@@ -1,0 +1,24 @@
+{
+  "name": "@brawltome/api-keys",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./testing": "./tests/test-modules.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@brawltome/accounts": "workspace:*",
+    "@brawltome/contracts": "workspace:*",
+    "@brawltome/foundation": "workspace:*",
+    "@orpc/server": "1.16.2",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,9 +1,9 @@
+import type { ApiClient } from '@brawltome/api-keys'
+import { lockApiClient } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Database, TransactionSql } from '@brawltome/foundation'
 import { lockReplayFile, setFilePrivacy } from '@brawltome/replays'
-import type { ApiClient } from './clients'
 import type { Parse } from './parses'
-import { lockClient } from './parses'
 
 // each client says for its own parse whether BrawlTome may show the match. a file several clients sent is private only
 // while they all want it so: one that made it public can't have it hidden by another
@@ -29,7 +29,7 @@ export async function setParseVisibility(
   visibility: ReplayVisibility,
 ): Promise<Parse | null> {
   return database.sql.begin(async (transaction) => {
-    await lockClient(transaction, client.id)
+    await lockApiClient(transaction, client)
 
     const [parse] = await transaction<Parse[]>`
       UPDATE replay_api.parses SET visibility = ${visibility} WHERE id = ${parseId} AND client_id = ${client.id}

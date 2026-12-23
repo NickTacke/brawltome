@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createSiteKey } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createClient } from '../clients'
+import { setClientLimits } from '../client-limits'
 import { countPublicParsesToday, findParse, isSentToday, readParseCounts, recordParse } from '../parses'
-import { replayApiTablesOnly } from './own-tables'
+import { replayApiTestModules } from './own-tables'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -14,7 +15,7 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
   let siteB: string
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replay_api_parses', modules: [replayApiTablesOnly] })
+    database = await createTestDatabase({ label: 'replay_api_parses', modules: replayApiTestModules })
   }, 20_000)
 
   afterAll(async () => {
@@ -22,14 +23,20 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
   }, 20_000)
 
   beforeEach(async () => {
-    await database.sql`TRUNCATE replay_api.parses, replay_api.clients`
+    await database.sql`TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients`
 
-    siteA = (await createClient(database.sql, { name: 'site-a', dailyParseLimit: 500, requestLimitPerWindow: 100 }))
-      .client.id
-
-    siteB = (await createClient(database.sql, { name: 'site-b', dailyParseLimit: 500, requestLimitPerWindow: 100 }))
-      .client.id
+    siteA = await makeClient('site-a')
+    siteB = await makeClient('site-b')
   })
+
+  // without limits of its own, so public
+  async function makeClient(site: string): Promise<string> {
+    const { clientId } = await database.sql.begin((transaction) =>
+      createSiteKey(transaction, { site, requestLimitPerWindow: 100 }),
+    )
+
+    return clientId
+  }
 
   async function record(clientId: string, digest: string, visibility?: ReplayVisibility): Promise<string> {
     const parse = await database.sql.begin((transaction) => recordParse(transaction, clientId, digest, visibility))
@@ -85,15 +92,18 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
   })
 
   test('the public count adds up every public client, without invited ones', async () => {
-    await database.sql`UPDATE replay_api.clients SET is_public = true`
+    const invited = await makeClient('site-c')
 
-    const invited = await createClient(database.sql, { name: 'site-c', dailyParseLimit: 5, requestLimitPerWindow: 5 })
+    await database.sql.begin(async (transaction) => {
+      await setClientLimits(transaction, siteB, { dailyParseLimit: 5, isPublic: true })
+      await setClientLimits(transaction, invited, { dailyParseLimit: 5, isPublic: false })
+    })
 
     await record(siteA, 'sha256:sent')
     await record(siteA, 'sha256:one')
     await record(siteB, 'sha256:sent')
     await record(siteB, 'sha256:week')
-    await record(invited.client.id, 'sha256:two')
+    await record(invited, 'sha256:two')
     await sentAgo('sha256:week', '36 hours')
 
     expect(await countPublicParsesToday(database.sql)).toBe(3)

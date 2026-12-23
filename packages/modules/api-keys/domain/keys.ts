@@ -1,6 +1,6 @@
 import { createHash, randomInt } from 'node:crypto'
 
-// a client's key is bt_ and 32 base62 characters, about 190 random bits. only its hash is stored, and its first 8
+// a key is bt_ and 32 base62 characters, about 190 random bits. only its hash is stored, and its first 8
 // characters, to tell keys apart in logs
 
 export type ApiKey = string & { readonly brand: 'ApiKey' }
@@ -17,7 +17,7 @@ export function generateApiKey(): ApiKey {
   }
 
   if (!isApiKey(key)) {
-    throw new Error('generate replay-api key: the new key does not have the shape of a key')
+    throw new Error('generate api key: the new key does not have the shape of a key')
   }
 
   return key

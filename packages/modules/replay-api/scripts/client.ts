@@ -1,8 +1,8 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { SiteHasKeyError } from '@brawltome/api-keys'
 import { createDatabase } from '@brawltome/foundation'
 import { ClientCommandError, runClientCommand } from '../cli'
-import { ClientNameTakenError } from '../clients'
 
 // the replay-api client command, against the database DATABASE_URL names; see cli.ts for its commands
 
@@ -23,7 +23,7 @@ try {
     print: (line) => console.log(line),
   })
 } catch (error) {
-  if (!(error instanceof ClientCommandError || error instanceof ClientNameTakenError)) {
+  if (!(error instanceof ClientCommandError || error instanceof SiteHasKeyError)) {
     throw error
   }
 

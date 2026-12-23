@@ -13,7 +13,13 @@ export const API_USAGE_DAYS = 30
 // the parts of the api that count what an account uses, each with a daily limit of its own
 const apiAreas = ['replays'] as const
 
-const apiKeyNameSchema = z.string().trim().min(1).max(40)
+// postgres can't store every control character, and none belongs in a name
+const apiKeyNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .regex(/^\P{Cc}*$/u)
 
 // a key opens every part of the api. it is only known at the moment it is made, after that its first characters tell
 // it apart

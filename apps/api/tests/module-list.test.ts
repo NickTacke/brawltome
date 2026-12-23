@@ -30,7 +30,7 @@ const runtime: ApiRuntime = {
   logger: silentLogger,
   discovery: { metrics: null },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
-  replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
+  apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
 }
 
 // the same goes for the api's own procedures and what they are handed
@@ -71,6 +71,7 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
+      'api-keys',
       'clan',
       'discovery',
       'esports',
@@ -95,6 +96,8 @@ describe('oRPC router built from a module list', () => {
       'deleteTheme',
       'selectTheme',
     ])
+
+    expect(Object.keys(router['api-keys'])).toEqual(['account', 'createKey', 'deleteKey'])
 
     expect(Object.keys(router.clan).sort()).toEqual([
       'board',
@@ -177,7 +180,7 @@ describe('oRPC router built from a module list', () => {
   test('needs the runtime part each listed module asks for', () => {
     const sharedRuntime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
 
-    // @ts-expect-error replay-api's procedures need runtime.replayApi
+    // @ts-expect-error replay-api's procedures need runtime.apiKeys
     createOrpcRouter(apiModules, { ...sharedRuntime, discovery: runtime.discovery, replays: runtime.replays }, {})
 
     // @ts-expect-error replays' procedures need runtime.replays
@@ -201,6 +204,7 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
+      'api-keys',
       'discovery',
       'esports',
       'player',
