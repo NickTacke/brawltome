@@ -10,6 +10,8 @@ export {
   cameraAt,
   cameraOptions,
   cameraTrack,
+  type DrawnItem,
+  drawOrderAt,
   intoBubble,
   type ObjectPose,
   OFFSCREEN,

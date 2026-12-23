@@ -407,15 +407,24 @@ function actingLast(frame: Frame, items: DrawnItem[]): DrawnItem[] {
     .map(({ item }) => item)
 }
 
-// the players and the objects as they are drawn over each other, with what is under and over every player apart
-function layersOf(frame: Frame): { under: DrawnItem[]; among: DrawnItem[]; over: DrawnItem[] } {
+type Layers = { under: DrawnItem[]; among: DrawnItem[]; over: DrawnItem[] }
+
+// the players and the objects as they are drawn over each other, with what is under and over every player apart. a
+// player who is knocked out isn't drawn, so nothing lies under or over them
+function layersOf(frame: Frame, poses: Map<number, PlayerPose>): Layers {
   const { match, step, arePortraits } = frame
   const objects = objectsAt(match.timeline, step, frameCounter(frame, 'object'))
-  const inGameOrder = drawOrderAt(match.timeline, step, objects)
+  const everything = drawOrderAt(match.timeline, step, objects)
+  const inGameOrder = everything.filter(({ slot }) => slot === undefined || poses.has(slot))
   const items = arePortraits ? actingLast(frame, inGameOrder) : inGameOrder
 
   const arePlayers = items.map(({ slot }) => slot !== undefined)
-  const first = Math.max(arePlayers.indexOf(true), 0)
+  const first = arePlayers.indexOf(true)
+
+  if (first === -1) {
+    return { under: items, among: [], over: [] }
+  }
+
   const afterLast = arePlayers.lastIndexOf(true) + 1
 
   return { under: items.slice(0, first), among: items.slice(first, afterLast), over: items.slice(afterLast) }
@@ -423,8 +432,8 @@ function layersOf(frame: Frame): { under: DrawnItem[]; among: DrawnItem[]; over:
 
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
 function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
-  const { under, among, over } = layersOf(frame)
   const poses = posesOf(frame)
+  const { under, among, over } = layersOf(frame, poses)
   const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(frame.match.timeline, frame.view, frame.step)
   const players = { poses, bubbles }
 

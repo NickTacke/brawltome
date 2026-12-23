@@ -7,7 +7,7 @@ export type DrawnItem = { slot: number; object?: undefined } | { slot?: undefine
 
 // the players and the objects of a step in the order to draw them. the game puts most effects right over or right
 // under one player, so they can lie between two. a replay parsed before that was recorded only says which objects lie
-// under every player
+// under the first player, and those are drawn under all of them
 export function drawOrderAt(timeline: Pick<Timeline, 'state'>, step: number, objects: ObjectPose[]): DrawnItem[] {
   const players = slotsOf(timeline).map((slot) => {
     return { item: { slot }, order: valueAt(timeline.state[String(slot)]?.order, step) ?? 0 }

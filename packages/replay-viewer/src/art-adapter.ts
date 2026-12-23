@@ -68,7 +68,7 @@ export type ObjectDrawing = {
   alpha: number
   // the level's colour the game draws over a companion, as `tint` on a player
   tint: Tint | undefined
-  // drawn under the players
+  // drawn under every player
   behind: boolean
   owner: number | null
   ownerColor: string | undefined

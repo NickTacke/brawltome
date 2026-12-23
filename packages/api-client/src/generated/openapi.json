@@ -3542,7 +3542,7 @@
                           },
                           "behind": {
                             "type": "boolean",
-                            "description": "Drawn under every player"
+                            "description": "Drawn under every player. In a replay without `order`, under the first one"
                           },
                           "order": {
                             "type": "array",

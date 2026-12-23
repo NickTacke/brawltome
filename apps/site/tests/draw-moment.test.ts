@@ -10,11 +10,11 @@ import { readPlayback } from './match-fixtures'
 const timeline = readPlayback('duel-a') as Timeline
 const [slot] = Object.keys(timeline.state)
 
-// a player of the fixture's first slot whose art hasn't loaded: no frame of theirs can be drawn yet
-function playerOf(missing?: Error): PlayerAssets {
+// a player whose art hasn't loaded: no frame of theirs can be drawn yet. onDraw is told of each try
+function playerOf(missing?: Error, playerSlot = slot, onDraw = () => {}): PlayerAssets {
   const player = {
-    slot,
-    animations: { frameCount: () => 1, frame: () => undefined },
+    slot: playerSlot,
+    animations: { frameCount: () => 1, frame: onDraw },
     sets: new Map(),
     ready: new Map(),
   } as unknown as PlayerAssets
@@ -51,5 +51,38 @@ describe('drawing a moment', () => {
     const player = playerOf(new Error('load replay file sheets/0000000000000000.webp: HTTP 404'))
 
     expect(drawMoment(canvas, { replay: replayOf(player), timeline }, step, framing, null)).toBe(true)
+  })
+
+  test('draws the players and the objects over each other as the game did', () => {
+    const drawn: string[] = []
+    const slots = Object.keys(timeline.state)
+    const players = slots.map((each) => [each, playerOf(undefined, each, () => void drawn.push(each))] as const)
+    const animations = { frameCount: () => 1, frame: () => void drawn.push('object') }
+    const objects = { animations, sets: new Map([['-', {}]]) }
+    const replay = { manifest: {}, players: new Map(players), objects, groups: [] } as unknown as Replay
+
+    const orderedTimeline: Timeline = {
+      ...timeline,
+      // the last player lowest
+      state: Object.fromEntries(
+        slots.map((each, index) => [each, { ...timeline.state[each], order: [[0, 10 - 2 * index]] }]),
+      ),
+      objects: [
+        {
+          from: step,
+          to: step + 1,
+          owner: null,
+          file: 'Gfx_Test.swf',
+          class: 'a_Test',
+          order: [[step, 9]],
+          animation: [[step, 0, 0, 1]],
+          transform: [[step, 1, 0, 0, 1, 0, 0]],
+        },
+      ],
+    }
+
+    drawMoment(canvas, { replay, timeline: orderedTimeline }, step, framing, null)
+
+    expect(drawn).toEqual([slots[1], 'object', slots[0]])
   })
 })

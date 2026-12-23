@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { ReplayTimeline } from '@brawltome/api-client'
 import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
 import type {
   ArtAdapter,
@@ -78,6 +79,20 @@ function placesOf(calls: Call[]): Array<number | 'object'> {
   return drawings.map((drawing) => ('slot' in drawing ? drawing.slot : 'object'))
 }
 
+// the hammer under, between and over the players, who have the given places in the order
+function surroundedTimeline(places: [number, number], timeline = timelineWithSidekick()): ReplayTimeline {
+  const objects = timeline.objects.flatMap((object) =>
+    [0, 2, 4].map((order) => ({ ...object, to: 500, order: [[100, order]] satisfies Array<[number, number]> })),
+  )
+
+  const state = timeline.state.map((player, index) => ({
+    ...player,
+    order: [[0, places[index] ?? 0]] satisfies Array<[number, number]>,
+  }))
+
+  return { ...timeline, objects, state }
+}
+
 describe('drawFrame', () => {
   test("draws the stage, the objects behind, then the players, in the game's order", () => {
     const calls: Call[] = []
@@ -117,6 +132,16 @@ describe('drawFrame', () => {
     }
 
     expect(placesDrawnAt(150, putInFront)).toEqual([1, 2, 'object'])
+  })
+
+  test('says the frame is not whole while an object under, between or over the players is loading', () => {
+    const isWholeWithout = (index: number) => {
+      const art = { ...recordingArt([]), drawObject: (_: unknown, drawing: ObjectDrawing) => drawing.index !== index }
+
+      return drawFrame({ ...frameAt(150, art), match: prepareMatch(surroundedTimeline([1, 3])) })
+    }
+
+    expect([0, 1, 2, 3].map(isWholeWithout)).toEqual([false, false, false, true])
   })
 
   test('draws the objects of a match without players once', () => {
@@ -220,6 +245,15 @@ describe('drawFrame', () => {
     const player = calls.find((call) => call.kind === 'player')?.drawing
 
     expect(player?.animation.frame).toBe(9)
+  })
+
+  test('holds an object on its last frame too', () => {
+    const calls: Call[] = []
+    const frameCount = (_: unknown, kind: string) => (kind === 'object' ? 10 : undefined)
+
+    drawFrame(frameAt(150, { ...recordingArt(calls), frameCount }))
+
+    expect(calls.find((call) => call.kind === 'object')?.drawing?.animation.frame).toBe(9)
   })
 
   test('moves a player out of view into a bubble at the edge, drawn last and covered', () => {
@@ -526,6 +560,36 @@ describe('the sidekicks', () => {
     const { kinds } = drawnAt(440, {}, { match, sidekicks: sidekicksFor(match, undefined) })
 
     expect(kinds).toEqual(['background', 'stage', 'player', 'sidekick'])
+  })
+
+  const passingFrom = (step: number, timeline: ReplayTimeline): ReplayTimeline => {
+    const states: Array<[number, 'passing']> = [[step, 'passing']]
+
+    return { ...timeline, sidekicks: timeline.sidekicks?.map((sidekick) => ({ ...sidekick, states })) ?? null }
+  }
+
+  const drawnIn = (timeline: ReplayTimeline, step: number) => {
+    const match = prepareMatch(timeline)
+
+    return drawnAt(step, {}, { match, sidekicks: sidekicksFor(match, undefined) }).kinds.slice(2)
+  }
+
+  test('one that carries its player is over what lies under every player', () => {
+    const kinds = drawnIn(surroundedTimeline([3, 1]), 440)
+
+    expect(kinds).toEqual(['object', 'sidekick', 'player', 'object', 'object'])
+  })
+
+  test('one that flies across is under what lies over every player', () => {
+    const kinds = drawnIn(passingFrom(100, surroundedTimeline([1, 3])), 150)
+
+    expect(kinds).toEqual(['object', 'player', 'object', 'player', 'sidekick', 'object'])
+  })
+
+  test('go by the players who are drawn, not by one who is knocked out', () => {
+    const kinds = drawnIn(passingFrom(425, surroundedTimeline([3, 1])), 440)
+
+    expect(kinds).toEqual(['object', 'player', 'sidekick', 'object', 'object'])
   })
 
   test('are left out until they are asked for, for art without them and with the stage alone', () => {
