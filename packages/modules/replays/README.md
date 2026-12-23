@@ -88,6 +88,9 @@ again queues no new export. A match whose art was queued once is drawn again on 
 format, like every uploaded match. The match stored last is drawn first, with those only public keys asked for after the
 rest, and every ten minutes the job that has waited longest gets its turn instead, so none is passed by for good.
 
+An art job gets three tries. After a `worker-error` it waits a minute, then 45, so a storage or network problem of some
+minutes can't use them all up. A line the bucket doesn't give counts as one. Any other failure is for good at once.
+
 ## What it exposes
 
 - Site uploads and the match pages' procedures (`api/procedures.ts`), and the worker's claim and complete through

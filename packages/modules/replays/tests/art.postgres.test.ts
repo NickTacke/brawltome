@@ -1198,14 +1198,58 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await claimArtJob(deps, report)).toBeNull()
   })
 
-  test('a worker-error is retried', async () => {
-    const matchId = await parsedMatch()
-    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+  // how long until the match's art job may be claimed
+  async function waitSecondsOf(matchId: string): Promise<number | null> {
+    const [job] = await database.sql<Array<{ seconds: number | null }>>`
+      SELECT round(extract(epoch FROM wait_until - clock_timestamp()))::int AS seconds
+      FROM replays.art_jobs WHERE match_id = ${matchId}
+    `
 
-    await failArtJob(deps, claimed.jobId, claimed.leaseToken, { code: 'worker-error', message: 'killed' })
+    return job?.seconds ?? null
+  }
+
+  async function endWaitOf(matchId: string): Promise<void> {
+    await database.sql`UPDATE replays.art_jobs SET wait_until = clock_timestamp() WHERE match_id = ${matchId}`
+  }
+
+  test('a worker-error is retried after a minute, then after 45, and the third is for good', async () => {
+    const matchId = await parsedMatch()
+
+    for (const seconds of [60, 2700]) {
+      const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+      await failArtJob(deps, claimed.jobId, claimed.leaseToken, { code: 'worker-error', message: 'killed' })
+
+      expect((await artOf(matchId))?.state).toBe('queued')
+      expect(await waitSecondsOf(matchId)).toBeWithin(seconds - 5, seconds + 1)
+      expect(await claimArtJob(deps, report)).toBeNull()
+
+      await endWaitOf(matchId)
+    }
+
+    const last = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    await failArtJob(deps, last.jobId, last.leaseToken, { code: 'worker-error', message: 'killed' })
+
+    expect(await artOf(matchId)).toMatchObject({ state: 'failed', failure: { code: 'worker-error' } })
+  })
+
+  test('a job whose line the bucket did not give goes back for a later try', async () => {
+    const matchId = await parsedMatch()
+
+    const silent = {
+      ...deps.objectStore,
+      get: () => Promise.reject(new Error('GET timelines/x: the operation timed out')),
+    }
+
+    await expect(claimArtJob({ ...deps, objectStore: silent }, report)).rejects.toThrow('timed out')
 
     expect((await artOf(matchId))?.state).toBe('queued')
-    expect((await claimArtJob(deps, report))?.jobId).toBe(claimed.jobId)
+    expect(await waitSecondsOf(matchId)).toBeWithin(55, 61)
+
+    await endWaitOf(matchId)
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(matchId)
   })
 
   test('a second queueArtJob while one is active does nothing', async () => {
@@ -1570,6 +1614,24 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await claimArtJob(deps, report))?.kind).toBe('warm')
     expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
     expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
+  })
+
+  test('a warm job that waits for its next try does not hold up that turn', async () => {
+    const waiting = await askedApiMatch()
+
+    await parsedMatch()
+    await queueWarmJob(deps, '11.00')
+
+    const warm = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    await failArtJob(deps, warm.jobId, warm.leaseToken, { code: 'worker-error', message: 'killed' })
+
+    await database.sql`
+      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
+      WHERE name = 'longest-waiting-art'
+    `
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
   })
 
   test('a warm job stores its maps without a manifest', async () => {

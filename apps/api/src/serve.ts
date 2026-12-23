@@ -377,7 +377,7 @@ const instrumentedFetch = instrumentHttpHandler(
       return app.fetch(verifiedRequest)
     }
 
-    // event streams outlive Bun's 10 s idle timeout between keep-alives; each stream bounds its own lifetime
+    // event streams outlive the server's idle timeout between keep-alives; each stream bounds its own lifetime
     if (pathname.startsWith('/events/')) {
       server.current?.timeout(request, 0)
     }
@@ -400,7 +400,9 @@ const instrumentedFetch = instrumentHttpHandler(
   },
 )
 
-server.current = Bun.serve({ port, fetch: instrumentedFetch })
+// longer than the 90 s traefik keeps a connection it doesn't use, so it never sends a request into one closed here.
+// bun's default of 10 s also drops a GET that is still being answered
+server.current = Bun.serve({ port, fetch: instrumentedFetch, idleTimeout: 120 })
 lifecycle.markReady()
 
 let shutdownRequested = false

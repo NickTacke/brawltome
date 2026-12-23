@@ -7,6 +7,8 @@ import { isRecord, isStringArray } from './json'
 const REQUEST_TIMEOUT_MS = 30_000
 // a result writes the match's art to the bucket before it answers, so it gets longer
 const RESULT_TIMEOUT_MS = 120_000
+// the waits between tries of a request the api didn't answer or failed with a 5xx
+const RETRY_DELAYS_MS: readonly number[] = [2000, 4000, 8000, 16_000]
 // as many paths as the api answers in one missing call
 const PATHS_PER_CALL = 2000
 // the job id names the job's files under the work folder, so it must be nothing but an id
@@ -63,7 +65,7 @@ export type ArtClient = {
   claim(report: ArtReport): Promise<ClaimedArt | null>
   missing(job: ArtJob, paths: string[]): Promise<string[]>
   readFile(job: ArtJob, path: string): Promise<Uint8Array>
-  putFile(job: ArtJob, path: string, bytes: Uint8Array): Promise<'stored' | 'held' | 'unanswered'>
+  putFile(job: ArtJob, path: string, bytes: Uint8Array): Promise<'stored' | 'held'>
   result(job: ArtJob, result: ArtResult): Promise<void>
   packedResult(job: ArtJob, result: PackedArtResult): Promise<void>
   failure(job: ArtJob, code: ArtFailureCode, message: string): Promise<void>
@@ -79,12 +81,21 @@ type RequestInit = {
   json?: unknown
   bytes?: Uint8Array
   timeoutMs?: number
+  // for a request that must not follow one the api may still be working on. one it failed with a 5xx is sent again
+  isSentOnceIfSilent?: boolean
 }
 
-export type ArtClientConfig = { apiUrl: string; token: string; requestTimeoutMs?: number; resultTimeoutMs?: number }
+export type ArtClientConfig = {
+  apiUrl: string
+  token: string
+  requestTimeoutMs?: number
+  resultTimeoutMs?: number
+  retryDelaysMs?: readonly number[]
+}
 
 export function createArtClient(config: ArtClientConfig): ArtClient {
   const base = `${config.apiUrl.replace(/\/$/, '')}/internal/replays/art`
+  const retryDelaysMs = config.retryDelaysMs ?? RETRY_DELAYS_MS
 
   async function send(path: string, init: RequestInit): Promise<Response> {
     const headers: Record<string, string> = { authorization: `Bearer ${config.token}` }
@@ -101,20 +112,47 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
       headers['content-type'] = 'application/json'
     }
 
-    return fetch(`${base}${path}`, {
+    const response = await fetch(`${base}${path}`, {
       method: init.method ?? 'POST',
       headers,
       body: init.json === undefined ? bodyOf(init.bytes) : JSON.stringify(init.json),
       redirect: 'error',
       signal: AbortSignal.timeout(init.timeoutMs ?? config.requestTimeoutMs ?? REQUEST_TIMEOUT_MS),
     })
+
+    // read here, so an answer that stops halfway counts as none. a 204 may have no body at all
+    const body = await response.arrayBuffer()
+
+    return new Response(body.byteLength > 0 ? body : null, { status: response.status, headers: response.headers })
+  }
+
+  // asks again when the api gave no answer or a 5xx, waiting longer each time. the last try's answer or error is the
+  // caller's. an api that did act on an earlier try answers the next one the same, or 409 once the job has ended
+  async function sendUntilAnswered(path: string, init: RequestInit): Promise<Response> {
+    for (const delayMs of retryDelaysMs) {
+      const response = await send(path, init).catch((error: unknown) => {
+        if (init.isSentOnceIfSilent) {
+          throw error
+        }
+
+        return null
+      })
+
+      if (response && response.status < 500) {
+        return response
+      }
+
+      await Bun.sleep(delayMs)
+    }
+
+    return send(path, init)
   }
 
   async function sendResult(job: ArtJob, path: string, init: RequestInit): Promise<void> {
     const timeoutMs = config.resultTimeoutMs ?? RESULT_TIMEOUT_MS
-    const request = { ...init, lease: job.leaseToken, timeoutMs }
+    const request = { ...init, lease: job.leaseToken, timeoutMs, isSentOnceIfSilent: true }
 
-    const response = await send(`/${job.jobId}/${path}`, request).catch((error: unknown) => {
+    const response = await sendUntilAnswered(`/${job.jobId}/${path}`, request).catch((error: unknown) => {
       throw new ResultUnansweredError(`send the art of job ${job.jobId}: no answer: ${String(error)}`)
     })
 
@@ -129,7 +167,8 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
 
       for (let start = 0; start < paths.length; start += PATHS_PER_CALL) {
         const chunk = paths.slice(start, start + PATHS_PER_CALL)
-        const response = await send(`/${job.jobId}/missing`, { lease: job.leaseToken, json: { paths: chunk } })
+        const request = { lease: job.leaseToken, json: { paths: chunk } }
+        const response = await sendUntilAnswered(`/${job.jobId}/missing`, request)
 
         await expectOk(response, `ask which art files job ${job.jobId} must send`)
 
@@ -146,23 +185,19 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
     },
 
     async readFile(job, path) {
-      const response = await send(`/${job.jobId}/files/${path}`, { method: 'GET', lease: job.leaseToken })
+      const request = { method: 'GET', lease: job.leaseToken }
+      const response = await sendUntilAnswered(`/${job.jobId}/files/${path}`, request)
 
       await expectOk(response, `read art file ${path} for job ${job.jobId}`)
 
       return new Uint8Array(await response.arrayBuffer())
     },
 
-    // held: another attempt is uploading the same path (423), so this one sends it again later. unanswered: the
-    // request timed out, dropped or the api failed (5xx); sending it again is safe, since the api lets the same lease
-    // claim the path again and says it exists once an earlier send landed
+    // held: another attempt is uploading the same path (423), so this one sends it again later. the api lets the same
+    // lease claim a path twice, and says it exists once an earlier send landed
     async putFile(job, path, bytes) {
       const request = { method: 'PUT', lease: job.leaseToken, bytes }
-      const response = await send(`/${job.jobId}/files/${path}`, request).catch(() => null)
-
-      if (response === null || response.status >= 500) {
-        return 'unanswered'
-      }
+      const response = await sendUntilAnswered(`/${job.jobId}/files/${path}`, request)
 
       if (response.status === 423) {
         return 'held'
@@ -178,7 +213,8 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
     packedResult: (job, { pack, ...result }) => sendResult(job, 'packed-result', { bytes: pack, result }),
 
     async failure(job, code, message) {
-      const response = await send(`/${job.jobId}/failure`, { lease: job.leaseToken, json: { code, message } })
+      const request = { lease: job.leaseToken, json: { code, message } }
+      const response = await sendUntilAnswered(`/${job.jobId}/failure`, request)
 
       // 409: another attempt owns the job now, so this answer no longer matters
       if (!response.ok && response.status !== 409) {
@@ -189,7 +225,7 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
     // gives the job back for a while, its patch's sets not all drawn; 409 means another attempt owns it, which is as
     // good: either way this attempt is done
     async wait(job) {
-      const response = await send(`/${job.jobId}/wait`, { lease: job.leaseToken })
+      const response = await sendUntilAnswered(`/${job.jobId}/wait`, { lease: job.leaseToken })
 
       if (!response.ok && response.status !== 409) {
         throw new Error(`put art job ${job.jobId} back to wait for sets: the api answered ${response.status}`)

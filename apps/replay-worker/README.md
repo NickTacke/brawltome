@@ -42,6 +42,12 @@ memory, as matches share most of them. While the export draws a match without se
 `REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export has the memory. The worker never holds storage
 keys.
 
+When the api doesn't answer a request about a claimed job, or fails it with a 5xx, the worker asks again after 2, 4, 8
+and 16 s. A result that got no answer is the exception, as the api may have stored it: the job's lease runs out
+instead. After the last try, or when the machine killed the export, the job fails with `worker-error` and the api hands
+it out again a minute later, then 45 minutes later. The third failure is for good, and so is any the export itself
+reports.
+
 With a bundle that has `render --sets`, `predraw merge` and effects drawn ahead (brawlhalla-anims a6915aa or
 later), the worker reports the sets' format with each claim, and the api hands it two more things:
 

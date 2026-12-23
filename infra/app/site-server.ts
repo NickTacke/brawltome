@@ -53,6 +53,17 @@ function decodePath(pathname: string): string | undefined {
   }
 }
 
+// vite hashes everything under /assets, the rest of public/ keeps its name between releases
+function isHashedAsset(pathname: string): boolean {
+  return pathname.startsWith('/assets/')
+}
+
+// during a deploy the old release is asked for files of the new one. a kept answer would hide them from everyone for
+// minutes, and from that browser for hours
+function answerMissingAsset(): Response {
+  return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } })
+}
+
 function serveStaticFile(staticFiles: Map<string, string>, request: Request): Response | undefined {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return undefined
@@ -67,11 +78,10 @@ function serveStaticFile(staticFiles: Map<string, string>, request: Request): Re
   const filePath = staticFiles.get(pathname)
 
   if (!filePath) {
-    return undefined
+    return isHashedAsset(pathname) ? answerMissingAsset() : undefined
   }
 
-  // vite hashes everything under /assets, the rest of public/ keeps its name between releases
-  const headers = pathname.startsWith('/assets/') ? { 'cache-control': immutableCacheControl } : undefined
+  const headers = isHashedAsset(pathname) ? { 'cache-control': immutableCacheControl } : undefined
 
   return new Response(Bun.file(filePath), { headers })
 }

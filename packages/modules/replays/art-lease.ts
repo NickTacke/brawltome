@@ -1,5 +1,5 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { MAX_ATTEMPTS, SET_WAIT_SECONDS } from './limits'
+import { MAX_ATTEMPTS } from './limits'
 
 // every answer from the worker about an art job is fenced by its lease, as for parse jobs, so an attempt that lost
 // its lease can't end or overwrite a newer one
@@ -49,16 +49,19 @@ type LeasedJob = { id: string; leaseToken: string }
 // whether the lease must still run, or must have run out (a job out of attempts)
 type LeaseFence = { isLeaseLive: boolean }
 
-// a final failure fails the job and the match's art, any other gives the job back. a failure for a line a re-parse
-// has since replaced gives the job back to run on the new line, as the re-parse queued no job while this one was active
+// without a wait the failure is final: it fails the job and the match's art. with one the job goes back for its next
+// try after it. a final failure for a line a re-parse has since replaced gives the job back to run on the new line, as
+// the re-parse queued no job while this one was active
 export async function finishArtWithFailure(
   sql: Sql,
   job: LeasedJob,
   failure: ArtFailure,
-  isFinal: boolean,
+  retryWaitSeconds: number | null,
 ): Promise<FailureOutcome> {
-  if (!isFinal) {
-    return (await giveBack(sql, job, { isAttempt: true })) ? 'given-back' : 'lease-lost'
+  if (retryWaitSeconds !== null) {
+    const returned = await giveBack(sql, job, { isAttempt: true, waitSeconds: retryWaitSeconds })
+
+    return returned ? 'given-back' : 'lease-lost'
   }
 
   return failUnlessLineReplaced(sql, job, failure, { isLeaseLive: true })
@@ -146,28 +149,20 @@ export async function restartArtJob(sql: Sql | TransactionSql, job: LeasedJob, f
   return restarted.count === 1
 }
 
-export async function giveBack(sql: Sql, job: LeasedJob, options: { isAttempt: boolean }): Promise<boolean> {
-  const attemptsReturned = options.isAttempt ? 0 : 1
+export async function giveBack(
+  sql: Sql,
+  job: LeasedJob,
+  { isAttempt, waitSeconds }: { isAttempt: boolean; waitSeconds: number },
+): Promise<boolean> {
+  const attemptsReturned = isAttempt ? 0 : 1
 
   const returned = await sql`
     UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, timeline_key = NULL,
-      attempts = greatest(attempts - ${attemptsReturned}, 0), updated_at = clock_timestamp()
+      attempts = greatest(attempts - ${attemptsReturned}, 0),
+      wait_until = clock_timestamp() + ${waitSeconds} * interval '1 second', updated_at = clock_timestamp()
     WHERE id = ${job.id} AND status = 'processing' AND lease_token = ${job.leaseToken}
       AND lease_expires_at > clock_timestamp()
   `
 
   return returned.count === 1
-}
-
-// a match job whose patch's sets the art bucket still lacks; not an attempt, as nothing was drawn
-export async function deferArtJob(sql: Sql, job: LeasedJob): Promise<boolean> {
-  const deferred = await sql`
-    UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, timeline_key = NULL,
-      attempts = greatest(attempts - 1, 0), wait_until = clock_timestamp() + ${SET_WAIT_SECONDS} * interval '1 second',
-      updated_at = clock_timestamp()
-    WHERE id = ${job.id} AND status = 'processing' AND lease_token = ${job.leaseToken}
-      AND lease_expires_at > clock_timestamp()
-  `
-
-  return deferred.count === 1
 }

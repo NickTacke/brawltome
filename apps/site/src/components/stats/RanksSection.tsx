@@ -146,7 +146,7 @@ export function RanksSection({ ladders, region }: { ladders: Ladders; region: Re
       <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
         <p className="py-10 text-soft">
           Too few {noun}
-          {region !== 'all' && ` from ${regionOption(region)?.label}`} this season yet for a chart.
+          {region !== 'all' && <span>{` from ${regionOption(region)?.label}`}</span>} this season yet for a chart.
         </p>
       </StatsSection>
     )

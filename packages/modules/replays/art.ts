@@ -2,7 +2,7 @@ import type { Sql } from '@brawltome/foundation'
 import type { ArtResult, PackedArtResult } from './art-complete'
 import { completeArtJob, completePackedArtJob } from './art-complete'
 import type { ArtFailure, ArtJobKind, LiveArtJob } from './art-lease'
-import { deferArtJob, failExhaustedArtJobs, findLiveArtJob, finishArtWithFailure, giveBack } from './art-lease'
+import { failExhaustedArtJobs, findLiveArtJob, finishArtWithFailure, giveBack } from './art-lease'
 import { parseArtPath } from './art-paths'
 import { queueArtJob, queuePredrawJob, queueWarmJob } from './art-queue'
 import { switchSetIndex } from './art-set-switch'
@@ -11,7 +11,7 @@ import { isLongestWaitingTurn } from './art-turn'
 import type { StoreArtOutcome } from './art-upload'
 import { storeArtFile } from './art-upload'
 import type { CompleteOutcome } from './jobs'
-import { LEASE_SECONDS, MAX_ART_PATHS_PER_CALL, MAX_ATTEMPTS } from './limits'
+import { ART_RETRY_WAIT_SECONDS, LEASE_SECONDS, MAX_ART_PATHS_PER_CALL, MAX_ATTEMPTS, SET_WAIT_SECONDS } from './limits'
 import { noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
 
@@ -74,7 +74,7 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
       return { ...claimed, line: null, setIndex: null }
     }
 
-    const line = job.timelineKey ? await deps.objectStore.get(job.timelineKey) : null
+    const line = await readLineOf(deps, job)
     const setIndex = await setIndexOf(deps.database.sql, job.patch, setFormat)
 
     if (line) {
@@ -85,13 +85,28 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
     // one and the next turn of the loop takes it again
     const failure: ArtFailure = { code: 'export-failed', message: 'the match has no stored line' }
 
-    await finishArtWithFailure(deps.database.sql, job, failure, true)
+    await finishArtWithFailure(deps.database.sql, job, failure, null)
   }
 }
 
-// a pending job that waits for its patch's sets is passed by until its wait is over. the newest match is the one stored
-// last, not the one played last: only a site upload may know when it was played, and an old replay sent just now has
-// somebody waiting all the same
+// the job is taken already, so when the bucket doesn't answer it goes back for a later try instead of holding its lease
+async function readLineOf(deps: ReplaysDeps, job: LiveArtJob & { leaseToken: string }): Promise<Uint8Array | null> {
+  if (!job.timelineKey) {
+    return null
+  }
+
+  try {
+    return await deps.objectStore.get(job.timelineKey)
+  } catch (error) {
+    await failArtJob(deps, job.id, job.leaseToken, { code: 'worker-error', message: String(error) })
+
+    throw error
+  }
+}
+
+// a pending job that waits, for its patch's sets or its next try, is passed by until its wait is over. the newest match
+// is the one stored last, not the one played last: only a site upload may know when it was played, and an old replay
+// sent just now has somebody waiting all the same
 async function takeNextArtJob(
   sql: Sql,
   canDrawSets: boolean,
@@ -205,9 +220,11 @@ export async function failArtJob(
     return false
   }
 
-  const isFinal = failure.code !== 'worker-error' || job.attempts >= MAX_ATTEMPTS
+  // none left after the last try
+  const nextWaitSeconds = ART_RETRY_WAIT_SECONDS[job.attempts - 1] ?? null
+  const retryWaitSeconds = failure.code === 'worker-error' ? nextWaitSeconds : null
   const trimmed = { code: failure.code, message: failure.message.slice(0, 500) }
-  const outcome = await finishArtWithFailure(deps.database.sql, { id: jobId, leaseToken }, trimmed, isFinal)
+  const outcome = await finishArtWithFailure(deps.database.sql, { id: jobId, leaseToken }, trimmed, retryWaitSeconds)
 
   return outcome !== 'lease-lost'
 }
@@ -225,7 +242,7 @@ export async function renewArtLease(deps: ReplaysDeps, jobId: string, leaseToken
 
 // for a worker shutting down; not an attempt
 export async function releaseArtJob(deps: ReplaysDeps, jobId: string, leaseToken: string): Promise<boolean> {
-  return giveBack(deps.database.sql, { id: jobId, leaseToken }, { isAttempt: false })
+  return giveBack(deps.database.sql, { id: jobId, leaseToken }, { isAttempt: false, waitSeconds: 0 })
 }
 
 // the sets its patch's index names aren't all in the bucket yet, and drawing the players itself would be thrown
@@ -237,7 +254,8 @@ export async function waitForSets(deps: ReplaysDeps, jobId: string, leaseToken: 
     return false
   }
 
-  return deferArtJob(deps.database.sql, { id: jobId, leaseToken })
+  // not an attempt, as nothing was drawn
+  return giveBack(deps.database.sql, { id: jobId, leaseToken }, { isAttempt: false, waitSeconds: SET_WAIT_SECONDS })
 }
 
 export type ReplayArtJobs = {
