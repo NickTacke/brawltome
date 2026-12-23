@@ -1159,7 +1159,7 @@ describe('the screen shake', () => {
     expect(levelAt({ camera: 'stage', overlays: isOn })).toEqual(still)
   })
 
-  test('never moves for someone who asked for less motion', () => {
+  function withLessMotion(run: () => void): void {
     const matchMediaBefore = window.matchMedia
 
     window.matchMedia = ((media: string) => ({
@@ -1169,9 +1169,7 @@ describe('the screen shake', () => {
     })) as unknown as typeof window.matchMedia
 
     try {
-      const still = levelAt({ camera: 'game', overlays: {} })
-
-      expect(levelAt({ camera: 'game', overlays: isOn })).toEqual(still)
+      run()
     } finally {
       window.matchMedia = matchMediaBefore
     }
@@ -1279,6 +1277,30 @@ describe('the control bar', () => {
 
     if (!track) {
       throw new Error('no track')
+  }
+
+  test('never moves for someone who asked for less motion', () => {
+    withLessMotion(() => {
+      const still = levelAt({ camera: 'game', overlays: {} })
+
+      expect(levelAt({ camera: 'game', overlays: isOn })).toEqual(still)
+    })
+  })
+
+  // what the View menu can turn on and off
+  function switchesInMenu(): string | null | undefined {
+    levelAt({ camera: 'game', overlays: {} })
+    act(() => button('View').click())
+
+    return container.querySelector('.btv-toggles')?.textContent
+  }
+
+  test('has a switch in the View menu', () => {
+    expect(switchesInMenu()).toContain('Screen shake')
+  })
+
+  test('has no switch for someone who asked for less motion', () => {
+    withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
     }
 
     let isCaptured = false

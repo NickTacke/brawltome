@@ -96,8 +96,6 @@ export const VIEWER_CSS = withFallbacks(`
 .btv:fullscreen[data-idle='true'] .btv-inputs { bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .btv:fullscreen .btv-under, .btv:fullscreen .btv-inputs { transition: none; }
-  /* the screen never shakes for them, so there is nothing to switch */
-  .btv-toggle.btv-toggle-shake { display: none; }
 }
 .btv-state {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;

@@ -1,4 +1,5 @@
 import type { Playback } from '../hooks/use-playback'
+import { prefersStill } from '../motion'
 import type { OverlayName, Overlays } from '../overlays'
 import { OVERLAY_LABELS } from '../overlays'
 import { BarMenu } from './BarMenu'
@@ -25,11 +26,9 @@ const cameras: Array<{ value: CameraMode; label: string }> = [
   { value: 'stage', label: 'Whole stage' },
 ]
 
-type ToggleProps = PageOverlay & { className?: string }
-
-function Toggle({ label, isOn, onChange, className = '' }: ToggleProps) {
+function Toggle({ label, isOn, onChange }: PageOverlay) {
   return (
-    <label className={`btv-toggle ${className}`}>
+    <label className="btv-toggle">
       <input type="checkbox" checked={isOn} onChange={(event) => onChange(event.currentTarget.checked)} />
       <span>{label}</span>
       <CheckIcon />
@@ -43,12 +42,14 @@ function OverlayToggles({
   onOverlaysChange,
   pageOverlay,
 }: Pick<ViewMenuProps, 'overlayNames' | 'overlays' | 'onOverlaysChange' | 'pageOverlay'>) {
+  // the screen never shakes for someone who asked for less motion, so they have nothing to switch
+  const switchable = overlayNames.filter((name) => name !== 'shake' || !prefersStill())
+
   return (
     <div className="btv-toggles" role="group" aria-label="Show">
-      {overlayNames.map((name) => (
+      {switchable.map((name) => (
         <Toggle
           key={name}
-          className={`btv-toggle-${name}`}
           label={OVERLAY_LABELS[name]}
           isOn={overlays[name]}
           onChange={(isOn) => onOverlaysChange({ ...overlays, [name]: isOn })}
