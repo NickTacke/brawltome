@@ -186,7 +186,7 @@ given `null`, so a page can keep it in state.
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
 const watchKnockout = () =>
-  viewer.current?.playTo(knockoutStep, { from: knockoutStep - 125, slowMs: 400 })
+  viewer.current?.playTo(knockoutStep - 1, { from: knockoutStep - 125, slowMs: 400 })
 
 <ReplayViewer ref={viewer} src={src} />
 <button onClick={() => viewer.current?.seekTime(83_000)}>Jump to 1:23</button>
@@ -196,6 +196,8 @@ const watchKnockout = () =>
 `playTo` plays from `options.from` (else the step shown) to `step` and pauses exactly on it, with the last
 `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits until it
 is there. A step behind where it starts is landed on at once.
+
+A knocked out player isn't drawn from the step of the KO, so stop a step before it to keep them in the picture.
 
 It resolves `'arrived'` on the step, or `'interrupted'` when one of these comes first:
 
@@ -212,7 +214,7 @@ Playing on or changing the speed keeps it going.
 replay itself stays where it is. Size the canvas first; the view is cut to its shape.
 
 ```ts
-const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
+const isWhole = viewer.current?.drawStill(canvas, { step: 3591, view: { x: 0, y: 0, width: 1600, height: 900 } })
 ```
 
 It returns `false` while some of what it shows is still loading, the art or a picture of your own, so draw it again a
