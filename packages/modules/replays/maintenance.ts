@@ -1,4 +1,5 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { ArtJobKind } from './art-lease'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
 import { replayKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
@@ -209,6 +210,8 @@ export type ReplayQueueInspection = {
   oldestPendingAgeMs: number
   // the oldest match whose art waits to be drawn; 0 when none does
   oldestArtPendingAgeMs: number
+  // art jobs that failed for good in the last day and that no later job has replaced
+  failedArtJobs: Record<ArtJobKind, number>
 }
 
 export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspection> {
@@ -231,6 +234,26 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
       AND (status = 'pending' OR (status = 'processing' AND lease_expires_at <= clock_timestamp()))
   `
 
+  // a match without animations in its line can't be drawn, so nobody has to look at it
+  const failedArt = await sql<Array<{ kind: ArtJobKind; count: number }>>`
+    SELECT job.kind, count(*)::int AS count
+    FROM replays.art_jobs AS job
+    WHERE job.status = 'failed' AND job.updated_at > clock_timestamp() - interval '1 day'
+      AND job.failure->>'code' <> 'no-animations'
+      AND NOT EXISTS (
+        SELECT 1 FROM replays.art_jobs AS later
+        WHERE later.kind = job.kind AND later.patch = job.patch
+          AND later.match_id IS NOT DISTINCT FROM job.match_id AND later.created_at > job.created_at
+      )
+    GROUP BY job.kind
+  `
+
+  const failedArtJobs = { match: 0, warm: 0, predraw: 0 }
+
+  for (const { kind, count } of failedArt) {
+    failedArtJobs[kind] = count
+  }
+
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }
 
   for (const { status, count } of counts) {
@@ -241,5 +264,6 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
     jobsByStatus,
     oldestPendingAgeMs: Number(oldest?.ageMs ?? 0),
     oldestArtPendingAgeMs: Number(oldestArt?.ageMs ?? 0),
+    failedArtJobs,
   }
 }
