@@ -51,7 +51,7 @@ describe('the answer the viewer plays', () => {
       mapPictureUrl: 'https://art.test/sheets/a.webp',
     })
 
-    expect(pictured.players.every((player) => player.tilePictureUrl?.startsWith('/images/legends/'))).toBe(true)
+    expect(pictured.players.every((player) => player.portraitUrl?.startsWith('/images/legends/'))).toBe(true)
     expect(pictured.map).toEqual({ url: mapFileUrl, baseUrl: 'https://art.test/' })
     expect(pictured.mapPictureUrl).toBe('https://art.test/sheets/a.webp')
     expect(pictured.weaponPictureUrls).toMatchObject({ Pistol: '/images/weapons/Blasters.svg' })
