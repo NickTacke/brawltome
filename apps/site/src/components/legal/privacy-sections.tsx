@@ -28,6 +28,7 @@ export const privacySections: LegalSection[] = [
           <li>your Discord user ID, display name and avatar</li>
           <li>a login session, kept until you sign out or for up to 30 days</li>
           <li>the players you pin</li>
+          <li>your theme, and any themes you make</li>
         </ul>
         <p>We never see your Discord password or email address.</p>
       </>

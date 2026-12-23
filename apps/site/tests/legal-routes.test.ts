@@ -32,16 +32,15 @@ describe('legal pages', () => {
     ])
   })
 
-  // the theme lives in the browser, the account keeps only pins
-  test('signing in lists only what the account keeps', () => {
+  test('signing in lists what the account keeps', () => {
     const signingIn = privacySections.find(({ title }) => title === 'Signing in')
     const text = renderToStaticMarkup(signingIn?.body)
 
     expect(text).toContain('the players you pin')
-    expect(text).not.toContain('theme')
+    expect(text).toContain('any themes you make')
   })
 
-  // themes never leave the browser, so the terms have no say over their names
+  // only the visitor who made a theme ever sees it, so the terms have no say over their names
   test('the terms set no rules for themes', () => {
     const text = termsSections
       .map(({ body }) => renderToStaticMarkup(body))
