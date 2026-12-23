@@ -60,7 +60,7 @@ export type ArtRunnerDeps = {
   predrawParts: number
   // whether predraw checks each set against the look baked in (`predraw draw --check`)
   isPredrawChecked: boolean
-  // the waits between tries of a file another attempt is uploading, or whose send got no answer
+  // the waits between tries of a file another attempt is uploading
   uploadRetryDelaysMs: number[]
   // how many art files are read or sent at once
   transfersAtOnce: number
@@ -544,9 +544,9 @@ export class ArtRunner {
     }
   }
 
-  // another attempt may be uploading the same path, a sheet two matches share, or one request may get no answer. the
-  // file is sent again a few times rather than dropping the job's whole export; if it still isn't stored after that
-  // the job fails as worker-error, to run again, and no manifest goes out before it
+  // another attempt may be uploading the same path, a sheet two matches share. the file is sent again a few times rather
+  // than dropping the job's whole export; if it still isn't stored after that the job fails as worker-error, to run
+  // again, and no manifest goes out before it
   private async sendFile(attempt: Attempt, path: string): Promise<void> {
     const bytes = readFileSync(join(attempt.files.store, path))
     const delaysMs = this.deps.uploadRetryDelaysMs
@@ -554,9 +554,7 @@ export class ArtRunner {
     for (let tries = 1; ; tries++) {
       throwIfLeaseLost(attempt)
 
-      const outcome = await this.deps.art.putFile(attempt.job, path, bytes)
-
-      if (outcome === 'stored') {
+      if ((await this.deps.art.putFile(attempt.job, path, bytes)) === 'stored') {
         this.cache.forget(path)
 
         return
@@ -565,9 +563,7 @@ export class ArtRunner {
       const delayMs = delaysMs[tries - 1]
 
       if (delayMs === undefined) {
-        const reason = outcome === 'held' ? 'another attempt still holds it' : 'the api gave no answer'
-
-        throw new Error(`send art file ${path}: ${reason} after ${tries} tries`)
+        throw new Error(`send art file ${path}: another attempt still holds it after ${tries} tries`)
       }
 
       await Bun.sleep(delayMs)

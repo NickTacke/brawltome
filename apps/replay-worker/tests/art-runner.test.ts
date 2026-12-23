@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, te
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { ArtClient, ArtClientConfig } from '../src/art-client'
 import { createArtClient } from '../src/art-client'
 import type { Exporter } from '../src/art-export'
 import { createExporter } from '../src/art-export'
@@ -80,6 +81,9 @@ describe('the art runner', () => {
   let heldUploads: Map<string, number>
   // how many more times an upload of each path fails: 'stall' answers after the client gave up, 'error' answers 503
   let failedUploads: Map<string, { kind: 'stall' | 'error'; count: number }>
+  // how many more times the api fails each action: 'stall' answers after the client gave up, 'half' stops after the
+  // answer's first byte, any other with that status
+  let troubles: Map<string, { kind: 'stall' | 'half' | number; count: number }>
   // uploads the api answers but the bucket never gets
   let lostUploads: Set<string>
   // how long the api takes to answer a result
@@ -123,6 +127,7 @@ describe('the art runner', () => {
     isLeaseGoneInRender = false
     heldUploads = new Map()
     failedUploads = new Map()
+    troubles = new Map()
     lostUploads = new Set()
     resultDelayMs = 0
     isPackTooLarge = false
@@ -171,6 +176,25 @@ describe('the art runner', () => {
 
     expect([jobId, matchJobId]).toContain(first ?? '')
     expect(request.headers.get('x-art-lease')).toBe(leaseToken)
+
+    const trouble = troubles.get(`${request.method} ${action}`)
+
+    if (trouble && trouble.count > 0) {
+      trouble.count -= 1
+      received.calls.push(`failed ${action}`)
+
+      if (typeof trouble.kind === 'number') {
+        return new Response('upstream failed', { status: trouble.kind })
+      }
+
+      if (trouble.kind === 'half') {
+        return new Response(new ReadableStream({ start: (controller) => controller.enqueue(Uint8Array.of(123)) }))
+      }
+
+      await Bun.sleep(500)
+
+      return new Response(null, { status: 503 })
+    }
 
     if (action === 'missing') {
       return missing(await request.json())
@@ -386,11 +410,20 @@ describe('the art runner', () => {
     return received.exports.find((args) => commandOf(args) === command) ?? []
   }
 
+  function artClient(overrides: Partial<ArtClientConfig> = {}): ArtClient {
+    return createArtClient({
+      apiUrl: `http://localhost:${server.port}`,
+      token,
+      retryDelaysMs: [10, 10, 10, 10],
+      ...overrides,
+    })
+  }
+
   function runner(overrides: Partial<ArtRunnerDeps> = {}): ArtRunner {
     const exporter = createExporter({ command: fakeExport })
 
     return new ArtRunner({
-      art: createArtClient({ apiUrl: `http://localhost:${server.port}`, token }),
+      art: artClient(),
       pool: {
         report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
         limitTo: async (count) => {
@@ -620,7 +653,7 @@ describe('the art runner', () => {
     failedUploads.set(fakeMap, { kind: 'stall', count: 2 })
     nextJob = { kind: 'match', fake: 'ok' }
 
-    const art = createArtClient({ apiUrl: `http://localhost:${server.port}`, token, requestTimeoutMs: 100 })
+    const art = artClient({ requestTimeoutMs: 100 })
 
     await runner({ art }).runOnce()
 
@@ -649,14 +682,50 @@ describe('the art runner', () => {
 
     expect(received.puts.filter((path) => path === fakeMap)).toHaveLength(5)
     expect(received.results).toEqual([])
-    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('no answer') }])
+    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('503') }])
+  })
+
+  test.each([
+    ['POST missing', 503],
+    ['POST missing', 'stall'],
+    ['GET files', 502],
+    ['GET files', 'stall'],
+    ['GET files', 'half'],
+    ['POST missing', 'half'],
+    ['POST packed-result', 500],
+  ] as const)('%s is asked again after the api failed it with %s, and the job completes', async (request, kind) => {
+    const [presentGroup] = fakeGroups as [string, string]
+
+    storedJson(presentGroup, { sheets: [] })
+    troubles.set(request, { kind, count: 2 })
+    nextJob = { kind: 'match', fake: 'ok' }
+
+    await runner({ art: artClient({ requestTimeoutMs: 100 }) }).runOnce()
+
+    expect(received.calls.filter((call) => call.startsWith('failed '))).toHaveLength(2)
+    expect(received.results).toHaveLength(1)
+    expect(received.failures).toEqual([])
+  })
+
+  test('a file the api can never read fails the job with worker-error, and the failure is sent until it lands', async () => {
+    const [presentGroup] = fakeGroups as [string, string]
+
+    storedJson(presentGroup, { sheets: [] })
+    troubles.set('GET files', { kind: 503, count: 100 })
+    troubles.set('POST failure', { kind: 503, count: 2 })
+    nextJob = { kind: 'match', fake: 'ok' }
+
+    await runner().runOnce()
+
+    expect(received.calls.filter((call) => call === 'failed files')).toHaveLength(5)
+    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('503') }])
   })
 
   test('a result that gets no answer in time is sent once, and no failure follows it', async () => {
     resultDelayMs = 3000
     nextJob = { kind: 'match', fake: 'ok' }
 
-    const art = createArtClient({ apiUrl: `http://localhost:${server.port}`, token, resultTimeoutMs: 200 })
+    const art = artClient({ resultTimeoutMs: 200 })
     const startedMs = Date.now()
 
     await runner({ art }).runOnce()
@@ -1307,7 +1376,7 @@ describe('the art runner', () => {
       nextJob = { kind: 'predraw' }
 
       const errors = spyOn(console, 'error').mockImplementation(() => undefined)
-      const art = createArtClient({ apiUrl: `http://localhost:${server.port}`, token })
+      const art = artClient()
       let claims = 0
 
       const claim: typeof art.claim = (report) => {
