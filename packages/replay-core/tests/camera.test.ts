@@ -128,6 +128,19 @@ describe('the players the camera frames', () => {
     expect(isRidingAt(16)).toBe(true)
   })
 
+  test('a knocked out one as riding back from the first move after a sample they were knocked out at', () => {
+    const samples = { from: 0, x: [0, 40, 160, 280], y: [600, 600, 600, 600] }
+
+    const status: Array<[number, string]> = [
+      [0, 'live'],
+      [4, 'ko'],
+    ]
+
+    const inputs = cameraInputs({ endStep: 12, state: { '1': { status } }, positions: { every: 4, '1': samples } })
+
+    expect(inputs(4).players[0]?.onSpawnBot).toBe(true)
+  })
+
   test('one out of the match for 94 steps more', () => {
     const { players: framed } = cameraInputs(onePlayer([[3, 'eliminated']], []))(3 + 93)
     const { players: gone } = cameraInputs(onePlayer([[3, 'eliminated']], []))(3 + 94)
