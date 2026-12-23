@@ -3,6 +3,7 @@ import type { GuildEntry } from '../../server/guild-board'
 import type { GuildOrder } from './guild-board-search'
 import { guildOrders } from './guild-board-search'
 import { numberColumns, numberVisibility } from './number-columns'
+import { RepeatedGuildLink } from './RepeatedGuildLink'
 
 function numberOf(guild: GuildEntry, column: GuildOrder): number | null {
   const numbers = {
@@ -53,6 +54,23 @@ export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
   return isRanked ? formatWhole(value) : <span title={formatWhole(value)}>{shortNumber(value)}</span>
 }
 
+function CellNumber({ guild, column, isRanked }: GuildNumberProps) {
+  const value = numberOf(guild, column)
+  const isShortened = !isRanked && column !== 'averageElo' && value !== null
+  const number = <GuildNumber guild={guild} column={column} isRanked={isRanked} />
+
+  if (!isShortened) {
+    return number
+  }
+
+  return (
+    <>
+      <span className="sr-only">{formatWhole(value)}</span>
+      <RepeatedGuildLink guildId={guild.clanId}>{number}</RepeatedGuildLink>
+    </>
+  )
+}
+
 export function NumberCells({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
   return numberColumns(order).map((column) => {
     const isRanked = column === order
@@ -64,7 +82,7 @@ export function NumberCells({ guild, order }: { guild: GuildEntry; order: GuildO
         {isRanked && (
           <span className="sr-only md:hidden">{guildOrders.find(({ value }) => value === column)?.label}</span>
         )}
-        <GuildNumber guild={guild} column={column} isRanked={isRanked} />
+        <CellNumber guild={guild} column={column} isRanked={isRanked} />
       </td>
     )
   })

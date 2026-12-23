@@ -7,6 +7,7 @@ import type { GuildTableProps } from '../src/components/guilds/GuildTable'
 import { routeTree } from '../src/routeTree.gen'
 import type { GuildBoardPage, GuildEntry } from '../src/server/guild-board'
 import { guildBoardBody } from './ranking-fixtures'
+import { rowLinks } from './row-links'
 
 // links need a router to build their addresses
 function renderInRouter(element: ReactNode): string {
@@ -40,11 +41,11 @@ function columnNames(html: string): string[] {
 const wreath = 'viewBox="-11 -6.7 143.2 76.1"'
 
 describe('guilds page', () => {
-  test('shows every guild of the page once, linked to its page, with a pager', () => {
-    const html = renderBoard(guildBoardBody({ page: 2, entryCount: 30, totalRows: 500 }), { page: 2 })
+  test('shows every guild of the page once, opened from anywhere in its row, with a pager', () => {
+    const board = guildBoardBody({ page: 2, entryCount: 30, totalRows: 500 })
+    const html = renderBoard(board, { page: 2 })
 
-    expect(html.match(/href="\/guild\/\d+"/g)).toHaveLength(30)
-    expect(html).toContain('href="/guild/310"')
+    expect(rowLinks(html)).toEqual(board.entries.map(({ clanId }) => `/guild/${clanId}`))
     expect(html).toContain('31–60 of 500')
   })
 
@@ -144,6 +145,18 @@ describe('guilds page', () => {
   test('links to the top player, and leaves a guild without one empty', () => {
     expect(renderBoard(boardWith({}))).toContain('href="/player/1"')
     expect(renderBoard(boardWith({ topPlayer: null }))).not.toContain('href="/player/')
+  })
+
+  test('what has a click or a note of its own stays above the link of its row', () => {
+    const html = renderBoard(boardWith({ place: 4, previousWeekRank: 5 }))
+    const tags = html.match(/<[^/][^>]*>/g) ?? []
+    const isLifted = (tag: string | undefined) => tag?.includes('relative z-10') === true
+    const bar = tags.findIndex((tag) => tag.includes('ranked members'))
+
+    expect(isLifted(tags.find((tag) => tag.includes('href="/player/1"')))).toBe(true)
+    expect(isLifted(tags.find((tag) => tag.includes('from the week before')))).toBe(true)
+    // the bar's button sits in the panel's root, the lifted part is around that
+    expect(isLifted(tags[bar - 2])).toBe(true)
   })
 
   test('counts the ranked members, and draws nothing without any', () => {

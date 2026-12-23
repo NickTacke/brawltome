@@ -3,6 +3,7 @@ import { fixEncoding } from '../../lib'
 import type { GuildEntry } from '../../server/guild-board'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { rowElementId } from '../leaderboard/board-row'
+import { aboveRowLinkStyle, rowLinkStyle } from '../table-styles'
 import { GuildPlace } from './GuildPlace'
 import type { GuildOrder } from './guild-board-search'
 import {
@@ -20,43 +21,45 @@ function GuildName({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
   const weekRank = order === 'lastWeek' ? null : rankInWreath(guild)
 
   return (
-    <span className="flex items-center gap-2">
-      {/* thirty rows, and each preloaded guild page is several internal reads */}
-      <Link
-        to="/guild/$id"
-        params={{ id: String(guild.clanId) }}
-        preload={false}
-        dir="auto"
-        className={`truncate text-base font-semibold transition-colors hover:text-primary ${guildNameColour(guild.tier)}`}
-      >
+    // thirty rows, and each preloaded guild page is several internal reads
+    <Link
+      to="/guild/$id"
+      params={{ id: String(guild.clanId) }}
+      preload={false}
+      className={`flex items-center gap-2 text-base font-semibold transition-colors hover:text-primary ${rowLinkStyle} ${guildNameColour(guild.tier)}`}
+    >
+      <span dir="auto" className="truncate">
         {fixEncoding(guild.clanName)}
-      </Link>
+      </span>
       {weekRank !== null && (
-        <span className="shrink-0 max-xl:hidden">
+        // over the row's link that it is part of, so its note shows
+        <span className={`shrink-0 max-xl:hidden ${aboveRowLinkStyle}`}>
           <LastWeekRank rank={weekRank} />
         </span>
       )}
-    </span>
+    </Link>
   )
 }
 
 function TopPlayer({ player }: { player: NonNullable<GuildEntry['topPlayer']> }) {
   return (
-    <span className="flex items-center gap-3">
+    <Link
+      to="/player/$id"
+      params={{ id: String(player.brawlhallaId) }}
+      preload={false}
+      className={`group/player inline-flex max-w-full items-center gap-3 align-middle ${aboveRowLinkStyle}`}
+    >
       <span className="size-9 shrink-0 overflow-hidden rounded-md bg-raised">
         <img src={legendAvatarUrl(player.legend)} alt="" loading="lazy" className="size-full object-cover object-top" />
       </span>
       <span className="numeric text-sm text-soft">{player.rating}</span>
-      <Link
-        to="/player/$id"
-        params={{ id: String(player.brawlhallaId) }}
-        preload={false}
+      <span
         dir="auto"
-        className="min-w-0 truncate text-sm font-medium text-text transition-colors hover:text-primary"
+        className="min-w-0 truncate text-sm font-medium text-text transition-colors group-hover/player:text-primary"
       >
         {player.name === null ? 'Unknown' : fixEncoding(player.name)}
-      </Link>
-    </span>
+      </span>
+    </Link>
   )
 }
 
@@ -66,7 +69,10 @@ export function GuildRow({ guild, order, fullBarMembers, isFound }: GuildRowProp
   const backgroundStyle = isFound ? 'bg-white/[0.15]' : 'even:bg-black/[0.08] hover:bg-white/[0.05]'
 
   return (
-    <tr id={rowElementId(guild.clanId)} className={`h-14 rounded-md md:h-12 ${backgroundStyle} ${guildColumnsStyle}`}>
+    <tr
+      id={rowElementId(guild.clanId)}
+      className={`relative h-14 rounded-md md:h-12 ${backgroundStyle} ${guildColumnsStyle}`}
+    >
       <td>
         <GuildPlace guild={guild} order={order} />
       </td>
