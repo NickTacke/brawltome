@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { legendAvatarUrl } from '../../guild/legend-avatar-url'
 import type { EntryPlayer } from '../../home/entry-players'
+import { aboveRowLinkStyle } from '../../table-styles'
 
 export function RowFaces({ players }: { players: EntryPlayer[] }) {
   return (
     <span className="flex shrink-0 gap-1">
-      {players.map(({ brawlhallaId, name, bestLegendNameKey }) => (
+      {players.map(({ brawlhallaId, name, bestLegendNameKey }, index) => (
         // the name beside it is the same link, once is enough for a keyboard and a screen reader
         <Link
           key={`${brawlhallaId}-${name}`}
@@ -14,7 +15,7 @@ export function RowFaces({ players }: { players: EntryPlayer[] }) {
           preload={false}
           tabIndex={-1}
           aria-hidden="true"
-          className="flex size-10 overflow-hidden rounded-md bg-raised md:size-9"
+          className={`flex size-10 overflow-hidden rounded-md bg-raised md:size-9 ${index > 0 ? aboveRowLinkStyle : ''}`}
         >
           <img
             src={legendAvatarUrl(bestLegendNameKey ?? null)}

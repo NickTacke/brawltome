@@ -2,6 +2,7 @@ import type { LeaderboardEntry } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import { fixEncoding } from '../../../lib'
 import { entryPlayers } from '../../home/entry-players'
+import { aboveRowLinkStyle } from '../../table-styles'
 import { distinctGuilds } from '../board-row'
 
 export function GuildLinks({ entry }: { entry: LeaderboardEntry }) {
@@ -13,7 +14,7 @@ export function GuildLinks({ entry }: { entry: LeaderboardEntry }) {
         params={{ id: String(id) }}
         preload={false}
         title={fixEncoding(name)}
-        className="transition-colors hover:text-primary"
+        className={`transition-colors hover:text-primary ${aboveRowLinkStyle}`}
       >
         {fixEncoding(name)}
       </Link>

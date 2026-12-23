@@ -11,7 +11,7 @@ const numberLabel = `${columnLabel} text-right!`
 
 function GuildTableHead({ order }: { order: GuildOrder }) {
   return (
-    <thead className="sticky top-0 z-20 block border-y border-line/40 bg-ink max-md:hidden">
+    <thead className="sticky top-0 z-30 block border-y border-line/40 bg-ink max-md:hidden">
       <tr className={`h-10 ${guildColumnsStyle}`}>
         <th scope="col" className={`${columnLabel} w-14 text-center!`}>
           #

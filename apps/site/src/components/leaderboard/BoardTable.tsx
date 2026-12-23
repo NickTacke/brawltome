@@ -12,7 +12,7 @@ function BoardHead({ isTeams }: { isTeams: boolean }) {
   const numberLabel = `${columnLabel} text-right!`
 
   return (
-    <thead className="sticky top-0 z-20 block border-y border-line/40 bg-ink max-md:hidden">
+    <thead className="sticky top-0 z-30 block border-y border-line/40 bg-ink max-md:hidden">
       <tr className={`h-10 ${columnsStyle}`}>
         <th scope="col" className={`w-(--place-number) ${numberLabel}`}>
           #

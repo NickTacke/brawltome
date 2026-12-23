@@ -28,7 +28,7 @@ export function BoardRow({ entry, fullBarGames, isRegionShown, isFound }: BoardR
   return (
     <tr
       id={rowElementId(rowKey(entry))}
-      className={`group/row rounded-md ${rowHeightStyle(entryPlayers(entry).length)} ${backgroundStyle} ${columnsStyle}`}
+      className={`group/row relative rounded-md ${rowHeightStyle(entryPlayers(entry).length)} ${backgroundStyle} ${columnsStyle}`}
     >
       <td>
         <PlaceCell place={entry.standing} dayChange={entry.dayChange} isFound={isFound} />
@@ -40,7 +40,7 @@ export function BoardRow({ entry, fullBarGames, isRegionShown, isFound }: BoardR
         <Rating {...entry} />
         <PhoneElo entry={entry} isDayShown={isDayShown} onDayShown={setIsDayShown} />
       </td>
-      <td className="relative flex justify-end max-md:hidden">
+      <td className="flex justify-end max-md:hidden">
         <DayElo entry={entry} />
       </td>
       <td className={`truncate text-sm text-soft ${guildColumnStyle}`}>
