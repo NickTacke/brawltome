@@ -18,6 +18,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | --- | --- | --- |
 | `accounts` | `accounts` | Discord sign-in, pinned players, themes, primary player verification |
 | `analytics` | `analytics` | Counting site visits and events, and the daily secret behind the visitor keys |
+| `api-keys` | `api_keys` | Keys to the public API, and the accounts and invited sites they belong to |
 | `clan` | `clans` | Clan profiles and refreshes |
 | `discovery` | `discovery` | The index behind the player and clan search |
 | `esports` | `esports` | Esports results for a player, from Brawltools |
@@ -83,7 +84,7 @@ Each process has a list of the modules it needs:
 | Operations worker | `apps/api/src/worker-modules.ts` (`workerModules`) |
 | `bun run db:migrate` | `tooling/database-migrations/src/modules.ts` (`migrationModules`) |
 
-The worker leaves out `replays`, `replay-api` and `analytics`; the other two lists have every module.
+The worker leaves out `replays`, `replay-api`, `api-keys` and `analytics`; the other two lists have every module.
 `migrationModules` also keeps the migrations of two retired modules, `legacy-v2` and `replay-analysis`, in
 `tooling/database-migrations/src/`, because production has applied them. At start-up `serve.ts` and
 `operations-worker.ts` call `checkModuleList` on their list, which fails on a duplicate name, a missing dependency, a

@@ -10,6 +10,7 @@
   "dependencies": {
     "@brawltome/accounts": "workspace:*",
     "@brawltome/analytics": "workspace:*",
+    "@brawltome/api-keys": "workspace:*",
     "@brawltome/clan": "workspace:*",
     "@brawltome/discovery": "workspace:*",
     "@brawltome/esports": "workspace:*",

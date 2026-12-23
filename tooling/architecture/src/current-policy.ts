@@ -22,6 +22,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/analytics-review': 'tooling',
     '@brawltome/accounts': 'capability',
     '@brawltome/analytics': 'capability',
+    '@brawltome/api-keys': 'capability',
     '@brawltome/clan': 'capability',
     '@brawltome/contracts': 'contracts',
     '@brawltome/discovery': 'capability',
@@ -38,6 +39,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
   moduleSchemas: {
     accounts: '@brawltome/accounts',
     analytics: '@brawltome/analytics',
+    api_keys: '@brawltome/api-keys',
     clans: '@brawltome/clan',
     discovery: '@brawltome/discovery',
     esports: '@brawltome/esports',
@@ -69,6 +71,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/analytics-review': [],
     '@brawltome/accounts': ['.', './dead-letter-hooks', './testing'],
     '@brawltome/analytics': ['.'],
+    '@brawltome/api-keys': ['.'],
     '@brawltome/clan': ['.'],
     '@brawltome/contracts': ['.', './legend-weapons', './match-insights-rules'],
     '@brawltome/discovery': ['.'],
@@ -95,6 +98,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
   capabilityDependencies: {
     '@brawltome/accounts': ['@brawltome/queue'],
     '@brawltome/analytics': [],
+    '@brawltome/api-keys': ['@brawltome/accounts'],
     '@brawltome/clan': ['@brawltome/queue'],
     '@brawltome/discovery': ['@brawltome/queue'],
     '@brawltome/esports': ['@brawltome/player', '@brawltome/queue'],
