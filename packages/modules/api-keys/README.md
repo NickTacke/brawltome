@@ -24,10 +24,14 @@ and count one request at a time, and a key deleted while its request was running
 
 ## Requests with a key
 
-Every public endpoint that takes a key is built on `createKeyedProcedure`. It reads the key from the request, answers
+An endpoint about the client itself, such as the files it sent, is built on `createKeyedProcedure`. It reads the key from the request, answers
 an unknown or revoked one with a 401, counts the request against the client's limit, and hands the endpoint its
 `apiClient`. The same limit covers every part of the API. The counting itself is request-admission's, which the API
 process passes in as `apiKeys.admitClient` on `ApiKeysRuntime`; the window is 15 minutes.
+
+An endpoint our own site and bot call too is built on `createKeyedOrInternalProcedure` instead. It lets in a request with
+the right internal secret without a key and without counting it, and asks everyone else for a key, with the same errors.
+A wrong secret gets a 401 that says so, also next to a good key.
 
 An endpoint that records what a client used calls `lockApiClient` in its transaction, and a `KeyRevokedError` from
 there becomes the same 401.
@@ -49,7 +53,7 @@ What was used is counted by the part it belongs to. Each hands the API process a
 - `domain/keys.ts`: making, parsing and hashing keys
 - `domain/clients.ts`: the types, limits and errors
 - `api/account-procedures.ts`: what the account page calls
-- `api/keyed-procedure.ts` and `api/runtime.ts`: the base of every endpoint that takes a key
+- `api/keyed-procedure.ts` and `api/runtime.ts`: the two bases of the endpoints that take a key
 - `db/authentication.ts`: whose key a request carries, and the lock for recording what it used
 - `db/account-keys.ts`: listing, making and deleting an account's keys
 - `db/site-keys.ts`: the same for invited sites
@@ -57,8 +61,9 @@ What was used is counted by the part it belongs to. Each hands the API process a
 
 ## What it exposes
 
-`index.ts` exports the module object `apiKeysModule`, `createKeyedProcedure` with its `ApiKeysRuntime`, the functions in
-`db/` named above, and their types and errors. `@brawltome/api-keys/testing` is for tests only.
+`index.ts` exports the module object `apiKeysModule`, `createKeyedProcedure` and `createKeyedOrInternalProcedure` with
+their `ApiKeysRuntime`, the functions in `db/` named above, and their types and errors. `@brawltome/api-keys/testing`
+is for tests only.
 
 ## What it depends on
 

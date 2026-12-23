@@ -45,6 +45,7 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
     userAgent,
     isBot: isBotUserAgent(userAgent),
     isInternalCaller,
+    hasWrongInternalSecret: providedSecret !== undefined && !isInternalCaller,
     isDiscordBot,
   }
 
@@ -52,7 +53,7 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
     context.visitorSessionToken = visitorSessionToken
   }
 
-  // a replay-api client's key; replay-api checks it, and only its procedures read it
+  // a client's key, which api-keys checks for the endpoints that take one
   const apiKey = readBearerToken(request.headers.get('authorization'))
 
   if (apiKey) {
