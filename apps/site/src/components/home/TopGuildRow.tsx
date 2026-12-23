@@ -40,7 +40,7 @@ export function TopGuildRow({ guild }: { guild: GuildEntry }) {
   return (
     <tr className={`relative h-14 rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] md:h-12 ${topGuildsGridStyle}`}>
       <td className="[--place-number:auto]">
-        <PlaceCell place={guild.place} dayChange={null} isFound={false} />
+        <PlaceCell place={guild.place} isFound={false} />
       </td>
       <td className="min-w-0">
         {/* each preloaded guild page is several internal reads */}

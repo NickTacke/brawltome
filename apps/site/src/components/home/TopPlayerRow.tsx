@@ -2,6 +2,7 @@ import type { LeaderboardEntry } from '@brawltome/contracts'
 import { useState } from 'react'
 import { rowHeightStyle } from '../leaderboard/board-columns'
 import { DayElo } from '../leaderboard/row/DayElo'
+import { DayMove } from '../leaderboard/row/DayMove'
 import { PhoneElo } from '../leaderboard/row/PhoneElo'
 import { PlaceCell } from '../leaderboard/row/PlaceCell'
 import { Rating } from '../leaderboard/row/Rating'
@@ -21,7 +22,9 @@ export function TopPlayerRow({ entry, isRegionShown }: { entry: LeaderboardEntry
       className={`group/row relative rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] ${heightStyle} ${topPlayersGridStyle}`}
     >
       <td>
-        <PlaceCell place={entry.standing} dayChange={entry.dayChange} isFound={false} />
+        <PlaceCell place={entry.standing} isFound={false}>
+          <DayMove entry={entry} />
+        </PlaceCell>
       </td>
       <td className="min-w-0">
         <RowPlayers entry={entry} isRegionShown={isRegionShown} isDayShown={isDayShown} isStacked />
