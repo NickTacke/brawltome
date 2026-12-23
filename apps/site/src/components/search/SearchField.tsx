@@ -7,6 +7,8 @@ type SearchFieldProps = {
   // the id of the panel with the results. a field without one narrows what is on the page already
   panelId?: string
   heightStyle?: string
+  // false where the slash key doesn't lead to this field
+  hasSlashHint?: boolean
   inputRef: RefObject<HTMLInputElement | null>
   query: string
   isOpen: boolean
@@ -24,7 +26,9 @@ const fieldStyle =
 const joinedStyle = 'rounded-t-control rounded-b-none border-soft/30'
 const aloneStyle = 'rounded-control border-line focus:border-soft/50'
 
-function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: boolean }) {
+type FieldHintProps = { isOpen: boolean; isSearching: boolean; hasSlashHint: boolean }
+
+function FieldHint({ isOpen, isSearching, hasSlashHint }: FieldHintProps) {
   if (isSearching) {
     return (
       <span
@@ -34,7 +38,7 @@ function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: bool
     )
   }
 
-  if (isOpen) {
+  if (isOpen || !hasSlashHint) {
     return null
   }
 
@@ -59,7 +63,7 @@ function roleOf(panelId: string | undefined, isPanelShown: boolean) {
 }
 
 export function SearchField(props: SearchFieldProps) {
-  const { label, placeholder, panelId, heightStyle = 'h-12' } = props
+  const { label, placeholder, panelId, heightStyle = 'h-12', hasSlashHint = true } = props
   const { inputRef, query, isOpen, isPanelShown = false, isSearching, onQuery, onFocus, onKeyDown } = props
 
   return (
@@ -79,7 +83,7 @@ export function SearchField(props: SearchFieldProps) {
         placeholder={placeholder}
         className={`${heightStyle} ${fieldStyle} ${isPanelShown ? joinedStyle : aloneStyle}`}
       />
-      <FieldHint isOpen={isOpen} isSearching={isSearching} />
+      <FieldHint isOpen={isOpen} isSearching={isSearching} hasSlashHint={hasSlashHint} />
     </label>
   )
 }

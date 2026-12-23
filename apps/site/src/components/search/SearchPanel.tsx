@@ -17,7 +17,7 @@ type SearchPanelProps = {
 
 const loadingNameWidths = ['w-32', 'w-24', 'w-40']
 
-function LoadingRows() {
+export function SearchLoadingRows() {
   return (
     <div aria-busy="true">
       {loadingNameWidths.map((nameWidth) => (
@@ -33,7 +33,7 @@ function LoadingRows() {
   )
 }
 
-function Message({ text }: { text: string }) {
+export function SearchMessage({ text }: { text: string }) {
   return <p className="px-3 py-6 text-center text-sm text-soft">{text}</p>
 }
 
@@ -59,7 +59,7 @@ function PanelBody({ answer, view, query, onOpen }: Omit<SearchPanelProps, 'onOp
   const hasResults = results.players.length + results.guilds.length > 0
 
   if (status === 'failed') {
-    return <Message text="Search failed. Try again in a moment." />
+    return <SearchMessage text="Search failed. Try again in a moment." />
   }
 
   if (hasResults) {
@@ -72,10 +72,10 @@ function PanelBody({ answer, view, query, onOpen }: Omit<SearchPanelProps, 'onOp
   }
 
   if (status === 'done') {
-    return <Message text="No results" />
+    return <SearchMessage text="No results" />
   }
 
-  return <LoadingRows />
+  return <SearchLoadingRows />
 }
 
 function PanelFooter({ answer, view, query, onOpenId }: Omit<SearchPanelProps, 'onOpen'>) {
