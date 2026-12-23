@@ -22,7 +22,10 @@ export const waysThere: ReadonlyArray<NamedState<Exclude<StateName, ReplayFailur
 
 export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
   { name: 'parse-failed', note: "The file couldn't be read." },
-  { name: 'patch-not-supported', note: "The parser doesn't play this patch yet. Try again after an update." },
+  {
+    name: 'patch-not-supported',
+    note: 'From before patch 8.03, or too new for the parser yet. Try again after an update.',
+  },
   { name: 'no-art', note: 'Only ranked games are drawn.' },
   { name: 'no-timeline', note: 'A custom room records no timeline.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },

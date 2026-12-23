@@ -67,7 +67,7 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 
 | `reason` | Means |
 | --- | --- |
-| `patch-not-supported` | the parser doesn't play this patch yet; try again after an update |
+| `patch-not-supported` | the replay is from before patch 8.03, or too new for the parser yet; try again after an update |
 | `parse-failed` | the file couldn't be read |
 | `expired` | the data was deleted, see [Limits](#limits) |
 | `no-timeline` | a custom room records no timeline |

@@ -79,7 +79,8 @@ export const replay = async (id: string) => {
 ## While the replay is read and drawn
 
 `getReplay` always answers with a `state`, and the viewer shows each one. The first call for a match starts its
-drawing, so call it when somebody opens the replay.
+drawing, so call it when somebody opens the replay. Replays from patch 8.03 on work, and those of older patches take
+longer, often a minute in all.
 
 | `state` | Lasts | Answer has | Means |
 | --- | --- | --- | --- |
