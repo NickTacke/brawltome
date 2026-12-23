@@ -11,10 +11,10 @@ export const defaultSettings: Settings = { overlays: DEFAULT_OVERLAYS, camera: '
 // the still behind the player shows this step, so nothing moves when the match takes its place
 export const firstStep = 1910
 
-// steps of the example match, the viewer demo's 1v1
+// steps of the example match, the viewer demo's 1v1. the KO is a step later, when the player is gone
 export const moments: readonly Moment[] = [
   { label: 'A hit', step: 1912, options: { from: 1800, slowMs: 400 } },
-  { label: 'A KO', step: 3592, options: { from: 3420, slowMs: 400 } },
+  { label: 'A KO', step: 3591, options: { from: 3420, slowMs: 400 } },
   { label: 'Last stock', step: 10150, options: { from: 10000, slowMs: 400 } },
 ]
 

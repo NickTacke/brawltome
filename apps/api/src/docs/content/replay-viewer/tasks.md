@@ -60,7 +60,7 @@ What you put inside the viewer sits under its bar, and over the match in fullscr
 ```tsx page.tsx
 const viewer = useRef<ReplayViewerHandle>(null)
 const watch = () =>
-  viewer.current?.playTo(3592, { from: 3420 })
+  viewer.current?.playTo(3591, { from: 3420 })
 
 <ReplayViewer ref={viewer} src={src}>
   <div style={{ padding: 12 }}>
