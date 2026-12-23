@@ -25,7 +25,7 @@ import { shortNameOf } from '../short-name'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import type { TagBox } from './draw-tags'
-import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
+import { drawTag, stackTags, tagHeightOf, tagPointOf, tagScaleOf, tagWidthOf } from './draw-tags'
 import { drawFaded } from './faded'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
@@ -353,21 +353,22 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
   return isWhole
 }
 
-type TagPlan = { name: string; color: string; box: TagBox }
+// a sidekick brings a knocked out player back from over the stage, where no name waits at its edge
+function isComingFromAbove({ match, step, levelToCanvas }: Frame, slot: number, pose: PlayerPose): boolean {
+  const isInPlay = playerStateAt(match.timeline, slot, step)?.isInPlay ?? false
 
-function tagPlanOf(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined, size: number): TagPlan[] {
-  const { match, ctx, levelToCanvas, pixelRatio } = frame
+  return !isInPlay && pose.y * levelToCanvas[3] + levelToCanvas[5] < 0
+}
 
-  if (!playerStateAt(match.timeline, slot, frame.step)?.isInPlay) {
-    return []
-  }
+type TagPlan = { name: string; box: TagBox }
 
+function tagPlanOf(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined, scale: number): TagPlan {
+  const { match, ctx, levelToCanvas } = frame
   const name = shortNameOf(match.names.get(slot) ?? `P${slot}`)
-  const color = match.colors.get(slot) ?? '#888888'
-  const point = tagPointOf(pose, bubble, { levelToCanvas, pixelRatio, size })
-  const width = tagWidthOf({ ctx, name, pixelRatio, fontFamily: fontOf(frame), size })
+  const point = tagPointOf(pose, bubble, { levelToCanvas, scale })
+  const width = tagWidthOf({ ctx, name, fontFamily: fontOf(frame), scale })
 
-  return [{ name, color, box: { ...point, width } }]
+  return { name, box: { ...point, width } }
 }
 
 function fontOf(frame: Frame): string {
@@ -380,22 +381,22 @@ const tagGapPx = 2
 // over the bubbles, as the game's names are the last thing it draws
 function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
   const { ctx, pixelRatio } = frame
-  const size = tagSizeFor(frame.width / pixelRatio)
+  const scale = tagScaleOf(frame.levelToCanvas, pixelRatio)
 
-  const plans: TagPlan[] = [...poses].flatMap(([slot, pose]) =>
-    tagPlanOf(frame, slot, pose, bubbles.get(String(slot)), size),
-  )
+  const plans = [...poses]
+    .filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
+    .map(([slot, pose]) => tagPlanOf(frame, slot, pose, bubbles.get(String(slot)), scale))
 
   const boxes = stackTags(
     plans.map((plan) => plan.box),
-    tagHeightOf(pixelRatio, size),
+    tagHeightOf(scale),
     tagGapPx * pixelRatio,
   )
 
   for (const [index, plan] of plans.entries()) {
     const { x, y } = boxes[index] ?? plan.box
 
-    drawTag({ ctx, ...plan, x, y, pixelRatio, fontFamily: fontOf(frame), size })
+    drawTag({ ctx, name: plan.name, x, y, scale, pixelRatio, fontFamily: fontOf(frame) })
   }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
-import { stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
+import { stackTags, tagPointOf, tagScaleOf } from '../src/draw/draw-tags'
 import { hitboxPartsAt } from '../src/hitbox-runs'
 import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
@@ -387,17 +387,8 @@ describe('knockouts', () => {
 })
 
 describe('the names over players', () => {
-  test('shrink with the stage, faster below a tablet, down to 0.62 on a phone', () => {
-    expect(tagSizeFor(1920)).toBe(1)
-    expect(tagSizeFor(1120)).toBe(0.875)
-    expect(tagSizeFor(960)).toBe(0.75)
-    expect(tagSizeFor(660)).toBeCloseTo(0.685)
-    expect(tagSizeFor(358)).toBe(0.62)
-  })
-
   const pose = { animationIndex: 0, frame: 0, facingRight: true, x: 100, y: 1000, weapon: 'Unarmed' }
-  const identity: Matrix = [1, 0, 0, 1, 0, 0]
-  const place = { levelToCanvas: identity, pixelRatio: 2, size: 1 }
+  const place = { levelToCanvas: [0.5, 0, 0, 0.5, 10, 20] as Matrix, scale: 0.5 }
 
   const bubbleAt = (y: number) => ({
     slot: '1',
@@ -410,22 +401,25 @@ describe('the names over players', () => {
     zoom: 1,
   })
 
-  test('sit over the head, clear of a raised weapon', () => {
-    expect(tagPointOf(pose, undefined, place)).toEqual({
-      x: 100,
-      y: 1000 - 215 - 20,
-    })
+  test('grow and shrink with the camera, down to letters of 11 px', () => {
+    const scaleAt = (scale: number, pixelRatio: number) => tagScaleOf([scale, 0, 0, scale, 0, 0], pixelRatio)
+
+    expect(scaleAt(1.2, 2)).toBe(1.2)
+    expect(scaleAt(0.4, 1)).toBe(0.4)
+    expect(scaleAt(0.1, 1)).toBeCloseTo(11 / 47)
+    expect(scaleAt(0.1, 2)).toBeCloseTo(22 / 47)
   })
 
-  test('keep a smaller gap over the head when they shrink', () => {
-    expect(tagPointOf(pose, undefined, { ...place, size: 0.62 })).toEqual({ x: 100, y: 1000 - 215 - 10 * 2 * 0.62 })
+  test("sit over the head as high as the game's", () => {
+    expect(tagPointOf(pose, undefined, place)).toEqual({ x: 60, y: (1000 - 216) / 2 + 20 })
   })
 
-  test('go under a bubble at the top edge, and never run off the top', () => {
-    const tagHeight = 18 * 2
+  test('go over a bubble, under one at the top edge, and never run off the top', () => {
+    const tagHeight = 38 / 2
 
-    expect(tagPointOf(pose, bubbleAt(60), place)).toEqual({ x: 100, y: 110 + 20 + tagHeight })
-    expect(tagPointOf({ ...pose, y: 230 }, undefined, place)).toEqual({ x: 100, y: tagHeight })
+    expect(tagPointOf(pose, bubbleAt(600), place)).toEqual({ x: 60, y: (600 - 50 - 10) / 2 + 20 })
+    expect(tagPointOf(pose, bubbleAt(20), place)).toEqual({ x: 60, y: (20 + 50 + 10) / 2 + 20 + tagHeight })
+    expect(tagPointOf({ ...pose, y: 150 }, undefined, place)).toEqual({ x: 60, y: tagHeight })
   })
 })
 

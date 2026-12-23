@@ -385,9 +385,20 @@ describe('the names over players', () => {
     expect(textsOf(frame.ctx).map(({ text }) => text)).toEqual(['HAK', 'P2'])
   })
 
-  test('a knocked-out player has none, and turning the overlay off draws none', () => {
+  test('a knocked-out player has none until they are carried back in, and turning the overlay off draws none', () => {
     expect(namesAt(420)).toEqual(['P2'])
+    expect(namesAt(452)).toEqual(['P1', 'P2'])
     expect(namesAt(310, { ...DEFAULT_OVERLAYS, tags: false })).toEqual([])
+  })
+
+  test('a player carried back in has none while they are over the stage', () => {
+    const below = { x: -1000, y: 100, width: 2400, height: 1350 }
+    const frame = frameAt(452, recordingArt([]), below)
+
+    drawFrame(frame)
+
+    // the other one is in play up there, so theirs waits at the edge
+    expect(textsOf(frame.ctx).map(({ text }) => text)).toEqual(['P2'])
   })
 })
 

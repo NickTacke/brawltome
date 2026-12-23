@@ -1,67 +1,64 @@
-// the name over each player, white in an outline of their own colour. drawn in screen pixels so it keeps its size
-// however far the camera zooms out
+// the name over each player, as the game's own option shows it: part of the level, so it grows and shrinks with the
+// camera, but never too small to read. sizes are the game's, measured on its replays in level units
 import type { Bubble, Matrix, PlayerPose } from '@brawltome/replay-core'
+
+const TAG = {
+  // capitals of about 33
+  font: 47,
+  spacing: 2,
+  // half of the edge lies under the letters
+  edge: 5,
+  // the letters' height with their edge, for tags that would cover each other
+  height: 38,
+  // from a player's feet to the foot of the letters
+  overFeet: 216,
+  overBubble: 10,
+  fill: '#ecfefe',
+  edgeColor: '#20707f',
+}
+
+// on a phone the level is so small that its letters would be, in CSS pixels
+const smallestFontPx = 11
+const smallestEdgePx = 2
 
 export type TagInput = {
   ctx: CanvasRenderingContext2D
   name: string
-  color: string
-  // the point the tag sits over, in canvas device pixels
+  // the middle of the letters' foot, in canvas device pixels
   x: number
   y: number
+  // device pixels for a level unit of the tag
+  scale: number
   pixelRatio: number
   fontFamily: string
-  // 1 on a stage 1280 px wide or more, shrinking with the stage to 0.62 on a phone, so tags never crowd a small stage
-  size: number
 }
 
-// tags at full size from a stage this wide, in CSS pixels, and in proportion to the stage down to a tablet's
-const fullSizeWidthPx = 1280
-const tabletWidthPx = 960
-// 0.62 on a stage 360 px wide or less: a name of about 11 px, still legible
-const smallestSize = 0.62
-const smallestSizeWidthPx = 360
-// how tall a legend stands mid-attack, in level units, so the tag clears their head and weapon
-const legendHeight = 215
-const gapPx = 10
-const nameSizePx = 18
-// the player's colour, taken down so white reads on every one of them
-const shade = 'rgba(8, 9, 11, 0.45)'
-const outlinePx = 5
-
-// below a tablet's width the tags shrink faster than the stage, so a phone keeps room around the legends
-export function tagSizeFor(stageWidthPx: number): number {
-  if (stageWidthPx >= tabletWidthPx) {
-    return Math.min(1, stageWidthPx / fullSizeWidthPx)
-  }
-
-  const tabletSize = tabletWidthPx / fullSizeWidthPx
-  const along = Math.max(0, (stageWidthPx - smallestSizeWidthPx) / (tabletWidthPx - smallestSizeWidthPx))
-
-  return smallestSize + (tabletSize - smallestSize) * along
+export function tagScaleOf(levelToCanvas: Matrix, pixelRatio: number): number {
+  return Math.max(levelToCanvas[0], (smallestFontPx * pixelRatio) / TAG.font)
 }
 
 // a tag's box in device pixels: centred on x, its bottom line at y
 export type TagBox = { x: number; y: number; width: number }
 
-export function tagHeightOf(pixelRatio: number, size: number): number {
-  return nameSizePx * pixelRatio * size
+export function tagHeightOf(scale: number): number {
+  return TAG.height * scale
 }
 
-const fontOf = (fontFamily: string) => `800 ${nameSizePx}px ${fontFamily}`
+function setFont(ctx: CanvasRenderingContext2D, fontFamily: string): void {
+  ctx.font = `700 ${TAG.font}px ${fontFamily}`
+  ctx.letterSpacing = `${TAG.spacing}px`
+}
 
 // how wide a tag draws, in device pixels
-export function tagWidthOf(input: Omit<TagInput, 'x' | 'y' | 'color'>): number {
-  const { ctx, name, fontFamily } = input
-
+export function tagWidthOf({ ctx, name, fontFamily, scale }: Omit<TagInput, 'x' | 'y' | 'pixelRatio'>): number {
   ctx.save()
-  ctx.font = fontOf(fontFamily)
+  setFont(ctx, fontFamily)
 
   const { width } = ctx.measureText(name)
 
   ctx.restore()
 
-  return (width + outlinePx) * input.pixelRatio * input.size
+  return (width + TAG.edge) * scale
 }
 
 function overlaps(left: TagBox, right: TagBox, height: number): boolean {
@@ -107,46 +104,38 @@ export function stackTags(boxes: TagBox[], height: number, gap: number): TagBox[
 }
 
 // drawTag draws one tag, centred over its point, with its bottom line there
-export function drawTag({ ctx, name, color, x, y, pixelRatio, fontFamily, size }: TagInput): void {
-  const scale = pixelRatio * size
-
+export function drawTag({ ctx, name, x, y, scale, pixelRatio, fontFamily }: TagInput): void {
   ctx.save()
   ctx.setTransform(scale, 0, 0, scale, x, y)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.lineJoin = 'round'
-  ctx.lineWidth = outlinePx
-  ctx.font = fontOf(fontFamily)
-
-  for (const outline of [color, shade]) {
-    ctx.strokeStyle = outline
-    ctx.strokeText(name, 0, 0)
-  }
-
-  ctx.fillStyle = '#ffffff'
+  ctx.lineWidth = Math.max(TAG.edge, (smallestEdgePx * pixelRatio) / scale)
+  setFont(ctx, fontFamily)
+  ctx.strokeStyle = TAG.edgeColor
+  ctx.strokeText(name, 0, 0)
+  ctx.fillStyle = TAG.fill
   ctx.fillText(name, 0, 0)
   ctx.restore()
 }
 
-type TagPlace = { levelToCanvas: Matrix; pixelRatio: number; size: number }
+type TagPlace = { levelToCanvas: Matrix; scale: number }
 
 // where a player's tag sits, in device pixels: over their head, or over their bubble when they're off screen. a bubble
 // at the top edge has no room over it, so the tag goes under it, and a tag never runs off the top
-export function tagPointOf(pose: PlayerPose, bubble: Bubble | undefined, place: TagPlace) {
-  const [scaleX, , , scaleY, offsetX, offsetY] = place.levelToCanvas
-  const gap = gapPx * place.pixelRatio * place.size
-  const height = tagHeightOf(place.pixelRatio, place.size)
-  const levelX = bubble ? bubble.x : pose.x
-  const levelTop = bubble ? bubble.y - bubble.radius : pose.y - legendHeight
-  const x = levelX * scaleX + offsetX
-  const over = levelTop * scaleY + offsetY - gap
+export function tagPointOf(pose: PlayerPose, bubble: Bubble | undefined, { levelToCanvas, scale }: TagPlace) {
+  const [scaleX, , , scaleY, offsetX, offsetY] = levelToCanvas
+  const height = tagHeightOf(scale)
+  const x = (bubble ? bubble.x : pose.x) * scaleX + offsetX
+  const foot = bubble ? bubble.y - bubble.radius - TAG.overBubble : pose.y - TAG.overFeet
+  const y = foot * scaleY + offsetY
 
-  if (over >= height) {
-    return { x, y: over }
+  if (y >= height) {
+    return { x, y }
   }
 
   if (bubble) {
-    return { x, y: (bubble.y + bubble.radius) * scaleY + offsetY + gap + height }
+    return { x, y: (bubble.y + bubble.radius + TAG.overBubble) * scaleY + offsetY + height }
   }
 
   return { x, y: height }
