@@ -826,12 +826,12 @@ test("the stage's corner shows the players, until damage and stocks is turned of
   )
 
   expect(shown).toEqual([
-    ['HAK', '3', '38'],
+    ['HAK', '3', '37'],
     ['CAV', '2', '0'],
   ])
 
   expect(container.querySelector('.btv-hud-player .btv-said')?.textContent).toBe(
-    'TTM | HAKAI: 38 damage, stocks left: 3',
+    'TTM | HAKAI: 37 damage, stocks left: 3',
   )
 
   act(() => button('View').click())

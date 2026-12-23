@@ -36,7 +36,8 @@ const reddestNumber = 150
 
 function PlayerHud({ player }: { player: HudPlayer }) {
   const { name, stocks } = player
-  const damage = Math.round(player.damage)
+  // the game cuts the decimals off
+  const damage = Math.floor(player.damage)
   const numberColor = damageColor(Math.min(player.damage, reddestNumber))
 
   return (
