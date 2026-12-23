@@ -16,7 +16,7 @@ export type Manifest = {
   // (cameraTrack's floor)
   cameraBounds?: Rect
   cameraFloor?: Rect
-  // the height of each weapon and crate art class the line draws (cameraTrack's itemHeights)
+  // the height of each weapon, gadget and crate art class the line draws (cameraTrack's itemHeights)
   itemHeights?: Record<string, number>
   // the level's background image (a sheets/<hash>.webp), under the level and fixed to the screen (src/camera.ts
   // backgroundToCanvas)
