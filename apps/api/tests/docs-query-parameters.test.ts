@@ -12,13 +12,18 @@ const baseUrl = 'https://api.test/v1'
 const markdown = await createMarkdown({})
 
 // goes through the generator the real document comes from, so the parameters have the shape it writes
-async function renderEndpointWith(input: z.ZodObject, path: `/${string}` = '/players'): Promise<string> {
+async function renderEndpointWith(
+  input: z.ZodObject,
+  path: `/${string}` = '/players',
+  output: z.ZodType = z.null(),
+): Promise<string> {
   const router = {
     history: os
       .$context<OrpcContext>()
       .route({ method: 'GET', path, summary: 'Get the history', tags: ['players-api'] })
       .input(input)
-      .handler(() => null),
+      .output(output)
+      .handler(() => null as never),
   }
 
   const section = { name: 'players-api', title: 'Players API', description: '' }
@@ -61,6 +66,14 @@ describe('docs query parameters', () => {
     expect(queryPart).toContain('Which <code>ladder</code>')
     expect(textOf(queryPart)).toContain('season integer required')
     expect(textOf(queryPart)).not.toContain('The player')
+  })
+
+  test('gives no default on a field of the answer, which always has a value', async () => {
+    const output = z.object({ limit: z.int().default(20) })
+    const html = await renderEndpointWith(z.object({}), '/players', output)
+
+    expect(textOf(html)).toContain('limit integer')
+    expect(textOf(html)).not.toContain('default 20')
   })
 
   test('sends their examples in a quoted address, with a list as it reads', async () => {
