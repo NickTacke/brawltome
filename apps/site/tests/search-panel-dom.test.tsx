@@ -76,6 +76,14 @@ describe('the search panel', () => {
     expect(container.textContent).not.toContain('No results')
   })
 
+  test('offers an unknown id below the names that start with it', async () => {
+    await show('42', [{ ...quill, name: '42 Quill' }])
+
+    const links = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href'))
+
+    expect(links).toEqual(['/player/4281946', '/player/42'])
+  })
+
   test('points to the id when a name is not found', async () => {
     await show('nobody', [])
 

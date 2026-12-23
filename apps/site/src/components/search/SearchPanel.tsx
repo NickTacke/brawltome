@@ -37,25 +37,26 @@ function Message({ text }: { text: string }) {
   return <p className="px-3 py-6 text-center text-sm text-soft">{text}</p>
 }
 
+type UnknownPlayerRowProps = { playerId: number; isActive: boolean; onOpen: () => void }
+
 // a player the search doesn't know yet still has a page, enter opens it too
-function UnknownPlayerRow({ playerId, onOpen }: { playerId: number; onOpen: () => void }) {
+function UnknownPlayerRow({ playerId, isActive, onOpen }: UnknownPlayerRowProps) {
   return (
     <Link
       to="/player/$id"
       params={{ id: String(playerId) }}
       onMouseDown={keepFieldFocus}
       onClick={onOpen}
-      className={`${resultRowStyle} ${activeResultRowStyle}`}
+      className={`${resultRowStyle} ${isActive ? activeResultRowStyle : ''}`}
     >
       <span className="font-semibold text-strong">Open player {playerId}</span>
     </Link>
   )
 }
 
-function PanelBody({ answer, view, query, onOpen, onOpenId }: SearchPanelProps) {
+function PanelBody({ answer, view, query, onOpen }: Omit<SearchPanelProps, 'onOpenId'>) {
   const { status, results } = answer
   const hasResults = results.players.length + results.guilds.length > 0
-  const playerId = typedPlayerId(query)
 
   if (status === 'failed') {
     return <Message text="Search failed. Try again in a moment." />
@@ -65,8 +66,9 @@ function PanelBody({ answer, view, query, onOpen, onOpenId }: SearchPanelProps) 
     return <SearchResultList view={view} query={query} onOpen={onOpen} />
   }
 
-  if (status === 'done' && playerId !== null) {
-    return <UnknownPlayerRow playerId={playerId} onOpen={onOpenId} />
+  // an id gets its row below instead
+  if (status === 'done' && typedPlayerId(query) !== null) {
+    return null
   }
 
   if (status === 'done') {
@@ -76,18 +78,35 @@ function PanelBody({ answer, view, query, onOpen, onOpenId }: SearchPanelProps) 
   return <LoadingRows />
 }
 
-export function SearchPanel(props: SearchPanelProps) {
+function PanelFooter({ answer, view, query, onOpenId }: Omit<SearchPanelProps, 'onOpen'>) {
+  const playerId = typedPlayerId(query)
+
+  if (playerId === null) {
+    return (
+      <p className="border-t border-line/40 px-3 py-2 text-center text-xs text-soft">
+        Not found? Type a Brawlhalla ID instead
+      </p>
+    )
+  }
+
+  const isListed = answer.results.players.some((player) => player.brawlhallaId === playerId)
+
+  if (isListed || answer.status === 'searching') {
+    return null
+  }
+
+  // enter opens this one until the arrow keys pick another
+  return <UnknownPlayerRow playerId={playerId} isActive={view.highlighted === undefined} onOpen={onOpenId} />
+}
+
+export function SearchPanel({ onOpen, onOpenId, ...props }: SearchPanelProps) {
   return (
     <div
       id="search-results"
       className="absolute top-full right-0 left-0 overflow-hidden rounded-b-control border-x border-b border-soft/30 bg-ink shadow-xl"
     >
-      <PanelBody {...props} />
-      {typedPlayerId(props.query) === null && (
-        <p className="border-t border-line/40 px-3 py-2 text-center text-xs text-soft">
-          Not found? Type a Brawlhalla ID instead
-        </p>
-      )}
+      <PanelBody {...props} onOpen={onOpen} />
+      <PanelFooter {...props} onOpenId={onOpenId} />
     </div>
   )
 }

@@ -20,7 +20,7 @@ describe('typedPlayerId', () => {
     },
   )
 
-  test.each(['boomie', '12ab', 'idris 12', '007', '2147483648'])('%p is a name', (query) => {
+  test.each(['boomie', '12ab', 'idris 12', 'id2024', '007', '2147483648'])('%p is a name', (query) => {
     expect(typedPlayerId(query)).toBeNull()
     expect(searchTerm(query)).toBe(query)
   })
