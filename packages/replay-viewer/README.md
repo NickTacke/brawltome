@@ -309,7 +309,9 @@ The viewer takes the page's font and reads these custom properties, set on it or
 
 - Damage and stocks moved from over the players to the corner. The players show their colour there until the page
   passes a [`portraitUrl`](#pictures-of-your-own).
-- Names over the players and the KO line are overlays of their own, off until you turn them on.
+- Names over the players are an overlay of their own, off until you turn them on. Without portraits, `names` is what
+  tells who is who: `defaultOverlays={{ names: true }}`.
+- The KO line is new, and off until you turn on `knockouts`.
 - A picture from `getCanvas()` no longer has damage and stocks in it.
 - `OverlayName` has two more members, for code that lists them all.
 

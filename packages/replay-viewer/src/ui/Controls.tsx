@@ -23,7 +23,7 @@ export function availableOverlays(match: Match): OverlayName[] {
   const has: Record<OverlayName, boolean> = {
     hud: true,
     names: true,
-    knockouts: true,
+    knockouts: match.has.knockouts,
     inputs: match.has.inputs,
     trail: true,
     path: true,

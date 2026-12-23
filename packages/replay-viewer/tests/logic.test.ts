@@ -71,6 +71,7 @@ describe('prepareMatch', () => {
 
   test('offers the overlays the timeline has data for', () => {
     expect(match.has).toEqual({
+      knockouts: false,
       inputs: true,
       hitboxes: false,
       stage: false,
@@ -79,7 +80,20 @@ describe('prepareMatch', () => {
       stun: true,
     })
 
-    expect(availableOverlays(match)).toEqual(['hud', 'names', 'knockouts', 'inputs', 'trail', 'path', 'stun'])
+    expect(availableOverlays(match)).toEqual(['hud', 'names', 'inputs', 'trail', 'path', 'stun'])
+  })
+
+  test('offers the KO line for a match that says who knocked out whom', () => {
+    const offersWith = (killer: number | null) => {
+      const events = [{ step: 400, type: 'ko', player: 1, killer }]
+
+      return availableOverlays(prepareMatch({ ...viewerTimeline(), events })).includes('knockouts')
+    }
+
+    expect(offersWith(2)).toBe(true)
+    // they fell out alone
+    expect(offersWith(1)).toBe(false)
+    expect(offersWith(null)).toBe(false)
   })
 
   test("offers the hurtbox, launch and stun overlays for the api's hurtboxes and launches", () => {
@@ -95,7 +109,6 @@ describe('prepareMatch', () => {
     expect(availableOverlays(withBoth)).toEqual([
       'hud',
       'names',
-      'knockouts',
       'inputs',
       'trail',
       'path',

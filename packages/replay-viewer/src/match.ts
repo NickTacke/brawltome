@@ -9,6 +9,7 @@ import {
   stocksOf,
   timelineFromReplay,
 } from '@brawltome/replay-core'
+import { isByAnother } from './knockouts'
 import { slotColor } from './slot-colors'
 
 // side groups teammates, as the replay's match lists them
@@ -21,7 +22,15 @@ export type Match = {
   slots: number[]
   bounds: Rect
   // whether the timeline records what an overlay shows
-  has: { inputs: boolean; hitboxes: boolean; stage: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
+  has: {
+    knockouts: boolean
+    inputs: boolean
+    hitboxes: boolean
+    stage: boolean
+    hurtboxes: boolean
+    launches: boolean
+    stun: boolean
+  }
   colors: Map<number, string>
   names: Map<number, string>
   // the legends' portraits, for the slots the page has one of
@@ -49,6 +58,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
   const floor = timeline.stage ? collisionBoundsOf(timeline.stage) : undefined
 
   const has = {
+    knockouts: source.events?.some(isByAnother) ?? false,
     inputs: hasSeries(timeline, 'input'),
     hitboxes: (source.hitboxes?.length ?? 0) > 0,
     stage: (timeline.stage?.platforms?.length ?? 0) > 0,

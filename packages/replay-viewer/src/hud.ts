@@ -2,6 +2,7 @@
 // and who knocked out whom. shown when the game's own replay shows it, measured on its frames
 import { playerStateAt, stepMsOf } from '@brawltome/replay-core'
 import type { Knockout } from './knockouts'
+import { isByAnother } from './knockouts'
 import type { Match } from './match'
 
 // from a KO, in ms
@@ -93,10 +94,10 @@ function hudPlayersAt(match: Match, knockouts: Knockout[], slots: number[], step
 
 function killerOf(match: Match, { step, slot }: Knockout): number | undefined {
   const event = match.source.events?.find(
-    (candidate) => candidate.type === 'ko' && candidate.step === step && candidate.player === slot,
+    (candidate) => candidate.step === step && candidate.player === slot && isByAnother(candidate),
   )
 
-  return event?.killer === slot ? undefined : (event?.killer ?? undefined)
+  return event?.killer ?? undefined
 }
 
 // bannerAt is the KO the line over the stage tells: the newest only, and none of a player who fell out alone, as in
