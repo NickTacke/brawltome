@@ -84,8 +84,11 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
 
       const saved = counter.stack.pop()
 
-      counter.transform = saved?.transform ?? IDENTITY
-      state.globalAlpha = saved?.alpha
+      // without a save to go back to, a canvas stays as it is
+      if (saved) {
+        counter.transform = saved.transform
+        state.globalAlpha = saved.alpha
+      }
     },
     moveTo: (x: number, y: number) => {
       counter.moves.push([x, y])

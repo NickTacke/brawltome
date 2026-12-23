@@ -140,6 +140,13 @@ const still = [files.still, files.platform]
 const lost = `load the animated background of ${manifestUrl}`
 const broken = { ...mapFile, backdrop: { ...mapFile.backdrop, pieces: [[0, 1, 2]] } }
 
+// a level that is lit in another way while it moves, in its picture and its platforms
+const lit = {
+  ...mapFile,
+  artAssets: { ...mapFile.artAssets, 'Lit.png': 'art/ddd444.webp', 'Lit.jpg': 'sheets/eee555.webp' },
+  backdrop: { ...mapFile.backdrop, picture: 'Lit.jpg', art: [{ ...mapFile.layout.art[0], file: 'Lit.png' }] },
+}
+
 describe('the animated background', () => {
   test('is drawn with the art of a match', async () => {
     expect(await filesOfLevel(artOfMatch())).toEqual(animated)
@@ -228,6 +235,24 @@ describe('the animated background', () => {
 
     expect(await filesOfLevel(artOfMatch())).toEqual(still)
     expect(errors.map((error) => error.message)).toEqual([lost])
+  })
+
+  test('gives back the picture and the platforms that came with it', async () => {
+    artMap = lit
+    pageMap = lit
+
+    for (const art of [artOfMatch(), artBefore()]) {
+      const match = new AbortController()
+
+      await art.preload?.(viewerTimeline(), match.signal)
+      await settled()
+
+      expect(levelOf(art)).toEqual(['sheets/eee555.webp', files.backdrop, 'art/ddd444.webp'])
+
+      match.abort()
+
+      expect(bitmaps.every(({ isClosed }) => isClosed)).toBe(true)
+    }
   })
 
   test('says nothing of a match the viewer has left, and gives its images back', async () => {
