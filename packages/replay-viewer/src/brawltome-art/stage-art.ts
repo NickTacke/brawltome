@@ -132,21 +132,32 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 // the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels,
 // at the size the manifest gives it: the matrix above it is built from that size, not the image's own. what the level
 // animates over it is in the same layer and the same units
-export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
-  if (stage.background) {
-    const pictureToCanvas = backgroundToCanvas(stage.background, frame.width, frame.height)
-
-    ctx.setTransform(...pictureToCanvas)
-    ctx.drawImage(stage.background.image, 0, 0, stage.background.width, stage.background.height)
-
-    if (stage.backdrop) {
-      drawBackdrop(ctx, stage.backdrop, pictureToCanvas, frame.step)
-    }
+export function drawStageBackground(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
+  if (!stage.background) {
+    return
   }
 
+  const pictureToCanvas = backgroundToCanvas(stage.background, frame.width, frame.height)
+
+  ctx.setTransform(...pictureToCanvas)
+  ctx.drawImage(stage.background.image, 0, 0, stage.background.width, stage.background.height)
+
+  if (stage.backdrop) {
+    drawBackdrop(ctx, stage.backdrop, pictureToCanvas, frame.step)
+  }
+}
+
+// the platforms and what else the camera moves
+export function drawStagePieces(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
   ctx.setTransform(...frame.levelToCanvas)
 
   for (const piece of stage.pieces) {
     drawPiece(ctx, piece, frame.step)
   }
+}
+
+// the whole level at once, for a picture nothing goes between
+export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
+  drawStageBackground(ctx, stage, frame)
+  drawStagePieces(ctx, stage, frame)
 }

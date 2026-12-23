@@ -73,6 +73,7 @@ describe('prepareMatch', () => {
     expect(match.has).toEqual({
       knockouts: false,
       shakes: false,
+      sidekicks: false,
       inputs: true,
       hitboxes: false,
       stage: false,

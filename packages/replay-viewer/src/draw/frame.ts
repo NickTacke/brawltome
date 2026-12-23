@@ -1,5 +1,5 @@
 // what a frame of the match is drawn from, and the draw calls that ask its art for something
-import type { Matrix, Rect, ReplayLook } from '@brawltome/replay-core'
+import type { Matrix, Rect, ReplayLook, SidekickTrack } from '@brawltome/replay-core'
 import type { ViewerArt } from '../art-adapter'
 import { toError } from '../errors'
 import type { Match, StockPath } from '../match'
@@ -40,6 +40,8 @@ export type FrameInput = {
   hasFullNames?: boolean
   // moves the level as the game's screen shake does, over a backdrop that stays
   isShaking?: boolean
+  // the players' sidekicks, when they are shown
+  sidekicks?: SidekickTrack
   // false leaves the players and the objects out, for a page that draws its own over the stage
   hasPlayers?: boolean
   // false draws nobody for a player out of view, instead of the bubble at the edge

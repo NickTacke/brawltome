@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import type { ArtAdapter, PlayerDrawing, ViewerArt } from '../src/art-adapter'
+import type { ArtAdapter, PlayerDrawing, SidekickDrawing, ViewerArt } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import type { OverlayFrame } from '../src/draw/frame'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
@@ -16,7 +16,7 @@ import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { VIEWER_CSS } from '../src/ui/styles'
 import { fakeContext, imagesOf, textsOf } from './fake-canvas'
-import { viewerTimeline } from './fixture'
+import { timelineWithSidekick, viewerTimeline } from './fixture'
 
 const timeline = viewerTimeline()
 
@@ -1544,6 +1544,29 @@ describe('the screen shake', () => {
   test('has no switch for someone who asked for less motion', () => {
     withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
   })
+})
+
+test('the sidekicks have a switch only in a match that records them, and are off at first', () => {
+  render({ timeline: timelineWithSidekick() })
+  act(() => button('View').click())
+  expect(switchOf('Sidekicks')?.querySelector('input')?.checked).toBe(false)
+
+  render({ timeline })
+  expect(switchOf('Sidekicks')).toBeUndefined()
+})
+
+test('the sidekicks are drawn once they are turned on', () => {
+  const drawn: string[] = []
+  const drawSidekick = ({ state }: SidekickDrawing) => void drawn.push(state)
+  const art = { drawPlayer: () => {}, drawSidekick: (_: unknown, sidekick: SidekickDrawing) => drawSidekick(sidekick) }
+
+  render({ timeline: timelineWithSidekick(), art, defaultStep: 430 })
+  expect(drawn).toEqual([])
+
+  act(() => button('View').click())
+  act(() => switchOf('Sidekicks')?.click())
+
+  expect(drawn).toContain('carrying')
 })
 
 test('the canvas follows the screen to a new pixel ratio', () => {

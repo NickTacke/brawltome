@@ -7,6 +7,7 @@ import type {
   ReplayLook,
   ReplayTimelineInput,
   Shadow,
+  SidekickPose,
   StageGeometry,
   Tint,
 } from '@brawltome/replay-core'
@@ -65,10 +66,33 @@ export type ObjectDrawing = {
   // takes the object's own units to level units; the canvas is already in level units, so ctx.transform(...matrix)
   matrix: Matrix
   alpha: number
+  // the level's colour the game draws over a companion, as `tint` on a player
+  tint: Tint | undefined
   // drawn under the players
   behind: boolean
   owner: number | null
   ownerColor: string | undefined
+  scale: number
+  step: number
+}
+
+// the sidekick that carries a player back in
+export type SidekickDrawing = {
+  // the player it carries, and their colour
+  slot: number
+  color: string
+  // what it does, and for how many steps it has: a `passing` one flies across the stage and leaves a trail
+  state: SidekickPose['state']
+  stepsInState: number
+  animation: AnimationFrame
+  // the SWF file and animation class it comes from
+  file: string
+  className: string
+  look: { index: number; look: ReplayLook } | undefined
+  // takes its own units to level units, as an object's does
+  matrix: Matrix
+  // the level's colour over one that waits or comes
+  tint: Tint | undefined
   scale: number
   step: number
 }
@@ -111,7 +135,9 @@ export interface ArtAdapter {
   preload?(timeline: ReplayTimelineInput, signal: AbortSignal): Promise<void>
   // how many frames an animation has, so a frame past its end holds on the last, as the game does
   frameCount?(animation: AnimationName, kind: 'player' | 'object'): number | undefined
-  // the background, the level and its platforms, under everything else
+  // the background alone, for art that can draw it without the level: a sidekick that waits then flies between the two
+  drawBackground?(ctx: CanvasRenderingContext2D, stage: StageDrawing): void
+  // the level and its platforms, with the background when there is no drawBackground, under everything else
   drawStage?(ctx: CanvasRenderingContext2D, stage: StageDrawing): void
   // one player. return false while its art isn't loaded yet: the viewer holds the clock for up to 3 s and draws again
   drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerDrawing): boolean | void
@@ -119,6 +145,8 @@ export interface ArtAdapter {
   drawShadow?(ctx: CanvasRenderingContext2D, shadow: ShadowDrawing): void
   // one game object: projectiles, thrown weapons, items, pets and effects. left out, objects aren't drawn
   drawObject?(ctx: CanvasRenderingContext2D, object: ObjectDrawing): boolean | void
+  // the sidekick of a player, when the page shows them. return false as drawPlayer does. left out, there are none
+  drawSidekick?(ctx: CanvasRenderingContext2D, sidekick: SidekickDrawing): boolean | void
   // the circle at the screen's edge for a player out of view, drawn before the player is drawn inside it
   drawBubble?(ctx: CanvasRenderingContext2D, bubble: BubbleDrawing): void
   // drawn over the player inside the bubble, for art that frames them as the game's own bubble does

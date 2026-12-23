@@ -48,6 +48,7 @@ function objectDrawing(over: Partial<ObjectDrawing> = {}): ObjectDrawing {
     look: undefined,
     matrix: [1, 0, 0, 1, 5, 6],
     alpha: 0.5,
+    tint: undefined,
     behind: true,
     owner: 3,
     ownerColor: '#00ff00',

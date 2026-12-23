@@ -8,7 +8,14 @@ import type { Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
+import type {
+  ArtAdapter,
+  BubbleDrawing,
+  ObjectDrawing,
+  PlayerDrawing,
+  SidekickDrawing,
+  ViewerArt,
+} from '../art-adapter'
 import { animateStage } from './animate-stage'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
@@ -17,8 +24,16 @@ import type { ArtStandIn, Drawn } from './over-stand-in'
 import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
+import { drawSidekick, hasSidekickArt } from './sidekick'
 import type { StageArt, StageSource } from './stage-art'
-import { drawStageArt, isStageDrawn, loadStageArt, noStageArt, releaseStageArt } from './stage-art'
+import {
+  drawStageBackground,
+  drawStagePieces,
+  isStageDrawn,
+  loadStageArt,
+  noStageArt,
+  releaseStageArt,
+} from './stage-art'
 
 type LoadedArt = {
   replay: Replay
@@ -225,6 +240,15 @@ function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefine
   return isDrawn || art.rest !== 'loading'
 }
 
+// one whose art never arrives is left out, as an object is, and so is every one of a match drawn without them
+function drawSidekickOrWait(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: SidekickDrawing) {
+  if (!art?.replay.objects || !hasSidekickArt(art.objectAnimations, drawing)) {
+    return true
+  }
+
+  return drawSidekick(ctx, art.replay, art.objectAnimations, drawing, levelToCanvas(ctx)) || art.rest !== 'loading'
+}
+
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the
 // bubble's art over it. bubbleArtOf is that art's animation while it can be drawn whole; an export made before the
 // art existed has none, and until its sheet arrives a ring is drawn under the player instead
@@ -376,9 +400,11 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
   const shared: ArtAdapter = {
     drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
-    drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
+    drawBackground: (ctx, drawing) => drawStageBackground(ctx, stage, drawing),
+    drawStage: (ctx, drawing) => drawStagePieces(ctx, stage, drawing),
     drawShadow: (ctx, drawing) => (isStageDrawn(stage) ? drawGroundShadow(ctx, drawing) : undefined),
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
+    drawSidekick: (ctx, drawing) => drawSidekickOrWait(ctx, art, drawing),
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,
@@ -400,6 +426,11 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     // an object whose art is on its way is left out for now: the match never waits for it
     drawObject: (ctx, drawing) => {
       drawGameObject(ctx, art, drawing)
+
+      return true
+    },
+    drawSidekick: (ctx, drawing) => {
+      drawSidekickOrWait(ctx, art, drawing)
 
       return true
     },

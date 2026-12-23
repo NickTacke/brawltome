@@ -1,11 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
-import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing, StageDrawing } from '../src/art-adapter'
+import type {
+  ArtAdapter,
+  ObjectDrawing,
+  PlayerDrawing,
+  ShadowDrawing,
+  SidekickDrawing,
+  StageDrawing,
+} from '../src/art-adapter'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
 import type { FrameInput } from '../src/draw/frame'
-import { prepareMatch, stockPaths, withPlayers } from '../src/match'
+import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
+import { sidekicksFor } from '../src/sidekicks'
 import {
   arcsOf,
   fakeContext,
@@ -17,7 +25,7 @@ import {
   saveDepthOf,
   textsOf,
 } from './fake-canvas'
-import { viewerTimeline } from './fixture'
+import { timelineWithSidekick, viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
 
@@ -403,6 +411,73 @@ function launchOf(overrides: Partial<ReplayLaunch>): ReplayLaunch {
     ...overrides,
   }
 }
+
+describe('the sidekicks', () => {
+  type Shown = { kinds: string[]; drawings: SidekickDrawing[]; isWhole: boolean }
+
+  const drawnAt = (step: number, changes: Partial<ArtAdapter> = {}, input: Partial<FrameInput> = {}): Shown => {
+    const calls: Call[] = []
+    const drawings: SidekickDrawing[] = []
+    const match = prepareMatch(timelineWithSidekick())
+
+    const art: ArtAdapter = {
+      ...recordingArt(calls),
+      drawBackground: () => {
+        calls.push({ kind: 'background' })
+      },
+      drawSidekick: (_, drawing) => {
+        calls.push({ kind: 'sidekick' })
+        drawings.push(drawing)
+      },
+      ...changes,
+    }
+
+    const isWhole = drawFrame({ ...frameAt(step, art), match, sidekicks: sidekicksFor(match, undefined), ...input })
+
+    return { kinds: calls.map((call) => call.kind), drawings, isWhole }
+  }
+
+  test('one that waits flies between the background and the level', () => {
+    const { kinds, drawings } = drawnAt(300)
+
+    expect(kinds).toEqual(['background', 'sidekick', 'stage', 'player', 'player'])
+    expect(drawings[0]).toMatchObject({ slot: 1, state: 'waiting', stepsInState: 300, className: 'a__AnimationRobot' })
+    expect(drawings[0]?.animation).toEqual({ index: 1, class: 'a__AnimationRobot', name: 'Ready', frame: 0 })
+    expect(drawings[0]?.tint).toBeDefined()
+  })
+
+  test('flies over the level of art that draws both in one', () => {
+    expect(drawnAt(300, { drawBackground: undefined }).kinds).toEqual(['stage', 'sidekick', 'player', 'player'])
+  })
+
+  test('one that carries its player is right under them, in its own colours', () => {
+    const { kinds, drawings } = drawnAt(440)
+
+    expect(kinds.slice(0, 3)).toEqual(['background', 'stage', 'sidekick'])
+    expect(drawings[0]).toMatchObject({ state: 'carrying', tint: undefined, matrix: [1, 0, 0, 1, 500, -120] })
+  })
+
+  test('are left out until they are asked for, for art without them and with the stage alone', () => {
+    expect(drawnAt(300, {}, { sidekicks: undefined }).kinds).not.toContain('sidekick')
+    expect(drawnAt(300, { drawSidekick: undefined }).kinds).not.toContain('sidekick')
+    expect(drawnAt(300, {}, { hasPlayers: false }).kinds).toEqual(['background', 'stage'])
+  })
+
+  test('hold the frame while their art is on its way', () => {
+    expect(drawnAt(300).isWhole).toBe(true)
+    expect(drawnAt(300, { drawSidekick: () => false }).isWhole).toBe(false)
+    expect(drawnAt(440, { drawSidekick: () => false }).isWhole).toBe(false)
+  })
+
+  test('are played once for each camera', () => {
+    const match = prepareMatch(timelineWithSidekick())
+    const camera = cameraFor(match, 1, 16 / 9)
+
+    expect(sidekicksFor(match, camera)).toBe(sidekicksFor(match, camera))
+    expect(sidekicksFor(match, undefined)).toBe(sidekicksFor(match, undefined))
+    expect(sidekicksFor(match, camera)).not.toBe(sidekicksFor(match, undefined))
+  })
+})
 
 describe('the names over players', () => {
   const withNames = { ...DEFAULT_OVERLAYS, names: true }

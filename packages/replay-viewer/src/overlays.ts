@@ -5,6 +5,7 @@ export type OverlayName =
   | 'names'
   | 'knockouts'
   | 'shake'
+  | 'sidekicks'
   | 'inputs'
   | 'trail'
   | 'path'
@@ -21,6 +22,7 @@ export const OVERLAY_NAMES: readonly OverlayName[] = [
   'names',
   'knockouts',
   'shake',
+  'sidekicks',
   'inputs',
   'trail',
   'path',
@@ -36,6 +38,7 @@ export const DEFAULT_OVERLAYS: Overlays = {
   names: false,
   knockouts: false,
   shake: false,
+  sidekicks: false,
   inputs: false,
   trail: false,
   path: false,
@@ -51,6 +54,7 @@ export const OVERLAY_LABELS: Record<OverlayName, string> = {
   names: 'Names over players',
   knockouts: 'KOs',
   shake: 'Screen shake',
+  sidekicks: 'Sidekicks',
   inputs: 'Inputs',
   trail: 'Trail',
   path: 'Stock path',

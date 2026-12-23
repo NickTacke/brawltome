@@ -9,6 +9,7 @@ import type { Match, StockPath } from '../match'
 import { wholeStageView } from '../match'
 import { prefersStill } from '../motion'
 import type { Overlays } from '../overlays'
+import { sidekicksFor } from '../sidekicks'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
 import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
@@ -110,7 +111,10 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
       const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, onError, fontFamily, arePortraits }
       const isShaking = overlays.shake && camera === 'game' && !isStageOnly && !prefersStill()
 
+      const sidekickCamera = camera === 'game' ? cameraTrack : undefined
+
       const shown = {
+        sidekicks: overlays.sidekicks ? sidekicksFor(match, sidekickCamera) : undefined,
         isShaking,
         hasFullNames,
         hasPlayers: !isStageOnly,

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Matrix, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
-import type { PlayerDrawing } from '../src/art-adapter'
+import type { PlayerDrawing, SidekickDrawing } from '../src/art-adapter'
 import { arcsOf, fakeContext } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
@@ -55,8 +55,12 @@ function fakeReplay() {
         ['a__AnimationJaeyun', 'Run'],
         ['a__AnimationJaeyun', 'Idle'],
       ] as Array<[string, string]>,
-      objectAnimations: [['a__AnimationWeaponHammer', 'Thrown']] as Array<[string, string]>,
+      objectAnimations: [
+        ['a__AnimationWeaponHammer', 'Thrown'],
+        ['a__AnimationRobot', 'RespawnCarry'],
+      ] as Array<[string, string]>,
       offscreenBubble: 5 as number | undefined,
+      sidekickTrails: { over: 6, under: 7 } as { over: number; under: number } | undefined,
       map: { id: 1, name: 'Test', layout: 'maps/abc.json' },
       background: undefined as { asset: string; width: number; height: number } | undefined,
     },
@@ -64,7 +68,7 @@ function fakeReplay() {
       ['1', { slot: '1', animations: packOf([0, 1]), missing: undefined as Error | undefined }],
       ['2', { slot: '2', animations: packOf([1]), missing: new Error('no art') }],
     ]),
-    objects: { animations: packOf([0]) } as { animations: ReturnType<typeof packOf> } | undefined,
+    objects: { animations: packOf([0, 1, 6, 7]) } as { animations: ReturnType<typeof packOf> } | undefined,
     loaded: rest.promise,
     assetUrl: (path: string) => `https://art.example/${path}`,
   }
@@ -402,6 +406,7 @@ const objectDrawing = {
   look: undefined,
   matrix: [1, 0, 0, 1, 0, 0] as Matrix,
   alpha: 1,
+  tint: undefined,
   behind: true,
   owner: 1,
   ownerColor: '#ff0000',
@@ -963,6 +968,81 @@ describe('drawObject', () => {
 
     expect(art.drawObject?.(ctx, objectDrawing)).not.toBe(false)
     expect(drawnObjects).toHaveLength(0)
+  })
+})
+
+describe('drawSidekick', () => {
+  const sidekick = (over: Partial<SidekickDrawing> = {}): SidekickDrawing => ({
+    slot: 1,
+    color: '#ff0000',
+    state: 'carrying',
+    stepsInState: 0,
+    animation: { index: 9, class: 'a__AnimationRobot', name: 'RespawnCarry', frame: 3 },
+    file: 'Animation_Robot.swf',
+    className: 'a__AnimationRobot',
+    look: { index: 4, look: { customArt: [], colorSwaps: [] } },
+    matrix: [-1, 0, 0, 1, 100, 50],
+    tint: undefined,
+    scale: 0.5,
+    step: 10,
+    ...over,
+  })
+
+  const ctx = () => contextAt([1, 0, 0, 1, 0, 0])
+  const posesDrawn = () => drawnObjects.map(({ pose }) => pose)
+
+  test('draws it in its skin and in the colour of the level', async () => {
+    const art = await loadedArt()
+    const tint = { multiply: [0.5, 0.5, 0.5] as [number, number, number], add: [1, 2, 3] as [number, number, number] }
+
+    expect(art.drawSidekick?.(ctx(), sidekick({ state: 'waiting', tint }))).toBe(true)
+
+    expect(posesDrawn()).toMatchObject([
+      { animationIndex: 1, look: '4', frame: 3, matrix: [-1, 0, 0, 1, 100, 50], tint, alpha: 1 },
+    ])
+  })
+
+  test('hangs a trail over and one under the one that flies across, from its second step', async () => {
+    const art = await loadedArt()
+
+    art.drawSidekick?.(ctx(), sidekick({ state: 'passing', stepsInState: 0 }))
+    expect(posesDrawn().map((pose) => pose.animationIndex)).toEqual([1])
+
+    drawnObjects.length = 0
+    art.drawSidekick?.(ctx(), sidekick({ state: 'passing', stepsInState: 7 }))
+
+    expect(posesDrawn().map((pose) => pose.animationIndex)).toEqual([7, 1, 6])
+    // six steps of 0.384 frames in, and turned with the sidekick
+    expect(posesDrawn()[0]).toMatchObject({ frame: 2, look: '-', matrix: [-1, 0, 0, 1, 102.2, -158.3] })
+  })
+
+  test('flies without its trails in a match drawn before they were', async () => {
+    replay.manifest.sidekickTrails = undefined
+
+    const art = await loadedArt()
+
+    art.drawSidekick?.(ctx(), sidekick({ state: 'passing', stepsInState: 7 }))
+
+    expect(posesDrawn().map((pose) => pose.animationIndex)).toEqual([1])
+  })
+
+  test('is left out of a match drawn before its art was, and holds no clock', async () => {
+    replay.manifest.objectAnimations = [['a__AnimationWeaponHammer', 'Thrown']]
+
+    const art = await loadedArt()
+
+    expect(art.drawSidekick?.(ctx(), sidekick())).toBe(true)
+    expect(drawnObjects).toHaveLength(0)
+  })
+
+  test('holds the clock while its art is on its way, and is left out once it can no longer come', async () => {
+    const art = await loadedArt()
+
+    isObjectDrawn = false
+    expect(art.drawSidekick?.(ctx(), sidekick())).toBe(false)
+
+    await finishLoading()
+    expect(art.drawSidekick?.(ctx(), sidekick())).toBe(true)
   })
 })
 

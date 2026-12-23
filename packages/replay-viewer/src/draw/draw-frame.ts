@@ -1,6 +1,6 @@
 // one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
 // order. it holds no state, so the same step always draws the same picture
-import type { Bubble, Matrix, ObjectPose, PlayerPose } from '@brawltome/replay-core'
+import type { Bubble, Matrix, ObjectPose, PlayerPose, SidekickPose } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
   hurtboxesAt,
@@ -23,17 +23,32 @@ import { shortNameOf } from '../short-name'
 import { drawNames } from './draw-names'
 import type { Point } from './draw-overlays'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
+import { drawSidekicks, sidekicksIn } from './draw-sidekicks'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import { drawFaded } from './faded'
 import type { Frame, FrameInput, OverlayFrame, PlayerStillOptions } from './frame'
 import { drawSafely, frameCounter, inLevel, lookOf } from './frame'
 
-function drawStage(frame: Frame): void {
+// the background, the sidekicks that wait before it, and the level over them. art that draws the background and the
+// level in one has the sidekicks over both
+function drawStage(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const { art, match, step, view, width, height, levelToCanvas, scale, pixelRatio } = frame
   const level = match.timeline.stage
   const stage = { view, bounds: match.bounds, stage: level, scale, width, height, levelToCanvas, pixelRatio, step }
 
+  if (!art.drawBackground) {
+    inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
+
+    return drawSidekicks(frame, sidekicks, 'behindLevel')
+  }
+
+  inLevel(frame, 'the background', () => art.drawBackground?.(frame.ctx, stage))
+
+  const areSidekicksWhole = drawSidekicks(frame, sidekicks, 'behindLevel')
+
   inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
+
+  return areSidekicksWhole
 }
 
 // over the level's art and under the players, so the lines never cover them
@@ -88,6 +103,7 @@ function drawObject(frame: Frame, pose: ObjectPose): boolean {
     look,
     matrix: pose.matrix,
     alpha: pose.alpha,
+    tint: pose.tint,
     behind: pose.behind,
     owner: pose.owner,
     ownerColor,
@@ -386,7 +402,7 @@ function actingLast(frame: Frame, poses: Map<number, PlayerPose>): Map<number, P
 }
 
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
-function drawMatch(frame: Frame): boolean {
+function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const { timeline } = frame.match
   const objects = objectsAt(timeline, frame.step, frameCounter(frame, 'object'))
   const poses = posesOf(frame)
@@ -401,7 +417,9 @@ function drawMatch(frame: Frame): boolean {
     drawReach(frame)
   }
 
+  const areCarryingWhole = drawSidekicks(frame, sidekicks, 'underPlayers')
   const arePlayersWhole = drawPlayers(frame, frame.arePortraits ? actingLast(frame, poses) : poses, bubbles)
+  const arePassingWhole = drawSidekicks(frame, sidekicks, 'overPlayers')
   const isFrontWhole = drawObjects(frame, objects, false)
 
   drawBoxOverlays(frame, poses)
@@ -412,7 +430,9 @@ function drawMatch(frame: Frame): boolean {
     drawPlayerNames(frame, poses, bubbles)
   }
 
-  return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
+  const areSidekicksWhole = areCarryingWhole && arePassingWhole
+
+  return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole && areSidekicksWhole
 }
 
 // the game counts a shake in pixels of a screen this wide
@@ -437,11 +457,14 @@ export function drawFrame(input: FrameInput): boolean {
 
   frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
   frame.ctx.clearRect(0, 0, frame.width, frame.height)
-  drawStage(frame)
+
+  const sidekicks = sidekicksIn(frame)
+  const isStageWhole = drawStage(frame, sidekicks)
+
   drawStageLines(frame)
 
-  const isMatchWhole = frame.hasPlayers === false || drawMatch(frame)
+  const isMatchWhole = frame.hasPlayers === false || drawMatch(frame, sidekicks)
   const isOverlayWhole = drawOverlay(frame)
 
-  return isMatchWhole && isOverlayWhole
+  return isStageWhole && isMatchWhole && isOverlayWhole
 }

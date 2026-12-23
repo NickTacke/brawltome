@@ -90,6 +90,7 @@ async function filesOfLevel(art: ViewerArt): Promise<string[]> {
 
   await art.preload?.(viewerTimeline(), new AbortController().signal)
   await settled()
+  art.drawBackground?.(ctx, frame)
   art.drawStage?.(ctx, frame)
 
   return imagesOf(ctx).map(({ image }) => (image as { source: string }).source)

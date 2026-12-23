@@ -109,3 +109,34 @@ export function viewerTimeline(): ReplayTimeline {
     sidekicks: null,
   }
 }
+
+// player 1's sidekick: it waits over the stage, comes for them when they are knocked out at 400, and carries them back
+// in from 425 until 450
+export function viewerSidekick(): NonNullable<ReplayTimeline['sidekicks']>[number] {
+  return {
+    slot: 1,
+    file: 'Animation_Robot.swf',
+    class: 'a__AnimationRobot',
+    look: null,
+    tint: [0, 0x543544, 0.48],
+    area: [0, -500, 400, 100],
+    states: [
+      [0, 'waiting'],
+      [400, 'coming'],
+      [425, 'carrying'],
+      [450, 'waiting'],
+    ],
+    animation: [[0, 1, 0, 0]],
+    transform: [
+      [425, 1, 0, 0, 1, 500, -300],
+      [450, 1, 0, 0, 1, 500, 0],
+    ],
+  }
+}
+
+export function timelineWithSidekick(): ReplayTimeline {
+  const timeline = viewerTimeline()
+  const objectAnimations = [...timeline.objectAnimations, { class: 'a__AnimationRobot', name: 'Ready' }]
+
+  return { ...timeline, objectAnimations, sidekicks: [viewerSidekick()] }
+}

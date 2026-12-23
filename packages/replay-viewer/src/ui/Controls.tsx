@@ -25,6 +25,7 @@ export function availableOverlays(match: Match): OverlayName[] {
     names: true,
     knockouts: match.has.knockouts,
     shake: match.has.shakes,
+    sidekicks: match.has.sidekicks,
     inputs: match.has.inputs,
     trail: true,
     path: true,

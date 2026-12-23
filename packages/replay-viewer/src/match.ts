@@ -34,6 +34,7 @@ export type Match = {
   has: {
     knockouts: boolean
     shakes: boolean
+    sidekicks: boolean
     inputs: boolean
     hitboxes: boolean
     stage: boolean
@@ -74,6 +75,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
   const has = {
     knockouts: source.events?.some(isByAnother) ?? false,
     shakes: timeline.shakes !== undefined,
+    sidekicks: timeline.sidekicks !== undefined,
     inputs: hasSeries(timeline, 'input'),
     hitboxes: (source.hitboxes?.length ?? 0) > 0,
     stage: (timeline.stage?.platforms?.length ?? 0) > 0,

@@ -244,7 +244,8 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 ## Overlays
 
 Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
-`{ hud: false }` for a clean stage or `{ names: true, knockouts: true, shake: true }` for all a replay in the game shows.
+`{ hud: false }` for a clean stage or `{ names: true, knockouts: true, shake: true, sidekicks: true }` for all a replay
+in the game shows.
 
 | `hud` | `names` | `knockouts` |
 | --- | --- | --- |
@@ -253,6 +254,11 @@ Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
 
 `shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
 camera shakes, and never for a visitor who asked their system for less motion.
+
+`sidekicks` shows each player's sidekick, in the skin they play with: it flies about near the top of the stage, comes for
+them after a KO and carries them back in. The match's art has to have it, so a match drawn before shows none until it is
+drawn again. A replay doesn't hold where one waits, as the game picks that at random, so it isn't the same spot as in
+the match.
 
 | `inputs` | `trail` |
 | --- | --- |
@@ -332,8 +338,10 @@ The viewer takes the page's font and reads these custom properties, set on it or
 - The KO line is new, and off until you turn on `knockouts`.
 - A picture from `getCanvas()` no longer has damage and stocks in it.
 - The [screen shake](#overlays) is new, and off until you turn on `shake`.
+- So are the [sidekicks](#overlays), with `sidekicks`.
 - With `names` on, holding [Tab](#keyboard) after a click in the viewer shows the whole names.
-- `OverlayName` has three more members, `names`, `knockouts` and `shake`, for code that lists them all.
+- Companions have a shadow and take on the colour of the level, as in the game.
+- `OverlayName` has four more members, `names`, `knockouts`, `shake` and `sidekicks`, for code that lists them all.
 
 ## License
 
