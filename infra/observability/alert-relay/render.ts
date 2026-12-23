@@ -17,7 +17,8 @@ const GREEN = 0x30a46c
 // labels that tell an operator which part of the system broke; everything else is constant or noise
 const contextLabels = ['runtime', 'kind', 'work_class', 'failure_category', 'mountpoint', 'domain'] as const
 
-const boardSectionLimit = 20
+// more than there are alert rules, so every one can show at once
+const boardSectionLimit = 30
 
 export function unixSeconds(iso: string | number): number {
   return Math.floor((typeof iso === 'number' ? iso : Date.parse(iso)) / 1_000)

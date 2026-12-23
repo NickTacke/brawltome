@@ -898,6 +898,30 @@ tests:
         alertname: ReplayArtQueueBackedUp
         exp_alerts: []
 
+  - name: an art job that failed for good warns until a later one replaces it
+    interval: 1m
+    input_series:
+      - series: 'replay_art_failed_jobs{kind="predraw"}'
+        values: "1 1 1 1 1 1 0 0"
+      - series: 'replay_art_failed_jobs{kind="match"}'
+        values: "0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ReplayArtJobFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: replay-art-failed
+              kind: predraw
+            exp_annotations:
+              summary: "A predraw art job failed for good"
+              description: "An art job of the replay worker on VM 106 failed for good in the last day. Nothing draws it again by itself."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayartjobfailed"
+      - eval_time: 7m
+        alertname: ReplayArtJobFailed
+        exp_alerts: []
+
   - name: replay queue under an hour stays quiet
     interval: 1m
     input_series:

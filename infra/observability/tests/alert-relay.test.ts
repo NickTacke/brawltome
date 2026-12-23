@@ -187,7 +187,7 @@ describe('status board rendering', () => {
   })
 
   test('a missing watchdog is called out and long sections are truncated', () => {
-    const many = Array.from({ length: 25 }, (_, index) =>
+    const many = Array.from({ length: 35 }, (_, index) =>
       alert({ fingerprint: `fp-${index}`, labels: { alertname: `Warn${index}`, severity: 'warning' } }),
     )
 
