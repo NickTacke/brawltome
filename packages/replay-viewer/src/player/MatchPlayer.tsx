@@ -553,7 +553,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const bar = controls ? (
     <Controls
       match={match}
-      art={art}
+      art={artState === 'failed' ? undefined : art}
       playback={byHand}
       knockouts={knockouts}
       marked={{ markers, activeMarker: props.activeMarker, onMarkerSelect: props.onMarkerSelect }}
