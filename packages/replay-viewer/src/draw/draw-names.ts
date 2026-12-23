@@ -42,8 +42,7 @@ export function nameScaleOf(levelToCanvas: Matrix, pixelRatio: number): number {
   return Math.max(levelToCanvas[0], (smallestFontPx * pixelRatio) / LETTERS.font)
 }
 
-// a name's box in device pixels: centred on x, its bottom line at y. one under a bubble makes way downwards, off the
-// bubble, and any other upwards, off its player
+// a name's box in device pixels: centred on x, its bottom line at y
 export type NameBox = { x: number; y: number; width: number; isUnderBubble?: boolean }
 
 function nameHeightOf(scale: number): number {
@@ -74,6 +73,40 @@ function overlaps(left: NameBox, right: NameBox, height: number): boolean {
   return !isApartSideways && !isApartUpright
 }
 
+type Stack = { placed: NameBox[]; height: number; gap: number }
+
+// a name moved up (-1) or down (1) until it covers none of those placed, and the ones it had to pass
+function movedClear(name: NameBox, way: -1 | 1, { placed, height, gap }: Stack): { box: NameBox; passed: NameBox[] } {
+  const box = { ...name }
+  const passed: NameBox[] = []
+
+  // it only moves one way, so it passes each of them once at most
+  while (passed.length < placed.length) {
+    const covered = placed.find((other) => overlaps(box, other, height))
+
+    if (!covered) {
+      break
+    }
+
+    passed.push(covered)
+    box.y = covered.y + way * (height + gap)
+  }
+
+  return { box, passed }
+}
+
+// a name makes way upwards, off its player. one under a bubble goes down, off the bubble, but not past the name of a
+// player in the level: over their head it would read as theirs
+function clearOf(name: NameBox, stack: Stack): NameBox {
+  const below = name.isUnderBubble ? movedClear(name, 1, stack) : undefined
+
+  if (below?.passed.every((other) => other.isUnderBubble)) {
+    return below.box
+  }
+
+  return movedClear(name, -1, stack).box
+}
+
 // stackNames moves a name that would cover another out of its way, the lower one staying put, so players standing
 // together still read. the names come back in the order given
 export function stackNames(boxes: NameBox[], height: number, gap: number): NameBox[] {
@@ -81,19 +114,8 @@ export function stackNames(boxes: NameBox[], height: number, gap: number): NameB
   const placed: NameBox[] = []
   const result = [...boxes]
 
-  for (const [index, original] of lowestFirst) {
-    const box = { ...original }
-
-    // a name only ever moves one way, so it passes each other name once at most
-    for (let moves = 0; moves <= placed.length; moves++) {
-      const covered = placed.find((other) => overlaps(box, other, height))
-
-      if (!covered) {
-        break
-      }
-
-      box.y = covered.y + (box.isUnderBubble ? 1 : -1) * (height + gap)
-    }
+  for (const [index, name] of lowestFirst) {
+    const box = clearOf(name, { placed, height, gap })
 
     placed.push(box)
     result[index] = box

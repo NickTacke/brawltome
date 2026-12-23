@@ -486,6 +486,25 @@ test('names leave the top of the picture together, neither pushed back onto the 
   expect(stackNames(leaving, 40, 2).map((box) => box.y)).toEqual([-4, -4 - 40 - 2])
 })
 
+test('a name passes every name in its way', () => {
+  const pile = [
+    { x: 100, y: 280, width: 80 },
+    { x: 110, y: 300, width: 80 },
+    { x: 120, y: 290, width: 80 },
+  ]
+
+  expect(stackNames(pile, 40, 2).map((box) => box.y)).toEqual([300 - 2 * 42, 300, 300 - 42])
+})
+
+test('a name under a bubble goes up past the name of a player in the level, not down onto their head', () => {
+  const names = [
+    { x: 100, y: 90, width: 80, isUnderBubble: true },
+    { x: 120, y: 100, width: 80 },
+  ]
+
+  expect(stackNames(names, 40, 2).map((box) => box.y)).toEqual([100 - 42, 100])
+})
+
 test('names under bubbles at the top edge stack downwards, off the bubbles', () => {
   const underBubbles = [
     { x: 100, y: 90, width: 80, isUnderBubble: true },
