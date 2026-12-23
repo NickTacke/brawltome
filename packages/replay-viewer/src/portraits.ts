@@ -38,6 +38,7 @@ function facesIn({ hud, knockouts }: Overlays): FaceName[] {
 // headUrlsOf is every face that can come to show, to load it before it does. a picture of the page's own hides a head
 export function headUrlsOf(match: Match, overlays: Overlays): string[] {
   const heads = [...match.heads].flatMap(([slot, head]) => (match.portraits.has(slot) ? [] : [head]))
+
   const urls = heads.flatMap((head) =>
     facesIn(overlays).map((face) => (face === 'idle' ? head : (head[face] ?? head)).url),
   )
