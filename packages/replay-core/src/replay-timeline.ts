@@ -1,6 +1,7 @@
 // the replay api's timeline (GET /v1/replay-api/parses/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
+import { keepTurning } from './falling-items.ts'
 import { hurtboxTracksOf } from './hurtboxes.ts'
 import { motionTracksOf } from './motion.ts'
 import { stageFromReplay } from './stage.ts'
@@ -178,14 +179,14 @@ export type ReplayTimelineInput = {
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
 
-function objectOf(object: ReplayObject): LineObject {
+function objectOf(object: ReplayObject, animations: AnimationName[]): LineObject {
   const line: LineObject = {
     from: object.from,
     to: object.to,
     owner: object.owner,
     file: object.file,
     class: object.class,
-    animation: object.animation,
+    animation: keepTurning(object.animation, object.to, (index) => animations[index]?.name),
     transform: object.transform,
   }
 
@@ -227,6 +228,8 @@ function positionsOf(positions: ReplayTimelineInput['positions']): Timeline['pos
 // timelineFromReplay reads a replay api timeline into the shape poseAt, objectsAt, cameraTrack and the rest take. the
 // arrays are shared with the input, not copied
 export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
+  const objectAnimations = replay.objectAnimations ?? []
+
   const timeline: Timeline = {
     stepMs: replay.stepMs,
     startStep: replay.startStep,
@@ -234,8 +237,8 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
     animations: replay.animations.map(nameOf),
     state: stateOf(replay.state),
     positions: positionsOf(replay.positions),
-    objectAnimations: (replay.objectAnimations ?? []).map(nameOf),
-    objects: (replay.objects ?? []).map(objectOf),
+    objectAnimations: objectAnimations.map(nameOf),
+    objects: (replay.objects ?? []).map((object) => objectOf(object, objectAnimations)),
   }
 
   if (replay.stage) {
