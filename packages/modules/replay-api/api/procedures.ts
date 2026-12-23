@@ -44,7 +44,7 @@ const notFound = { status: 404, message: 'You have no parse with this id' }
 const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
 const invalidVisibility = { status: 400, message: 'The visibility has to be public or private' }
 
-const publicDailyLimitMessage = 'The daily limit all public keys share is used up; it starts over at midnight UTC'
+const publicDailyLimitMessage = 'No more uploads today; they start over at midnight UTC'
 
 // an error here would keep a published viewer loading for minutes, and failed tells it at once. nothing is stored, so
 // the next day's first read queues the art
