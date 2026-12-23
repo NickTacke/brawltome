@@ -3,6 +3,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { ThemePicker } from '../src/components/theme/ThemePicker'
 import { presetColours, themePresets, themeVariables, tokensFromColours } from '../src/components/theme/theme-palettes'
 import type { SavedTheme } from '../src/components/theme/theme-storage'
 import { activeThemeStorageKey, readSavedThemes, savedThemesStorageKey } from '../src/components/theme/theme-storage'
@@ -58,6 +59,21 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
+describe('the picker', () => {
+  test('shows a theme that is not the chosen one as soon as it is edited', () => {
+    const violet = { ...mine, colours: { page: '#201a30', accent: '#ffc799' } }
+    const host = document.createElement('div')
+
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([violet]))
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root.render(<ThemePicker />))
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Edit Mine"]')?.click())
+
+    expect(shownPageColour()).toBe('#201a30')
+  })
+})
+
 describe('a theme draft', () => {
   test('a new theme starts as a copy of the shown preset and nothing is stored', () => {
     showStored({ id: 'vesper', name: 'Vesper', colours: presetColours(vesper) })
@@ -104,6 +120,15 @@ describe('a theme draft', () => {
 
     expect(storedThemes()).toEqual([mine, { ...theme, name: 'Mine 2' }])
     expect(localStorage.getItem(activeThemeStorageKey)).toContain(theme.id)
+  })
+
+  test('a pasted tab in the name becomes a space, which the account takes', () => {
+    mount()
+    act(() => drafting.startNew())
+    act(() => drafting.change({ ...mine, name: 'Night\tsky' }))
+    act(() => drafting.save())
+
+    expect(storedThemes()[0]?.name).toBe('Night sky')
   })
 
   test('a deleted theme comes back with its id, and shown again if it was', () => {

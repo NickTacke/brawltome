@@ -70,18 +70,28 @@ export function createThemeAccount(ports: ThemeAccountPorts) {
     return sending
   }
 
+  // a browser that can't store them, as with a full storage, still gets the rest of the answer
+  function keepMerged(themes: AccountThemesContract) {
+    try {
+      ports.storeMerged(mergeAccountThemes(ports.readBrowser(), ports.readAgreed(), themes))
+    } catch (error) {
+      reportError(error)
+    }
+  }
+
   // reads the account through this, so an answer from before one of our own writes can't undo that write
   async function followRead<Answer extends { themes: AccountThemesContract | null }>(
     read: () => Promise<Answer>,
   ): Promise<Answer> {
+    const isFreeOfWrites = sending === null
     const writesBefore = sentWrites
     const answer = await read()
 
     if (answer.themes) {
       isSignedIn = true
 
-      if (writesBefore === sentWrites) {
-        ports.storeMerged(mergeAccountThemes(ports.readBrowser(), ports.readAgreed(), answer.themes))
+      if (isFreeOfWrites && writesBefore === sentWrites) {
+        keepMerged(answer.themes)
       }
 
       void followBrowser()

@@ -1,3 +1,5 @@
+import { plainText } from '../../lib'
+
 export const maximumNameLength = 24
 
 const trailingNumber = /\s+\d+$/
@@ -22,7 +24,7 @@ export function copyName(base: string, taken: string[]): string {
 
 // the name a theme is kept under: the typed one, unless it is empty or another theme has it
 export function freeName(typed: string, taken: string[]): string {
-  const name = typed.trim().slice(0, maximumNameLength) || 'Theme'
+  const name = plainText(typed).trim().slice(0, maximumNameLength) || 'Theme'
 
   return taken.includes(name) ? copyName(name, taken) : name
 }

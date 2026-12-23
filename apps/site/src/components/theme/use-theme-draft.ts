@@ -11,10 +11,6 @@ export type ThemeDraft = { theme: SavedTheme; isNew: boolean }
 
 type DeletedTheme = { theme: SavedTheme; wasShown: boolean }
 
-function show(theme: SavedTheme) {
-  previewTheme(tokensFromColours(theme.colours))
-}
-
 export function useThemeDraft() {
   const { activeId, savedThemes, keepTheme, saveTheme, deleteTheme } = useThemes()
   const [draft, setDraft] = useState<ThemeDraft | null>(null)
@@ -22,6 +18,13 @@ export function useThemeDraft() {
 
   // a picker that closes in the middle of a draft leaves the chosen theme on the page
   useEffect(() => restoreActiveTheme, [])
+
+  // after the tiles are gone, which put the chosen theme back as they leave
+  useEffect(() => {
+    if (draft) {
+      previewTheme(tokensFromColours(draft.theme.colours))
+    }
+  }, [draft])
 
   function activeBase(): ThemeBase {
     const saved = savedThemes.find(({ id }) => id === activeId)
@@ -46,18 +49,15 @@ export function useThemeDraft() {
 
     setDeleted(null)
     setDraft({ theme, isNew: true })
-    show(theme)
   }
 
   function startEdit(theme: SavedTheme) {
     setDeleted(null)
     setDraft({ theme, isNew: false })
-    show(theme)
   }
 
   function change(theme: SavedTheme) {
     setDraft((current) => current && { ...current, theme })
-    show(theme)
   }
 
   function save() {

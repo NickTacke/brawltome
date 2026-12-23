@@ -23,8 +23,12 @@ const storageListeners = new Set<() => void>()
 
 export function subscribeToStorage(listener: () => void): () => void {
   storageListeners.add(listener)
+  window.addEventListener('storage', listener)
 
-  return () => storageListeners.delete(listener)
+  return () => {
+    storageListeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
 }
 
 function writeStorage(key: string, value: string | null) {

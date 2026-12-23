@@ -98,6 +98,24 @@ describe('the theme picker', () => {
     expect(themes.activeId).toBe('mine')
   })
 
+  test('a save keeps what another tab stored meanwhile', () => {
+    const other = { ...savedTheme, id: 'other', name: 'Other' }
+
+    mount()
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([other]))
+    act(() => themes.saveTheme(savedTheme))
+
+    expect(themes.savedThemes).toEqual([other, savedTheme])
+  })
+
+  test('shows what another tab stored', () => {
+    mount()
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme]))
+    act(() => void window.dispatchEvent(new Event('storage')))
+
+    expect(themes.savedThemes).toEqual([savedTheme])
+  })
+
   test('deleting the active theme goes back to the default', () => {
     localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme]))
     mount()

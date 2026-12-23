@@ -94,3 +94,8 @@ export function parseEntityId(value: string): number | null {
 
   return id <= largestEntityId ? id : null
 }
+
+// a pasted tab or line break as a space, which the api refuses in a name
+export function plainText(typed: string): string {
+  return typed.replaceAll(/\p{Cc}+/gu, ' ')
+}

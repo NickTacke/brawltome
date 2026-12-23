@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import type { AccountThemesContract } from '@brawltome/contracts'
 import type { ThemeWriteAnswer } from '../src/components/theme/theme-account'
 import { createThemeAccount } from '../src/components/theme/theme-account'
@@ -143,5 +143,58 @@ describe('themes of a visitor', () => {
 
     expect(state.browser.saved).toEqual([])
     expect(state.agreed?.saved).toEqual([])
+  })
+
+  test('are not undone by an answer from before a write that was already on its way', async () => {
+    const { themes, state, signIn, answerWith } = setUp()
+
+    await signIn()
+
+    let answerWrite: (answer: ThemeWriteAnswer) => void = () => undefined
+
+    answerWith(
+      () =>
+        new Promise((resolve) => {
+          answerWrite = resolve
+        }),
+    )
+
+    state.browser = { saved: [night], activeId: 'slate' }
+
+    const sending = themes.followBrowser()
+
+    const read = themes.followRead(async () => {
+      answerWrite({ kind: 'saved' })
+      await sending
+
+      return { themes: { selectedId: null, saved: [] } }
+    })
+
+    await read
+
+    expect(state.browser.saved).toEqual([night])
+    expect(state.agreed?.saved).toEqual([night])
+  })
+
+  test('that a browser cannot store still leave the rest of the answer', async () => {
+    const report = spyOn(globalThis, 'reportError').mockImplementation(() => {})
+    const fullStorage = new Error('the quota has been exceeded')
+
+    const themes = createThemeAccount({
+      readBrowser: () => ({ saved: [], activeId: 'slate' }),
+      readAgreed: () => null,
+      storeMerged: () => {
+        throw fullStorage
+      },
+      storeAgreed: () => undefined,
+      send: async () => ({ kind: 'saved' }),
+    })
+
+    const answer = await themes.followRead(async () => ({ kind: 'signedIn', themes: onAccount }))
+
+    expect(answer.kind).toBe('signedIn')
+    expect(report).toHaveBeenCalledWith(fullStorage)
+
+    report.mockRestore()
   })
 })
