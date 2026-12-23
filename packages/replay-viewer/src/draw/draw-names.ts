@@ -42,8 +42,9 @@ export function nameScaleOf(levelToCanvas: Matrix, pixelRatio: number): number {
   return Math.max(levelToCanvas[0], (smallestFontPx * pixelRatio) / LETTERS.font)
 }
 
-// a name's box in device pixels: centred on x, its bottom line at y
-export type NameBox = { x: number; y: number; width: number }
+// a name's box in device pixels: centred on x, its bottom line at y. one under a bubble makes way downwards, off the
+// bubble, and any other upwards, off its player
+export type NameBox = { x: number; y: number; width: number; isUnderBubble?: boolean }
 
 function nameHeightOf(scale: number): number {
   return LETTERS.height * scale
@@ -73,13 +74,6 @@ function overlaps(left: NameBox, right: NameBox, height: number): boolean {
   return !isApartSideways && !isApartUpright
 }
 
-// where a name that would cover another goes: above it, or below it when above runs off the top
-function clearOf(box: NameBox, covered: NameBox, height: number, gap: number): number {
-  const above = covered.y - height - gap
-
-  return above - height >= 0 ? above : Math.max(box.y, covered.y + height + gap)
-}
-
 // stackNames moves a name that would cover another out of its way, the lower one staying put, so players standing
 // together still read. the names come back in the order given
 export function stackNames(boxes: NameBox[], height: number, gap: number): NameBox[] {
@@ -90,7 +84,7 @@ export function stackNames(boxes: NameBox[], height: number, gap: number): NameB
   for (const [index, original] of lowestFirst) {
     const box = { ...original }
 
-    // bounded, so names with no room left stop where they are instead of moving forever
+    // a name only ever moves one way, so it passes each other name once at most
     for (let moves = 0; moves <= placed.length; moves++) {
       const covered = placed.find((other) => overlaps(box, other, height))
 
@@ -98,7 +92,7 @@ export function stackNames(boxes: NameBox[], height: number, gap: number): NameB
         break
       }
 
-      box.y = clearOf(box, covered, height, gap)
+      box.y = covered.y + (box.isUnderBubble ? 1 : -1) * (height + gap)
     }
 
     placed.push(box)
@@ -147,7 +141,11 @@ type NamePlace = { levelToCanvas: Matrix; scale: number }
 
 // where a player's name sits, in device pixels: over their head, leaving the picture with them as the game's does, or
 // over their bubble when they're off screen. a bubble at the top edge has no room over it, so the name goes under it
-export function namePointOf(pose: PlayerPose, bubble: Bubble | undefined, { levelToCanvas, scale }: NamePlace) {
+export function namePointOf(
+  pose: PlayerPose,
+  bubble: Bubble | undefined,
+  { levelToCanvas, scale }: NamePlace,
+): Omit<NameBox, 'width'> {
   const [scaleX, , , scaleY, offsetX, offsetY] = levelToCanvas
 
   if (!bubble) {
@@ -158,8 +156,9 @@ export function namePointOf(pose: PlayerPose, bubble: Bubble | undefined, { leve
   const x = bubble.x * scaleX + offsetX
   const over = (bubble.y - bubble.radius - LETTERS.overBubble) * scaleY + offsetY
   const under = (bubble.y + bubble.radius + LETTERS.overBubble) * scaleY + offsetY + height
+  const isUnderBubble = over < height
 
-  return { x, y: over >= height ? over : under }
+  return { x, y: isUnderBubble ? under : over, isUnderBubble }
 }
 
 // between stacked names, in CSS pixels

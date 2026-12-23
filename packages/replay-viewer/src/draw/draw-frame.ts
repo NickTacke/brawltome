@@ -273,19 +273,11 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
   return isWhole
 }
 
-// a sidekick brings a knocked out player back from over the stage, where no name waits at its edge
-function isComingFromAbove({ match, step, stillToCanvas }: Frame, slot: number, pose: PlayerPose): boolean {
-  const isInPlay = playerStateAt(match.timeline, slot, step)?.isInPlay ?? false
-
-  return !isInPlay && pose.y * stillToCanvas[3] + stillToCanvas[5] < 0
-}
-
 // over the bubbles, as the game's names are the last thing it draws
 function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
   const { ctx, match, stillToCanvas, shake, pixelRatio } = frame
-  const named = [...poses].filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
 
-  const players = named.map(([slot, pose]) => {
+  const players = [...poses].map(([slot, pose]) => {
     const fullName = match.names.get(slot) ?? `P${slot}`
     const bubble = bubbles.get(String(slot))
     // a bubble points at its player by itself

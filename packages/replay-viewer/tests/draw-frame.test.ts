@@ -722,11 +722,6 @@ describe('the names over players', () => {
     expect(namesOf({ ...namedFrame(310), overlays: DEFAULT_OVERLAYS })).toEqual([])
   })
 
-  test('a player carried back in has none while they are over the stage', () => {
-    // the other one is in play up there, so theirs waits at the edge
-    expect(namesOf(namedFrame(452, { x: -1000, y: 100, width: 2400, height: 1350 }))).toEqual(['P2'])
-  })
-
   test("are white in a thin teal edge, whatever the player's colour", () => {
     const frame = namedFrame(310)
 

@@ -451,8 +451,11 @@ describe('the names over players', () => {
   test('go over a bubble, and under one at the top edge', () => {
     const height = 38 / 2
 
-    expect(namePointOf(pose, bubbleAt(600), place)).toEqual({ x: 60, y: (600 - 50 - 10) / 2 + 20 })
-    expect(namePointOf(pose, bubbleAt(20), place)).toEqual({ x: 60, y: (20 + 50 + 10) / 2 + 20 + height })
+    const over = { x: 60, y: (600 - 50 - 10) / 2 + 20, isUnderBubble: false }
+    const under = { x: 60, y: (20 + 50 + 10) / 2 + 20 + height, isUnderBubble: true }
+
+    expect(namePointOf(pose, bubbleAt(600), place)).toEqual(over)
+    expect(namePointOf(pose, bubbleAt(20), place)).toEqual(under)
   })
 
   test('leave the picture with a player at the top edge', () => {
@@ -470,13 +473,22 @@ test('names of players standing together stack, the lower one staying put', () =
   expect(stackNames(together, 40, 2).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
 })
 
-test('names at the top edge stack downwards instead of off the stage', () => {
-  const atTop = [
-    { x: 100, y: 40, width: 80 },
-    { x: 120, y: 40, width: 80 },
+test('names leave the top of the picture together, neither pushed back onto the players', () => {
+  const leaving = [
+    { x: 100, y: -4, width: 80 },
+    { x: 120, y: -10, width: 80 },
   ]
 
-  expect(stackNames(atTop, 40, 2).map((box) => box.y)).toEqual([40, 40 + 40 + 2])
+  expect(stackNames(leaving, 40, 2).map((box) => box.y)).toEqual([-4, -4 - 40 - 2])
+})
+
+test('names under bubbles at the top edge stack downwards, off the bubbles', () => {
+  const underBubbles = [
+    { x: 100, y: 90, width: 80, isUnderBubble: true },
+    { x: 120, y: 90, width: 80, isUnderBubble: true },
+  ]
+
+  expect(stackNames(underBubbles, 40, 2).map((box) => box.y)).toEqual([90, 90 + 40 + 2])
 })
 
 describe('keys', () => {
