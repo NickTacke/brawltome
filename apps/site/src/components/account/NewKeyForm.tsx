@@ -1,14 +1,18 @@
 import type { SubmitEvent } from 'react'
 import { useState } from 'react'
-import { buttonStyle, quietButtonStyle } from './account-styles'
+import { useFocusOnShow } from '../use-focus-on-show'
+import { listRowStyle, quietButtonStyle, rowButtonStyle } from './account-styles'
 
 const longestName = 40
 
-type NewKeyFormProps = { isBusy: boolean; onCreate: (name: string) => void; onClose: () => void }
+type NewKeyFormProps = { hasFailed: boolean; onCreate: (name: string) => void; onClose: () => void }
 
-export function NewKeyForm({ isBusy, onCreate, onClose }: NewKeyFormProps) {
+// the row the key will have in the list, while it only has a name to type
+export function NewKeyForm({ hasFailed, onCreate, onClose }: NewKeyFormProps) {
   const [name, setName] = useState('')
   const trimmedName = name.trim()
+  // the button that opened the form is not where the typing happens
+  const nameInput = useFocusOnShow<HTMLInputElement>()
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -19,25 +23,31 @@ export function NewKeyForm({ isBusy, onCreate, onClose }: NewKeyFormProps) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-center gap-3">
-      <input
-        // the button that opened the form is gone, so the focus goes on here
-        ref={(input) => input?.focus()}
-        value={name}
-        maxLength={longestName}
-        aria-label="Key name"
-        placeholder="Key name"
-        autoComplete="off"
-        onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => event.key === 'Escape' && onClose()}
-        className="h-11 min-w-0 flex-1 rounded-control border border-line bg-transparent px-3.5 text-strong outline-none transition-colors placeholder:text-soft/70 focus:border-soft/60 max-sm:h-10 sm:max-w-80"
-      />
-      <button type="submit" disabled={isBusy || !trimmedName} className={buttonStyle}>
-        Create
-      </button>
-      <button type="button" onClick={onClose} className={quietButtonStyle}>
-        Cancel
-      </button>
-    </form>
+    <li className={`bg-white/[0.05]! ${listRowStyle}`}>
+      <form onSubmit={submit} className="flex h-full items-center gap-2">
+        <input
+          ref={nameInput}
+          value={name}
+          maxLength={longestName}
+          aria-label="Key name"
+          placeholder="Key name"
+          autoComplete="off"
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => event.key === 'Escape' && onClose()}
+          className="h-full min-w-0 flex-1 bg-transparent font-semibold text-strong outline-none placeholder:font-normal placeholder:text-soft/70"
+        />
+        {hasFailed && (
+          <span role="alert" className="text-sm font-medium whitespace-nowrap text-red-400">
+            Not saved
+          </span>
+        )}
+        <button type="button" onClick={onClose} className={quietButtonStyle}>
+          Cancel
+        </button>
+        <button type="submit" disabled={!trimmedName} className={rowButtonStyle}>
+          {hasFailed ? 'Retry' : 'Create'}
+        </button>
+      </form>
+    </li>
   )
 }
