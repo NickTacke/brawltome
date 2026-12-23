@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
-import { createAccountApiKey, deleteAccountApiKey } from '../../server/account'
+import { createAccountApiKey, deleteAccountApiKey, getAccountApi } from '../../server/account'
+import { railAccount } from '../rail/use-rail-account'
 import type { ApiState } from './account-model'
 import { sectionTitleStyle } from './account-styles'
 import { KeysSheet } from './KeysSheet'
@@ -16,10 +17,16 @@ export function ApiKeys({ state }: { state: ApiState }) {
     )
   }
 
+  async function leave() {
+    railAccount.showSignedOut()
+    await router.invalidate()
+  }
+
   const ports = {
     create: (name: string) => createAccountApiKey({ data: name }),
     remove: (id: string) => deleteAccountApiKey({ data: id }),
-    reload: () => router.invalidate(),
+    read: () => getAccountApi(),
+    leave,
   }
 
   return (

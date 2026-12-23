@@ -108,6 +108,29 @@ describe('the theme picker', () => {
     expect(themes.savedThemes).toEqual([other, savedTheme])
   })
 
+  test('a delete keeps what another tab stored meanwhile', () => {
+    const other = { ...savedTheme, id: 'other', name: 'Other' }
+
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme]))
+    mount()
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme, other]))
+    act(() => themes.deleteTheme('mine', defaultTokens))
+
+    expect(themes.savedThemes).toEqual([other])
+  })
+
+  test('follows the theme another tab chose', () => {
+    const variables = themeVariables(tokensFromColours(savedTheme.colours))
+
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme]))
+    mount()
+    localStorage.setItem(activeThemeStorageKey, JSON.stringify({ id: 'mine', variables }))
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: activeThemeStorageKey })))
+
+    expect(themes.activeId).toBe('mine')
+    expect(document.documentElement.style.getPropertyValue('--color-ink')).toBe(savedTheme.colours.page)
+  })
+
   test('shows what another tab stored', () => {
     mount()
     localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme]))

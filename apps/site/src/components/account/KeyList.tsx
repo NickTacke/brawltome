@@ -7,7 +7,7 @@ import type { KeyWrites } from './use-key-writes'
 
 type KeyListProps = {
   keys: AccountApiContract['keys']
-  writes: Pick<KeyWrites, 'secret' | 'failed' | 'forgetFailure' | 'remove'>
+  writes: Pick<KeyWrites, 'made' | 'failed' | 'forgetFailure' | 'remove'>
   isNaming: boolean
   onCreate: (name: string) => void
   onStopNaming: () => void
@@ -15,22 +15,27 @@ type KeyListProps = {
 }
 
 export function KeyList({ keys, writes, isNaming, onCreate, onStopNaming, onCloseSecret }: KeyListProps) {
-  const { secret, failed, forgetFailure, remove } = writes
-  // the api lists the newest key last
-  const madeId = secret === null ? undefined : keys.at(-1)?.id
+  const { made, failed, forgetFailure, remove } = writes
+  const failedId = failed?.kind === 'delete' ? failed.id : null
+
+  function cancelDelete(id: string) {
+    if (id === failedId) {
+      forgetFailure()
+    }
+  }
 
   return (
     <ul className={listStyle}>
       {keys.map((apiKey) =>
-        apiKey.id === madeId && secret !== null ? (
-          <MadeKey key={apiKey.id} name={apiKey.name} secret={secret} onDone={onCloseSecret} />
+        apiKey.id === made?.id ? (
+          <MadeKey key={apiKey.id} name={apiKey.name} secret={made.secret} onDone={onCloseSecret} />
         ) : (
           <ApiKeyRow
             key={apiKey.id}
             apiKey={apiKey}
-            hasFailed={failed?.kind === 'delete' && failed.id === apiKey.id}
+            hasFailed={apiKey.id === failedId}
             onDelete={() => void remove(apiKey.id)}
-            onCancel={forgetFailure}
+            onCancel={() => cancelDelete(apiKey.id)}
           />
         ),
       )}

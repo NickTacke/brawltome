@@ -11,7 +11,7 @@ import {
   signOutVisitor,
   unpinForVisitor,
 } from './account-writes'
-import { loadAccount } from './load-account'
+import { loadAccount, readApiState } from './load-account'
 import { loadRailAccount } from './load-rail-account'
 import { currentSession } from './session-cookie'
 import { currentWriteRequest } from './write-request'
@@ -51,6 +51,12 @@ export const unpinAccountPlayer = createServerFn({ method: 'POST' })
 export const reorderAccountPins = createServerFn({ method: 'POST' })
   .validator(pinOrderSchema)
   .handler(({ data: brawlhallaIds }) => reorderPinsForVisitor(brawlhallaIds, currentWriteRequest()))
+
+export const getAccountApi = createServerFn({ method: 'GET' }).handler(() => {
+  setResponseHeader('cache-control', 'private, no-store')
+
+  return readApiState(currentSession().token)
+})
 
 export const createAccountApiKey = createServerFn({ method: 'POST' })
   .validator(apiKeyNameSchema)

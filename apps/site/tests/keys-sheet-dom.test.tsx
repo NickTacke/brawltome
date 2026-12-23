@@ -1,17 +1,18 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { AccountApiContract } from '@brawltome/contracts'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, useState } from 'react'
+import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ApiKeyWriteAnswer } from '../src/components/account/account-model'
 import { KeysSheet } from '../src/components/account/KeysSheet'
+import type { KeyWritePorts } from '../src/components/account/use-key-writes'
 
 const secret = 'bt_k9Wd4Zr81LmQeXv7TbNc02HsYpGu5AjF'
 
 function apiWith(names: string[]): AccountApiContract {
-  const keys = names.map((name, index) => ({
-    id: `3b1f0c52-6d0e-4c1b-9a53-00000000000${index}`,
+  const keys = names.map((name) => ({
+    id: name,
     name,
     prefix: 'bt_7Qm2x',
     createdAt: '2026-12-02T10:00:00.000Z',
@@ -24,8 +25,9 @@ function apiWith(names: string[]): AccountApiContract {
 let root: Root
 let host: HTMLElement
 let sent: string[]
-// what the page reads the next time it loads
-let stored: AccountApiContract
+// what the page gets when it reads the keys again, null when it can't
+let stored: AccountApiContract | null
+let hasLeft: boolean
 let answer: (answer: ApiKeyWriteAnswer) => void
 
 function waitForAnswer(call: string): Promise<ApiKeyWriteAnswer> {
@@ -36,24 +38,21 @@ function waitForAnswer(call: string): Promise<ApiKeyWriteAnswer> {
   })
 }
 
-function Page() {
-  const [api, setApi] = useState(stored)
-
-  const ports = {
-    create: (name: string) => waitForAnswer(`create ${name}`),
-    remove: (id: string) => waitForAnswer(`remove ${id.at(-1)}`),
-    reload: async () => setApi(stored),
-  }
-
-  return <KeysSheet loadedApi={api} ports={ports} />
+const ports: KeyWritePorts = {
+  create: (name) => waitForAnswer(`create ${name}`),
+  remove: (id) => waitForAnswer(`remove ${id}`),
+  read: async () => (stored ? { status: 'loaded', api: stored } : { status: 'failed' }),
+  leave: async () => {
+    hasLeft = true
+  },
 }
 
 function show(names: string[]): void {
-  stored = apiWith(names)
+  stored = null
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  act(() => root.render(<Page />))
+  act(() => root.render(<KeysSheet loadedApi={apiWith(names)} ports={ports} />))
 }
 
 function press(label: string): void {
@@ -96,6 +95,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   sent = []
+  hasLeft = false
 })
 
 afterEach(() => {
@@ -144,6 +144,43 @@ describe('making a key', () => {
 
     expect(host.textContent).toContain('5 of 5')
     expect(host.querySelector('input')).toBeNull()
+
+    press('Delete 5')
+    press('Delete key')
+    await answerWith({ kind: 'deleted', api: apiWith(['1', '2', '3', '4']) })
+
+    expect(host.querySelector('input')).toBeNull()
+  })
+
+  test('keeps the typed name for a retry when nothing can be read', async () => {
+    show(['First'])
+    nameKey('Discord bot')
+    press('Create')
+    await answerWith({ kind: 'failed' })
+    press('Retry')
+
+    expect(host.textContent).toContain('First')
+    expect(sent).toEqual(['create Discord bot', 'create Discord bot'])
+  })
+
+  test('starts clean after a create that failed once it was cancelled', async () => {
+    show([])
+    nameKey('Discord bot')
+    press('Create')
+    press('Cancel')
+    await answerWith({ kind: 'failed' })
+    press('New key')
+
+    expect(alertText()).toBeUndefined()
+  })
+
+  test('leaves the page when the session is over', async () => {
+    show([])
+    nameKey('Discord bot')
+    press('Create')
+    await answerWith({ kind: 'signedOut' })
+
+    expect(hasLeft).toBe(true)
   })
 })
 
@@ -161,6 +198,19 @@ describe('deleting a key', () => {
 
     expect(host.textContent).not.toContain(secret)
     expect(host.textContent).not.toContain('Old')
+  })
+
+  test('a deleted key stays gone when the next delete fails', async () => {
+    show(['First', 'Second'])
+    press('Delete First')
+    press('Delete key')
+    await answerWith({ kind: 'deleted', api: apiWith(['Second']) })
+    press('Delete Second')
+    press('Delete key')
+    await answerWith({ kind: 'failed' })
+
+    expect(host.textContent).not.toContain('First')
+    expect(alertText()).toBe('Not deleted')
   })
 
   test('an open key stays open when a delete fails', async () => {

@@ -19,12 +19,12 @@ export function useThemeDraft() {
   // a picker that closes in the middle of a draft leaves the chosen theme on the page
   useEffect(() => restoreActiveTheme, [])
 
-  // after the tiles are gone, which put the chosen theme back as they leave
+  // after the tiles are gone, which put the chosen theme back as they leave, and after another tab chose one
   useEffect(() => {
     if (draft) {
       previewTheme(tokensFromColours(draft.theme.colours))
     }
-  }, [draft])
+  }, [draft, activeId])
 
   function activeBase(): ThemeBase {
     const saved = savedThemes.find(({ id }) => id === activeId)

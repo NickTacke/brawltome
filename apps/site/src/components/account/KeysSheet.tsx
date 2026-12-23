@@ -26,6 +26,11 @@ export function KeysSheet({ loadedApi, ports }: { loadedApi: AccountApiContract;
     lastKeyCount.current = keys.length
   }, [keys.length])
 
+  // another tab filled the list, so there is no room for the key being named
+  if (isFull && isNaming) {
+    setIsNaming(false)
+  }
+
   async function createKey(name: string) {
     if (await writes.create(name)) {
       setIsNaming(false)
@@ -45,20 +50,24 @@ export function KeysSheet({ loadedApi, ports }: { loadedApi: AccountApiContract;
     })
   }
 
+  function startNaming() {
+    writes.forgetFailure()
+    setIsNaming(true)
+  }
+
   return (
     <>
       <KeysHead
         isFull={isFull}
-        isBusy={isNaming || writes.secret !== null}
+        isBusy={isNaming || writes.made !== null}
         newKeyButton={newKeyButton}
-        onStart={() => setIsNaming(true)}
+        onStart={startNaming}
       />
       <div className="mt-3 space-y-3">
         <KeyList
           keys={keys}
           writes={writes}
-          // a list another tab filled up has no room for the one being named
-          isNaming={isNaming && !isFull}
+          isNaming={isNaming}
           onCreate={(name) => void createKey(name)}
           onStopNaming={stopNaming}
           onCloseSecret={() => close(writes.forgetSecret)}

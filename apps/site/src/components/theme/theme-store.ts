@@ -22,12 +22,20 @@ function storedActiveVariables(): Record<string, string> | null {
 const storageListeners = new Set<() => void>()
 
 export function subscribeToStorage(listener: () => void): () => void {
+  function followOtherTab(event: StorageEvent) {
+    if (event.key === activeThemeStorageKey) {
+      restoreActiveTheme()
+    }
+
+    listener()
+  }
+
   storageListeners.add(listener)
-  window.addEventListener('storage', listener)
+  window.addEventListener('storage', followOtherTab)
 
   return () => {
     storageListeners.delete(listener)
-    window.removeEventListener('storage', listener)
+    window.removeEventListener('storage', followOtherTab)
   }
 }
 

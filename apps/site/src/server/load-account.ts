@@ -36,7 +36,11 @@ function readAccountParts(
   ])
 }
 
-async function readApiState(sessionToken: string): Promise<ApiState> {
+export async function readApiState(sessionToken: string | undefined): Promise<ApiState> {
+  if (!sessionToken) {
+    return { status: 'failed' }
+  }
+
   const options = { ...optionalRead, ...sessionHeaders(sessionToken) }
 
   const readKeys = async (): Promise<ApiState> => {
