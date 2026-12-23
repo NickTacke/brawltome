@@ -27,7 +27,7 @@ type StoredPicksRow = {
   id: number
   region: string
   rating: number | null
-  legends: SeasonPicks['legends'] | null
+  legends: Array<SeasonPicks['legends'][number] & { rating: number; peakRating: number }> | null
   observedAt: Date | null
   checkedAt: Date
 }
@@ -219,8 +219,8 @@ describe('season picks job', () => {
         region: 'SEA',
         rating: 2050,
         legends: [
-          { legendId: 3, games: 20, wins: 10 },
-          { legendId: 4, games: 10, wins: 5 },
+          { legendId: 3, games: 20, wins: 10, rating: 2050, peakRating: 2050 },
+          { legendId: 4, games: 10, wins: 5, rating: 2050, peakRating: 2050 },
         ],
         observedAt: thisSeason,
         checkedAt: thisSeason,
