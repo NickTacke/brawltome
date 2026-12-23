@@ -944,6 +944,15 @@ describe('over a stand-in', () => {
 })
 
 describe('drawObject', () => {
+  test("draws a companion in the level's colour", async () => {
+    const art = await loadedArt()
+    const tint = { multiply: [0.5, 0.5, 0.5] as [number, number, number], add: [1, 2, 3] as [number, number, number] }
+
+    art.drawObject?.(contextAt([1, 0, 0, 1, 0, 0]), { ...objectDrawing, tint })
+
+    expect(drawnObjects[0]?.pose.tint).toEqual(tint)
+  })
+
   test('draws with the look the timeline object carries, where the timeline has no objectLooks', async () => {
     const withLook: ReplayTimelineInput = {
       ...timeline,
@@ -1058,6 +1067,16 @@ describe('drawSidekick', () => {
 
     expect(art.drawSidekick?.(ctx(), sidekick())).toBe(true)
     expect(drawnObjects).toHaveLength(0)
+  })
+
+  test('never holds the clock of a match that plays over a stand-in', async () => {
+    const behind = { art: { drawPlayer: () => {} }, onStoodIn: () => {} }
+    const art = brawltomeArtOver(behind, { ...options, fetch: fetchOf(okMapFile).get })
+
+    await art.preload?.(timeline, new AbortController().signal)
+    isObjectDrawn = false
+
+    expect(art.drawSidekick?.(ctx(), sidekick())).toBe(true)
   })
 
   test('holds the clock while its art is on its way, and is left out once it can no longer come', async () => {
