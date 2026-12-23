@@ -20,8 +20,9 @@ The `replay_api` schema, described in `db/tables.ts`:
   private replay. The file itself is private only while every client that sent it says so (`visibility.ts`), which
   replays is told in the same transaction.
 
-`clients` is the old table of the keys, which moved to `api-keys`. Nothing reads it any more, and a later migration
-drops it.
+`clients` is the old table of the keys, which moved to `api-keys`. Only the release before reads it, during the deploy
+and after a rollback, and a later migration drops it. Until then a rollback brings back the keys and limits as they were
+at the move: revoke a key again after one.
 
 Deleting an account deletes its client in `api-keys`, and its limits and parses here with it. Its files stay, and so
 does whether BrawlTome shows them.

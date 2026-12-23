@@ -147,17 +147,40 @@ describe.skipIf(!connectionString)('replay-api keys from before', () => {
     expect(await findParse(database.sql, next.clientId, parse)).toMatchObject({ id: parse })
   })
 
-  // the release still serving during the deploy records parses for keys it reads from the old table
-  test('the release before can still take files from a live key', async () => {
+  // an upload in the release still serving: it locks its key's row in the old table, then writes the parse
+  function uploadAsBefore(client: OldKey, beforeParse: () => Promise<void>) {
+    return database.sql.begin(async (transaction) => {
+      await transaction`SELECT status FROM replay_api.clients WHERE id = ${client.id} FOR UPDATE`
+      await beforeParse()
+      await transaction`INSERT INTO replay_api.parses (client_id, digest) VALUES (${client.id}, 'sha256:during')`
+    })
+  }
+
+  test('an upload that runs while the keys move goes through, and so does the move', async () => {
+    await databaseBefore('replay-api/0007')
+
+    const live = await makeOldKey('site-a')
+    let move: Promise<unknown> = Promise.resolve()
+
+    await uploadAsBefore(live, async () => {
+      move = migrate(moveKeys.sql)
+      // long enough for the move to reach the lock this upload holds
+      await Bun.sleep(300)
+    })
+
+    await move
+
+    expect(await database.sql`SELECT client_id FROM replay_api.parses`).toMatchObject([{ client_id: live.id }])
+  })
+
+  test('the release before still takes files once the keys have moved', async () => {
     await databaseBefore('replay-api/0007')
 
     const live = await makeOldKey('site-a')
 
     await migrate(moveKeys.sql)
+    await uploadAsBefore(live, async () => {})
 
-    const parse = await sendWith(live, 'sha256:aa')
-
-    expect(await findParse(database.sql, live.id, parse)).toMatchObject({ id: parse })
-    expect(await database.sql`SELECT id FROM replay_api.clients WHERE status = 'active'`).toHaveLength(1)
+    expect(await database.sql`SELECT client_id FROM replay_api.parses`).toMatchObject([{ client_id: live.id }])
   })
 })
