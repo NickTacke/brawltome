@@ -32,6 +32,16 @@ test('a thrown weapon starts its fall again each time it plays out', () => {
   expect(framesOf('Fall', thrown, [39, 40, 45, 59, 60, 99])).toEqual([7, 0, 2, 7, 0, 7])
 })
 
+test('a turn takes whole steps, up to the one its last frame ends in', () => {
+  const uneven: ReplayObject['animation'] = [
+    [20, 0, 0, 0.38],
+    [42, 0, 7, 0],
+  ]
+
+  // eight frames at 0.38 a step take 21.05 steps
+  expect(framesOf('Fall', uneven, [42, 63, 64])).toEqual([0, 7, 0])
+})
+
 test('it turns until its next animation', () => {
   expect(framesOf('Fall', [...thrown, [50, 1, 0, 1]], [45, 50, 52])).toEqual([2, 0, 2])
 })
