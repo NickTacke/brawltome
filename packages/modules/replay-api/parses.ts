@@ -3,7 +3,8 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { PENDING_WINDOW_DAYS } from './limits'
 import { countFileToday } from './usage'
 
-// the files each client sent. a file sent twice is one parse; where its parse stands is replays' to say, by digest
+// the files each client sent. a file sent twice is one parse; where its parse stands is replays' to say, by digest. the
+// time is always now(), which stands still in a transaction, so one around midnight counts and records the same day
 
 export type ParseCounts = { sentToday: number; recentDigests: string[] }
 
@@ -16,10 +17,10 @@ export async function readParseCounts(
 ): Promise<ParseCounts> {
   const recent = await sql<Array<{ digest: string; isToday: boolean }>>`
     SELECT digest,
-      requested_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS "isToday"
+      requested_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS "isToday"
     FROM replay_api.parses
     WHERE client_id = ${clientId} AND digest <> ${digest}
-      AND requested_at > clock_timestamp() - make_interval(days => ${PENDING_WINDOW_DAYS})
+      AND requested_at > now() - make_interval(days => ${PENDING_WINDOW_DAYS})
   `
 
   const sentToday = recent.filter((parse) => parse.isToday).length
@@ -31,7 +32,7 @@ export async function isSentToday(sql: Sql | TransactionSql, clientId: string, d
   const [parse] = await sql`
     SELECT 1 FROM replay_api.parses
     WHERE client_id = ${clientId} AND digest = ${digest}
-      AND requested_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+      AND requested_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
 
   return parse !== undefined
@@ -43,7 +44,7 @@ export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise
     SELECT count(*)::int AS count FROM replay_api.parses AS parse
     LEFT JOIN replay_api.client_limits AS limits USING (client_id)
     WHERE coalesce(limits.is_public, true)
-      AND parse.requested_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+      AND parse.requested_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
 
   return row?.count ?? 0
@@ -63,9 +64,9 @@ export async function recordParse(
   }
 
   const [parse] = await transaction<Parse[]>`
-    INSERT INTO replay_api.parses AS parse (client_id, digest, visibility)
-    VALUES (${clientId}, ${digest}, coalesce(${visibility}, 'public'))
-    ON CONFLICT (client_id, digest) DO UPDATE SET requested_at = clock_timestamp(),
+    INSERT INTO replay_api.parses AS parse (client_id, digest, visibility, requested_at)
+    VALUES (${clientId}, ${digest}, coalesce(${visibility}, 'public'), now())
+    ON CONFLICT (client_id, digest) DO UPDATE SET requested_at = EXCLUDED.requested_at,
       visibility = coalesce(${visibility}, parse.visibility)
     RETURNING id, digest, visibility
   `

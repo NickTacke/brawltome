@@ -166,10 +166,11 @@ describe.skipIf(!connectionString)('the api keys of an account over http', () =>
     const other = await signIn()
     const { api } = await makeKey(owner, 'Bot')
 
+    await makeKey(other, 'Mine')
     await callAsSite(other, `/keys/${api.keys[0]?.id}`, { method: 'DELETE' })
 
-    expect((await readAccountApi(other)).keys).toEqual([])
-    expect((await readAccountApi(owner)).keys).toHaveLength(1)
+    expect((await readAccountApi(other)).keys.map(({ name }) => name)).toEqual(['Mine'])
+    expect((await readAccountApi(owner)).keys.map(({ name }) => name)).toEqual(['Bot'])
   })
 
   test('a sixth key, a bad name and an id that is none are refused', async () => {
