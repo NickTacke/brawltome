@@ -2,12 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { areaIconOf, renderIcon } from '../src/docs/icons'
 
 describe('docs icons', () => {
-  test('gives the replay area its own icon', () => {
+  test('gives every area its own icon', () => {
     expect(areaIconOf('replay-api')).toBe('filePlay')
+    expect(areaIconOf('players')).toBe('users')
   })
 
   test('refuses an area without an icon, so a new area cannot ship without one', () => {
-    expect(() => areaIconOf('players')).toThrow('the area "players" has no icon')
+    expect(() => areaIconOf('guilds')).toThrow('the area "guilds" has no icon')
   })
 
   test('draws an icon hidden from screen readers, in the text colour', () => {

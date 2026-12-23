@@ -15,6 +15,10 @@ type ErrorCode = { status: string; code: string; message: string; dataFields: st
 
 // how each endpoint reads with @brawltome/api-client; a test checks every public operation has one
 export const clientCalls: Record<string, string> = {
+  'player.byId': 'const { player } = await brawltome.getPlayer(58996266)',
+  'player.byIds': 'const { players } = await brawltome.getPlayers([58996266, 2752696])',
+  'player.search': "const { players } = await brawltome.findPlayers('spung')",
+  'player.history': "const { ladders } = await brawltome.getHistory(58996266, { since: '2026-12-23T20:15:00Z' })",
   'replayApi.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
   'replayApi.parse': 'const parse = await brawltome.getParse(id)',
   'replayApi.setVisibility': "await brawltome.setVisibility(id, 'private')",

@@ -1,4 +1,5 @@
 import { accountsModule } from '@brawltome/accounts'
+import { apiKeysModule } from '@brawltome/api-keys'
 import { clanModule } from '@brawltome/clan'
 import { discoveryModule } from '@brawltome/discovery'
 import { esportsModule } from '@brawltome/esports'
@@ -13,6 +14,7 @@ export const workerModules: readonly BrawltomeModule[] = [
   accountsModule,
   queueModule,
   requestAdmissionModule,
+  apiKeysModule,
   playerModule,
   clanModule,
   discoveryModule,

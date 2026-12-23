@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
-import { createPlayerProcedures } from '../api/procedures'
+import { createInternalProcedures } from '../api/internal'
 import { readMetaLegends } from '../api/read-meta-legends'
-import { playerModule } from '../index'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -60,11 +60,11 @@ async function insertRegulars(firstId: number, playerCount: number) {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_meta_legends', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_meta_legends', modules: playerTestModules })
 
   await insertReset()
 

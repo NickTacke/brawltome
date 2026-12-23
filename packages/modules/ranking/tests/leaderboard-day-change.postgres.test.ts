@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
@@ -60,7 +59,7 @@ async function readDayChanges(region: Region) {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'leaderboard_day_change',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 }, 30_000)
 

@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { createSeasonRatingsReader } from '../db/ladder/season-ratings-reader'
-import { playerModule } from '../index'
+import { playerTestModules } from './test-modules'
 
 // a wednesday, so the season starts that day at 14:00 UTC
 const beforeTheReset = '2026-06-24T13:00:00.000Z'
@@ -71,7 +70,7 @@ async function insertReset() {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_season_ratings', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_season_ratings', modules: playerTestModules })
 
   await insertProfile(1, 'bodvar')
   await insertStanding(1, 1800, afterTheReset)

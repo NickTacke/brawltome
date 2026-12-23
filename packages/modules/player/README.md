@@ -29,13 +29,35 @@ player discovery facts. The migrations in `migrations/` own it.
   over. `ranked-section.ts` and `career-section.ts` fetch one section and store it; the refresh job runs them.
 - `jobs/`: the player refresh and the name verification, how they are reserved and queued, and the monitoring schedules.
 - `planners/`: which players to refresh next, checking the names that wait for V0, and the recorder of the ladder days.
-- `api/`: `procedures.ts` holds the oRPC procedures. The other files read or map one answer each.
+- `api/`: the oRPC procedures. `players.ts` has the public ones, `internal.ts` those only our site and bot may call, and
+  `procedures.ts` puts the two together. `runtime.ts` says what the API process hands in, `reference.ts` holds the text
+  for the docs. The other files read or map one answer each.
 - `config.ts`: the planners' settings, read from the environment.
 
 ## Public surface
 
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
-reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
+reservations, on `api-keys` for its public endpoints, and on `contracts`, `foundation`, `game-data` and `telemetry`.
+`@brawltome/player/testing` has what a test database needs: the modules in order, and rows to fill it with.
+
+## Public endpoints
+
+These are in the docs at `/docs`, and our own site calls the same ones. A caller needs a key, or our internal secret,
+which isn't counted.
+
+| Endpoint | Answers |
+| --- | --- |
+| `GET /v1/players/{id}` | One player with their standings, `PLAYER_NOT_FOUND` for an id we never saw |
+| `GET /v1/players?ids=` | 1 to 100 players, in the order asked |
+| `GET /v1/players/search?query=` | Up to 20 players by name, old name or id |
+| `GET /v1/players/{id}/history` | One season of rating changes on every ladder of theirs |
+
+They only read what we store, so they never call Brawlhalla, refresh anybody or count a view. Within v1 a field is only
+added, never removed or changed. The shapes are in `packages/contracts/src/players.ts`.
+
+Board places come from `ranking` and the search from `discovery`. `ranking` depends on this module, so the API process
+hands both in through `PlayerRuntime`. The boards are of the season running now, so a standing from an earlier season
+gets no rank and no Valhallan from them.
 
 ## Standing history
 

@@ -2,9 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { SeasonPicks } from '@brawltome/player'
-import { playerModule } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { SourceAdmissionPort } from '@brawltome/queue'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { statisticsModule } from '../../index'
 import {
@@ -187,7 +187,7 @@ function after(days: number): string {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_season_picks',
-    modules: [queueModule, playerModule, statisticsModule],
+    modules: [...playerTestModules, statisticsModule],
   })
 }, 30_000)
 

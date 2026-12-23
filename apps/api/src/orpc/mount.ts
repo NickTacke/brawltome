@@ -1,3 +1,4 @@
+import type { PublicApiSection } from '@brawltome/foundation'
 import { apiKeySecuritySchemeName, internalSecuritySchemeName } from '@brawltome/foundation'
 import type { AnyContractRouter } from '@orpc/contract'
 import { SmartCoercionPlugin } from '@orpc/json-schema'
@@ -12,7 +13,6 @@ import { bodyLimit } from 'hono/body-limit'
 import type { ReadArt } from '../docs/player/example-replay'
 import type { OrpcContext, OrpcContextOptions } from './context'
 import { createOrpcContext, discordSecuritySchemeName } from './context'
-import type { NamedPublicApiSection } from './reference'
 import { createReferenceRoutes } from './reference'
 
 const RPC_PREFIX = '/rpc' as const
@@ -94,7 +94,7 @@ const noArt: ReadArt = async () => unknownArt
 export function createOrpcRoutes(
   options: OrpcContextOptions & {
     router: MountableRouter
-    publicSections?: readonly NamedPublicApiSection[]
+    publicSections?: readonly PublicApiSection[]
     // where the match in the docs' player finds its art; without it, at the address stored with that match
     readArt?: ReadArt
   },

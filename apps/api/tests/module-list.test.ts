@@ -29,6 +29,7 @@ const runtime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
   discovery: { metrics: null },
+  player: { readBoardPlaces: async () => new Map(), searchPlayers: async () => [] },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
   apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
 }
@@ -128,6 +129,10 @@ describe('oRPC router built from a module list', () => {
     expect(Object.keys(router['replay-api'])).toEqual(['submit', 'parse', 'setVisibility', 'data', 'timeline', 'art'])
 
     expect(Object.keys(router.player)).toEqual([
+      'byId',
+      'byIds',
+      'search',
+      'history',
       'rankedSummaries',
       'referenceById',
       'careerById',

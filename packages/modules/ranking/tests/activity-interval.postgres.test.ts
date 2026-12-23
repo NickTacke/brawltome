@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { rankingModule } from '../index'
 
@@ -92,7 +91,7 @@ async function comparedInterval(snapshotId: string) {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'activity_interval',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 }, 30_000)
 

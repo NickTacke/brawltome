@@ -34,12 +34,16 @@ const icons = {
   // magnifier-linear
   magnifier:
     '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="11.5" cy="11.5" r="9.5"/><path d="M18.2168 18.2178L21.9994 22.0004"/></g>',
+  // users-group-rounded-linear
+  users:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="9" cy="6" r="4"/><path d="M15 9C16.6569 9 18 7.65685 18 6C18 4.34315 16.6569 3 15 3"/><ellipse cx="9" cy="17" rx="7" ry="4"/><path d="M18 14C19.7542 14.3847 21 15.3589 21 16.5C21 17.5293 19.9863 18.4229 18.5 18.8704"/></g>',
 } as const
 
 export type IconName = keyof typeof icons
 
 // an area's icon says what it is about, so the list stays easy to scan as areas are added
 const areaIcons: Record<string, IconName> = {
+  players: 'users',
   'replay-api': 'filePlay',
 }
 

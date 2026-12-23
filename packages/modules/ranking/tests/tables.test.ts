@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, describe, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { leaderboardEffects } from '../db/leaderboard-effects'
 import { rankingModule } from '../index'
 
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'ranking_tables', modules: [queueModule, playerModule, rankingModule] })
+  database = await createTestDatabase({ label: 'ranking_tables', modules: [...playerTestModules, rankingModule] })
 }, 20_000)
 
 afterAll(async () => {

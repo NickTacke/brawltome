@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Make a key on your\n[account page](https://brawltome.app/account), up to five. Leaked one? Delete it there and it stops working at once.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\nAll your keys share them. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`.\nEach area lists its limits."
+    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\nv1 only gets additions: new fields and values can appear, nothing goes away.\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Make a key on your\n[account page](https://brawltome.app/account), up to five. Leaked one? Delete it there and it stops working at once.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\n100 requests per 15 minutes, shared by all your keys and every area. Over it a call answers 429 `RATE_LIMITED`; retry\nafter `data.retryAfterSeconds`. Need more? Ask on [Discord](https://discord.gg/ft5CJyjkkS)."
   },
   "servers": [
     {
@@ -11,8 +11,13 @@
   ],
   "tags": [
     {
+      "name": "players",
+      "x-displayName": "Players",
+      "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours\nto show, longest in 2v2.\n\n## Standings\n\nPlayers and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier\nseason, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours\nbehind.\n\n`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.\n\n## History\n\nA point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every\nchange. Before that there are a few in 1v1 and hardly any in 2v2.\n\nWith `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.\n\n## Sessions\n\n1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before\n`startedAt`."
+    },
+    {
       "name": "replay-api",
-      "x-displayName": "Replay API",
+      "x-displayName": "Replays",
       "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Patches\n\nReplays from patch 8.03 on are read. A new patch follows once the parser plays it; until then its replays fail with\n`patch-not-supported`, like those from before 8.03. Older patches take longer, often half a minute to read and as\nlong again to draw.\n\nA replay from before patch 10.09 only names its players: every `brawlhallaId` is 0, and BrawlTome shows a ranked one\nin no match list and on no profile.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replay-api/parses/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done parse\nis null; after it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy or for an older patch |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | With null URLs, ask again after 00:00 UTC. Otherwise drawn again when BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a public BrawlTome match, unless it is `private` | 30 days after the last read, 90 days after the timeline or the art was read |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\nEvery public match has a page on BrawlTome, where its file can be downloaded. From patch 10.09 on it is also in the\nmatch list and on its players' profiles. Upload with `visibility` set to `private`, or change it later, and\nBrawlTome shows the match nowhere. Your own calls answer the same, the art too.\n\nIt covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when\nanother site sent it as `public`, or when an opponent uploads their own recording.\n\nAsking for the parse of a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its\npatch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The\nBrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays\n`expired` until they start over.\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| 100 requests per 15 min*, all your keys together | All endpoints | `RATE_LIMITED` |\n| 100 uploads per day*, all your keys together | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\n\\* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).\n\nRe-uploading a file on the same day returns its existing parse and doesn't count toward the daily limit. A file\nthat fails to parse gets one try a day."
     }
   ],
@@ -26,6 +31,2373 @@
   },
   "openapi": "3.1.1",
   "paths": {
+    "/players/{id}": {
+      "get": {
+        "operationId": "player.byId",
+        "summary": "Get a player",
+        "description": "Their names, and their ranked standing in every mode.",
+        "tags": [
+          "players"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "Brawlhalla id",
+              "examples": [
+                58996266
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "description": "The season running now"
+                    },
+                    "player": {
+                      "type": "object",
+                      "properties": {
+                        "brawlhallaId": {
+                          "type": "integer",
+                          "maximum": 2147483647,
+                          "exclusiveMinimum": 0
+                        },
+                        "name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null for a player we only know by id"
+                        },
+                        "otherNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Names they had before"
+                        },
+                        "ranked": {
+                          "type": "object",
+                          "properties": {
+                            "oneVsOne": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "season": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "description": "The season these numbers are from"
+                                    },
+                                    "region": {
+                                      "type": "string",
+                                      "description": "Like `EU` or `US-E`"
+                                    },
+                                    "rating": {
+                                      "type": "integer"
+                                    },
+                                    "peakRating": {
+                                      "type": "integer",
+                                      "description": "Their highest rating of that season"
+                                    },
+                                    "tier": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                    },
+                                    "wins": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "games": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "seenAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When we saw these numbers"
+                                    },
+                                    "rank": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "region": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "In their region"
+                                            },
+                                            "global": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Over all regions. Null past 1,000"
+                                            }
+                                          },
+                                          "required": [
+                                            "region",
+                                            "global"
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Null outside about the top 1,000 of a region, and on an earlier season's standing"
+                                    }
+                                  },
+                                  "required": [
+                                    "season",
+                                    "region",
+                                    "rating",
+                                    "peakRating",
+                                    "tier",
+                                    "wins",
+                                    "games",
+                                    "seenAt",
+                                    "rank"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "twoVsTwo": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "partner": {
+                                    "type": "object",
+                                    "properties": {
+                                      "brawlhallaId": {
+                                        "type": "integer",
+                                        "maximum": 2147483647,
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "name": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Null for a player we only know by id"
+                                      }
+                                    },
+                                    "required": [
+                                      "brawlhallaId",
+                                      "name"
+                                    ]
+                                  },
+                                  "season": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "description": "The season these numbers are from"
+                                  },
+                                  "region": {
+                                    "type": "string",
+                                    "description": "Like `EU` or `US-E`"
+                                  },
+                                  "rating": {
+                                    "type": "integer"
+                                  },
+                                  "peakRating": {
+                                    "type": "integer",
+                                    "description": "Their highest rating of that season"
+                                  },
+                                  "tier": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                  },
+                                  "wins": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "games": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "seenAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "description": "When we saw these numbers"
+                                  }
+                                },
+                                "required": [
+                                  "partner",
+                                  "season",
+                                  "region",
+                                  "rating",
+                                  "peakRating",
+                                  "tier",
+                                  "wins",
+                                  "games",
+                                  "seenAt"
+                                ]
+                              },
+                              "description": "Their teams of the last season they played 2v2 in, best rating first"
+                            },
+                            "soloTwoVsTwo": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "season": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "description": "The season these numbers are from"
+                                    },
+                                    "region": {
+                                      "type": "string",
+                                      "description": "Like `EU` or `US-E`"
+                                    },
+                                    "rating": {
+                                      "type": "integer"
+                                    },
+                                    "peakRating": {
+                                      "type": "integer",
+                                      "description": "Their highest rating of that season"
+                                    },
+                                    "tier": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                    },
+                                    "wins": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "games": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "seenAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When we saw these numbers"
+                                    }
+                                  },
+                                  "required": [
+                                    "season",
+                                    "region",
+                                    "rating",
+                                    "peakRating",
+                                    "tier",
+                                    "wins",
+                                    "games",
+                                    "seenAt"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "2v2 queued alone"
+                            }
+                          },
+                          "required": [
+                            "oneVsOne",
+                            "twoVsTwo",
+                            "soloTwoVsTwo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "brawlhallaId",
+                        "name",
+                        "otherNames",
+                        "ranked"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "player"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PLAYER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "PLAYER_NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "We never saw a player with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/players": {
+      "get": {
+        "operationId": "player.byIds",
+        "summary": "Get many players",
+        "description": "Up to 100 players, in the order you ask for them. It counts as one request. Ids we never saw are left out.",
+        "tags": [
+          "players"
+        ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ *\\d+ *(, *\\d+ *)*$",
+              "description": "1 to 100 Brawlhalla ids, with commas between them",
+              "examples": [
+                "58996266,2752696"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "description": "The season running now"
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "brawlhallaId": {
+                            "type": "integer",
+                            "maximum": 2147483647,
+                            "exclusiveMinimum": 0
+                          },
+                          "name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null for a player we only know by id"
+                          },
+                          "otherNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Names they had before"
+                          },
+                          "ranked": {
+                            "type": "object",
+                            "properties": {
+                              "oneVsOne": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "season": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "description": "The season these numbers are from"
+                                      },
+                                      "region": {
+                                        "type": "string",
+                                        "description": "Like `EU` or `US-E`"
+                                      },
+                                      "rating": {
+                                        "type": "integer"
+                                      },
+                                      "peakRating": {
+                                        "type": "integer",
+                                        "description": "Their highest rating of that season"
+                                      },
+                                      "tier": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                      },
+                                      "wins": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "games": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "seenAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "When we saw these numbers"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "region": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "In their region"
+                                              },
+                                              "global": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "Over all regions. Null past 1,000"
+                                              }
+                                            },
+                                            "required": [
+                                              "region",
+                                              "global"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Null outside about the top 1,000 of a region, and on an earlier season's standing"
+                                      }
+                                    },
+                                    "required": [
+                                      "season",
+                                      "region",
+                                      "rating",
+                                      "peakRating",
+                                      "tier",
+                                      "wins",
+                                      "games",
+                                      "seenAt",
+                                      "rank"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "twoVsTwo": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "partner": {
+                                      "type": "object",
+                                      "properties": {
+                                        "brawlhallaId": {
+                                          "type": "integer",
+                                          "maximum": 2147483647,
+                                          "exclusiveMinimum": 0
+                                        },
+                                        "name": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a player we only know by id"
+                                        }
+                                      },
+                                      "required": [
+                                        "brawlhallaId",
+                                        "name"
+                                      ]
+                                    },
+                                    "season": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "description": "The season these numbers are from"
+                                    },
+                                    "region": {
+                                      "type": "string",
+                                      "description": "Like `EU` or `US-E`"
+                                    },
+                                    "rating": {
+                                      "type": "integer"
+                                    },
+                                    "peakRating": {
+                                      "type": "integer",
+                                      "description": "Their highest rating of that season"
+                                    },
+                                    "tier": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                    },
+                                    "wins": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "games": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "seenAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When we saw these numbers"
+                                    }
+                                  },
+                                  "required": [
+                                    "partner",
+                                    "season",
+                                    "region",
+                                    "rating",
+                                    "peakRating",
+                                    "tier",
+                                    "wins",
+                                    "games",
+                                    "seenAt"
+                                  ]
+                                },
+                                "description": "Their teams of the last season they played 2v2 in, best rating first"
+                              },
+                              "soloTwoVsTwo": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "season": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "description": "The season these numbers are from"
+                                      },
+                                      "region": {
+                                        "type": "string",
+                                        "description": "Like `EU` or `US-E`"
+                                      },
+                                      "rating": {
+                                        "type": "integer"
+                                      },
+                                      "peakRating": {
+                                        "type": "integer",
+                                        "description": "Their highest rating of that season"
+                                      },
+                                      "tier": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                      },
+                                      "wins": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "games": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "seenAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "When we saw these numbers"
+                                      }
+                                    },
+                                    "required": [
+                                      "season",
+                                      "region",
+                                      "rating",
+                                      "peakRating",
+                                      "tier",
+                                      "wins",
+                                      "games",
+                                      "seenAt"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "2v2 queued alone"
+                              }
+                            },
+                            "required": [
+                              "oneVsOne",
+                              "twoVsTwo",
+                              "soloTwoVsTwo"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "brawlhallaId",
+                          "name",
+                          "otherNames",
+                          "ranked"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "players"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/players/search": {
+      "get": {
+        "operationId": "player.search",
+        "summary": "Find players",
+        "description": "Up to 20 players by name, old name or id, best match first.",
+        "tags": [
+          "players"
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "description": "A name, an old name or a Brawlhalla id, from 2 characters",
+              "examples": [
+                "spung"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "description": "The season running now"
+                    },
+                    "players": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "brawlhallaId": {
+                            "type": "integer",
+                            "maximum": 2147483647,
+                            "exclusiveMinimum": 0
+                          },
+                          "name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null for a player we only know by id"
+                          },
+                          "otherNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Names they had before"
+                          },
+                          "ranked": {
+                            "type": "object",
+                            "properties": {
+                              "oneVsOne": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "season": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "description": "The season these numbers are from"
+                                      },
+                                      "region": {
+                                        "type": "string",
+                                        "description": "Like `EU` or `US-E`"
+                                      },
+                                      "rating": {
+                                        "type": "integer"
+                                      },
+                                      "peakRating": {
+                                        "type": "integer",
+                                        "description": "Their highest rating of that season"
+                                      },
+                                      "tier": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                      },
+                                      "wins": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "games": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "seenAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "When we saw these numbers"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "region": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "In their region"
+                                              },
+                                              "global": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "Over all regions. Null past 1,000"
+                                              }
+                                            },
+                                            "required": [
+                                              "region",
+                                              "global"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Null outside about the top 1,000 of a region, and on an earlier season's standing"
+                                      }
+                                    },
+                                    "required": [
+                                      "season",
+                                      "region",
+                                      "rating",
+                                      "peakRating",
+                                      "tier",
+                                      "wins",
+                                      "games",
+                                      "seenAt",
+                                      "rank"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "twoVsTwo": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "partner": {
+                                      "type": "object",
+                                      "properties": {
+                                        "brawlhallaId": {
+                                          "type": "integer",
+                                          "maximum": 2147483647,
+                                          "exclusiveMinimum": 0
+                                        },
+                                        "name": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a player we only know by id"
+                                        }
+                                      },
+                                      "required": [
+                                        "brawlhallaId",
+                                        "name"
+                                      ]
+                                    },
+                                    "season": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "description": "The season these numbers are from"
+                                    },
+                                    "region": {
+                                      "type": "string",
+                                      "description": "Like `EU` or `US-E`"
+                                    },
+                                    "rating": {
+                                      "type": "integer"
+                                    },
+                                    "peakRating": {
+                                      "type": "integer",
+                                      "description": "Their highest rating of that season"
+                                    },
+                                    "tier": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                    },
+                                    "wins": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "games": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "seenAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When we saw these numbers"
+                                    }
+                                  },
+                                  "required": [
+                                    "partner",
+                                    "season",
+                                    "region",
+                                    "rating",
+                                    "peakRating",
+                                    "tier",
+                                    "wins",
+                                    "games",
+                                    "seenAt"
+                                  ]
+                                },
+                                "description": "Their teams of the last season they played 2v2 in, best rating first"
+                              },
+                              "soloTwoVsTwo": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "season": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "description": "The season these numbers are from"
+                                      },
+                                      "region": {
+                                        "type": "string",
+                                        "description": "Like `EU` or `US-E`"
+                                      },
+                                      "rating": {
+                                        "type": "integer"
+                                      },
+                                      "peakRating": {
+                                        "type": "integer",
+                                        "description": "Their highest rating of that season"
+                                      },
+                                      "tier": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                      },
+                                      "wins": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "games": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "seenAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "When we saw these numbers"
+                                      }
+                                    },
+                                    "required": [
+                                      "season",
+                                      "region",
+                                      "rating",
+                                      "peakRating",
+                                      "tier",
+                                      "wins",
+                                      "games",
+                                      "seenAt"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "2v2 queued alone"
+                              }
+                            },
+                            "required": [
+                              "oneVsOne",
+                              "twoVsTwo",
+                              "soloTwoVsTwo"
+                            ]
+                          },
+                          "matchedName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The old name that matched. Null when their name or id did"
+                          }
+                        },
+                        "required": [
+                          "brawlhallaId",
+                          "name",
+                          "otherNames",
+                          "ranked",
+                          "matchedName"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "players"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/players/{id}/history": {
+      "get": {
+        "operationId": "player.history",
+        "summary": "Get the rating history",
+        "description": "One season of rating changes on every ladder they played, and when they played 1v1.",
+        "tags": [
+          "players"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "Brawlhalla id",
+              "examples": [
+                58996266
+              ]
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 40,
+              "description": "40 or later. The season running now when left out"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Only points from this time on",
+              "examples": [
+                "2026-12-23T20:15:00Z"
+              ]
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1v1",
+                "2v2",
+                "solo2v2"
+              ],
+              "type": "string",
+              "description": "Only the ladders of this mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "ladders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "enum": [
+                              "1v1",
+                              "2v2",
+                              "solo2v2"
+                            ],
+                            "type": "string"
+                          },
+                          "partner": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "brawlhallaId": {
+                                    "type": "integer",
+                                    "maximum": 2147483647,
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null for a player we only know by id"
+                                  }
+                                },
+                                "required": [
+                                  "brawlhallaId",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The other player of a `2v2` team"
+                          },
+                          "before": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "description": "When we saw the change"
+                                  },
+                                  "region": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null when we saw the change on their profile and not on the ladder"
+                                  },
+                                  "rating": {
+                                    "type": "integer"
+                                  },
+                                  "peakRating": {
+                                    "type": "integer",
+                                    "description": "Their highest rating of that season"
+                                  },
+                                  "tier": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                  },
+                                  "wins": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "games": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "region",
+                                  "rating",
+                                  "peakRating",
+                                  "tier",
+                                  "wins",
+                                  "games"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The last point of the season before `since`"
+                          },
+                          "points": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "description": "When we saw the change"
+                                },
+                                "region": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null when we saw the change on their profile and not on the ladder"
+                                },
+                                "rating": {
+                                  "type": "integer"
+                                },
+                                "peakRating": {
+                                  "type": "integer",
+                                  "description": "Their highest rating of that season"
+                                },
+                                "tier": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Like `Valhallan`, `Diamond` or `Gold 3`"
+                                },
+                                "wins": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "games": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "at",
+                                "region",
+                                "rating",
+                                "peakRating",
+                                "tier",
+                                "wins",
+                                "games"
+                              ]
+                            },
+                            "description": "Oldest first. Empty when nothing changed after `since`"
+                          },
+                          "sessions": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "startedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "The first change we saw, not the first game"
+                                    },
+                                    "endedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "The last change we saw"
+                                    },
+                                    "games": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "wins": {
+                                      "type": "integer"
+                                    },
+                                    "ratingChange": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "startedAt",
+                                    "endedAt",
+                                    "games",
+                                    "wins",
+                                    "ratingChange"
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Oldest first. Null in the 2v2 modes"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "partner",
+                          "before",
+                          "points",
+                          "sessions"
+                        ]
+                      },
+                      "description": "`1v1`, each of their `2v2` teams and `solo2v2`. The 2v2 ones from 10 games on"
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "ladders"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PLAYER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "PLAYER_NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "We never saw a player with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
     "/replay-api/parses": {
       "post": {
         "operationId": "replayApi.submit",

@@ -1,16 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
+import { createInternalProcedures } from '../api/internal'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
-import { createPlayerProcedures } from '../api/procedures'
-import {
-  createPostgresCareerPlayers,
-  createPostgresPlayerReferences,
-  playerModule,
-  readPlayerRankedProfile,
-} from '../index'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import { createPostgresCareerPlayers, createPostgresPlayerReferences, readPlayerRankedProfile } from '../index'
+import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -41,11 +37,11 @@ async function insertStoredPlayer() {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_profile_procedures', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_profile_procedures', modules: playerTestModules })
 
   await insertStoredPlayer()
 }, 20_000)

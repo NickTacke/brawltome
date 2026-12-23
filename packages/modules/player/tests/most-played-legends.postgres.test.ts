@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
-import { createPlayerProcedures } from '../api/procedures'
+import { createInternalProcedures } from '../api/internal'
 import { readMostPlayedLegends } from '../api/read-most-played-legends'
-import { playerModule } from '../index'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -50,11 +50,11 @@ async function insertReset() {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_most_played', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_most_played', modules: playerTestModules })
 
   await insertReset()
 

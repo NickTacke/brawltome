@@ -12,8 +12,8 @@ function operation(tag: string, summary: string): Operation {
 const document: OpenApiDocument = {
   info: {},
   tags: [
-    { name: 'replay-api', 'x-displayName': 'Replay API' },
-    { name: 'players-api', 'x-displayName': 'Players API' },
+    { name: 'replay-api', 'x-displayName': 'Replays' },
+    { name: 'players-api', 'x-displayName': 'Players' },
   ],
   paths: {
     '/parses': { post: operation('replay-api', 'Upload a replay') },
@@ -30,10 +30,10 @@ describe('docs with two areas', () => {
     const { html } = renderOverview('', areas, markdown)
     const [, replays, players] = html.split('<section class="area-index">')
 
-    expect(replays).toContain('<a href="/docs/reference/replay-api">Replay API</a> <span>1 endpoint</span>')
+    expect(replays).toContain('<a href="/docs/reference/replay-api">Replays</a> <span>1 endpoint</span>')
     expect(replays).toContain('href="/docs/reference/replay-api#upload-a-replay"')
     expect(replays).not.toContain('/players')
-    expect(players).toContain('<a href="/docs/reference/players-api">Players API</a> <span>2 endpoints</span>')
+    expect(players).toContain('<a href="/docs/reference/players-api">Players</a> <span>2 endpoints</span>')
     expect(players).toContain('href="/docs/reference/players-api#get-a-player"')
   })
 

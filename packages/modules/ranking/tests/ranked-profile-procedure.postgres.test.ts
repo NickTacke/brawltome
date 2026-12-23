@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
@@ -65,7 +64,7 @@ function procedures() {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'ranked_profile_procedure',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   await insertDiamondPlayer(valhallanPlayerId)

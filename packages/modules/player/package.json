@@ -3,21 +3,24 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./testing": "./tests/test-modules.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
+    "@brawltome/api-keys": "workspace:*",
     "@brawltome/contracts": "workspace:*",
     "@brawltome/foundation": "workspace:*",
     "@brawltome/game-data": "workspace:*",
     "@brawltome/queue": "workspace:*",
     "@brawltome/telemetry": "workspace:*",
-    "postgres": "^3.4.7"
+    "@orpc/server": "1.16.2",
+    "postgres": "^3.4.7",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@orpc/server": "1.16.2",
     "typescript": "^5.7.0"
   }
 }

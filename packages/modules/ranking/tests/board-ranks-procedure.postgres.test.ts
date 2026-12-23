@@ -3,8 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { leaderboardPageSize } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { leaderboardSourcePageSize } from '../domain/leaderboard-source'
@@ -182,7 +181,7 @@ async function publishGeneration({ mode, windowAt, isFinalized = true, boards }:
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'board_ranks_procedure',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   await publishGeneration({ mode: '1v1', windowAt: new Date('2026-11-09T11:30:00.000Z'), boards: boardsWithBramOnTop })

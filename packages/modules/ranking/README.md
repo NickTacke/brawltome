@@ -50,8 +50,9 @@ The main groups in `index.ts`:
 - `fetchLeaderboardPage` and `createLeaderboardDeepCrawlProgress`, which the worker passes to those jobs
 - `createHourlyGamesRecorder`, which the worker ticks
 - `readPlayerBoardRanks`, for the desktop lobby in the API
-- `readBoardPlaces`, the same places for many players at once and where the boards list them as Valhallan. It takes each
-  player's region, because a board also lists players of other regions
+- `readBoardPlaces`, which the API hands to player for its public endpoints: the same places for many players at once,
+  and where the boards list them as Valhallan. It takes each player's region, because a board also lists players of
+  other regions
 - the schedule types and their `reconcile...` and `disable...` functions, for the worker's planners
 - `leaderboardDeepCrawlRegions` and the `LeaderboardDeepCrawlMode` type, for the worker's deep crawl schedules
 - the `LeaderboardOperationKind`, `LeaderboardOperationPayload` and `RankingRetentionPayload` types, for the API's tests

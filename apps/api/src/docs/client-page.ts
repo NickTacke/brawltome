@@ -7,7 +7,7 @@ import { renderReplayStates } from './player/render'
 
 const callsLead = `Every type is exported by name, such as \`ReplayMatch\` and \`ReplayPlayerStats\`: the
 [README](https://github.com/NickTacke/brawltome/tree/master/packages/api-client#api) lists them. The
-[reference](/docs/reference/replay-api) has every field.`
+[reference](/docs/reference) has every field.`
 
 export async function renderClientPage(readme: string, markdown: Markdown): Promise<PageContent> {
   const page = {

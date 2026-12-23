@@ -1,6 +1,8 @@
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
+import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { z } from 'zod'
 import { authenticateKey } from '../db/authentication'
+import type { ApiClient } from '../domain/clients'
 import { KeyRevokedError } from '../domain/clients'
 import type { ApiKeysRuntime } from './runtime'
 
@@ -10,6 +12,7 @@ export const keySecurity = [{ [apiKeySecuritySchemeName]: [] }]
 const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
 const wrongKeyMessage = "This key isn't known; check that it was copied whole"
+const wrongSecretMessage = 'The secret in x-internal-secret is wrong'
 
 const keyErrors = {
   UNAUTHORIZED: { status: 401, message: 'Send your key in the header Authorization: Bearer <key>' },
@@ -17,34 +20,62 @@ const keyErrors = {
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
 
-// what every public endpoint that takes a key is built on. each request counts against its client's budget, reads
-// included
-export function createKeyedProcedure({ database, apiKeys }: ApiKeysRuntime) {
-  return publicProcedure
-    .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
-    .errors(keyErrors)
-    .use(async ({ context, next, errors }) => {
-      const authentication = await authenticateKey(database.sql, context.apiKey)
+type KeyErrors = ORPCErrorConstructorMap<typeof keyErrors>
 
-      if (authentication.status === 'revoked') {
-        throw errors.KEY_REVOKED()
-      }
+const keyedRoute = publicProcedure
+  .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
+  .errors(keyErrors)
 
-      if (authentication.status === 'unknown') {
-        throw context.apiKey ? errors.UNAUTHORIZED({ message: wrongKeyMessage }) : errors.UNAUTHORIZED()
-      }
+// the client a request's key belongs to, with the request counted against its budget, reads included
+async function admitKey(
+  { database, apiKeys }: ApiKeysRuntime,
+  apiKey: string | undefined,
+  errors: KeyErrors,
+): Promise<ApiClient> {
+  const authentication = await authenticateKey(database.sql, apiKey)
 
-      const { id, requestLimitPerWindow } = authentication.client
-      const admission = await apiKeys.admitClient({ clientId: id, requestLimitPerWindow })
+  if (authentication.status === 'revoked') {
+    throw errors.KEY_REVOKED()
+  }
 
-      if (admission.outcome === 'rate-limited') {
-        throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
-      }
+  if (authentication.status === 'unknown') {
+    throw apiKey ? errors.UNAUTHORIZED({ message: wrongKeyMessage }) : errors.UNAUTHORIZED()
+  }
 
-      try {
-        return await next({ context: { apiClient: authentication.client } })
-      } catch (error) {
-        throw error instanceof KeyRevokedError ? errors.KEY_REVOKED() : error
-      }
-    })
+  const { id, requestLimitPerWindow } = authentication.client
+  const admission = await apiKeys.admitClient({ clientId: id, requestLimitPerWindow })
+
+  if (admission.outcome === 'rate-limited') {
+    throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
+  }
+
+  return authentication.client
+}
+
+// for a public endpoint that is about the client itself, such as the files it sent
+export function createKeyedProcedure(runtime: ApiKeysRuntime) {
+  return keyedRoute.use(async ({ context, next, errors }) => {
+    const apiClient = await admitKey(runtime, context.apiKey, errors)
+
+    try {
+      return await next({ context: { apiClient } })
+    } catch (error) {
+      throw error instanceof KeyRevokedError ? errors.KEY_REVOKED() : error
+    }
+  })
+}
+
+// for a public endpoint our own site and bot call too. they send the internal secret, need no key and aren't counted
+export function createKeyedOrInternalProcedure(runtime: ApiKeysRuntime) {
+  return keyedRoute.use(async ({ context, next, errors }) => {
+    if (context.hasWrongInternalSecret) {
+      throw errors.UNAUTHORIZED({ message: wrongSecretMessage })
+    }
+
+    if (!context.isInternalCaller) {
+      await admitKey(runtime, context.apiKey, errors)
+    }
+
+    return next()
+  })
 }

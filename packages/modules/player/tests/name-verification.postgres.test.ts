@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createPostgresLeaderboardPlayerNames, createPostgresPlayerNameVerifications, playerModule } from '../index'
+import { createPostgresLeaderboardPlayerNames, createPostgresPlayerNameVerifications } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 let control: ReturnType<typeof postgres>
@@ -22,7 +22,7 @@ const ids = async (input: Partial<typeof policy> & { demandIds?: number[] } = {}
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_name_verification',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 
   connectionString = database.connectionString

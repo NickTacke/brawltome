@@ -1,5 +1,7 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createPlayerProcedures } from './api/procedures'
+import { playersSection } from './api/reference'
+import type { PlayerRuntime } from './api/runtime'
 import { initializePlayersSchema } from './migrations/0001-initialize-schema'
 import { addInteractiveRefreshEffects } from './migrations/0002-add-interactive-refresh-effects'
 import { addCanonicalRankedState } from './migrations/0003-add-canonical-ranked-state'
@@ -29,6 +31,7 @@ import { addStandingHistory } from './migrations/0026-add-standing-history'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
+export type { PlayerRuntime } from './api/runtime'
 export { type PlayerConfig, readPlayerConfig } from './config'
 export { createPostgresPlayerFreshness, type PostgresPlayerFreshness } from './db/background-refresh/freshness'
 export {
@@ -103,7 +106,7 @@ export type {
 } from './domain/discovery-facts'
 export { type PlaySession, playSessions } from './domain/play-sessions'
 export type { KnownPlayer } from './domain/player-names'
-export type { SeasonStanding } from './domain/player-standing'
+export { officialTier, type SeasonStanding } from './domain/player-standing'
 export {
   coverageBandOf,
   type DueCoverageRefresh,
@@ -228,7 +231,8 @@ const migrations = [
 export const playerModule = {
   // a literal, so the API router can serve the procedures under this name with their types
   name: 'player' as const,
-  dependsOn: ['queue'],
+  dependsOn: ['api-keys', 'queue'],
   migrations,
   routes: createPlayerProcedures,
-} satisfies BrawltomeModule
+  publicApi: playersSection,
+} satisfies BrawltomeModule<PlayerRuntime>

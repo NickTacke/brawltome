@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
-import { interactivePlayerRefreshContract, playerModule } from '../../index'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { interactivePlayerRefreshContract } from '../../index'
 import { activeBackgroundPlayerRefreshes, activeInteractivePlayerRefreshes } from '../../jobs/active-player-refreshes'
 import { reserveInteractivePlayerRefresh } from '../../jobs/player-refresh-reservation'
 import { enqueueRankedCoverageRefresh, recentRankedCoverageAttempts } from '../../jobs/ranked-coverage-refreshes'
 import { enqueueRecentlyViewedRefreshes } from '../../jobs/recently-viewed-refreshes'
+import { playerTestModules } from '../test-modules'
 
 let database: TestDatabase
 
@@ -31,7 +32,7 @@ const admission = {
 } as const
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'ranked_coverage', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'ranked_coverage', modules: playerTestModules })
 }, 30_000)
 
 afterAll(async () => {

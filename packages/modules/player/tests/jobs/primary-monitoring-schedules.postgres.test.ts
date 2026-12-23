@@ -2,9 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
-import { playerModule } from '../../index'
 import { reconcilePrimaryMonitoring } from '../../jobs/primary-monitoring-schedules'
+import { playerTestModules } from '../test-modules'
 
 let database: TestDatabase
 
@@ -13,7 +12,7 @@ const dayMs = 24 * 60 * 60 * 1000
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'primary_monitoring_schedules',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 })
 

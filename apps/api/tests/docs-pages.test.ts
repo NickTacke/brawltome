@@ -23,10 +23,15 @@ async function fetchDocument(): Promise<OpenApiDocument> {
   return (await response.json()) as OpenApiDocument
 }
 
-const areaPath = '/docs/reference/replay-api'
+const playersPath = '/docs/reference/players'
+const replaysPath = '/docs/reference/replay-api'
+
+async function fetchAreas() {
+  return listAreas(await fetchDocument())
+}
 
 async function listPagePaths(): Promise<string[]> {
-  const areas = listAreas(await fetchDocument())
+  const areas = await fetchAreas()
 
   return [...fixedPageSlugs, ...areas.map((area) => area.slug)].map(pathOf)
 }
@@ -35,7 +40,8 @@ describe('docs pages', () => {
   test('serves every page as HTML', async () => {
     const paths = await listPagePaths()
 
-    expect(paths).toContain(areaPath)
+    expect(paths).toContain(playersPath)
+    expect(paths).toContain(replaysPath)
 
     for (const path of paths) {
       const page = await fetchPage(path)
@@ -108,17 +114,22 @@ describe('docs pages', () => {
   test('lists every area with its endpoints on the overview', async () => {
     const { html } = await fetchPage('/docs')
 
-    for (const endpoint of listEndpoints(await fetchDocument())) {
-      expect(html).toContain(`href="${areaPath}#${endpoint.id}"`)
-      expect(html).toContain(endpoint.path)
+    for (const area of await fetchAreas()) {
+      expect(html).toContain(`<a href="${pathOf(area.slug)}">${area.title}</a>`)
+
+      for (const endpoint of area.endpoints) {
+        expect(html).toContain(`href="${pathOf(area.slug)}#${endpoint.id}"`)
+        expect(html).toContain(endpoint.path)
+      }
     }
   })
 
-  test('sends /docs/reference to the only area', async () => {
+  test('sends /docs/reference to the list of areas on the overview', async () => {
     const response = await app.fetch(new Request('http://api.test/docs/reference'))
 
     expect(response.status).toBe(302)
-    expect(response.headers.get('location')).toBe(areaPath)
+    expect(response.headers.get('location')).toBe('/docs#api-areas')
+    expect((await fetchPage('/docs')).html).toContain('id="api-areas"')
   })
 
   test('shows one request and its answer next to the overview', async () => {
@@ -126,7 +137,7 @@ describe('docs pages', () => {
 
     expect(html).toContain('class="opening-request"')
     expect(html).toContain('class="code-tabs"')
-    expect(html).toContain('uploadReplay')
+    expect(html).toContain('getPlayer')
   })
 
   test('lays the guide out as numbered steps and lists the states of a replay', async () => {
@@ -148,22 +159,40 @@ describe('docs pages', () => {
     expect(html).not.toContain('## License')
   })
 
-  test('lists every public endpoint and its error codes in the reference', async () => {
-    const { html } = await fetchPage(areaPath)
+  test.each([
+    {
+      path: playersPath,
+      codes: ['INVALID_REQUEST', 'PLAYER_NOT_FOUND', 'RATE_LIMITED'],
+      text: ['10 games', '23 December 2026'],
+    },
+    {
+      path: replaysPath,
+      codes: ['NOT_A_REPLAY', 'DAILY_LIMIT', 'NOT_FOUND', 'NO_TIMELINE'],
+      text: ['Publication and retention'],
+    },
+  ])('has the text, endpoints and error codes of its area on $path', async ({ path, codes, text }) => {
+    const { html } = await fetchPage(path)
+    const area = (await fetchAreas()).find(({ slug }) => pathOf(slug) === path)
+    const routes = area?.endpoints.map((endpoint) => endpoint.path) ?? []
 
-    for (const path of Object.keys((await fetchDocument()).paths)) {
-      expect(html).toContain(path)
+    expect(routes).not.toEqual([])
+
+    for (const part of [...routes, ...codes, ...text]) {
+      expect(html).toContain(part)
     }
+  })
 
-    for (const code of ['NOT_A_REPLAY', 'DAILY_LIMIT', 'NOT_FOUND', 'NO_TIMELINE']) {
-      expect(html).toContain(code)
-    }
+  test('shows a request for players as it would be typed', async () => {
+    const { html } = await fetchPage(playersPath)
+    const text = html.replaceAll(/<[^>]+>/g, '')
 
-    expect(html).toContain('Publication and retention')
+    expect(text).toContain('curl "https://api.brawltome.app/v1/players?ids=58996266,2752696" \\')
+    expect(text).toContain('curl "https://api.brawltome.app/v1/players/search?query=spung" \\')
+    expect(text).toContain('curl "https://api.brawltome.app/v1/players/$ID/history?since=2026-12-23T20:15:00Z" \\')
   })
 
   test('shows a JSON body, and sends its example in the curl request', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
     const section = html.slice(html.indexOf('id="hide-or-show-a-replay"'), html.indexOf('id="get-the-parsed-replay"'))
     const text = section.replaceAll(/<[^>]+>/g, '')
 
@@ -174,21 +203,21 @@ describe('docs pages', () => {
   })
 
   test('shows error messages as text, with the data they carry', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
 
     expect(html).toContain('Authorization: Bearer &lt;key&gt;')
     expect(html).toContain('Has <code>retryAfterSeconds</code>')
   })
 
   test('names each kind of event instead of numbering them', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
 
     expect(html.replaceAll(/<[^>]+>/g, '')).toContain('type: &quot;dash&quot; | &quot;respawn&quot;')
     expect(html).not.toContain('variant 1')
   })
 
   test('colours methods and status codes by what they are', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
 
     expect(html).toContain('<span class="method method-post">POST</span>')
     expect(html).toContain('<span class="status status-4xx">404</span>')
@@ -197,15 +226,15 @@ describe('docs pages', () => {
 
   test('lists sections in the sidebar only for the page you are on', async () => {
     const overview = await fetchPage('/docs')
-    const area = await fetchPage(areaPath)
+    const area = await fetchPage(replaysPath)
     const sidebarOf = (html: string) => html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
 
-    expect(sidebarOf(overview.html)).not.toContain(`${areaPath}#`)
-    expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
+    expect(sidebarOf(overview.html)).not.toContain(`${replaysPath}#`)
+    expect(sidebarOf(area.html)).toContain(`${replaysPath}#upload-a-replay`)
   })
 
   test('gives every page an icon in the sidebar, and puts the packages last', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
     const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
     const links = [...sidebar.matchAll(/<a href="(\/docs[^"#]*)"[^>]*>(<svg class="icon".*?<\/svg>)/g)]
     const icon = Object.fromEntries(links.map(([, path, svg]) => [path, svg]))
@@ -213,7 +242,8 @@ describe('docs pages', () => {
     expect(icon).toEqual({
       '/docs': renderIcon('compass'),
       '/docs/guides/replays': renderIcon('book'),
-      [areaPath]: renderIcon('filePlay'),
+      [playersPath]: renderIcon('users'),
+      [replaysPath]: renderIcon('filePlay'),
       '/docs/api-client': renderIcon('box'),
       '/docs/replay-viewer': renderIcon('box'),
       '/docs/replay-core': renderIcon('box'),
@@ -228,16 +258,16 @@ describe('docs pages', () => {
   })
 
   test('marks a search entry by its method, its page or a hash', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
     const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
 
     const markOf = (href: string) =>
       search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
 
     expect(markOf('/docs')).toBe(renderIcon('compass'))
-    expect(markOf(areaPath)).toBe(renderIcon('filePlay'))
+    expect(markOf(replaysPath)).toBe(renderIcon('filePlay'))
     expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
-    expect(markOf(`${areaPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
+    expect(markOf(`${replaysPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
   })
 
   test('points the pager arrows the way each link goes', async () => {
@@ -259,7 +289,7 @@ describe('docs pages', () => {
   })
 
   test('puts the menu checkbox before the bar and the menu it opens', async () => {
-    const { html } = await fetchPage(areaPath)
+    const { html } = await fetchPage(replaysPath)
     const checkbox = html.indexOf('id="menu-toggle"')
     const bar = html.indexOf('<header class="top-bar">')
     const menu = html.indexOf('<nav id="navigation"')
@@ -271,13 +301,15 @@ describe('docs pages', () => {
   })
 
   test('opens an area with a list of its endpoints by title and route', async () => {
-    const { html } = await fetchPage(areaPath)
-    const list = html.slice(html.indexOf('class="area-endpoints"'), html.indexOf('class="area-text"'))
+    for (const area of await fetchAreas()) {
+      const { html } = await fetchPage(pathOf(area.slug))
+      const list = html.slice(html.indexOf('class="area-endpoints"'), html.indexOf('class="area-text"'))
 
-    for (const endpoint of listEndpoints(await fetchDocument())) {
-      expect(list).toContain(`href="${areaPath}#${endpoint.id}"`)
-      expect(list).toContain(`<span class="endpoint-title">${endpoint.title}</span>`)
-      expect(list).toContain(endpoint.path)
+      for (const endpoint of area.endpoints) {
+        expect(list).toContain(`href="${pathOf(area.slug)}#${endpoint.id}"`)
+        expect(list).toContain(`<span class="endpoint-title">${endpoint.title}</span>`)
+        expect(list).toContain(endpoint.path)
+      }
     }
   })
 

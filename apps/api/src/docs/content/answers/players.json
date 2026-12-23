@@ -1,0 +1,269 @@
+{
+  "player.byId": {
+    "season": 43,
+    "player": {
+      "brawlhallaId": 58996266,
+      "name": "Sprite",
+      "otherNames": ["spung", "rotten", "Seraph"],
+      "ranked": {
+        "oneVsOne": {
+          "season": 43,
+          "region": "US-E",
+          "rating": 2453,
+          "peakRating": 2461,
+          "tier": "Diamond",
+          "wins": 74,
+          "games": 87,
+          "seenAt": "2026-12-23T21:00:00.836Z",
+          "rank": {
+            "region": 5,
+            "global": 10
+          }
+        },
+        "twoVsTwo": [
+          {
+            "partner": {
+              "brawlhallaId": 2752696,
+              "name": "Glue"
+            },
+            "season": 43,
+            "region": "US-E",
+            "rating": 2182,
+            "peakRating": 2182,
+            "tier": "Diamond",
+            "wins": 32,
+            "games": 48,
+            "seenAt": "2026-12-22T07:45:23.054Z"
+          }
+        ],
+        "soloTwoVsTwo": {
+          "season": 43,
+          "region": "US-E",
+          "rating": 1827,
+          "peakRating": 1827,
+          "tier": "Platinum 3",
+          "wins": 16,
+          "games": 24,
+          "seenAt": "2026-12-18T01:33:20.754Z"
+        }
+      }
+    }
+  },
+  "player.byIds": {
+    "season": 43,
+    "players": [
+      {
+        "brawlhallaId": 58996266,
+        "name": "Sprite",
+        "otherNames": ["spung", "rotten", "Seraph"],
+        "ranked": {
+          "oneVsOne": {
+            "season": 43,
+            "region": "US-E",
+            "rating": 2453,
+            "peakRating": 2461,
+            "tier": "Diamond",
+            "wins": 74,
+            "games": 87,
+            "seenAt": "2026-12-23T21:00:00.836Z",
+            "rank": {
+              "region": 5,
+              "global": 10
+            }
+          },
+          "twoVsTwo": [
+            {
+              "partner": {
+                "brawlhallaId": 2752696,
+                "name": "Glue"
+              },
+              "season": 43,
+              "region": "US-E",
+              "rating": 2182,
+              "peakRating": 2182,
+              "tier": "Diamond",
+              "wins": 32,
+              "games": 48,
+              "seenAt": "2026-12-22T07:45:23.054Z"
+            }
+          ],
+          "soloTwoVsTwo": {
+            "season": 43,
+            "region": "US-E",
+            "rating": 1827,
+            "peakRating": 1827,
+            "tier": "Platinum 3",
+            "wins": 16,
+            "games": 24,
+            "seenAt": "2026-12-18T01:33:20.754Z"
+          }
+        }
+      },
+      {
+        "brawlhallaId": 2752696,
+        "name": "Glue",
+        "otherNames": ["Glue (The Return)", "Gloom"],
+        "ranked": {
+          "oneVsOne": {
+            "season": 43,
+            "region": "US-E",
+            "rating": 2067,
+            "peakRating": 2092,
+            "tier": "Diamond",
+            "wins": 9,
+            "games": 13,
+            "seenAt": "2026-12-17T05:15:00.677Z",
+            "rank": {
+              "region": 557,
+              "global": null
+            }
+          },
+          "twoVsTwo": [
+            {
+              "partner": {
+                "brawlhallaId": 58996266,
+                "name": "Sprite"
+              },
+              "season": 43,
+              "region": "US-E",
+              "rating": 2182,
+              "peakRating": 2182,
+              "tier": "Diamond",
+              "wins": 32,
+              "games": 48,
+              "seenAt": "2026-12-22T07:45:23.054Z"
+            }
+          ],
+          "soloTwoVsTwo": {
+            "season": 42,
+            "region": "US-E",
+            "rating": 2205,
+            "peakRating": 2226,
+            "tier": "Diamond",
+            "wins": 31,
+            "games": 57,
+            "seenAt": "2026-12-14T01:44:37.081Z"
+          }
+        }
+      }
+    ]
+  },
+  "player.search": {
+    "season": 43,
+    "players": [
+      {
+        "brawlhallaId": 58996266,
+        "name": "Sprite",
+        "otherNames": ["spung", "rotten", "Seraph"],
+        "ranked": {
+          "oneVsOne": {
+            "season": 43,
+            "region": "US-E",
+            "rating": 2453,
+            "peakRating": 2461,
+            "tier": "Diamond",
+            "wins": 74,
+            "games": 87,
+            "seenAt": "2026-12-23T21:00:00.836Z",
+            "rank": {
+              "region": 5,
+              "global": 10
+            }
+          },
+          "twoVsTwo": [
+            {
+              "partner": {
+                "brawlhallaId": 2752696,
+                "name": "Glue"
+              },
+              "season": 43,
+              "region": "US-E",
+              "rating": 2182,
+              "peakRating": 2182,
+              "tier": "Diamond",
+              "wins": 32,
+              "games": 48,
+              "seenAt": "2026-12-22T07:45:23.054Z"
+            }
+          ],
+          "soloTwoVsTwo": {
+            "season": 43,
+            "region": "US-E",
+            "rating": 1827,
+            "peakRating": 1827,
+            "tier": "Platinum 3",
+            "wins": 16,
+            "games": 24,
+            "seenAt": "2026-12-18T01:33:20.754Z"
+          }
+        },
+        "matchedName": "spung"
+      }
+    ]
+  },
+  "player.history": {
+    "season": 43,
+    "ladders": [
+      {
+        "mode": "1v1",
+        "partner": null,
+        "before": {
+          "at": "2026-12-23T20:00:01.884Z",
+          "region": "US-E",
+          "rating": 2445,
+          "peakRating": 2461,
+          "tier": "Diamond",
+          "wins": 67,
+          "games": 75
+        },
+        "points": [
+          {
+            "at": "2026-12-23T20:15:01.043Z",
+            "region": "US-E",
+            "rating": 2451,
+            "peakRating": 2461,
+            "tier": "Diamond",
+            "wins": 69,
+            "games": 78
+          },
+          {
+            "at": "2026-12-23T20:30:00.144Z",
+            "region": "US-E",
+            "rating": 2441,
+            "peakRating": 2461,
+            "tier": "Diamond",
+            "wins": 70,
+            "games": 82
+          },
+          {
+            "at": "2026-12-23T20:45:00.339Z",
+            "region": "US-E",
+            "rating": 2451,
+            "peakRating": 2461,
+            "tier": "Diamond",
+            "wins": 73,
+            "games": 86
+          },
+          {
+            "at": "2026-12-23T21:00:00.836Z",
+            "region": "US-E",
+            "rating": 2453,
+            "peakRating": 2461,
+            "tier": "Diamond",
+            "wins": 74,
+            "games": 87
+          }
+        ],
+        "sessions": [
+          {
+            "startedAt": "2026-12-23T20:15:01.043Z",
+            "endedAt": "2026-12-23T21:00:00.836Z",
+            "games": 12,
+            "wins": 7,
+            "ratingChange": 8
+          }
+        ]
+      }
+    ]
+  }
+}

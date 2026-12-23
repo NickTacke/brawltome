@@ -3,12 +3,12 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { accountsModule, createPostgresAccounts, primaryPlayerVerificationContract } from '@brawltome/accounts'
+import { createPostgresAccounts, primaryPlayerVerificationContract } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { AdmissionConfig, JobContract, Lease, WorkClass } from '@brawltome/queue'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
 import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
@@ -52,7 +52,7 @@ function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'dead_letter_cli',
-    modules: [queueModule, accountsModule, playerModule, rankingModule, statisticsModule],
+    modules: [...playerTestModules, rankingModule, statisticsModule],
   })
 
   connectionString = database.connectionString

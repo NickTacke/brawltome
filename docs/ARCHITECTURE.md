@@ -22,10 +22,10 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `clan` | `clans` | Clan profiles and refreshes |
 | `discovery` | `discovery` | The index behind the player and clan search |
 | `esports` | `esports` | Esports results for a player, from Brawltools |
-| `player` | `players` | Profiles, career and ranked stats, freshness, name verification |
+| `player` | `players` | Profiles, career and ranked stats, standings and rating history, freshness, name verification, and the players in the public API ([reference](https://api.brawltome.app/docs/reference/players)) |
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
-| `replay-api` | `replay_api` | The files sent to the replay API, and how many each client may send ([reference](https://api.brawltome.app/docs)) |
+| `replay-api` | `replay_api` | The files sent to the replay API, and how many each client may send ([reference](https://api.brawltome.app/docs/reference/replay-api)) |
 | `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
 | `statistics` | `statistics` | The season's legend picks and win rates, and what the old collector stored |
@@ -84,7 +84,7 @@ Each process has a list of the modules it needs:
 | Operations worker | `apps/api/src/worker-modules.ts` (`workerModules`) |
 | `bun run db:migrate` | `tooling/database-migrations/src/modules.ts` (`migrationModules`) |
 
-The worker leaves out `replays`, `replay-api`, `api-keys` and `analytics`; the other two lists have every module.
+The worker leaves out `replays`, `replay-api` and `analytics`; the other two lists have every module.
 `migrationModules` also keeps the migrations of two retired modules, `legacy-v2` and `replay-analysis`, in
 `tooling/database-migrations/src/`, because production has applied them. At start-up `serve.ts` and
 `operations-worker.ts` call `checkModuleList` on their list, which fails on a duplicate name, a missing dependency, a
@@ -162,9 +162,9 @@ the same router as plain HTTP, and `/openapi.json` is the generated OpenAPI docu
 serves. The site and the bot call `/v1` and parse each answer with the `@brawltome/contracts` schemas. A few plain
 routes live in `apps/api/src/routes`.
 
-`/docs` is the public API reference (Scalar, pinned in `apps/api/src/orpc/reference.ts`), read from
-`/docs/openapi.json`. That document holds only the procedures tagged with the name of a module that sets
-`publicApi` (a section title and text); every other route stays out of it. Field descriptions come from the
+`/docs` is the public API reference, plain pages that [`apps/api/src/docs`](../apps/api/src/docs/README.md) renders from
+`/docs/openapi.json`. That document holds only the procedures tagged with the name of a public section, which a
+module sets as `publicApi` (name, title and text); every other route stays out of it. Field descriptions come from the
 contract schemas' `.describe()`.
 
 The desktop app has its own routes under `/desktop/v1` (`apps/api/src/routes/desktop-v1.routes.ts`, logic in
@@ -206,7 +206,9 @@ and whether replays are open. Its procedures take that type, and its module obje
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
 searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys`: `admitClient`, which counts a
 request against its client's limit, and a reader for each part of the API that counts what is used. replay-api needs
-both the buckets and `apiKeys`, so its `ReplayApiRuntime` is `ReplaysRuntime` and `ApiKeysRuntime` together.
+both the buckets and `apiKeys`, so its `ReplayApiRuntime` is `ReplaysRuntime` and `ApiKeysRuntime` together. player's
+`PlayerRuntime` is `ApiKeysRuntime` plus `player`: the places on the boards, which are ranking's, and the search, which
+is discovery's. ranking depends on player, so player can't import it and gets both from the API process.
 `createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
@@ -236,6 +238,12 @@ API works out `isInternalCaller` once per request from the `x-internal-secret` h
 against `INTERNAL_API_SECRET`, so modules never see the secret. An internal procedure answers anyone else with
 `FORBIDDEN` (403 over `/v1`), and `/openapi.json` marks it with the `internalSecret` header scheme. Opening an internal
 read to the public is a separate decision. `status` is public, and the clan reads are internal.
+
+The endpoints in the public docs take a key, on one of two bases from `@brawltome/api-keys`.
+`createKeyedOrInternalProcedure` is for data our own site and bot read too: the internal secret gets in without a key and
+isn't counted, everybody else needs a key and is. So such an endpoint has no internal twin. `createKeyedProcedure` only
+takes a key, for what belongs to the client itself, such as the files it sent. A module puts its endpoints in the docs
+with a `publicApi` section, and an endpoint joins it by having the section's `name` as its tag.
 
 The bot's own procedures (`discord.*`, in `apps/api/src/orpc/discord-bot.ts`) name the Discord user a refresh is
 charged to, so they take `discordBotApiProcedure`: besides the internal secret, the caller must send
