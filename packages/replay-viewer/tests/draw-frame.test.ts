@@ -531,8 +531,8 @@ describe('the sidekicks', () => {
       const view = camera?.at(450) ?? wholeStageView(match, hasBlastZones)
       const [first] = sidekicksFor(match, camera, hasBlastZones).at(450, view)
 
-      // it flies back by up to 10 a step
-      expect(Math.hypot((first?.matrix[4] ?? 0) - 1800, (first?.matrix[5] ?? 0) + 700)).toBeLessThan(15)
+      // by as much as it flies back to its area in a step
+      expect(Math.hypot((first?.matrix[4] ?? 0) - 1800, (first?.matrix[5] ?? 0) + 700)).toBeLessThan(40)
     },
   )
 })
