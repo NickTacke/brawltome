@@ -4,6 +4,7 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
 import { readMostPlayedLegends } from '../api/read-most-played-legends'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
@@ -49,7 +50,7 @@ async function insertReset() {
 }
 
 function procedures() {
-  return createInternalProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {

@@ -13,7 +13,7 @@ import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresCareerPlayers } from '../db/career/postgres-career-players'
 import { readRankedLadders } from '../db/ladder/read-ladders'
-import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import type { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { createPostgresPlayerReferences } from '../db/names/player-references'
 import { readRankedSummaries } from '../db/ranked/read-summaries'
 import { mapPlayerCareerProfile } from './map-career-profile'
@@ -27,11 +27,13 @@ const mostPlayedLegendsLifetimeMs = 60 * 60 * 1000
 const rankedLaddersLifetimeMs = 15 * 60 * 1000
 
 // what only our site and bot may call
-export function createInternalProcedures(runtime: ModuleRuntime) {
+export function createInternalProcedures(
+  runtime: ModuleRuntime,
+  cachedSeasonStarts: ReturnType<typeof createSeasonStartsReader>,
+) {
   const { database } = runtime
   const references = createPostgresPlayerReferences(database)
   const career = createPostgresCareerPlayers(database)
-  const cachedSeasonStarts = createSeasonStartsReader(database)
 
   const cachedMostPlayedLegends = createReadCache(
     async () => readMostPlayedLegends(database, await cachedSeasonStarts()),

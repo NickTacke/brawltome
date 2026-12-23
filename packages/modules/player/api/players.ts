@@ -13,6 +13,7 @@ import {
 } from '@brawltome/contracts'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import type { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { createPlayerStandingsReader } from '../db/standings/player-standings-reader'
 import { matchedOtherName } from '../domain/player-names'
 import { invalidRequestMessage } from './invalid-request'
@@ -33,9 +34,12 @@ function rankedRegionOf(region: string | undefined): RankedRegion | null {
 
 // what the docs describe and our own site calls too. it only reads what we store: no call goes to brawlhalla, and
 // nobody is refreshed or counted as viewed
-export function createPublicProcedures(runtime: PlayerRuntime) {
+export function createPublicProcedures(
+  runtime: PlayerRuntime,
+  cachedSeasonStarts: ReturnType<typeof createSeasonStartsReader>,
+) {
   const { database, player: others } = runtime
-  const standings = createPlayerStandingsReader(database)
+  const standings = createPlayerStandingsReader(database, cachedSeasonStarts)
 
   async function readPlayers(ids: readonly number[]): Promise<{ season: number; players: PlayerContract[] }> {
     const { season, players } = await standings.standingsOf(ids)

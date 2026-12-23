@@ -4,6 +4,7 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { createPostgresCareerPlayers, createPostgresPlayerReferences, readPlayerRankedProfile } from '../index'
 import { playerTestModules } from './test-modules'
 
@@ -36,7 +37,7 @@ async function insertStoredPlayer() {
 }
 
 function procedures() {
-  return createInternalProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {

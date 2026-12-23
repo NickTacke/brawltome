@@ -4,6 +4,7 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
 import { readMetaLegends } from '../api/read-meta-legends'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
@@ -59,7 +60,7 @@ async function insertRegulars(firstId: number, playerCount: number) {
 }
 
 function procedures() {
-  return createInternalProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {
