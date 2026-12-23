@@ -1,5 +1,5 @@
 import { smoothPath } from '../player/chart-geometry'
-import { dashPattern } from './line-styles'
+import { strokeDashes } from './line-styles'
 import type { ChartPlayer } from './season-chart'
 
 export type LineWeight = 'own' | 'lifted' | 'plain' | 'dimmed'
@@ -27,7 +27,8 @@ function Line({ player, coordinates, weight }: DrawnLine) {
       stroke={player.line.colour}
       strokeWidth={strokes[weight].width}
       strokeOpacity={strokes[weight].opacity}
-      strokeDasharray={player.line.isDashed ? dashPattern : undefined}
+      strokeDasharray={strokeDashes[player.line.pattern]}
+      strokeLinecap={player.line.pattern === 'dotted' ? 'round' : undefined}
       strokeLinejoin="round"
       vectorEffect="non-scaling-stroke"
       className="transition-[stroke-opacity]"

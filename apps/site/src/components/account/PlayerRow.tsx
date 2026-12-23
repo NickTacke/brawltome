@@ -9,6 +9,7 @@ import type { PinnedPlayerRow } from './account-model'
 import { playerLabel, seasonChange } from './account-model'
 import { listRowStyle } from './account-styles'
 import type { LineStyle } from './line-styles'
+import { faceOutline } from './line-styles'
 import { besideChartHiddenStyle, pinColumnsStyle } from './pin-columns'
 
 const shownLegends = 3
@@ -86,7 +87,7 @@ export function PlayerRow({ row, line, isLifted, onHighlight, isEditing = false,
           alt=""
           className="size-8 shrink-0 rounded-md bg-raised object-cover object-top"
           style={{
-            outline: `0.125rem ${line.isDashed ? 'dashed' : 'solid'} ${line.colour}`,
+            outline: faceOutline(line),
             outlineOffset: '0.0625rem',
           }}
         />

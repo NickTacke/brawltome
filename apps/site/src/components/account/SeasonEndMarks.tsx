@@ -1,6 +1,7 @@
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
 import { playerLabel } from './account-model'
+import { faceOutline } from './line-styles'
 import type { DrawnLine } from './SeasonLines'
 import type { EndMark } from './season-chart'
 import { spreadEndMarks } from './season-chart'
@@ -81,7 +82,7 @@ export function SeasonEndMarks({ lines, plotHeightRem, onHighlight }: SeasonEndM
               style={{
                 width: `${faceRem}rem`,
                 height: `${faceRem}rem`,
-                outline: `0.125rem ${player.line.isDashed ? 'dashed' : 'solid'} ${player.line.colour}`,
+                outline: faceOutline(player.line),
               }}
             />
           </PlayerLink>
