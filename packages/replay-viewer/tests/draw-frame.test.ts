@@ -79,24 +79,39 @@ describe('drawFrame', () => {
     expect(calls.map((call) => call.kind)).toEqual(['stage', 'object', 'player', 'player'])
   })
 
-  test('draws the player who last picked up or lost a weapon over the others', () => {
-    const slotsDrawnAt = (step: number) => {
-      const slots: number[] = []
-      const art: ArtAdapter = { ...recordingArt([]), drawPlayer: (_, { slot }) => slots.push(slot) > 0 }
-      const frame = frameAt(step, art)
+  const placesDrawnAt = (step: number, change: (frame: FrameInput) => void) => {
+    const calls: Call[] = []
+    const frame = frameAt(step, recordingArt(calls))
 
-      frame.match.timeline.state['1'].weapon = [
-        [0, 'Unarmed'],
-        [140, 'Bow'],
+    change(frame)
+    drawFrame(frame)
+
+    const drawings = calls.flatMap(({ drawing }) => (drawing ? [drawing] : []))
+
+    return drawings.map((drawing) => ('slot' in drawing ? drawing.slot : 'object'))
+  }
+
+  test('draws an object between two players, and the players over each other, as the game did', () => {
+    const recordOrder = ({ match: { timeline } }: FrameInput) => {
+      timeline.state['1'].order = [
+        [0, 1],
+        [150, 4],
       ]
 
-      drawFrame(frame)
-
-      return slots
+      timeline.state['2'].order = [[0, 3]]
+      timeline.objects = timeline.objects?.map((object) => ({ ...object, order: [[100, 2]] }))
     }
 
-    expect(slotsDrawnAt(139)).toEqual([1, 2])
-    expect(slotsDrawnAt(140)).toEqual([2, 1])
+    expect(placesDrawnAt(149, recordOrder)).toEqual([1, 'object', 2])
+    expect(placesDrawnAt(150, recordOrder)).toEqual(['object', 2, 1])
+  })
+
+  test('draws an object over every player when only that is recorded', () => {
+    const putInFront = ({ match: { timeline } }: FrameInput) => {
+      timeline.objects = timeline.objects?.map((object) => ({ ...object, behind: false }))
+    }
+
+    expect(placesDrawnAt(150, putInFront)).toEqual([1, 2, 'object'])
   })
 
   test('draws the shadows on the stage, under everything that casts one', () => {

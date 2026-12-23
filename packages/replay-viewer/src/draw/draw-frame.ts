@@ -1,8 +1,9 @@
 // one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
 // order. it holds no state, so the same step always draws the same picture
-import type { Bubble, Matrix, ObjectPose, PlayerPose, SidekickPose } from '@brawltome/replay-core'
+import type { Bubble, DrawnItem, Matrix, ObjectPose, PlayerPose, SidekickPose } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
+  drawOrderAt,
   hurtboxesAt,
   intoBubble,
   launchesAt,
@@ -13,7 +14,6 @@ import {
   positionAt,
   shadowsAt,
   shakeAt,
-  slotsBackToFront,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
@@ -226,25 +226,27 @@ function posesOf(frame: Frame): Map<number, PlayerPose> {
   return poses
 }
 
-function drawObjects(frame: Frame, objects: ObjectPose[], isBehind: boolean): boolean {
-  let isWhole = true
+type Players = { poses: Map<number, PlayerPose>; bubbles: Map<string, Bubble> }
 
-  for (const object of objects) {
-    if (object.behind === isBehind) {
-      isWhole = drawObject(frame, object) && isWhole
-    }
+function drawItem(frame: Frame, { slot, object }: DrawnItem, { poses, bubbles }: Players): boolean {
+  if (object) {
+    return drawObject(frame, object)
   }
 
-  return isWhole
+  const pose = poses.get(slot)
+
+  if (!pose || bubbles.has(String(slot))) {
+    return true
+  }
+
+  return drawPlayer(frame, slot, pose, undefined)
 }
 
-function drawPlayers(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): boolean {
+function drawItems(frame: Frame, items: DrawnItem[], players: Players): boolean {
   let isWhole = true
 
-  for (const [slot, pose] of poses) {
-    if (!bubbles.has(String(slot))) {
-      isWhole = drawPlayer(frame, slot, pose, undefined) && isWhole
-    }
+  for (const item of items) {
+    isWhole = drawItem(frame, item, players) && isWhole
   }
 
   return isWhole
@@ -382,65 +384,63 @@ function drawReach(frame: Frame): void {
   inLevel(frame, 'the reach of a move', () => drawHitboxParts(ctx, parts, match.colors, scale, reachFillAlpha))
 }
 
-// the players in the order they are drawn when each covers the ones before: a player in a move last, one who was
-// just hit first, the rest between them in their own order
-function actingLast(frame: Frame, poses: Map<number, PlayerPose>): Map<number, PlayerPose> {
-  const rankOf = (slot: number) => {
+// for pictures that each cover what is before them: a player in a move over the others, one who was just hit under
+// them, and the rest between in their own order
+function actingLast(frame: Frame, items: DrawnItem[]): DrawnItem[] {
+  const rankOf = ({ slot, object }: DrawnItem) => {
+    if (object) {
+      return object.behind ? 0 : 4
+    }
+
     const state = playerStateAt(frame.match.timeline, slot, frame.step)
 
     if (state?.move) {
-      return 2
+      return 3
     }
 
-    return state?.hitstun ? 0 : 1
+    return state?.hitstun ? 1 : 2
   }
 
-  const ranked = [...poses].map(([slot, pose]) => ({ slot, pose, rank: rankOf(slot) }))
-
-  ranked.sort((one, other) => one.rank - other.rank)
-
-  return new Map(ranked.map(({ slot, pose }) => [slot, pose]))
+  return items
+    .map((item) => ({ item, rank: rankOf(item) }))
+    .sort((one, other) => one.rank - other.rank)
+    .map(({ item }) => item)
 }
 
-// the players in the order they are drawn, which is the game's own for its art
-function backToFront(frame: Frame, poses: Map<number, PlayerPose>): Map<number, PlayerPose> {
-  if (frame.arePortraits) {
-    return actingLast(frame, poses)
-  }
+// the players and the objects as they are drawn over each other, with what is under and over every player apart
+function layersOf(frame: Frame): { under: DrawnItem[]; among: DrawnItem[]; over: DrawnItem[] } {
+  const { match, step, arePortraits } = frame
+  const objects = objectsAt(match.timeline, step, frameCounter(frame, 'object'))
+  const inGameOrder = drawOrderAt(match.timeline, step, objects)
+  const items = arePortraits ? actingLast(frame, inGameOrder) : inGameOrder
 
-  const ordered = new Map<number, PlayerPose>()
+  const arePlayers = items.map(({ slot }) => slot !== undefined)
+  const first = Math.max(arePlayers.indexOf(true), 0)
+  const afterLast = arePlayers.lastIndexOf(true) + 1
 
-  for (const slot of slotsBackToFront(frame.match.timeline, frame.step)) {
-    const pose = poses.get(slot)
-
-    if (pose) {
-      ordered.set(slot, pose)
-    }
-  }
-
-  return ordered
+  return { under: items.slice(0, first), among: items.slice(first, afterLast), over: items.slice(afterLast) }
 }
 
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
 function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
-  const { timeline } = frame.match
-  const objects = objectsAt(timeline, frame.step, frameCounter(frame, 'object'))
+  const { under, among, over } = layersOf(frame)
   const poses = posesOf(frame)
-  const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(timeline, frame.view, frame.step)
+  const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(frame.match.timeline, frame.view, frame.step)
+  const players = { poses, bubbles }
 
   drawShadows(frame)
   drawPaths(frame)
 
-  const isBehindWhole = drawObjects(frame, objects, true)
+  const isUnderWhole = drawItems(frame, under, players)
 
   if (frame.arePortraits && !frame.overlays.hitboxes) {
     drawReach(frame)
   }
 
   const areCarryingWhole = drawSidekicks(frame, sidekicks, 'underPlayers')
-  const arePlayersWhole = drawPlayers(frame, backToFront(frame, poses), bubbles)
+  const isAmongWhole = drawItems(frame, among, players)
   const arePassingWhole = drawSidekicks(frame, sidekicks, 'overPlayers')
-  const isFrontWhole = drawObjects(frame, objects, false)
+  const isOverWhole = drawItems(frame, over, players)
 
   drawBoxOverlays(frame, poses)
 
@@ -452,7 +452,7 @@ function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
 
   const areSidekicksWhole = areCarryingWhole && arePassingWhole
 
-  return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole && areSidekicksWhole
+  return isUnderWhole && isAmongWhole && isOverWhole && areBubblesWhole && areSidekicksWhole
 }
 
 // the game counts a shake in pixels of a screen this wide
