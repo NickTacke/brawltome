@@ -84,6 +84,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it, or undefined where the API has no `motion` |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
+| `slotsBackToFront(timeline, step)` | the slots in the order to draw them: whoever last picked up or lost a weapon covers the others, as in the game |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
 | `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's stocks as spans of steps, from each spawn to the next, and the one a step falls in |
 | `cameraBoundsOf(timeline)` | the camera bounds from `timeline.stage`, else from where the players went |
