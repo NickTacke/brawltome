@@ -62,6 +62,34 @@ describe('the backdrop of a match', () => {
   })
 })
 
+describe('the loads of a backdrop', () => {
+  const never = () => new Promise<undefined>(() => {})
+
+  test('take the last match off the canvas, before the next one is there', async () => {
+    const { backdrop } = backdropOf()
+    const level = levelBackdrop()
+    const { signal } = new AbortController()
+
+    await level.follow(async () => backdrop, signal)
+    void level.follow(never, signal)
+
+    expect(level.shown()).toBeUndefined()
+  })
+
+  test('are under way until the last one has ended, whatever ends before it', async () => {
+    const level = levelBackdrop()
+    const { signal } = new AbortController()
+    const first = Promise.withResolvers<undefined>()
+    const following = level.follow(() => first.promise, signal)
+
+    void level.follow(never, signal)
+    first.resolve(undefined)
+    await following
+
+    expect(level.isComing()).toBe(true)
+  })
+})
+
 // a match whose art has its level, while its stand-in is still at it
 describe('the backdrop of the art of a match', () => {
   const waitMs = 5
