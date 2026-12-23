@@ -105,6 +105,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
     await insertAlias(sql, cleo, 'ZoÃ«')
 
     await ladder.oneVsOne(lastSeason, anna, { rating: 2400, games: 200 })
+
     await ladder.oneVsOne(beforeSessions, anna, {
       rating: 2500,
       peakRating: 2510,
@@ -112,6 +113,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       wins: 30,
       games: 40,
     })
+
     await ladder.oneVsOne(evening[0], anna, { rating: 2520, peakRating: 2520, tier: 'Diamond', wins: 32, games: 43 })
     await ladder.oneVsOne(evening[1], anna, { rating: 2530, peakRating: 2530, tier: 'Diamond', wins: 34, games: 46 })
 

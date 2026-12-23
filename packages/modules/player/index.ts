@@ -1,5 +1,6 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createPlayerProcedures } from './api/procedures'
+import { playersSection } from './api/reference'
 import type { PlayerRuntime } from './api/runtime'
 import { initializePlayersSchema } from './migrations/0001-initialize-schema'
 import { addInteractiveRefreshEffects } from './migrations/0002-add-interactive-refresh-effects'
@@ -233,4 +234,5 @@ export const playerModule = {
   dependsOn: ['api-keys', 'queue'],
   migrations,
   routes: createPlayerProcedures,
+  publicApi: playersSection,
 } satisfies BrawltomeModule<PlayerRuntime>

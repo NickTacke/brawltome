@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  playerAnswerSchema,
+  playerHistorySchema,
+  playerSearchAnswerSchema,
+  playersAnswerSchema,
   replayArtSchema,
   replayDataSchema,
   replayParseSchema,
@@ -16,6 +20,10 @@ const app = createPublicApiApp()
 
 // the contract each operation answers with, to check its example against
 const answerSchemas: Record<string, z.ZodType> = {
+  'player.byId': playerAnswerSchema,
+  'player.byIds': playersAnswerSchema,
+  'player.search': playerSearchAnswerSchema,
+  'player.history': playerHistorySchema,
   'replayApi.submit': replayParseSchema,
   'replayApi.parse': replayParseSchema,
   'replayApi.setVisibility': replayVisibilityAnswerSchema,

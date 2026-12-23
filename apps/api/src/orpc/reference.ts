@@ -44,8 +44,8 @@ const introduction = [
   '',
   '## Limits',
   '',
-  'All your keys share them. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`.',
-  'Each area lists its limits.',
+  '100 requests per 15 minutes, shared by all your keys and every area. Over it a call answers 429 `RATE_LIMITED`; retry',
+  'after `data.retryAfterSeconds`. Need more? Ask on [Discord](https://discord.gg/ft5CJyjkkS).',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {

@@ -1,0 +1,181 @@
+{
+  "player.byId": {
+    "season": 43,
+    "player": {
+      "brawlhallaId": 32113409,
+      "name": "Jakeyy",
+      "otherNames": ["jakey"],
+      "ranked": {
+        "oneVsOne": {
+          "season": 43,
+          "region": "EU",
+          "rating": 2423,
+          "peakRating": 2423,
+          "tier": "Diamond",
+          "wins": 40,
+          "games": 46,
+          "seenAt": "2026-12-23T16:43:20.000Z",
+          "rank": { "region": 16, "global": 41 }
+        },
+        "twoVsTwo": [
+          {
+            "partner": { "brawlhallaId": 56015955, "name": "jurgydurgy" },
+            "season": 43,
+            "region": "EU",
+            "rating": 2143,
+            "peakRating": 2160,
+            "tier": "Diamond",
+            "wins": 49,
+            "games": 84,
+            "seenAt": "2026-12-23T17:15:10.000Z"
+          }
+        ],
+        "soloTwoVsTwo": null
+      }
+    }
+  },
+  "player.byIds": {
+    "season": 43,
+    "players": [
+      {
+        "brawlhallaId": 32113409,
+        "name": "Jakeyy",
+        "otherNames": ["jakey"],
+        "ranked": {
+          "oneVsOne": {
+            "season": 43,
+            "region": "EU",
+            "rating": 2423,
+            "peakRating": 2423,
+            "tier": "Diamond",
+            "wins": 40,
+            "games": 46,
+            "seenAt": "2026-12-23T16:43:20.000Z",
+            "rank": { "region": 16, "global": 41 }
+          },
+          "twoVsTwo": [
+            {
+              "partner": { "brawlhallaId": 56015955, "name": "jurgydurgy" },
+              "season": 43,
+              "region": "EU",
+              "rating": 2143,
+              "peakRating": 2160,
+              "tier": "Diamond",
+              "wins": 49,
+              "games": 84,
+              "seenAt": "2026-12-23T17:15:10.000Z"
+            }
+          ],
+          "soloTwoVsTwo": null
+        }
+      },
+      {
+        "brawlhallaId": 56015955,
+        "name": "jurgydurgy",
+        "otherNames": [],
+        "ranked": {
+          "oneVsOne": null,
+          "twoVsTwo": [
+            {
+              "partner": { "brawlhallaId": 32113409, "name": "Jakeyy" },
+              "season": 43,
+              "region": "EU",
+              "rating": 2143,
+              "peakRating": 2160,
+              "tier": "Diamond",
+              "wins": 49,
+              "games": 84,
+              "seenAt": "2026-12-23T17:15:10.000Z"
+            }
+          ],
+          "soloTwoVsTwo": null
+        }
+      }
+    ]
+  },
+  "player.search": {
+    "season": 43,
+    "players": [
+      {
+        "brawlhallaId": 32113409,
+        "name": "Jakeyy",
+        "otherNames": ["jakey"],
+        "ranked": {
+          "oneVsOne": {
+            "season": 43,
+            "region": "EU",
+            "rating": 2423,
+            "peakRating": 2423,
+            "tier": "Diamond",
+            "wins": 40,
+            "games": 46,
+            "seenAt": "2026-12-23T16:43:20.000Z",
+            "rank": { "region": 16, "global": 41 }
+          },
+          "twoVsTwo": [
+            {
+              "partner": { "brawlhallaId": 56015955, "name": "jurgydurgy" },
+              "season": 43,
+              "region": "EU",
+              "rating": 2143,
+              "peakRating": 2160,
+              "tier": "Diamond",
+              "wins": 49,
+              "games": 84,
+              "seenAt": "2026-12-23T17:15:10.000Z"
+            }
+          ],
+          "soloTwoVsTwo": null
+        },
+        "matchedName": "jakey"
+      }
+    ]
+  },
+  "player.history": {
+    "season": 43,
+    "ladders": [
+      {
+        "mode": "1v1",
+        "partner": null,
+        "before": {
+          "at": "2026-12-23T16:43:20.000Z",
+          "region": "EU",
+          "rating": 2423,
+          "peakRating": 2423,
+          "tier": "Diamond",
+          "wins": 40,
+          "games": 46
+        },
+        "points": [
+          {
+            "at": "2026-12-23T20:30:00.000Z",
+            "region": "EU",
+            "rating": 2431,
+            "peakRating": 2431,
+            "tier": "Diamond",
+            "wins": 42,
+            "games": 49
+          },
+          {
+            "at": "2026-12-23T21:15:00.000Z",
+            "region": "EU",
+            "rating": 2446,
+            "peakRating": 2446,
+            "tier": "Diamond",
+            "wins": 45,
+            "games": 53
+          }
+        ],
+        "sessions": [
+          {
+            "startedAt": "2026-12-23T20:30:00.000Z",
+            "endedAt": "2026-12-23T21:15:00.000Z",
+            "games": 7,
+            "wins": 5,
+            "ratingChange": 23
+          }
+        ]
+      }
+    ]
+  }
+}

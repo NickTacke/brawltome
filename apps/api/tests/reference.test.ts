@@ -25,6 +25,10 @@ describe('public API reference', () => {
     expect(response.status).toBe(200)
 
     expect(Object.keys(document.paths).sort()).toEqual([
+      '/players',
+      '/players/search',
+      '/players/{id}',
+      '/players/{id}/history',
       '/replay-api/parses',
       '/replay-api/parses/{id}',
       '/replay-api/parses/{id}/art',
@@ -32,7 +36,11 @@ describe('public API reference', () => {
       '/replay-api/parses/{id}/timeline',
     ])
 
-    expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([['replay-api', 'Replay API']])
+    expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([
+      ['players', 'Players API'],
+      ['replay-api', 'Replay API'],
+    ])
+
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])
     expect(document.info.description).toContain('Authorization: Bearer')
     expect(document.info.description).toContain('## Errors')

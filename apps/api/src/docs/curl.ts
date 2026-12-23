@@ -45,8 +45,8 @@ function renderQuery({ operation }: Endpoint): string {
     }
   }
 
-  // a comma needs no encoding in a query, and a list reads better with it
-  return query.toString().replaceAll('%2C', ',')
+  // a comma and a colon need no encoding in a query, and a list or a time reads better with them
+  return query.toString().replaceAll('%2C', ',').replaceAll('%3A', ':')
 }
 
 function readQueryExample(parameter: Parameter, operationId: string): string | undefined {
