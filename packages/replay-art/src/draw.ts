@@ -4,12 +4,10 @@
 //   const replay = await loadReplay(manifestUrl, { baseUrl, onProgress }) // the first seconds can be drawn
 //   // each animation frame:
 //   const objects = objectsAt(line.timeline, step, (i) => replay.objects?.animations.frameCount(i) ?? 0)
-//   for (const o of objects) if (o.behind) drawObject(ctx, replay, o, levelToCanvas)
-//   for (const [slot, player] of replay.players) {
-//     const pose = poseAt(line.timeline, slot, step, (i) => player.animations.frameCount(i))
-//     if (pose) drawPlayer(ctx, replay, player, pose, levelToCanvas)
+//   for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
+//     if (object) drawObject(ctx, replay, object, levelToCanvas)
+//     else drawPlayer(ctx, replay, replay.players.get(String(slot)), poseAt(line.timeline, slot, step), levelToCanvas)
 //   }
-//   for (const o of objects) if (!o.behind) drawObject(ctx, replay, o, levelToCanvas)
 //
 // a player or object is drawn whole or not at all: drawPlayer and drawObject draw nothing, and return false, while a
 // piece of its frame hasn't loaded yet, so the page can wait for it. a missing player (PlayerAssets.missing), whose art

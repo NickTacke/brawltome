@@ -15,6 +15,7 @@ import {
   cameraOptions,
   cameraTrack,
   drawObject,
+  drawOrderAt,
   drawPlayer,
   loadReplay,
   objectsAt,
@@ -30,15 +31,17 @@ const camera = cameraTrack(line.timeline, replay.manifest.cameraBounds, cameraOp
 const levelToCanvas = viewToCanvas(cameraAt(camera, step), canvas.width, canvas.height)
 const objects = replay.objects ? objectsAt(line.timeline, step, (i) => replay.objects.animations.frameCount(i)) : []
 
-for (const object of objects) if (object.behind) drawObject(ctx, replay, object, levelToCanvas)
+for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
+  if (object) {
+    drawObject(ctx, replay, object, levelToCanvas)
+    continue
+  }
 
-for (const [slot, player] of replay.players) {
-  const pose = poseAt(line.timeline, slot, step, (i) => player.animations.frameCount(i))
+  const player = replay.players.get(String(slot))
+  const pose = player && poseAt(line.timeline, slot, step, (i) => player.animations.frameCount(i))
 
   if (pose) drawPlayer(ctx, replay, player, pose, levelToCanvas)
 }
-
-for (const object of objects) if (!object.behind) drawObject(ctx, replay, object, levelToCanvas)
 ```
 
 - `loadReplay(manifestUrl, { baseUrl, onProgress?, onPortraits?, fetch?, signal? })` fetches the manifest, then every art group's
@@ -62,7 +65,9 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
   A page that pauses while they return `false` never shows a half-loaded legend.
 - `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a
-  step; `objectsAt(timeline, step, frameCount?)` lists the objects drawn then. Draw the `behind` ones first.
+  step; `objectsAt(timeline, step, frameCount?)` lists the objects drawn then.
+- `drawOrderAt(timeline, step, objects)` is those objects and the players in the order to draw them, as an effect can lie
+  between two players.
 - `cameraTrack(timeline, bounds, options)` plays the game's camera over the match; `cameraAt(track, step)` is its
   rectangle at a step, eased in time between the frames the game drew, and `viewToCanvas(rect, width, height)` the
   matrix that shows it on a canvas. A track is for one frame rate and one playback speed: pass `fps` and `speed` as
@@ -79,9 +84,9 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
   README describes the field. Without it the background is the still picture.
 - `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the off-screen bubbles for a view.
 
-The parts that need no art (`poseAt`, `objectsAt`, `positionAt`, `tintAt`, the camera and the off-screen bubbles) live
-in [`@brawltome/replay-core`](../replay-core), which partner sites use too. This package re-exports them, and its
-README describes their rules: tints, the camera and the bubbles.
+The parts that need no art (`poseAt`, `objectsAt`, `drawOrderAt`, `positionAt`, `tintAt`, the camera and the off-screen
+bubbles) live in [`@brawltome/replay-core`](../replay-core), which partner sites use too. This package re-exports them,
+and its README describes their rules: tints, the camera and the bubbles.
 
 ## Files
 
