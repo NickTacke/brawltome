@@ -145,25 +145,21 @@ function drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily, arrowColor }
 
 type NamePlace = { levelToCanvas: Matrix; scale: number }
 
-// where a player's name sits, in device pixels: over their head, or over their bubble when they're off screen. a bubble
-// at the top edge has no room over it, so the name goes under it. none runs off the top until a shake
-// moves it
+// where a player's name sits, in device pixels: over their head, leaving the picture with them as the game's does, or
+// over their bubble when they're off screen. a bubble at the top edge has no room over it, so the name goes under it
 export function namePointOf(pose: PlayerPose, bubble: Bubble | undefined, { levelToCanvas, scale }: NamePlace) {
   const [scaleX, , , scaleY, offsetX, offsetY] = levelToCanvas
+
+  if (!bubble) {
+    return { x: pose.x * scaleX + offsetX, y: (pose.y - LETTERS.overFeet) * scaleY + offsetY }
+  }
+
   const height = nameHeightOf(scale)
-  const x = (bubble ? bubble.x : pose.x) * scaleX + offsetX
-  const foot = bubble ? bubble.y - bubble.radius - LETTERS.overBubble : pose.y - LETTERS.overFeet
-  const y = foot * scaleY + offsetY
+  const x = bubble.x * scaleX + offsetX
+  const over = (bubble.y - bubble.radius - LETTERS.overBubble) * scaleY + offsetY
+  const under = (bubble.y + bubble.radius + LETTERS.overBubble) * scaleY + offsetY + height
 
-  if (y >= height) {
-    return { x, y }
-  }
-
-  if (bubble) {
-    return { x, y: (bubble.y + bubble.radius + LETTERS.overBubble) * scaleY + offsetY + height }
-  }
-
-  return { x, y: height }
+  return { x, y: over >= height ? over : under }
 }
 
 // between stacked names, in CSS pixels
