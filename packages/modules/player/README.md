@@ -18,6 +18,7 @@ player discovery facts. The migrations in `migrations/` own it.
   - `career/`: the career profile, and the guild it names
   - `names/`: names from the ladders and from team names, checking them against V0, and finding a player by name
   - `ladder/`: the ladder standings, their history, the ladder days, and which season they belong to
+  - `standings/`: where many players stand in each mode, and every ladder of one player in a season
   - `legends/`: legend games and picks over many players
   - `discovery/`: the player facts and changes the search index reads
   - `background-refresh/`: what decides who is refreshed without being asked: profile views, how old each profile is,
@@ -58,6 +59,9 @@ refreshed. That one also has players with fewer than 10 games, who aren't on the
 - `currentSeason()`
 
 A standing belongs to the season we saw it in, counted from when the ladder is back after a reset (`seasonAt`).
+
+`playSessions` turns one 1v1 ladder of that history into sessions. It only counts changes that start at a ladder point,
+because games before a refresh can have gone unseen.
 
 `domain/player-names.ts` has the name and aliases of a player for these reads and for the discovery facts, so an answer
 shows the name the search finds.
