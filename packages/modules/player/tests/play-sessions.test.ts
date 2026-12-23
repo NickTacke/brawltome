@@ -86,14 +86,10 @@ describe('playSessions', () => {
     ])
   })
 
-  test('counts games once when the ladder repeats an older answer in between', () => {
-    const repeated = { ...morning, at: new Date('2026-12-24T12:10:00Z') }
-    const shownAgain = { ...noon, at: new Date('2026-12-24T12:20:00Z') }
+  test('starts over when the games fall, as in a season we have not noticed yet', () => {
+    const oldSeason = onLadder('2026-12-24T07:00:00Z', 300)
 
-    expect(playSessions({ before: morning, points: [noon, repeated, shownAgain] })).toEqual([
-      { startedAt: noon.at, endedAt: shownAgain.at, games: 3, wins: 2, ratingChange: 30 },
-    ])
-
-    expect(playSessions({ before: noon, points: [repeated] })).toEqual([])
+    expect(playSessions({ before: oldSeason, points: [morning] })).toEqual([])
+    expect(playSessions({ before: oldSeason, points: [morning, noon] })).toMatchObject([{ games: 3, wins: 2 }])
   })
 })

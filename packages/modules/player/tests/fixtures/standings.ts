@@ -138,3 +138,35 @@ export async function insertAlias(sql: Sql, brawlhallaId: number, alias: string,
     VALUES (${brawlhallaId}, ${alias.toLowerCase()}, ${alias}, ${seenAt})
   `
 }
+
+const archive = { observed_at: '2026-01-01T00:00:00Z', archive_checksum: '0'.repeat(64) }
+
+// names from the V2 import, which came in two parts
+export async function insertImportedNames(
+  sql: Sql,
+  brawlhallaId: number,
+  names: { discovery?: string; profile?: string; alias?: string },
+) {
+  const { discovery, profile, alias } = names
+
+  if (discovery) {
+    await sql`
+      INSERT INTO players.legacy_discovery_profiles
+      ${sql({ brawlhalla_id: brawlhallaId, player_name: discovery, view_count: 0, ...archive })}
+    `
+  }
+
+  if (profile) {
+    await sql`
+      INSERT INTO players.legacy_profile_discovery
+      ${sql({ brawlhalla_id: brawlhallaId, player_name: profile, ...archive })}
+    `
+  }
+
+  if (alias) {
+    await sql`
+      INSERT INTO players.legacy_discovery_aliases
+      ${sql({ brawlhalla_id: brawlhallaId, normalized_alias: alias.toLowerCase(), display_alias: alias, ...archive })}
+    `
+  }
+}

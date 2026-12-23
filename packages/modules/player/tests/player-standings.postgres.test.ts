@@ -4,6 +4,7 @@ import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawlt
 import { createPlayerStandingsReader, createPostgresPlayerReferences } from '../index'
 import {
   insertAlias,
+  insertImportedNames,
   insertLeaderboardName,
   insertRefresh,
   insertSeasonStarts,
@@ -200,6 +201,33 @@ describe('standingsOf', () => {
 
     expect(player).toMatchObject({ name: 'Jakeyy', otherNames: ['jakey', 'Müller'] })
     expect(reference?.name).toBe('Jakeyy')
+  })
+
+  test('lists the names we saw ourselves before imported ones', async () => {
+    await insertLeaderboardName(database.sql, 192, 'Now')
+    await insertAlias(database.sql, 192, 'seen', '2025-01-01T00:00:00Z')
+    await insertImportedNames(database.sql, 192, { alias: 'imported' })
+
+    expect((await playerOf(192)).otherNames).toEqual(['seen', 'imported'])
+  })
+
+  test('takes the name of the first import when both have one', async () => {
+    await insertImportedNames(database.sql, 193, { discovery: 'First', profile: 'Second' })
+    await insertImportedNames(database.sql, 194, { profile: 'Second' })
+
+    expect((await playerOf(193)).name).toBe('First')
+    expect((await playerOf(194)).name).toBe('Second')
+  })
+
+  test('takes the first solo queue row of a refresh', async () => {
+    await insertRefresh(database.sql, { brawlhallaId: 195, seenAt: monday, soloTwoVsTwo: { rating: 1500 } })
+
+    await database.sql`
+      INSERT INTO players.ranked_solo_queue (brawlhalla_id, ordinal, team_name, rating, peak_rating, tier, wins, games, region)
+      VALUES (195, 1, 'Solo', 1900, 1900, 'Diamond', 20, 30, 'US-E')
+    `
+
+    expect((await playerOf(195)).soloTwoVsTwo).toMatchObject({ rating: 1500 })
   })
 
   test('answers in the order asked, once per id, without the ids we never saw', async () => {

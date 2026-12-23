@@ -4,7 +4,7 @@ import type { KnownPlayer } from '../../domain/player-names'
 import { knownPlayer } from '../../domain/player-names'
 import type { PlayerLadder } from '../../domain/player-standing'
 import type { HistoryPoint, LadderPoints } from '../../domain/rating-history'
-import { pointsSince, withRefreshes } from '../../domain/rating-history'
+import { pointsSince, withoutRepeats, withRefreshes } from '../../domain/rating-history'
 import type { SeasonSpan } from '../../domain/season-starts'
 import { seasonSpan } from '../../domain/season-starts'
 import { readStoredNames } from '../names/read-stored-names'
@@ -136,7 +136,7 @@ async function readSeasonPoints(
   const rowsByLadder = Map.groupBy(rows, ({ ladder_index }) => ladder_index)
 
   return ladders.map((ladder, index) => {
-    const points = (rowsByLadder.get(index + 1) ?? []).map((row) => historyPoint(row, 'ladder'))
+    const points = withoutRepeats((rowsByLadder.get(index + 1) ?? []).map((row) => historyPoint(row, 'ladder')))
 
     return { ...ladder, points: ladder.mode === '1v1' ? withRefreshes(points, refreshes) : points }
   })
