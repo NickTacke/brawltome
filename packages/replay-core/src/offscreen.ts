@@ -7,8 +7,8 @@
 // their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view
 
 import type { Rect } from './geometry.ts'
+import { positionAt } from './motion.ts'
 import type { PlayerPose, Timeline } from './timeline.ts'
-import { positionAt } from './timeline.ts'
 
 export const OFFSCREEN = {
   // the bubble's middle sits this far inside the view's edge, on each side the player is past (0x0181, 0x01c3,

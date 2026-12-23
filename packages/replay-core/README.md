@@ -80,7 +80,8 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
 | `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined at a step the replay records no animation or position for. `frameCount(animationIndex)` holds the frame on the animation's last |
 | `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
-| `positionAt(timeline, slot, step)` | a player's feet, eased between the samples taken every `positions.every` steps |
+| `positionAt(timeline, slot, step)` | a player's feet: the exact place at each step where the API has `motion`, else eased between the samples taken every `positions.every` steps |
+| `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
@@ -119,7 +120,7 @@ parser recorded them.
 | `launchesAt(timeline, step)` | each player still in the stun of their last launch, with the launch and `progress`, 0 at the hit and 1 when the stun ends. A new hit starts the stun over |
 | `launchDirection(angle)` | the unit vector a launch's `angle` (or `angleBeforeDi`) sends a player along, in level units, y down |
 
-`timelineFromReplay` leaves `motion`, `hitboxes` and `casts` out; read them from the API's timeline.
+`timelineFromReplay` leaves `hitboxes` and `casts` out; read them from the API's timeline.
 
 ## Tints
 

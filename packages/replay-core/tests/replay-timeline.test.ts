@@ -14,7 +14,6 @@ import {
   replayHitboxes,
   replayHurtboxes,
   replayLaunches,
-  replayMotion,
   replayStage,
   replayTimeline,
 } from './replay-timeline-fixture.ts'
@@ -96,10 +95,8 @@ describe('timelineFromReplay', () => {
     expect('hurtboxes' in timeline || 'launches' in timeline).toBe(false)
   })
 
-  test("leaves the api's motion and hitboxes out of the timeline", () => {
-    const timeline = timelineFromReplay({ ...replayTimeline(), motion: replayMotion(), hitboxes: replayHitboxes() })
-
-    expect('motion' in timeline || 'hitboxes' in timeline).toBe(false)
+  test("leaves the api's hitboxes out of the timeline", () => {
+    expect('hitboxes' in timelineFromReplay({ ...replayTimeline(), hitboxes: replayHitboxes() })).toBe(false)
   })
 
   test("takes the api's casts and leaves them out of the timeline", () => {

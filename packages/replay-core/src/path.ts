@@ -1,8 +1,8 @@
 // where a player went between two steps, as lines to draw: the position samples in between, cut where the player
 // left play (a KO, the respawn) so no line crosses the screen to where they come back. no Node APIs
+import { positionAt } from './motion.ts'
 import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
-import { positionAt } from './timeline.ts'
 
 export type PathPoint = { x: number; y: number; step: number }
 

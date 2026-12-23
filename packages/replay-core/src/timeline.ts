@@ -2,6 +2,8 @@
 // a viewer's art adapter). no Node APIs
 
 import type { HurtboxTrack } from './hurtboxes.ts'
+import type { MotionTrack } from './motion.ts'
+import { positionAt } from './motion.ts'
 import type { ReplayLaunch } from './replay-timeline.ts'
 import type { StageGeometry } from './stage.ts'
 import { lastAt, valueAt } from './steps.ts'
@@ -41,6 +43,8 @@ export type Timeline = {
   // the game's clock at step 0, in ms, in lines that record the tint's state
   stepZeroTime?: number
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
+  // where each player is at every step, keyed by slot, from the timeline's motion (src/motion.ts)
+  motion?: Record<string, MotionTrack>
   // the objects, in lines from bh-native that record them
   objectAnimations?: Array<[string, string]>
   objectLooks?: Array<{
@@ -89,27 +93,6 @@ export type PlayerPose = {
   weapon: string // the weapon held ("Scythe", "Unarmed", an item's name)
   look?: number // the index into the line's playerLooks the player is drawn in, in lines that record them
   tint?: Tint // the colour the game draws the player with on top of their art (src/tint.ts), when there's one
-}
-
-// positionAt is where a player's feet are at a step, between the samples taken every few steps. steps may be
-// fractional, for drawing between steps
-export function positionAt(
-  timeline: Timeline,
-  slot: string | number,
-  step: number,
-): { x: number; y: number } | undefined {
-  const samples = timeline.positions[String(slot)]
-
-  if (!samples || typeof samples === 'number' || samples.x.length === 0) {
-    return undefined
-  }
-
-  const at = Math.max(0, Math.min(samples.x.length - 1, (step - samples.from) / timeline.positions.every))
-  const i = Math.floor(at)
-  const j = Math.min(samples.x.length - 1, i + 1)
-  const t = at - i
-
-  return { x: samples.x[i] + (samples.x[j] - samples.x[i]) * t, y: samples.y[i] + (samples.y[j] - samples.y[i]) * t }
 }
 
 // poseAt is a player's pose at a step, or undefined when they show no animation (not spawned, knocked out). the frame
