@@ -62,7 +62,7 @@ function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: Naviga
 }
 
 // with one area its page is the reference; with more, the overview lists them
-function findReferenceTarget(areas: Area[]): string {
+export function findReferenceTarget(areas: Area[]): string {
   return areas.length === 1 ? pathOf(areas[0].slug) : `${pathOf('')}#api-areas`
 }
 

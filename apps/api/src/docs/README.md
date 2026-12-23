@@ -24,9 +24,11 @@ operation needs a line in `clientCalls` in `reference.ts` and an answer example 
 answer; the tests fail until both are there and the example fits its contract. The example shows under the request,
 its lists cut to their first entries. On a wide screen a long one is cut to the panel's height, with a foot row that
 says how many lines there are and opens it.
-An endpoint page shows path parameters, a `multipart/form-data` or JSON body, the `200` answer and the errors: what
-the replay endpoints use. A JSON body needs an `example` in the document, which the curl request sends. An endpoint
-with query parameters or another success status needs `reference.ts` to learn it first.
+An endpoint page shows path and query parameters, a `multipart/form-data` or JSON body, the `200` answer and the
+errors. A JSON body needs an `example` in the document, which the curl request sends. A required query parameter needs
+one too, or the render fails; an optional one is in the curl request only when it has one. In a contract that is
+`.meta({ examples: ['1,2,3'] })`, a text or number as it goes into the address. An endpoint with another success
+status needs `reference.ts` to learn it first.
 
 The guide and the lower part of the overview put text and code side by side (`rows.ts`): text starts a row, and the
 pictures and code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays

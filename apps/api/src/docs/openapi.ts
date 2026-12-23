@@ -1,7 +1,13 @@
 import { slugify } from './markdown'
 import type { Schema } from './schema'
 
-export type Parameter = { name: string; in: string; required?: boolean; description?: string; schema: Schema }
+export type Parameter = {
+  name: string
+  in: string
+  required?: boolean
+  description?: string
+  schema: Schema
+}
 
 export type Content = Record<string, { schema: Schema; example?: unknown }>
 
