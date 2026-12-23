@@ -22,12 +22,15 @@ export type Manifest = {
   // backgroundToCanvas)
   background?: { asset: string; width: number; height: number }
   // the line's timeline.animations and timeline.objectAnimations, for reference: [class, name] by index; the objects'
-  // can have the off-screen bubble's after them
+  // can have the off-screen bubble's and a sidekick's trails' after them
   animations: Array<[string, string]>
   objectAnimations: Array<[string, string]>
   // the off-screen bubble's animation among the objects' (src/offscreen.ts), drawn with no look ("-"); it follows the
   // line's own objectAnimations, in an export that has it
   offscreenBubble?: number
+  // the animations of the two trails behind a sidekick that flies across the stage, one over it and one under it, in an
+  // export of a match that has such a flight
+  sidekickTrails?: { over: number; under: number }
   // the steps loadReplay makes drawable before it resolves: the match's first seconds
   start: { from: number; to: number }
   // every sheet, in the order playback first shows something drawn from it: the order the loader fetches the rest in

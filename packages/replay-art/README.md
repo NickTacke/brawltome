@@ -108,6 +108,6 @@ needs `"allowImportingTsExtensions": true` (with `"noEmit": true`) in its tsconf
 
 ## Tints
 
-`drawPlayer` draws a tinted pose into a layer the size of its box, darkens it with one fill (or adds the offset in the
-same fill where it can, as for the hit flash), and draws it onto the canvas; an offset alone is added with `lighter`
+`drawPlayer` and `drawObject` draw a tinted pose into a layer the size of its box, darken it with one fill (or add the offset in
+the same fill where it can, as for the hit flash), and draw it onto the canvas; an offset alone is added with `lighter`
 over the frame. That's the game's sum wherever the canvas under the player is opaque.

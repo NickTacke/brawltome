@@ -206,7 +206,7 @@ export function drawPlayer(
   ctx.save()
 
   const drawn = pose.tint
-    ? drawTinted(ctx, replay, { set, weapon: pose.weapon, frame, place }, pose.tint)
+    ? drawTinted(ctx, replay, { set, weapon: pose.weapon, frame, place, alpha: 1 }, pose.tint)
     : drawFrame(ctx, replay, set, pose.weapon, frame, place, 1)
 
   ctx.restore()
@@ -214,7 +214,7 @@ export function drawPlayer(
   return drawn
 }
 
-// drawObject draws one object's pose (from objectsAt), like drawPlayer
+// drawObject draws one object's pose (from objectsAt or a sidekickTrack), like drawPlayer
 export function drawObject(
   ctx: CanvasRenderingContext2D,
   replay: Replay,
@@ -231,7 +231,11 @@ export function drawObject(
 
   ctx.save()
 
-  const drawn = drawFrame(ctx, replay, set, '', frame, multiply(levelToCanvas, pose.matrix), pose.alpha)
+  const place = multiply(levelToCanvas, pose.matrix)
+
+  const drawn = pose.tint
+    ? drawTinted(ctx, replay, { set, weapon: '', frame, place, alpha: pose.alpha }, pose.tint)
+    : drawFrame(ctx, replay, set, '', frame, place, pose.alpha)
 
   ctx.restore()
 
@@ -239,7 +243,7 @@ export function drawObject(
 }
 
 // place takes its animation's units to the canvas
-type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix }
+type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix; alpha: number }
 
 // the page's canvas, or the layer, which is an OffscreenCanvas where there is one
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
@@ -249,7 +253,7 @@ type LayerCanvas = { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Context2D
 // layer is the part of the layer canvas a frame was drawn into
 type Layer = LayerCanvas & { width: number; height: number }
 
-// layer is a canvas a tinted player is drawn into first, kept between draws and grown as needed
+// layer is a canvas a tinted player or object is drawn into first, kept between draws and grown as needed
 let layer: LayerCanvas | undefined
 
 function layerOf(width: number, height: number): LayerCanvas {
@@ -336,11 +340,11 @@ function canvasBoxOf(ctx: CanvasRenderingContext2D, replay: Replay, placed: Plac
 //   is 1), and the offset, cut to the frame's shape ("source-in"), added on top ("lighter"): the game's sum exactly
 //   where the canvas under the player is opaque, as a page's background makes it
 function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: PlacedFrame, tint: Tint): boolean {
-  const { set, weapon, frame, place } = placed
+  const { set, weapon, frame, place, alpha } = placed
   const box = canvasBoxOf(ctx, replay, placed)
 
   if (!box) {
-    return drawFrame(ctx, replay, set, weapon, frame, place, 1)
+    return drawFrame(ctx, replay, set, weapon, frame, place, alpha)
   }
 
   if (box.width <= 0 || box.height <= 0) {
@@ -353,7 +357,7 @@ function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: Place
   const isOneFill = multiplier < 1 && Math.max(...add) <= 255 * (1 - multiplier)
 
   if (multiplier >= 1) {
-    drawFrame(ctx, replay, set, weapon, frame, place, 1)
+    drawFrame(ctx, replay, set, weapon, frame, place, alpha)
   }
 
   if (multiplier >= 1 && !hasAdd) {
@@ -363,7 +367,7 @@ function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: Place
   const tinted = frameInLayer(replay, placed, box)
 
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.globalAlpha = 1
+  ctx.globalAlpha = alpha
 
   if (multiplier < 1) {
     const fill = isOneFill ? add.map((channel) => channel / (1 - multiplier)) : [0, 0, 0]
