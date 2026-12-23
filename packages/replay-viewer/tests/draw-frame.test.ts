@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
-import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../src/art-adapter'
+import type { ArtAdapter, ObjectDrawing, PlayerDrawing, ShadowDrawing } from '../src/art-adapter'
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
@@ -59,6 +59,37 @@ describe('drawFrame', () => {
 
     expect(drawFrame(frameAt(150, recordingArt(calls)))).toBe(true)
     expect(calls.map((call) => call.kind)).toEqual(['stage', 'object', 'player', 'player'])
+  })
+
+  test('draws the shadows on the stage, under everything that casts one', () => {
+    const calls: Call[] = []
+    const shadows: ShadowDrawing[] = []
+
+    const art: ArtAdapter = {
+      ...recordingArt(calls),
+      drawShadow: (_, shadow) => {
+        calls.push({ kind: 'shadow' })
+        shadows.push(shadow)
+      },
+    }
+
+    const frame = frameAt(150, art)
+    const floor = { fromX: -5000, fromY: 1, toX: 5000, toY: 1, isSoft: false, kind: 'HardCollision' }
+
+    frame.match.timeline.stage = { cameraBounds: frame.match.bounds, platforms: [floor] }
+    drawFrame(frame)
+
+    expect(calls.map((call) => call.kind)).toEqual([
+      'stage',
+      'shadow',
+      'shadow',
+      'shadow',
+      'object',
+      'player',
+      'player',
+    ])
+
+    expect(shadows[0]).toMatchObject({ fromY: 1, toY: 1, scale: 1280 / 2400, step: 150 })
   })
 
   test('tells the stage the step, also between two', () => {

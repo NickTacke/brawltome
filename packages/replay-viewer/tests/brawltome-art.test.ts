@@ -190,6 +190,7 @@ function playerDrawing(over: Partial<PlayerDrawing> = {}): PlayerDrawing {
     x: 10,
     y: 20,
     scale: 0.5,
+    tilt: undefined,
     tint: undefined,
     state: { inAir: false } as PlayerDrawing['state'],
     inBubble: false,

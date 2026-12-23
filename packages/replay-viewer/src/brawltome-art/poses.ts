@@ -54,6 +54,7 @@ export function playerPoseOf(drawing: PlayerDrawing, animations: ArtAnimations):
     weapon: drawing.weapon,
     look: drawing.look?.index,
     tint: drawing.tint,
+    tilt: drawing.tilt,
   }
 }
 

@@ -1,10 +1,12 @@
 import type {
   AnimationName,
+  LaunchTilt,
   Matrix,
   PlayerState,
   Rect,
   ReplayLook,
   ReplayTimelineInput,
+  Shadow,
   StageGeometry,
   Tint,
 } from '@brawltome/replay-core'
@@ -31,6 +33,9 @@ export type PlayerDrawing = {
   // the player's feet, in level units (y down)
   x: number
   y: number
+  // set while a hard hit sends them flying: the game then draws their art turned by `angle` (radians, clockwise) about
+  // an origin `x, y` from the feet
+  tilt: LaunchTilt | undefined
   // screen (CSS) pixels per level unit, on any pixel ratio: `ctx.lineWidth = 2 / scale` is a 2 px line
   scale: number
   // the colour the game draws over the player's art: each channel times `multiply` (0 to 1) plus `add` (0 to 255)
@@ -39,6 +44,13 @@ export type PlayerDrawing = {
   state: PlayerState
   // drawn inside an off-screen bubble instead of where they are
   inBubble: boolean
+  step: number
+}
+
+// the shadow of a player or an item on the ground: a flat ellipse from its left end to its right one, along the ground
+export type ShadowDrawing = Shadow & {
+  // screen (CSS) pixels per level unit
+  scale: number
   step: number
 }
 
@@ -103,6 +115,8 @@ export interface ArtAdapter {
   drawStage?(ctx: CanvasRenderingContext2D, stage: StageDrawing): void
   // one player. return false while its art isn't loaded yet: the viewer holds the clock for up to 3 s and draws again
   drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerDrawing): boolean | void
+  // the shadows on the ground, drawn over the stage and under everything that casts one. left out, there are none
+  drawShadow?(ctx: CanvasRenderingContext2D, shadow: ShadowDrawing): void
   // one game object: projectiles, thrown weapons, items, pets and effects. left out, objects aren't drawn
   drawObject?(ctx: CanvasRenderingContext2D, object: ObjectDrawing): boolean | void
   // the circle at the screen's edge for a player out of view, drawn before the player is drawn inside it

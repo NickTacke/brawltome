@@ -11,6 +11,7 @@ import {
   playerStateAt,
   poseAt,
   positionAt,
+  shadowsAt,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
@@ -151,6 +152,19 @@ function drawStageLines(frame: Frame): void {
   }
 }
 
+// on the level's art, under everyone and everything that casts one
+function drawShadows(frame: Frame): void {
+  const { ctx, art, match, step, scale } = frame
+
+  if (!art.drawShadow) {
+    return
+  }
+
+  for (const shadow of shadowsAt(match.timeline, step)) {
+    inLevel(frame, 'a shadow', () => art.drawShadow?.(ctx, { ...shadow, scale, step }))
+  }
+}
+
 function drawObject(frame: Frame, pose: ObjectPose): boolean {
   const { art, match, step, scale } = frame
   const object = match.timeline.objects?.[pose.index]
@@ -200,6 +214,7 @@ function playerDrawing(frame: Frame, slot: number, pose: PlayerPose, inBubble: b
     weapon: pose.weapon,
     x: pose.x,
     y: pose.y,
+    tilt: pose.tilt,
     scale,
     tint: pose.tint,
     state,
@@ -496,6 +511,7 @@ function drawMatch(frame: Frame): boolean {
   const poses = posesOf(frame)
   const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(timeline, frame.view, frame.step)
 
+  drawShadows(frame)
   drawPaths(frame)
 
   const isBehindWhole = drawObjects(frame, objects, true)

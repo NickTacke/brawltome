@@ -11,6 +11,7 @@ import { stepMsOf } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
+import { drawGroundShadow } from './ground-shadow'
 import type { ArtStandIn, Drawn } from './over-stand-in'
 import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
@@ -339,6 +340,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
     drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
+    drawShadow: (ctx, drawing) => (isStageDrawn(stage) ? drawGroundShadow(ctx, drawing) : undefined),
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),

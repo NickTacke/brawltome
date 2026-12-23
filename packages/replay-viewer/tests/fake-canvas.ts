@@ -11,11 +11,15 @@ export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color:
 // a fill() or stroke() call: the colour it used and how see-through it was
 export type Painted = { color: string; alpha: number }
 
+// an ellipse() call: its middle on the canvas, and its radii as given
+export type Ellipse = { x: number; y: number; radiusX: number; radiusY: number }
+
 type Counter = {
   depth: number
   moves: Array<[number, number]>
   lines: Array<[number, number]>
   arcs: Array<[number, number]>
+  ellipses: Ellipse[]
   transform: Matrix
   stack: Matrix[]
   images: Drawn[]
@@ -46,6 +50,7 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     moves: [],
     lines: [],
     arcs: [],
+    ellipses: [],
     transform: IDENTITY,
     stack: [],
     images: [],
@@ -73,6 +78,11 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     arc: (x: number, y: number) => {
       counter.arcs.push([x, y])
+    },
+    ellipse: (x: number, y: number, radiusX: number, radiusY: number) => {
+      const [, , , , middleX, middleY] = composed(counter.transform, [1, 0, 0, 1, x, y])
+
+      counter.ellipses.push({ x: middleX, y: middleY, radiusX, radiusY })
     },
     setTransform: (...matrix: Matrix) => {
       counter.transform = matrix
@@ -153,6 +163,11 @@ export function linesOf(ctx: CanvasRenderingContext2D): Array<[number, number]> 
 // the middles arc() was called with, in order
 export function arcsOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
   return counters.get(ctx)?.arcs ?? []
+}
+
+// every ellipse() call, in order
+export function ellipsesOf(ctx: CanvasRenderingContext2D): Ellipse[] {
+  return counters.get(ctx)?.ellipses ?? []
 }
 
 // every drawImage() call, in order
