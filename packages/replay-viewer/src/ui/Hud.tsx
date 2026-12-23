@@ -50,7 +50,7 @@ function PlayerHud({ player }: { player: HudPlayer }) {
         {shortNameOf(name)}
       </span>
       <span className="btv-hud-face" aria-hidden="true">
-        <Portrait {...player} />
+        <Portrait color={player.color} pictures={player.pictures} />
         <DamageArc color={damageColor(player.damage)} />
         <span className="btv-hud-stocks">{stocks}</span>
         <span className="btv-hud-damage" style={{ color: numberColor }}>

@@ -157,6 +157,9 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-players { display: flex; gap: 0.3em; margin: 0; padding: 0; list-style: none; }
 /* the second row stands half a portrait to the left, as the second team in the game */
 .btv-hud-players + .btv-hud-players { margin-right: 0.6em; }
+/* every name and number lies over every head, however wide its hat */
+.btv-hud-rows, .btv-ko { isolation: isolate; }
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-hud-loss, .btv-ko-word { z-index: 1; }
 .btv-hud-player { display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
 .btv-hud-face { position: relative; display: block; width: 1em; height: 1em; }
 .btv-hud-portrait {
@@ -165,31 +168,46 @@ export const VIEWER_CSS = withFallbacks(`
   background: color-mix(in srgb, var(--btv-player) 45%, #17191d);
 }
 .btv-hud-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+/* a head from the match's art stands out over its disc, and the ring stays behind it */
+.btv-hud-portrait[data-head] {
+  position: relative; overflow: visible; border: 0; box-shadow: inset 0 0 0 0.05em var(--btv-player);
+}
+.btv-hud-portrait[data-head] img { position: absolute; max-width: none; object-fit: fill; }
 .btv-hud-arc {
   position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round;
 }
 .btv-hud-arc-edge { stroke: rgba(8, 9, 11, 0.9); stroke-width: 17; }
 .btv-hud-arc-fill { stroke-width: 11; }
-.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-ko-name {
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage {
   color: #fff; paint-order: stroke fill; -webkit-text-stroke: 0.22em rgba(8, 9, 11, 0.9);
 }
 /* white in the thin teal the name over the player has */
 .btv-hud-name {
-  color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700; letter-spacing: 0.04em;
-  -webkit-text-stroke: 0.2em #20707f;
+  position: relative; color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700;
+  letter-spacing: 0.04em; -webkit-text-stroke: 0.2em #20707f;
 }
 .btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: max(10px, 0.36em); font-style: italic; }
 .btv-hud-damage { position: absolute; right: -16%; top: 14%; font-size: max(10px, 0.34em); font-style: italic; }
 .btv-hud-loss {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f0141e;
-  font-size: 0.72em; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.72em;
 }
-.btv-ko { grid-area: 1 / 2; align-self: start; min-width: 0; display: flex; align-items: center; gap: 0.22em; }
-.btv-ko .btv-hud-portrait { flex: none; }
-.btv-ko-name { padding: 0.15em; overflow: hidden; font-size: max(11px, 0.32em); text-overflow: ellipsis; white-space: nowrap; }
-.btv-ko-arrow {
-  flex: none; width: 0; height: 0; border-style: solid; border-color: transparent transparent transparent #fff;
-  border-width: 0.18em 0 0.18em 0.26em; filter: drop-shadow(0 0 1px rgba(8, 9, 11, 0.9));
+.btv-hud-loss, .btv-ko-word {
+  color: #f0141e; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
+}
+/* larger than the corner, as in the game */
+.btv-ko {
+  grid-area: 1 / 2; align-self: start; display: flex; align-items: end; gap: 0.16em; font-size: 1.25em;
+}
+/* the game sets a head a little lower here than in the corner */
+.btv-ko .btv-hud-portrait[data-head] img { transform: translate(-0.023em, 0.063em); }
+/* its slant leans it to the right, so it stands a little to the left to sit in the middle */
+.btv-ko-word { flex: none; margin: 0 0.06em 0.5em -0.06em; font-size: 0.5em; transform: rotate(-8deg); }
+/* the one knocked out stands back, in the ring of their own colour */
+.btv-ko [data-face='ko'] img { filter: grayscale(1) brightness(0.85); }
+/* its coming and going is set from the step, so someone who asked for less motion gets none here */
+@media (prefers-reduced-motion: reduce) {
+  .btv-ko { opacity: 1 !important; }
+  .btv-ko-word { scale: 1 !important; }
 }
 .btv-start {
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0;
@@ -326,6 +344,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }
   .btv-note { left: 8px; top: 6px; font-size: 11px; }
+  .btv-ko { font-size: 1em; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
@@ -344,10 +363,6 @@ export const VIEWER_CSS = withFallbacks(`
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }
 /* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */
-/* four players leave no room for a name beside them */
-@container (max-width: 340px) {
-  .btv-ko-name { display: none; }
-}
 @container (max-width: 400px) {
   .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-time { display: none; }

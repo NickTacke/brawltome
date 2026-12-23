@@ -10,10 +10,19 @@ import {
   timelineFromReplay,
 } from '@brawltome/replay-core'
 import { isByAnother } from './knockouts'
+import type { Head } from './portraits'
 import { slotColor } from './slot-colors'
 
 // side groups teammates, as the replay's match lists them
-export type PlayerInfo = { slot: number; name?: string; color?: string; side?: number; portraitUrl?: string | null }
+export type PlayerInfo = {
+  slot: number
+  name?: string
+  color?: string
+  side?: number
+  portraitUrl?: string | null
+  tilePictureUrl?: string | null
+  head?: Head
+}
 
 // everything the viewer works out once per timeline, and the players' names and colours
 export type Match = {
@@ -24,6 +33,7 @@ export type Match = {
   // whether the timeline records what an overlay shows
   has: {
     knockouts: boolean
+    shakes: boolean
     inputs: boolean
     hitboxes: boolean
     stage: boolean
@@ -35,6 +45,10 @@ export type Match = {
   names: Map<number, string>
   // the legends' portraits, for the slots the page has one of
   portraits: Map<number, string>
+  // the players' heads from the match's art, for the slots it has one of
+  heads: Map<number, Head>
+  // the pictures of the players' tiles, for the slots the page has one of
+  tilePictures: Map<number, string>
   // the slots with teammates next to each other, for anything that lists the players
   teamOrder: number[]
   // the same slots, a list for each team. without teams everyone is in one
@@ -59,6 +73,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
 
   const has = {
     knockouts: source.events?.some(isByAnother) ?? false,
+    shakes: timeline.shakes !== undefined,
     inputs: hasSeries(timeline, 'input'),
     hitboxes: (source.hitboxes?.length ?? 0) > 0,
     stage: (timeline.stage?.platforms?.length ?? 0) > 0,
@@ -76,6 +91,8 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
     colors: new Map(),
     names: new Map(),
     portraits: new Map(),
+    heads: new Map(),
+    tilePictures: new Map(),
     teamOrder: slots,
     teams: [slots],
     floor,
@@ -140,19 +157,26 @@ export function wholeStageView(match: Match, isShowingBlastZones: boolean): Rect
   }
 }
 
+// bySlot keeps what each slot has, without the slots that have nothing
+function bySlot<Value>(slots: number[], valueOf: (slot: number) => Value | null | undefined): Map<number, Value> {
+  return new Map(
+    slots.flatMap((slot): Array<[number, Value]> => {
+      const value = valueOf(slot)
+
+      return value ? [[slot, value]] : []
+    }),
+  )
+}
+
 // withPlayers names and colours each slot from the replay's players, else P1, P2 in the viewer's palette
 export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const infoOf = (slot: number) => players.find((player) => player.slot === slot)
   const colors = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.color ?? slotColor(slot)]))
   const names = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.name?.trim() || `P${slot}`]))
 
-  const portraits = new Map(
-    match.slots.flatMap((slot): Array<[number, string]> => {
-      const url = infoOf(slot)?.portraitUrl
-
-      return url ? [[slot, url]] : []
-    }),
-  )
+  const portraits = bySlot(match.slots, (slot) => infoOf(slot)?.portraitUrl)
+  const heads = bySlot(match.slots, (slot) => infoOf(slot)?.head)
+  const tilePictures = bySlot(match.slots, (slot) => infoOf(slot)?.tilePictureUrl)
 
   const sideOf = (slot: number) => infoOf(slot)?.side ?? 0
   const teamOrder = [...match.slots].sort((left, right) => sideOf(left) - sideOf(right) || left - right)
@@ -160,7 +184,7 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const sides = [...new Set(teamOrder.map(sideOf))].map((side) => teamOrder.filter((slot) => sideOf(slot) === side))
   const teams = sides.some((side) => side.length > 1) ? sides : [teamOrder]
 
-  return { ...match, colors, names, portraits, teamOrder, teams }
+  return { ...match, colors, names, portraits, heads, tilePictures, teamOrder, teams }
 }
 
 // runsUntil cuts a path at a step, for the part of it a player has already been along

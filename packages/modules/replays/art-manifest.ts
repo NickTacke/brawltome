@@ -10,6 +10,8 @@ export const MANIFEST_FORMATS: readonly number[] = [3, 4]
 
 const LOOKS_FORMAT = 4
 
+const otherFaces = ['ko', 'victory'] as const
+
 type NamedPath = { where: string; value: unknown; kind: ArtFileKind | 'any' }
 
 export function readManifestPaths(manifest: unknown): { paths: string[] } | { reason: string } {
@@ -45,7 +47,7 @@ export function readManifestPaths(manifest: unknown): { paths: string[] } | { re
 }
 
 function namedPaths(manifest: Record<string, unknown>): NamedPath[] | null {
-  const { map, players, sheetOrder, bytes, background, objects } = manifest
+  const { map, players, sheetOrder, bytes, background, objects, portraits } = manifest
 
   if (!isRecord(map) || !isRecord(players) || !Array.isArray(sheetOrder) || !isRecord(bytes)) {
     return null
@@ -64,6 +66,7 @@ function namedPaths(manifest: Record<string, unknown>): NamedPath[] | null {
   return [
     { where: 'map.layout', value: map.layout, kind: 'map' },
     ...(background === undefined ? [] : [backgroundPath(background)]),
+    ...(portraits === undefined ? [] : portraitPaths(portraits)),
     ...sheetOrder.map((value, index): NamedPath => ({ where: `sheetOrder.${index}`, value, kind: 'sheet' })),
     // sizes by path, which also name the sheets the art groups draw from
     ...Object.keys(bytes).map((value): NamedPath => ({ where: `bytes key ${value}`, value, kind: 'any' })),
@@ -73,6 +76,26 @@ function namedPaths(manifest: Record<string, unknown>): NamedPath[] | null {
 
 function backgroundPath(background: unknown): NamedPath {
   return { where: 'background.asset', value: isRecord(background) ? background.asset : null, kind: 'sheet' }
+}
+
+// each player's head, and its other faces where it has them. an older export has none
+function portraitPaths(portraits: unknown): NamedPath[] {
+  if (!isRecord(portraits)) {
+    return [{ where: 'portraits', value: null, kind: 'sheet' }]
+  }
+
+  return Object.entries(portraits).flatMap(([slot, portrait]) => facePaths(`portraits.${slot}`, portrait))
+}
+
+function facePaths(where: string, portrait: unknown): NamedPath[] {
+  const faces = isRecord(portrait) ? portrait : {}
+  const others = otherFaces.filter((face) => faces[face] !== undefined)
+
+  return [picturePath(where, faces), ...others.map((face) => picturePath(`${where}.${face}`, faces[face]))]
+}
+
+function picturePath(where: string, picture: unknown): NamedPath {
+  return { where: `${where}.asset`, value: isRecord(picture) ? picture.asset : null, kind: 'sheet' }
 }
 
 // a player's or the objects' art groups and their two animation packs; artByLook only holds indexes into art

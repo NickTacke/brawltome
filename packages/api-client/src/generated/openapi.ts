@@ -1499,6 +1499,11 @@ export interface operations {
                             /** @description Index in `casts` of the earlier part of the same attack, such as `SpearNeutral` before `SpearNeutralCombo`. Null for the first part, or when that part was left out. Not the previous attack pressed */
                             parent: number | null;
                         }[] | null;
+                        /** @description `[step, strength]` pairs, in step order: the game shakes the screen from `step` for `strength` steps, not always a whole number. At step `s` the level moves `step + strength - s + 1` 1920ths of the screen width in a random direction. One that would end no later than the shake still going is left out */
+                        shakes: [
+                            number,
+                            number
+                        ][] | null;
                     };
                 };
             };

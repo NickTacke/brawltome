@@ -22,6 +22,8 @@ import type { Pack } from './pack.ts'
 import { readPack } from './pack.ts'
 import type { Frame } from './placement.ts'
 import { Animations, ArtSet, eachDraw, groupOf, pieceOf } from './placement.ts'
+import type { PlayerPortrait } from './portraits.ts'
+import { portraitsOf } from './portraits.ts'
 import { readArtGroup, readManifest } from './read.ts'
 
 export type Progress = {
@@ -40,6 +42,8 @@ export type LoadOptions = {
   // aborting it stops the replay's downloads: loadReplay rejects if it hasn't resolved, and replay.loaded rejects
   // with the signal's reason (an AbortError) instead of loading the rest
   signal?: AbortSignal
+  // told once, as soon as the manifest is there, of the players' heads by slot; none in an older export
+  onPortraits?: (portraits: Map<string, PlayerPortrait>) => void
   // told once of each player marked missing (PlayerAssets.missing), with why: before loadReplay resolves for one whose
   // art group fails, or later for one whose sheet fails
   onMissing?: (slot: string, error: Error) => void
@@ -882,6 +886,8 @@ function missingOnFailure(
 export async function loadReplay(manifestUrl: string | URL, options: LoadOptions): Promise<Replay> {
   const manifest = await fetchManifest(manifestUrl, options)
   const store = new Store(manifest, options)
+
+  options.onPortraits?.(portraitsOf(manifest, (path) => store.urlOf(path)))
 
   const files = await loadGroups(store, manifest)
   const groups = new Groups(files.jsons)

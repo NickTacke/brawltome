@@ -12,6 +12,7 @@ import {
   poseAt,
   positionAt,
   shadowsAt,
+  shakeAt,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
@@ -23,6 +24,7 @@ import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { shortNameOf } from '../short-name'
 import { drawNames } from './draw-names'
+import type { Point } from './draw-overlays'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import { drawFaded } from './faded'
@@ -57,6 +59,10 @@ export type FrameInput = {
   height: number
   pixelRatio: number
   overlays: Overlays
+  // the names over players in full, as the game shows them while Tab is held
+  hasFullNames?: boolean
+  // moves the level as the game's screen shake does, over a backdrop that stays
+  isShaking?: boolean
   // false leaves the players and the objects out, for a page that draws its own over the stage
   hasPlayers?: boolean
   // false draws nobody for a player out of view, instead of the bubble at the edge
@@ -73,7 +79,13 @@ export type FrameInput = {
   fontFamily?: string
 }
 
-type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
+type Frame = FrameInput & {
+  levelToCanvas: Matrix
+  // the same without the screen shake, which is in device pixels
+  stillToCanvas: Matrix
+  shake: Point
+  scale: number
+}
 
 // a draw call leaves the canvas as it found it. one that throws skips only itself and counts as drawn, so a broken
 // adapter never holds the clock
@@ -353,24 +365,29 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
 }
 
 // a sidekick brings a knocked out player back from over the stage, where no name waits at its edge
-function isComingFromAbove({ match, step, levelToCanvas }: Frame, slot: number, pose: PlayerPose): boolean {
+function isComingFromAbove({ match, step, stillToCanvas }: Frame, slot: number, pose: PlayerPose): boolean {
   const isInPlay = playerStateAt(match.timeline, slot, step)?.isInPlay ?? false
 
-  return !isInPlay && pose.y * levelToCanvas[3] + levelToCanvas[5] < 0
+  return !isInPlay && pose.y * stillToCanvas[3] + stillToCanvas[5] < 0
 }
 
 // over the bubbles, as the game's names are the last thing it draws
 function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
-  const { ctx, match, levelToCanvas, pixelRatio } = frame
+  const { ctx, match, stillToCanvas, shake, pixelRatio } = frame
   const named = [...poses].filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
 
-  const players = named.map(([slot, pose]) => ({
-    name: shortNameOf(match.names.get(slot) ?? `P${slot}`),
-    pose,
-    bubble: bubbles.get(String(slot)),
-  }))
+  const players = named.map(([slot, pose]) => {
+    const fullName = match.names.get(slot) ?? `P${slot}`
+    const bubble = bubbles.get(String(slot))
+    // a bubble points at its player by itself
+    const arrowColor = frame.hasFullNames && !bubble ? match.colors.get(slot) : undefined
 
-  drawNames(ctx, players, { levelToCanvas, pixelRatio, fontFamily: frame.fontFamily || 'system-ui, sans-serif' })
+    return { name: frame.hasFullNames ? fullName : shortNameOf(fullName), pose, bubble, arrowColor }
+  })
+
+  const fontFamily = frame.fontFamily || 'system-ui, sans-serif'
+
+  drawNames(ctx, players, { levelToCanvas: stillToCanvas, shake, pixelRatio, fontFamily })
 }
 
 function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
@@ -508,12 +525,25 @@ function drawMatch(frame: Frame): boolean {
   return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
 }
 
+// the game counts a shake in pixels of a screen this wide
+const shakeScreenWidth = 1920
+
+function shakeOnCanvas({ isShaking, match, step, width }: FrameInput): Point {
+  const shake = isShaking ? shakeAt(match.timeline, step) : undefined
+  const pixels = width / shakeScreenWidth
+
+  return shake ? { x: shake.x * pixels, y: shake.y * pixels } : { x: 0, y: 0 }
+}
+
 // drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
 // false while its art is still loading)
 export function drawFrame(input: FrameInput): boolean {
-  const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const stillToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const shake = shakeOnCanvas(input)
+  const [a, b, c, d, x, y] = stillToCanvas
+  const levelToCanvas: Matrix = [a, b, c, d, x + shake.x, y + shake.y]
   // line widths are set in screen pixels, so they keep their size on a 2x screen
-  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
+  const frame: Frame = { ...input, levelToCanvas, stillToCanvas, shake, scale: levelToCanvas[0] / input.pixelRatio }
 
   frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
   frame.ctx.clearRect(0, 0, frame.width, frame.height)

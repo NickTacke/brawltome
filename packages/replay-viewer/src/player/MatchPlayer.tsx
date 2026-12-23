@@ -15,8 +15,10 @@ import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
+import { useHeldTab } from '../hooks/use-held-tab'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
+import { usePicturesAhead } from '../hooks/use-pictures-ahead'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
@@ -31,6 +33,7 @@ import type { Match, PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
 import { overlaysWith } from '../overlays'
+import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
 import { FrameState } from '../ui/FrameState'
@@ -61,7 +64,7 @@ export type ViewOptions = {
   camera?: CameraMode
   defaultCamera?: CameraMode
   onCameraChange?: (camera: CameraMode) => void
-  // overlays left out keep their defaults: damage, stocks and names on, the rest off
+  // overlays left out keep their defaults: damage and stocks on, the rest off
   overlays?: Partial<Overlays>
   defaultOverlays?: Partial<Overlays>
   onOverlaysChange?: (overlays: Overlays) => void
@@ -432,6 +435,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const pageOverlay = usePageOverlay(props)
+  const headUrls = useMemo(() => headUrlsOf(match, overlays), [match, overlays])
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
@@ -442,7 +446,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useTakeOver(shown)
 
+  usePicturesAhead(headUrls)
+
   useArtStateReport(artState, props.onArtStateChange)
+
+  const hasFullNames = useHeldTab(rootRef, keyboard, overlays.names)
 
   useFrameDrawing({
     canvasRef,
@@ -459,6 +467,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
     arePortraits: shown.isStandIn,
+    hasFullNames,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })

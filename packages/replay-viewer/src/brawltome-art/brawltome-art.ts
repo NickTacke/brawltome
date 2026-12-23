@@ -31,8 +31,9 @@ type LoadedArt = {
   rest: 'loading' | 'whole' | 'broken'
 }
 
-// what a load tells while it runs: that the frame is worth drawing again, and that the rest of the art stopped short
-type LoadHooks = { onChange: () => void; onStoppedShort?: () => void }
+// what a load tells while it runs: that the frame is worth drawing again, that the rest of the art stopped short, and
+// the players' heads
+type LoadHooks = { onChange: () => void } & Pick<ArtStandIn, 'onStoppedShort' | 'onHeads'>
 
 // leaving a match aborts what it still loads, which is nothing to report
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
@@ -129,6 +130,11 @@ async function loadArt(
     onProgress: (progress) => {
       options.onProgress?.(progress)
       hooks.onChange()
+    },
+    onPortraits: (portraits) => {
+      if (!signal.aborted) {
+        hooks.onHeads?.(new Map([...portraits].map(([slot, portrait]) => [Number(slot), portrait])))
+      }
     },
     // a player whose art fails is left out from then on, and the replay still loads, so this is the only word of it
     onMissing: (slot, error) => {
@@ -333,6 +339,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     art = await loadArt(options, timeline, signal, {
       onChange: changes.notify,
       onStoppedShort: standIn?.onStoppedShort,
+      onHeads: standIn?.onHeads,
     })
 
     changes.notify()

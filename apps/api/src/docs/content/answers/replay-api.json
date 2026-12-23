@@ -503,7 +503,8 @@
         "exhausted": false,
         "parent": null
       }
-    ]
+    ],
+    "shakes": null
   },
   "replayApi.art": {
     "state": "ready",

@@ -229,7 +229,7 @@ describe('a match played before its art', () => {
   })
 
   test('draws a player as their portrait in a ring of their colour, at their body', async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: storeFetch })
     const ctx = canvas()
 
     await art.preload?.(timeline, signal())
@@ -245,7 +245,7 @@ describe('a match played before its art', () => {
   })
 
   test('mirrors the portrait of a player who faces left', async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: storeFetch })
     const ctx = canvas()
 
     await art.preload?.(timeline, signal())
@@ -255,7 +255,7 @@ describe('a match played before its art', () => {
   })
 
   test('keeps a player whose portrait fails as a tile in their colour', async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: gone })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: gone })
     const ctx = canvas()
 
     await art.preload?.(timeline, signal())
@@ -266,7 +266,7 @@ describe('a match played before its art', () => {
   })
 
   test('points a wedge of their colour the way the player faces', async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: storeFetch })
     const right = canvas()
     const left = canvas()
 
@@ -280,7 +280,7 @@ describe('a match played before its art', () => {
   })
 
   test('lets the level show through a player who dodges, all but their ring', async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: storeFetch })
     const ctx = canvas()
 
     await art.preload?.(timeline, signal())
@@ -291,7 +291,7 @@ describe('a match played before its art', () => {
   })
 
   test("shows a hit in the ring, in the game's own flash colour, and leaves the face as it is", async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: storeFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: storeFetch })
     const ctx = canvas()
     const flash = { multiply: [1, 1, 1], add: [255, 255, 0] }
 
@@ -307,7 +307,7 @@ describe('a match played before its art', () => {
   test('throws a player who was hit the way they are sent, and brings them back as the stun runs out', async () => {
     const launch = { step: 100, attacker: 2, victim: 1, move: 'SwordSide', strength: 40, angle: 0, stunMs: 320 }
     const hitTimeline = { ...timeline, launches: [{ ...launch, di: '', angleBeforeDi: null }] }
-    const both = [1, 2].map((slot) => ({ slot, portraitUrl }))
+    const both = [1, 2].map((slot) => ({ slot, pictureUrl: portraitUrl }))
     const art = standInArt({ players: both, fetch: storeFetch })
     const atHit = canvas()
     const atEnd = canvas()
@@ -327,7 +327,7 @@ describe('a match played before its art', () => {
   })
 
   test("holds the game's badge of the weapon a player carries, larger and further out while they use it", async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], weaponPictures, fetch: siteFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], weaponPictures, fetch: siteFetch })
     const carrying = canvas()
     const swinging = canvas()
     const unarmed = canvas()
@@ -363,7 +363,7 @@ describe('a match played before its art', () => {
 
   test('plays on without a badge that fails to load', async () => {
     const noBadges = (url: string) => (url.endsWith('.svg') ? gone() : storeFetch(url))
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], weaponPictures, fetch: noBadges })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], weaponPictures, fetch: noBadges })
     const ctx = canvas()
 
     await art.preload?.(timeline, signal())
@@ -380,7 +380,7 @@ describe('a match played before its art', () => {
         answerPortrait = resolve
       })
 
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], fetch: slow, waitForPicturesMs: 5 })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], fetch: slow, waitForPicturesMs: 5 })
     let redraws = 0
 
     art.subscribe?.(() => redraws++)
@@ -424,7 +424,7 @@ describe('a match played before its art', () => {
   })
 
   test('waits for no picture once each has come or failed', async () => {
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], pictureUrl, fetch: gone })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], pictureUrl, fetch: gone })
 
     await art.preload?.(timeline, signal())
 
@@ -433,7 +433,7 @@ describe('a match played before its art', () => {
 
   test('gives its pictures back when the viewer leaves the match, and draws none of them after', async () => {
     const leaving = new AbortController()
-    const art = standInArt({ players: [{ slot: 1, portraitUrl }], map, weaponPictures, fetch: siteFetch })
+    const art = standInArt({ players: [{ slot: 1, pictureUrl: portraitUrl }], map, weaponPictures, fetch: siteFetch })
     const ctx = canvas()
 
     closed.length = 0

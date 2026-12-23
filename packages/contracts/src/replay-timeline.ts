@@ -316,6 +316,13 @@ export const replayTimelineSchema = z
         'Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs ' +
           'as moves',
       ),
+    shakes: seriesOf(z.number().nonnegative())
+      .nullable()
+      .describe(
+        '`[step, strength]` pairs, in step order: the game shakes the screen from `step` for `strength` steps, not ' +
+          'always a whole number. At step `s` the level moves `step + strength - s + 1` 1920ths of the screen width ' +
+          'in a random direction. One that would end no later than the shake still going is left out',
+      ),
   })
   .meta({ id: 'ReplayTimeline' })
 

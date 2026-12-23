@@ -21,7 +21,7 @@ import { drawStandInStage, loadStandInStage } from './stand-in-stage'
 import type { WeaponPictureUrls } from './weapon-pictures'
 import { loadWeaponPictures, weaponOfObject } from './weapon-pictures'
 
-export type StandInPlayer = { slot: number; portraitUrl?: string | null }
+export type StandInPlayer = { slot: number; pictureUrl?: string | null }
 
 export type StandInOptions = {
   players: StandInPlayer[]
@@ -72,11 +72,11 @@ export function standInArt(options: StandInOptions): StandInArt {
 
   // a portrait that fails leaves the player's colour, which is enough to follow them by
   const loadPortrait = async (player: StandInPlayer, into: Map<number, ImageBitmap>, signal: AbortSignal) => {
-    if (!player.portraitUrl) {
+    if (!player.pictureUrl) {
       return
     }
 
-    const image = await imageAt(player.portraitUrl, get, signal).catch(() => undefined)
+    const image = await imageAt(player.pictureUrl, get, signal).catch(() => undefined)
 
     if (image) {
       into.set(player.slot, image)

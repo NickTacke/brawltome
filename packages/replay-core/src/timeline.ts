@@ -61,6 +61,8 @@ export type Timeline = {
   hurtboxes?: Record<string, HurtboxTrack>
   // in step order, from the timeline's launches (src/launches.ts)
   launches?: ReplayLaunch[]
+  // [step, strength] in step order, each ending later than the ones before, from the timeline's shakes (src/shakes.ts)
+  shakes?: Array<[number, number]>
 }
 
 export type LineObject = {
