@@ -251,11 +251,23 @@ SELECT id, kind, match_id, patch, updated_at, failure FROM replays.art_jobs
 WHERE status = 'failed' AND updated_at > now() - interval '1 day' ORDER BY updated_at DESC;
 ```
 
-For a predraw, the worker's log on VM 106 names the sets that failed. Once the cause is fixed, queue the job again. A
-predraw keeps the sets it finished and draws only the rest.
+Once the cause is fixed, queue the job again. For a predraw, the worker's log on VM 106 names the first sets that
+failed. It keeps the sets it finished and draws only the rest. A `warm` is queued the same way.
 
 ```sql
 INSERT INTO replays.art_jobs (kind, patch) VALUES ('predraw', '11.02');
+```
+
+A match keeps its older art while it waits:
+
+```sql
+WITH queued AS (
+  INSERT INTO replays.art_jobs (kind, match_id, patch)
+  SELECT 'match', id, patch FROM replays.matches
+  WHERE id = '<match id>' AND has_timeline AND timeline_key IS NOT NULL
+  RETURNING match_id
+)
+UPDATE replays.matches SET art_state = 'queued', art_failure = NULL WHERE id IN (SELECT match_id FROM queued);
 ```
 
 The alert ends when the new job is queued, or a day after the failure.
