@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import type { OverlayName, ReplayAnswer } from '../../src'
+import type { OverlayName, ReplayAnswer, ReplayArtInput } from '../../src'
 import { readReplayAnswer } from '../../src/source/replay-answer'
 
 // parts of the stage. without a height it follows the width, so a crop keeps the stage's shape
@@ -28,6 +28,10 @@ type Still = {
 const demoDirectory = fileURLToPath(new URL('..', import.meta.url))
 const stillsDirectory = fileURLToPath(new URL('../../../../apps/api/src/docs/assets/stills/', import.meta.url))
 const port = 3301
+// the docs' player shows the same match, and finds its art after a redraw moved it
+const docsReplay = 'https://api.brawltome.app/docs/player/replay.json'
+// the short names over the players have to differ
+const standInNames = ['Alpha', 'Bravo']
 const tabCount = 5
 const webpQuality = 0.82
 // a legend fades in over the tile that stood in for them
@@ -49,7 +53,8 @@ const barCrop: Crop = { left: 0, top: 0.5, width: 0.5 }
 const stills: Record<string, Still> = {
   viewer: { step: 1910, hasControls: true },
   'viewer-air': { step: 2200, hasControls: true },
-  hud: { step: 4060, crop: { left: 0.3, top: 0.28, width: 0.46 } },
+  hud: { step: 3640, crop: { left: 0.4, top: 0, width: 0.6 } },
+  tags: { step: 4060, crop: { left: 0.3, top: 0.28, width: 0.46 } },
   inputs: { step: 6178, overlays: ['inputs'], crop: { left: 0, top: 0.24, width: 0.76 } },
   trail: { step: 2300, overlays: ['trail'], crop: { left: 0.1, top: 0.24, width: 0.56 } },
   path: { step: 8700, overlays: ['path'], crop: { left: 0, top: 0.06, width: 0.76 } },
@@ -60,7 +65,7 @@ const stills: Record<string, Still> = {
   stage: { step: 5500, overlays: ['stage'], isWholeStage: true },
   'camera-game': { step: 2200 },
   'camera-stage': { step: 2200, isWholeStage: true },
-  'off-screen': { step: 3590, crop: { left: 0.32, top: 0.06, width: 0.68 } },
+  'off-screen': { step: 3590, crop: { left: 0.32, top: 0, width: 0.68 } },
   'tint-respawn': { step: 5402, crop: { left: 0.41, top: 0.33, width: 0.32 } },
   'tint-dodge': { step: 560, crop: { left: 0.46, top: 0.36, width: 0.32 } },
   'tint-hit': { step: 1908, crop: { left: 0.31, top: 0.42, width: 0.32 } },
@@ -71,6 +76,17 @@ const stills: Record<string, Still> = {
   parsing: { state: 'parsing', crop: barCrop },
   drawing: { state: 'drawing', crop: messageCrop },
   failed: { state: 'failed', crop: failedCrop },
+}
+
+async function readArt(): Promise<ReplayArtInput> {
+  const response = await fetch(docsReplay)
+  const replay = response.ok ? readReplayAnswer(await response.json()) : undefined
+
+  if (replay?.state !== 'ready' || !replay.art) {
+    throw new Error(`take the stills: ${docsReplay} has no art, status ${response.status}`)
+  }
+
+  return replay.art
 }
 
 // the match is a real one, so the players get stand-in names
@@ -84,11 +100,11 @@ async function readReplay(): Promise<ReplayAnswer> {
 
   const players = replay.match.players.map((player, index) => ({
     ...player,
-    name: `Player ${'AB'[index]}`,
+    name: standInNames[index],
     brawlhallaId: index + 1,
   }))
 
-  return { ...replay, match: { ...replay.match, players } }
+  return { ...replay, art: await readArt(), match: { ...replay.match, players } }
 }
 
 function addressOf(still: Still): string {

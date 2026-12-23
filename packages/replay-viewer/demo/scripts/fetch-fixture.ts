@@ -1,6 +1,7 @@
 // writes the demo's replays to demo/public/<name>.replay.json.gz: getReplay's answer for real public ranked matches
 // the sample key sent, with the stage, motion, hitboxes, hurtboxes, launches, casts and inputs the timeline
-// carries. the key is read from the file BRAWLTOME_KEY_FILE names, so it never sits on a command line:
+// carries, and each legend's portrait from the site, which an answer has none of. the key is read from the file
+// BRAWLTOME_KEY_FILE names, so it never sits on a command line:
 // BRAWLTOME_KEY_FILE=~/.config/brawltome/replay-api-keys/brawltome-sample.key bun demo/scripts/fetch-fixture.ts
 import { gzipSync } from 'node:zlib'
 import { createClient } from '@brawltome/api-client'
@@ -17,6 +18,15 @@ if (!keyFile) {
   throw new Error('fetch the demo fixtures: set BRAWLTOME_KEY_FILE to the sample key file')
 }
 
+const portraits = new URL('../../../../apps/site/public/images/legends/avatars/', import.meta.url)
+
+// a data address, so the match needs no other host
+async function portraitOf(legendName: string): Promise<string> {
+  const picture = await Bun.file(new URL(`${legendName.toLowerCase()}.png`, portraits)).bytes()
+
+  return `data:image/png;base64,${picture.toBase64()}`
+}
+
 const key = (await Bun.file(keyFile.replace(/^~/, process.env.HOME ?? '~')).text()).trim()
 const brawltome = createClient({ key })
 
@@ -27,8 +37,12 @@ for (const [name, parseId] of Object.entries(fixtures)) {
     throw new Error(`fetch the demo fixture ${name} (parse ${parseId}): it is ${replay.state}`)
   }
 
+  const players = await Promise.all(
+    replay.match.players.map(async (player) => ({ ...player, portraitUrl: await portraitOf(player.legendName) })),
+  )
+
   const target = new URL(`../public/${name}.replay.json.gz`, import.meta.url)
 
-  await Bun.write(target, gzipSync(JSON.stringify(replay)))
+  await Bun.write(target, gzipSync(JSON.stringify({ ...replay, match: { ...replay.match, players } })))
   console.log(`wrote ${target.pathname}`)
 }
