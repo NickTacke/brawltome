@@ -76,7 +76,6 @@ async function artLoop(format: number): Promise<void> {
     workDir: config.workDir,
     artFormat: format,
     setFormat,
-    processesDuringArt: config.processesDuringArt,
     renewEveryMs: config.renewEveryMs,
     exportTimeoutMs: config.exportTimeoutMs,
     warmTimeoutMs: config.warmTimeoutMs,

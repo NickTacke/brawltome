@@ -22,7 +22,6 @@ describe('worker settings', () => {
       replayTimeoutMs: 300_000,
       restartDelayMs: 10_000,
       animsPath: '/opt/anims/current',
-      processesDuringArt: 1,
       exportTimeoutMs: 900_000,
       warmTimeoutMs: 3_600_000,
       predrawTimeoutMs: 43_200_000,
@@ -54,10 +53,10 @@ describe('worker settings', () => {
     expect(readConfig({ ...env, REPLAY_LIBRARY_PATH: '/other/library.json' }).libraryPath).toBe('/other/library.json')
   })
 
-  test('the export bundle and the processes left during an export can be changed', () => {
-    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_ANIMS_PATH: '/srv/anims', REPLAY_PROCESSES_DURING_ART: '2' }
+  test('the export bundle can be somewhere else', () => {
+    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_ANIMS_PATH: '/srv/anims' }
 
-    expect(readConfig(env)).toMatchObject({ animsPath: '/srv/anims', processesDuringArt: 2 })
+    expect(readConfig(env).animsPath).toBe('/srv/anims')
   })
 
   test('the time a warm may take can be changed, to a whole number of milliseconds', () => {

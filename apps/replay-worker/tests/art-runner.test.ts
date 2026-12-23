@@ -426,19 +426,12 @@ describe('the art runner', () => {
       art: artClient(),
       pool: {
         report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
-        limitTo: async (count) => {
-          received.calls.push(`limit ${count}`)
-        },
-        unlimit: () => {
-          received.calls.push('unlimit')
-        },
       },
       exporter: recorded(exporter),
       gameRoot: join(root, 'games'),
       workDir: join(root, 'work'),
       artFormat: 3,
       setFormat: null,
-      processesDuringArt: 1,
       renewEveryMs: 60_000,
       exportTimeoutMs: 10_000,
       warmTimeoutMs: 10_000,
@@ -470,9 +463,7 @@ describe('the art runner', () => {
       'plan',
       'missing',
       `get ${presentGroup}`,
-      'limit 1',
       'render',
-      'unlimit',
       'missing',
       ...received.puts.map(() => 'put'),
       'packed-result',
@@ -750,12 +741,12 @@ describe('the art runner', () => {
     expect(warnings()).toEqual([])
   })
 
-  test('a failed render reports export-failed, and the pool is unlimited after it', async () => {
+  test('a failed render reports export-failed', async () => {
     nextJob = { kind: 'match', fake: 'crash-render' }
 
     await runner().runOnce()
 
-    expect(received.calls.slice(-4)).toEqual(['limit 1', 'render', 'unlimit', 'failure'])
+    expect(received.calls.slice(-2)).toEqual(['render', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('boom') }])
     expect(warnings()).toEqual([])
   })
@@ -777,16 +768,16 @@ describe('the art runner', () => {
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('413') }])
   })
 
-  test('a render past its timeout reports export-failed, and the pool is unlimited after it', async () => {
+  test('a render past its timeout reports export-failed', async () => {
     nextJob = { kind: 'match', fake: 'hang-render' }
 
     await runner({ exportTimeoutMs: 500, warmTimeoutMs: 60_000 }).runOnce()
 
-    expect(received.calls.slice(-4)).toEqual(['limit 1', 'render', 'unlimit', 'failure'])
+    expect(received.calls.slice(-2)).toEqual(['render', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('500 ms') }])
   })
 
-  test('the pool is unlimited even when the render throws, and the job fails with worker-error', async () => {
+  test('a render that throws fails the job with worker-error', async () => {
     const real = createExporter({ command: fakeExport })
 
     const throwing: Exporter = {
@@ -803,27 +794,7 @@ describe('the art runner', () => {
 
     await runner({ exporter: throwing }).runOnce()
 
-    expect(received.calls.slice(-3)).toEqual(['limit 1', 'unlimit', 'failure'])
     expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('spawn failed') }])
-  })
-
-  test('the pool is unlimited even when limiting it fails', async () => {
-    nextJob = { kind: 'match', fake: 'ok' }
-
-    const pool = {
-      report: () => ({ build: 'dev-test', patches: ['11.00'], libraryPatches: [] }),
-      limitTo: async () => {
-        throw new Error('the pool could not stop a process')
-      },
-      unlimit: () => {
-        received.calls.push('unlimit')
-      },
-    }
-
-    await runner({ pool }).runOnce()
-
-    expect(received.calls.slice(-2)).toEqual(['unlimit', 'failure'])
-    expect(received.failures).toEqual([{ code: 'worker-error', message: expect.stringContaining('could not stop') }])
   })
 
   test('renews the lease while the export runs', async () => {
@@ -843,7 +814,7 @@ describe('the art runner', () => {
     await runner({ renewEveryMs: 100, exportTimeoutMs: 10_000 }).runOnce()
 
     expect(Date.now() - startedMs).toBeLessThan(3000)
-    expect(received.calls.filter((call) => call !== 'renew').slice(-3)).toEqual(['limit 1', 'render', 'unlimit'])
+    expect(received.calls.filter((call) => call !== 'renew').at(-1)).toBe('render')
     expect(received.puts).toEqual([])
     expect(received.results).toEqual([])
     expect(received.failures).toEqual([])
@@ -863,9 +834,7 @@ describe('the art runner', () => {
       'warm --list',
       'missing',
       `get ${presentMap}`,
-      'limit 1',
       'warm',
-      'unlimit',
       'missing',
       ...received.puts.map(() => 'put'),
       'result',
@@ -942,7 +911,7 @@ describe('the art runner', () => {
 
     await runner({ exportTimeoutMs: 60_000, warmTimeoutMs: 500 }).runOnce()
 
-    expect(received.calls.slice(-4)).toEqual(['limit 1', 'warm', 'unlimit', 'failure'])
+    expect(received.calls.slice(-2)).toEqual(['warm', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('500 ms') }])
   })
 
@@ -1344,9 +1313,7 @@ describe('the art runner', () => {
         'predraw name',
         'predraw draw',
         'plan',
-        'limit 1',
         'render',
-        'unlimit',
         'packed-result',
         'predraw draw',
         'predraw merge',

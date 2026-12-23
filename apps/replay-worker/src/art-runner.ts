@@ -40,7 +40,7 @@ const JOBS_BETWEEN_PARTS = 20
 
 export type ArtRunnerDeps = {
   art: ArtClient
-  pool: Pick<ProcessPool, 'report' | 'limitTo' | 'unlimit'>
+  pool: Pick<ProcessPool, 'report'>
   exporter: Exporter
   // the game folder of a patch is <gameRoot>/<patch>, as for the parse processes
   gameRoot: string
@@ -49,8 +49,6 @@ export type ArtRunnerDeps = {
   // the format of the pre-drawn sets the export draws, null when it draws none: the api then hands out no predraw job
   // and no set index
   setFormat: number | null
-  // bh-native processes left running while the export draws a match without sets or warms a patch
-  processesDuringArt: number
   renewEveryMs: number
   exportTimeoutMs: number
   warmTimeoutMs: number
@@ -257,11 +255,7 @@ export class ArtRunner {
 
     const outputArgs = ['--have', files.have, '--manifest', files.manifest]
     const renderArgs = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
-    const render = () => this.step(attempt, renderArgs)
-    // a render from sets took up to 1 GB when measured, and one that has to draw every player after all about 1.5 GB.
-    // either fits beside the game processes, and stopping them leaves replays one process until the others have
-    // started again, about 13 s
-    const rendered = isFromSets ? await render() : await this.whileLimited(render)
+    const rendered = await this.step(attempt, renderArgs)
 
     if (rendered.kind === 'failure') {
       return rendered
@@ -342,8 +336,6 @@ export class ArtRunner {
     await this.deps.art.wait(job)
   }
 
-  // takes hours, so unlike the other kinds it stops no game process: a replay of the previous patch would wait for its
-  // end, and a few of those would hold every parse loop. a predraw process takes about the memory of one of them.
   // names the patch's sets and effects, draws those the art bucket lacks and sends them, merges the class sets into the
   // index's merged groups and sends those, then the index once every file it names is stored. a match's manifest names
   // a merged group in place of its class sets, so a patch with one missing gets no index. a draw that failed some sets
@@ -498,7 +490,7 @@ export class ArtRunner {
     writeHave(files, present)
 
     const warmHaveArgs = [...warmArgs, '--have', files.have]
-    const warmed = await this.whileLimited(() => this.step(attempt, warmHaveArgs, this.deps.warmTimeoutMs))
+    const warmed = await this.step(attempt, warmHaveArgs, this.deps.warmTimeoutMs)
 
     if (warmed.kind === 'failure') {
       return warmed
@@ -567,19 +559,6 @@ export class ArtRunner {
       }
 
       await Bun.sleep(delayMs)
-    }
-  }
-
-  // drawing a match without sets or warming a patch takes memory the game processes would otherwise use, so only a
-  // few of them run meanwhile
-  private async whileLimited<T>(work: () => Promise<T>): Promise<T> {
-    try {
-      // inside the try, so processes a limit that failed halfway already stopped start again
-      await this.deps.pool.limitTo(this.deps.processesDuringArt)
-
-      return await work()
-    } finally {
-      this.deps.pool.unlimit()
     }
   }
 

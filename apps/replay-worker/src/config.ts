@@ -20,8 +20,6 @@ export type WorkerConfig = {
   restartDelayMs: number
   // the brawlhalla-anims export bundle: its own node, scripts/ and src/
   animsPath: string
-  // bh-native processes left running while the export draws a match without sets or warms a patch, so it has the memory
-  processesDuringArt: number
   // a 2v2 plan or render with nothing in the store takes about 100 s; past fifteen minutes it is stuck
   exportTimeoutMs: number
   // warming a whole patch took 11 minutes on four free cores; the vm shares its cores with bh-native at a lower
@@ -68,7 +66,6 @@ export function readConfig(env: Env): WorkerConfig {
     replayTimeoutMs: 300_000,
     restartDelayMs: 10_000,
     animsPath: env.REPLAY_ANIMS_PATH ?? '/opt/anims/current',
-    processesDuringArt: count(env.REPLAY_PROCESSES_DURING_ART, 1, 'REPLAY_PROCESSES_DURING_ART'),
     exportTimeoutMs: 900_000,
     warmTimeoutMs: milliseconds(env.REPLAY_ART_WARM_TIMEOUT_MS, 3_600_000, 'REPLAY_ART_WARM_TIMEOUT_MS'),
     predrawTimeoutMs: milliseconds(env.REPLAY_ART_PREDRAW_TIMEOUT_MS, 43_200_000, 'REPLAY_ART_PREDRAW_TIMEOUT_MS'),
