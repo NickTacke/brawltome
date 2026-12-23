@@ -68,12 +68,15 @@ const since = new Date(Date.now() - 24 * 60 * 60_000)
 const { ladders } = await brawltome.getHistory(58996266, { since })
 
 for (const { mode, partner, before, points } of ladders) {
-  console.log(mode, partner?.name, before?.rating, points.at(-1)?.rating)
+  const latest = points.at(-1) ?? before
+
+  console.log(mode, partner?.name, before?.rating, latest?.rating)
 }
 ```
 
-`before` is the last point of the season ahead of `since`. A point is a change BrawlTome saw, so several games can
-lie between two of them. The [reference](https://api.brawltome.app/docs/reference/players) says how far back they go.
+`before` is the last point of the season ahead of `since`, and `points` is empty when nothing changed after it. A point
+is a change BrawlTome saw, so several games can lie between two of them.
+The [reference](https://api.brawltome.app/docs/reference/players) says how far back they go.
 
 ## A replay for a viewer
 
