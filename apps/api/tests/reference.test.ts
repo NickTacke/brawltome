@@ -15,6 +15,8 @@ type UploadDocument = {
   >
 }
 
+type KeyedDocument = { paths: Record<string, Record<string, { operationId: string; security?: unknown }>> }
+
 describe('public API reference', () => {
   test('lists only the procedures of public sections', async () => {
     const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
@@ -34,6 +36,16 @@ describe('public API reference', () => {
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])
     expect(document.info.description).toContain('Authorization: Bearer')
     expect(document.info.description).toContain('## Errors')
+  })
+
+  test('has only endpoints that take a key', async () => {
+    const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
+    const document = (await response.json()) as KeyedDocument
+    const operations = Object.values(document.paths).flatMap((methods) => Object.values(methods))
+    const others = operations.filter(({ security }) => !Bun.deepEquals(security, [{ apiKey: [] }]))
+
+    expect(operations.length).toBeGreaterThan(0)
+    expect(others.map(({ operationId }) => operationId)).toEqual([])
   })
 
   test('reads well: form upload, no safe-integer bounds, error codes as descriptions', async () => {

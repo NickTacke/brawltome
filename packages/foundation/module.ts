@@ -5,8 +5,10 @@ import type { RequestContext } from './procedures'
 
 export type ModuleRouter = Router<ContractRouter<Meta>, RequestContext>
 
-// a section of the public API reference: the procedures tagged with the module's name, under this title and text
+// a section of the public API reference: the procedures tagged with its name, under this title and text. a module with
+// internal procedures too tags those differently, so they stay out
 export type PublicApiSection = {
+  name: string
   title: string
   description: string
 }
@@ -119,6 +121,6 @@ function findCycle(
   return null
 }
 
-export function listPublicApiSections(modules: readonly BrawltomeModule[]): Array<PublicApiSection & { name: string }> {
-  return modules.flatMap((module) => (module.publicApi ? [{ name: module.name, ...module.publicApi }] : []))
+export function listPublicApiSections(modules: readonly BrawltomeModule[]): PublicApiSection[] {
+  return modules.flatMap((module) => module.publicApi ?? [])
 }

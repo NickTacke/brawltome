@@ -11,8 +11,6 @@ import type { OrpcContext } from './context'
 import type { JsonObject } from './readable-document'
 import { makeReadable } from './readable-document'
 
-export type NamedPublicApiSection = PublicApiSection & { name: string }
-
 const DOCUMENT_PATH = '/docs/openapi.json'
 
 const PUBLIC_BASE_URL = 'https://api.brawltome.app/v1'
@@ -57,7 +55,7 @@ function hasPublicTag(tags: readonly string[] | undefined, sectionNames: Readonl
 // only the procedures of a public section, so internal routes stay out of the reference
 export async function generatePublicDocument(
   router: Router<AnyContractRouter, OrpcContext>,
-  sections: readonly NamedPublicApiSection[],
+  sections: readonly PublicApiSection[],
   serverUrl: string,
 ): Promise<JsonObject> {
   const generator = new OpenAPIGenerator({
@@ -91,7 +89,7 @@ export async function generatePublicDocument(
 
 export function createReferenceRoutes(options: {
   router: Router<AnyContractRouter, OrpcContext>
-  sections: readonly NamedPublicApiSection[]
+  sections: readonly PublicApiSection[]
   serverUrl: string
   readArt: ReadArt
 }): Hono {

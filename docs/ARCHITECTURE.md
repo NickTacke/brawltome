@@ -162,9 +162,9 @@ the same router as plain HTTP, and `/openapi.json` is the generated OpenAPI docu
 serves. The site and the bot call `/v1` and parse each answer with the `@brawltome/contracts` schemas. A few plain
 routes live in `apps/api/src/routes`.
 
-`/docs` is the public API reference (Scalar, pinned in `apps/api/src/orpc/reference.ts`), read from
-`/docs/openapi.json`. That document holds only the procedures tagged with the name of a module that sets
-`publicApi` (a section title and text); every other route stays out of it. Field descriptions come from the
+`/docs` is the public API reference, plain pages that [`apps/api/src/docs`](../apps/api/src/docs/README.md) renders from
+`/docs/openapi.json`. That document holds only the procedures tagged with the name of a public section, which a
+module sets as `publicApi` (name, title and text); every other route stays out of it. Field descriptions come from the
 contract schemas' `.describe()`.
 
 The desktop app has its own routes under `/desktop/v1` (`apps/api/src/routes/desktop-v1.routes.ts`, logic in

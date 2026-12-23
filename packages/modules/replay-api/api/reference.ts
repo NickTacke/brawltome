@@ -1,6 +1,7 @@
 import type { PublicApiSection } from '@brawltome/foundation'
 
 export const replayApiSection: PublicApiSection = {
+  name: 'replay-api',
   title: 'Replay API',
   description: [
     'Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the',
