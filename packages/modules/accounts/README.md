@@ -60,6 +60,7 @@ sessions take no advisory lock: each session write is a single statement.
 - `accountsModule`: the module object (name, migrations and the oRPC procedures under `/account`)
 - `createPostgresAccounts`: the account use cases, the monitoring snapshot of verified players, the ids of players
   someone pinned or linked, and the commit of a verification's proof effect
+- `requireAccount`, for another module's calls that need a signed-in visitor
 - `createAccountsJobs`, for the operations worker's job list, `accountsJobContracts`, for the app's list of job kinds,
   and `primaryPlayerVerificationContract`
 - the account types, `MAX_PINNED_PLAYERS` and `InvalidPinnedPlayerError`
