@@ -80,7 +80,6 @@ later), the worker reports the sets' format with each claim, and the api hands i
 | `REPLAY_ANIMS_PATH` | `/opt/anims/current`, the export bundle; art is off without its `scripts/export.ts` |
 | `REPLAY_ART_WARM_TIMEOUT_MS` | `3600000`; a plan or a render is stopped after 15 minutes, a warm after this |
 | `REPLAY_ART_PREDRAW_TIMEOUT_MS` | `43200000`, for `predraw name` and for all parts of `predraw draw` each |
-| `REPLAY_PREDRAW_CHECK` | off; `1` runs `predraw draw --check`, which leaves out a set further than its limit from the look baked in |
 
 Tests use a fake bh-native (`tests/fake-bhnative.ts`) and a fake export (`tests/fake-export.ts`):
 `bun test apps/replay-worker`.

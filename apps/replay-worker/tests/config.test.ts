@@ -26,7 +26,6 @@ describe('worker settings', () => {
       warmTimeoutMs: 3_600_000,
       predrawTimeoutMs: 43_200_000,
       predrawParts: 30,
-      isPredrawChecked: false,
       transfersAtOnce: 8,
       cacheBytes: 100_000_000,
       uploadRetryDelaysMs: [2000, 4000, 8000, 16_000],
@@ -67,11 +66,10 @@ describe('worker settings', () => {
     expect(() => readConfig({ ...env, REPLAY_ART_WARM_TIMEOUT_MS: '0' })).toThrow('REPLAY_ART_WARM_TIMEOUT_MS')
   })
 
-  test('the time a predraw may take can be changed, and it checks its sets only when told to', () => {
-    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_ART_PREDRAW_TIMEOUT_MS: '3600000', REPLAY_PREDRAW_CHECK: '1' }
+  test('the time a predraw may take can be changed', () => {
+    const env = { REPLAY_WORKER_TOKEN: token, REPLAY_ART_PREDRAW_TIMEOUT_MS: '3600000' }
 
-    expect(readConfig(env)).toMatchObject({ predrawTimeoutMs: 3_600_000, isPredrawChecked: true })
-    expect(readConfig({ ...env, REPLAY_PREDRAW_CHECK: 'yes' }).isPredrawChecked).toBe(false)
+    expect(readConfig(env).predrawTimeoutMs).toBe(3_600_000)
 
     expect(() => readConfig({ ...env, REPLAY_ART_PREDRAW_TIMEOUT_MS: 'a day' })).toThrow(
       'REPLAY_ART_PREDRAW_TIMEOUT_MS',

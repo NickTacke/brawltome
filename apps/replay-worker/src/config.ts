@@ -30,8 +30,6 @@ export type WorkerConfig = {
   predrawTimeoutMs: number
   // a patch's 7,900 sets and effects in thirty draws of about six minutes, so a match waits that long for its art
   predrawParts: number
-  // whether predraw checks each set it draws against the look baked in, and leaves out the sets that fail
-  isPredrawChecked: boolean
   // art files read or sent at once. each takes about 0.2 s, nearly all of it the api waiting for the bucket
   transfersAtOnce: number
   // art files kept in memory between jobs. the ones a match is drawn from are small, all of a patch's about 80 MB
@@ -70,7 +68,6 @@ export function readConfig(env: Env): WorkerConfig {
     warmTimeoutMs: milliseconds(env.REPLAY_ART_WARM_TIMEOUT_MS, 3_600_000, 'REPLAY_ART_WARM_TIMEOUT_MS'),
     predrawTimeoutMs: milliseconds(env.REPLAY_ART_PREDRAW_TIMEOUT_MS, 43_200_000, 'REPLAY_ART_PREDRAW_TIMEOUT_MS'),
     predrawParts: 30,
-    isPredrawChecked: env.REPLAY_PREDRAW_CHECK === '1',
     transfersAtOnce: 8,
     cacheBytes: 100_000_000,
     uploadRetryDelaysMs: [2000, 4000, 8000, 16_000],

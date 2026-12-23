@@ -56,8 +56,6 @@ export type ArtRunnerDeps = {
   predrawTimeoutMs: number
   // how many draws a patch's sets are split over; matches that wait for their art are drawn between them
   predrawParts: number
-  // whether predraw checks each set against the look baked in (`predraw draw --check`)
-  isPredrawChecked: boolean
   // the waits between tries of a file another attempt is uploading
   uploadRetryDelaysMs: number[]
   // how many art files are read or sent at once
@@ -406,14 +404,15 @@ export class ArtRunner {
 
     writeHave(files, await this.presentOf(job, setPaths))
 
-    const checkArgs = this.deps.isPredrawChecked ? ['--check'] : []
-    const drawArgs = ['predraw', 'draw', gameFolder, files.store, '--index', files.index, '--have', files.have]
+    const fileArgs = ['--index', files.index, '--have', files.have]
+    // a new patch's index is switched on without anybody looking at it, so a set that isn't drawn right has to fail
+    const drawArgs = ['predraw', 'draw', gameFolder, files.store, ...fileArgs, '--check']
     const parts = this.deps.predrawParts
     const partTimeoutMs = Math.ceil(this.deps.predrawTimeoutMs / parts)
     let firstFailure: Failure | null = null
 
     for (let part = 1; part <= parts; part++) {
-      const partArgs = [...drawArgs, '--shard', `${part}/${parts}`, ...checkArgs]
+      const partArgs = [...drawArgs, '--shard', `${part}/${parts}`]
       const drawn = await this.step(attempt, partArgs, partTimeoutMs)
 
       // asks about the whole store each time: a killed worker leaves files there it never sent
