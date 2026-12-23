@@ -40,6 +40,7 @@ type GuildNumberProps = {
   isRanked: boolean
 }
 
+// never bare text: react can't put anything beside it once a browser has translated the page
 export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
   const value = numberOf(guild, column)
 
@@ -48,10 +49,10 @@ export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
   }
 
   if (column === 'averageElo') {
-    return value
+    return <span>{value}</span>
   }
 
-  return isRanked ? formatWhole(value) : <span title={formatWhole(value)}>{shortNumber(value)}</span>
+  return isRanked ? <span>{formatWhole(value)}</span> : <span title={formatWhole(value)}>{shortNumber(value)}</span>
 }
 
 function CellNumber({ guild, column, isRanked }: GuildNumberProps) {
