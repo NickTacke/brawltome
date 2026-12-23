@@ -53,9 +53,11 @@ later), the worker reports the sets' format with each claim, and the api hands i
 
 - A predraw job draws a patch's pre-drawn sets and effects. It runs `predraw name`, with effects and props at half a
   skin's pixels, asks which files the art bucket lacks, runs `predraw draw` with those it has in `--have`, and
-  sends the sheets, then the set and effect files. The draw is split into thirty parts (`--shard`) of about six
-  minutes; each part is sent when it ends, and up to twenty matches that wait for their art are drawn before the next.
-  After the last part `predraw merge` writes the index's merged class groups from the class sets, after downloading
+  sends the sheets, then the set and effect files. Each set is checked against the game's own drawing (`--check`), and
+  one that is too far off isn't written, so the patch gets no index. The draw is split into thirty parts (`--shard`);
+  each part is sent when it ends, and up to twenty matches that wait for their art are drawn before the next. A part of
+  a patch drawn from nothing takes about eight minutes, one of a new patch, which shares most sets with the last, about
+  ten seconds. After the last part `predraw merge` writes the index's merged class groups from the class sets, after downloading
   those an earlier run sent, and the worker sends them and the index once every file it names is stored. A merge that
   exits 3 fails the job and the patch gets no index. A draw that fails some files or runs out of time still sends those
   it finished, so running the job again draws only the rest. The api keeps the index as the patch's once the job ends.

@@ -25,10 +25,11 @@ export type WorkerConfig = {
   // warming a whole patch took 11 minutes on four free cores; the vm shares its cores with bh-native at a lower
   // priority, so a warm gets far more room before it counts as stuck, and a stopped warm fails for good
   warmTimeoutMs: number
-  // naming a patch's sets took 4.5 minutes on one core and drawing them all about three hours, four with --check; the
-  // vm's cores go to bh-native first, so a predraw gets most of a day. a stopped draw keeps the sets it finished
+  // naming a patch's sets took 4.5 minutes on one core and drawing them all about four hours; the vm's cores go to
+  // bh-native first, so a predraw gets most of a day. a stopped draw keeps the sets it finished
   predrawTimeoutMs: number
-  // a patch's 7,900 sets and effects in thirty draws of about six minutes, so a match waits that long for its art
+  // a patch's 7,900 sets and effects drawn from nothing take thirty draws of about eight minutes, so a match waits that
+  // long for its art. a new patch shares most sets with the last, and each draw takes seconds
   predrawParts: number
   // art files read or sent at once. each takes about 0.2 s, nearly all of it the api waiting for the bucket
   transfersAtOnce: number
