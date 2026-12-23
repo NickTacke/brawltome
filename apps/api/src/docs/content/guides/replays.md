@@ -94,8 +94,8 @@ longer, often a minute in all.
 
 ## Keep a replay private
 
-A ranked replay you upload becomes a public match on BrawlTome, on its players' profiles. Send it as `private` and it
-shows on your site only. `setVisibility` changes it later, also for replays you sent before.
+A ranked replay you upload becomes a public match on BrawlTome, from patch 10.09 on also on its players' profiles. Send
+it as `private` and it shows on your site only. `setVisibility` changes it later, also for replays you sent before.
 
 ```ts server.ts
 const parse = await brawltome.uploadReplay(file, { visibility: 'private' })

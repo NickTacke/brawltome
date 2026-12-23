@@ -60,14 +60,14 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 
 | `state` | Has | Lasts |
 | --- | --- | --- |
-| `parsing` | `id` | about 10 s |
-| `drawing` | `match` | 10 to 20 s, longer when busy |
+| `parsing` | `id` | about 10 s, longer for an older patch |
+| `drawing` | `match` | 10 to 20 s, longer when busy or for an older patch |
 | `ready` | `match`, `timeline`, `art` | |
 | `failed` | `reason`, `match` when it was read | |
 
 | `reason` | Means |
 | --- | --- |
-| `patch-not-supported` | the replay is from before patch 8.03, or too new for the parser yet; try again after an update |
+| `patch-not-supported` | the replay is from before patch 8.03, or too new for the parser yet; try a new one again after an update |
 | `parse-failed` | the file couldn't be read |
 | `expired` | the data was deleted, see [Limits](#limits) |
 | `no-timeline` | a custom room records no timeline |
@@ -86,8 +86,8 @@ for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeAp
 
 ## Private replays
 
-A ranked replay you upload becomes a public match on BrawlTome, on its players' profiles and with the file to
-download. Unranked and custom ones never do. To keep a ranked one off BrawlTome, send it as `private`:
+A ranked replay you upload becomes a public match on BrawlTome with the file to download, from patch 10.09 on also on
+its players' profiles. Unranked and custom ones never do. To keep a ranked one off BrawlTome, send it as `private`:
 
 ```ts
 const { id } = await brawltome.uploadReplay(file, { visibility: 'private' })
