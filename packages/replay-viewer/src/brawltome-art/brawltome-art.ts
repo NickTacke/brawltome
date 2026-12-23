@@ -293,10 +293,10 @@ async function animate(
   signal: AbortSignal,
 ): Promise<void> {
   const playerCount = timeline.positions.slots.length
-  const wanted = { playerCount, get: options.fetch ?? fetch, signal }
+  const get = options.fetch ?? fetch
 
   try {
-    await backdrop.follow(() => loadStageBackdrop(stage, wanted), signal)
+    await backdrop.follow((until) => loadStageBackdrop(stage, { playerCount, get, signal: until }), signal)
   } catch (error) {
     if (!signal.aborted && !isAbort(error)) {
       options.onError?.(new Error(`load the animated background of ${options.manifestUrl}`, { cause: error }))

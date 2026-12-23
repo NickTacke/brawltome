@@ -1,5 +1,5 @@
 // the animated background as a page gets it: through the art of a match, and through what stands in before that art
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import type { StageDrawing, ViewerArt } from '../src/art-adapter'
 import { brawltomeArt, brawltomeArtOver } from '../src/brawltome-art/brawltome-art'
 import type { StandInArt } from '../src/stand-in-art/stand-in-art'
@@ -10,8 +10,15 @@ import { viewerTimeline } from './fixture'
 
 const store = 'https://art.example/store/'
 const manifestUrl = `${store}matches/m/manifest.json`
+
 // the store's files are named after their own hash
-const files = { still: 'sheets/aaa111.webp', backdrop: 'sheets/bbb222.webp', platform: 'art/ccc333.webp' }
+const files = {
+  still: 'sheets/aaa111.webp',
+  backdrop: 'sheets/bbb222.webp',
+  platform: 'art/ccc333.webp',
+  slow: 'art/fff666.webp',
+}
+
 const background = { asset: files.still, width: 1920, height: 1080 }
 
 const manifest = {
@@ -43,6 +50,9 @@ const mapFile = {
 
 let isBackdropGone: boolean
 let backdropArrives: Promise<void>
+// the signal of each request for the backdrop, in order
+let backdropSignals: Array<AbortSignal | undefined>
+let slowArrives: Promise<void>
 // what the store has as the map file of the art, and as the one the page names for the stand-in
 let artMap: unknown
 let pageMap: unknown
@@ -62,7 +72,12 @@ async function storeFetch(url: string, init?: { signal?: AbortSignal }): Promise
     return Response.json(pageMap)
   }
 
+  if (path === files.slow) {
+    await slowArrives
+  }
+
   if (path === files.backdrop) {
+    backdropSignals.push(init?.signal)
     await backdropArrives
     init?.signal?.throwIfAborted()
 
@@ -98,6 +113,8 @@ afterAll(() => {
 beforeEach(() => {
   isBackdropGone = false
   backdropArrives = Promise.resolve()
+  backdropSignals = []
+  slowArrives = never
   artMap = mapFile
   pageMap = mapFile
   errors = []
@@ -342,6 +359,53 @@ describe('the animated background as the art takes over', () => {
 
     expect(await filesOfLevel(standIn)).toEqual(still)
     expect(await filesOfLevel(art)).toEqual(animated)
+    expect(errors).toEqual([])
+  })
+
+  // the stand-in's level has a platform whose image doesn't come, and by now it has been waited for long enough
+  async function heldUp(standIn: StandInArt, art: ViewerArt): Promise<void> {
+    pageMap = { ...mapFile, artAssets: { ...mapFile.artAssets, 'Plat.png': files.slow } }
+    jest.useFakeTimers()
+
+    const loading = [standIn, art].map((each) => each.preload?.(viewerTimeline(), anySignal()))
+
+    for (let turn = 0; turn < 50; turn++) {
+      await Promise.resolve()
+    }
+
+    jest.advanceTimersByTime(2500)
+    jest.useRealTimers()
+    await Promise.all(loading)
+    await settled()
+  }
+
+  test('is loaded by the art when a picture of the stand-in never comes', async () => {
+    const standIn = artBefore()
+    const art = artAfter(standIn)
+
+    await heldUp(standIn, art)
+
+    expect(levelOf(art)).toEqual(animated)
+    expect(art.arePicturesComing?.()).toBe(false)
+  })
+
+  test('is no longer loaded by the art once the stand-in has it after all', async () => {
+    const arrival = Promise.withResolvers<void>()
+    const standIn = artBefore()
+    const art = artAfter(standIn)
+
+    slowArrives = arrival.promise
+    backdropArrives = never
+    await heldUp(standIn, art)
+
+    expect(levelOf(art)).toEqual(still)
+
+    backdropArrives = Promise.resolve()
+    arrival.resolve()
+    await settled()
+
+    expect(levelOf(art)).toEqual(animated)
+    expect(backdropSignals.map((signal) => signal?.aborted)).toEqual([true, false])
     expect(errors).toEqual([])
   })
 

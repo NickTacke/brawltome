@@ -1,7 +1,7 @@
 // who holds the backdrop of a match, and until when
 import { describe, expect, test } from 'bun:test'
 import type { Backdrop } from '../src/brawltome-art/backdrop'
-import { levelBackdrop } from '../src/brawltome-art/level-backdrop'
+import { backdropAfter, levelBackdrop } from '../src/brawltome-art/level-backdrop'
 
 function backdropOf() {
   const sheet = { isClosed: false, close: () => void (sheet.isClosed = true) }
@@ -59,5 +59,107 @@ describe('the backdrop of a match', () => {
 
     expect(level.shown()).toBe(second.backdrop)
     expect([first.sheet.isClosed, second.sheet.isClosed]).toEqual([true, false])
+  })
+})
+
+// a match whose art has its level, while its stand-in is still at it
+describe('the backdrop of the art of a match', () => {
+  const waitMs = 5
+
+  function matchWithBoth() {
+    const [early, own] = [backdropOf(), backdropOf()]
+    const arrival = Promise.withResolvers<Backdrop>()
+    const standIn = levelBackdrop()
+    const match = new AbortController()
+
+    void standIn.follow(() => arrival.promise, match.signal)
+
+    return { early, own, arrival, match, art: backdropAfter(standIn, waitMs) }
+  }
+
+  test('is its own when the stand-in is held up', async () => {
+    const { own, match, art } = matchWithBoth()
+    const following = art.follow(async () => own.backdrop, match.signal)
+
+    expect(art.isComing()).toBe(true)
+
+    await following
+
+    expect(art.shown()).toBe(own.backdrop)
+    expect(art.isComing()).toBe(false)
+
+    match.abort()
+
+    expect(art.shown()).toBeUndefined()
+    expect(own.sheet.isClosed).toBe(true)
+  })
+
+  test('is left to the stand-in for a while first', async () => {
+    const { early, arrival, match, art } = matchWithBoth()
+    let loads = 0
+
+    const following = art.follow(async () => {
+      loads++
+
+      return undefined
+    }, match.signal)
+
+    arrival.resolve(early.backdrop)
+    await following
+
+    expect(art.shown()).toBe(early.backdrop)
+    expect(loads).toBe(0)
+  })
+
+  test('goes back once the stand-in has one after all', async () => {
+    const { early, own, arrival, match, art } = matchWithBoth()
+
+    await art.follow(async () => own.backdrop, match.signal)
+    arrival.resolve(early.backdrop)
+    await Bun.sleep(1)
+
+    expect(art.shown()).toBe(early.backdrop)
+    expect([early.sheet.isClosed, own.sheet.isClosed]).toEqual([false, true])
+  })
+
+  test('is no longer loaded once the stand-in has one', async () => {
+    const { early, own, arrival, match, art } = matchWithBoth()
+    const started = Promise.withResolvers<AbortSignal>()
+    const ownArrival = Promise.withResolvers<Backdrop>()
+
+    const following = art.follow((signal) => {
+      started.resolve(signal)
+
+      return ownArrival.promise
+    }, match.signal)
+
+    const signal = await started.promise
+
+    arrival.resolve(early.backdrop)
+    await Bun.sleep(1)
+
+    expect(signal.aborted).toBe(true)
+    expect(art.isComing()).toBe(false)
+
+    ownArrival.resolve(own.backdrop)
+    await following
+
+    expect(own.sheet.isClosed).toBe(true)
+  })
+
+  test('is not loaded for a match that was left by then', async () => {
+    const { match, art } = matchWithBoth()
+    let loads = 0
+
+    match.abort()
+
+    const following = art.follow(async () => {
+      loads++
+
+      return undefined
+    }, match.signal)
+
+    await expect(following).rejects.toThrow()
+    expect(loads).toBe(0)
   })
 })
