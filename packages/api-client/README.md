@@ -61,7 +61,7 @@ console.log(match.mapName, match.result.winningSlots)
 
 ## Rating history
 
-`getHistory` answers one season. Each ladder is 1v1, solo 2v2 or one 2v2 team:
+`getHistory` answers one season. Each ladder is 1v1, solo 2v2 or one 2v2 team, the 2v2 ones from 10 games on:
 
 ```ts
 const since = new Date(Date.now() - 24 * 60 * 60_000)
@@ -140,7 +140,7 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 | --- | --- |
 | `createClient({ key, baseUrl?, fetch? })` | the client |
 | `getPlayer(id)` | `{ season, player }`: their names and their ranked standing in every mode |
-| `getPlayers(ids)` | `{ season, players }` for up to 100 ids, in their order and as one request. Ids BrawlTome never saw are left out |
+| `getPlayers(ids)` | `{ season, players }` for 1 to 100 ids, in their order and as one request. Ids BrawlTome never saw are left out |
 | `findPlayers(query)` | `{ season, players }`: up to 20 players by name, old name or id, best match first. `matchedName` is the old name that matched |
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |

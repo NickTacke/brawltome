@@ -22,7 +22,7 @@ export function createClient(options: ClientOptions): BrawltomeClient {
     throw new TypeError('createClient needs your API key as `key`')
   }
 
-  const requestJson = createRequestJson({ ...options, baseUrl: options.baseUrl ?? DEFAULT_BASE_URL })
+  const requestJson = createRequestJson(options, options.baseUrl ?? DEFAULT_BASE_URL)
 
   return { ...createPlayerCalls(requestJson), ...createReplayCalls(requestJson) }
 }

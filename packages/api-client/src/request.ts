@@ -6,8 +6,9 @@ export type FetchFunction = (url: string, init: RequestInit) => Promise<Response
 
 export type RequestJson = <T>(path: string, init?: RequestInit) => Promise<T>
 
-export function createRequestJson(options: { key: string; baseUrl: string; fetch?: FetchFunction }): RequestJson {
-  const baseUrl = options.baseUrl.replace(/\/+$/, '')
+// the key is read on each request, so options with a getter can hand in a new one
+export function createRequestJson(options: { key: string; fetch?: FetchFunction }, baseUrl: string): RequestJson {
+  const rootUrl = baseUrl.replace(/\/+$/, '')
   // looked up on each call, so a runtime that wants fetch called on globalThis gets that
   const fetchFunction: FetchFunction = options.fetch ?? ((url, init) => fetch(url, init))
 
@@ -17,7 +18,7 @@ export function createRequestJson(options: { key: string; baseUrl: string; fetch
     headers.set('authorization', `Bearer ${options.key}`)
     headers.set('accept', 'application/json')
 
-    const response = await fetchFunction(`${baseUrl}${path}`, { ...init, headers })
+    const response = await fetchFunction(`${rootUrl}${path}`, { ...init, headers })
 
     if (!response.ok) {
       throw await readErrorResponse(response)

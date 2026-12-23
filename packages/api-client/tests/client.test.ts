@@ -23,6 +23,27 @@ describe('createClient', () => {
     expect(headers.get('accept')).toBe('application/json')
   })
 
+  test('reads the key on each request, so a getter can hand in a new one', async () => {
+    const mock = createFetchMock([jsonResponse(parseBody('done')), jsonResponse(parseBody('done'))])
+    const keys = ['bt_first', 'bt_second']
+    let current = 0
+
+    const client = createClient({
+      get key() {
+        return keys[current] ?? ''
+      },
+      fetch: mock.fetch,
+    })
+
+    await client.getParse(parseId)
+    current = 1
+    await client.getParse(parseId)
+
+    const sent = mock.requests.map(({ init }) => new Headers(init.headers).get('authorization'))
+
+    expect(sent).toEqual(['Bearer bt_first', 'Bearer bt_second'])
+  })
+
   test('takes a base URL with or without a trailing slash, and escapes the id', async () => {
     const mock = createFetchMock([jsonResponse(parseBody('done'))])
     const client = createClient({ key, baseUrl: 'http://localhost:3001/v1/', fetch: mock.fetch })
