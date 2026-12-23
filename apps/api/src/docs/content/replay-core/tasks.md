@@ -3,7 +3,7 @@
 A pose says which frame of which animation to draw, and where. A player who isn't drawn, such as just after a KO, has none.
 
 ```ts draw.ts
-for (const slot of slotsOf(timeline)) {
+for (const slot of slotsBackToFront(timeline, step)) {
   const pose = poseAt(timeline, slot, step)
 
   if (pose) {

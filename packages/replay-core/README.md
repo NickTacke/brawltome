@@ -42,7 +42,7 @@ export const camera = cameraTrack(timeline, bounds, {
 `draw.ts` draws it at a time:
 
 ```ts
-import { objectsAt, poseAt, slotsOf, stepAt, viewToCanvas } from '@brawltome/replay-core'
+import { objectsAt, poseAt, slotsBackToFront, stepAt, viewToCanvas } from '@brawltome/replay-core'
 import { camera, timeline } from './match'
 
 export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
@@ -55,7 +55,7 @@ export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
 
   ctx.setTransform(...viewToCanvas(view, ctx.canvas.width, ctx.canvas.height))
 
-  for (const slot of slotsOf(timeline)) {
+  for (const slot of slotsBackToFront(timeline, step)) {
     const pose = poseAt(timeline, slot, step)
 
     if (pose) {
