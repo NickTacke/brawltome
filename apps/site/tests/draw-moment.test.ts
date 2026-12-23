@@ -90,6 +90,7 @@ describe('drawing a moment', () => {
     const replay = { ...replayOf(player), objects: { animations, sets: new Map([['-', {}]]) } } as unknown as Replay
 
     expect(drawMoment(canvas, { replay, timeline: { ...timeline, objects: [] } }, step, framing, null)).toBe(true)
+
     expect(drawMoment(canvas, { replay, timeline: { ...timeline, objects: [effect] } }, step, framing, null)).toBe(
       false,
     )
