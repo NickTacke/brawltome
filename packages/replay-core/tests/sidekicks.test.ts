@@ -235,6 +235,23 @@ describe('sidekickTrack', () => {
     expect(Math.hypot(placeOf(first).x - 300, placeOf(first).y - 50)).toBeLessThanOrEqual(0.75)
   })
 
+  test('flies on from where it dropped its player, at its full size and in its own colours', () => {
+    const close: Rect = { x: -100, y: -200, width: 1000, height: 500 }
+
+    const states: Sidekick['states'] = [
+      [0, 'carrying'],
+      [90, 'dropping'],
+      [100, 'waiting'],
+    ]
+
+    const [first] = trackOf({ states }, close).at(100, close)
+    const [letGo] = trackOf({}, close).at(100, close)
+
+    expect(Math.hypot(placeOf(first).x - 300, placeOf(first).y - 50)).toBeLessThanOrEqual(0.75)
+    expect(first?.matrix).toEqual(letGo?.matrix ?? [])
+    expect(first?.tint).toEqual(letGo?.tint)
+  })
+
   test('is as small as the side of the bounds that is less in view makes it', () => {
     const wide: Rect = { ...bounds, height: 500 }
     const tall: Rect = { ...bounds, width: 1000 }
