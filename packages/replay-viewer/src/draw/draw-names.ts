@@ -1,6 +1,7 @@
 // the name over each player, as the game's own option shows it: part of the level, so it grows and shrinks with the
 // camera, but never too small to read. sizes are the game's, measured on its replays in level units
 import type { Bubble, Matrix, PlayerPose } from '@brawltome/replay-core'
+import type { Point } from './draw-overlays'
 
 const LETTERS = {
   // capitals of about 33
@@ -176,11 +177,18 @@ export type NamedPlayer = {
   arrowColor?: string
 }
 
-type NamesInput = { levelToCanvas: Matrix; pixelRatio: number; fontFamily: string }
+type NamesInput = {
+  levelToCanvas: Matrix
+  // how far a screen shake moves them, in canvas device pixels. they are placed without it, or a name near an edge
+  // would jump to its other side and back
+  shake: Point
+  pixelRatio: number
+  fontFamily: string
+}
 
 // drawNames draws the name over each of the players, none of them over another
 export function drawNames(ctx: CanvasRenderingContext2D, players: NamedPlayer[], input: NamesInput): void {
-  const { levelToCanvas, pixelRatio, fontFamily } = input
+  const { levelToCanvas, shake, pixelRatio, fontFamily } = input
   const scale = nameScaleOf(levelToCanvas, pixelRatio)
 
   const boxes = players.map(({ name, pose, bubble }) => ({
@@ -194,6 +202,6 @@ export function drawNames(ctx: CanvasRenderingContext2D, players: NamedPlayer[],
   for (const [index, { x, y }] of stacked.entries()) {
     const { name = '', arrowColor } = players[index] ?? {}
 
-    drawName({ ctx, name, x, y, scale, pixelRatio, fontFamily, arrowColor })
+    drawName({ ctx, name, x: x + shake.x, y: y + shake.y, scale, pixelRatio, fontFamily, arrowColor })
   }
 }

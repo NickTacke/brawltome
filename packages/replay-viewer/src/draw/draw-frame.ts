@@ -24,6 +24,7 @@ import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { shortNameOf } from '../short-name'
 import { drawNames } from './draw-names'
+import type { Point } from './draw-overlays'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import { drawFaded } from './faded'
@@ -78,7 +79,13 @@ export type FrameInput = {
   fontFamily?: string
 }
 
-type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
+type Frame = FrameInput & {
+  levelToCanvas: Matrix
+  // the same without the screen shake, which is in device pixels
+  stillToCanvas: Matrix
+  shake: Point
+  scale: number
+}
 
 // a draw call leaves the canvas as it found it. one that throws skips only itself and counts as drawn, so a broken
 // adapter never holds the clock
@@ -358,15 +365,15 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
 }
 
 // a sidekick brings a knocked out player back from over the stage, where no name waits at its edge
-function isComingFromAbove({ match, step, levelToCanvas }: Frame, slot: number, pose: PlayerPose): boolean {
+function isComingFromAbove({ match, step, stillToCanvas }: Frame, slot: number, pose: PlayerPose): boolean {
   const isInPlay = playerStateAt(match.timeline, slot, step)?.isInPlay ?? false
 
-  return !isInPlay && pose.y * levelToCanvas[3] + levelToCanvas[5] < 0
+  return !isInPlay && pose.y * stillToCanvas[3] + stillToCanvas[5] < 0
 }
 
 // over the bubbles, as the game's names are the last thing it draws
 function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
-  const { ctx, match, levelToCanvas, pixelRatio } = frame
+  const { ctx, match, stillToCanvas, shake, pixelRatio } = frame
   const named = [...poses].filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
 
   const players = named.map(([slot, pose]) => {
@@ -378,7 +385,9 @@ function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: 
     return { name: frame.hasFullNames ? fullName : shortNameOf(fullName), pose, bubble, arrowColor }
   })
 
-  drawNames(ctx, players, { levelToCanvas, pixelRatio, fontFamily: frame.fontFamily || 'system-ui, sans-serif' })
+  const fontFamily = frame.fontFamily || 'system-ui, sans-serif'
+
+  drawNames(ctx, players, { levelToCanvas: stillToCanvas, shake, pixelRatio, fontFamily })
 }
 
 function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
@@ -519,26 +528,22 @@ function drawMatch(frame: Frame): boolean {
 // the game counts a shake in pixels of a screen this wide
 const shakeScreenWidth = 1920
 
-function shaken(matrix: Matrix, { match, step, width }: FrameInput): Matrix {
-  const shake = shakeAt(match.timeline, step)
-
-  if (!shake) {
-    return matrix
-  }
-
-  const [a, b, c, d, x, y] = matrix
+function shakeOnCanvas({ isShaking, match, step, width }: FrameInput): Point {
+  const shake = isShaking ? shakeAt(match.timeline, step) : undefined
   const pixels = width / shakeScreenWidth
 
-  return [a, b, c, d, x + shake.x * pixels, y + shake.y * pixels]
+  return shake ? { x: shake.x * pixels, y: shake.y * pixels } : { x: 0, y: 0 }
 }
 
 // drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
 // false while its art is still loading)
 export function drawFrame(input: FrameInput): boolean {
-  const viewMatrix = viewToCanvas(input.view, input.width, input.height)
-  const levelToCanvas = input.isShaking ? shaken(viewMatrix, input) : viewMatrix
+  const stillToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const shake = shakeOnCanvas(input)
+  const [a, b, c, d, x, y] = stillToCanvas
+  const levelToCanvas: Matrix = [a, b, c, d, x + shake.x, y + shake.y]
   // line widths are set in screen pixels, so they keep their size on a 2x screen
-  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
+  const frame: Frame = { ...input, levelToCanvas, stillToCanvas, shake, scale: levelToCanvas[0] / input.pixelRatio }
 
   frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
   frame.ctx.clearRect(0, 0, frame.width, frame.height)

@@ -449,6 +449,15 @@ describe('the names over players', () => {
 
     expect(namesOf(full)).toEqual(['TTM | HAKAI', 'P2'])
     expect(fillsOf(full.ctx).filter(({ color }) => color === '#ff8800')).toHaveLength(1)
+
+    const top = movesOf(full.ctx)[0]?.[1] ?? 0
+    const [corner, tip] = linesOf(full.ctx)
+
+    // under the letters and pointing down, at the player
+    expect(top).toBeGreaterThan(0)
+    expect(corner?.[1]).toBe(top)
+    expect(tip?.[1]).toBeGreaterThan(top)
+    expect(tip?.[0]).toBe(0)
   })
 
   test('a full name over a bubble has no arrow, since the bubble has its own', () => {
@@ -535,6 +544,27 @@ describe('the names over players', () => {
 
     expect(upper?.x).toBe(lower?.x)
     expect(apart).toBeGreaterThan(38 * (1280 / 2400))
+
+    const [upperFull, lowerFull] = placesOf({ ...namedFrame(0), match: prepareMatch(timeline), hasFullNames: true })
+    const fullApart = Math.abs((upperFull?.y ?? 0) - (lowerFull?.y ?? 0))
+
+    // the arrow under the upper one, 39 of the level's units long, lies between them
+    expect(fullApart - apart).toBeCloseTo(39 * (1280 / 2400))
+  })
+
+  test('at the top edge shake with the level, and never jump to the other side of their bubble', () => {
+    const match = prepareMatch({ ...viewerTimeline(), shakes: [[100, 20]] })
+    // both players just over the top
+    const view = { x: -1000, y: 20, width: 2400, height: 1350 }
+
+    for (let step = 100; step < 120; step++) {
+      const still = placesOf({ ...namedFrame(step, view), match })
+      const shaken = placesOf({ ...namedFrame(step, view), match, isShaking: true })
+      const moved = shaken.map(({ y }, index) => Math.abs(y - (still[index]?.y ?? 0)))
+
+      expect(shaken).not.toEqual(still)
+      expect(Math.max(...moved)).toBeLessThan(15)
+    }
   })
 })
 
