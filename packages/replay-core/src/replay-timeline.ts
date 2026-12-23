@@ -54,7 +54,8 @@ export type ReplayObject = {
   alpha?: Series<number>
 }
 
-export type ReplayEvent = { step: number; type: string }
+// a ko names the player knocked out and who did it, null for nobody
+export type ReplayEvent = { step: number; type: string; player?: number; killer?: number | null }
 
 // [x1, y1, x2, y2]
 type CollisionLine = [number, number, number, number]
