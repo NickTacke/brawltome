@@ -35,7 +35,7 @@ export function viewerMatchOf(insights: MatchInsights, kind: MatchKind): ReplayM
       side: player.side,
       name: player.name,
       legendDisplayName: player.legendName,
-      portraitUrl: legendAvatarUrl(player.legendKey),
+      tilePictureUrl: legendAvatarUrl(player.legendKey),
     })),
     map: mapOf(kind.mapFileUrl),
     mapPictureUrl: kind.mapPictureUrl ?? null,
