@@ -1,9 +1,11 @@
 // the backdrop an adapter has for the match it draws. whoever loads one gives its images back when the match is left
 
+import { within } from '../within'
 import type { Backdrop } from './backdrop'
 import { releaseBackdrop } from './backdrop'
 
-type Load = () => Promise<Backdrop | undefined>
+// the signal says when what it loads is no longer wanted
+type Load = (signal: AbortSignal) => Promise<Backdrop | undefined>
 
 export type LevelBackdrop = {
   // runs a load and keeps what it brings until the signal aborts. resolves when the load has ended, and rejects when
@@ -16,39 +18,41 @@ export type LevelBackdrop = {
   settled: () => Promise<void>
 }
 
-export function levelBackdrop(): LevelBackdrop {
+// the backdrop that is held, until the match it is for is left
+function holder() {
   let held: Backdrop | undefined
-  let coming: Promise<void> | undefined
 
-  const hold = async (load: Load, signal: AbortSignal) => {
-    const backdrop = await load()
+  const release = (backdrop: Backdrop) => {
+    releaseBackdrop(backdrop)
 
-    if (!backdrop) {
-      return
+    if (held === backdrop) {
+      held = undefined
     }
+  }
 
+  const hold = (backdrop: Backdrop, signal: AbortSignal) => {
     if (signal.aborted) {
-      releaseBackdrop(backdrop)
+      release(backdrop)
 
       return
     }
 
     held = backdrop
-
-    signal.addEventListener('abort', () => {
-      releaseBackdrop(backdrop)
-
-      if (held === backdrop) {
-        held = undefined
-      }
-    })
+    signal.addEventListener('abort', () => release(backdrop))
   }
 
-  const follow = (load: Load, signal: AbortSignal) => {
+  const clear = () => {
     held = undefined
+  }
 
-    const holding = hold(load, signal)
+  return { hold, clear, shown: () => held }
+}
 
+// the last load that was started, while it is under way
+function latestLoad() {
+  let coming: Promise<void> | undefined
+
+  const start = (loading: Promise<void>) => {
     // a second match may be loading its own by the time this one ends
     const end = () => {
       if (coming === ended) {
@@ -56,24 +60,64 @@ export function levelBackdrop(): LevelBackdrop {
       }
     }
 
-    const ended = holding.then(end, end)
+    const ended = loading.then(end, end)
 
     coming = ended
 
-    return ended.then(() => holding)
+    return ended.then(() => loading)
   }
 
-  return {
-    follow,
-    shown: () => held,
-    isComing: () => coming !== undefined,
-    settled: () => coming ?? Promise.resolve(),
+  return { start, isComing: () => coming !== undefined, settled: () => coming ?? Promise.resolve() }
+}
+
+export function levelBackdrop(): LevelBackdrop {
+  const { hold, clear, shown } = holder()
+  const { start, isComing, settled } = latestLoad()
+
+  const loadAndHold = async (load: Load, signal: AbortSignal) => {
+    const backdrop = await load(signal)
+
+    if (backdrop) {
+      hold(backdrop, signal)
+    }
   }
+
+  const follow = (load: Load, signal: AbortSignal) => {
+    clear()
+
+    return start(loadAndHold(load, signal))
+  }
+
+  return { follow, shown, isComing, settled }
+}
+
+// how long the art of a match leaves the backdrop to its stand-in, once its own level is there
+const waitForStandInMs = 2500
+
+// aborts when the match is left, and when its stand-in has a backdrop after all
+function whileWithoutStandIn(standIn: LevelBackdrop, match: AbortSignal): AbortSignal {
+  const needed = new AbortController()
+  const end = () => needed.abort()
+
+  if (match.aborted) {
+    end()
+  }
+
+  match.addEventListener('abort', end)
+
+  void standIn.settled().then(() => {
+    if (standIn.shown()) {
+      end()
+    }
+  })
+
+  return needed.signal
 }
 
 // backdropAfter is what the art of a match draws: the backdrop its stand-in has, which is on the canvas already, so
-// nothing moves as the art takes over and a match never keeps two. it loads one of its own only when that has none
-export function backdropAfter(standIn: LevelBackdrop | undefined): LevelBackdrop {
+// nothing moves as the art takes over. it loads one of its own when that has none, or is held up. a match never keeps
+// two: the art's own goes when the stand-in's comes after all
+export function backdropAfter(standIn: LevelBackdrop | undefined, waitMs = waitForStandInMs): LevelBackdrop {
   const own = levelBackdrop()
 
   if (!standIn) {
@@ -81,15 +125,21 @@ export function backdropAfter(standIn: LevelBackdrop | undefined): LevelBackdrop
   }
 
   const loadUnlessThere = async (load: Load, signal: AbortSignal) => {
-    await standIn.settled()
+    await within(standIn.settled(), waitMs, signal)
+
+    if (standIn.shown()) {
+      return undefined
+    }
+
     signal.throwIfAborted()
 
-    return standIn.shown() ? undefined : load()
+    return load(signal)
   }
 
   return {
     ...own,
-    follow: (load, signal) => own.follow(() => loadUnlessThere(load, signal), signal),
+    follow: (load, match) => own.follow((signal) => loadUnlessThere(load, signal), whileWithoutStandIn(standIn, match)),
     shown: () => standIn.shown() ?? own.shown(),
+    isComing: () => !standIn.shown() && own.isComing(),
   }
 }

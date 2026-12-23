@@ -66,6 +66,7 @@ const piece = (file: string) => ({ file, x: 0, y: 0, width: 10, height: 10, rota
 const artAssets = {
   'Plat.png': 'art/plat.webp',
   'Lit.png': 'art/lit.webp',
+  'Glow.png': 'art/glow.webp',
   'Backdrop.0': 'sheets/backdrop.webp',
   'BG_Anim.jpg': 'sheets/animated.webp',
   'Outside.png': '../secret.webp',
@@ -298,9 +299,9 @@ describe('the still picture is kept', () => {
   })
 
   test('when any of its images fails, and the ones that came are given back', async () => {
-    const field = { ...backdrop, picture: 'BG_Anim.jpg', art: [piece('Lit.png')] }
+    const field = { ...backdrop, picture: 'BG_Anim.jpg', art: [piece('Lit.png'), piece('Glow.png')] }
 
-    for (const lost of ['sheets/backdrop.webp', 'sheets/animated.webp', 'art/lit.webp']) {
+    for (const lost of ['sheets/backdrop.webp', 'sheets/animated.webp', 'art/lit.webp', 'art/glow.webp']) {
       made = []
       gone = new Set([lost])
 
@@ -367,6 +368,10 @@ describe('the still picture is kept', () => {
     ['platform art outside the store', { ...backdrop, art: [piece('Lit.png'), piece('Outside.png')] }],
     ['a platform whose movement is not there', { ...backdrop, art: [{ ...piece('Lit.png'), movement: 7 }] }],
     ['an element without a place', { ...backdrop, elements: [{ animation: 0 }] }],
+    ...[-1, 1.5, '1'].map((plays): [string, unknown] => [
+      `an element that plays ${JSON.stringify(plays)} rounds`,
+      { ...backdrop, elements: [{ ...backdrop.elements[0], plays }] },
+    ]),
     ['an element that starts past its end', { ...backdrop, elements: [{ ...backdrop.elements[0], startFrame: 100 }] }],
   ]
 
