@@ -27,6 +27,24 @@ function dropSafeIntegerBounds(value: unknown): void {
   Object.values(value).forEach(dropSafeIntegerBounds)
 }
 
+function listOperations(document: JsonObject): JsonObject[] {
+  const paths = isJsonObject(document.paths) ? Object.values(document.paths) : []
+
+  return paths.flatMap((path) => (isJsonObject(path) ? Object.values(path) : [])).filter(isJsonObject)
+}
+
+// oRPC says every query parameter may be empty and unencoded, but a `+` in a time then arrives as a space
+function dropLooseQueryRules(document: JsonObject): void {
+  for (const { parameters } of listOperations(document)) {
+    const described = Array.isArray(parameters) ? parameters.filter(isJsonObject) : []
+
+    for (const parameter of described) {
+      delete parameter.allowEmptyValue
+      delete parameter.allowReserved
+    }
+  }
+}
+
 function listErrorCodes(response: JsonObject): string[] {
   const content = isJsonObject(response.content) ? response.content['application/json'] : undefined
   const schema = isJsonObject(content) ? content.schema : undefined
@@ -46,11 +64,8 @@ function listErrorCodes(response: JsonObject): string[] {
 
 // oRPC describes an error response by its status alone; the codes it can carry say more
 function describeErrorResponses(document: JsonObject): void {
-  const paths = isJsonObject(document.paths) ? Object.values(document.paths) : []
-  const operations = paths.flatMap((path) => (isJsonObject(path) ? Object.values(path) : []))
-
-  for (const operation of operations) {
-    const responses = isJsonObject(operation) && isJsonObject(operation.responses) ? operation.responses : {}
+  for (const operation of listOperations(document)) {
+    const responses = isJsonObject(operation.responses) ? operation.responses : {}
 
     for (const [status, response] of Object.entries(responses)) {
       if (!isJsonObject(response) || response.description !== status) {
@@ -74,6 +89,7 @@ export function makeReadable(document: object): JsonObject {
   }
 
   dropSafeIntegerBounds(readable)
+  dropLooseQueryRules(readable)
   describeErrorResponses(readable)
 
   return readable

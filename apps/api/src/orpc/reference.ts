@@ -23,6 +23,8 @@ const introduction = [
   '',
   `\`${PUBLIC_BASE_URL}\``,
   '',
+  'v1 only gets additions: new fields and values can appear, nothing goes away.',
+  '',
   '## Authentication',
   '',
   '`Authorization: Bearer bt_<32 letters and digits>`. Make a key on your',
