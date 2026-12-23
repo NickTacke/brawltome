@@ -10,7 +10,7 @@ export type DrawnItem = { slot: number; object?: undefined } | { slot?: undefine
 // under every player
 export function drawOrderAt(timeline: Pick<Timeline, 'state'>, step: number, objects: ObjectPose[]): DrawnItem[] {
   const players = slotsOf(timeline).map((slot) => {
-    return { item: { slot }, order: valueAt(timeline.state[String(slot)]?.order, Math.floor(step)) ?? 0 }
+    return { item: { slot }, order: valueAt(timeline.state[String(slot)]?.order, step) ?? 0 }
   })
 
   const drawn = objects.map((object) => {
