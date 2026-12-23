@@ -46,9 +46,7 @@ function listErrorCodes(responses: Record<string, Response>): ErrorCode[] {
   })
 }
 
-function renderParameters(allParameters: Parameter[], inline: InlineRenderer): string {
-  const parameters = allParameters.filter((parameter) => parameter.in === 'path')
-
+function renderParameters(title: string, parameters: Parameter[], inline: InlineRenderer): string {
   if (parameters.length === 0) {
     return ''
   }
@@ -63,7 +61,7 @@ function renderParameters(allParameters: Parameter[], inline: InlineRenderer): s
     required: parameters.filter((parameter) => parameter.required).map((parameter) => parameter.name),
   }
 
-  return `<h3>Path parameters</h3>${renderFields(fields, inline, 'request')}`
+  return `<h3>${title}</h3>${renderFields(fields, inline, 'request')}`
 }
 
 function renderRequestBody(operation: Operation, inline: InlineRenderer): string {
@@ -136,6 +134,9 @@ function renderEndpoint(
   inline: InlineRenderer,
 ): string {
   const { operation } = endpoint
+  const parameters = operation.parameters ?? []
+  const pathParameters = parameters.filter((parameter) => parameter.in === 'path')
+  const queryParameters = parameters.filter((parameter) => parameter.in === 'query')
 
   return `<section class="endpoint">
 <div class="endpoint-head">
@@ -145,7 +146,8 @@ ${markdown(operation.description ?? '').html}
 </div>
 ${renderExamples(endpoint, baseUrl, markdown)}
 <div class="endpoint-details">
-${renderParameters(operation.parameters ?? [], inline)}
+${renderParameters('Path parameters', pathParameters, inline)}
+${renderParameters('Query parameters', queryParameters, inline)}
 ${renderRequestBody(operation, inline)}
 ${renderResponse(operation, inline)}
 ${renderErrors(operation)}
