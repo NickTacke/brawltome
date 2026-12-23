@@ -385,7 +385,8 @@
         "behind": true,
         "animation": [[0, 0, 0.384, 0.384], [52, 0, 0, 0.384]],
         "transform": [[0, 1, 0, 0, 1, 0, 0.6], [3, 1, 0, 0, 1, 0, 5.5]],
-        "alpha": []
+        "alpha": [],
+        "tint": null
       }
     ],
     "objectAnimations": [
@@ -504,7 +505,8 @@
         "parent": null
       }
     ],
-    "shakes": null
+    "shakes": null,
+    "sidekicks": null
   },
   "replayApi.art": {
     "state": "ready",

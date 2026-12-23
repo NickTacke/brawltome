@@ -71,6 +71,7 @@ const objectSchema = z.object({
   animation: animationRunsSchema,
   transform: z.array(z.tuple([step, z.number(), z.number(), z.number(), z.number(), z.number(), z.number()])),
   alpha: seriesOf(z.number()),
+  tint: z.tuple([z.number().int(), z.number().int(), z.number()]).optional(),
 })
 
 const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
@@ -98,6 +99,7 @@ const timelineSchema = z.object({
   launches: z.unknown().optional(),
   casts: z.unknown().optional(),
   shakes: z.unknown().optional(),
+  sidekicks: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -110,14 +112,15 @@ export type ReadReplayTimeline =
   // a custom room, which bh-native records no timeline for
   | { status: 'no-timeline' }
 
-export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches' | 'casts' | 'shakes'
+export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches' | 'casts' | 'shakes' | 'sidekicks'
 
-type EntryField = 'hitboxes' | 'launches' | 'casts' | 'shakes'
+type EntryField = 'hitboxes' | 'launches' | 'casts' | 'shakes' | 'sidekicks'
 
 export type Dropped =
   // a field the line has that doesn't fit the contract, which goes out as null
   | { kind: 'field'; field: OwnField }
-  // hitbox parts, launches, casts or shakes left out one by one; isEmptied when a list that had some comes out with none
+  // hitbox parts, launches, casts, shakes or sidekicks left out one by one; isEmptied when a list that had some comes
+  // out with none
   | { kind: 'entries'; field: EntryField; count: number; isEmptied: boolean }
 
 // null for a custom room; throws for a line of a replay that didn't play. onDropped hears of what the line has that
@@ -173,6 +176,7 @@ function ownFieldsOf(timeline: Timeline, onDropped: (dropped: Dropped) => void):
     launches: readField('launches', entriesThatFit('launches', timeline.launches, onDropped)),
     casts: readField('casts', castsThatFit(timeline.casts, onDropped)),
     shakes: readField('shakes', entriesThatFit('shakes', timeline.shakes, onDropped)),
+    sidekicks: readField('sidekicks', entriesThatFit('sidekicks', sidekicksOf(timeline.sidekicks), onDropped)),
   }
 }
 
@@ -248,6 +252,7 @@ function partCountOf(runs: Array<{ steps: unknown[][] }>): number {
 const entrySchemas = {
   launches: replayTimelineSchema.shape.launches.unwrap().element,
   shakes: replayTimelineSchema.shape.shakes.unwrap().element,
+  sidekicks: replayTimelineSchema.shape.sidekicks.unwrap().element,
 }
 
 // one entry that doesn't fit, such as a launch whose strength bh-native wrote as null, drops out on its own, not the
@@ -267,6 +272,19 @@ function entriesThatFit(
   tellOfDroppedEntries(field, counts, onDropped)
 
   return kept
+}
+
+const sidekicksLineSchema = z.array(z.object({ look: z.unknown(), tint: z.unknown() }).partial().loose())
+
+// the line leaves out a look and a tint there is none of
+function sidekicksOf(sidekicks: unknown): unknown {
+  const read = sidekicksLineSchema.safeParse(sidekicks)
+
+  if (!read.success) {
+    return sidekicks
+  }
+
+  return read.data.map((sidekick) => ({ ...sidekick, look: sidekick.look ?? null, tint: sidekick.tint ?? null }))
 }
 
 const castSchema = replayTimelineSchema.shape.casts.unwrap().element
@@ -397,6 +415,7 @@ function objectOf(object: LineObject): ReplayTimelineContract['objects'][number]
     animation: object.animation,
     transform: object.transform,
     alpha: object.alpha,
+    tint: object.tint ?? null,
   }
 }
 

@@ -94,6 +94,7 @@ export function viewerTimeline(): ReplayTimeline {
           [200, 1, 0, 0, 1, 500, -100],
         ],
         alpha: [],
+        tint: null,
       },
     ],
     objectAnimations: [{ class: 'a__AnimationWeaponHammer', name: 'Thrown' }],
@@ -105,5 +106,6 @@ export function viewerTimeline(): ReplayTimeline {
     launches: null,
     casts: null,
     shakes: null,
+    sidekicks: null,
   }
 }

@@ -110,6 +110,7 @@ export function replayTimeline(): ReplayTimeline {
           [30, 1, 0, 0, 1, 100, 0],
         ],
         alpha: [],
+        tint: null,
       },
     ],
     objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
@@ -121,6 +122,7 @@ export function replayTimeline(): ReplayTimeline {
     launches: null,
     casts: null,
     shakes: null,
+    sidekicks: null,
   }
 }
 

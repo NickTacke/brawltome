@@ -26,6 +26,7 @@ type RawLine = {
     launches?: unknown
     casts?: unknown
     shakes?: unknown
+    sidekicks?: unknown
   }
 }
 
@@ -528,6 +529,47 @@ describe('replay timeline', () => {
     expect(dropped).toEqual([{ kind: 'entries', field: 'shakes', count: 1, isEmptied: false }])
   })
 
+  test('passes the sidekicks on, without one that does not fit', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    const sidekick = {
+      slot: 1,
+      file: 'Animation_Robot.swf',
+      class: 'a__AnimationRobot',
+      area: [-1000, -450, 2000, 1050],
+      states: [[0, 'waiting']],
+      animation: [[0, 0, 0, 0.5]],
+      transform: [],
+    }
+
+    line.timeline.sidekicks = [
+      { ...sidekick, look: 3, tint: [0, 7563118, 0.44] },
+      { ...sidekick, slot: 2 },
+      { ...sidekick, slot: 3, states: [[0, 'dancing']] },
+    ]
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.sidekicks).toMatchObject([
+      { slot: 1, look: 3, tint: [0, 7563118, 0.44] },
+      { slot: 2, look: null, tint: null },
+    ])
+
+    expect(dropped).toEqual([{ kind: 'entries', field: 'sidekicks', count: 1, isEmptied: false }])
+  })
+
+  test("passes a companion's colour on, null for any other object", () => {
+    const line = readFixtureLine()
+
+    Object.assign(line.timeline.objects[0] ?? {}, { tint: [0, 5518660, 0.24] })
+
+    const tints = trimmed(line).objects.map(({ tint }) => tint)
+
+    expect(tints[0]).toEqual([0, 5518660, 0.24])
+    expect(tints[1]).toBeNull()
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
@@ -540,6 +582,7 @@ describe('replay timeline', () => {
       launches: null,
       casts: null,
       shakes: null,
+      sidekicks: null,
       animations: [],
       playerLooks: [],
       objects: [],

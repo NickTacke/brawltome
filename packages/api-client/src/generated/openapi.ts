@@ -1331,6 +1331,12 @@ export interface operations {
                                 number,
                                 number
                             ][];
+                            /** @description The level's colour on a companion, null for any other object */
+                            tint: [
+                                number,
+                                number,
+                                number
+                            ] | null;
                         }[];
                         /** @description Indexed by `objects.animation` */
                         objectAnimations: {
@@ -1504,6 +1510,51 @@ export interface operations {
                             number,
                             number
                         ][] | null;
+                        /** @description Per player, the sidekick that carries them back in after a KO */
+                        sidekicks: {
+                            slot: number;
+                            /** @description SWF file */
+                            file: string;
+                            /** @description Animation class */
+                            class: string;
+                            /** @description Index into `objectLooks` */
+                            look: number | null;
+                            /** @description The level's colour on it while it waits and comes, 0.01 more of it each step after it lets go */
+                            tint: [
+                                number,
+                                number,
+                                number
+                            ] | null;
+                            /** @description `[x, y, width, height]` it flies about in while it waits */
+                            area: [
+                                number,
+                                number,
+                                number,
+                                number
+                            ];
+                            /** @description `waiting`, `coming` for its player after a KO, `carrying` them in, `dropping` them, `passing` over for the Sidekick Summoner, `hidden` in a taunt, or `gone` with a player who is out */
+                            states: [
+                                number,
+                                "waiting" | "coming" | "carrying" | "dropping" | "passing" | "hidden" | "gone"
+                            ][];
+                            /** @description `[step, animation, firstFrame, framesPerStep]`. `animation` indexes `objectAnimations`, null while nothing is shown. Frame at step s: `floor(firstFrame + framesPerStep * (s - step))`, held on the last frame */
+                            animation: [
+                                number,
+                                number | null,
+                                number,
+                                number
+                            ][];
+                            /** @description As on `objects`, while it carries, drops or passes. The game picks where it waits at random and draws it by the camera, so a replay doesn't have that */
+                            transform: [
+                                number,
+                                number,
+                                number,
+                                number,
+                                number,
+                                number,
+                                number
+                            ][];
+                        }[] | null;
                     };
                 };
             };
