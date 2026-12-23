@@ -79,7 +79,7 @@ error.data // what else the API said
 'UNAUTHORIZED' // 401, the key is missing or wrong
 'KEY_REVOKED' // 401, the key was revoked
 'RATE_LIMITED' // 429, too many requests; a `waitFor` call sits it out
-'DAILY_LIMIT' // 429, no uploads left today, for your key or all public ones
+'DAILY_LIMIT' // 429, no uploads left today, for you or all accounts together
 'TOO_MANY_PENDING' // 429, 50 files still wait on their parse
 'FILE_TOO_LARGE' // 413, the file is over 2 MiB
 'NOT_A_REPLAY' // 422, the file isn't a Brawlhalla replay
