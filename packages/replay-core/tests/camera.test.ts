@@ -86,6 +86,50 @@ describe('the items the camera frames', () => {
     expect(itemsAt(340)).toEqual([])
   })
 
+  // a throw from (0, 0): one key every three steps, each so much further along and down
+  const thrown = (moves: Array<[number, number]>) => {
+    const object = itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 100 + moves.length * 3 + 500 })
+    let [x, y] = [0, 0]
+
+    object.transform = [[100, 1, 0, 0, 1, x, y]]
+
+    moves.forEach(([alongBy, downBy], index) => {
+      x += alongBy
+      y += downBy
+      object.transform.push([100 + (index + 1) * 3, 1, 0, 0, 1, x, y])
+    })
+
+    return framedAt(object)
+  }
+
+  test('a thrown gadget past its bounces, until it is slow on level ground', () => {
+    const itemsAt = thrown([
+      [60, 40],
+      [60, -40],
+      [60, 0],
+      [60, 0],
+      [50, 0],
+      [40, 0],
+    ])
+
+    // 19.2 a step is slow
+    expect(itemsAt(100)).toEqual([{ x: 0, y: -125 / 2, hard: true }])
+    expect(itemsAt(111)).toHaveLength(1)
+    expect(itemsAt(112)).toEqual([])
+  })
+
+  test('a thrown gadget at the top of its arc, where it is slow and level for a moment', () => {
+    const itemsAt = thrown([
+      [10, -5],
+      [10, 0],
+      [10, 5],
+      [10, 10],
+    ])
+
+    expect(itemsAt(106)).toHaveLength(1)
+    expect(itemsAt(400)).toHaveLength(1)
+  })
+
   test('no crate or gadget with more than two players', () => {
     for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
       expect(framedAt(itemOf({ class: name, owner: null, from: 100, to: 900 }), 3)(200)).toEqual([])

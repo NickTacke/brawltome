@@ -33,6 +33,8 @@ export const CAMERA = {
   itemRoomY: 180,
   itemReach: 25 * 0.384,
   itemMs: 5000,
+  // a thrown item on the ground is at rest once it moves no more than this a step (`_-U3X._-WB`, 50 x 0.384)
+  restSpeed: 50 * 0.384,
   // the window pans this much of the way to the players' middle each update (0x09a1)
   panRate: 0.025,
   // the view's least size (0x0cef), or the screen's in pixels where that's bigger; never more than the bounds
@@ -588,9 +590,30 @@ function flightEndOf(object: CameraObject): number {
   return object.to
 }
 
-// itemsOfObject is what an object pulls at the camera with: in a match of two players, a thrown weapon in flight, and
-// a crate or a gadget from when it falls until 5 seconds after it was made; in any match, a thrown weapon in its last
-// steps as it fades
+// rollEndOf is the step a thrown gadget comes to rest: it bounces and rolls on where a weapon's flight ends, until it
+// is slow on level ground
+function rollEndOf(object: CameraObject): number {
+  const keys = object.transform
+
+  const isLevel = (index: number) => index >= keys.length || Math.abs(keys[index][6] - keys[index - 1][6]) < 0.5
+
+  for (let index = 1; index < keys.length; index++) {
+    const [from, , , , , fromX] = keys[index - 1]
+    const [to, , , , , toX] = keys[index]
+    const isSlow = Math.abs(toX - fromX) <= CAMERA.restSpeed * (to - from)
+
+    // one at the top of its arc is level only for a moment
+    if (isSlow && isLevel(index) && isLevel(index + 1)) {
+      return from
+    }
+  }
+
+  return object.to
+}
+
+// itemsOfObject is what an object pulls at the camera with: in a match of two players, a thrown weapon in flight, a
+// thrown gadget until it comes to rest, and a crate or a gadget from when it falls until 5 seconds after it was made;
+// in any match, a thrown weapon in its last steps as it fades
 function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: CameraOptions): Item[] {
   const isWeapon = object.class.startsWith(weaponClass)
   const height = options.itemHeights?.[object.class] ?? ITEM_HEIGHTS[object.class]
@@ -622,7 +645,7 @@ function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: Cam
   const items: Item[] = []
 
   if (isTwoPlayers) {
-    items.push({ from: object.from, to: flightEndOf(object), hard: true, keys, drop })
+    items.push({ from: object.from, to: isWeapon ? flightEndOf(object) : rollEndOf(object), hard: true, keys, drop })
   }
 
   if (object.alpha?.length) {
