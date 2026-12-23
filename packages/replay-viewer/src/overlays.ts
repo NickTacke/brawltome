@@ -59,7 +59,7 @@ export const OVERLAY_LABELS: Record<OverlayName, string> = {
   trail: 'Trail',
   path: 'Stock path',
   hitboxes: 'Hitboxes',
-  stage: 'Collision and blast zones',
+  stage: 'Stage lines',
   hurtboxes: 'Hurtboxes',
   launches: 'Launch and DI',
   stun: 'Stun',
