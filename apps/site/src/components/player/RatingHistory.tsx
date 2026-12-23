@@ -12,10 +12,10 @@ import { RecentMatches } from './RecentMatches'
 import type { HistoryPoint } from './rating-seasons'
 import { lastPoint } from './rating-seasons'
 import type { LadderRun } from './recent-matches'
-import { recentEntries } from './recent-matches'
+import { recentRows } from './recent-matches'
 
 const sectionTitle = 'flex h-9 items-center text-xl font-bold text-strong'
-const plotHeight = 'h-[15.5rem]'
+const plotHeight = 'h-[17rem]'
 const chartModes: ChartMode[] = ['1v1', '2v2', 'solo2v2']
 const restLabels: Record<ChartMode, string> = { '1v1': 'Older', '2v2': 'More teams', solo2v2: 'More' }
 
@@ -51,7 +51,7 @@ function isOnLine(run: LadderRun, line: ChartLine): boolean {
   return line.isCurrent && (run.mode === '1v1' || run.lineId === line.id)
 }
 
-function PlotOrNote({ line, pointedRun }: { line: ChartLine | undefined; pointedRun: LadderRun | null }) {
+function PlotOrNote({ line, litRun }: { line: ChartLine | undefined; litRun: LadderRun | null }) {
   if (!hasLine(line)) {
     return (
       <p className={`flex items-center justify-center border-b border-line/70 text-sm text-soft ${plotHeight}`}>
@@ -64,7 +64,7 @@ function PlotOrNote({ line, pointedRun }: { line: ChartLine | undefined; pointed
     <RatingChart
       label={`Rating of ${line.title}, from ${line.points[0].rating} to ${lastPoint(line.points).rating}`}
       points={line.points}
-      litSpan={pointedRun && isOnLine(pointedRun, line) ? pointedRun : null}
+      litSpan={litRun && isOnLine(litRun, line) ? litRun : null}
       heightClass={plotHeight}
     />
   )
@@ -101,15 +101,19 @@ type RatingHistoryProps = {
 
 export function RatingHistory({ playerId, history, seasonStarts, ladders, matches, loadedAt }: RatingHistoryProps) {
   const lines = useMemo(() => linesByMode(history, seasonStarts, ladders), [history, seasonStarts, ladders])
-  const entries = useMemo(() => recentEntries(ladders, matches, playerId), [ladders, matches, playerId])
+  const rows = useMemo(() => recentRows(ladders, matches, playerId), [ladders, matches, playerId])
   const { modes, mode, setMode, shown, line, pickLine } = useLinePick(lines)
   const [pointedRun, setPointedRun] = useState<LadderRun | null>(null)
+  const [pickedRun, setPickedRun] = useState<LadderRun | null>(null)
 
-  if (modes.length === 0 && entries.length === 0) {
+  if (modes.length === 0 && rows.timed.length + rows.untimed.length === 0) {
     return null
   }
 
+  // a phone has no pointing, so a picked one stays lit
   function pickRun(run: LadderRun) {
+    setPickedRun(run === pickedRun ? null : run)
+
     const lineOfRun = lines[run.mode].find((each) => isOnLine(run, each))
 
     if (lineOfRun) {
@@ -131,7 +135,11 @@ export function RatingHistory({ playerId, history, seasonStarts, ladders, matche
               label="Ranked mode"
               value={mode}
               options={modes.map((value) => ({ value, label: modeNames[value] }))}
-              onChange={setMode}
+              onChange={(value) => {
+                setPickedRun(null)
+                setMode(value)
+              }}
+              hinted={pointedRun?.mode}
             />
           )
         }
@@ -139,12 +147,26 @@ export function RatingHistory({ playerId, history, seasonStarts, ladders, matche
         isHeaderEndHiddenWhenClosed
       >
         {shown.length > 0 && (
-          <LineTiles lines={shown} restLabel={restLabels[mode]} selectedId={line?.id ?? ''} onSelect={pickLine} />
+          <LineTiles
+            lines={shown}
+            restLabel={restLabels[mode]}
+            selectedId={line?.id ?? ''}
+            onSelect={(id) => {
+              setPickedRun(null)
+              pickLine(id)
+            }}
+          />
         )}
         {totals && <div className="mt-2 sm:hidden">{totals}</div>}
         <div className="mt-3 grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1.9fr)_minmax(14rem,1fr)]">
-          <PlotOrNote line={line} pointedRun={pointedRun} />
-          <RecentMatches entries={entries} loadedAt={loadedAt} onPoint={setPointedRun} onPick={pickRun} />
+          <PlotOrNote line={line} litRun={pointedRun ?? pickedRun} />
+          <RecentMatches
+            rows={rows}
+            pickedRun={pickedRun}
+            loadedAt={loadedAt}
+            onPoint={setPointedRun}
+            onPick={pickRun}
+          />
         </div>
       </MobileCollapse>
     </section>

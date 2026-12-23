@@ -28,15 +28,20 @@ type ResultFigureProps = {
   line: Line
   // what a free for all says instead of a score
   word?: string
+  size?: string
 }
 
 // how the match ended for the player it is read through, in the colour of that
-export function ResultFigure({ line, word = freeForAllWord(line.result) }: ResultFigureProps) {
+export function ResultFigure({
+  line,
+  word = freeForAllWord(line.result),
+  size = 'text-xl lg:text-2xl',
+}: ResultFigureProps) {
   const { view, result } = line
   const figure = view.kind === 'versus' ? `${view.firstScore}–${view.secondScore}` : word
 
   return (
-    <span className={`text-xl font-bold tracking-tight whitespace-nowrap tabular-nums lg:text-2xl ${toneOf(result)}`}>
+    <span className={`font-bold tracking-tight whitespace-nowrap tabular-nums ${size} ${toneOf(result)}`}>
       {figure}
     </span>
   )

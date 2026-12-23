@@ -105,6 +105,17 @@ describe('rating history', () => {
     expect(graphLabel()).toBe('Rating of Eight, from 1500 to 1530')
   })
 
+  test('a picked one stays marked until another graph is chosen', async () => {
+    await show(seasonRatings, [team])
+    await click('2v2 with Eight')
+
+    expect(buttonNamed('2v2 with Eight').getAttribute('aria-pressed')).toBe('true')
+
+    await click('1v1')
+
+    expect(buttonNamed('2v2 with Eight').getAttribute('aria-pressed')).toBe('false')
+  })
+
   test('a player without 1v1 opens on the ladder that has a line', async () => {
     await show([], [soloQueue, team])
 

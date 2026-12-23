@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract } from '@brawltome/contracts'
 import type { Ladder } from '../src/components/player/chart-lines'
 import { linesByMode } from '../src/components/player/chart-lines'
-import { recentEntries } from '../src/components/player/recent-matches'
+import type { RecentRows } from '../src/components/player/recent-matches'
+import { recentRows } from '../src/components/player/recent-matches'
 
 type Point = Ladder['points'][number]
 
@@ -64,12 +65,34 @@ function matchReadAt(id: string, parsedAt: string, playedAt: string | null): Mat
   }
 }
 
-describe('recent matches', () => {
-  test('an evening of 1v1 is one row', () => {
-    const entries = recentEntries([oneVsOne], [], 7)
+function idsOf(rows: RecentRows) {
+  return {
+    timed: rows.timed.map((row) =>
+      row.kind === 'run' ? [row.run.lineId, ...row.matches.map(({ line }) => line.match.id)] : row.match.line.match.id,
+    ),
+    untimed: rows.untimed.map(({ line }) => line.match.id),
+  }
+}
 
-    expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({ kind: 'run', run: { mode: '1v1', games: 6, wins: 4, ratingChange: 60 } })
+function untimedMatches(count: number): MatchSummaryContract[] {
+  return Array.from({ length: count }, (_, index) => matchReadAt(`match-${index}`, '2026-12-23T10:00:00.000Z', null))
+}
+
+// a run a day, the newest on the last one
+function teamPlayingEveryDay(days: number): Ladder {
+  const points = Array.from({ length: days + 1 }, (_, day) =>
+    point(`2026-12-${String(day + 10)}T18:00:00.000Z`, day * 5, day * 3, 1500 + day * 10),
+  )
+
+  return teamWith(8, 'Eight', points)
+}
+
+describe('recent matches', () => {
+  test('an evening of 1v1 is one row that says what it ended on', () => {
+    const { timed } = recentRows([oneVsOne], [], 7)
+
+    expect(timed).toHaveLength(1)
+    expect(timed[0]).toMatchObject({ run: { mode: '1v1', games: 6, wins: 4, ratingChange: 60, rating: 1560 } })
   })
 
   test('a team has a row for each change that came with games', () => {
@@ -80,45 +103,75 @@ describe('recent matches', () => {
       point('2026-12-22T18:00:00.000Z', 15, 7, 1480),
     ])
 
-    const entries = recentEntries([team], [], 7)
+    const { timed } = recentRows([team], [], 7)
 
-    expect(entries.map((entry) => entry.kind === 'run' && [entry.run.games, entry.run.wins])).toEqual([
+    expect(timed.map((row) => row.kind === 'run' && [row.run.games, row.run.wins])).toEqual([
       [1, 1],
       [4, 1],
     ])
   })
 
-  test('replays and ladder games stand together, the newest first', () => {
-    const entries = recentEntries(
-      [oneVsOne],
-      [
-        matchReadAt('later', '2026-12-23T10:00:00.000Z', '2026-12-22T21:00:00.000Z'),
-        matchReadAt('earlier', '2026-12-23T10:00:00.000Z', '2026-12-21T21:00:00.000Z'),
-      ],
-      7,
-    )
+  test('a ranked match stands under the run it was played in', () => {
+    const during = matchReadAt('during', '2026-12-23T10:00:00.000Z', '2026-12-22T19:00:00.000Z')
+    const beforeFirstReading = matchReadAt('early', '2026-12-23T10:00:00.000Z', '2026-12-22T18:05:00.000Z')
+    const after = matchReadAt('after', '2026-12-23T10:00:00.000Z', '2026-12-22T21:00:00.000Z')
 
-    expect(entries.map((entry) => (entry.kind === 'match' ? entry.line.match.id : entry.run.lineId))).toEqual([
-      'later',
-      '1v1',
-      'earlier',
+    expect(idsOf(recentRows([oneVsOne], [beforeFirstReading, during, after], 7)).timed).toEqual([
+      'after',
+      ['1v1', 'during', 'early'],
     ])
   })
 
-  test('a match nobody knows the time of says its patch instead of a time', () => {
-    const [entry] = recentEntries([], [matchReadAt('undated', '2026-12-23T10:00:00.000Z', null)], 7)
+  test('a custom match stands on its own, also when it was played during a run', () => {
+    const custom = {
+      ...matchReadAt('custom', '2026-12-23T10:00:00.000Z', '2026-12-22T19:00:00.000Z'),
+      isRanked: false,
+      isCustom: true,
+    }
 
-    expect(entry).toMatchObject({ undatedLabel: 'Patch 11.02', at: Date.parse('2026-12-23T10:00:00.000Z') })
+    expect(idsOf(recentRows([oneVsOne], [custom], 7)).timed).toEqual([['1v1'], 'custom'])
   })
 
-  test('shows five', () => {
-    const matches = [1, 2, 3, 4, 5, 6].map((day) =>
-      matchReadAt(String(day), `2026-12-0${day}T10:00:00.000Z`, `2026-12-0${day}T10:00:00.000Z`),
-    )
+  test('a 2v2 match stands under the run of its own team', () => {
+    const readings = [point('2026-12-22T12:00:00.000Z', 10, 5, 1500), point('2026-12-22T18:00:00.000Z', 14, 8, 1530)]
+    const alone = matchReadAt('doubles', '2026-12-23T10:00:00.000Z', '2026-12-22T15:00:00.000Z')
+    const [you, opponent] = alone.players
 
-    const entries = recentEntries([], matches, 7)
+    if (!you || !opponent) {
+      throw new Error('build the 2v2 match: the 1v1 it starts from has no players')
+    }
 
-    expect(entries.map((entry) => entry.kind === 'match' && entry.line.match.id)).toEqual(['6', '5', '4', '3', '2'])
+    const doubles = {
+      ...alone,
+      hasTeams: true,
+      players: [
+        { ...you, team: 1 },
+        { ...you, team: 1, slot: 3, brawlhallaId: 9 },
+        { ...opponent, team: 2 },
+        { ...opponent, team: 2, slot: 4, brawlhallaId: 10 },
+      ],
+    }
+
+    const ladders = [teamWith(11, 'Eleven', readings), teamWith(9, 'Nine', readings)]
+
+    expect(idsOf(recentRows(ladders, [doubles], 7)).timed).toEqual([['2v2-11'], ['2v2-9', 'doubles']])
+  })
+
+  test('matches nobody knows the time of stand apart from the rest', () => {
+    expect(idsOf(recentRows([oneVsOne], untimedMatches(1), 7))).toEqual({ timed: [['1v1']], untimed: ['match-0'] })
+  })
+
+  test('shows six lines', () => {
+    expect(recentRows([], untimedMatches(8), 7).untimed).toHaveLength(6)
+    expect(recentRows([teamPlayingEveryDay(8)], [], 7).timed).toHaveLength(6)
+  })
+
+  test('neither ranked games nor replays push the other out', () => {
+    const busy = recentRows([teamPlayingEveryDay(8)], untimedMatches(8), 7)
+    const quiet = recentRows([teamPlayingEveryDay(1)], untimedMatches(8), 7)
+
+    expect([busy.timed.length, busy.untimed.length]).toEqual([4, 2])
+    expect([quiet.timed.length, quiet.untimed.length]).toEqual([1, 5])
   })
 })
 
