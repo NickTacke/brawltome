@@ -133,7 +133,8 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   answer at all end the run, since V1 is down then. A run of four and a half minutes starts no new guild. V1's cache keeps
   an error for about 10 s and gives it to every guild asked for on the same page, so one guild that is gone fails the
   healthy ones after it. So the run asks a page nothing for 12 s after a failed call, and then asks for that guild once
-  more. A section that never answered, or not for two days, rests for four hours
+  more. A section that hasn't answered for two days rests for a day, and one of a guild we have known for
+  less than that for four hours
 
 After its refreshes, every `clan-leaderboard-refresh` run also rates the 1,500 stored clans rated longest ago, so each
 clan's `ratings` row is about half an hour old at most. That step reads our own data only and goes on when V1 is down.
