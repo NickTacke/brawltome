@@ -1,9 +1,19 @@
+import { Link } from '@tanstack/react-router'
 import { skeletonBarStyle } from '../table-styles'
+import { keepFieldFocus } from './keep-field-focus'
 import { SearchResultList } from './SearchResultList'
+import { typedPlayerId } from './search-keys'
+import { activeResultRowStyle, resultRowStyle } from './search-styles'
 import type { ResultView } from './use-result-view'
 import type { SearchAnswer } from './use-search-results'
 
-type SearchPanelProps = { answer: SearchAnswer; view: ResultView; query: string; onOpen: (position: number) => void }
+type SearchPanelProps = {
+  answer: SearchAnswer
+  view: ResultView
+  query: string
+  onOpen: (position: number) => void
+  onOpenId: () => void
+}
 
 const loadingNameWidths = ['w-32', 'w-24', 'w-40']
 
@@ -27,9 +37,25 @@ function Message({ text }: { text: string }) {
   return <p className="px-3 py-6 text-center text-sm text-soft">{text}</p>
 }
 
-function PanelBody({ answer, view, query, onOpen }: SearchPanelProps) {
+// a player the search doesn't know yet still has a page, enter opens it too
+function UnknownPlayerRow({ playerId, onOpen }: { playerId: number; onOpen: () => void }) {
+  return (
+    <Link
+      to="/player/$id"
+      params={{ id: String(playerId) }}
+      onMouseDown={keepFieldFocus}
+      onClick={onOpen}
+      className={`${resultRowStyle} ${activeResultRowStyle}`}
+    >
+      <span className="font-semibold text-strong">Open player {playerId}</span>
+    </Link>
+  )
+}
+
+function PanelBody({ answer, view, query, onOpen, onOpenId }: SearchPanelProps) {
   const { status, results } = answer
   const hasResults = results.players.length + results.guilds.length > 0
+  const playerId = typedPlayerId(query)
 
   if (status === 'failed') {
     return <Message text="Search failed. Try again in a moment." />
@@ -37,6 +63,10 @@ function PanelBody({ answer, view, query, onOpen }: SearchPanelProps) {
 
   if (hasResults) {
     return <SearchResultList view={view} query={query} onOpen={onOpen} />
+  }
+
+  if (status === 'done' && playerId !== null) {
+    return <UnknownPlayerRow playerId={playerId} onOpen={onOpenId} />
   }
 
   if (status === 'done') {
@@ -53,9 +83,11 @@ export function SearchPanel(props: SearchPanelProps) {
       className="absolute top-full right-0 left-0 overflow-hidden rounded-b-control border-x border-b border-soft/30 bg-ink shadow-xl"
     >
       <PanelBody {...props} />
-      <p className="border-t border-line/40 px-3 py-2 text-center text-xs text-soft">
-        Not found? Press Enter to search by Brawlhalla ID
-      </p>
+      {typedPlayerId(props.query) === null && (
+        <p className="border-t border-line/40 px-3 py-2 text-center text-xs text-soft">
+          Not found? Type a Brawlhalla ID instead
+        </p>
+      )}
     </div>
   )
 }

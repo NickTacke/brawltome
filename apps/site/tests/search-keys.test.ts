@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { enterTarget, movedIndex, searchTerm } from '../src/components/search/search-keys'
+import { enterTarget, movedIndex, searchTerm, typedPlayerId } from '../src/components/search/search-keys'
 
 describe('searchTerm', () => {
   test.each(['', ' ', 'a', ' a '])('%p is too short to search', (query) => {
@@ -8,6 +8,21 @@ describe('searchTerm', () => {
 
   test('two characters are enough, without the spaces around them', () => {
     expect(searchTerm('  bo ')).toBe('bo')
+  })
+})
+
+describe('typedPlayerId', () => {
+  test.each(['4281946', ' 4281946 ', 'User ID: 4281946', 'id 4281946', 'Brawlhalla ID:4281946'])(
+    '%p is an id',
+    (query) => {
+      expect(typedPlayerId(query)).toBe(4281946)
+      expect(searchTerm(query)).toBe('4281946')
+    },
+  )
+
+  test.each(['boomie', '12ab', 'idris 12', '007', '2147483648'])('%p is a name', (query) => {
+    expect(typedPlayerId(query)).toBeNull()
+    expect(searchTerm(query)).toBe(query)
   })
 })
 

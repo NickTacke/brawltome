@@ -6,12 +6,22 @@ import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { regionOption } from '../regions'
 import { HighlightedText } from './HighlightedText'
 import { keepFieldFocus } from './keep-field-focus'
+import { typedPlayerId } from './search-keys'
 import { activeResultRowStyle, resultRowStyle } from './search-styles'
 
 type PlayerResultProps = { player: DiscoveryPlayerHitContract; query: string; isActive: boolean; onOpen: () => void }
 
 function PlayerName({ player, query }: { player: DiscoveryPlayerHitContract; query: string }) {
   const name = fixEncoding(player.name)
+
+  if (typedPlayerId(query) === player.brawlhallaId) {
+    return (
+      <>
+        <span className="truncate font-semibold text-strong">{name}</span>
+        <span className="shrink-0 text-sm text-soft">ID {player.brawlhallaId}</span>
+      </>
+    )
+  }
 
   if (player.matchedAlias === null) {
     return (

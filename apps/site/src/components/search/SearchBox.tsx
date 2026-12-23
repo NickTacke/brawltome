@@ -106,7 +106,9 @@ export function SearchBox() {
         onFocus={() => setIsOpen(true)}
         onKeyDown={handleKeyDown}
       />
-      {isPanelShown && <SearchPanel answer={answer} view={view} query={query} onOpen={closeAfterPick} />}
+      {isPanelShown && (
+        <SearchPanel answer={answer} view={view} query={query} onOpen={closeAfterPick} onOpenId={close} />
+      )}
     </div>
   )
 }
