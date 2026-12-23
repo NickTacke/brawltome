@@ -62,7 +62,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
   let admission: ApiClientAdmission
   let countedRequests: number
 
-  function createApp(client: Database) {
+  function createApp(client: Database, searchPlayers?: PlayerRuntime['player']['searchPlayers']) {
     const discovery = createPostgresDiscovery(client)
 
     const runtime: PlayerRuntime = {
@@ -78,7 +78,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       },
       player: {
         readBoardPlaces: (players) => readBoardPlaces(client.sql, players),
-        searchPlayers: async (query) => (await discovery.search(query)).players,
+        searchPlayers: searchPlayers ?? (async (query) => (await discovery.search(query)).players),
       },
     }
 
@@ -391,7 +391,28 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
     ])
 
     expect(await found(String(cleo))).toEqual([{ brawlhallaId: cleo, matchedName: null }])
+    expect(await found(String(nameless))).toEqual([{ brawlhallaId: nameless, matchedName: null }])
+    expect(await found(String(unknown))).toEqual([])
     expect(await found('nobody at all')).toEqual([])
+    expect(await found('an\0na')).toEqual(await found('anna'))
+  })
+
+  test('finds at most 20 players, the one with the typed id first', async () => {
+    const crowd = Array.from({ length: 25 }, (_, index) => ({ brawlhallaId: 201 + index, matchedAlias: null }))
+    const crowded = createApp(database, async () => crowd)
+
+    for (const { brawlhallaId } of crowd) {
+      await insertLeaderboardName(database.sql, brawlhallaId, `Crowd ${brawlhallaId}`)
+    }
+
+    const response = await crowded.fetch(
+      new Request(`http://api.test/v1/players/search?query=${nameless}`, { headers: { 'x-internal-secret': secret } }),
+    )
+
+    const { players } = playerSearchAnswerSchema.parse(await response.json())
+    const firstOfTheCrowd = crowd.slice(0, 19).map(({ brawlhallaId }) => brawlhallaId)
+
+    expect(players.map(({ brawlhallaId }) => brawlhallaId)).toEqual([nameless, ...firstOfTheCrowd])
   })
 
   test('shows a matched name repaired, as it is under otherNames', async () => {

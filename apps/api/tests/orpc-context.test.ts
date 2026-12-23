@@ -51,6 +51,17 @@ describe('the internal secret', () => {
     expect(callers.map(({ isInternalCaller }) => isInternalCaller)).toEqual([true, false, false])
     expect(callers.map(({ hasWrongInternalSecret }) => hasWrongInternalSecret)).toEqual([false, true, false])
   })
+
+  test('is wrong when sent empty, also to an API that has none', () => {
+    const request = new Request('http://api.test/v1/account', { headers: { 'x-internal-secret': '' } })
+
+    const contexts = [internalSecret, '', undefined].map((secret) =>
+      createOrpcContext(request, { ...options, internalSecret: secret }),
+    )
+
+    expect(contexts.map(({ isInternalCaller }) => isInternalCaller)).toEqual([false, false, false])
+    expect(contexts.map(({ hasWrongInternalSecret }) => hasWrongInternalSecret)).toEqual([true, true, true])
+  })
 })
 
 describe('the key a client sends', () => {
