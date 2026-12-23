@@ -2,19 +2,31 @@ import type { GuildEntry } from '../../server/guild-board'
 import { PlaceMove } from '../leaderboard/row/PlaceMove'
 import type { GuildOrder } from './guild-board-search'
 import { rankInWreath } from './guild-styles'
+import { RepeatedGuildLink } from './RepeatedGuildLink'
 import { WeeklyRank } from './WeeklyRank'
 
-function WeekMove({ rank, previousRank }: { rank: number; previousRank: number }) {
+type WeekMoveProps = { guildId: number; rank: number; previousRank: number }
+
+function WeekMove({ guildId, rank, previousRank }: WeekMoveProps) {
   const placesClimbed = previousRank - rank
+
+  if (placesClimbed === 0) {
+    return null
+  }
+
   const places = Math.abs(placesClimbed)
+  const move = `${placesClimbed > 0 ? 'Up' : 'Down'} ${places} ${places === 1 ? 'place' : 'places'} from the week before`
 
   return (
     <span className="max-md:absolute max-md:inset-x-0 max-md:top-full max-md:-mt-0.5 max-md:flex max-md:justify-center">
-      <PlaceMove
-        placesClimbed={placesClimbed}
-        title={`${placesClimbed > 0 ? 'Up' : 'Down'} ${places} ${places === 1 ? 'place' : 'places'} from the week before`}
-        colourStyle={placesClimbed > 0 ? 'text-record-win' : 'text-record-loss'}
-      />
+      <span className="sr-only">{move}</span>
+      <RepeatedGuildLink guildId={guildId}>
+        <PlaceMove
+          placesClimbed={placesClimbed}
+          title={move}
+          colourStyle={placesClimbed > 0 ? 'text-record-win' : 'text-record-loss'}
+        />
+      </RepeatedGuildLink>
     </span>
   )
 }
@@ -34,7 +46,9 @@ export function GuildPlace({ guild, order }: { guild: GuildEntry; order: GuildOr
           <WeeklyRank rank={wreathRank} />
         )}
       </span>
-      {isWeekly && previousWeekRank !== null && <WeekMove rank={place} previousRank={previousWeekRank} />}
+      {isWeekly && previousWeekRank !== null && (
+        <WeekMove guildId={guild.clanId} rank={place} previousRank={previousWeekRank} />
+      )}
     </span>
   )
 }

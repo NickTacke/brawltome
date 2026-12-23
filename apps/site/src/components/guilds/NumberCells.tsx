@@ -1,10 +1,9 @@
-import { Link } from '@tanstack/react-router'
 import { formatWhole } from '../../lib'
 import type { GuildEntry } from '../../server/guild-board'
-import { aboveRowLinkStyle } from '../table-styles'
 import type { GuildOrder } from './guild-board-search'
 import { guildOrders } from './guild-board-search'
 import { numberColumns, numberVisibility } from './number-columns'
+import { RepeatedGuildLink } from './RepeatedGuildLink'
 
 function numberOf(guild: GuildEntry, column: GuildOrder): number | null {
   const numbers = {
@@ -55,18 +54,20 @@ export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
   return isRanked ? formatWhole(value) : <span title={formatWhole(value)}>{shortNumber(value)}</span>
 }
 
-// over the row's link to show the whole number, so it links to the guild itself
-function LinkedNumber({ guild, column }: { guild: GuildEntry; column: GuildOrder }) {
+function CellNumber({ guild, column, isRanked }: GuildNumberProps) {
+  const value = numberOf(guild, column)
+  const isShortened = !isRanked && column !== 'averageElo' && value !== null
+  const number = <GuildNumber guild={guild} column={column} isRanked={isRanked} />
+
+  if (!isShortened) {
+    return number
+  }
+
   return (
-    <Link
-      to="/guild/$id"
-      params={{ id: String(guild.clanId) }}
-      preload={false}
-      tabIndex={-1}
-      className={aboveRowLinkStyle}
-    >
-      <GuildNumber guild={guild} column={column} isRanked={false} />
-    </Link>
+    <>
+      <span className="sr-only">{formatWhole(value)}</span>
+      <RepeatedGuildLink guildId={guild.clanId}>{number}</RepeatedGuildLink>
+    </>
   )
 }
 
@@ -81,11 +82,7 @@ export function NumberCells({ guild, order }: { guild: GuildEntry; order: GuildO
         {isRanked && (
           <span className="sr-only md:hidden">{guildOrders.find(({ value }) => value === column)?.label}</span>
         )}
-        {isRanked ? (
-          <GuildNumber guild={guild} column={column} isRanked />
-        ) : (
-          <LinkedNumber guild={guild} column={column} />
-        )}
+        <CellNumber guild={guild} column={column} isRanked={isRanked} />
       </td>
     )
   })

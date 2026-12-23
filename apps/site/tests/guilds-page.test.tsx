@@ -147,6 +147,18 @@ describe('guilds page', () => {
     expect(renderBoard(boardWith({ topPlayer: null }))).not.toContain('href="/player/')
   })
 
+  test('what has a click or a note of its own stays above the link of its row', () => {
+    const html = renderBoard(boardWith({ place: 4, previousWeekRank: 5 }))
+    const tags = html.match(/<[^/][^>]*>/g) ?? []
+    const isLifted = (tag: string | undefined) => tag?.includes('relative z-10') === true
+    const bar = tags.findIndex((tag) => tag.includes('ranked members'))
+
+    expect(isLifted(tags.find((tag) => tag.includes('href="/player/1"')))).toBe(true)
+    expect(isLifted(tags.find((tag) => tag.includes('from the week before')))).toBe(true)
+    // the bar's button sits in the panel's root, the lifted part is around that
+    expect(isLifted(tags[bar - 2])).toBe(true)
+  })
+
   test('counts the ranked members, and draws nothing without any', () => {
     const nobody = { valhallan: 0, diamond: 0, platinum: 0, gold: 0, silverOrLower: 0 }
 
