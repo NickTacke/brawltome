@@ -1,6 +1,10 @@
-// a phone shows the player and the elo, a tablet adds the record. a laptop gives that up again for the pictures, its
-// bar says the same, and a wide screen shows all of it
-export const pinColumnsStyle =
-  'grid items-center gap-x-6 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_3.5rem] xl:gap-x-5 xl:grid-cols-[minmax(0,17fr)_6.5rem_10.5rem_minmax(0,9fr)_7.5rem_3.5rem_minmax(0,9fr)] 2xl:gap-x-6 2xl:grid-cols-[minmax(0,17fr)_6.5rem_10.5rem_minmax(0,11fr)_7.5rem_6.5rem_3.5rem_minmax(0,12fr)]'
+// a phone shows the player and the elo, a tablet adds the season and the peak. beside the chart a laptop gives those
+// up again for the buttons, and a wide screen shows all of it
+const wideColumns = 'xl:grid-cols-[minmax(0,1fr)_5.5rem_4rem] 2xl:grid-cols-[minmax(0,1fr)_5.5rem_3.5rem_7rem]'
 
-export const recordColumnStyle = 'max-sm:hidden xl:max-2xl:hidden'
+export const pinColumnsStyle = `grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_3.5rem_7rem] ${wideColumns}`
+
+// its button is always there, so the small screens need a column for it
+export const suggestionColumnsStyle = `grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto_3.5rem] sm:grid-cols-[minmax(0,1fr)_3.5rem_7rem_3.5rem] ${wideColumns}`
+
+export const besideChartHiddenStyle = 'max-sm:hidden xl:max-2xl:hidden'

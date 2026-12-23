@@ -2,9 +2,8 @@ import type { AccountApiKeyContract } from '@brawltome/contracts'
 import { Check, Copy, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { timeAgo } from '../../lib'
+import { statLabel } from '../player/player-styles'
 import { iconButtonStyle, listRowStyle, quietButtonStyle, rowButtonStyle } from './account-styles'
-
-const nameStyle = 'min-w-0 truncate font-semibold text-strong max-sm:flex-1 sm:w-40 sm:shrink-0'
 
 const copyLabels = { ready: 'Copy', copied: 'Copied', failed: 'Copy by hand' }
 
@@ -29,30 +28,31 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-// the only time the whole key can be read
-export function NewApiKeyRow({ apiKey, secret }: { apiKey: AccountApiKeyContract; secret: string }) {
+// the only time the whole key can be read, so it gets the room of a picture
+export function NewSecret({ name, secret }: { name: string; secret: string }) {
   return (
-    <li
-      className={`flex items-center gap-4 ${listRowStyle} bg-white/[0.05]! max-sm:h-auto! max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3`}
-    >
-      <span className={nameStyle}>{apiKey.name}</span>
-      <code className="min-w-0 flex-1 font-mono text-sm break-all text-strong select-all max-sm:order-last max-sm:basis-full">
+    <div className="xl:mx-12">
+      <div className="flex h-11 items-center justify-between gap-4">
+        <h3 className={statLabel}>{name}, shown once</h3>
+        <CopyButton text={secret} />
+      </div>
+      <code className="mt-3 block font-mono text-[0.9375rem] break-all text-strong select-all sm:text-2xl">
         {secret}
       </code>
-      <span className="text-sm whitespace-nowrap text-soft">Shown once</span>
-      <CopyButton text={secret} />
-    </li>
+    </div>
   )
 }
 
-type ApiKeyRowProps = { apiKey: AccountApiKeyContract; isBusy: boolean; onDelete: () => void }
+type ApiKeyRowProps = { apiKey: AccountApiKeyContract; isNew: boolean; isBusy: boolean; onDelete: () => void }
 
-export function ApiKeyRow({ apiKey, isBusy, onDelete }: ApiKeyRowProps) {
+export function ApiKeyRow({ apiKey, isNew, isBusy, onDelete }: ApiKeyRowProps) {
   const [isAsking, setIsAsking] = useState(false)
 
   return (
-    <li className={`flex items-center gap-4 ${listRowStyle} ${isAsking ? 'bg-white/[0.05]!' : ''}`}>
-      <span className={nameStyle}>{apiKey.name}</span>
+    <li className={`flex items-center gap-4 ${listRowStyle} ${isAsking || isNew ? 'bg-white/[0.05]!' : ''}`}>
+      <span className="min-w-0 truncate font-semibold text-strong max-sm:flex-1 sm:w-40 sm:shrink-0">
+        {apiKey.name}
+      </span>
       <span className="flex-1 font-mono text-sm text-soft max-sm:hidden">{apiKey.prefix}…</span>
       {isAsking ? (
         <div className="flex items-center gap-1">

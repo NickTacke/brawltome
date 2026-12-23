@@ -1,11 +1,11 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { reorderAccountPins, unpinAccountPlayer } from '../../server/account'
+import { pinAccountPlayer, reorderAccountPins, unpinAccountPlayer } from '../../server/account'
 import { railAccount } from '../rail/use-rail-account'
 import type { PinnedPlayerRow, PinWriteAnswer } from './account-model'
 import { isStaleSnapshot, movePin, orderRows } from './pin-order'
 
-type PinsFromPage = { pins: PinnedPlayerRow[]; pinOrder: number[] }
+type PinsFromPage = { pins: PinnedPlayerRow[]; pinOrder: number[]; suggestions: PinnedPlayerRow[] }
 
 const failed: PinWriteAnswer = { kind: 'failed' }
 
@@ -14,6 +14,8 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
   const router = useRouter()
   const [pins, setPins] = useState(page.pins)
   const [pinOrder, setPinOrder] = useState(page.pinOrder)
+  // kept from the first load: a reload after the first pin brings none, and the rest should stay to be pinned too
+  const [suggestions] = useState(page.suggestions)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
   const savedOrder = useRef<number[] | null>(null)
@@ -56,7 +58,8 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
 
     savedOrder.current = answer.pinOrder
     setPinOrder(answer.pinOrder)
-    setPins((current) => orderRows(current, answer.pinOrder))
+    // a row pinned from the suggestions shows with the facts it came with, the reload brings them again
+    setPins((current) => orderRows([...current, ...suggestions], answer.pinOrder))
     await router.invalidate()
   }
 
@@ -72,5 +75,12 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
     void write(brawlhallaId, () => unpinAccountPlayer({ data: brawlhallaId }))
   }
 
-  return { pins, isBusy: busyId !== null, hasFailed, move, unpin }
+  function pin(brawlhallaId: number) {
+    void write(brawlhallaId, () => pinAccountPlayer({ data: brawlhallaId }))
+  }
+
+  const pinnedIds = new Set(pins.map(({ brawlhallaId }) => brawlhallaId))
+  const openSuggestions = suggestions.filter(({ brawlhallaId }) => !pinnedIds.has(brawlhallaId))
+
+  return { pins, suggestions: openSuggestions, isBusy: busyId !== null, hasFailed, move, unpin, pin }
 }

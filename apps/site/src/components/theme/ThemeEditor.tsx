@@ -1,6 +1,8 @@
 import { themeWarning } from './theme-contrast'
 import type { ThemeColours } from './theme-palettes'
+import { themePresets } from './theme-palettes'
 import type { SavedTheme } from './theme-storage'
+import { useThemes } from './use-themes'
 
 const colourFields: Array<{ key: keyof ThemeColours; label: string }> = [
   { key: 'page', label: 'Background' },
@@ -28,7 +30,7 @@ function ColourField({ label, value, onChange }: { label: string; value: string;
 
 type ThemeEditorProps = { theme: SavedTheme; onChange: (theme: SavedTheme) => void; onDelete: () => void }
 
-export function ThemeEditor({ theme, onChange, onDelete }: ThemeEditorProps) {
+function ThemeEditor({ theme, onChange, onDelete }: ThemeEditorProps) {
   const warning = themeWarning(theme.colours)
 
   function changeColour(key: keyof ThemeColours, value: string) {
@@ -36,7 +38,7 @@ export function ThemeEditor({ theme, onChange, onDelete }: ThemeEditorProps) {
   }
 
   return (
-    <div className="mt-3 max-w-md">
+    <div className="mt-3">
       <div className="divide-y divide-line/30">
         <label className="flex h-10 items-center justify-between gap-4 text-sm font-medium text-text">
           Name
@@ -69,5 +71,24 @@ export function ThemeEditor({ theme, onChange, onDelete }: ThemeEditorProps) {
         Delete theme
       </button>
     </div>
+  )
+}
+
+// only a theme the visitor made can be changed, so with a preset chosen there is nothing here
+export function SelectedThemeEditor() {
+  const { activeId, savedThemes, updateTheme, deleteTheme } = useThemes()
+  const selected = savedThemes.find((theme) => theme.id === activeId)
+
+  if (!selected) {
+    return null
+  }
+
+  return (
+    <ThemeEditor
+      key={selected.id}
+      theme={selected}
+      onChange={updateTheme}
+      onDelete={() => deleteTheme(selected.id, themePresets[0].tokens)}
+    />
   )
 }

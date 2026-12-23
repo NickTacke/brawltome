@@ -20,19 +20,36 @@ function row(brawlhallaId: number, name: string): PinnedPlayerRow {
     peakRating: 2100,
     wins: 12,
     games: 20,
+    seasonRatings: [
+      { time: Date.parse('2026-12-16T10:00:00.000Z'), rating: 1900 },
+      { time: Date.parse('2026-12-20T10:00:00.000Z'), rating: 2010 },
+    ],
   }
 }
 
 type SignedIn = Extract<AccountPage, { kind: 'signedIn' }>
 
-function signedInPage(verification: Verification, pins = [row(8, 'Eight'), row(9, 'Nine')]): SignedIn {
+const verifiedSeven: Verification = { status: 'verified', player: row(7, 'Seven'), standing: null }
+
+const noKeys = {
+  keys: [],
+  usage: [{ area: 'replays' as const, dailyLimit: 100, recentDays: [{ day: '2026-12-23', used: 0 }] }],
+}
+
+type PageParts = { pins?: PinnedPlayerRow[]; suggestions?: PinnedPlayerRow[] }
+
+function signedInPage(verification: Verification, parts: PageParts): SignedIn {
+  const { pins = [row(8, 'Eight'), row(9, 'Nine')], suggestions = [] } = parts
+
   return {
     kind: 'signedIn',
     account: { displayName: 'Ada', avatarUrl: null, createdAt: '2025-03-12T10:00:00.000Z' },
     verification,
     pins,
     pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId),
+    suggestions,
     verifySteamUrl,
+    apiState: { status: 'loaded', api: noKeys },
   }
 }
 
@@ -47,8 +64,8 @@ async function renderInRouter(element: ReactNode): Promise<string> {
   return renderToStaticMarkup(<RouterProvider router={router} />)
 }
 
-function renderSignedIn(verification: Verification, pins?: PinnedPlayerRow[], errorMessage: string | null = null) {
-  return renderInRouter(<SignedInPage page={signedInPage(verification, pins)} errorMessage={errorMessage} />)
+function renderSignedIn(verification: Verification, parts: PageParts = {}, errorMessage: string | null = null) {
+  return renderInRouter(<SignedInPage page={signedInPage(verification, parts)} errorMessage={errorMessage} />)
 }
 
 function buttonFor(html: string, label: string): string {
@@ -74,26 +91,23 @@ describe('signed out', () => {
 })
 
 describe('signed in', () => {
-  test('shows the discord name, the member-since date and sign out', async () => {
+  test('shows the discord name and sign out', async () => {
     const html = await renderSignedIn({ status: 'unverified' })
 
     expect(html).toContain('Ada')
-    expect(html).toContain('Member since 12 Mar 2025')
-    expect(html).toContain('Sign out</button>')
+    expect(html).toContain('Sign out</span>')
   })
 
   test('puts the verified account first, without actions', async () => {
-    const html = await renderSignedIn({ status: 'verified', player: row(7, 'Seven') })
+    const html = await renderSignedIn(verifiedSeven)
 
     expect(html.indexOf('Seven')).toBeLessThan(html.indexOf('Eight'))
-    expect(html).toContain('Your account</span>')
     expect(buttonFor(html, 'Unpin Seven')).toBe('')
     expect(buttonFor(html, 'Unpin Eight')).not.toBe('')
-    expect(html).toContain('<span class="font-bold text-strong">3</span> pinned')
   })
 
   test('lets a pin move only where it can go', async () => {
-    const html = await renderSignedIn({ status: 'verified', player: row(7, 'Seven') })
+    const html = await renderSignedIn(verifiedSeven)
 
     expect(buttonFor(html, 'Move Eight up')).toContain('disabled=""')
     expect(buttonFor(html, 'Move Eight down')).not.toContain('disabled=""')
@@ -101,45 +115,66 @@ describe('signed in', () => {
     expect(buttonFor(html, 'Move Nine down')).toContain('disabled=""')
   })
 
-  test('says when nothing is pinned', async () => {
-    expect(await renderSignedIn({ status: 'unverified' }, [])).toContain('No pinned players yet.')
+  test('shows how the season went beside each pin', async () => {
+    expect(await renderSignedIn(verifiedSeven)).toContain('+110')
+  })
+
+  test('offers the top players to an account that follows nobody', async () => {
+    const html = await renderSignedIn({ status: 'unverified' }, { pins: [], suggestions: [row(3, 'Three')] })
+
+    expect(html).toContain('Top players')
+    expect(buttonFor(html, 'Pin Three')).not.toBe('')
+    expect(html).not.toContain('Pinned players')
+  })
+
+  test('says when nothing is pinned and nobody can be offered', async () => {
+    expect(await renderSignedIn({ status: 'unverified' }, { pins: [] })).toContain('No pinned players yet')
   })
 
   test('names a player the site has never stored by id', async () => {
-    expect(await renderSignedIn({ status: 'unverified' }, [{ ...row(5, 'x'), name: null }])).toContain('Player 5')
+    const pins = [{ ...row(5, 'x'), name: null }]
+
+    expect(await renderSignedIn({ status: 'unverified' }, { pins })).toContain('Player 5')
   })
 
-  test('shows the theme picker', async () => {
-    expect(await renderSignedIn({ status: 'unverified' })).toContain('New theme')
+  test('shows the call that sends a replay while there is no key', async () => {
+    expect(await renderSignedIn({ status: 'unverified' })).toContain('Authorization: Bearer')
+  })
+
+  test('shows the themes', async () => {
+    const html = await renderSignedIn({ status: 'unverified' })
+
+    expect(html).toContain('New theme')
+    expect(html).toContain('Vesper')
   })
 })
 
-describe('your account', () => {
-  test('shows the verified player', async () => {
-    const html = await renderSignedIn({ status: 'verified', player: row(7, 'Seven') })
+describe('your player', () => {
+  test('links the verified player to its page', async () => {
+    const html = await renderSignedIn(verifiedSeven)
 
-    expect(html).toContain('Verified through Steam')
+    expect(html).toContain('href="/player/7"')
     expect(html).not.toContain(verifySteamUrl)
   })
 
-  test('offers steam verification through the api when unverified', async () => {
+  test('offers the steam link through the api when unverified', async () => {
     const html = await renderSignedIn({ status: 'unverified' })
 
     expect(html).toContain(`href="${verifySteamUrl}"`)
-    expect(html).toContain('Verify with Steam')
+    expect(html).toContain('Link with Steam')
   })
 
   test('says a check is running while pending, with nothing to click', async () => {
     const html = await renderSignedIn({ status: 'pending' })
 
-    expect(html).toContain('Verifying your account…')
+    expect(html).toContain('Checking with Steam…')
     expect(html).not.toContain(verifySteamUrl)
   })
 
   test.each([
-    ['stalled', 'Verification didn&#x27;t finish.'],
-    ['failed', 'Steam found no Brawlhalla account'],
-    ['conflict', 'Another BrawlTome account already verified'],
+    ['stalled', 'Steam didn&#x27;t answer'],
+    ['failed', 'No Brawlhalla on that Steam account'],
+    ['conflict', 'Already linked to another BrawlTome account'],
   ] as const)('explains a %s check and offers another try', async (status, text) => {
     const html = await renderSignedIn({ status })
 
@@ -149,7 +184,7 @@ describe('your account', () => {
   })
 
   test('says why the last steam check failed', async () => {
-    const html = await renderSignedIn({ status: 'unverified' }, undefined, "Steam couldn't confirm your account.")
+    const html = await renderSignedIn({ status: 'unverified' }, {}, "Steam couldn't confirm your account.")
 
     expect(html).toContain('role="alert"')
     expect(html).toContain('Steam couldn&#x27;t confirm your account.')

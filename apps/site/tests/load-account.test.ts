@@ -188,9 +188,67 @@ describe('loadAccount for a signed in visitor', () => {
       peakRating: 1550,
       wins: 10,
       games: 20,
+      seasonRatings: [],
     })
 
     expect(page.pins[1]).toMatchObject({ brawlhallaId: 8, name: 'Eight', tier: null, rating: null, games: 0 })
+  })
+
+  test('leaves the top players alone when the account follows somebody', async () => {
+    const calls = stubApi(healthyAnswers())
+
+    const page = await loadAccount(sessionWith(token).session)
+
+    expect(page.kind === 'signedIn' && page.suggestions).toEqual([])
+    expect(calls.some(({ path }) => path.startsWith('/leaderboards'))).toBe(false)
+  })
+
+  test('offers the top players, without the visitor, to an account that follows nobody', async () => {
+    const entry = (brawlhallaId: number, name: string, standing: number) => ({
+      standing,
+      sourceRank: standing,
+      region: 'EU',
+      rating: 2400,
+      peakRating: 2400,
+      wins: 10,
+      losses: 10,
+      games: 20,
+      tier: 'Diamond',
+      identity: { type: 'one-vs-one-player', player: { brawlhallaId, name } },
+    })
+
+    const board = {
+      status: 'fresh',
+      mode: '1v1',
+      snapshotId: account.id,
+      generationId: account.id,
+      region: 'all',
+      observedAt: checkedAt,
+      publishedAt: checkedAt,
+      expectedNextPublicationAt: checkedAt,
+      provenance: { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 2, pageDepth: 20 },
+      page: 1,
+      pageSize: 50,
+      hasMore: false,
+      totalRows: 2,
+      entries: [entry(7, 'Seven', 1), entry(9, 'Nine', 2)],
+    }
+
+    stubApi({
+      ...healthyAnswers(),
+      'GET /account/pinned-players': { status: 200, body: [pin(7, 0)] },
+      'GET /leaderboards/1v1/all?page=1': { status: 200, body: board },
+    })
+
+    const page = await loadAccount(sessionWith(token).session)
+
+    if (page.kind !== 'signedIn') {
+      throw new Error('expected a signed in page')
+    }
+
+    expect(page.suggestions.map(({ brawlhallaId, name }) => ({ brawlhallaId, name }))).toEqual([
+      { brawlhallaId: 9, name: 'Nine' },
+    ])
   })
 
   test('sends the session to the account reads and never to the player reads', async () => {
@@ -201,7 +259,7 @@ describe('loadAccount for a signed in visitor', () => {
     const accountCalls = calls.filter(({ path }) => path.startsWith('/account'))
     const playerCalls = calls.filter(({ path }) => path.startsWith('/players'))
 
-    expect(accountCalls).toHaveLength(3)
+    expect(accountCalls).toHaveLength(4)
     expect(accountCalls.every(({ headers }) => headers.get('x-visitor-session') === token)).toBe(true)
     expect(playerCalls.some(({ headers }) => headers.has('x-visitor-session'))).toBe(false)
   })

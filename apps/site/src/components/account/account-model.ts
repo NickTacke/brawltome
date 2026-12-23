@@ -22,21 +22,26 @@ export type PinnedPlayerRow = {
   peakRating: number | null
   wins: number
   games: number
-  // the legends with the most ranked games this season
-  topLegends: TopLegend[]
   // empty until the season has two points to draw a line between
   seasonRatings: SeasonRating[]
 }
 
-export type TopLegend = { key: string; rating: number; tier: string; games: number }
 export type SeasonRating = Pick<ChartPoint, 'time' | 'rating'>
+
+// null until the season has a line
+export function seasonChange({ seasonRatings }: Pick<PinnedPlayerRow, 'seasonRatings'>): number | null {
+  const first = seasonRatings[0]
+  const last = seasonRatings.at(-1)
+
+  return first && last && first !== last ? last.rating - first.rating : null
+}
 
 export function playerLabel(player: Pick<PinnedPlayerRow, 'brawlhallaId' | 'name'>): string {
   return player.name ? fixEncoding(player.name) : `Player ${player.brawlhallaId}`
 }
 
 export type Verification =
-  | { status: 'verified'; player: PinnedPlayerRow; standing: Placed | null; seasonPoints: ChartPoint[] }
+  | { status: 'verified'; player: PinnedPlayerRow; standing: Placed | null }
   | { status: 'pending' }
   | { status: 'stalled' }
   | { status: 'failed' }
@@ -62,6 +67,8 @@ export type AccountPage =
       pins: PinnedPlayerRow[]
       // the stored order of every pin, which a reorder has to send back whole
       pinOrder: number[]
+      // the top of the ladder, for an account that follows nobody yet
+      suggestions: PinnedPlayerRow[]
       verifySteamUrl: string
       apiState: ApiState
     }
@@ -69,17 +76,6 @@ export type AccountPage =
 export type PlayerFacts = {
   reference: PlayerReferenceContract | null
   ranked: PlayerRankedProfileContract | null
-}
-
-const topLegendCount = 6
-
-function topLegends(facts: PlayerFacts | undefined): TopLegend[] {
-  const played = (facts?.ranked?.snapshot?.rankedLegends ?? []).filter(({ games }) => games > 0)
-
-  return played
-    .sort((left, right) => right.games - left.games)
-    .slice(0, topLegendCount)
-    .map(({ legendNameKey, rating, tier, games }) => ({ key: legendNameKey, rating, tier, games }))
 }
 
 function currentSeasonPoints(facts: PlayerFacts | undefined, seasonStarts: SeasonStartContract[]): ChartPoint[] {
@@ -107,7 +103,6 @@ export function toPinnedPlayerRow(
     peakRating: oneVsOne?.peakRating ?? null,
     wins: oneVsOne?.wins ?? 0,
     games: oneVsOne?.games ?? 0,
-    topLegends: topLegends(facts),
     seasonRatings: currentSeasonPoints(facts, seasonStarts).map(({ time, rating }) => ({ time, rating })),
   }
 }
@@ -133,7 +128,6 @@ export function toVerification(
       status: 'verified',
       player,
       standing: rankedStanding(facts?.ranked ?? null),
-      seasonPoints: currentSeasonPoints(facts, seasonStarts),
     }
   }
 
