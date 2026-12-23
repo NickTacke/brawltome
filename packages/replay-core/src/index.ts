@@ -28,7 +28,6 @@ export {
   offscreenPlayersAt,
 } from './offscreen.ts'
 export { type PathPoint, pathBetween } from './path.ts'
-export { slotsBackToFront } from './player-order.ts'
 export {
   type AnimationName,
   type ReplayCast,
