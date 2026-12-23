@@ -20,15 +20,17 @@ describe('a waiting sidekick', () => {
     const random = chances(1, 0, 0.5)
     const drifting = waitOneStep(waitingAt(2), area, 0, random)
 
-    expect(Math.hypot(drifting.x - 2, drifting.y + 200)).toBeCloseTo(0.75)
-    expect(drifting.target).toEqual({ x: 400, y: -300, leavesMs: 3000, travelMs: 3000 })
+    // 0.75 of 500 of what is left, on each axis
+    expect(drifting.x - 2).toBeCloseTo((400 - 2) * (0.75 / 500))
+    expect(drifting.y + 200).toBeCloseTo(-100 * (0.75 / 500))
+    expect(drifting.target).toEqual({ x: 400, y: -300, leavesMs: 3000, distance: 500 })
 
     const before = waitOneStep(drifting, area, 2999, random)
     const settingOff = waitOneStep(before, area, 3000, random)
     const halfway = waitOneStep(settingOff, area, 4500, random)
     const there = waitOneStep(halfway, area, 6000, random)
 
-    expect(Math.hypot(before.x - drifting.x, before.y - drifting.y)).toBeCloseTo(0.75)
+    expect(before.x - drifting.x).toBeCloseTo((400 - drifting.x) * (0.75 / 500))
     expect(settingOff).toMatchObject({ x: before.x, y: before.y })
     expect(halfway.x).toBeCloseTo((before.x + 400) / 2)
     expect(halfway.y).toBeCloseTo((before.y - 300) / 2)
@@ -60,9 +62,10 @@ describe('a waiting sidekick', () => {
   })
 
   test('comes back into its area faster than it drifts in it', () => {
-    const { x, y } = waitOneStep(waitingAt(1000), area, 0, chances(0.5, 0.5, 1))
+    // to 400, -300
+    const { x } = waitOneStep(waitingAt(1000), area, 0, chances(0, 0, 1))
 
-    expect(Math.hypot(x - 1000, y + 200)).toBeCloseTo(10)
+    expect(x - 1000).toBeCloseTo((400 - 1000) * (10 / 500))
   })
 
   test('that just let go looks for its first target the way it faces', () => {
