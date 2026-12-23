@@ -27,8 +27,27 @@ describe('hudRowsAt', () => {
     const [first, second] = playersAt(310)
 
     expect(first).toMatchObject({ slot: 1, name: 'TTM | HAKAI', color: '#3b82f6', damage: 37.5, stocks: 3 })
-    expect(first?.portraitUrl).toBe('https://example.com/hakai.png')
-    expect(second).toMatchObject({ slot: 2, name: 'P2', damage: 0, stocks: 2, portraitUrl: undefined })
+    expect(first?.pictures).toEqual([{ url: 'https://example.com/hakai.png' }])
+    expect(second).toMatchObject({ slot: 2, name: 'P2', damage: 0, stocks: 2, pictures: [] })
+  })
+
+  test('shows the face of a KO from the step a player is out of the match, and never for damage or a lost stock', () => {
+    const source = viewerTimeline()
+    const place = { x: 0.2, y: 0, width: 0.6, height: 0.9 }
+    const head = { url: 'head.webp', ...place, ko: { url: 'ko.webp', ...place } }
+
+    // player 1 is knocked out at 400, and out for good at 600
+    const state = source.state.map((player) =>
+      player.slot === 1
+        ? { ...player, status: [...player.status, [600, 'eliminated'] as [number, 'eliminated']] }
+        : player,
+    )
+
+    const match = withPlayers(prepareMatch({ ...source, state }), [{ slot: 1, head }, { slot: 2 }])
+    const faceAt = (step: number) => hudRowsAt(match, [], step).flat()[0]?.pictures[0]?.url
+
+    expect([0, 310, 410, 455, 599].map(faceAt)).toEqual(new Array(5).fill('head.webp'))
+    expect([600, 625].map(faceAt)).toEqual(['ko.webp', 'ko.webp'])
   })
 
   test('has no damage left from the KO on', () => {

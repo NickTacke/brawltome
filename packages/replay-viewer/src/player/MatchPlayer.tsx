@@ -17,6 +17,7 @@ import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
+import { usePicturesAhead } from '../hooks/use-pictures-ahead'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
@@ -31,6 +32,7 @@ import type { Match, PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
 import { overlaysWith } from '../overlays'
+import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
 import { FrameState } from '../ui/FrameState'
@@ -143,6 +145,7 @@ export type ReplayViewerHandle = {
 const defaultTrailSteps = 60
 const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
+const noUrls: string[] = []
 // while nothing can draw the match yet, nothing is drawn
 const noArt: ViewerArt = { drawPlayer: () => undefined }
 
@@ -432,6 +435,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const pageOverlay = usePageOverlay(props)
+  const headUrls = useMemo(() => headUrlsOf(match), [match])
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
@@ -441,6 +445,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const hasStage = useHasStage(drawingArt)
 
   useTakeOver(shown)
+
+  usePicturesAhead(overlays.hud || overlays.knockouts ? headUrls : noUrls)
 
   useArtStateReport(artState, props.onArtStateChange)
 

@@ -4,6 +4,8 @@ import { playerStateAt, stepMsOf } from '@brawltome/replay-core'
 import type { Knockout } from './knockouts'
 import { isByAnother } from './knockouts'
 import type { Match } from './match'
+import type { PortraitPicture } from './portraits'
+import { picturesOf } from './portraits'
 
 // from a KO, in ms
 const TIMES = {
@@ -20,7 +22,8 @@ export type HudPlayer = {
   slot: number
   name: string
   color: string
-  portraitUrl: string | undefined
+  // what the portrait can show, the first that loads
+  pictures: PortraitPicture[]
   damage: number
   // none in a match without stocks
   stocks: number | undefined
@@ -82,7 +85,8 @@ function hudPlayersAt(match: Match, knockouts: Knockout[], slots: number[], step
         slot,
         name: match.names.get(slot) ?? `P${slot}`,
         color: match.colors.get(slot) ?? '#888888',
-        portraitUrl: match.portraits.get(slot),
+        // damage never changes the face, only being out of the match does, as in the game
+        pictures: picturesOf(match, slot, state.status === 'eliminated' ? 'ko' : 'idle'),
         // the game empties it with the KO
         damage: state.isInPlay ? state.damage : 0,
         stocks: hasStocks ? state.stocks : undefined,

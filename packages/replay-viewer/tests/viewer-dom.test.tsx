@@ -918,6 +918,70 @@ test("a portrait that doesn't load leaves the player's colour, until the page ha
   expect(container.querySelector('.btv-hud-portrait img')).not.toBeNull()
 })
 
+describe("the head the match's art has", () => {
+  const face = (name: string, x: number) => ({
+    url: `https://art.test/${name}.webp`,
+    x,
+    y: -0.25,
+    width: 0.6,
+    height: 1.1,
+  })
+
+  const head = { ...face('head', 0.2), ko: face('ko', 0.1), victory: face('victory', 0.3) }
+  const portrait = () => container.querySelector<HTMLElement>('.btv-hud-rows .btv-hud-portrait')
+  const shownIn = (selector: string) => container.querySelector<HTMLImageElement>(`${selector} img`)?.src
+
+  test('stands out over its disc, in the place it has there', () => {
+    render({ players: [{ slot: 1, head }] })
+
+    const image = portrait()?.querySelector('img')
+
+    expect(portrait()?.hasAttribute('data-head')).toBe(true)
+    expect(image?.src).toBe('https://art.test/head.webp')
+    expect(image?.style.cssText).toBe('left: 0.2em; top: -0.25em; width: 0.6em; height: 1.1em;')
+  })
+
+  test("leaves the page's own portrait on top, cut round", () => {
+    render({ players: [{ slot: 1, head, portraitUrl: 'https://example.com/mine.png' }] })
+
+    expect(shownIn('.btv-hud-rows')).toBe('https://example.com/mine.png')
+    expect(portrait()?.hasAttribute('data-head')).toBe(false)
+  })
+
+  test("gives way to the tile's picture when it doesn't load, and that to the player's colour", () => {
+    const tilePictureUrl = 'https://example.com/tile.png'
+
+    render({ players: [{ slot: 1, head, tilePictureUrl }] })
+
+    const fail = () => act(() => void portrait()?.querySelector('img')?.dispatchEvent(new Event('error')))
+
+    fail()
+
+    expect(shownIn('.btv-hud-rows')).toBe(tilePictureUrl)
+    expect(portrait()?.hasAttribute('data-head')).toBe(false)
+
+    fail()
+
+    expect(portrait()?.querySelector('img')).toBeNull()
+  })
+
+  test('is told a KO with the face of the winner and of the one knocked out', () => {
+    render({
+      defaultOverlays: { knockouts: true },
+      timeline: { ...timeline, events: [{ step: 400, type: 'ko', player: 1, killer: 2 }] },
+      players: [
+        { slot: 1, head },
+        { slot: 2, head },
+      ],
+      defaultStep: 421,
+    })
+
+    const faces = [...container.querySelectorAll<HTMLImageElement>('.btv-ko img')].map((image) => image.src)
+
+    expect(faces).toEqual(['https://art.test/victory.webp', 'https://art.test/ko.webp'])
+  })
+})
+
 describe('an overlay of the page', () => {
   const drawnWith = (overlaySwitch: MatchPlayerProps['overlaySwitch']) => {
     const drawn = { count: 0 }
@@ -2570,6 +2634,47 @@ describe('the public viewer', () => {
     expect(button('Try again').closest('.btv-controls')).not.toBeNull()
     expect(container.querySelector('.btv-note')).toBeNull()
     expect(stepOf(handle)).toBeGreaterThan(0)
+  })
+
+  test("the corner takes the head from the match's art, and the tile keeps the page's picture", async () => {
+    const place = { x: 0.2, y: -0.1, width: 0.6, height: 0.9 }
+    const portraits = { '1': { asset: 'sheets/aaaaaaaaaaaaaaaa.webp', ...place } }
+    const tilePictureUrl = 'https://site.test/legends/kor.webp'
+    const players = lineupMatch.players.map((player) => ({ ...player, tilePictureUrl }))
+    const match = { ...lineupMatch, players }
+
+    answerWith((url) => Response.json(url === storedArt.manifestUrl ? { ...emptyManifest, portraits } : emptyMapFile))
+
+    const pictures = () =>
+      [...container.querySelectorAll<HTMLImageElement>('.btv-hud-rows img')].map((image) => image.src)
+
+    await show({ replay: { state: 'drawing', id: 'a', match, timeline }, onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(askedFor(tilePictureUrl)).toBeGreaterThan(0)
+    expect(pictures()).toEqual([tilePictureUrl, tilePictureUrl])
+
+    await show({ replay: { state: 'ready', id: 'a', match, timeline, art: storedArt }, onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    // the art has no head for the second player, who keeps what they had
+    expect(pictures()).toEqual(['https://art.test/sheets/aaaaaaaaaaaaaaaa.webp', tilePictureUrl])
+
+    await act(async () => {
+      button('Try again').click()
+    })
+
+    expect(pictures()).toEqual(['https://art.test/sheets/aaaaaaaaaaaaaaaa.webp', tilePictureUrl])
+  })
+
+  test('who plays is shown with the pictures of their tiles', async () => {
+    const tilePictureUrl = 'https://site.test/legends/kor.webp'
+    const players = lineupMatch.players.map((player) => ({ ...player, tilePictureUrl }))
+
+    await show({ replay: { state: 'parsing', id: 'a', match: { ...lineupMatch, players } } })
+
+    expect(container.querySelector<HTMLImageElement>('.btv-lineup-portrait')?.src).toBe(tilePictureUrl)
+    expect(container.querySelector('.btv-lineup-legend')).toBeNull()
   })
 
   test('the map picture stays until the level can be drawn', async () => {

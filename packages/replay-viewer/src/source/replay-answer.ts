@@ -16,9 +16,12 @@ export type ReplayPlayerInput = {
   side: number
   name: string
   legendDisplayName: string
-  // the legend's portrait, for the corner, the KO line and the tile that stands in for the player without the match's
-  // art
+  // the page's own portrait of the player: in the corner and the KO line over the head the match's art has, and in the
+  // tile
   portraitUrl?: string | null
+  // the picture of the player's tile, before the match and in it without its art. the corner and the KO line show it
+  // only while they have neither a portrait nor a head
+  tilePictureUrl?: string | null
 }
 
 // the map's own file in the art store, which draws the level before the match's art is there
@@ -52,6 +55,11 @@ export type ReplayAnswer =
       match: ReplayMatchInput | null
       timeline?: ReplayTimelineInput
     }
+
+// tilePictureOf is what the player's tile shows, or nothing when the page has no picture of them
+export function tilePictureOf(player: ReplayPlayerInput): string | null | undefined {
+  return player.tilePictureUrl ?? player.portraitUrl
+}
 
 const failureReasons: readonly ReplayFailureReason[] = [
   'patch-not-supported',
