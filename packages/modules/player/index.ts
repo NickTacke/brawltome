@@ -225,3 +225,7 @@ export const playerModule = {
   migrations,
   routes: createPlayerProcedures,
 } satisfies BrawltomeModule
+export { createPlayerStandingsReader, type PlayerStandingsReader } from './db/standings/player-standings-reader'
+export type { PlayerStandings } from './db/standings/read-player-standings'
+export type { KnownPlayer } from './domain/player-names'
+export type { SeasonStanding } from './domain/player-standing'

@@ -1,0 +1,140 @@
+import type { Database, Sql } from '@brawltome/foundation'
+import { createPostgresLeaderboardRanked } from '../../db/ladder/leaderboard-ranked'
+
+export type Numbers = {
+  region: string
+  rating: number
+  peakRating: number
+  tier: string
+  wins: number
+  games: number
+}
+
+const defaultNumbers: Numbers = {
+  region: 'EU',
+  rating: 1800,
+  peakRating: 1850,
+  tier: 'Platinum 2',
+  wins: 12,
+  games: 20,
+}
+
+export function numbers(changes: Partial<Numbers> = {}): Numbers {
+  return { ...defaultNumbers, ...changes }
+}
+
+// both are wednesdays, so season 40 starts on the first one at 14:00 UTC and season 41 on the second. the ladder is back
+// at 16:00
+export const seasonFortyDay = '2026-06-24'
+export const seasonFortyOneDay = '2026-09-23'
+
+// a season start is found where the game counts of many players fall on one day
+export async function insertSeasonStarts(sql: Sql, firstId = 900_000) {
+  await sql`
+    INSERT INTO players.ranked_profiles (brawlhalla_id, checked_at)
+    SELECT id, now() FROM generate_series(${firstId}::integer, ${firstId}::integer + 29) id
+  `
+
+  for (const day of [seasonFortyDay, seasonFortyOneDay]) {
+    await sql`
+      INSERT INTO players.ranked_rating_history (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
+      SELECT id, 1500, 1500, 'Gold 1', 1, games, recorded_at::timestamptz
+      FROM generate_series(${firstId}::integer, ${firstId}::integer + 29) id,
+           (VALUES (40, ${`${day}T13:00:00Z`}), (2, ${`${day}T16:00:00Z`})) AS points (games, recorded_at)
+    `
+  }
+}
+
+// what the ladder scans and the deep crawl write
+export function ladderWriter(database: Database) {
+  const ladders = createPostgresLeaderboardRanked(database)
+
+  return {
+    oneVsOne: (seenAt: string, brawlhallaId: number, changes?: Partial<Numbers>) =>
+      ladders.applyLeaderboardRanked({
+        observedAt: new Date(seenAt),
+        players: [{ brawlhallaId, ...numbers(changes) }],
+      }),
+
+    soloTwoVsTwo: (seenAt: string, brawlhallaId: number, changes?: Partial<Numbers>) =>
+      ladders.applyLeaderboardSoloQueue({
+        observedAt: new Date(seenAt),
+        players: [{ brawlhallaId, ...numbers(changes) }],
+      }),
+
+    team: (seenAt: string, [one, two]: [number, number], changes?: Partial<Numbers>) =>
+      ladders.applyLeaderboardTeams({
+        observedAt: new Date(seenAt),
+        teams: [{ brawlhallaIdOne: one, brawlhallaIdTwo: two, ...numbers(changes) }],
+      }),
+  }
+}
+
+type Refresh = {
+  brawlhallaId: number
+  seenAt: string
+  name?: string | null
+  // zeros without them, as V0 answers for a mode nobody played
+  oneVsOne?: Partial<Numbers>
+  soloTwoVsTwo?: Partial<Numbers>
+  teams?: Array<{ pair: [number, number] } & Partial<Numbers>>
+}
+
+function columns({ region, rating, peakRating, tier, wins, games }: Numbers) {
+  return { region, rating, peak_rating: peakRating, tier, wins, games }
+}
+
+const unplayed: Numbers = { region: '', rating: 0, peakRating: 0, tier: 'Tin 0', wins: 0, games: 0 }
+
+// a player's last profile refresh through V0
+export async function insertRefresh(sql: Sql, refresh: Refresh) {
+  const { brawlhallaId, seenAt, name = null, oneVsOne, soloTwoVsTwo, teams = [] } = refresh
+
+  await sql`
+    INSERT INTO players.ranked_profiles ${sql({
+      brawlhalla_id: brawlhallaId,
+      player_name: name,
+      checked_at: seenAt,
+      last_success_at: seenAt,
+      ...columns(oneVsOne ? numbers(oneVsOne) : unplayed),
+    })}
+  `
+
+  if (soloTwoVsTwo) {
+    await sql`
+      INSERT INTO players.ranked_solo_queue ${sql({
+        brawlhalla_id: brawlhallaId,
+        ordinal: 0,
+        team_name: 'Solo',
+        ...columns(numbers(soloTwoVsTwo)),
+      })}
+    `
+  }
+
+  for (const [ordinal, { pair, ...changes }] of teams.entries()) {
+    await sql`
+      INSERT INTO players.ranked_fixed_teams ${sql({
+        brawlhalla_id: brawlhallaId,
+        ordinal,
+        brawlhalla_id_one: pair[0],
+        brawlhalla_id_two: pair[1],
+        team_name: 'Team',
+        ...columns(numbers(changes)),
+      })}
+    `
+  }
+}
+
+export async function insertLeaderboardName(sql: Sql, brawlhallaId: number, name: string) {
+  await sql`
+    INSERT INTO players.leaderboard_name_observations (brawlhalla_id, player_name, observed_at)
+    VALUES (${brawlhallaId}, ${name}, '2026-10-01T00:00:00Z')
+  `
+}
+
+export async function insertAlias(sql: Sql, brawlhallaId: number, alias: string, seenAt = '2026-10-01T00:00:00Z') {
+  await sql`
+    INSERT INTO players.discovery_aliases (brawlhalla_id, normalized_alias, display_alias, observed_at)
+    VALUES (${brawlhallaId}, ${alias.toLowerCase()}, ${alias}, ${seenAt})
+  `
+}
