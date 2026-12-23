@@ -117,7 +117,7 @@ export function poseAt(
   const whole = Math.floor(step)
   const run = state.animation[lastAt(state.animation, whole)]
 
-  if (!run || run[1] === null || isGoneAt(state.status, whole, timeline.stepMs ?? 16)) {
+  if (!run || run[1] === null || isGoneAt(state.status, whole, timeline.animations[run[1]]?.[1])) {
     return undefined
   }
 

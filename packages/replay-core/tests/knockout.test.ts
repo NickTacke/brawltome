@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Timeline } from '../src/index.ts'
 import { poseAt } from '../src/index.ts'
 
-// falling out of the level at step 100, with the fall still their animation until the sidekick brings them back
+// knocked out at step 100. out of the top the fall goes on for a while before the sidekick comes
 const timelineWith = (after: Array<[number, string]>): Timeline => ({
   stepMs: 16,
   startStep: 0,
@@ -16,7 +16,7 @@ const timelineWith = (after: Array<[number, string]>): Timeline => ({
     '1': {
       animation: [
         [0, 0, 0, 1],
-        [110, 1, 0, 1],
+        [122, 1, 0, 1],
       ],
       status: [[0, 'live'], ...after],
     },
@@ -29,8 +29,8 @@ describe('a knocked out player', () => {
 
     expect(poseAt(timeline, '1', 99)).toBeDefined()
     expect(poseAt(timeline, '1', 100)).toBeUndefined()
-    expect(poseAt(timeline, '1', 109.9)).toBeUndefined()
-    expect(poseAt(timeline, '1', 110)?.animationIndex).toBe(1)
+    expect(poseAt(timeline, '1', 121.9)).toBeUndefined()
+    expect(poseAt(timeline, '1', 122)?.animationIndex).toBe(1)
   })
 
   test('stays away after their last stock', () => {
@@ -40,9 +40,31 @@ describe('a knocked out player', () => {
     expect(poseAt(timeline, '1', 390)).toBeUndefined()
   })
 
-  test('is still drawn before the match and while respawning', () => {
-    const timeline = timelineWith([[200, 'respawning']])
+  test('is still drawn while respawning', () => {
+    const timeline = timelineWith([
+      [100, 'ko'],
+      [200, 'respawning'],
+    ])
 
     expect(poseAt(timeline, '1', 200)).toBeDefined()
+  })
+
+  test('is still drawn before the match, which the game counts as a KO too', () => {
+    const timeline = timelineWith([])
+
+    const spawning: Timeline = {
+      ...timeline,
+      state: {
+        '1': {
+          animation: [[0, 0, 0, 1]],
+          status: [
+            [0, 'spawning'],
+            [16, 'ko'],
+          ],
+        },
+      },
+    }
+
+    expect(poseAt(spawning, '1', 20)).toBeDefined()
   })
 })
