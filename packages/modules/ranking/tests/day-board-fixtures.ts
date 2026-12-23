@@ -12,7 +12,14 @@ export type Listed = {
   tier?: string
 }
 
-export type Board = { scope: LeaderboardScope; windowAt: Date; listed: Listed[]; mode?: Mode }
+export type Board = {
+  scope: LeaderboardScope
+  windowAt: Date
+  listed: Listed[]
+  mode?: Mode
+  // false for a board that is still being written
+  isFinalized?: boolean
+}
 
 export const hourMs = 60 * 60 * 1000
 
@@ -23,7 +30,8 @@ const identityKinds: Record<Mode, string> = {
 }
 
 // one page deep, and listed in the order given
-export async function publishBoard(database: TestDatabase, { scope, windowAt, listed, mode = '1v1' }: Board) {
+export async function publishBoard(database: TestDatabase, board: Board) {
+  const { scope, windowAt, listed, mode = '1v1', isFinalized = true } = board
   const generationId = randomUUID()
   const snapshotId = randomUUID()
   const { sql } = database
@@ -55,5 +63,7 @@ export async function publishBoard(database: TestDatabase, { scope, windowAt, li
     `
   }
 
-  await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
+  if (isFinalized) {
+    await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
+  }
 }

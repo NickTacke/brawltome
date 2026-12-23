@@ -10,6 +10,7 @@ import { publishBoard } from './day-board-fixtures'
 
 const earlier = new Date('2026-12-23T11:45:00.000Z')
 const latest = new Date('2026-12-23T12:00:00.000Z')
+const inProgress = new Date('2026-12-23T12:15:00.000Z')
 
 const nowhere = { globalRank: null, regionRank: null, valhallan: null }
 
@@ -64,6 +65,13 @@ beforeAll(async () => {
       { id: 6, rating: 2_600, wins: 40, tier: 'Valhallan' },
       { id: 2, rating: 2_100, wins: 40 },
     ],
+  })
+
+  await publishBoard(database, {
+    scope: 'all',
+    windowAt: inProgress,
+    listed: [{ id: 100, rating: 2_900, wins: 40, tier: 'Valhallan' }],
+    isFinalized: false,
   })
 }, 30_000)
 
