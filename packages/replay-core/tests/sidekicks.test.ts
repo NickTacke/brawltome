@@ -5,7 +5,8 @@ import { sidekickTrack } from '../src/index.ts'
 const bounds: Rect = { x: -1000, y: -500, width: 2000, height: 1000 }
 const area: Rect = { x: -400, y: -300, width: 800, height: 200 }
 
-// it lets go of its player at 100, waits, comes for them from 700 and is there at 750
+// it lets go of its player at 100, waits, comes for them from 700 and is there at 750. as in a replay, its place is
+// recorded up to the step before it lets go
 const sidekick: Sidekick = {
   slot: 1,
   file: 'Animation_Robot.swf',
@@ -24,8 +25,8 @@ const sidekick: Sidekick = {
     [100, 1, 0, 0.5],
   ],
   transform: [
-    [0, 1, 0, 0, 1, -900, -450],
-    [100, 1, 0, 0, 1, 300, 50],
+    [0, 1, 0, 0, 1, -690, -445],
+    [99, 1, 0, 0, 1, 300, 50],
     [750, -1, 0, 0, 1, 1200, 0],
   ],
 }
@@ -52,16 +53,16 @@ const placeOf = (pose: SidekickPose | undefined) => ({
 
 describe('sidekickTrack', () => {
   test('carries and lets go where the match has it, under the players and in its own colours', () => {
-    const [pose] = trackOf().at(50, bounds)
+    const [pose] = trackOf().at(99, bounds)
 
     expect(pose).toEqual({
       slot: 1,
       state: 'carrying',
-      stepsInState: 50,
+      stepsInState: 99,
       animationIndex: 0,
       frame: 0,
       look: '0',
-      matrix: [1, 0, 0, 1, -300, -200],
+      matrix: [1, 0, 0, 1, 300, 50],
       tint: undefined,
       layer: 'underPlayers',
     })
@@ -128,24 +129,29 @@ describe('sidekickTrack', () => {
         [200, 'coming'],
         [295, 'carrying'],
       ],
+      transform: [
+        [100, 1, 0, 0, 1, 900, -300],
+        [199, 1, 0, 0, 1, -585, -300],
+        [295, 1, 0, 0, 1, 1200, 0],
+      ],
     })
 
     const [passing] = track.at(199, bounds)
     const [coming] = track.at(200, bounds)
 
-    // no further than it flew each step before
-    expect(Math.hypot(placeOf(coming).x - placeOf(passing).x, placeOf(coming).y - placeOf(passing).y)).toBeLessThan(2)
+    expect(placeOf(passing)).toEqual({ x: -585, y: -300 })
+    expect(track.at(199.5, bounds)[0]?.matrix).toEqual(passing?.matrix)
+    expect(placeOf(coming).x).toBeCloseTo(-585)
+    expect(placeOf(coming).y).toBeCloseTo(-300)
     expect(coming?.matrix[3]).toBeCloseTo(1)
     expect(coming?.tint).toEqual({ multiply: [1, 1, 1], add: [0, 0, 0] })
   })
 
-  test('is only part of the way there when the match ends first', () => {
-    const states: Sidekick['states'] = [
-      [0, 'waiting'],
-      [754, 'coming'],
-    ]
-
-    const track = trackOf({ states })
+  test.each([
+    ['the match ends', []],
+    ['its player leaves', [[801, 'gone']]],
+  ] as Array<[string, Sidekick['states']]>)('is only part of the way there when %s first', (_, after) => {
+    const track = trackOf({ states: [[0, 'waiting'], [754, 'coming'], ...after] })
     const start = placeOf(track.at(754, bounds)[0])
     const last = placeOf(track.at(800, bounds)[0])
 
@@ -204,7 +210,7 @@ describe('sidekickTrack', () => {
     expect(placeOf(track.at(100, bounds)[0]).y).toBeWithin(-550, -539)
   })
 
-  test('comes into view the way its player looks', () => {
+  test('comes into view looking the other way than its player', () => {
     const states: Sidekick['states'] = [
       [0, 'hidden'],
       [100, 'waiting'],
@@ -218,7 +224,14 @@ describe('sidekickTrack', () => {
       return Math.sign(sidekickTrack(timeline, () => bounds).at(100, bounds)[0]?.matrix[0] ?? 0)
     }
 
-    expect(sideOf(true)).toBe(-sideOf(false))
+    expect(sideOf(true)).toBe(-1)
+    expect(sideOf(false)).toBe(1)
+  })
+
+  test('stays where it is just before it lifts its player', () => {
+    const track = trackOf()
+
+    expect(track.at(749.5, bounds)[0]?.matrix).toEqual(track.at(749, bounds)[0]?.matrix)
   })
 
   test('is not there once its player is out', () => {
