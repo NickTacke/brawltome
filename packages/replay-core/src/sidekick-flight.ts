@@ -108,6 +108,15 @@ function travelTo(from: Point, target: Target, nowMs: number): Point {
   return { x: from.x + eased * (target.x - from.x), y: from.y + eased * (target.y - from.y) }
 }
 
+// settle is a flight some steps nearer to how it waits: at half its size, in the level's colour
+export function settle(flight: Flight, steps: number): Flight {
+  return {
+    ...flight,
+    scale: Math.max(FLIGHT.waitingScale, flight.scale - steps * FLIGHT.shrinking),
+    share: Math.min(1, flight.share + steps * FLIGHT.colouring),
+  }
+}
+
 // turnTo is a flight at its next place, facing the way it went
 export function turnTo(flight: Flight, { x, y }: Point): Flight {
   return { ...flight, x, y, isFacingLeft: x === flight.x ? flight.isFacingLeft : x < flight.x }
@@ -123,9 +132,7 @@ export function waitOneStep(flight: Flight, area: Rect, nowMs: number, random: (
   const from = isOnItsWay ? (setOffFrom ?? { x: flight.x, y: flight.y }) : undefined
 
   return {
-    ...turnTo(flight, from ? travelTo(from, target, nowMs) : driftTo(flight, target, area)),
-    scale: Math.max(FLIGHT.waitingScale, flight.scale - FLIGHT.shrinking),
-    share: Math.min(1, flight.share + FLIGHT.colouring),
+    ...turnTo(settle(flight, 1), from ? travelTo(from, target, nowMs) : driftTo(flight, target, area)),
     isReturning: false,
     target,
     setOffFrom: from,
