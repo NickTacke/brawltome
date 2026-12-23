@@ -1,7 +1,14 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
-import { pinForVisitor, reorderPinsForVisitor, signOutVisitor, unpinForVisitor } from './account-writes'
+import {
+  createApiKeyForVisitor,
+  deleteApiKeyForVisitor,
+  pinForVisitor,
+  reorderPinsForVisitor,
+  signOutVisitor,
+  unpinForVisitor,
+} from './account-writes'
 import { loadAccount } from './load-account'
 import { loadRailAccount } from './load-rail-account'
 import { currentSession } from './session-cookie'
@@ -36,5 +43,15 @@ export const unpinAccountPlayer = createServerFn({ method: 'POST' })
 export const reorderAccountPins = createServerFn({ method: 'POST' })
   .validator(pinOrderSchema)
   .handler(({ data: brawlhallaIds }) => reorderPinsForVisitor(brawlhallaIds, currentWriteRequest()))
+
+export const createAccountApiKey = createServerFn({ method: 'POST' }).handler(() => {
+  setResponseHeader('cache-control', 'private, no-store')
+
+  return createApiKeyForVisitor(currentWriteRequest())
+})
+
+export const deleteAccountApiKey = createServerFn({ method: 'POST' }).handler(() =>
+  deleteApiKeyForVisitor(currentWriteRequest()),
+)
 
 export const signOutAccount = createServerFn({ method: 'POST' }).handler(() => signOutVisitor(currentWriteRequest()))

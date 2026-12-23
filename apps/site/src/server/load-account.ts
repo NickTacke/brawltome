@@ -1,13 +1,14 @@
 import '@tanstack/react-start/server-only'
 import type { AccountPinnedPlayersContract, PrimaryPlayerVerificationStateContract } from '@brawltome/contracts'
 import {
+  accountApiKeyStateSchema,
   accountPinnedPlayersSchema,
   accountSessionSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
-import type { AccountPage, PlayerFacts } from '../components/account/account-model'
+import type { AccountPage, ApiKeyState, PlayerFacts } from '../components/account/account-model'
 import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
@@ -32,6 +33,18 @@ function readAccountParts(
     readApi('/account/pinned-players', accountPinnedPlayersSchema, description, sessionHeaders(sessionToken)),
     readApi('/account/primary-player', primaryPlayerVerificationStateSchema, description, sessionHeaders(sessionToken)),
   ])
+}
+
+async function readApiKeyState(sessionToken: string): Promise<ApiKeyState> {
+  const options = { ...optionalRead, ...sessionHeaders(sessionToken) }
+
+  const readKey = async (): Promise<ApiKeyState> => {
+    const { apiKey } = await readApi('/account/api-key', accountApiKeyStateSchema, 'load api key', options)
+
+    return { status: 'loaded', apiKey }
+  }
+
+  return readOptional(readKey, { status: 'failed' })
 }
 
 // the facts only decorate a row, so a pin whose player can't be read still shows
@@ -76,7 +89,7 @@ async function loadSignedInParts(sessionToken: string) {
   return { verification: toVerification(verificationState, factsById, new Date()), pins: otherPins, pinOrder }
 }
 
-export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'kind' | 'verifySteamUrl'>
+export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'kind' | 'verifySteamUrl' | 'apiKeyState'>
 
 // null without a session the api accepts
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
@@ -102,11 +115,13 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const signedIn = await readSignedInAccount(session)
 
-  if (!signedIn) {
+  if (!signedIn || !session.token) {
     return { kind: 'signedOut', signInUrl: links.signIn }
   }
 
-  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam }
+  const apiKeyState = await readApiKeyState(session.token)
+
+  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam, apiKeyState }
 }
 
 export async function loadAccount(session: AccountSession): Promise<AccountPage> {

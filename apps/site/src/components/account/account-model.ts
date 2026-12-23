@@ -1,9 +1,12 @@
 import type {
+  AccountApiKeyContract,
   PlayerRankedProfileContract,
   PlayerReferenceContract,
   PrimaryPlayerVerificationStateContract,
 } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
+import type { Placed } from '../player/side-summary'
+import { rankedStanding } from '../player/side-summary'
 
 // every fact but the id is missing when the site has never stored the player
 export type PinnedPlayerRow = {
@@ -23,7 +26,7 @@ export function playerLabel(player: Pick<PinnedPlayerRow, 'brawlhallaId' | 'name
 }
 
 export type Verification =
-  | { status: 'verified'; player: PinnedPlayerRow }
+  | { status: 'verified'; player: PinnedPlayerRow; standing: Placed | null }
   | { status: 'pending' }
   | { status: 'stalled' }
   | { status: 'failed' }
@@ -36,6 +39,9 @@ export type SignedInAccount = {
   createdAt: string
 }
 
+// failed when only the key couldn't be read, the rest of the page still shows
+export type ApiKeyState = { status: 'loaded'; apiKey: AccountApiKeyContract | null } | { status: 'failed' }
+
 export type AccountPage =
   | { kind: 'signedOut'; signInUrl: string }
   | {
@@ -47,6 +53,7 @@ export type AccountPage =
       // the stored order of every pin, which a reorder has to send back whole
       pinOrder: number[]
       verifySteamUrl: string
+      apiKeyState: ApiKeyState
     }
 
 export type PlayerFacts = {
@@ -83,9 +90,11 @@ export function toVerification(
   const primaryPlayer = state.primaryPlayer
 
   if (primaryPlayer) {
-    const row = toPinnedPlayerRow(primaryPlayer.brawlhallaId, factsById.get(primaryPlayer.brawlhallaId))
+    const facts = factsById.get(primaryPlayer.brawlhallaId)
+    const row = toPinnedPlayerRow(primaryPlayer.brawlhallaId, facts)
+    const player = { ...row, name: row.name ?? primaryPlayer.name }
 
-    return { status: 'verified', player: { ...row, name: row.name ?? primaryPlayer.name } }
+    return { status: 'verified', player, standing: rankedStanding(facts?.ranked ?? null) }
   }
 
   const latest = state.attempts[0]
@@ -105,5 +114,12 @@ export function toVerification(
 
 // a failure is never explained to the page; the server log has the detail
 export type PinWriteAnswer = { kind: 'saved'; pinOrder: number[] } | { kind: 'signedOut' } | { kind: 'failed' }
+
+// the key is in the answer once, no later read can bring it back
+export type ApiKeyWriteAnswer =
+  | { kind: 'created'; key: string; apiKey: AccountApiKeyContract }
+  | { kind: 'deleted' }
+  | { kind: 'signedOut' }
+  | { kind: 'failed' }
 
 export type SignOutAnswer = { kind: 'signedOut' } | { kind: 'failed' }

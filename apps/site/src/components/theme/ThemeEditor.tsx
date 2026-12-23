@@ -36,7 +36,7 @@ export function ThemeEditor({ theme, onChange, onDelete }: ThemeEditorProps) {
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-3 max-w-md">
       <div className="divide-y divide-line/30">
         <label className="flex h-10 items-center justify-between gap-4 text-sm font-medium text-text">
           Name

@@ -5,7 +5,9 @@ import { themePresets, tokensFromColours } from './theme-palettes'
 import { maximumSavedThemes } from './theme-storage'
 import { usePreview, useThemes } from './use-themes'
 
-export function ThemePicker() {
+type ThemePickerProps = { tilesStyle?: string }
+
+export function ThemePicker({ tilesStyle = 'grid-cols-2' }: ThemePickerProps) {
   const { activeId, savedThemes, activate, createTheme, updateTheme, deleteTheme } = useThemes()
   const { preview, endPreview } = usePreview()
   const selectedSaved = savedThemes.find((theme) => theme.id === activeId)
@@ -13,7 +15,7 @@ export function ThemePicker() {
 
   return (
     <div className="mt-3">
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+      <div className={`grid gap-x-3 gap-y-2.5 ${tilesStyle}`}>
         {themePresets.map(({ id, label, tokens }) => (
           <ThemeTile
             key={id}

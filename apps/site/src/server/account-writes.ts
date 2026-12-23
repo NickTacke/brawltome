@@ -1,7 +1,12 @@
 import '@tanstack/react-start/server-only'
 import type { AccountPinnedPlayersContract } from '@brawltome/contracts'
-import { accountPinnedPlayersSchema, accountSignOutSchema } from '@brawltome/contracts'
-import type { PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
+import {
+  accountApiKeyStateSchema,
+  accountPinnedPlayersSchema,
+  accountSignOutSchema,
+  createdAccountApiKeySchema,
+} from '@brawltome/contracts'
+import type { ApiKeyWriteAnswer, PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
 import { writeApi } from './api'
 import type { VisitorSession } from './session-cookie'
 import { logFailure, siteTelemetry } from './telemetry'
@@ -70,6 +75,49 @@ export function reorderPinsForVisitor(brawlhallaIds: number[], request: AccountW
   return writePins(request, description, (options) =>
     writeApi('PUT', '/account/pinned-players', body, accountPinnedPlayersSchema, description, options),
   )
+}
+
+async function writeApiKey(
+  request: AccountWriteRequest,
+  description: string,
+  write: (sessionHeaders: { headers: Record<string, string> }) => Promise<ApiKeyWriteAnswer>,
+): Promise<ApiKeyWriteAnswer> {
+  if (refusesRequest(request, description)) {
+    return { kind: 'failed' }
+  }
+
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
+
+  try {
+    return await write({ headers: { 'x-visitor-session': request.session.token } })
+  } catch (error) {
+    logFailure('site.account.api_key_write_failed', error)
+
+    return { kind: 'failed' }
+  }
+}
+
+// a new key replaces the one before it, which stops working
+export function createApiKeyForVisitor(request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
+  const description = 'create api key'
+
+  return writeApiKey(request, description, async (options) => {
+    const created = await writeApi('POST', '/account/api-key', {}, createdAccountApiKeySchema, description, options)
+
+    return { kind: 'created', ...created }
+  })
+}
+
+export function deleteApiKeyForVisitor(request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
+  const description = 'delete api key'
+
+  return writeApiKey(request, description, async (options) => {
+    await writeApi('DELETE', '/account/api-key', undefined, accountApiKeyStateSchema, description, options)
+
+    return { kind: 'deleted' }
+  })
 }
 
 // the cookie is cleared only after the api ends the session

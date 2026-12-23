@@ -1,69 +1,19 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
-import { formatWhole } from '../../lib'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
-import { rankBanner, tierColour, tierName, winPercent, winRateColour } from '../player/player-format'
-import { regionOption } from '../regions'
+import { GamesBar } from '../leaderboard/row/GamesBar'
+import { Rating } from '../leaderboard/row/Rating'
+import { winPercent } from '../player/player-format'
+import { LargeRegionFlag, regionOption } from '../regions'
+import { aboveRowLinkStyle, nameLinkStyle } from '../table-styles'
 import type { PinnedPlayerRow } from './account-model'
 import { playerLabel } from './account-model'
+import { gamesColumnStyle, pinColumnsStyle, recordColumnStyle } from './pin-columns'
 
 const actionStyle =
   'flex size-8 items-center justify-center rounded-sm text-soft transition-colors hover:bg-white/[0.08] hover:text-strong disabled:opacity-25 disabled:hover:bg-transparent'
 
-function Avatar({ row }: { row: PinnedPlayerRow }) {
-  const frameColour = `color-mix(in srgb, ${tierColour(row.tier)} 50%, var(--color-ink))`
-
-  return (
-    <div className="size-12 shrink-0 overflow-hidden rounded-lg p-[0.125rem]" style={{ backgroundColor: frameColour }}>
-      <img
-        src={legendAvatarUrl(row.legendNameKey)}
-        alt=""
-        className="size-full rounded-md bg-raised object-cover object-top"
-      />
-    </div>
-  )
-}
-
-function NameAndTier({ row, isVerified }: { row: PinnedPlayerRow; isVerified: boolean }) {
-  return (
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center gap-2">
-        <PlayerLink playerId={row.brawlhallaId} className="truncate font-bold text-strong hover:text-primary">
-          {playerLabel(row)}
-        </PlayerLink>
-        {regionOption(row.region)?.flag}
-      </div>
-      <div className="truncate text-sm font-semibold text-soft">
-        {tierName(row.tier)}
-        {isVerified && <span className="font-normal"> · Your account</span>}
-      </div>
-    </div>
-  )
-}
-
-function RatingAndRecord({ row }: { row: PinnedPlayerRow }) {
-  const percent = winPercent(row.wins, row.games)
-
-  return (
-    <>
-      <img src={rankBanner(row.tier)} alt="" className="h-11 w-8 shrink-0 object-contain max-sm:hidden" />
-      <div className="w-20 shrink-0 text-right">
-        <div className="text-xl leading-none font-bold tracking-tight text-strong tabular-nums">
-          {row.rating === null ? '—' : formatWhole(row.rating)}
-        </div>
-        {row.peakRating !== null && (
-          <div className="mt-1 numeric text-xs text-soft/70">/ {formatWhole(row.peakRating)}</div>
-        )}
-      </div>
-      <div className="w-24 shrink-0 text-right numeric text-sm text-soft max-md:hidden">
-        {row.games > 0 && <span className={`font-bold ${winRateColour(percent)}`}>{percent.toFixed(1)}%</span>}
-        <div className="text-xs">{row.games > 0 ? `of ${formatWhole(row.games)}` : 'No games'}</div>
-      </div>
-    </>
-  )
-}
-
-type PinActionsProps = {
+export type PinActionsProps = {
   label: string
   canMoveUp: boolean
   canMoveDown: boolean
@@ -100,17 +50,58 @@ function PinActions({ label, canMoveUp, canMoveDown, isBusy, onMove, onUnpin }: 
   )
 }
 
-// the verified account has no actions: it always leads, and the api refuses to move it
-type PinRowProps = { row: PinnedPlayerRow; actions: Omit<PinActionsProps, 'label'> | null }
+function PinnedName({ row }: { row: PinnedPlayerRow }) {
+  const region = regionOption(row.region)?.value ?? 'all'
 
-export function PinRow({ row, actions }: PinRowProps) {
   return (
-    <li className="group -mx-3 flex items-center gap-3.5 rounded-md px-3 py-2.5 transition-colors hover:bg-white/[0.04]">
-      <Avatar row={row} />
-      <NameAndTier row={row} isVerified={actions === null} />
-      <RatingAndRecord row={row} />
-      <div className="flex w-[6.5rem] shrink-0 justify-end opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        {actions && <PinActions label={playerLabel(row)} {...actions} />}
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="flex w-9 shrink-0 max-md:hidden">{region !== 'all' && <LargeRegionFlag region={region} />}</span>
+      <img
+        src={legendAvatarUrl(row.legendNameKey)}
+        alt=""
+        className="size-10 shrink-0 rounded-md bg-raised object-cover object-top md:size-9"
+      />
+      <div className="min-w-0 flex-1 md:pl-1">
+        <PlayerLink playerId={row.brawlhallaId} className={nameLinkStyle}>
+          {playerLabel(row)}
+        </PlayerLink>
+        <div className="numeric text-sm leading-tight text-soft md:hidden">{row.rating ?? 'Unranked'}</div>
+      </div>
+    </div>
+  )
+}
+
+type PinRowProps = { row: PinnedPlayerRow; fullBarGames: number; actions: Omit<PinActionsProps, 'label'> }
+
+export function PinRow({ row, fullBarGames, actions }: PinRowProps) {
+  const losses = row.games - row.wins
+  const statStyle = 'text-right numeric text-sm whitespace-nowrap'
+
+  return (
+    <li
+      className={`group relative h-14 rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] md:h-12 ${pinColumnsStyle}`}
+    >
+      <PinnedName row={row} />
+      {row.rating !== null && row.games > 0 ? (
+        <>
+          <Rating rating={row.rating} peakRating={row.peakRating} />
+          <span className={`${statStyle} text-soft ${recordColumnStyle}`}>
+            {row.wins}W {losses}L
+          </span>
+          <span className={`${statStyle} text-text max-md:hidden`}>{Math.round(winPercent(row.wins, row.games))}%</span>
+          <span className={gamesColumnStyle}>
+            <GamesBar entry={{ games: row.games, wins: row.wins, losses }} fullBarGames={fullBarGames} />
+          </span>
+        </>
+      ) : (
+        <span className="text-right text-sm text-soft max-md:hidden md:col-span-2 md:@min-[42rem]:col-span-3 md:@min-[56rem]:col-span-4 md:@min-[56rem]:text-left">
+          No ranked games this season
+        </span>
+      )}
+      <div
+        className={`flex justify-end transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 ${aboveRowLinkStyle}`}
+      >
+        <PinActions label={playerLabel(row)} {...actions} />
       </div>
     </li>
   )

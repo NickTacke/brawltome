@@ -1,17 +1,19 @@
 import { useRouter } from '@tanstack/react-router'
-import { Check } from 'lucide-react'
 import { useEffect } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
-import type { PinnedPlayerRow, Verification } from './account-model'
+import { Ranked } from '../player/Ranked'
+import { regionOption } from '../regions'
+import type { Verification } from './account-model'
 import { playerLabel } from './account-model'
+import { mainButtonStyle } from './account-styles'
 
 // the worker usually checks steam within seconds; past a minute a reload is fine
 const pendingCheckEveryMs = 3_000
 const longestPendingCheckMs = 60_000
 
-const buttonStyle =
-  'mt-3 inline-flex h-9 items-center rounded-control bg-white/[0.08] px-4 text-sm font-semibold text-strong transition-colors hover:bg-white/[0.12]'
+type VerifiedState = Extract<Verification, { status: 'verified' }>
+type UnverifiedStatus = Exclude<Verification['status'], 'verified' | 'pending'>
 
 function useReloadWhilePending(isPending: boolean) {
   const router = useRouter()
@@ -37,59 +39,61 @@ function useReloadWhilePending(isPending: boolean) {
   }, [isPending, router])
 }
 
-function VerifiedPlayer({ player }: { player: PinnedPlayerRow }) {
-  return (
-    <div className="mt-3 flex items-center gap-3">
-      <img
-        src={legendAvatarUrl(player.legendNameKey)}
-        alt=""
-        className="size-14 shrink-0 rounded-lg bg-raised object-cover object-top"
-      />
-      <div className="min-w-0">
-        <PlayerLink
-          playerId={player.brawlhallaId}
-          className="block truncate text-lg font-bold text-strong transition-colors hover:text-primary"
-        >
-          {playerLabel(player)}
-        </PlayerLink>
-        <div className="flex items-center gap-1.5 text-sm text-soft">
-          <Check className="size-4 text-emerald-400" aria-hidden="true" /> Verified through Steam
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const unverifiedText: Record<'unverified' | 'stalled' | 'failed' | 'conflict', string> = {
-  unverified: 'Verify through Steam to link your Brawlhalla account. It stays at the top of your pinned players.',
-  stalled: "Verification didn't finish.",
-  failed: 'Steam found no Brawlhalla account for that Steam account.',
-  conflict: 'Another BrawlTome account already verified this Brawlhalla account.',
-}
-
-type VerificationStateProps = { verification: Verification; verifySteamUrl: string }
-
-function VerificationState({ verification, verifySteamUrl }: VerificationStateProps) {
-  if (verification.status === 'verified') {
-    return <VerifiedPlayer player={verification.player} />
-  }
-
-  if (verification.status === 'pending') {
-    return <p className="mt-2 text-soft">Verifying your account…</p>
-  }
+function VerifiedPlayer({ player, standing }: Pick<VerifiedState, 'player' | 'standing'>) {
+  const name = playerLabel(player)
 
   return (
     <>
-      <p className="mt-2 text-soft">{unverifiedText[verification.status]}</p>
-      {/* steam verification runs on the api, like sign-in */}
-      <a href={verifySteamUrl} className={buttonStyle}>
-        {verification.status === 'unverified' ? 'Verify with Steam' : 'Try again'}
-      </a>
+      <section className="flex items-center gap-4">
+        <img
+          src={legendAvatarUrl(player.legendNameKey)}
+          alt=""
+          className="size-24 shrink-0 rounded-xl bg-raised object-cover object-top 2xl:size-28"
+        />
+        <div className="min-w-0">
+          <h1 className="leading-[1.15] font-bold tracking-tight text-3xl text-strong [overflow-wrap:anywhere]">
+            <PlayerLink playerId={player.brawlhallaId} className="transition-colors hover:text-primary">
+              {name}
+            </PlayerLink>
+          </h1>
+          <div className="mt-1.5 flex items-center gap-2 text-sm text-soft">
+            {regionOption(player.region)?.flag}
+            Verified through Steam
+          </div>
+        </div>
+      </section>
+      <Ranked standing={standing ?? undefined} />
     </>
   )
 }
 
-type YourAccountProps = VerificationStateProps & { errorMessage: string | null }
+const unverifiedText: Record<UnverifiedStatus, string> = {
+  unverified: 'Link your Brawlhalla account to see your rank here and yourself first in the sidebar.',
+  stalled: "The check with Steam didn't finish.",
+  failed: 'Steam found no Brawlhalla account for that Steam account.',
+  conflict: 'Another BrawlTome account already linked this Brawlhalla account.',
+}
+
+function LinkPlayer({ status, verifySteamUrl }: { status: UnverifiedStatus | 'pending'; verifySteamUrl: string }) {
+  return (
+    <section>
+      <h1 className="text-3xl leading-[1.15] font-bold tracking-tight text-strong">Which player are you?</h1>
+      {status === 'pending' ? (
+        <p className="mt-2 text-soft">Checking with Steam…</p>
+      ) : (
+        <>
+          <p className="mt-2 text-soft">{unverifiedText[status]}</p>
+          {/* steam verification runs on the api, like sign-in */}
+          <a href={verifySteamUrl} className={`mt-4 ${mainButtonStyle}`}>
+            {status === 'unverified' ? 'Link with Steam' : 'Try again'}
+          </a>
+        </>
+      )}
+    </section>
+  )
+}
+
+type YourAccountProps = { verification: Verification; verifySteamUrl: string; errorMessage: string | null }
 
 export function YourAccount({ verification, verifySteamUrl, errorMessage }: YourAccountProps) {
   useReloadWhilePending(verification.status === 'pending')
@@ -97,11 +101,15 @@ export function YourAccount({ verification, verifySteamUrl, errorMessage }: Your
   return (
     <>
       {errorMessage && (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-400">
+        <p role="alert" className="text-sm font-medium text-red-400">
           {errorMessage}
         </p>
       )}
-      <VerificationState verification={verification} verifySteamUrl={verifySteamUrl} />
+      {verification.status === 'verified' ? (
+        <VerifiedPlayer player={verification.player} standing={verification.standing} />
+      ) : (
+        <LinkPlayer status={verification.status} verifySteamUrl={verifySteamUrl} />
+      )}
     </>
   )
 }
