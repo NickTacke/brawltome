@@ -46,7 +46,7 @@ export async function savePicks(
 ): Promise<void> {
   const legends = evidence.legends
     .filter(({ games }) => games > 0)
-    .map(({ legendId, games, wins }) => ({ legendId, games, wins }))
+    .map(({ legendId, games, wins, rating, peakRating }) => ({ legendId, games, wins, rating, peakRating }))
 
   const { count } = await database.sql`
     INSERT INTO statistics.season_picks
