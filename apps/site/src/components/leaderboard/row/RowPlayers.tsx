@@ -27,7 +27,7 @@ function PhoneRecord({ entry, isRegionShown, isDayShown }: PhoneRecordProps) {
       {isRegionShown && !day && (
         <span className="shrink-0 origin-left scale-75">{regionOption(entry.region)?.flag}</span>
       )}
-      {day ?? `${entry.wins}W ${entry.losses}L`}
+      <span>{day ?? `${entry.wins}W ${entry.losses}L`}</span>
     </Link>
   )
 }

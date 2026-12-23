@@ -8,14 +8,15 @@ export function UpdatedTime({ status, onRetry, updatedText, hasTextBefore }: Upd
   const separator = hasTextBefore ? ' · ' : ''
   const failedSeparator = updatedText ? ' · ' : ''
 
-  // the live region is always there while the line is, so screen readers announce what appears in it
+  // the live region is always there while the line is, so screen readers announce what appears in it. each text has an
+  // element of its own, or react can't swap them on a page the browser translated
   return (
-    <span aria-live="polite" suppressHydrationWarning>
-      {status === 'updating' && `${separator}Updating…`}
-      {status !== 'updating' && updatedText && `${separator}${updatedText}`}
+    <span aria-live="polite">
+      {status === 'updating' && <span>{`${separator}Updating…`}</span>}
+      {status !== 'updating' && updatedText && <span suppressHydrationWarning>{`${separator}${updatedText}`}</span>}
       {status === 'failed' && (
         <>
-          {`${hasTextBefore && !updatedText ? ' · ' : failedSeparator}Couldn't update · `}
+          <span>{`${hasTextBefore && !updatedText ? ' · ' : failedSeparator}Couldn't update · `}</span>
           <button type="button" onClick={onRetry} className="underline underline-offset-4 hover:text-strong">
             Try again
           </button>

@@ -35,7 +35,7 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
         </Link>
         <div className="numeric mt-0.5 truncate text-xs text-soft">
           #{climber.fromPlace} → #{climber.toPlace}
-          {isRegionShown && ` in ${regionOption(climber.region)?.label}`}
+          {isRegionShown && <span>{` in ${regionOption(climber.region)?.label}`}</span>}
         </div>
       </div>
       <div className="numeric shrink-0 text-right">

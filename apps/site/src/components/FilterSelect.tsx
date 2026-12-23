@@ -97,6 +97,8 @@ export function FilterSelect<Value extends string>({
   const triggerLayout = isBoxed ? 'h-11 rounded-control border border-line px-3' : 'h-9'
   const panelSide = isBoxed ? 'left-0' : 'right-0'
 
+  const triggerText = selected?.label ?? placeholder
+
   // the chevron's wide end makes it look off-centre even when it's exact, so it sits a pixel towards its point
   const chevronPosition = isOpen ? '-translate-y-px rotate-180' : 'translate-y-px'
 
@@ -115,7 +117,7 @@ export function FilterSelect<Value extends string>({
       >
         <span className="flex items-center gap-2">
           {selected?.flag}
-          {!isIconOnly && (selected?.label ?? placeholder)}
+          {!isIconOnly && triggerText && <span>{triggerText}</span>}
         </span>
         <ChevronDown className={`size-4 opacity-70 transition-transform ${chevronPosition}`} aria-hidden="true" />
         {showsTriggerTooltip && <IconTooltip label={selected.label} />}
