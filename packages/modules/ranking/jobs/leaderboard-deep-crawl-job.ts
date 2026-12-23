@@ -1,8 +1,16 @@
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, RetryTimings } from '@brawltome/queue'
 import { defineJob } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
-import type { LeaderboardDeepCrawlStanding, LeaderboardDeepCrawlTeam } from '../domain/deep-crawl-standings'
-import { leaderboardDeepCrawlStandings, leaderboardDeepCrawlTeams } from '../domain/deep-crawl-standings'
+import type {
+  LeaderboardDeepCrawlName,
+  LeaderboardDeepCrawlStanding,
+  LeaderboardDeepCrawlTeam,
+} from '../domain/deep-crawl-standings'
+import {
+  leaderboardDeepCrawlStandings,
+  leaderboardDeepCrawlTeamNames,
+  leaderboardDeepCrawlTeams,
+} from '../domain/deep-crawl-standings'
 import { LeaderboardLeaseLostError } from '../domain/leaderboard-publication'
 import type { LeaderboardPageSource } from '../domain/leaderboard-source'
 import { LeaderboardSourceError } from '../domain/leaderboard-source'
@@ -55,6 +63,7 @@ type DeepCrawl = {
   totalPages: number
   chunk: LeaderboardDeepCrawlStanding[]
   teamChunk: LeaderboardDeepCrawlTeam[]
+  teamNames: LeaderboardDeepCrawlName[]
   chunkObservedAt: Date
   changedNames: number
   changedStandings: number
@@ -101,10 +110,14 @@ function standingsOnly(chunk: LeaderboardDeepCrawlStanding[]): LeaderboardPlayer
   return chunk.map(({ name: _name, ...standing }) => standing)
 }
 
+function namesOnly(chunk: LeaderboardDeepCrawlStanding[]): LeaderboardDeepCrawlName[] {
+  return chunk.map(({ brawlhallaId, name }) => ({ brawlhallaId, name }))
+}
+
 async function writeOneVsOneChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJobDependencies): Promise<void> {
   const names = await dependencies.playerNames.applyLeaderboardNames({
     observedAt: crawl.chunkObservedAt,
-    players: crawl.chunk.map(({ brawlhallaId, name }) => ({ brawlhallaId, name })),
+    players: namesOnly(crawl.chunk),
   })
 
   const standings = await dependencies.rankedStandings.applyLeaderboardRanked({
@@ -118,8 +131,24 @@ async function writeOneVsOneChunk(crawl: DeepCrawl, dependencies: LeaderboardDee
   recordChanged(crawl, dependencies.telemetry, 'standing', standings.changed)
 }
 
-// solo 2v2 names are as cached as 2v2 ones, only the numbers are kept
+// solo 2v2 and 2v2 rows can keep an older name, so they only name players we have no name for
+async function fillMissingNames(
+  crawl: DeepCrawl,
+  dependencies: LeaderboardDeepCrawlJobDependencies,
+  players: LeaderboardDeepCrawlName[],
+): Promise<void> {
+  const names = await dependencies.playerNames.fillMissingLeaderboardNames({
+    observedAt: crawl.chunkObservedAt,
+    players,
+  })
+
+  crawl.changedNames += names.changed
+  recordChanged(crawl, dependencies.telemetry, 'name', names.changed)
+}
+
 async function writeSoloChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJobDependencies): Promise<void> {
+  await fillMissingNames(crawl, dependencies, namesOnly(crawl.chunk))
+
   const solo = await dependencies.teamModes.applyLeaderboardSoloQueue({
     observedAt: crawl.chunkObservedAt,
     players: standingsOnly(crawl.chunk),
@@ -130,6 +159,8 @@ async function writeSoloChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCra
 }
 
 async function writeTeamChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJobDependencies): Promise<void> {
+  await fillMissingNames(crawl, dependencies, crawl.teamNames)
+
   const teams = await dependencies.teamModes.applyLeaderboardTeams({
     observedAt: crawl.chunkObservedAt,
     teams: crawl.teamChunk,
@@ -158,6 +189,7 @@ async function flushChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJo
 
   crawl.chunk = []
   crawl.teamChunk = []
+  crawl.teamNames = []
 
   await dependencies.progress.save({
     mode: crawl.mode,
@@ -188,6 +220,7 @@ async function fetchCrawlPage(crawl: DeepCrawl): Promise<PageFetchResult> {
 function addPageToChunk(crawl: DeepCrawl, page: DeepCrawlPage): void {
   if (crawl.mode === '2v2') {
     crawl.teamChunk.push(...leaderboardDeepCrawlTeams(page))
+    crawl.teamNames.push(...leaderboardDeepCrawlTeamNames(page))
 
     return
   }
@@ -283,6 +316,7 @@ async function startCrawl(
     totalPages: isResuming ? saved.totalPages : 1,
     chunk: [],
     teamChunk: [],
+    teamNames: [],
     chunkObservedAt: new Date(),
     changedNames: 0,
     changedStandings: 0,

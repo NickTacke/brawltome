@@ -113,6 +113,7 @@ describe('leaderboard deep crawl job', () => {
 
               return { changed: 0 }
             },
+            fillMissingLeaderboardNames: async () => ({ changed: 0 }),
           },
           rankedStandings: {
             applyLeaderboardRanked: async ({ players }) => {
@@ -272,6 +273,7 @@ describe('leaderboard deep crawl job', () => {
 
           return { changed: 0 }
         },
+        fillMissingLeaderboardNames: async () => ({ changed: 0 }),
       },
     })
 
@@ -280,7 +282,7 @@ describe('leaderboard deep crawl job', () => {
     expect(transitions).toEqual(['complete'])
   })
 
-  test('deep crawls solo 2v2 and 2v2 into their own observations without touching names', async () => {
+  test('deep crawls solo 2v2 and 2v2 into their own observations and only fills missing names', async () => {
     const leaseFor = (mode: 'solo2v2' | '2v2'): Lease<LeaderboardDeepCrawlPayload> => ({
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
@@ -323,6 +325,11 @@ describe('leaderboard deep crawl job', () => {
           playerNames: {
             applyLeaderboardNames: async () => {
               writes.push('names')
+
+              return { changed: 0 }
+            },
+            fillMissingLeaderboardNames: async ({ players }) => {
+              writes.push(`missing:${players.map(({ brawlhallaId, name }) => `${brawlhallaId} ${name}`)}`)
 
               return { changed: 0 }
             },
@@ -386,13 +393,13 @@ describe('leaderboard deep crawl job', () => {
     }
 
     expect(await run('solo2v2')).toEqual({
-      writes: ['solo:1'],
+      writes: ['missing:5 Stale Solo', 'solo:1'],
       modes: ['solo2v2'],
       saved: expect.objectContaining({ mode: 'solo2v2' }),
     })
 
     expect(await run('2v2')).toEqual({
-      writes: ['teams:5+6'],
+      writes: ['missing:5 Stale One,6 Stale Two', 'teams:5+6'],
       modes: ['2v2'],
       saved: expect.objectContaining({ mode: '2v2' }),
     })
