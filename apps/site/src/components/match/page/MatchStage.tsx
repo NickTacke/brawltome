@@ -37,7 +37,7 @@ type MatchStageProps = {
 }
 
 // as in the game's own replays, on top of the viewer's damage and stocks
-const gameOverlays = { names: true, knockouts: true }
+const gameOverlays = { names: true, knockouts: true, shake: true }
 
 // the moves, damage and knockback the page draws over the match. off until someone wants them
 const liveSwitch = { label: 'Moves and knockback' }
