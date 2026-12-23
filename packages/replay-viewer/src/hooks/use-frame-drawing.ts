@@ -114,7 +114,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
       const sidekickCamera = camera === 'game' ? cameraTrack : undefined
 
       const shown = {
-        sidekicks: overlays.sidekicks ? sidekicksFor(match, sidekickCamera) : undefined,
+        sidekicks: overlays.sidekicks ? sidekicksFor(match, sidekickCamera, overlays.stage) : undefined,
         isShaking,
         hasFullNames,
         hasPlayers: !isStageOnly,

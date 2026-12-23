@@ -1547,11 +1547,13 @@ describe('the screen shake', () => {
 })
 
 test('the sidekicks have a switch only in a match that records them, and are off at first', () => {
-  render({ timeline: timelineWithSidekick() })
+  const art = { drawPlayer: () => {}, drawSidekick: () => {} }
+
+  render({ timeline: timelineWithSidekick(), art })
   act(() => button('View').click())
   expect(switchOf('Sidekicks')?.querySelector('input')?.checked).toBe(false)
 
-  render({ timeline })
+  render({ timeline, art })
   expect(switchOf('Sidekicks')).toBeUndefined()
 })
 

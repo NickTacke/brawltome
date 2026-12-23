@@ -15,7 +15,7 @@ import { availableOverlays } from '../src/ui/Controls'
 import { formatClock, formatDuration } from '../src/ui/format'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
 import { trackKeyStep } from '../src/ui/Track'
-import { viewerTimeline } from './fixture'
+import { timelineWithSidekick, viewerTimeline } from './fixture'
 
 const timeline = timelineFromReplay(viewerTimeline())
 
@@ -103,6 +103,17 @@ describe('prepareMatch', () => {
 
     expect(availableOverlays(withShakes)).toContain('shake')
     expect(availableOverlays(prepareMatch({ ...viewerTimeline(), shakes: [] }))).not.toContain('shake')
+  })
+
+  test('offers the sidekicks only with art that can draw them', () => {
+    const withSidekick = prepareMatch(timelineWithSidekick())
+    const art = { drawPlayer: () => {} }
+    const drawSidekick = () => {}
+
+    expect(availableOverlays(withSidekick, { ...art, drawSidekick })).toContain('sidekicks')
+    expect(availableOverlays(match, { ...art, drawSidekick })).not.toContain('sidekicks')
+    expect(availableOverlays(withSidekick, art)).not.toContain('sidekicks')
+    expect(availableOverlays(withSidekick, undefined)).not.toContain('sidekicks')
   })
 
   test("offers the hurtbox, launch and stun overlays for the api's hurtboxes and launches", () => {
