@@ -11,9 +11,13 @@
     "width": 1152,
     "height": 648
   },
-  "tags": {
+  "names": {
     "width": 882,
     "height": 495
+  },
+  "knockouts": {
+    "width": 1152,
+    "height": 648
   },
   "inputs": {
     "width": 1458,

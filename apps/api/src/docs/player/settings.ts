@@ -19,8 +19,9 @@ export const moments: readonly Moment[] = [
 ]
 
 export const overlayNotes: Record<OverlayName, string> = {
-  hud: 'Stocks, damage and each KO, as the game shows them.',
-  tags: 'The first three letters of each name.',
+  hud: "Each player's damage and stocks, in the corner.",
+  names: 'The first three letters of each name.',
+  knockouts: 'Who knocked out whom, right after it.',
   inputs: 'The buttons each player holds, and their move.',
   trail: 'The last second of each path.',
   path: 'Where each player went this stock.',

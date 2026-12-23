@@ -16,7 +16,7 @@ for (const slot of slotsOf(timeline)) {
 }
 ```
 
-![Both players on the stage, with their names over them](https://api.brawltome.app/docs/stills/tags.webp)
+![Both players on the stage, with their names over them](https://api.brawltome.app/docs/stills/names.webp)
 
 ## Follow the game's camera
 
