@@ -222,6 +222,9 @@ describe('leaderboard deep crawl job', () => {
     expect(resumed.fetched[0]).toBe(41)
     expect(resumed.fetched).toHaveLength(60)
     expect(resumed.transitions).toEqual(['complete'])
+
+    // a big ladder gets a tenth of itself per slice, so it doesn't fall behind the small ones
+    expect((await run(1_000, { slicePages: 40 })).fetched).toHaveLength(100)
   })
 
   test('ends the crawl when the leaderboard shrank below the requested page', async () => {

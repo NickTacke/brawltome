@@ -318,11 +318,12 @@ services:
       NODE_ENV: production
       OPERATIONS_INTERACTIVE_CONCURRENCY: "2"
       OPERATIONS_INTERACTIVE_RESERVATION: "1"
-      # Two leaderboard slots: the hourly deep crawl and the 15-minute top-page collections each need most of an hour
-      # on one slot, so they run side by side. BRAWLHALLA_V1_REQUEST_LIMIT admission still caps V1 calls (peak ~900 of
-      # 1800 per five minutes on one slot). The extra total slot keeps projection and statistics work from starving.
-      OPERATIONS_LEADERBOARD_CONCURRENCY: "2"
-      OPERATIONS_TOTAL_CONCURRENCY: "4"
+      # Four leaderboard slots: late in a season the hourly deep crawls of the biggest regions overlap, and the 15-minute
+      # top-page collections must still get in between. With two, the US-E ladder took most of a day to read.
+      # BRAWLHALLA_V1_REQUEST_LIMIT admission still caps V1 calls. The two extra total slots keep refreshes, projection
+      # and statistics work from starving.
+      OPERATIONS_LEADERBOARD_CONCURRENCY: "4"
+      OPERATIONS_TOTAL_CONCURRENCY: "6"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       # Idle pool connections close after 60 s (see api), keeping deploy overlap under max_connections.
       PGIDLE_TIMEOUT: "60"
