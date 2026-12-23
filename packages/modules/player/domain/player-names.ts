@@ -44,12 +44,17 @@ export function choosePlayerNames(brawlhallaId: number, stored: StoredPlayerName
   return { name, aliases: [...aliases] }
 }
 
-// the aliases as a person reads them: repaired where the game's API encoded them twice, and each spelling once
+// the game's API encoded some names twice
+function repairedName(name: string): string {
+  return decodeV0CareerNameCandidate(name) ?? name
+}
+
+// the aliases as a person reads them: repaired, and each spelling once
 export function readableAliases(brawlhallaId: number, { name, aliases }: PlayerNames): string[] {
   const readable = new Map<string, string>()
 
   for (const alias of aliases) {
-    const repaired = decodeV0CareerNameCandidate(alias) ?? alias
+    const repaired = repairedName(alias)
     const spelling = repaired.toLowerCase()
 
     if (isUsablePlayerName(repaired, brawlhallaId) && !readable.has(spelling)) {
@@ -60,6 +65,13 @@ export function readableAliases(brawlhallaId: number, { name, aliases }: PlayerN
   readable.delete(name.toLowerCase())
 
   return [...readable.values()]
+}
+
+// which of the other names a search matched, null when it was the name they have now or no name at all
+export function matchedOtherName(otherNames: readonly string[], matchedAlias: string | null): string | null {
+  const spelling = matchedAlias === null ? null : repairedName(matchedAlias).toLowerCase()
+
+  return otherNames.find((name) => name.toLowerCase() === spelling) ?? null
 }
 
 export function namesOf(brawlhallaId: number, namesById: NamesById): PlayerNames | null {

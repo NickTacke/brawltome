@@ -43,7 +43,14 @@ beforeAll(async () => {
     VALUES (${rankedPlayerId}, 'Ranked', ${checkedAt}, ${checkedAt}, 'EU', 1800, 1850, 'Platinum 1', 12, 20)
   `
 
-  const router = createOrpcRouter([playerModule], { database, logger: silentLogger }, {})
+  const runtime = {
+    database,
+    logger: silentLogger,
+    apiKeys: { admitClient: async () => ({ outcome: 'admitted' as const }), usageReaders: [] },
+    player: { readBoardPlaces: async () => new Map(), searchPlayers: async () => [] },
+  }
+
+  const router = createOrpcRouter([playerModule], runtime, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()
@@ -97,8 +104,12 @@ describe('player.rankedSummaries over oRPC', () => {
       '/ladders',
       '/legends/meta',
       '/legends/most-played',
+      '/players',
       '/players/ranked-summaries',
+      '/players/search',
+      '/players/{id}',
       '/players/{id}/career',
+      '/players/{id}/history',
       '/players/{id}/reference',
       '/seasons',
       '/status',

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
-import { createPlayerProcedures } from '../api/procedures'
+import { createInternalProcedures } from '../api/internal'
 import { readMostPlayedLegends } from '../api/read-most-played-legends'
 import { playerTestModules } from './test-modules'
 
@@ -49,7 +49,7 @@ async function insertReset() {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger })
 }
 
 beforeAll(async () => {

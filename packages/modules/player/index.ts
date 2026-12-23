@@ -1,5 +1,6 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createPlayerProcedures } from './api/procedures'
+import type { PlayerRuntime } from './api/runtime'
 import { initializePlayersSchema } from './migrations/0001-initialize-schema'
 import { addInteractiveRefreshEffects } from './migrations/0002-add-interactive-refresh-effects'
 import { addCanonicalRankedState } from './migrations/0003-add-canonical-ranked-state'
@@ -29,6 +30,7 @@ import { addStandingHistory } from './migrations/0026-add-standing-history'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
+export type { PlayerRuntime } from './api/runtime'
 export { type PlayerConfig, readPlayerConfig } from './config'
 export { createPostgresPlayerFreshness, type PostgresPlayerFreshness } from './db/background-refresh/freshness'
 export {
@@ -231,4 +233,4 @@ export const playerModule = {
   dependsOn: ['api-keys', 'queue'],
   migrations,
   routes: createPlayerProcedures,
-} satisfies BrawltomeModule
+} satisfies BrawltomeModule<PlayerRuntime>

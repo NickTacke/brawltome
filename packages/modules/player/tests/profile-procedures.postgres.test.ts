@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
+import { createInternalProcedures } from '../api/internal'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
-import { createPlayerProcedures } from '../api/procedures'
 import { createPostgresCareerPlayers, createPostgresPlayerReferences, readPlayerRankedProfile } from '../index'
 import { playerTestModules } from './test-modules'
 
@@ -36,7 +36,7 @@ async function insertStoredPlayer() {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger })
 }
 
 beforeAll(async () => {

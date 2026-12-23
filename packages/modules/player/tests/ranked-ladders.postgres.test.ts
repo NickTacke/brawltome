@@ -4,7 +4,7 @@ import { rankedLaddersSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
-import { createPlayerProcedures } from '../api/procedures'
+import { createInternalProcedures } from '../api/internal'
 import { readRankedLadders } from '../db/ladder/read-ladders'
 import { playerTestModules } from './test-modules'
 
@@ -149,7 +149,7 @@ describe('player.rankedLadders', () => {
   beforeAll(insertReset)
 
   test("answers the detected season's ladders and keeps them for a while", async () => {
-    const { rankedLadders } = createPlayerProcedures({ database, logger: silentLogger })
+    const { rankedLadders } = createInternalProcedures({ database, logger: silentLogger })
     const first = await call(rankedLadders, undefined, internalCaller)
 
     expect(first).toEqual({ ...season, lowestRating: 200, ratingStep: 10, ladders })
@@ -160,7 +160,7 @@ describe('player.rankedLadders', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { rankedLadders } = createPlayerProcedures({ database, logger: silentLogger })
+    const { rankedLadders } = createInternalProcedures({ database, logger: silentLogger })
 
     expect(call(rankedLadders, undefined, outsideCaller)).rejects.toThrow()
   })

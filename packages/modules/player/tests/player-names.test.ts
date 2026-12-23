@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { StoredPlayerNames } from '../domain/player-names'
-import { choosePlayerNames, readableAliases } from '../domain/player-names'
+import { choosePlayerNames, matchedOtherName, readableAliases } from '../domain/player-names'
 
 const brawlhallaId = 7
 
@@ -44,5 +44,19 @@ describe('readableAliases', () => {
 
   test('leaves out the name itself, other casings and names nobody can read', () => {
     expect(readable('Jakeyy', ['JAKEYY', 'jakey', 'Jakey', '​', `Player ${brawlhallaId}`])).toEqual(['jakey'])
+  })
+})
+
+describe('matchedOtherName', () => {
+  const otherNames = ['Zoë', 'Once']
+
+  test('finds the matched alias among the names shown, repaired and in any case', () => {
+    expect(matchedOtherName(otherNames, 'once')).toBe('Once')
+    expect(matchedOtherName(otherNames, 'ZoÃ«')).toBe('Zoë')
+  })
+
+  test('is null without a matched alias, and for one that is no longer shown', () => {
+    expect(matchedOtherName(otherNames, null)).toBeNull()
+    expect(matchedOtherName(otherNames, 'Forgotten')).toBeNull()
   })
 })
