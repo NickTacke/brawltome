@@ -197,6 +197,20 @@ describe('sidekickTrack', () => {
     expect(Math.hypot(placeOf(first).x - 300, placeOf(first).y - 50)).toBeLessThanOrEqual(0.75)
   })
 
+  test('goes on to shrink and to take on the colour of the level out of sight', () => {
+    const [back] = trackOf({
+      states: [
+        [0, 'carrying'],
+        [100, 'hidden'],
+        [150, 'waiting'],
+      ],
+    }).at(150, bounds)
+
+    // 50 steps out of sight and one in it
+    expect(back?.matrix[3]).toBeCloseTo(1 - 51 * 0.005)
+    expect(back?.tint?.multiply[0]).toBeCloseTo(1 - 0.5 * 0.51)
+  })
+
   test('comes back from over the view when it was out of sight', () => {
     const states: Sidekick['states'] = [
       [0, 'hidden'],
