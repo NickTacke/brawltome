@@ -822,10 +822,59 @@ test("the stage's corner shows the players, until damage and stocks is turned of
     ['CAV', '2', '0'],
   ])
 
+  expect(container.querySelector('.btv-hud-player .btv-said')?.textContent).toBe(
+    'TTM | HAKAI: 38 damage, stocks left: 3',
+  )
+
   act(() => button('View').click())
   act(() => switchOf('Damage and stocks')?.click())
 
   expect(container.querySelector('.btv-hud')).toBeNull()
+})
+
+test('a KO is told in a line over the stage, with a -1 on the stock it cost', () => {
+  render({
+    timeline: { ...timeline, events: [{ step: 400, type: 'ko', player: 1, killer: 2 }] },
+    players: [
+      { slot: 1, name: 'HAKAI', portraitUrl: 'https://example.com/hakai.png' },
+      { slot: 2, name: 'Cavalo Silva', portraitUrl: 'https://example.com/cavalo.png' },
+    ],
+    defaultStep: 421,
+  })
+
+  const portraits = [...container.querySelectorAll<HTMLImageElement>('.btv-ko img')].map((image) => image.src)
+
+  expect(container.querySelector('.btv-ko .btv-said')?.textContent).toBe('Cavalo Silva knocked out HAKAI')
+  expect(portraits).toEqual(['https://example.com/cavalo.png', 'https://example.com/hakai.png'])
+  expect([...container.querySelectorAll('.btv-hud-loss')].map((loss) => loss.textContent)).toEqual(['-1'])
+})
+
+test('the damage number stops at full red, while the arc goes on darker', () => {
+  const [first, ...others] = timeline.state
+
+  if (!first) {
+    throw new Error('the fixture has no first player')
+  }
+
+  const hurt = { ...timeline, state: [{ ...first, damage: [[0, 250]] as Array<[number, number]> }, ...others] }
+
+  render({ timeline: hurt, defaultStep: 310 })
+
+  expect(container.querySelector<HTMLElement>('.btv-hud-damage')?.style.color).toBe('rgb(255, 0, 0)')
+  expect(container.querySelector('.btv-hud-arc-fill')?.getAttribute('stroke')).toBe('rgb(140, 0, 0)')
+})
+
+test("a portrait that doesn't load leaves the player's colour", () => {
+  render({ players: [{ slot: 1, portraitUrl: 'https://example.com/gone.png' }] })
+
+  const image = container.querySelector('.btv-hud-portrait img')
+
+  act(() => {
+    image?.dispatchEvent(new Event('error'))
+  })
+
+  expect(image).not.toBeNull()
+  expect(container.querySelector('.btv-hud-portrait img')).toBeNull()
 })
 
 describe('an overlay of the page', () => {
@@ -2444,13 +2493,19 @@ describe('the public viewer', () => {
 
     answerWith((url) => Response.json(url === storedArt.manifestUrl ? emptyManifest : emptyMapFile))
 
+    const portraitUrl = 'https://example.com/legend.png'
+    const players = lineupMatch.players.map((player) => ({ ...player, portraitUrl }))
+
     await show({
-      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      replay: { state: 'ready', id: 'a', match: { ...lineupMatch, players }, timeline, art: storedArt },
       ref: handle,
       onError: () => {},
     })
 
     await act(() => Bun.sleep(5))
+
+    expect(container.querySelector<HTMLImageElement>('.btv-hud-portrait img')?.src).toBe(portraitUrl)
+
     act(() => handle.current?.play())
     runFrames(3)
 
@@ -2465,6 +2520,9 @@ describe('the public viewer', () => {
   test('the map picture stays until the level can be drawn', async () => {
     answerWith(never)
     await show({ replay: { state: 'ready', id: 'a', match: pictured, timeline, art: storedArt } })
+
+    // the corner waits for the players
+    expect(container.querySelector('.btv-hud')).toBeNull()
 
     const canvas = container.querySelector<HTMLCanvasElement>('.btv-stage > canvas')
 

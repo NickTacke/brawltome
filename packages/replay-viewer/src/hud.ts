@@ -21,8 +21,8 @@ export type HudPlayer = {
   color: string
   portraitUrl: string | undefined
   damage: number
-  stocks: number
-  isOut: boolean
+  // none in a match without stocks
+  stocks: number | undefined
   // the -1 of a stock just lost, while it shows
   loss: StockLoss | undefined
 }
@@ -32,8 +32,11 @@ export type StockLoss = { landed: number; alpha: number }
 
 export type KnockoutBanner = { step: number; killer: number; victim: number }
 
-function msSince(match: Match, knockout: Knockout, step: number): number {
-  return (step - knockout.step) * stepMsOf(match.timeline)
+function msSince({ timeline }: Match, knockout: Knockout, step: number): number {
+  const sinceMs = (step - knockout.step) * stepMsOf(timeline)
+
+  // a timeline ends with the last KO. the game plays on for two seconds and tells it there, so the last step does
+  return step >= timeline.endStep ? Math.max(sinceMs, TIMES.lossLanded) : sinceMs
 }
 
 function lossAt(match: Match, knockouts: Knockout[], slot: number, step: number): StockLoss | undefined {
@@ -50,10 +53,15 @@ function lossAt(match: Match, knockouts: Knockout[], slot: number, step: number)
   return { landed, alpha: Math.min(landed, left) }
 }
 
-// hudPlayersAt lists the players as the HUD stands them, teammates next to each other
-export function hudPlayersAt(match: Match, knockouts: Knockout[], step: number): HudPlayer[] {
-  return match.teamOrder.flatMap((slot) => {
+// hudTeamsAt lists the players as the HUD stands them, a row for each team
+export function hudTeamsAt(match: Match, knockouts: Knockout[], step: number): HudPlayer[][] {
+  return match.teams.map((slots) => hudPlayersAt(match, knockouts, slots, step))
+}
+
+function hudPlayersAt(match: Match, knockouts: Knockout[], slots: number[], step: number): HudPlayer[] {
+  return slots.flatMap((slot) => {
     const state = playerStateAt(match.timeline, slot, step)
+    const hasStocks = (match.timeline.state[String(slot)]?.stocks?.length ?? 0) > 0
 
     if (!state) {
       return []
@@ -65,11 +73,10 @@ export function hudPlayersAt(match: Match, knockouts: Knockout[], step: number):
         name: match.names.get(slot) ?? `P${slot}`,
         color: match.colors.get(slot) ?? '#888888',
         portraitUrl: match.portraits.get(slot),
-        // the game empties the damage with the KO, and the timeline when the next stock starts
+        // the game empties it with the KO
         damage: state.isInPlay ? state.damage : 0,
-        stocks: state.stocks,
-        isOut: state.stocks === 0,
-        loss: lossAt(match, knockouts, slot, step),
+        stocks: hasStocks ? state.stocks : undefined,
+        loss: hasStocks ? lossAt(match, knockouts, slot, step) : undefined,
       },
     ]
   })
@@ -83,7 +90,8 @@ function killerOf(match: Match, { step, slot }: Knockout): number | undefined {
   return event?.killer === slot ? undefined : (event?.killer ?? undefined)
 }
 
-// bannerAt is the last KO while the banner over the stage still tells it. the game tells of none who fell out alone
+// bannerAt is the KO the line over the stage tells: the newest only, and none of a player who fell out alone, as in
+// the game
 export function bannerAt(match: Match, knockouts: Knockout[], step: number): KnockoutBanner | undefined {
   const banners = knockouts.flatMap((knockout) => {
     const sinceMs = msSince(match, knockout, step)

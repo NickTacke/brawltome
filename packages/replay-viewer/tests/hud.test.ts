@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayEvent } from '@brawltome/replay-core'
 import { damageColor } from '../src/damage-color'
-import { bannerAt, hudPlayersAt } from '../src/hud'
+import { bannerAt, hudTeamsAt } from '../src/hud'
 import { knockoutsOf } from '../src/knockouts'
 import { prepareMatch, withPlayers } from '../src/match'
 import { viewerTimeline } from './fixture'
@@ -19,10 +19,10 @@ function matchWith(events: ReplayEvent[] = []) {
 const playersAt = (step: number) => {
   const { match, knockouts } = matchWith()
 
-  return hudPlayersAt(match, knockouts, step)
+  return hudTeamsAt(match, knockouts, step).flat()
 }
 
-describe('hudPlayersAt', () => {
+describe('hudTeamsAt', () => {
   test("is each player's damage and stocks, in their colour and portrait", () => {
     const [first, second] = playersAt(310)
 
@@ -47,6 +47,51 @@ describe('hudPlayersAt', () => {
     expect(lossAt(529)).toBeUndefined()
     expect(playersAt(421)[1]?.loss).toBeUndefined()
   })
+
+  test('takes the -1 of the last KO, also with an earlier one still showing', () => {
+    const { match } = matchWith()
+
+    const twice = [
+      { step: 400, slot: 1 },
+      { step: 500, slot: 1 },
+    ]
+
+    expect(hudTeamsAt(match, twice, 517)[0]?.[0]?.loss).toEqual({ landed: 0.5, alpha: 0.5 })
+  })
+
+  test('has no stocks to count in a match without them', () => {
+    const timeline = viewerTimeline()
+    const state = timeline.state.map((player) => ({ ...player, stocks: [] }))
+    const match = prepareMatch({ ...timeline, state })
+    const [player] = hudTeamsAt(match, knockoutsOf(match.timeline, match.slots), 421).flat()
+
+    expect(player).toMatchObject({ slot: 1, stocks: undefined, loss: undefined })
+  })
+
+  test('is a row for each team, and one row without teams', () => {
+    const [first, second] = viewerTimeline().state
+
+    if (!first || !second) {
+      throw new Error('the fixture has two players')
+    }
+
+    const four = [first, second, { ...first, slot: 3 }, { ...second, slot: 4 }]
+    const match = prepareMatch({ ...viewerTimeline(), state: four })
+
+    const rowsWith = (sides: number[]) => {
+      const players = sides.map((side, index) => ({ slot: index + 1, side }))
+
+      return hudTeamsAt(withPlayers(match, players), [], 10).map((row) => row.map((player) => player.slot))
+    }
+
+    expect(rowsWith([1, 2, 1, 2])).toEqual([
+      [1, 3],
+      [2, 4],
+    ])
+
+    expect(rowsWith([1, 2, 3, 4])).toEqual([[1, 2, 3, 4]])
+    expect(rowsWith([])).toEqual([[1, 2, 3, 4]])
+  })
 })
 
 describe('bannerAt', () => {
@@ -61,6 +106,33 @@ describe('bannerAt', () => {
     expect(bannerWith({ killer: 2 }, 410)).toEqual({ step: 400, killer: 2, victim: 1 })
     expect(bannerWith({ killer: 2 }, 589)).toEqual({ step: 400, killer: 2, victim: 1 })
     expect(bannerWith({ killer: 2 }, 590)).toBeUndefined()
+  })
+
+  test('tells the newest of two, and each with its own killer', () => {
+    const events = [
+      { step: 400, type: 'ko', player: 2, killer: 1 },
+      { step: 400, type: 'ko', player: 1, killer: 2 },
+      { step: 420, type: 'ko', player: 2, killer: 1 },
+    ]
+
+    const { match } = matchWith(events)
+
+    const knockouts = [
+      { step: 400, slot: 1 },
+      { step: 420, slot: 2 },
+    ]
+
+    expect(bannerAt(match, knockouts, 415)).toEqual({ step: 400, killer: 2, victim: 1 })
+    expect(bannerAt(match, knockouts, 435)).toEqual({ step: 420, killer: 1, victim: 2 })
+  })
+
+  test('tells the KO that ends the match on its last step, with the -1 beside it', () => {
+    const { match } = matchWith([{ step: 625, type: 'ko', player: 1, killer: 2 }])
+    const last = [{ step: 625, slot: 1 }]
+
+    expect(bannerAt(match, last, 624.9)).toBeUndefined()
+    expect(bannerAt(match, last, 625)).toEqual({ step: 625, killer: 2, victim: 1 })
+    expect(hudTeamsAt(match, last, 625)[0]?.[0]?.loss).toEqual({ landed: 1, alpha: 1 })
   })
 
   test('tells of no one who fell out alone', () => {

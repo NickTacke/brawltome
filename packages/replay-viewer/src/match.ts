@@ -28,6 +28,8 @@ export type Match = {
   portraits: Map<number, string>
   // the slots with teammates next to each other, for anything that lists the players
   teamOrder: number[]
+  // the same slots, a list for each team. without teams everyone is in one
+  teams: number[][]
   // the box around the level's collision lines, which the camera takes as its floor
   floor: Rect | undefined
 }
@@ -65,6 +67,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
     names: new Map(),
     portraits: new Map(),
     teamOrder: slots,
+    teams: [slots],
     floor,
   }
 
@@ -144,7 +147,10 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const sideOf = (slot: number) => infoOf(slot)?.side ?? 0
   const teamOrder = [...match.slots].sort((left, right) => sideOf(left) - sideOf(right) || left - right)
 
-  return { ...match, colors, names, portraits, teamOrder }
+  const sides = [...new Set(teamOrder.map(sideOf))].map((side) => teamOrder.filter((slot) => sideOf(slot) === side))
+  const teams = sides.some((side) => side.length > 1) ? sides : [teamOrder]
+
+  return { ...match, colors, names, portraits, teamOrder, teams }
 }
 
 // runsUntil cuts a path at a step, for the part of it a player has already been along

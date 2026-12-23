@@ -144,6 +144,8 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-note-share { font-variant-numeric: tabular-nums; }
 .btv-note .btv-button { -webkit-text-stroke: 0; pointer-events: auto; }
+/* for screen readers alone */
+.btv-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the game's HUD. one em is a portrait, which follows the stage's width */
 .btv-hud {
   position: absolute; inset: 0 0 auto; padding: 0.2em 0.4em; box-sizing: border-box; pointer-events: none;
@@ -151,11 +153,11 @@ export const VIEWER_CSS = withFallbacks(`
   /* the KO in the middle, or left of it where the players leave no room */
   display: grid; grid-template-columns: minmax(0, 1fr) fit-content(100%) minmax(max-content, 1fr); column-gap: 0.4em;
 }
-.btv-hud-players {
-  grid-area: 1 / 3; justify-self: end; display: flex; gap: 0.42em; margin: 0; padding: 0; list-style: none;
-}
+.btv-hud-teams { grid-area: 1 / 3; justify-self: end; display: flex; flex-direction: column; align-items: end; gap: 0.12em; }
+.btv-hud-players { display: flex; gap: 0.42em; margin: 0; padding: 0; list-style: none; }
+/* the second team stands half a portrait to the left, as in the game */
+.btv-hud-players + .btv-hud-players { margin-right: 0.6em; }
 .btv-hud-player { display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
-.btv-hud-player[data-out='true'] { opacity: 0.45; }
 .btv-hud-face { position: relative; display: block; width: 1em; height: 1em; }
 .btv-hud-portrait {
   display: block; width: 1em; height: 1em; box-sizing: border-box; overflow: hidden;
@@ -171,9 +173,10 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-ko-name {
   color: #fff; paint-order: stroke fill; -webkit-text-stroke: 0.22em rgba(8, 9, 11, 0.9);
 }
-/* in the outline the name over the player has */
+/* white in the thin teal the name over the player has */
 .btv-hud-name {
-  font-size: max(9px, 0.26em); -webkit-text-stroke: 0.28em color-mix(in srgb, var(--btv-player) 55%, #08090b);
+  color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700; letter-spacing: 0.04em;
+  -webkit-text-stroke: 0.2em #20707f;
 }
 .btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: 0.38em; font-style: italic; }
 .btv-hud-damage { position: absolute; right: -16%; top: 14%; font-size: 0.36em; font-style: italic; }
