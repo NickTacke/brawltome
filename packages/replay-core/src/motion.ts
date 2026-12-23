@@ -79,7 +79,11 @@ function sampledPositionAt(positions: Timeline['positions'], slot: string | numb
 }
 
 // positionAt is where a player's feet are at a step. steps may be fractional, for drawing between steps
-export function positionAt(timeline: Timeline, slot: string | number, step: number): Point | undefined {
+export function positionAt(
+  timeline: Pick<Timeline, 'positions' | 'motion'>,
+  slot: string | number,
+  step: number,
+): Point | undefined {
   return recordedPositionAt(timeline.motion?.[String(slot)], step) ?? sampledPositionAt(timeline.positions, slot, step)
 }
 

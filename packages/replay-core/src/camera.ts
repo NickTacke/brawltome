@@ -16,6 +16,8 @@
 
 import type { Rect } from './geometry.ts'
 import { ITEM_HEIGHTS } from './item-heights.ts'
+import type { MotionTrack } from './motion.ts'
+import { positionAt } from './motion.ts'
 
 export const CAMERA = {
   // where a player is framed from: x, and y this far above their feet (the entity's own camera point, which the game
@@ -63,6 +65,9 @@ export type CameraTimeline = {
   endStep: number
   state: Record<string, { status?: Array<[number, string]> }>
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
+  // where each player is at every step. without it the camera goes by the samples in positions, which miss the turns a
+  // player makes between two of them: one of those can start the half second's hold, and the view then lags the game's
+  motion?: Record<string, MotionTrack>
   objects?: Array<{
     from: number
     to: number
@@ -460,8 +465,6 @@ export type CameraTrack = {
 
 type Key = [number, number, number, number, number, number, number]
 
-type Samples = { from: number; x: number[]; y: number[] }
-
 type CameraObject = NonNullable<CameraTimeline['objects']>[number]
 
 type Span = { from: number; to: number; hard: boolean }
@@ -503,27 +506,7 @@ const defaultItemHeight = 120
 const weaponClass = 'a__AnimationWeapon'
 const crateClass = 'a__AnimationWeaponCrate'
 
-function samplesOf(timeline: CameraTimeline, slot: string): Samples | undefined {
-  const samples = timeline.positions[slot]
-
-  return !samples || typeof samples === 'number' || samples.x.length === 0 ? undefined : samples
-}
-
-function feetAt(samples: Samples, every: number, step: number): { x: number; y: number } | undefined {
-  const at = (step - samples.from) / every
-
-  if (at < 0) {
-    return undefined
-  }
-
-  const i = Math.min(samples.x.length - 1, Math.floor(at))
-  const j = Math.min(samples.x.length - 1, i + 1)
-  const t = Math.min(1, at - i)
-
-  return { x: samples.x[i] + (samples.x[j] - samples.x[i]) * t, y: samples.y[i] + (samples.y[j] - samples.y[i]) * t }
-}
-
-// hiddenFromOf is when each player stops being framed: 95 steps after they're eliminated
+// hiddenFromOf is when each player stops being framed, a while after they're eliminated
 function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   const hiddenFrom = new Map<string, number>()
 
@@ -538,16 +521,20 @@ function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   return hiddenFrom
 }
 
-// botStartAfterKo is the step a knocked out player starts back to the respawn point on the spawn bot: from the first
-// sample that moves away from where the KO left them
-function botStartAfterKo(samples: Samples, every: number, koStep: number, until: number): number {
-  const first = Math.max(0, Math.ceil((koStep - samples.from) / every))
+// botStartAfterKo is the step a knocked out player starts back to the respawn point on the spawn bot: the first that
+// moves them away from where the KO left them
+function botStartAfterKo(timeline: CameraTimeline, slot: string, koStep: number, until: number): number {
+  const knockedOutAt = positionAt(timeline, slot, koStep)
 
-  for (let k = first + 1; k < samples.x.length && samples.from + k * every < until; k++) {
-    const hasMoved = Math.abs(samples.x[k] - samples.x[first]) > 0.5 || Math.abs(samples.y[k] - samples.y[first]) > 0.5
+  if (!knockedOutAt) {
+    return until
+  }
 
-    if (hasMoved) {
-      return samples.from + (k - 1) * every + 1
+  for (let step = koStep + 1; step < until; step++) {
+    const { x, y } = positionAt(timeline, slot, step) ?? knockedOutAt
+
+    if (Math.abs(x - knockedOutAt.x) > 0.5 || Math.abs(y - knockedOutAt.y) > 0.5) {
+      return step
     }
   }
 
@@ -558,8 +545,6 @@ function botStartAfterKo(samples: Samples, every: number, koStep: number, until:
 // the respawn point, through respawning; before that they wait where they were knocked out (state 1)
 function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number, number]> {
   const status = timeline.state[slot].status ?? []
-  const samples = samplesOf(timeline, slot)
-  const every = timeline.positions.every
   const spans: Array<[number, number]> = []
 
   for (let i = 0; i < status.length; i++) {
@@ -570,8 +555,8 @@ function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number,
       spans.push([from, to])
     }
 
-    if (name === 'ko' && samples) {
-      spans.push([botStartAfterKo(samples, every, from, to), to])
+    if (name === 'ko') {
+      spans.push([botStartAfterKo(timeline, slot, from, to), to])
     }
   }
 
@@ -679,14 +664,12 @@ function itemAt(item: Item, step: number) {
 
 export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = {}): (step: number) => CameraInput {
   const slots = Object.keys(timeline.state)
-  const every = timeline.positions.every
   const hiddenFrom = hiddenFromOf(timeline)
   const spawnBotSpans = new Map(slots.map((slot) => [slot, spawnBotSpansOf(timeline, slot)]))
   const items = (timeline.objects ?? []).flatMap((object) => itemsOfObject(object, timeline, options))
 
   const playerAt = (slot: string, step: number) => {
-    const samples = samplesOf(timeline, slot)
-    const feet = samples && feetAt(samples, every, step)
+    const feet = positionAt(timeline, slot, step)
 
     if (!feet || step >= (hiddenFrom.get(slot) ?? Infinity)) {
       return []

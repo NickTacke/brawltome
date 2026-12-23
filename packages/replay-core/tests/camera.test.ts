@@ -49,6 +49,67 @@ test('cameraAt stays inside the camera bounds', () => {
   }
 })
 
+describe('the players the camera frames', () => {
+  const still = {
+    from: 0,
+    x: [0, 0, 0, 0, 0, 0],
+    y: [600, 600, 600, 600, 600, 600],
+  }
+
+  // one player over 20 steps, sampled every 4, who is where given at each step
+  const onePlayer = (status: Array<[number, string]>, x: number[]): CameraTimeline => ({
+    endStep: 20,
+    state: { '1': { status } },
+    positions: { every: 4, '1': still },
+    motion: {
+      '1': { from: 0, x, y: x.map(() => 600), velocityX: [], velocityY: [] },
+    },
+  })
+
+  const stepsUpTo = (length: number, xAt: (step: number) => number) => Array.from({ length }, (_, step) => xAt(step))
+
+  test('where they are at each step, also between two samples', () => {
+    const playersAt = cameraInputs(
+      onePlayer(
+        [[0, 'live']],
+        stepsUpTo(21, (step) => (step === 6 ? 40 : 0)),
+      ),
+    )
+
+    expect(playersAt(5).players).toEqual([{ x: 0, y: 600, onSpawnBot: false }])
+    expect(playersAt(6).players).toEqual([{ x: 40, y: 600, onSpawnBot: false }])
+  })
+
+  test('between the samples for a match without the place at each step', () => {
+    const { motion: _, ...sampled } = onePlayer([[0, 'live']], [])
+    const samples = { from: 0, x: [0, 40], y: [600, 600] }
+
+    expect(cameraInputs({ ...sampled, positions: { every: 4, '1': samples } })(1).players).toEqual([
+      { x: 10, y: 600, onSpawnBot: false },
+    ])
+  })
+
+  test('a knocked out one as riding back from the step they first move', () => {
+    const isRidingAt = (step: number) =>
+      cameraInputs(
+        onePlayer(
+          [
+            [0, 'live'],
+            [2, 'ko'],
+            [15, 'respawning'],
+            [18, 'live'],
+          ],
+          stepsUpTo(21, (at) => (at < 7 ? 0 : (at - 6) * 30)),
+        ),
+      )(step).players[0]?.onSpawnBot
+
+    expect(isRidingAt(6)).toBe(false)
+    expect(isRidingAt(7)).toBe(true)
+    expect(isRidingAt(17)).toBe(true)
+    expect(isRidingAt(18)).toBe(false)
+  })
+})
+
 // an item that lies still, 300 above the players' feet
 const itemOf = (item: { class: string; owner: number | null; from: number; to: number }): FramedObject => ({
   ...item,
