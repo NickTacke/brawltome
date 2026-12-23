@@ -28,7 +28,12 @@ const manifest = {
 }
 
 // Gone.png has an image the store answers 404 for, and Outside.png one that leaves the store altogether
-const artAssets = { 'Plat.png': 'art/aaa111.webp', 'Gone.png': 'art/ccc333.webp', 'Outside.png': '../secret.webp' }
+const artAssets = {
+  'Plat.png': 'art/aaa111.webp',
+  'Gone.png': 'art/ccc333.webp',
+  'Slow.png': 'art/ddd444.webp',
+  'Outside.png': '../secret.webp',
+}
 
 type MapPiece = {
   file: string
@@ -51,6 +56,8 @@ const piece = (over: Partial<MapPiece> = {}): MapPiece => ({
 })
 
 let mapPieces: MapPiece[]
+// the files whose images were given back
+let closed: string[]
 let movements: unknown
 
 // the art store as these tests serve it: json as itself, an image as its own path, so a drawn image says which file
@@ -82,8 +89,13 @@ let madeBitmaps: typeof globalThis.createImageBitmap
 
 beforeAll(() => {
   madeBitmaps = globalThis.createImageBitmap
+
   // the bitmap a test reads back: the bytes the store answered with, which are the file's own path
-  globalThis.createImageBitmap = (async (blob: Blob) => ({ source: await blob.text() })) as never
+  globalThis.createImageBitmap = (async (blob: Blob) => {
+    const path = await blob.text()
+
+    return { source: path, close: () => void closed.push(path) }
+  }) as never
 })
 
 afterAll(() => {
@@ -91,6 +103,7 @@ afterAll(() => {
 })
 
 beforeEach(async () => {
+  closed = []
   mapPieces = [piece(), piece({ file: 'Gone.png' }), piece({ file: 'Outside.png' })]
   movements = undefined
 
@@ -176,6 +189,26 @@ describe('loading the level', () => {
     }
 
     await expect(loadStageArt(bare, abortingFetch, controller.signal)).rejects.toThrow()
+  })
+
+  test('gives back the images that came when the match is left before the last one', async () => {
+    const controller = new AbortController()
+
+    mapPieces = [piece(), piece({ file: 'Slow.png' })]
+
+    const slowFetch = async (url: string) => {
+      if (url.endsWith('ddd444.webp')) {
+        // the others are there by then
+        await Bun.sleep(5)
+        controller.abort()
+      }
+
+      return storeFetch(url)
+    }
+
+    await expect(loadStageArt(source, slowFetch, controller.signal)).rejects.toThrow()
+
+    expect(closed.sort()).toEqual(['art/aaa111.webp', 'art/ddd444.webp', 'sheets/bbb111.webp'])
   })
 
   test('has nothing to draw before the level is loaded', () => {

@@ -111,7 +111,10 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
   ])
 
   // an image that was aborted counts as one that failed, so the signal is what says the level is no longer wanted
-  signal.throwIfAborted()
+  if (signal.aborted) {
+    releaseStageArt({ background, pieces, missing })
+    signal.throwIfAborted()
+  }
 
   if (wanted && !background) {
     missing.push(wanted.asset)
