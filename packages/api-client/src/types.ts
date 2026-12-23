@@ -5,6 +5,23 @@ type Responses<TOperation extends keyof operations> = operations[TOperation]['re
 
 type JsonContent<TResponse> = TResponse extends { content: { 'application/json': infer TBody } } ? TBody : never
 
+export type PlayerAnswer = JsonContent<Responses<'player.byId'>[200]>
+export type PlayersAnswer = JsonContent<Responses<'player.byIds'>[200]>
+export type FoundPlayersAnswer = JsonContent<Responses<'player.search'>[200]>
+export type PlayerHistory = JsonContent<Responses<'player.history'>[200]>
+
+export type Player = PlayerAnswer['player']
+export type FoundPlayer = FoundPlayersAnswer['players'][number]
+// what a standing has in every mode; 1v1 adds the rank and 2v2 the partner
+export type RankedStanding = NonNullable<Player['ranked']['soloTwoVsTwo']>
+export type OneVsOneStanding = NonNullable<Player['ranked']['oneVsOne']>
+export type TeamStanding = Player['ranked']['twoVsTwo'][number]
+export type LadderHistory = PlayerHistory['ladders'][number]
+export type RankedMode = LadderHistory['mode']
+export type RatingPoint = LadderHistory['points'][number]
+// null in the 2v2 modes
+export type PlaySession = NonNullable<LadderHistory['sessions']>[number]
+
 export type ReplayParse = JsonContent<Responses<'replayApi.parse'>[200]>
 export type ParseStatus = ReplayParse['status']
 export type ReplayVisibility = ReplayParse['visibility']

@@ -6,6 +6,16 @@ createClient({ key, baseUrl }) // another address for the API
 createClient({ key, fetch }) // your own `fetch`
 ```
 
+## Players
+
+```ts
+getPlayer(id) // their names, and their standing in every mode
+getPlayers([id, otherId]) // up to 100 players in one request
+findPlayers('spung') // by name, old name or id, best match first
+getHistory(id) // this season's rating changes, on every ladder
+getHistory(id, { season, since, mode }) // another season, from a time on, or one mode
+```
+
 ## Upload
 
 ```ts
@@ -79,6 +89,8 @@ error.data // what else the API said
 'UNAUTHORIZED' // 401, the key is missing or wrong
 'KEY_REVOKED' // 401, the key was revoked
 'RATE_LIMITED' // 429, too many requests; a `waitFor` call sits it out
+'INVALID_REQUEST' // 400, a player call got a value it doesn't take
+'PLAYER_NOT_FOUND' // 404, we never saw a player with this id
 'DAILY_LIMIT' // 429, no uploads left today
 'TOO_MANY_PENDING' // 429, 50 files still wait on their parse
 'FILE_TOO_LARGE' // 413, the file is over 2 MiB

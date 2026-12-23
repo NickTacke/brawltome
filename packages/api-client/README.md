@@ -1,8 +1,9 @@
 # @brawltome/api-client
 
-Uploads a Brawlhalla `.replay` file and reads the match back, with types for everything in it.
+Reads Brawlhalla players and replays from the BrawlTome API, with types for every answer.
 
-A typed client for the [BrawlTome replay API](https://api.brawltome.app/docs).
+For a player you get their names, their ranked standing and their rating history. For a `.replay` file you upload you
+get the match in it. The [API docs](https://api.brawltome.app/docs) describe every field.
 
 ## Install
 
@@ -25,6 +26,18 @@ export const brawltome = createClient({
 })
 ```
 
+`player.ts` finds a player by name or old name:
+
+```ts
+import { brawltome } from './brawltome'
+
+const { players } = await brawltome.findPlayers('spung')
+
+for (const { name, matchedName, ranked } of players) {
+  console.log(name, matchedName, ranked.oneVsOne?.rating)
+}
+```
+
 `upload.ts` sends a file and reads the match:
 
 ```ts
@@ -45,6 +58,25 @@ const { match } = await brawltome.getData(id)
 
 console.log(match.mapName, match.result.winningSlots)
 ```
+
+## Rating history
+
+`getHistory` answers one season. Each ladder is 1v1, solo 2v2 or one 2v2 team, the 2v2 ones from 10 games on:
+
+```ts
+const since = new Date(Date.now() - 24 * 60 * 60_000)
+const { ladders } = await brawltome.getHistory(58996266, { since })
+
+for (const { mode, partner, before, points } of ladders) {
+  const latest = points.at(-1) ?? before
+
+  console.log(mode, partner?.name, before?.rating, latest?.rating)
+}
+```
+
+`before` is the last point of the season ahead of `since`, and `points` is empty when nothing changed after it. A point
+is a change BrawlTome saw, so several games can lie between two of them.
+The [reference](https://api.brawltome.app/docs/reference/players) says how far back they go.
 
 ## A replay for a viewer
 
@@ -107,6 +139,10 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 | Call | Returns |
 | --- | --- |
 | `createClient({ key, baseUrl?, fetch? })` | the client |
+| `getPlayer(id)` | `{ season, player }`: their names and their ranked standing in every mode |
+| `getPlayers(ids)` | `{ season, players }` for 1 to 100 ids, in their order and as one request. Ids BrawlTome never saw are left out |
+| `findPlayers(query)` | `{ season, players }`: up to 20 players by name, old name or id, best match first. `matchedName` is the old name that matched |
+| `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
 | `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |
 | `getParse(id)` | the parse: `queued`, `done`, `failed` or `expired` |
@@ -125,10 +161,20 @@ so: drawing takes 10 to 20 seconds, longer when busy. The
 [reference](https://api.brawltome.app/docs/reference/replay-api#art) says what each state means.
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
-only adds fields. Their parts have names too:
+only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer` and
+`PlayerHistory`. The parts have names too:
 
 | Type | Is |
 | --- | --- |
+| `Player` | the `player` of `getPlayer`, or one of the `players` of `getPlayers` |
+| `FoundPlayer` | one of the `players` of `findPlayers`: a `Player` with `matchedName` |
+| `RankedStanding` | `player.ranked.soloTwoVsTwo`, and what the next two have in common |
+| `OneVsOneStanding` | `player.ranked.oneVsOne`, with the `rank` |
+| `TeamStanding` | one of `player.ranked.twoVsTwo`, with the `partner` |
+| `LadderHistory` | one of `history.ladders` |
+| `RankedMode` | `ladder.mode`: `1v1`, `2v2` or `solo2v2` |
+| `RatingPoint` | one of `ladder.points`, or `ladder.before` |
+| `PlaySession` | one of `ladder.sessions` |
 | `ReplayVisibility` | `parse.visibility`: `public` or `private` |
 | `ReplayMatch` | `data.match` |
 | `ReplayMatchResult` | `data.match.result` |
@@ -165,6 +211,8 @@ try {
 | --- | --- | --- |
 | `UNAUTHORIZED`, `KEY_REVOKED` | 401 | the key is missing, wrong or revoked |
 | `RATE_LIMITED` | 429 | too many requests; has `retryAfterSeconds` |
+| `INVALID_REQUEST` | 400 | a player call got a value it doesn't take; `message` says which and what it takes |
+| `PLAYER_NOT_FOUND` | 404 | BrawlTome never saw a player with this id |
 | `DAILY_LIMIT` | 429 | no uploads left today; has `retryAfterSeconds` |
 | `TOO_MANY_PENDING` | 429 | 50 of your files wait on their parse |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
