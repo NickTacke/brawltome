@@ -99,7 +99,7 @@ const storeWith = (field: unknown) => (url: string) => {
   return Promise.resolve(new Response(url, { status: gone.has(url) ? 404 : 200 }))
 }
 
-type Setup = { field?: unknown; options?: Partial<StageBackdropOptions> }
+type Setup = { field?: unknown; stepMs?: number; options?: Partial<StageBackdropOptions> }
 
 // a level and what it animates now
 type Level = { stage: StageArt; backdrop?: Backdrop }
@@ -112,16 +112,16 @@ function assetUrl(path: string): string {
   return path
 }
 
-async function stillStage(field: unknown): Promise<StageArt> {
-  const source = { assetUrl, mapPath: 'maps/m.json', background: undefined, stepMs: 16 }
+async function stillStage(field: unknown, stepMs = 16): Promise<StageArt> {
+  const source = { assetUrl, mapPath: 'maps/m.json', background: undefined, stepMs }
 
   return loadStageArt(source, storeWith(field), new AbortController().signal)
 }
 
-async function animated({ field = backdrop, options = {} }: Setup = {}): Promise<Level> {
-  const stage = await stillStage(field)
+async function animated({ field = backdrop, stepMs, options = {} }: Setup = {}): Promise<Level> {
+  const stage = await stillStage(field, stepMs)
   const signal = new AbortController().signal
-  const wanted = { playerCount: 2, stepMs: 16, get: storeWith(field), signal, ...options }
+  const wanted = { playerCount: 2, get: storeWith(field), signal, ...options }
 
   return { stage, backdrop: await loadStageBackdrop(stage, wanted) }
 }
@@ -195,7 +195,7 @@ describe('the art a level animates over its background', () => {
   })
 
   test('counts in ticks of the game when a step is longer than one', async () => {
-    const level = await animated({ options: { stepMs: 32 } })
+    const level = await animated({ stepMs: 32 })
 
     expect(cornerOf(drawn(level, 1)[1], 0, 0)).toEqual(onCanvas(94, 188))
   })
@@ -238,6 +238,12 @@ describe('the art a level animates over its background', () => {
 
     // 50 steps are 800 ms, half the way there
     expect(cornerOf(drawn(level, 50)[3], 0, 0)).toEqual([50, 0])
+  })
+
+  test('moves them by the length of the steps the match has', async () => {
+    const field = { ...backdrop, art: [{ ...piece('Lit.png'), movement: 0 }] }
+
+    expect(cornerOf(drawn(await animated({ field, stepMs: 32 }), 25)[3], 0, 0)).toEqual([50, 0])
   })
 
   test('moves them by its own movements where it brings those', async () => {

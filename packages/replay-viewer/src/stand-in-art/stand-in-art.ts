@@ -100,7 +100,7 @@ export function standInArt(options: StandInOptions): StandInArt {
   // the match doesn't wait for it, and one that fails leaves the still level. the art tells the page when it fails
   // there too
   const loadBackdrop = async (level: Promise<StageArt>, timeline: ReplayTimelineInput, signal: AbortSignal) => {
-    const wanted = { playerCount: timeline.positions.slots.length, stepMs: stepMsOf(timeline), get, signal }
+    const wanted = { playerCount: timeline.positions.slots.length, get, signal }
 
     await backdrop.follow(async () => loadStageBackdrop(await level, wanted), signal)
     redraw()

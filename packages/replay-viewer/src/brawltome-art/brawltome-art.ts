@@ -293,7 +293,7 @@ async function animate(
   signal: AbortSignal,
 ): Promise<void> {
   const playerCount = timeline.positions.slots.length
-  const wanted = { playerCount, stepMs: stepMsOf(timeline), get: options.fetch ?? fetch, signal }
+  const wanted = { playerCount, get: options.fetch ?? fetch, signal }
 
   try {
     await backdrop.follow(() => loadStageBackdrop(stage, wanted), signal)

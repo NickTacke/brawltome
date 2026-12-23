@@ -12,7 +12,6 @@ const MOST_PLAYERS = 4
 
 export type StageBackdropOptions = {
   playerCount: number
-  stepMs: number
   get: ArtFetch
   signal: AbortSignal
 }
@@ -20,11 +19,11 @@ export type StageBackdropOptions = {
 // loadStageBackdrop is none for a level that stays still: one without a backdrop or without a picture to draw it over,
 // or for whoever asked their system for less motion. a backdrop that is broken or fails to load rejects
 export async function loadStageBackdrop(stage: StageArt, options: StageBackdropOptions): Promise<Backdrop | undefined> {
-  const { playerCount, stepMs, get, signal } = options
+  const { playerCount, get, signal } = options
 
   if (!stage.animated || !stage.background || playerCount > MOST_PLAYERS || prefersStill()) {
     return undefined
   }
 
-  return loadBackdrop(readBackdrop(stage.animated), stepMs, get, signal)
+  return loadBackdrop(readBackdrop(stage.animated), stage.animated.stepMs, get, signal)
 }
