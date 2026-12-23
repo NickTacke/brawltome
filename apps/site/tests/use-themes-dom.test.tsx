@@ -56,16 +56,46 @@ describe('the theme picker', () => {
     expect(themes.activeId).toBe('mine')
   })
 
-  test('a new theme is saved and becomes the active one', () => {
+  test('a saved theme joins the others and becomes the active one', () => {
     mount()
 
     expect(themes.activeId).toBe('slate')
 
-    act(() => themes.createTheme())
+    act(() => themes.saveTheme(savedTheme))
 
-    expect(themes.savedThemes).toHaveLength(1)
-    expect(themes.activeId).toBe(themes.savedThemes[0]?.id)
-    expect(localStorage.getItem(savedThemesStorageKey)).toContain('Theme 1')
+    expect(themes.savedThemes).toEqual([savedTheme])
+    expect(themes.activeId).toBe('mine')
+  })
+
+  test('saving a known theme again changes it in place', () => {
+    const other = { ...savedTheme, id: 'other', name: 'Other' }
+    const renamed = { ...savedTheme, name: 'Renamed' }
+
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme, other]))
+    mount()
+    act(() => themes.saveTheme(renamed))
+
+    expect(themes.savedThemes).toEqual([renamed, other])
+  })
+
+  test('a kept theme joins the others without being shown', () => {
+    mount()
+    act(() => themes.keepTheme(savedTheme))
+
+    expect(themes.savedThemes).toEqual([savedTheme])
+    expect(themes.activeId).toBe('slate')
+  })
+
+  test('deleting a theme that is not shown leaves the shown one', () => {
+    const other = { ...savedTheme, id: 'other', name: 'Other' }
+
+    localStorage.setItem(savedThemesStorageKey, JSON.stringify([savedTheme, other]))
+    mount()
+    act(() => themes.activate('mine', tokensFromColours(savedTheme.colours)))
+    act(() => themes.deleteTheme('other', defaultTokens))
+
+    expect(themes.savedThemes).toEqual([savedTheme])
+    expect(themes.activeId).toBe('mine')
   })
 
   test('deleting the active theme goes back to the default', () => {

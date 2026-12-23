@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import type { ThemeColours, ThemeTokens } from './theme-palettes'
+import type { ThemeTokens } from './theme-palettes'
 import { defaultThemeId, themeVariables, tokensFromColours } from './theme-palettes'
 import type { SavedTheme } from './theme-storage'
 import {
@@ -9,9 +9,6 @@ import {
   readSavedThemes,
   savedThemesStorageKey,
 } from './theme-storage'
-
-// a new theme starts from slate, so people adjust the site's look rather than someone else's
-const startingColours: ThemeColours = { page: '#1c1f29', accent: '#54a0f8' }
 
 function storedActiveVariables(): Record<string, string> | null {
   const savedThemes = readSavedThemes(localStorage.getItem(savedThemesStorageKey))
@@ -73,31 +70,39 @@ export function useThemes() {
   const savedThemes = useMemo(() => readSavedThemes(savedText), [savedText])
   const activeId = readActiveTheme(activeText, savedThemes)?.id ?? defaultThemeId
 
-  function createTheme() {
-    const theme = { id: crypto.randomUUID(), name: `Theme ${savedThemes.length + 1}`, colours: startingColours }
+  // a new theme joins the others, a known one takes its place
+  function keepTheme(saved: SavedTheme) {
+    const isKnown = savedThemes.some(({ id }) => id === saved.id)
 
-    storeSaved([...savedThemes, theme])
-    activate(theme.id, tokensFromColours(theme.colours))
+    const themes = isKnown
+      ? savedThemes.map((theme) => (theme.id === saved.id ? saved : theme))
+      : [...savedThemes, saved]
+
+    storeSaved(themes)
   }
 
-  function updateTheme(next: SavedTheme) {
-    storeSaved(savedThemes.map((theme) => (theme.id === next.id ? next : theme)))
-    activate(next.id, tokensFromColours(next.colours))
+  function saveTheme(saved: SavedTheme) {
+    keepTheme(saved)
+    activate(saved.id, tokensFromColours(saved.colours))
   }
 
+  // only the shown theme leaves a gap to fill, which the default does
   function deleteTheme(id: string, defaultTokens: ThemeTokens) {
     storeSaved(savedThemes.filter((theme) => theme.id !== id))
-    activate(defaultThemeId, defaultTokens)
+
+    if (id === activeId) {
+      activate(defaultThemeId, defaultTokens)
+    }
   }
 
-  return { activeId, savedThemes, activate, createTheme, updateTheme, deleteTheme }
+  return { activeId, savedThemes, activate, keepTheme, saveTheme, deleteTheme }
 }
 
-function restoreActiveTheme() {
+export function restoreActiveTheme() {
   applyVariables(storedActiveVariables())
 }
 
-function previewTheme(tokens: ThemeTokens) {
+export function previewTheme(tokens: ThemeTokens) {
   applyVariables(themeVariables(tokens))
 }
 

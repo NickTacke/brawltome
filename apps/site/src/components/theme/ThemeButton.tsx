@@ -18,7 +18,7 @@ function useCloseOnOutsidePress(isOpen: boolean, close: () => void) {
     }
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         close()
       }
     }
