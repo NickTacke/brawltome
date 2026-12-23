@@ -147,6 +147,28 @@ describe('sidekickTrack', () => {
     expect(coming?.tint).toEqual({ multiply: [1, 1, 1], add: [0, 0, 0] })
   })
 
+  // the game does too: only one that starts to wait is moved to where it was drawn
+  test('jumps nearer to the middle of a close view when it comes back from flying across', () => {
+    const close: Rect = { x: -100, y: -200, width: 1000, height: 500 }
+
+    const track = trackOf(
+      {
+        states: [
+          [0, 'passing'],
+          [200, 'coming'],
+        ],
+        transform: [
+          [0, 1, 0, 0, 1, 900, -150],
+          [199, 1, 0, 0, 1, 0, -150],
+        ],
+      },
+      close,
+    )
+
+    // 0.875 of the way out from the middle of the view, 400 and 50
+    expect(placeOf(track.at(200, close)[0])).toEqual({ x: 400 - 400 * 0.875, y: 50 - 200 * 0.875 })
+  })
+
   test.each([
     ['the match ends', []],
     ['its player leaves', [[801, 'gone']]],

@@ -129,8 +129,10 @@ function flightFromOverView(flying: Flying, flight: Flight, step: number): Fligh
   return { ...flight, ...placeDrawnAt(above, view, bounds), isFacingLeft, isReturning: true, target: undefined }
 }
 
-// one whose place was the match's goes on from where that was drawn last
-function flightFromMatch(flying: Flying, flight: Flight, { from }: Stretch): Flight {
+// one whose place was the match's goes on from where that was last. it starts to wait where it was drawn, but one that
+// comes for its player at once keeps its place as it was, and so jumps nearer to the middle of a close view, as in the
+// game
+function flightFromMatch(flying: Flying, flight: Flight, { from, state }: Stretch): Flight {
   const { sidekick, bounds, viewAt } = flying
   const matrix = [1, 0, 0, 1, 0, 0]
 
@@ -140,7 +142,7 @@ function flightFromMatch(flying: Flying, flight: Flight, { from }: Stretch): Fli
   }
 
   const [a, , , , x, y] = matrix
-  const place = placeDrawnAt({ x, y }, viewAt(from), bounds)
+  const place = state === 'waiting' ? placeDrawnAt({ x, y }, viewAt(from), bounds) : { x, y }
 
   return { ...flight, ...place, isFacingLeft: a < 0, isReturning: true, target: undefined }
 }
