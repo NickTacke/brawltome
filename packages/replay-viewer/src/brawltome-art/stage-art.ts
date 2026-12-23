@@ -5,13 +5,12 @@ import { backgroundToCanvas } from '@brawltome/replay-core'
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from './art-options'
 import type { Backdrop } from './backdrop'
-import { drawBackdrop, releaseBackdrop } from './backdrop'
-import type { BackdropFile } from './backdrop-file'
-import { backdropIn } from './backdrop-file'
+import { drawBackdrop } from './backdrop'
+import type { BackdropSource } from './backdrop-file'
 import { imageAt } from './load-image'
 import { isNumber, isRecord } from './shape'
 import type { StagePiece } from './stage-pieces'
-import { drawPiece, loadPieces, piecesIn, releasePieces } from './stage-pieces'
+import { drawPiece, loadPieces, movementsIn, piecesIn, releasePieces } from './stage-pieces'
 
 // what the stage needs of a loaded match: where its files are, and the two the level is drawn from
 export type StageSource = {
@@ -31,10 +30,8 @@ export type StageArt = {
   pieces: StagePiece[]
   // the images that failed to load, which the level is drawn without
   missing: string[]
-  // the art the map file animates over the background, for animateStage to load
-  animated?: BackdropFile
-  // that art once it is there; the background and the pieces are then the ones that go with it
-  backdrop?: Backdrop
+  // what the map file animates over the background, which is loaded apart from the level
+  animated?: BackdropSource
 }
 
 export const noStageArt: StageArt = { background: undefined, pieces: [], missing: [] }
@@ -43,10 +40,6 @@ export const noStageArt: StageArt = { background: undefined, pieces: [], missing
 export function releaseStageArt(stage: StageArt): void {
   stage.background?.image.close()
   releasePieces(stage.pieces)
-
-  if (stage.backdrop) {
-    releaseBackdrop(stage.backdrop)
-  }
 }
 
 export const isStageDrawn = (stage: StageArt) => stage.background !== undefined || stage.pieces.length > 0
@@ -114,7 +107,7 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 
   const [background, { pieces, missing }] = await Promise.all([
     backgroundOf(source, wanted, get, signal),
-    loadPieces(piecesIn(art, movements, source.stepMs), pieceSource, get, signal),
+    loadPieces(piecesIn(art, movementsIn(movements, source.stepMs)), pieceSource, get, signal),
   ])
 
   // an image that was aborted counts as one that failed, so the signal is what says the level is no longer wanted
@@ -124,40 +117,61 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
     missing.push(wanted.asset)
   }
 
-  const animated = backdropIn(backdrop, { ...pieceSource, movements, stepMs: source.stepMs })
+  if (backdrop === undefined || backdrop === null) {
+    return { background, pieces, missing }
+  }
 
-  return { background, pieces, missing, ...(animated ? { animated } : {}) }
+  return { background, pieces, missing, animated: { ...pieceSource, backdrop, movements, stepMs: source.stepMs } }
 }
 
 // the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels,
 // at the size the manifest gives it: the matrix above it is built from that size, not the image's own. what the level
 // animates over it is in the same layer and the same units
-export function drawStageBackground(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
+export function drawStageBackground(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
   if (!stage.background) {
     return
   }
 
-  const pictureToCanvas = backgroundToCanvas(stage.background, frame.width, frame.height)
+  const { image, width, height } = stage.background
+  const pictureToCanvas = backgroundToCanvas({ width, height }, frame.width, frame.height)
 
   ctx.setTransform(...pictureToCanvas)
-  ctx.drawImage(stage.background.image, 0, 0, stage.background.width, stage.background.height)
+  ctx.drawImage(backdrop?.picture ?? image, 0, 0, width, height)
 
-  if (stage.backdrop) {
-    drawBackdrop(ctx, stage.backdrop, pictureToCanvas, frame.step)
+  if (backdrop) {
+    drawBackdrop(ctx, backdrop, pictureToCanvas, frame.step)
   }
 }
 
-// the platforms and what else the camera moves
-export function drawStagePieces(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
+// the platforms and what else the camera moves. a backdrop can bring its own, and is only for a level that has a
+// background
+export function drawStagePieces(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
+  const pieces = (stage.background ? backdrop?.pieces : undefined) ?? stage.pieces
+
   ctx.setTransform(...frame.levelToCanvas)
 
-  for (const piece of stage.pieces) {
+  for (const piece of pieces) {
     drawPiece(ctx, piece, frame.step)
   }
 }
 
 // the whole level at once, for a picture nothing goes between
-export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
-  drawStageBackground(ctx, stage, frame)
-  drawStagePieces(ctx, stage, frame)
+export function drawStageArt(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
+  drawStageBackground(ctx, stage, frame, backdrop)
+  drawStagePieces(ctx, stage, frame, backdrop)
 }

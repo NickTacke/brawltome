@@ -5,6 +5,7 @@ import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
 import { fader } from '../draw/faded'
 import { prefersStill } from '../motion'
 import type { Head } from '../portraits'
+import type { LevelBackdrop } from './level-backdrop'
 
 // what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing because a sheet
 // of it failed, nothing because the art has no drawing for this step, or nothing for the whole match because the
@@ -15,7 +16,7 @@ export type Drawn = 'drawn' | 'coming' | 'never' | 'nothing' | 'no-art'
 // who has waited for their art long enough to say so (and of the wait being over), of a load that stopped short of
 // art that isn't any one player's, and of the players' heads by slot, before any of the art is there
 export type ArtStandIn = {
-  art: ArtAdapter
+  art: ArtAdapter & { backdrop?: LevelBackdrop }
   onStoodIn?: (slot: number) => void
   onWaitingChange?: (isWaiting: boolean) => void
   onStoppedShort?: () => void

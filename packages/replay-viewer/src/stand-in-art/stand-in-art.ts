@@ -4,12 +4,14 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import type { ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
-import { animateStage } from '../brawltome-art/animate-stage'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import { drawBubbleRing } from '../brawltome-art/bubble-ring'
+import type { LevelBackdrop } from '../brawltome-art/level-backdrop'
+import { levelBackdrop } from '../brawltome-art/level-backdrop'
 import { imageAt } from '../brawltome-art/load-image'
 import type { StageArt } from '../brawltome-art/stage-art'
 import { isStageDrawn, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
+import { loadStageBackdrop } from '../brawltome-art/stage-backdrop'
 import type { FightSigns } from './fight-signs'
 import { fightSigns, noFightSigns } from './fight-signs'
 import { drawPortrait } from './portrait'
@@ -61,13 +63,17 @@ function releaseOnAbort(loading: Map<number, ImageBitmap>, signal: AbortSignal):
   })
 }
 
-export function standInArt(options: StandInOptions): ViewerArt {
+// the match's own art goes on with the backdrop its stand-in has
+export type StandInArt = ViewerArt & { backdrop: LevelBackdrop }
+
+export function standInArt(options: StandInOptions): StandInArt {
   const get = options.fetch ?? fetch
   const listeners = new Set<() => void>()
   let portraits = new Map<number, ImageBitmap>()
   let weapons = new Map<string, CanvasImageSource>()
   let stage: StageArt = noStageArt
   let signs: FightSigns = noFightSigns
+  const backdrop = levelBackdrop()
   // the pictures being loaded, while some of them are still on their way
   let coming: object | null = null
 
@@ -91,17 +97,16 @@ export function standInArt(options: StandInOptions): ViewerArt {
     }
   }
 
-  // a stage whose animated background fails stays the still one it was
-  const animate = async (loaded: StageArt, timeline: ReplayTimelineInput, signal: AbortSignal) => {
-    const playerCount = timeline.positions.slots.length
-    const options = { playerCount, stepMs: stepMsOf(timeline), get, signal }
+  // the match doesn't wait for it, and one that fails leaves the still level. the art tells the page when it fails
+  // there too
+  const loadBackdrop = async (level: Promise<StageArt>, timeline: ReplayTimelineInput, signal: AbortSignal) => {
+    const wanted = { playerCount: timeline.positions.slots.length, get, signal }
 
-    if (await animateStage(loaded, options).catch(() => false)) {
-      redraw()
-    }
+    await backdrop.follow(async () => loadStageBackdrop(await level, wanted), signal)
+    redraw()
   }
 
-  const loadStage = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
+  const loadStage = async (timeline: ReplayTimelineInput, signal: AbortSignal): Promise<StageArt> => {
     const stepMs = stepMsOf(timeline)
     const source = { map: options.map, art: options.art, pictureUrl: options.pictureUrl, stepMs }
     const loaded = await loadStandInStage(source, get, signal)
@@ -109,7 +114,7 @@ export function standInArt(options: StandInOptions): ViewerArt {
     if (signal.aborted) {
       releaseStageArt(loaded)
 
-      return
+      return noStageArt
     }
 
     stage = loaded
@@ -124,8 +129,7 @@ export function standInArt(options: StandInOptions): ViewerArt {
       }
     })
 
-    // the match doesn't wait for it
-    void animate(loaded, timeline, signal)
+    return loaded
   }
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
@@ -139,8 +143,12 @@ export function standInArt(options: StandInOptions): ViewerArt {
     releaseOnAbort(loading, signal)
     signal.addEventListener('abort', () => badges.clear())
 
+    const level = loadStage(timeline, signal)
+
+    loadBackdrop(level, timeline, signal).catch(() => {})
+
     const pictures = [
-      loadStage(timeline, signal),
+      level,
       ...options.players.map((player) => loadPortrait(player, loading, signal)),
       loadWeaponPictures(options.weaponPictures ?? {}, badges, { get, signal, onLoaded: redraw }),
     ]
@@ -176,9 +184,10 @@ export function standInArt(options: StandInOptions): ViewerArt {
 
   return {
     preload,
-    drawStage: (ctx, drawing) => drawStandInStage(ctx, stage, drawing),
+    backdrop,
+    drawStage: (ctx, drawing) => drawStandInStage(ctx, stage, drawing, backdrop.shown()),
     hasStage: () => isStageDrawn(stage),
-    arePicturesComing: () => coming !== null,
+    arePicturesComing: () => coming !== null || backdrop.isComing(),
     drawPlayer,
     drawObject,
     drawBubble: drawBubbleRing,

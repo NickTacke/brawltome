@@ -3,8 +3,8 @@
 import type { Matrix } from '@brawltome/replay-core'
 import type { BackdropRound } from './backdrop-clock'
 import { isNumber, isRecord } from './shape'
-import type { MapPiece } from './stage-pieces'
-import { piecesIn } from './stage-pieces'
+import type { MapPiece, Movements, PieceSource } from './stage-pieces'
+import { mapPieceOf, movementsIn, pieceUrl } from './stage-pieces'
 
 // [sheet, sx, sy, sw, sh, x, y, w, h]: the sheet a piece is on, its rectangle there in pixels, and the rectangle it
 // covers in its own units
@@ -12,9 +12,12 @@ export type BackdropPiece = [number, number, number, number, number, number, num
 
 export type BackdropDraw = { piece: BackdropPiece; matrix: Matrix; opacity: number }
 
-// one animation at its place: what each of its frames draws, bottom first, and the matrix from its units to the
-// background's
-export type BackdropElement = BackdropRound & { frames: BackdropDraw[][]; matrix: Matrix }
+// what an animation draws, bottom first, from this frame on
+export type BackdropFrame = { from: number; draws: BackdropDraw[] }
+
+// one animation at its place: the frames that show something else than the one before, in order, and the matrix from
+// its units to the background's
+export type BackdropElement = BackdropRound & { frames: BackdropFrame[]; matrix: Matrix }
 
 export type BackdropFile = {
   sheetUrls: string[]
@@ -22,14 +25,14 @@ export type BackdropFile = {
   elements: BackdropElement[]
   // the image that takes the background's place, without the art that is animated here
   pictureUrl: string | undefined
-  // the platform art that takes the place of the level's
-  art: { mapPieces: MapPiece[]; assetUrl: (path: string) => string; assets: Record<string, string> } | undefined
+  // the platform art that takes the place of the level's, where it has some of its own
+  art: (PieceSource & { mapPieces: MapPiece[] }) | undefined
 }
 
-export type BackdropContext = {
-  assetUrl: (path: string) => string
-  // the images the map file names, by the name it has for each
-  assets: Record<string, string>
+// a map file's backdrop as it came, with the rest of the file that it names
+export type BackdropSource = PieceSource & {
+  backdrop: unknown
+  // the level's own, which its platform art names too
   movements: unknown
   stepMs: number
 }
@@ -46,10 +49,13 @@ const isMatrix = (value: unknown): value is Matrix => isNumbers(value, 6)
 const isPiece = (value: unknown, sheetCount: number): value is BackdropPiece =>
   isNumbers(value, 9) && isWhole(value[0]) && value[0] < sheetCount
 
-// thrown for what isn't the shape the format promises, and caught in backdropIn
+// thrown for what isn't the shape the format promises
 function refuse(what: string): never {
   throw new Error(`read backdrop: ${what}`)
 }
+
+// a canvas ignores an opacity past these, and would draw with the one before it
+const isOpacity = (value: unknown): value is number => isNumber(value) && value >= 0 && value <= 1
 
 const listOf = (value: unknown, what: string): unknown[] => (Array.isArray(value) ? value : refuse(what))
 
@@ -60,50 +66,92 @@ function drawOf(value: unknown, pieces: BackdropPiece[]): BackdropDraw {
   const matrix = rest.length === 0 ? AS_IS : rest.slice(0, 6)
   const opacity = rest.length > 6 ? rest[6] : 1
 
-  return piece && isMatrix(matrix) && isNumber(opacity) ? { piece, matrix, opacity } : refuse('a draw')
+  return piece && isMatrix(matrix) && isOpacity(opacity) ? { piece, matrix, opacity } : refuse('a draw')
 }
 
-// framesOf spreads an animation's listed frames over all of them: one that isn't listed shows what the one before does
-function framesOf(value: unknown, pieces: BackdropPiece[]): BackdropDraw[][] {
-  const { frameCount, frames } = isRecord(value) ? value : {}
+type BackdropAnimation = Pick<BackdropElement, 'frameCount' | 'frames'>
 
-  if (!isWhole(frameCount) || frameCount === 0) {
-    return refuse('a frame count')
-  }
+function frameOf(value: unknown, pieces: BackdropPiece[]): BackdropFrame {
+  const [from, ...draws] = listOf(value, 'a frame')
 
-  const listed = new Map<unknown, BackdropDraw[]>()
-
-  for (const frame of listOf(frames, 'frames')) {
-    const [at, ...draws] = listOf(frame, 'a frame')
-
-    listed.set(
-      at,
-      draws.map((draw) => drawOf(draw, pieces)),
-    )
-  }
-
-  let shown = listed.get(0) ?? refuse('a first frame')
-
-  return Array.from({ length: frameCount }, (_, frame) => {
-    shown = listed.get(frame) ?? shown
-
-    return shown
-  })
+  return isWhole(from) ? { from, draws: draws.map((draw) => drawOf(draw, pieces)) } : refuse('a frame')
 }
 
-function elementOf(value: unknown, animations: BackdropDraw[][][]): BackdropElement {
-  const { animation, matrix, startFrame = 0, plays = 0 } = isRecord(value) ? value : {}
-  const frames = isWhole(animation) ? animations[animation] : undefined
+function animationOf(value: unknown, pieces: BackdropPiece[]): BackdropAnimation {
+  const { frameCount, frames: listed } = isRecord(value) ? value : {}
+  const frames = listOf(listed, 'frames').map((frame) => frameOf(frame, pieces))
+  const lastListed = frames.at(-1)?.from
+  const isInOrder = frames.every(({ from }, index) => (index === 0 ? from === 0 : from > frames[index - 1].from))
 
-  if (!frames || !isMatrix(matrix) || !isWhole(startFrame) || !isWhole(plays) || startFrame >= frames.length) {
+  if (!isWhole(frameCount) || lastListed === undefined || !isInOrder || lastListed >= frameCount) {
+    return refuse('an animation')
+  }
+
+  return { frameCount, frames }
+}
+
+// drawsAt is what an animation draws at a frame: what the last one listed up to there does
+export function drawsAt(frames: BackdropFrame[], frame: number): BackdropDraw[] {
+  let first = 0
+  let last = frames.length - 1
+
+  while (first < last) {
+    const middle = Math.ceil((first + last) / 2)
+
+    if (frames[middle].from <= frame) {
+      first = middle
+    } else {
+      last = middle - 1
+    }
+  }
+
+  return frames[first].draws
+}
+
+function elementOf(value: unknown, animations: BackdropAnimation[]): BackdropElement {
+  const { animation: index, matrix, startFrame = 0, plays = 0 } = isRecord(value) ? value : {}
+  const animation = isWhole(index) ? animations[index] : undefined
+
+  if (!animation || !isMatrix(matrix) || !isWhole(startFrame) || !isWhole(plays)) {
     return refuse('an element')
   }
 
-  return { frames, matrix, frameCount: frames.length, startFrame, plays }
+  return startFrame < animation.frameCount ? { ...animation, matrix, startFrame, plays } : refuse('a start frame')
 }
 
-function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContext): BackdropFile {
-  const { assetUrl, assets } = context
+// the level's own pieces do without one that is broken. these take the place of whole ones, so a level never swaps
+// good platforms for what is left of them
+function platformOf(value: unknown, movements: Movements, source: PieceSource): MapPiece {
+  const piece = mapPieceOf(value, movements) ?? refuse('a piece of platform art')
+  const isMovementLost = isRecord(value) && value.movement !== undefined && !piece.movement
+
+  if (isMovementLost) {
+    return refuse('the movement of a platform')
+  }
+
+  // throws for an image outside the art store
+  pieceUrl(source, piece)
+
+  return piece
+}
+
+function platformsIn(backdrop: Record<string, unknown>, source: BackdropSource): BackdropFile['art'] {
+  if (backdrop.art === undefined) {
+    return undefined
+  }
+
+  const { assetUrl, assets, stepMs } = source
+  const movements = movementsIn(backdrop.movements ?? source.movements, stepMs)
+  const mapPieces = listOf(backdrop.art, 'platform art').map((piece) => platformOf(piece, movements, source))
+
+  return { mapPieces, assetUrl, assets }
+}
+
+// readBackdrop throws for one that isn't the shape the format promises, or that names an image outside the art store:
+// the still picture is right on its own, and part of the art over it wouldn't be
+export function readBackdrop(source: BackdropSource): BackdropFile {
+  const { assetUrl, assets } = source
+  const backdrop = isRecord(source.backdrop) ? source.backdrop : refuse('no object')
 
   const urlOf = (name: unknown) =>
     typeof name === 'string' && Object.hasOwn(assets, name) ? assetUrl(assets[name]) : refuse('an image name')
@@ -114,28 +162,12 @@ function readBackdrop(backdrop: Record<string, unknown>, context: BackdropContex
     isPiece(piece, sheetUrls.length) ? piece : refuse('a piece'),
   )
 
-  const animations = listOf(backdrop.animations, 'animations').map((animation) => framesOf(animation, pieces))
-  const mapPieces = piecesIn(backdrop.art, context.movements, context.stepMs)
+  const animations = listOf(backdrop.animations, 'animations').map((animation) => animationOf(animation, pieces))
 
   return {
     sheetUrls,
     elements: listOf(backdrop.elements, 'elements').map((element) => elementOf(element, animations)),
     pictureUrl: backdrop.picture === undefined ? undefined : urlOf(backdrop.picture),
-    art: mapPieces.length > 0 ? { mapPieces, assetUrl, assets } : undefined,
-  }
-}
-
-// backdropIn is none for a map file without one. the file comes off the network, so one that isn't the shape the
-// format promises, or that names an image outside the art store, is none too: the still picture is right on its own,
-// and part of the art over it wouldn't be
-export function backdropIn(backdrop: unknown, context: BackdropContext): BackdropFile | undefined {
-  if (!isRecord(backdrop)) {
-    return undefined
-  }
-
-  try {
-    return readBackdrop(backdrop, context)
-  } catch {
-    return undefined
+    art: platformsIn(backdrop, source),
   }
 }

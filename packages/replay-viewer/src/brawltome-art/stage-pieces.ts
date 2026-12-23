@@ -21,9 +21,15 @@ export type MapPiece = {
 
 export type StagePiece = Omit<MapPiece, 'file'> & { image: ImageBitmap }
 
-// the map file comes off the network, so a piece that isn't the shape the format promises is left out rather than
-// drawn somewhere wrong
-function mapPieceOf(value: unknown, movements: Array<Movement | undefined>): MapPiece | undefined {
+// a movement of the list that isn't one has no place in it
+export type Movements = Array<Movement | undefined>
+
+export function movementsIn(listed: unknown, stepMs: number): Movements {
+  return Array.isArray(listed) ? listed.map((movement: unknown) => movementOf(movement, stepMs)) : []
+}
+
+// mapPieceOf is none for what isn't the shape the format promises. a piece whose movement isn't one stays put
+export function mapPieceOf(value: unknown, movements: Movements): MapPiece | undefined {
   if (!isRecord(value)) {
     return undefined
   }
@@ -44,28 +50,28 @@ function mapPieceOf(value: unknown, movements: Array<Movement | undefined>): Map
   return moves ? { ...piece, movement: moves } : piece
 }
 
-// piecesIn is what a map file lists as platform art, each piece with the movement of its platform
-export function piecesIn(art: unknown, listedMovements: unknown, stepMs: number): MapPiece[] {
-  if (!Array.isArray(art)) {
-    return []
-  }
-
-  const listed: unknown[] = Array.isArray(listedMovements) ? listedMovements : []
-  const movements = listed.map((movement) => movementOf(movement, stepMs))
-
-  return art.flatMap((piece: unknown) => mapPieceOf(piece, movements) ?? [])
+// piecesIn is what a map file lists as platform art, each piece with the movement of its platform. the file comes off
+// the network, so a piece that isn't one is left out rather than drawn somewhere wrong
+export function piecesIn(art: unknown, movements: Movements): MapPiece[] {
+  return Array.isArray(art) ? art.flatMap((piece: unknown) => mapPieceOf(piece, movements) ?? []) : []
 }
 
-type AssetUrl = (path: string) => string
+// where images are: the store's address for a path, and the path of each image the map file names
+export type PieceSource = { assetUrl: (path: string) => string; assets: Record<string, string> }
+
+// pieceUrl is where a piece's image lives, or null for one the export left out. it throws for a path that leaves the
+// art store
+export const pieceUrl = ({ assetUrl, assets }: PieceSource, piece: MapPiece): string | null =>
+  mapArtUrl({ assetUrl }, { artAssets: assets }, piece.file)
 
 // urlsOf is where each piece's image lives, one entry per file however many pieces draw it. a file the export left
 // out, or one that resolves outside the art store, has none and its pieces aren't drawn
-function urlsOf(assetUrl: AssetUrl, pieces: MapPiece[], assets: Record<string, string>): Map<string, string> {
+function urlsOf(source: PieceSource, pieces: MapPiece[]): Map<string, string> {
   const urls = new Map<string, string>()
 
   for (const piece of pieces) {
     try {
-      const url = mapArtUrl({ assetUrl }, { artAssets: assets }, piece.file)
+      const url = pieceUrl(source, piece)
 
       if (url !== null) {
         urls.set(piece.file, url)
@@ -101,15 +107,13 @@ export type LoadedPieces = {
   missing: string[]
 }
 
-type PieceSource = { assetUrl: AssetUrl; assets: Record<string, string> }
-
 export async function loadPieces(
   mapPieces: MapPiece[],
-  { assetUrl, assets }: PieceSource,
+  source: PieceSource,
   get: ArtFetch,
   signal: AbortSignal,
 ): Promise<LoadedPieces> {
-  const urls = urlsOf(assetUrl, mapPieces, assets)
+  const urls = urlsOf(source, mapPieces)
   const images = await imagesOf(urls, get, signal)
 
   const pieces = mapPieces.flatMap(({ file, ...piece }) => {

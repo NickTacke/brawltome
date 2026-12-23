@@ -16,10 +16,11 @@ import type {
   SidekickDrawing,
   ViewerArt,
 } from '../art-adapter'
-import { animateStage } from './animate-stage'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
 import { drawGroundShadow } from './ground-shadow'
+import type { LevelBackdrop } from './level-backdrop'
+import { backdropAfter } from './level-backdrop'
 import type { ArtStandIn, Drawn } from './over-stand-in'
 import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
@@ -34,6 +35,7 @@ import {
   noStageArt,
   releaseStageArt,
 } from './stage-art'
+import { loadStageBackdrop } from './stage-backdrop'
 
 type LoadedArt = {
   replay: Replay
@@ -312,20 +314,19 @@ async function loadStage(
   }
 }
 
-// the level is drawn as a still picture until what it animates is there, and stays one when that fails
+// the level stays still until its backdrop is there, and when that is broken or fails to load
 async function animate(
+  backdrop: LevelBackdrop,
   stage: StageArt,
   timeline: ReplayTimelineInput,
   options: BrawltomeArtOptions,
   signal: AbortSignal,
-  onChange: () => void,
 ): Promise<void> {
   const playerCount = timeline.positions.slots.length
+  const wanted = { playerCount, get: options.fetch ?? fetch, signal }
 
   try {
-    if (await animateStage(stage, { playerCount, stepMs: stepMsOf(timeline), get: options.fetch ?? fetch, signal })) {
-      onChange()
-    }
+    await backdrop.follow(() => loadStageBackdrop(stage, wanted), signal)
   } catch (error) {
     if (!signal.aborted && !isAbort(error)) {
       options.onError?.(new Error(`load the animated background of ${options.manifestUrl}`, { cause: error }))
@@ -351,6 +352,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
   const players = standIn ? playersOver(standIn, changes.notify) : undefined
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
+  const backdrop = backdropAfter(standIn?.art.backdrop)
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
     // a second match starts from nothing, so one whose art fails is never drawn in the last match's art
@@ -382,13 +384,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
       }
     })
 
-    const animated = animate(loaded, timeline, options, signal, changes.notify)
-
-    // a match that plays with a stand-in shows the level animated already, and would see it stop for a moment. any
-    // other match doesn't wait
-    if (standIn) {
-      await animated
-    }
+    void animate(backdrop, loaded, timeline, options, signal).then(changes.notify)
   }
 
   const legendOf = (ctx: CanvasRenderingContext2D) => {
@@ -400,8 +396,8 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
   const shared: ArtAdapter = {
     drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
-    drawBackground: (ctx, drawing) => drawStageBackground(ctx, stage, drawing),
-    drawStage: (ctx, drawing) => drawStagePieces(ctx, stage, drawing),
+    drawBackground: (ctx, drawing) => drawStageBackground(ctx, stage, drawing, backdrop.shown()),
+    drawStage: (ctx, drawing) => drawStagePieces(ctx, stage, drawing, backdrop.shown()),
     drawShadow: (ctx, drawing) => (isStageDrawn(stage) ? drawGroundShadow(ctx, drawing) : undefined),
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
     drawSidekick: (ctx, drawing) => drawSidekickOrWait(ctx, art, drawing),
@@ -410,14 +406,16 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     subscribe: changes.listen,
   }
 
+  const level = { hasStage: () => isStageDrawn(stage), arePicturesComing: backdrop.isComing }
+
   if (!standIn || !players) {
-    return { ...shared, preload, hasStage: () => isStageDrawn(stage) }
+    return { ...shared, ...level, preload }
   }
 
   return {
     ...shared,
+    ...level,
     preload,
-    hasStage: () => isStageDrawn(stage),
     drawPlayer: (ctx, drawing) => {
       players.draw(ctx, drawing, legendOf(ctx))
 

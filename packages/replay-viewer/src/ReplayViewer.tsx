@@ -1,6 +1,5 @@
 import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
-import type { ArtAdapter } from './art-adapter'
 import type { ArtFetch, ArtProgress } from './brawltome-art/art-options'
 import { askingOnce } from './brawltome-art/ask-once'
 import { brawltomeArtOver } from './brawltome-art/brawltome-art'
@@ -20,6 +19,7 @@ import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/re
 import { tilePictureOf } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
 import { useWait, waitingIdOf } from './source/wait'
+import type { StandInArt } from './stand-in-art/stand-in-art'
 import { standInArt } from './stand-in-art/stand-in-art'
 import { FrameState } from './ui/FrameState'
 import { IdleBar } from './ui/IdleBar'
@@ -68,7 +68,7 @@ type ReplayArtOptions = {
   load: string
   get: ArtFetch
   // draws the players the art has nothing for
-  standIn: ArtAdapter
+  standIn: StandInArt
   onError: ((error: Error) => void) | undefined
 }
 
@@ -132,7 +132,7 @@ function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
 
 // what stands in for the art, made again only for another match or when one of its pictures moves. the art it is
 // first made with names the map for a match whose answer doesn't; art that arrives later finds the level already there
-function useStandIn(id: string, match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): ArtAdapter {
+function useStandIn(id: string, match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): StandInArt {
   const pictures = {
     players: match.players.map((player) => ({ slot: player.slot, pictureUrl: tilePictureOf(player) })),
     map: match.map,

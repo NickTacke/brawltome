@@ -5,6 +5,7 @@ import { multiply } from '@brawltome/replay-core'
 import type { ArtFetch } from './art-options'
 import { backdropFrameAt, TICK_MS } from './backdrop-clock'
 import type { BackdropElement, BackdropFile } from './backdrop-file'
+import { drawsAt } from './backdrop-file'
 import { imageAt } from './load-image'
 import type { StagePiece } from './stage-pieces'
 import { loadPieces, releasePieces } from './stage-pieces'
@@ -13,19 +14,15 @@ export type Backdrop = {
   sheets: ImageBitmap[]
   elements: BackdropElement[]
   ticksPerStep: number
-}
-
-export type LoadedBackdrop = {
-  backdrop: Backdrop
   // what is drawn with it in place of the still level's own
   picture: ImageBitmap | undefined
   pieces: StagePiece[] | undefined
 }
 
-export function releaseBackdrop(backdrop: Backdrop): void {
-  for (const sheet of backdrop.sheets) {
-    sheet.close()
-  }
+export function releaseBackdrop({ sheets, picture, pieces = [] }: Backdrop): void {
+  sheets.forEach((sheet) => sheet.close())
+  picture?.close()
+  releasePieces(pieces)
 }
 
 // allOf is every image, or none: one that fails gives the others back
@@ -48,7 +45,7 @@ export async function loadBackdrop(
   stepMs: number,
   get: ArtFetch,
   signal: AbortSignal,
-): Promise<LoadedBackdrop> {
+): Promise<Backdrop> {
   const { sheetUrls, pictureUrl, art, elements } = file
   const images = await allOf(pictureUrl ? [...sheetUrls, pictureUrl] : sheetUrls, get, signal)
   const loaded = art ? await loadPieces(art.mapPieces, art, get, signal) : undefined
@@ -62,7 +59,9 @@ export async function loadBackdrop(
   }
 
   return {
-    backdrop: { sheets: images.slice(0, sheetUrls.length), elements, ticksPerStep: stepMs / TICK_MS },
+    sheets: images.slice(0, sheetUrls.length),
+    elements,
+    ticksPerStep: stepMs / TICK_MS,
     picture: images[sheetUrls.length],
     pieces: loaded?.pieces,
   }
@@ -77,7 +76,7 @@ function drawElement(
 ): void {
   const elementToCanvas = multiply(pictureToCanvas, element.matrix)
 
-  for (const { piece, matrix, opacity } of element.frames[frame]) {
+  for (const { piece, matrix, opacity } of drawsAt(element.frames, frame)) {
     const [sheet, sx, sy, sw, sh, x, y, w, h] = piece
 
     ctx.setTransform(...multiply(elementToCanvas, matrix))
