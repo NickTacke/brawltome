@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
-import { bestRating, formatGrouped, rankBanner } from '../player/player-format'
+import { bestRating, formatGrouped, legendName, rankBanner, tierColour } from '../player/player-format'
+import { SplitRecord } from '../player/SplitRecord'
 import type { Placed } from '../player/side-summary'
 import { regionOption } from '../regions'
-import type { Verification } from './account-model'
+import type { TopLegend, Verification } from './account-model'
 import { playerLabel } from './account-model'
 import { buttonStyle } from './account-styles'
 
@@ -12,7 +13,8 @@ type VerifiedState = Extract<Verification, { status: 'verified' }>
 type OpenStatus = Exclude<Verification['status'], 'verified'>
 
 const nameStyle = 'text-2xl leading-tight font-bold tracking-tight text-strong sm:text-3xl'
-const portraitStyle = 'size-20 shrink-0 rounded-lg bg-raised object-cover object-top sm:size-28'
+const portraitStyle = 'size-20 shrink-0 rounded-lg bg-raised object-cover object-top sm:size-32'
+const frameStrengthPercent = 50
 
 function Rank({ place, area }: { place: number | null | undefined; area: string }) {
   if (!place) {
@@ -29,16 +31,43 @@ function Rank({ place, area }: { place: number | null | undefined; area: string 
 function Standing({ standing }: { standing: Placed }) {
   return (
     <>
-      <div className="mt-1 numeric whitespace-nowrap text-soft">
-        <span className="text-2xl font-bold text-strong">{standing.rating}</span>
-        <span className="mx-1.5 text-soft/40">/</span>
-        {bestRating(standing.rating, standing.peakRating)}
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-5 numeric whitespace-nowrap text-soft">
+        <span>
+          <span className="text-2xl font-bold text-strong">{standing.rating}</span>
+          <span className="mx-1.5 text-soft/40">/</span>
+          {bestRating(standing.rating, standing.peakRating)}
+        </span>
+        <span className="flex gap-4 text-sm">
+          {standing.region && <Rank place={standing.regionRank} area={standing.region} />}
+          <Rank place={standing.globalRank} area="Global" />
+        </span>
       </div>
-      <div className="mt-1 flex gap-4 numeric text-sm text-soft">
-        {standing.region && <Rank place={standing.regionRank} area={standing.region} />}
-        <Rank place={standing.globalRank} area="Global" />
+      <div className="mt-3 max-sm:hidden">
+        <SplitRecord standing={standing} />
       </div>
     </>
+  )
+}
+
+// framed in the legend's tier like on the player page
+function LegendTile({ legend }: { legend: TopLegend }) {
+  const frameColour = `color-mix(in srgb, ${tierColour(legend.tier)} ${frameStrengthPercent}%, var(--color-ink))`
+
+  return (
+    <li
+      title={`${legendName(legend.key)}, ${legend.games} games`}
+      className="overflow-hidden rounded-lg p-0.5 pb-0 capitalize"
+      style={{ backgroundColor: frameColour }}
+    >
+      <img
+        src={legendAvatarUrl(legend.key)}
+        alt={legendName(legend.key)}
+        className="block aspect-[4/3] w-full rounded-md bg-raised object-cover object-top"
+      />
+      <span className="block py-0.5 text-center numeric text-[0.8125rem] leading-tight font-bold text-strong">
+        {legend.rating}
+      </span>
+    </li>
   )
 }
 
@@ -49,22 +78,32 @@ function LinkedPlayer({ player, standing, onHighlight }: LinkedPlayerProps) {
     <section
       onMouseEnter={() => onHighlight(player.brawlhallaId)}
       onMouseLeave={() => onHighlight(null)}
-      className="group relative flex min-w-0 items-center gap-5"
+      onFocus={() => onHighlight(player.brawlhallaId)}
+      onBlur={() => onHighlight(null)}
     >
-      <img src={legendAvatarUrl(player.legendNameKey)} alt="" className={portraitStyle} />
-      <div className="min-w-0 flex-1">
-        <h2 className="flex items-center gap-3">
-          <PlayerLink
-            playerId={player.brawlhallaId}
-            className={`truncate transition-colors group-hover:text-primary after:absolute after:inset-0 ${nameStyle}`}
-          >
-            {playerLabel(player)}
-          </PlayerLink>
-          {regionOption(player.region)?.flag}
-        </h2>
-        {standing ? <Standing standing={standing} /> : <p className="mt-2 text-soft">No ranked games this season</p>}
+      <div className="group relative flex min-w-0 items-center gap-5">
+        <img src={legendAvatarUrl(player.legendNameKey)} alt="" className={portraitStyle} />
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-3">
+            <PlayerLink
+              playerId={player.brawlhallaId}
+              className={`truncate transition-colors group-hover:text-primary after:absolute after:inset-0 ${nameStyle}`}
+            >
+              {playerLabel(player)}
+            </PlayerLink>
+            {regionOption(player.region)?.flag}
+          </h2>
+          {standing ? <Standing standing={standing} /> : <p className="mt-2 text-soft">No ranked games this season</p>}
+        </div>
+        {standing && <img src={rankBanner(standing.tier)} alt="" className="h-20 object-contain sm:h-32" />}
       </div>
-      {standing && <img src={rankBanner(standing.tier)} alt="" className="h-20 object-contain sm:h-28" />}
+      {player.topLegends.length > 0 && (
+        <ul className="mt-4 grid grid-cols-6 gap-2">
+          {player.topLegends.map((legend) => (
+            <LegendTile key={legend.key} legend={legend} />
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

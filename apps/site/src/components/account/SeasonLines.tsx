@@ -1,5 +1,5 @@
 import { smoothPath } from '../player/chart-geometry'
-import { tierColour } from '../player/player-format'
+import { dashPattern } from './line-styles'
 import type { ChartPlayer } from './season-chart'
 
 export type LineWeight = 'own' | 'lifted' | 'plain' | 'dimmed'
@@ -7,9 +7,9 @@ export type DrawnLine = { player: ChartPlayer; coordinates: Array<{ x: number; y
 
 const strokes: Record<LineWeight, { width: string; opacity: number }> = {
   own: { width: '0.21875rem', opacity: 1 },
-  lifted: { width: '0.15625rem', opacity: 1 },
-  plain: { width: '0.09375rem', opacity: 0.55 },
-  dimmed: { width: '0.09375rem', opacity: 0.14 },
+  lifted: { width: '0.1875rem', opacity: 1 },
+  plain: { width: '0.125rem', opacity: 0.9 },
+  dimmed: { width: '0.125rem', opacity: 0.14 },
 }
 
 // the line holds its last elo to the right edge, where its face waits
@@ -24,9 +24,10 @@ function Line({ player, coordinates, weight }: DrawnLine) {
     <path
       d={heldPath(coordinates)}
       fill="none"
-      stroke={tierColour(player.tier)}
+      stroke={player.line.colour}
       strokeWidth={strokes[weight].width}
       strokeOpacity={strokes[weight].opacity}
+      strokeDasharray={player.line.isDashed ? dashPattern : undefined}
       strokeLinejoin="round"
       vectorEffect="non-scaling-stroke"
       className="transition-[stroke-opacity]"

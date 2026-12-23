@@ -2,7 +2,7 @@ export const pageStyle = 'xl:relative xl:left-1/2 xl:w-[min(calc(100vw-3.5625rem
 
 // one axis through the page: a list on the left and its picture on the right
 export const sheetStyle =
-  'grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-6 xl:grid-cols-[30rem_minmax(0,1fr)] 2xl:grid-cols-[38rem_minmax(0,1fr)]'
+  'grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-6 xl:grid-cols-[30rem_minmax(0,1fr)] 2xl:grid-cols-[44rem_minmax(0,1fr)]'
 
 // every picture leaves the same room for its axis and its end marks, so their plots line up
 export const plotInsetStyle = 'ml-12 mr-12'

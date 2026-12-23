@@ -3,7 +3,7 @@ import { railAccount } from '../rail/use-rail-account'
 import { AccountHead } from './AccountHead'
 import { ApiKeys } from './ApiKeys'
 import type { AccountPage } from './account-model'
-import { pageStyle } from './account-styles'
+import { pageStyle, sheetStyle } from './account-styles'
 import { PlayersSheet } from './PlayersSheet'
 import { ThemeSheet } from './ThemeSheet'
 import { usePins } from './use-pins'
@@ -39,8 +39,10 @@ export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
           suggestions={suggestions}
           writes={writes}
         />
-        <ApiKeys state={page.apiState} />
-        <ThemeSheet />
+        <div className={sheetStyle}>
+          <ApiKeys state={page.apiState} />
+          <ThemeSheet />
+        </div>
       </div>
     </div>
   )

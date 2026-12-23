@@ -188,6 +188,7 @@ describe('loadAccount for a signed in visitor', () => {
       peakRating: 1550,
       wins: 10,
       games: 20,
+      topLegends: [],
       seasonRatings: [],
     })
 

@@ -22,9 +22,13 @@ export type PinnedPlayerRow = {
   peakRating: number | null
   wins: number
   games: number
+  // the legends with the most ranked games this season
+  topLegends: TopLegend[]
   // empty until the season has two points to draw a line between
   seasonRatings: SeasonRating[]
 }
+
+export type TopLegend = { key: string; rating: number; tier: string; games: number }
 
 export type SeasonRating = Pick<ChartPoint, 'time' | 'rating'>
 
@@ -78,6 +82,17 @@ export type PlayerFacts = {
   ranked: PlayerRankedProfileContract | null
 }
 
+const topLegendCount = 6
+
+function topLegends(facts: PlayerFacts | undefined): TopLegend[] {
+  const played = (facts?.ranked?.snapshot?.rankedLegends ?? []).filter(({ games }) => games > 0)
+
+  return played
+    .sort((left, right) => right.games - left.games)
+    .slice(0, topLegendCount)
+    .map(({ legendNameKey, rating, tier, games }) => ({ key: legendNameKey, rating, tier, games }))
+}
+
 function currentSeasonPoints(facts: PlayerFacts | undefined, seasonStarts: SeasonStartContract[]): ChartPoint[] {
   const history = facts?.ranked?.snapshot?.ratingHistory ?? []
   const currentSeason = seasonStarts.at(-1)?.season
@@ -103,6 +118,7 @@ export function toPinnedPlayerRow(
     peakRating: oneVsOne?.peakRating ?? null,
     wins: oneVsOne?.wins ?? 0,
     games: oneVsOne?.games ?? 0,
+    topLegends: topLegends(facts),
     seasonRatings: currentSeasonPoints(facts, seasonStarts).map(({ time, rating }) => ({ time, rating })),
   }
 }

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ApiKeyRow, NewSecret } from './ApiKeyRow'
 import { ApiUsage } from './ApiUsage'
 import type { ApiState } from './account-model'
-import { buttonStyle, listStyle, quietButtonStyle, sectionTitleStyle, sheetStyle } from './account-styles'
+import { buttonStyle, listStyle, quietButtonStyle, sectionTitleStyle } from './account-styles'
 import { FirstRequest } from './FirstRequest'
 import { NewKeyForm } from './NewKeyForm'
 import { useApiKeys } from './use-api-keys'
@@ -34,43 +34,41 @@ function LoadedKeys({ loadedApi }: { loadedApi: AccountApiContract }) {
 
   return (
     <>
-      <div>
-        <div className="flex h-11 items-center gap-2">
-          <h2 className={`flex-1 ${sectionTitleStyle}`}>API keys</h2>
-          <DocsLink />
-          {api.keys.length < MAX_API_KEYS && (
-            <button type="button" disabled={isNaming} onClick={() => setIsNaming(true)} className={buttonStyle}>
-              <Plus className="-ml-0.5 size-4" aria-hidden="true" />
-              New key
-            </button>
-          )}
-        </div>
-        <div className="mt-3 space-y-3">
-          {hasFailed && (
-            <p role="alert" className="text-sm font-medium text-red-400">
-              That didn't work. Try again.
-            </p>
-          )}
-          {isNaming && (
-            <NewKeyForm isBusy={isBusy} onCreate={(name) => void createKey(name)} onClose={() => setIsNaming(false)} />
-          )}
-          <ul className={listStyle}>
-            {api.keys.map((apiKey) => (
-              <ApiKeyRow
-                key={apiKey.id}
-                apiKey={apiKey}
-                isNew={apiKey.id === newest?.id}
-                isBusy={isBusy}
-                onDelete={() => void remove(apiKey.id)}
-              />
-            ))}
-          </ul>
-        </div>
+      <div className="flex h-11 items-center gap-2">
+        <h2 className={`flex-1 ${sectionTitleStyle}`}>API keys</h2>
+        <DocsLink />
+        {api.keys.length < MAX_API_KEYS && (
+          <button type="button" disabled={isNaming} onClick={() => setIsNaming(true)} className={buttonStyle}>
+            <Plus className="-ml-0.5 size-4" aria-hidden="true" />
+            New key
+          </button>
+        )}
       </div>
-      <div className="space-y-6">
+      <div className="mt-3 space-y-3">
+        {hasFailed && (
+          <p role="alert" className="text-sm font-medium text-red-400">
+            That didn't work. Try again.
+          </p>
+        )}
+        {isNaming && (
+          <NewKeyForm isBusy={isBusy} onCreate={(name) => void createKey(name)} onClose={() => setIsNaming(false)} />
+        )}
         {secret !== null && newest && <NewSecret name={newest.name} secret={secret} />}
-        {api.keys.length === 0 && <FirstRequest />}
-        {api.keys.length > 0 && api.usage.map((usage) => <ApiUsage key={usage.area} usage={usage} />)}
+        {api.keys.length === 0 && !isNaming && <FirstRequest />}
+        <ul className={listStyle}>
+          {api.keys.map((apiKey) => (
+            <ApiKeyRow
+              key={apiKey.id}
+              apiKey={apiKey}
+              isNew={apiKey.id === newest?.id}
+              isBusy={isBusy}
+              onDelete={() => void remove(apiKey.id)}
+            />
+          ))}
+        </ul>
+        {api.usage.map((usage) => (
+          <ApiUsage key={usage.area} usage={usage} />
+        ))}
       </div>
     </>
   )
@@ -79,7 +77,7 @@ function LoadedKeys({ loadedApi }: { loadedApi: AccountApiContract }) {
 export function ApiKeys({ state }: { state: ApiState }) {
   if (state.status === 'loaded') {
     return (
-      <section className={sheetStyle}>
+      <section>
         <LoadedKeys loadedApi={state.api} />
       </section>
     )

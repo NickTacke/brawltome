@@ -28,17 +28,15 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-// the only time the whole key can be read, so it gets the room of a picture
+// the only time the whole key can be read, so it is the largest thing in the list
 export function NewSecret({ name, secret }: { name: string; secret: string }) {
   return (
-    <div className="xl:mx-12">
-      <div className="flex h-11 items-center justify-between gap-4">
+    <div className="pb-2">
+      <div className="flex h-10 items-center justify-between gap-4">
         <h3 className={statLabel}>{name}, shown once</h3>
         <CopyButton text={secret} />
       </div>
-      <code className="mt-3 block font-mono text-[0.9375rem] break-all text-strong select-all sm:text-2xl">
-        {secret}
-      </code>
+      <code className="block font-mono text-[0.9375rem] break-all text-strong select-all sm:text-xl">{secret}</code>
     </div>
   )
 }

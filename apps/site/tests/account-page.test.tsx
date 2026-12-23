@@ -20,6 +20,7 @@ function row(brawlhallaId: number, name: string): PinnedPlayerRow {
     peakRating: 2100,
     wins: 12,
     games: 20,
+    topLegends: [{ key: 'orion', tier: 'Platinum', rating: 1850, games: 31 }],
     seasonRatings: [
       { time: Date.parse('2026-12-16T10:00:00.000Z'), rating: 1900 },
       { time: Date.parse('2026-12-20T10:00:00.000Z'), rating: 2010 },
@@ -138,7 +139,30 @@ describe('signed in', () => {
   })
 
   test('shows the call that sends a replay while there is no key', async () => {
-    expect(await renderSignedIn({ status: 'unverified' })).toContain('Authorization: Bearer')
+    const html = await renderSignedIn({ status: 'unverified' })
+
+    expect(html).toContain('/v1/replay-api/parses')
+    expect(html).toContain('Authorization: Bearer')
+    expect(html).toContain('file=@match.replay')
+  })
+
+  test('gives each pin its own line colour and the account the strong one', async () => {
+    const html = await renderSignedIn(verifiedSeven)
+
+    expect(html).toContain('stroke="var(--color-strong)"')
+    expect(html).toContain('stroke="#3987e5"')
+    expect(html).toContain('stroke="#d95926"')
+  })
+
+  test('shows the legends a pin plays', async () => {
+    expect(await renderSignedIn({ status: 'unverified' })).toContain('orion, 31 games')
+  })
+
+  test('counts what the keys used today against the limit', async () => {
+    const html = await renderSignedIn({ status: 'unverified' })
+
+    expect(html).toContain('Replays')
+    expect(html).toContain('/ 100 today')
   })
 
   test('shows the themes', async () => {

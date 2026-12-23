@@ -1,16 +1,18 @@
 import type { MouseEvent } from 'react'
 import { useRef, useState } from 'react'
 import { formatDayAndMonth } from '../../lib'
-import { axisDates, ratingAxisTicks } from '../player/chart-geometry'
-import { formatGrouped, ratingBands, tierColour } from '../player/player-format'
+import { ratingAxisTicks } from '../player/chart-geometry'
+import { formatGrouped, rankBanner, ratingBands } from '../player/player-format'
 import { playerLabel } from './account-model'
 import { plotInsetStyle } from './account-styles'
 import { SeasonEndMarks } from './SeasonEndMarks'
 import type { DrawnLine, LineWeight } from './SeasonLines'
 import { SeasonLines } from './SeasonLines'
 import type { ChartDomain, ChartPlayer } from './season-chart'
-import { chartDomain, ratingAt } from './season-chart'
+import { chartDomain, dayTicks, ratingAt } from './season-chart'
 import { usePlotHeightRem } from './use-plot-height'
+
+const mostDayLabels = 7
 
 type Scale = { xPercent: (time: number) => number; yPercent: (rating: number) => number }
 
@@ -21,9 +23,20 @@ function scaleFor({ start, end, low, high }: ChartDomain): Scale {
   }
 }
 
-function Guides({ domain, yPercent }: { domain: ChartDomain; yPercent: Scale['yPercent'] }) {
-  const tiers = ratingBands.filter(({ rating }) => rating > domain.low && rating < domain.high)
-  const ticks = ratingAxisTicks(domain.low, domain.high).filter((tick) => yPercent(tick) > 4 && yPercent(tick) < 96)
+const bannerRoomRem = 1.25
+
+// the tier lines carry the game's own banner in the axis, where no line of a player runs
+type GuidesProps = { domain: ChartDomain; yPercent: Scale['yPercent']; plotHeightRem: number | null }
+
+function Guides({ domain, yPercent, plotHeightRem }: GuidesProps) {
+  const nearTierPercent = plotHeightRem === null ? 5 : (bannerRoomRem / plotHeightRem) * 100
+  const isInside = (rating: number) => yPercent(rating) > 4 && yPercent(rating) < 96
+  const tiers = ratingBands.filter(({ rating }) => isInside(rating))
+
+  const isNearTier = (tick: number) =>
+    tiers.some(({ rating }) => Math.abs(yPercent(rating) - yPercent(tick)) < nearTierPercent)
+
+  const ticks = ratingAxisTicks(domain.low, domain.high).filter((tick) => isInside(tick) && !isNearTier(tick))
 
   return (
     <>
@@ -42,9 +55,9 @@ function Guides({ domain, yPercent }: { domain: ChartDomain; yPercent: Scale['yP
         <div
           key={name}
           className="pointer-events-none absolute inset-x-0 border-t border-dashed"
-          style={{ top: `${yPercent(rating)}%`, borderColor: `${colour}55` }}
+          style={{ top: `${yPercent(rating)}%`, borderColor: `${colour}66` }}
         >
-          <span className="absolute top-1 left-0 text-[0.6875rem] leading-none font-bold text-soft">{name}</span>
+          <img src={rankBanner(name)} alt={name} className="absolute -top-3.5 -left-8 h-7 w-6 object-contain" />
         </div>
       ))}
     </>
@@ -61,7 +74,7 @@ function ReadoutMark({ readout, xPercent, yPercent }: Scale & { readout: Readout
       <div className="absolute inset-y-0 w-px bg-soft/40" />
       <div
         className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-ink"
-        style={{ top: `${yPercent(readout.rating)}%`, backgroundColor: tierColour(readout.player.tier) }}
+        style={{ top: `${yPercent(readout.rating)}%`, backgroundColor: readout.player.line.colour }}
       />
       <div
         className={`absolute top-1 w-max rounded-control bg-ink px-2.5 py-1.5 text-sm ring-1 ring-line ${x > 72 ? 'right-3' : 'left-3'}`}
@@ -144,11 +157,11 @@ function Plot({ players, ownId, highlightedId, onHighlight, domain }: SeasonChar
     <div className={`relative min-h-0 flex-1 border-b border-line/70 ${plotInsetStyle}`}>
       {/* a pointer-only readout, the list beside the chart carries the same numbers */}
       <div ref={plotRef} className="absolute inset-0" onMouseMove={readNearestLine} onMouseLeave={endReadout}>
-        <Guides domain={domain} yPercent={scale.yPercent} />
+        <Guides domain={domain} yPercent={scale.yPercent} plotHeightRem={plotHeightRem} />
         <SeasonLines lines={lines} />
         {readout && <ReadoutMark readout={readout} {...scale} />}
       </div>
-      <SeasonEndMarks lines={lines} ownId={ownId} plotHeightRem={plotHeightRem} onHighlight={onHighlight} />
+      <SeasonEndMarks lines={lines} plotHeightRem={plotHeightRem} onHighlight={onHighlight} />
     </div>
   )
 }
@@ -169,9 +182,15 @@ export function SeasonChart(props: SeasonChartProps) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <Plot {...props} players={drawn} domain={domain} />
-      <div className={`mt-1.5 flex justify-between numeric text-xs text-soft ${plotInsetStyle}`}>
-        {axisDates(domain.start, domain.end).map((time) => (
-          <span key={time}>{formatDayAndMonth(time)}</span>
+      <div className={`relative mt-1.5 h-4 numeric text-xs text-soft ${plotInsetStyle}`}>
+        {dayTicks(domain.start, domain.end, mostDayLabels).map((time) => (
+          <span
+            key={time}
+            className="absolute -translate-x-1/2 whitespace-nowrap max-sm:even:hidden"
+            style={{ left: `${scaleFor(domain).xPercent(time)}%` }}
+          >
+            {formatDayAndMonth(time)}
+          </span>
         ))}
       </div>
     </div>

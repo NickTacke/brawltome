@@ -3,8 +3,8 @@ import { aboveRowLinkStyle } from '../table-styles'
 import type { PinnedPlayerRow } from './account-model'
 import { playerLabel } from './account-model'
 import { iconButtonStyle } from './account-styles'
+import type { LineStyle } from './line-styles'
 import { PlayerRow } from './PlayerRow'
-import { pinColumnsStyle } from './pin-columns'
 
 export type PinActions = {
   canMoveUp: boolean
@@ -54,6 +54,7 @@ function PinButtons({ label, actions }: { label: string; actions: PinActions }) 
 
 type PinRowProps = {
   row: PinnedPlayerRow
+  line: LineStyle
   isLifted: boolean
   isEditing: boolean
   actions: PinActions
@@ -61,17 +62,11 @@ type PinRowProps = {
 }
 
 // a small screen has no room for its buttons beside the numbers, they swap places while the list is being edited
-export function PinRow({ row, isLifted, isEditing, actions, onHighlight }: PinRowProps) {
+export function PinRow({ row, line, isLifted, isEditing, actions, onHighlight }: PinRowProps) {
   return (
-    <PlayerRow
-      row={row}
-      columnsStyle={pinColumnsStyle}
-      isLifted={isLifted}
-      isEditing={isEditing}
-      onHighlight={onHighlight}
-    >
+    <PlayerRow row={row} line={line} isLifted={isLifted} isEditing={isEditing} onHighlight={onHighlight}>
       <div
-        className={`flex justify-end xl:opacity-0 xl:group-focus-within:opacity-100 xl:group-hover:opacity-100 ${isEditing ? '' : 'max-xl:hidden'} ${aboveRowLinkStyle}`}
+        className={`flex xl:opacity-0 xl:group-focus-within:opacity-100 xl:group-hover:opacity-100 ${isEditing ? '' : 'max-xl:hidden'} ${aboveRowLinkStyle}`}
       >
         <PinButtons label={playerLabel(row)} actions={actions} />
       </div>

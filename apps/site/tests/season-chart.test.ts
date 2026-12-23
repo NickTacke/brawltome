@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { chartDomain, ratingAt, spreadEndMarks } from '../src/components/account/season-chart'
+import { chartDomain, dayTicks, ratingAt, spreadEndMarks } from '../src/components/account/season-chart'
 
 const ratings = [
   { time: 100, rating: 1800 },
   { time: 200, rating: 2000 },
 ]
 
-const player = { brawlhallaId: 1, name: 'One', legendNameKey: null, tier: 'Diamond', seasonRatings: ratings }
+const player = { brawlhallaId: 1, name: 'One', legendNameKey: null, seasonRatings: ratings }
 
 describe('chartDomain', () => {
   test('is null when nobody has a line', () => {
@@ -57,11 +57,35 @@ describe('spreadEndMarks', () => {
     expect(spread.map(({ y }) => y)).toEqual([75, 85, 95])
   })
 
+  test('moves a close pair to both sides of where it was', () => {
+    const spread = spreadEndMarks(
+      [
+        { brawlhallaId: 1, y: 50 },
+        { brawlhallaId: 2, y: 50 },
+      ],
+      10,
+    )
+
+    expect(spread.map(({ y }) => y)).toEqual([45, 55])
+  })
+
   test('keeps more marks than fit inside the plot', () => {
     const marks = Array.from({ length: 20 }, (_, index) => ({ brawlhallaId: index, y: 50 }))
     const heights = spreadEndMarks(marks, 10).map(({ y }) => y)
 
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...heights)).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('dayTicks', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+
+  test('marks every midnight of a short season', () => {
+    expect(dayTicks(0.5 * dayMs, 3.2 * dayMs, 7)).toEqual([dayMs, 2 * dayMs, 3 * dayMs])
+  })
+
+  test('keeps even steps, counted back from the last day, when there are more days than labels', () => {
+    expect(dayTicks(0, 10.5 * dayMs, 4)).toEqual([dayMs, 4 * dayMs, 7 * dayMs, 10 * dayMs])
   })
 })
