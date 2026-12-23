@@ -1,7 +1,7 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ViewerArt } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import type { StillOptions } from '../draw/draw-still'
@@ -41,6 +41,7 @@ import { PlayIcon } from '../ui/icons'
 import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
+import type { PageOverlay } from '../ui/ViewMenu'
 
 // everything a page sets about how the match plays and what it shows
 export type ViewOptions = {
@@ -68,6 +69,8 @@ export type ViewOptions = {
   trailSteps?: number
   // draws over everything each frame, in level units
   drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
+  // gives drawOverlay a switch under this name in the View menu, off until the viewer turns it on or `defaultOn`
+  overlaySwitch?: { label: string; defaultOn?: boolean }
   // the control bar under the stage
   controls?: boolean
   // false leaves the seek line out of the control bar, for a page with a timeline of its own under it
@@ -268,6 +271,12 @@ function useViewState(props: ViewOptions) {
   return { camera, setCamera, overlays, setOverlays }
 }
 
+function usePageOverlay(overlaySwitch: ViewOptions['overlaySwitch']): PageOverlay | undefined {
+  const [isOn, setOn] = useState(overlaySwitch?.defaultOn ?? false)
+
+  return overlaySwitch ? { label: overlaySwitch.label, isOn, onChange: setOn } : undefined
+}
+
 function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
   const preparedMatch = useMemo(() => prepareMatch(timeline), [timeline])
   // read back from its key, so a new array with the same players keeps the match
@@ -417,6 +426,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
+  const pageOverlay = usePageOverlay(props.overlaySwitch)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
@@ -440,7 +450,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     overlays,
     paths,
     trailSteps: props.trailSteps ?? defaultTrailSteps,
-    drawOverlay: props.drawOverlay,
+    drawOverlay: pageOverlay && !pageOverlay.isOn ? undefined : props.drawOverlay,
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
     arePortraits: shown.isStandIn,
@@ -538,6 +548,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       onCameraChange={setCamera}
       overlays={overlays}
       onOverlaysChange={setOverlays}
+      pageOverlay={pageOverlay}
       hasTrack={props.track ?? true}
       note={note}
     />

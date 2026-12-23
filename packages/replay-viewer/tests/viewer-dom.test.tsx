@@ -828,6 +828,39 @@ test("the stage's corner shows the players, until damage and stocks is turned of
   expect(container.querySelector('.btv-hud')).toBeNull()
 })
 
+describe('an overlay of the page', () => {
+  const drawnWith = (overlaySwitch: MatchPlayerProps['overlaySwitch']) => {
+    const drawn = { count: 0 }
+
+    const drawOverlay = () => {
+      drawn.count += 1
+    }
+
+    render({ drawOverlay, overlaySwitch })
+
+    return drawn
+  }
+
+  test('is always drawn without a switch', () => {
+    expect(drawnWith(undefined).count).toBeGreaterThan(0)
+  })
+
+  test('waits for its switch in the View menu', () => {
+    const drawn = drawnWith({ label: 'Moves and knockback' })
+
+    expect(drawn.count).toBe(0)
+
+    act(() => button('View').click())
+    act(() => switchOf('Moves and knockback')?.click())
+
+    expect(drawn.count).toBeGreaterThan(0)
+  })
+
+  test('is drawn from the start when its switch begins turned on', () => {
+    expect(drawnWith({ label: 'Moves and knockback', defaultOn: true }).count).toBeGreaterThan(0)
+  })
+})
+
 test('a draw call that throws every frame is reported once', () => {
   const errors: Error[] = []
 

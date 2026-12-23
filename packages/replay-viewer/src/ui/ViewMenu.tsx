@@ -7,6 +7,9 @@ import type { CameraMode } from './Controls'
 import { CheckIcon, ViewIcon } from './icons'
 import { SpeedChoices } from './SpeedMenu'
 
+// what the page draws over the match itself, with a switch of its own
+export type PageOverlay = { label: string; isOn: boolean; onChange: (isOn: boolean) => void }
+
 type ViewMenuProps = {
   overlayNames: OverlayName[]
   playback: Playback
@@ -14,6 +17,7 @@ type ViewMenuProps = {
   onCameraChange: (camera: CameraMode) => void
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
+  pageOverlay: PageOverlay | undefined
 }
 
 const cameras: Array<{ value: CameraMode; label: string }> = [
@@ -21,24 +25,33 @@ const cameras: Array<{ value: CameraMode; label: string }> = [
   { value: 'stage', label: 'Whole stage' },
 ]
 
+function Toggle({ label, isOn, onChange }: PageOverlay) {
+  return (
+    <label className="btv-toggle">
+      <input type="checkbox" checked={isOn} onChange={(event) => onChange(event.currentTarget.checked)} />
+      <span>{label}</span>
+      <CheckIcon />
+    </label>
+  )
+}
+
 function OverlayToggles({
   overlayNames,
   overlays,
   onOverlaysChange,
-}: Pick<ViewMenuProps, 'overlayNames' | 'overlays' | 'onOverlaysChange'>) {
+  pageOverlay,
+}: Pick<ViewMenuProps, 'overlayNames' | 'overlays' | 'onOverlaysChange' | 'pageOverlay'>) {
   return (
     <div className="btv-toggles" role="group" aria-label="Show">
       {overlayNames.map((name) => (
-        <label key={name} className="btv-toggle">
-          <input
-            type="checkbox"
-            checked={overlays[name]}
-            onChange={(event) => onOverlaysChange({ ...overlays, [name]: event.currentTarget.checked })}
-          />
-          <span>{OVERLAY_LABELS[name]}</span>
-          <CheckIcon />
-        </label>
+        <Toggle
+          key={name}
+          label={OVERLAY_LABELS[name]}
+          isOn={overlays[name]}
+          onChange={(isOn) => onOverlaysChange({ ...overlays, [name]: isOn })}
+        />
       ))}
+      {pageOverlay ? <Toggle {...pageOverlay} /> : null}
     </div>
   )
 }

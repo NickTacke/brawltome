@@ -12,6 +12,7 @@ import type { StageNoteContent } from './StageNote'
 import { BarNote } from './StageNote'
 import type { TrackMarkers } from './Track'
 import { Track } from './Track'
+import type { PageOverlay } from './ViewMenu'
 import { ViewMenu } from './ViewMenu'
 
 // game: the game's own camera, as a player saw the match. stage: the whole level at once
@@ -45,6 +46,7 @@ type ControlsProps = {
   onCameraChange: (camera: CameraMode) => void
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
+  pageOverlay: PageOverlay | undefined
   hasTrack: boolean
   // what isn't there yet, said beside the time
   note?: StageNoteContent
@@ -108,6 +110,7 @@ export function Controls(props: ControlsProps) {
           onCameraChange={props.onCameraChange}
           overlays={props.overlays}
           onOverlaysChange={props.onOverlaysChange}
+          pageOverlay={props.pageOverlay}
         />
         <FullscreenButton fullscreen={props.fullscreen} />
       </div>
