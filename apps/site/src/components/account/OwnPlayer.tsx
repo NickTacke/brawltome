@@ -37,7 +37,7 @@ function Standing({ standing }: { standing: Placed }) {
           <span className="mx-1.5 text-soft/40">/</span>
           {bestRating(standing.rating, standing.peakRating)}
         </span>
-        <span className="flex gap-4 text-sm">
+        <span className="flex flex-wrap gap-x-4 text-sm">
           {standing.region && <Rank place={standing.regionRank} area={standing.region} />}
           <Rank place={standing.globalRank} area="Global" />
         </span>
@@ -95,7 +95,7 @@ function LinkedPlayer({ player, standing, onHighlight }: LinkedPlayerProps) {
           </h2>
           {standing ? <Standing standing={standing} /> : <p className="mt-2 text-soft">No ranked games this season</p>}
         </div>
-        {standing && <img src={rankBanner(standing.tier)} alt="" className="h-20 object-contain sm:h-32" />}
+        {standing && <img src={rankBanner(standing.tier)} alt="" className="h-20 shrink-0 object-contain sm:h-32" />}
       </div>
       {player.topLegends.length > 0 && (
         <ul className="mt-4 grid grid-cols-6 gap-2">
