@@ -17,6 +17,7 @@ function tab() {
         saved = times
       },
       now: () => now,
+      currentPage: () => '/player/7',
       schedule: (reload, delayMs) => {
         delays.push(delayMs)
         reload()
@@ -52,10 +53,50 @@ describe('a page whose file is missing', () => {
     const { delays, load, wait } = tab()
 
     load()(missingInSafari)
-    wait(60_000)
+    wait(600_000)
     load()(missingInSafari)
 
     expect(delays).toEqual([0, 0])
+  })
+
+  test('stops as well when each load takes a minute to fail', () => {
+    const { delays, load, wait } = tab()
+
+    for (let count = 0; count < 5; count += 1) {
+      load()(missingInSafari)
+      wait(61_000)
+    }
+
+    expect(delays).toHaveLength(2)
+  })
+
+  test('leaves a visitor alone who went to another page before the reload', () => {
+    let page = '/player/7'
+    let reloads = 0
+    const waiting: Array<() => void> = []
+
+    const reloadWhenFileIsMissing = createMissingFileReload({
+      readReloadTimes: () => null,
+      saveReloadTimes: () => undefined,
+      now: () => 1_000_000,
+      currentPage: () => page,
+      schedule: (reload) => waiting.push(reload),
+      reload: () => {
+        reloads += 1
+      },
+    })
+
+    reloadWhenFileIsMissing(missingInSafari)
+    page = '/leaderboard'
+    waiting.forEach((reload) => reload())
+
+    expect(reloads).toBe(0)
+
+    // a file missing there is a new problem
+    reloadWhenFileIsMissing(missingInSafari)
+    waiting.at(-1)?.()
+
+    expect(reloads).toBe(1)
   })
 
   test('reloads once for the same error in several boundaries', () => {
@@ -86,6 +127,7 @@ describe('a page whose file is missing', () => {
         throw new Error('storage is blocked')
       },
       now: () => 1_000_000,
+      currentPage: () => '/player/7',
       schedule: (_, delayMs) => delays.push(delayMs),
       reload: () => undefined,
     })

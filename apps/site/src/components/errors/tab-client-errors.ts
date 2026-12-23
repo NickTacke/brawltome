@@ -16,6 +16,7 @@ const reloadWhenFileIsMissing = createMissingFileReload({
   readReloadTimes: () => window.sessionStorage.getItem(reloadTimesKey),
   saveReloadTimes: (times) => window.sessionStorage.setItem(reloadTimesKey, times),
   now: Date.now,
+  currentPage: () => window.location.href,
   schedule: (reload, delayMs) => window.setTimeout(reload, delayMs),
   reload: () => window.location.reload(),
 })
