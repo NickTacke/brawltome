@@ -13,15 +13,12 @@ import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresCareerPlayers } from '../db/career/postgres-career-players'
 import { readRankedLadders } from '../db/ladder/read-ladders'
-import { readSeasonStarts } from '../db/ladder/read-season-starts'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { createPostgresPlayerReferences } from '../db/names/player-references'
 import { readRankedSummaries } from '../db/ranked/read-summaries'
 import { mapPlayerCareerProfile } from './map-career-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
-
-// each read goes through the whole rating history
-const seasonStartsLifetimeMs = 60 * 60 * 1000
 
 // shares over a season of snapshots move by fractions of a percent in an hour, and the read sums every one of them
 const mostPlayedLegendsLifetimeMs = 60 * 60 * 1000
@@ -33,7 +30,7 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
   const { database } = runtime
   const references = createPostgresPlayerReferences(database)
   const career = createPostgresCareerPlayers(database)
-  const cachedSeasonStarts = createReadCache(() => readSeasonStarts(database), seasonStartsLifetimeMs)
+  const cachedSeasonStarts = createSeasonStartsReader(database)
 
   const cachedMostPlayedLegends = createReadCache(
     async () => readMostPlayedLegends(database, await cachedSeasonStarts()),

@@ -29,6 +29,29 @@ export function ladderResetBy(startsAt: string): string {
   return new Date(Date.parse(startsAt) + ladderResetMs).toISOString()
 }
 
+// both ends as timestamps. the season running now has no end yet
+export type SeasonSpan = { startsAt: string; endsAt: string | null }
+
+// when the standings of one season were seen, null for a season we don't know
+export function seasonSpan(seasons: readonly SeasonStartContract[], season: number): SeasonSpan | null {
+  const index = seasons.findIndex((known) => known.season === season)
+
+  if (index === -1) {
+    return null
+  }
+
+  const next = seasons.at(index + 1)
+
+  return { startsAt: ladderResetBy(seasons[index].startsAt), endsAt: next ? ladderResetBy(next.startsAt) : null }
+}
+
+// which season a standing seen at this time belongs to; seasons come oldest first
+export function seasonAt(seasons: readonly SeasonStartContract[], seenAt: Date): number {
+  const current = seasons.findLast(({ startsAt }) => Date.parse(ladderResetBy(startsAt)) <= seenAt.getTime())
+
+  return (current ?? firstKnownSeason).season
+}
+
 function isResetDay({ drops, points }: DailyGameCountDrops): boolean {
   return drops >= minimumDrops && drops / points >= minimumDropShare
 }

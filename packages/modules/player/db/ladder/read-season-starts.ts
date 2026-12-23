@@ -1,5 +1,6 @@
 import type { SeasonStartContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
+import { createReadCache } from '@brawltome/foundation'
 import type { DailyGameCountDrops } from '../../domain/season-starts'
 import { detectSeasonStarts } from '../../domain/season-starts'
 
@@ -19,4 +20,11 @@ export async function readSeasonStarts(database: Database): Promise<SeasonStartC
   `
 
   return detectSeasonStarts(days)
+}
+
+// finding the season starts goes through the whole rating history
+const seasonStartsLifetimeMs = 60 * 60 * 1000
+
+export function createSeasonStartsReader(database: Database): () => Promise<SeasonStartContract[]> {
+  return createReadCache(() => readSeasonStarts(database), seasonStartsLifetimeMs)
 }
