@@ -48,6 +48,5 @@ export function useApiKeys(loadedApi: AccountApiContract) {
     hasFailed,
     create: (name: string) => write(() => createAccountApiKey({ data: name })),
     remove: (id: string) => write(() => deleteAccountApiKey({ data: id })),
-    hideSecret: () => setChanged({ api: shown.api, secret: null }),
   }
 }

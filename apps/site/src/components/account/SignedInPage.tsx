@@ -1,21 +1,21 @@
 import { useEffect } from 'react'
 import { railAccount } from '../rail/use-rail-account'
+import { ThemePicker } from '../theme/ThemePicker'
+import { AccountHead } from './AccountHead'
+import { ApiKeys } from './ApiKeys'
 import type { AccountPage } from './account-model'
-import type { LookName } from './looks/Looks'
-import { AccountLook } from './looks/Looks'
+import { pageStyle, sectionStyle, sectionTitleStyle } from './account-styles'
+import { OwnPlayer } from './OwnPlayer'
+import { PinnedPlayers } from './PinnedPlayers'
 import { usePins } from './use-pins'
-import { useReloadWhilePending } from './YourAccount'
+import { useReloadWhilePending } from './use-reload-while-pending'
 
-type SignedInPageProps = {
-  page: Extract<AccountPage, { kind: 'signedIn' }>
-  errorMessage: string | null
-  look: LookName
-}
+type SignedInPageProps = { page: Extract<AccountPage, { kind: 'signedIn' }>; errorMessage: string | null }
 
-export function SignedInPage({ page, errorMessage, look }: SignedInPageProps) {
+export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
   const verifiedId = page.verification.status === 'verified' ? page.verification.player.brawlhallaId : null
   const { pins, isBusy, hasFailed, move, unpin } = usePins(page, verifiedId)
-  const alert = hasFailed ? "Couldn't save that change" : errorMessage
+  const alert = hasFailed ? "Couldn't save that change. Try again." : errorMessage
 
   useReloadWhilePending(page.verification.status === 'pending')
 
@@ -25,13 +25,20 @@ export function SignedInPage({ page, errorMessage, look }: SignedInPageProps) {
   }, [verifiedId])
 
   return (
-    <>
+    <div className={pageStyle}>
+      <AccountHead account={page.account} />
       {alert && (
-        <p role="alert" className="mb-6 text-center text-sm font-medium text-red-400">
+        <p role="alert" className="pb-5 font-medium text-red-400">
           {alert}
         </p>
       )}
-      <AccountLook look={look} page={page} pins={{ pins, isBusy, onMove: move, onUnpin: unpin }} />
-    </>
+      <OwnPlayer verification={page.verification} verifySteamUrl={page.verifySteamUrl} />
+      <PinnedPlayers pins={pins} isBusy={isBusy} onMove={move} onUnpin={unpin} />
+      <ApiKeys state={page.apiState} />
+      <section className={sectionStyle}>
+        <h2 className={sectionTitleStyle}>Theme</h2>
+        <ThemePicker tilesStyle="grid-cols-2 sm:grid-cols-4" />
+      </section>
+    </div>
   )
 }

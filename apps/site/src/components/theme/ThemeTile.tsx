@@ -1,64 +1,20 @@
-import type { ReactNode } from 'react'
 import type { ThemeTokens } from './theme-palettes'
-
-const previewLine = 'rgb(127 127 127 / 0.25)'
-
-// a small drawing of a page in the theme, so a tile shows the whole palette and not just two swatches
-export function MiniPage({ tokens }: { tokens: ThemeTokens }) {
-  return (
-    <span
-      className="relative block aspect-[16/10] overflow-hidden rounded-md shadow-[inset_0_0_0_1px_rgb(127_127_127/0.25)]"
-      style={{ backgroundColor: tokens.ink }}
-    >
-      <span
-        className="absolute inset-y-0 left-0 w-[11%]"
-        style={{ backgroundColor: tokens.rail, boxShadow: `inset -1px 0 0 ${previewLine}` }}
-      />
-      <span
-        className="absolute top-[11%] left-[19%] size-[20%] rounded-[0.1875rem]"
-        style={{ backgroundColor: tokens.raised }}
-      />
-      <span
-        className="absolute top-[13%] left-[34%] h-[8%] w-[32%] rounded-full"
-        style={{ backgroundColor: tokens.strong }}
-      />
-      <span
-        className="absolute top-[26%] left-[34%] h-[5%] w-[20%] rounded-full"
-        style={{ backgroundColor: tokens.soft }}
-      />
-      <span className="absolute top-[46%] right-[8%] left-[19%] h-px" style={{ backgroundColor: tokens.line }} />
-      <span
-        className="absolute top-[56%] left-[19%] h-[6%] w-[42%] rounded-full"
-        style={{ backgroundColor: tokens.text }}
-      />
-      <span
-        className="absolute top-[56%] right-[8%] h-[6%] w-[14%] rounded-full"
-        style={{ backgroundColor: tokens.primary }}
-      />
-      <span
-        className="absolute top-[71%] left-[19%] h-[6%] w-[30%] rounded-full"
-        style={{ backgroundColor: tokens.soft }}
-      />
-      <span
-        className="absolute top-[71%] right-[8%] h-[6%] w-[10%] rounded-full"
-        style={{ backgroundColor: tokens.primary, opacity: 0.6 }}
-      />
-    </span>
-  )
-}
 
 type ThemeTileProps = {
   label: string
+  tokens: ThemeTokens
   isSelected: boolean
   onSelect: () => void
-  onPreview?: () => void
-  onPreviewEnd?: () => void
-  children: ReactNode
+  onPreview: () => void
+  onPreviewEnd: () => void
 }
 
-export function ThemeTile({ label, isSelected, onSelect, onPreview, onPreviewEnd, children }: ThemeTileProps) {
-  const labelStyle = isSelected ? 'text-strong' : 'text-soft group-hover:text-strong'
-  const markerStyle = isSelected ? '' : 'opacity-0 group-hover:opacity-50'
+export const themeTileStyle =
+  'flex h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-control whitespace-nowrap px-3 text-left text-sm font-semibold ring-inset transition-shadow'
+
+// in the theme's own colours, so the name is the preview
+export function ThemeTile({ label, tokens, isSelected, onSelect, onPreview, onPreviewEnd }: ThemeTileProps) {
+  const ringStyle = isSelected ? 'ring-2 ring-strong' : 'ring-1 ring-line hover:ring-soft/60'
 
   return (
     <button
@@ -67,16 +23,11 @@ export function ThemeTile({ label, isSelected, onSelect, onPreview, onPreviewEnd
       onClick={onSelect}
       onMouseEnter={onPreview}
       onMouseLeave={onPreviewEnd}
-      className="group relative block min-w-0 cursor-pointer pb-1.5 text-left"
+      className={`${themeTileStyle} ${ringStyle}`}
+      style={{ backgroundColor: tokens.ink, color: tokens.strong }}
     >
-      <span className="block transition-transform duration-150 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100">
-        {children}
-      </span>
-      <span className={`mt-1 block truncate text-xs font-bold transition-colors ${labelStyle}`}>{label}</span>
-      <span
-        className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary transition-opacity duration-150 ${markerStyle}`}
-        aria-hidden="true"
-      />
+      <span className="size-4 shrink-0 rounded-sm" style={{ backgroundColor: tokens.primary }} aria-hidden="true" />
+      <span className="truncate">{label}</span>
     </button>
   )
 }

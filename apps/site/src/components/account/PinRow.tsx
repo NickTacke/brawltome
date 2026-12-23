@@ -1,20 +1,14 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
-import { GamesBar } from '../leaderboard/row/GamesBar'
-import { Rating } from '../leaderboard/row/Rating'
-import { winPercent } from '../player/player-format'
+import { rankBanner } from '../player/player-format'
 import { LargeRegionFlag, regionOption } from '../regions'
 import { aboveRowLinkStyle, nameLinkStyle } from '../table-styles'
 import type { PinnedPlayerRow } from './account-model'
 import { playerLabel } from './account-model'
-import { gamesColumnStyle, pinColumnsStyle, recordColumnStyle } from './pin-columns'
+import { iconButtonStyle, listRowStyle } from './account-styles'
 
-const actionStyle =
-  'flex size-8 items-center justify-center rounded-sm text-soft transition-colors hover:bg-white/[0.08] hover:text-strong disabled:opacity-25 disabled:hover:bg-transparent'
-
-export type PinActionsProps = {
-  label: string
+export type PinActions = {
   canMoveUp: boolean
   canMoveDown: boolean
   isBusy: boolean
@@ -22,7 +16,9 @@ export type PinActionsProps = {
   onUnpin: () => void
 }
 
-function PinActions({ label, canMoveUp, canMoveDown, isBusy, onMove, onUnpin }: PinActionsProps) {
+function PinButtons({ label, actions }: { label: string; actions: PinActions }) {
+  const { canMoveUp, canMoveDown, isBusy, onMove, onUnpin } = actions
+
   return (
     <>
       <button
@@ -30,7 +26,7 @@ function PinActions({ label, canMoveUp, canMoveDown, isBusy, onMove, onUnpin }: 
         aria-label={`Move ${label} up`}
         disabled={!canMoveUp || isBusy}
         onClick={() => onMove(-1)}
-        className={actionStyle}
+        className={iconButtonStyle}
       >
         <ArrowUp className="size-4" aria-hidden="true" />
       </button>
@@ -39,69 +35,73 @@ function PinActions({ label, canMoveUp, canMoveDown, isBusy, onMove, onUnpin }: 
         aria-label={`Move ${label} down`}
         disabled={!canMoveDown || isBusy}
         onClick={() => onMove(1)}
-        className={actionStyle}
+        className={iconButtonStyle}
       >
         <ArrowDown className="size-4" aria-hidden="true" />
       </button>
-      <button type="button" aria-label={`Unpin ${label}`} disabled={isBusy} onClick={onUnpin} className={actionStyle}>
+      <button
+        type="button"
+        aria-label={`Unpin ${label}`}
+        disabled={isBusy}
+        onClick={onUnpin}
+        className={iconButtonStyle}
+      >
         <X className="size-4" aria-hidden="true" />
       </button>
     </>
   )
 }
 
-function PinnedName({ row }: { row: PinnedPlayerRow }) {
-  const region = regionOption(row.region)?.value ?? 'all'
+function PinStanding({ row }: { row: PinnedPlayerRow }) {
+  if (row.rating === null || row.games === 0) {
+    return <span className="text-sm text-soft">Unranked</span>
+  }
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="flex w-9 shrink-0 max-md:hidden">{region !== 'all' && <LargeRegionFlag region={region} />}</span>
-      <img
-        src={legendAvatarUrl(row.legendNameKey)}
-        alt=""
-        className="size-10 shrink-0 rounded-md bg-raised object-cover object-top md:size-9"
-      />
-      <div className="min-w-0 flex-1 md:pl-1">
-        <PlayerLink playerId={row.brawlhallaId} className={nameLinkStyle}>
-          {playerLabel(row)}
-        </PlayerLink>
-        <div className="numeric text-sm leading-tight text-soft md:hidden">{row.rating ?? 'Unranked'}</div>
-      </div>
-    </div>
+    <>
+      <span className="w-28 text-right numeric text-sm whitespace-nowrap text-soft max-sm:hidden">
+        {row.wins}W {row.games - row.wins}L
+      </span>
+      <span className="text-right numeric whitespace-nowrap sm:w-28">
+        <span className="text-lg font-bold text-strong">{row.rating}</span>
+        <span className="text-sm text-soft max-sm:hidden">
+          <span className="mx-1.5 text-soft/40">/</span>
+          {row.peakRating ?? row.rating}
+        </span>
+      </span>
+      <img src={rankBanner(row.tier)} alt="" className="h-9 w-7 shrink-0 object-contain" />
+    </>
   )
 }
 
-type PinRowProps = { row: PinnedPlayerRow; fullBarGames: number; actions: Omit<PinActionsProps, 'label'> }
+type PinRowProps = { row: PinnedPlayerRow; isEditing: boolean; actions: PinActions }
 
-export function PinRow({ row, fullBarGames, actions }: PinRowProps) {
-  const losses = row.games - row.wins
-  const statStyle = 'text-right numeric text-sm whitespace-nowrap'
+// a touch screen has no hover, so its buttons take the place of the numbers while the list is being edited
+export function PinRow({ row, isEditing, actions }: PinRowProps) {
+  const region = regionOption(row.region)?.value ?? 'all'
+  const buttonsStyle = isEditing ? '' : 'max-lg:hidden'
+  const standingStyle = isEditing ? 'max-lg:hidden' : ''
 
   return (
-    <li
-      className={`group relative h-14 rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] md:h-12 ${pinColumnsStyle}`}
-    >
-      <PinnedName row={row} />
-      {row.rating !== null && row.games > 0 ? (
-        <>
-          <Rating rating={row.rating} peakRating={row.peakRating} />
-          <span className={`${statStyle} text-soft ${recordColumnStyle}`}>
-            {row.wins}W {losses}L
-          </span>
-          <span className={`${statStyle} text-text max-md:hidden`}>{Math.round(winPercent(row.wins, row.games))}%</span>
-          <span className={gamesColumnStyle}>
-            <GamesBar entry={{ games: row.games, wins: row.wins, losses }} fullBarGames={fullBarGames} />
-          </span>
-        </>
-      ) : (
-        <span className="text-right text-sm text-soft max-md:hidden md:col-span-2 md:@min-[42rem]:col-span-3 md:@min-[56rem]:col-span-4 md:@min-[56rem]:text-left">
-          No ranked games this season
-        </span>
-      )}
+    <li className={`group relative hover:bg-white/[0.05] ${listRowStyle}`}>
+      <span className="flex w-9 shrink-0">{region !== 'all' && <LargeRegionFlag region={region} />}</span>
+      <img
+        src={legendAvatarUrl(row.legendNameKey)}
+        alt=""
+        className="-ml-1 size-9 shrink-0 rounded-md bg-raised object-cover object-top"
+      />
+      <div className="min-w-0 flex-1">
+        <PlayerLink playerId={row.brawlhallaId} className={nameLinkStyle}>
+          {playerLabel(row)}
+        </PlayerLink>
+      </div>
       <div
-        className={`flex justify-end transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 ${aboveRowLinkStyle}`}
+        className={`flex lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 ${buttonsStyle} ${aboveRowLinkStyle}`}
       >
-        <PinActions label={playerLabel(row)} {...actions} />
+        <PinButtons label={playerLabel(row)} actions={actions} />
+      </div>
+      <div className={`flex shrink-0 items-center gap-4 ${standingStyle}`}>
+        <PinStanding row={row} />
       </div>
     </li>
   )

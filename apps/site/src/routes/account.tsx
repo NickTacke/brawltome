@@ -1,16 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { AccountError } from '../components/account/account-errors'
 import { accountErrorMessage, parseAccountError } from '../components/account/account-errors'
-import type { LookName } from '../components/account/looks/Looks'
 import { SignedInPage } from '../components/account/SignedInPage'
 import { SignedOutPanel } from '../components/account/SignedOutPanel'
 import { getAccount } from '../server/account'
 
 export const Route = createFileRoute('/account')({
   // the api sends a failed sign-in or steam check back here with ?error=<code>
-  validateSearch: (search: Record<string, unknown>): { error?: AccountError; look?: LookName } => ({
+  validateSearch: (search: Record<string, unknown>): { error?: AccountError } => ({
     error: parseAccountError(search.error),
-    look: search.look === 'b' || search.look === 'c' ? search.look : undefined,
   }),
   loader: () => getAccount(),
   head: () => ({ meta: [{ title: 'Account | BrawlTome' }, { name: 'robots', content: 'noindex' }] }),
@@ -35,12 +33,12 @@ function AccountLoadError() {
 
 function AccountRoute() {
   const page = Route.useLoaderData()
-  const { error, look = 'a' } = Route.useSearch()
+  const { error } = Route.useSearch()
   const errorMessage = accountErrorMessage(error)
 
   if (page.kind === 'signedOut') {
     return <SignedOutPanel signInUrl={page.signInUrl} errorMessage={errorMessage} />
   }
 
-  return <SignedInPage page={page} errorMessage={errorMessage} look={look} />
+  return <SignedInPage page={page} errorMessage={errorMessage} />
 }
