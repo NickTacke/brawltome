@@ -88,7 +88,7 @@ player a tile in their colour. `getReplay` sends the timeline with `ready` only,
 ### Pictures of your own
 
 The API's answer has none of these. A page that passes `replay` can add them to its `match`, and the viewer shows them
-until the art is there, and for good in a match whose art never comes:
+while the art loads and in a match whose art never comes. The portraits also stay in the corner and the KO line:
 
 ```ts
 const match = {
@@ -103,7 +103,7 @@ const match = {
 
 | Field | |
 | --- | --- |
-| `players[].portraitUrl` | the legend's picture, shown in the corner with their damage, and in the player's tile instead of their colour alone. Its top is cut square |
+| `players[].portraitUrl` | the legend's picture in the corner, in the KO line and in the player's tile. Without it they are the player's colour. Its top is cut square |
 | `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
 | `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
 
@@ -142,7 +142,7 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
-| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` and `tags` on | see [Overlays](#overlays) |
+| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units. `frame.drawPlayer(slot, step, { opacity, hasTint })` draws a player as they were at any step |
 | `overlaySwitch` | `{ label, defaultOn? }` | | gives `drawOverlay` a switch in the View menu, under `label`. It starts off unless `defaultOn` is `true`, and with `controls` off it stays as it starts. Without this prop `drawOverlay` always draws |
@@ -181,7 +181,7 @@ given `null`, so a page can keep it in state.
 | `stepBy(steps)` | go some whole steps forward, or back when negative, and pause |
 | `playTo(step, options)` | play up to a step and pause on it |
 | `getStep()` | the step shown |
-| `getCanvas()` | the canvas the match is drawn on, without the `hud` and `inputs` that lie over it |
+| `getCanvas()` | the canvas the match is drawn on, without the `hud`, `knockouts` and `inputs` that lie over it |
 | `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
 
 ```tsx
@@ -233,10 +233,13 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 
 ## Overlays
 
-| `hud` | `tags` |
-| --- | --- |
-| ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/tags.webp) |
-| as in the game: each player's portrait in the corner with their damage and stocks, a row for each team, and a line for the last KO, but not for a fall. It lies over the canvas | as in the game: the first three letters of each name, without a clan tag before a `\|`. They grow and shrink with the camera |
+Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
+`{ hud: false }` for a clean stage or `{ names: true, knockouts: true }` for all a replay in the game shows.
+
+| `hud` | `names` | `knockouts` |
+| --- | --- | --- |
+| ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
+| each player's [portrait](#pictures-of-your-own), damage and stocks, a row for each team. It lies over the canvas | the first three letters of each name, without a clan tag before a `\|`. They grow and shrink with the camera | who knocked out whom, for three seconds. A player who falls out alone gets no line |
 
 | `inputs` | `trail` |
 | --- | --- |
@@ -301,6 +304,14 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
+
+## Updating from 0.11
+
+- Damage and stocks moved from over the players to the corner. The players show their colour there until the page
+  passes a [`portraitUrl`](#pictures-of-your-own).
+- Names over the players and the KO line are overlays of their own, off until you turn them on.
+- A picture from `getCanvas()` no longer has damage and stocks in it.
+- `OverlayName` has two more members, for code that lists them all.
 
 ## License
 

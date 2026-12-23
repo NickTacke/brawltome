@@ -2,7 +2,8 @@
 // launches
 export type OverlayName =
   | 'hud'
-  | 'tags'
+  | 'names'
+  | 'knockouts'
   | 'inputs'
   | 'trail'
   | 'path'
@@ -16,7 +17,8 @@ export type Overlays = Record<OverlayName, boolean>
 
 export const OVERLAY_NAMES: readonly OverlayName[] = [
   'hud',
-  'tags',
+  'names',
+  'knockouts',
   'inputs',
   'trail',
   'path',
@@ -29,7 +31,8 @@ export const OVERLAY_NAMES: readonly OverlayName[] = [
 
 export const DEFAULT_OVERLAYS: Overlays = {
   hud: true,
-  tags: true,
+  names: false,
+  knockouts: false,
   inputs: false,
   trail: false,
   path: false,
@@ -42,7 +45,8 @@ export const DEFAULT_OVERLAYS: Overlays = {
 
 export const OVERLAY_LABELS: Record<OverlayName, string> = {
   hud: 'Damage and stocks',
-  tags: 'Names over players',
+  names: 'Names over players',
+  knockouts: 'KOs',
   inputs: 'Inputs',
   trail: 'Trail',
   path: 'Stock path',

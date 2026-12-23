@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
-import { stackTags, tagPointOf, tagScaleOf } from '../src/draw/draw-tags'
+import { namePointOf, nameScaleOf, stackNames } from '../src/draw/draw-names'
 import { hitboxPartsAt } from '../src/hitbox-runs'
 import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
@@ -79,7 +79,7 @@ describe('prepareMatch', () => {
       stun: true,
     })
 
-    expect(availableOverlays(match)).toEqual(['hud', 'tags', 'inputs', 'trail', 'path', 'stun'])
+    expect(availableOverlays(match)).toEqual(['hud', 'names', 'knockouts', 'inputs', 'trail', 'path', 'stun'])
   })
 
   test("offers the hurtbox, launch and stun overlays for the api's hurtboxes and launches", () => {
@@ -94,7 +94,8 @@ describe('prepareMatch', () => {
 
     expect(availableOverlays(withBoth)).toEqual([
       'hud',
-      'tags',
+      'names',
+      'knockouts',
       'inputs',
       'trail',
       'path',
@@ -402,7 +403,7 @@ describe('the names over players', () => {
   })
 
   test('grow and shrink with the camera, down to letters of 11 px', () => {
-    const scaleAt = (scale: number, pixelRatio: number) => tagScaleOf([scale, 0, 0, scale, 0, 0], pixelRatio)
+    const scaleAt = (scale: number, pixelRatio: number) => nameScaleOf([scale, 0, 0, scale, 0, 0], pixelRatio)
 
     expect(scaleAt(1.2, 2)).toBe(1.2)
     expect(scaleAt(0.4, 1)).toBe(0.4)
@@ -411,35 +412,35 @@ describe('the names over players', () => {
   })
 
   test("sit over the head as high as the game's", () => {
-    expect(tagPointOf(pose, undefined, place)).toEqual({ x: 60, y: (1000 - 216) / 2 + 20 })
+    expect(namePointOf(pose, undefined, place)).toEqual({ x: 60, y: (1000 - 216) / 2 + 20 })
   })
 
   test('go over a bubble, under one at the top edge, and never run off the top', () => {
-    const tagHeight = 38 / 2
+    const height = 38 / 2
 
-    expect(tagPointOf(pose, bubbleAt(600), place)).toEqual({ x: 60, y: (600 - 50 - 10) / 2 + 20 })
-    expect(tagPointOf(pose, bubbleAt(20), place)).toEqual({ x: 60, y: (20 + 50 + 10) / 2 + 20 + tagHeight })
-    expect(tagPointOf({ ...pose, y: 150 }, undefined, place)).toEqual({ x: 60, y: tagHeight })
+    expect(namePointOf(pose, bubbleAt(600), place)).toEqual({ x: 60, y: (600 - 50 - 10) / 2 + 20 })
+    expect(namePointOf(pose, bubbleAt(20), place)).toEqual({ x: 60, y: (20 + 50 + 10) / 2 + 20 + height })
+    expect(namePointOf({ ...pose, y: 150 }, undefined, place)).toEqual({ x: 60, y: height })
   })
 })
 
-test('tags of players standing together stack, the lower one staying put', () => {
+test('names of players standing together stack, the lower one staying put', () => {
   const together = [
     { x: 100, y: 300, width: 80 },
     { x: 130, y: 310, width: 80 },
     { x: 400, y: 300, width: 80 },
   ]
 
-  expect(stackTags(together, 40, 2).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
+  expect(stackNames(together, 40, 2).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
 })
 
-test('tags held at the top edge stack downwards instead of off the stage', () => {
+test('names held at the top edge stack downwards instead of off the stage', () => {
   const atTop = [
     { x: 100, y: 40, width: 80 },
     { x: 120, y: 40, width: 80 },
   ]
 
-  expect(stackTags(atTop, 40, 2).map((box) => box.y)).toEqual([40, 40 + 40 + 2])
+  expect(stackNames(atTop, 40, 2).map((box) => box.y)).toEqual([40, 40 + 40 + 2])
 })
 
 describe('keys', () => {

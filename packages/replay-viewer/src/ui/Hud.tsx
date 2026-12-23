@@ -1,29 +1,12 @@
-import type { CSSProperties } from 'react'
-import { useState } from 'react'
 import { damageColor } from '../damage-color'
-import type { HudPlayer, KnockoutBanner, StockLoss } from '../hud'
+import type { HudPlayer, StockLoss } from '../hud'
 import { bannerAt, hudRowsAt } from '../hud'
 import type { Knockout } from '../knockouts'
 import type { Match } from '../match'
+import type { Overlays } from '../overlays'
 import { shortNameOf } from '../short-name'
-
-type PlayerStyle = CSSProperties & { '--btv-player': string }
-
-const playerStyle = (color: string): PlayerStyle => ({ '--btv-player': color })
-
-type Face = { color: string; portraitUrl: string | undefined }
-
-// a legend's portrait in a ring of the player's colour, or the colour alone for one that is missing or doesn't load
-function Portrait({ color, portraitUrl }: Face) {
-  const [brokenUrl, setBrokenUrl] = useState<string>()
-  const isShown = portraitUrl !== undefined && portraitUrl !== brokenUrl
-
-  return (
-    <span className="btv-hud-portrait" style={playerStyle(color)}>
-      {isShown ? <img src={portraitUrl} alt="" onError={() => setBrokenUrl(portraitUrl)} /> : null}
-    </span>
-  )
-}
+import { KnockoutLine } from './KnockoutLine'
+import { Portrait } from './Portrait'
 
 // the lower right of the ring, thick, in the colour of the damage
 const arc = 'M 95 52 A 45 45 0 0 1 40 94'
@@ -78,43 +61,36 @@ function PlayerHud({ player }: { player: HudPlayer }) {
   )
 }
 
-function KnockoutLine({ match, banner: { killer, victim } }: { match: Match; banner: KnockoutBanner }) {
-  const faceOf = (slot: number): Face => ({
-    color: match.colors.get(slot) ?? '#888888',
-    portraitUrl: match.portraits.get(slot),
-  })
+type HudProps = { match: Match; knockouts: Knockout[]; step: number }
 
+// the players in the stage's top right corner, as the game stands them
+function Corner({ match, knockouts, step }: HudProps) {
   return (
-    <div className="btv-ko">
-      <span className="btv-said">{`${match.names.get(killer)} knocked out ${match.names.get(victim)}`}</span>
-      <Portrait {...faceOf(killer)} />
-      <span className="btv-ko-name" aria-hidden="true">
-        {match.names.get(killer)}
-      </span>
-      <span className="btv-ko-arrow" />
-      <Portrait {...faceOf(victim)} />
+    <div className="btv-hud-rows" role="group" aria-label="Damage and stocks">
+      {hudRowsAt(match, knockouts, step).map((players) => (
+        <ul key={players.map((player) => player.slot).join()} className="btv-hud-players">
+          {players.map((player) => (
+            <PlayerHud key={player.slot} player={player} />
+          ))}
+        </ul>
+      ))}
     </div>
   )
 }
 
-type HudProps = { match: Match; knockouts: Knockout[]; step: number }
+// what lies over the canvas's top edge: the corner and the KO line, each with its own overlay
+export function Hud({ overlays, ...shown }: HudProps & { overlays: Overlays }) {
+  const { match, knockouts, step } = shown
+  const banner = overlays.knockouts ? bannerAt(match, knockouts, step) : undefined
 
-// the players in the stage's top right corner, as the game stands them, and the KO over its middle
-export function Hud({ match, knockouts, step }: HudProps) {
-  const banner = bannerAt(match, knockouts, step)
+  if (!banner && !overlays.hud) {
+    return null
+  }
 
   return (
     <div className="btv-hud">
       {banner ? <KnockoutLine match={match} banner={banner} /> : null}
-      <div className="btv-hud-rows" role="group" aria-label="Damage and stocks">
-        {hudRowsAt(match, knockouts, step).map((players) => (
-          <ul key={players.map((player) => player.slot).join()} className="btv-hud-players">
-            {players.map((player) => (
-              <PlayerHud key={player.slot} player={player} />
-            ))}
-          </ul>
-        ))}
-      </div>
+      {overlays.hud ? <Corner {...shown} /> : null}
     </div>
   )
 }

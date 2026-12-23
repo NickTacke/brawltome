@@ -30,7 +30,7 @@ const stillsDirectory = fileURLToPath(new URL('../../../../apps/api/src/docs/ass
 const port = 3301
 // the docs' player shows the same match, and finds its art after a redraw moved it
 const docsReplay = 'https://api.brawltome.app/docs/player/replay.json'
-// the short names over the players have to differ
+// the first three letters have to differ, for the names over the players
 const standInNames = ['Alpha', 'Bravo']
 const tabCount = 5
 const webpQuality = 0.82
@@ -54,7 +54,8 @@ const stills: Record<string, Still> = {
   viewer: { step: 1910, hasControls: true },
   'viewer-air': { step: 2200, hasControls: true },
   hud: { step: 3640, crop: { left: 0.4, top: 0, width: 0.6 } },
-  tags: { step: 4060, crop: { left: 0.3, top: 0.28, width: 0.46 } },
+  names: { step: 4060, overlays: ['names'], crop: { left: 0.3, top: 0.28, width: 0.46 } },
+  knockouts: { step: 3640, overlays: ['knockouts'], crop: { left: 0.2, top: 0, width: 0.6 } },
   inputs: { step: 6178, overlays: ['inputs'], crop: { left: 0, top: 0.24, width: 0.76 } },
   trail: { step: 2300, overlays: ['trail'], crop: { left: 0.1, top: 0.24, width: 0.56 } },
   path: { step: 8700, overlays: ['path'], crop: { left: 0, top: 0.06, width: 0.76 } },

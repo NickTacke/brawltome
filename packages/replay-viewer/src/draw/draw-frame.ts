@@ -22,10 +22,9 @@ import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { shortNameOf } from '../short-name'
+import { drawNames } from './draw-names'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
-import type { TagBox } from './draw-tags'
-import { drawTag, stackTags, tagHeightOf, tagPointOf, tagScaleOf, tagWidthOf } from './draw-tags'
 import { drawFaded } from './faded'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
@@ -360,44 +359,18 @@ function isComingFromAbove({ match, step, levelToCanvas }: Frame, slot: number, 
   return !isInPlay && pose.y * levelToCanvas[3] + levelToCanvas[5] < 0
 }
 
-type TagPlan = { name: string; box: TagBox }
-
-function tagPlanOf(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined, scale: number): TagPlan {
-  const { match, ctx, levelToCanvas } = frame
-  const name = shortNameOf(match.names.get(slot) ?? `P${slot}`)
-  const point = tagPointOf(pose, bubble, { levelToCanvas, scale })
-  const width = tagWidthOf({ ctx, name, fontFamily: fontOf(frame), scale })
-
-  return { name, box: { ...point, width } }
-}
-
-function fontOf(frame: Frame): string {
-  return frame.fontFamily || 'system-ui, sans-serif'
-}
-
-// between stacked tags, in CSS pixels
-const tagGapPx = 2
-
 // over the bubbles, as the game's names are the last thing it draws
-function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
-  const { ctx, pixelRatio } = frame
-  const scale = tagScaleOf(frame.levelToCanvas, pixelRatio)
+function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
+  const { ctx, match, levelToCanvas, pixelRatio } = frame
+  const named = [...poses].filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
 
-  const plans = [...poses]
-    .filter(([slot, pose]) => !isComingFromAbove(frame, slot, pose))
-    .map(([slot, pose]) => tagPlanOf(frame, slot, pose, bubbles.get(String(slot)), scale))
+  const players = named.map(([slot, pose]) => ({
+    name: shortNameOf(match.names.get(slot) ?? `P${slot}`),
+    pose,
+    bubble: bubbles.get(String(slot)),
+  }))
 
-  const boxes = stackTags(
-    plans.map((plan) => plan.box),
-    tagHeightOf(scale),
-    tagGapPx * pixelRatio,
-  )
-
-  for (const [index, plan] of plans.entries()) {
-    const { x, y } = boxes[index] ?? plan.box
-
-    drawTag({ ctx, name: plan.name, x, y, scale, pixelRatio, fontFamily: fontOf(frame) })
-  }
+  drawNames(ctx, players, { levelToCanvas, pixelRatio, fontFamily: frame.fontFamily || 'system-ui, sans-serif' })
 }
 
 function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
@@ -528,8 +501,8 @@ function drawMatch(frame: Frame): boolean {
 
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
 
-  if (frame.overlays.tags) {
-    drawTags(frame, poses, bubbles)
+  if (frame.overlays.names) {
+    drawPlayerNames(frame, poses, bubbles)
   }
 
   return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole

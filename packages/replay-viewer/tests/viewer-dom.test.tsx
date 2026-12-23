@@ -832,8 +832,44 @@ test("the stage's corner shows the players, until damage and stocks is turned of
   expect(container.querySelector('.btv-hud')).toBeNull()
 })
 
+test('two teams stand in a row each', () => {
+  const [first, second] = timeline.state
+
+  if (!first || !second) {
+    throw new Error('the fixture has two players')
+  }
+
+  const state = [first, second, { ...first, slot: 3 }, { ...second, slot: 4 }]
+  const players = [1, 2, 3, 4].map((slot) => ({ slot, side: slot % 2 }))
+
+  render({ timeline: { ...timeline, state }, players, defaultStep: 10 })
+
+  const rows = [...container.querySelectorAll('.btv-hud-players')]
+
+  expect(rows.map((row) => row.children.length)).toEqual([2, 2])
+})
+
+test('names over players and the KO line wait to be turned on', () => {
+  render({
+    timeline: { ...timeline, events: [{ step: 400, type: 'ko', player: 1, killer: 2 }] },
+    defaultStep: 421,
+  })
+
+  expect(container.querySelector('.btv-hud-rows')).not.toBeNull()
+  expect(container.querySelector('.btv-ko')).toBeNull()
+
+  act(() => button('View').click())
+  expect(switchOf('Names over players')?.querySelector('input')?.checked).toBe(false)
+  act(() => switchOf('KOs')?.click())
+  act(() => switchOf('Damage and stocks')?.click())
+
+  expect(container.querySelector('.btv-ko')).not.toBeNull()
+  expect(container.querySelector('.btv-hud-rows')).toBeNull()
+})
+
 test('a KO is told in a line over the stage, with a -1 on the stock it cost', () => {
   render({
+    defaultOverlays: { knockouts: true },
     timeline: { ...timeline, events: [{ step: 400, type: 'ko', player: 1, killer: 2 }] },
     players: [
       { slot: 1, name: 'HAKAI', portraitUrl: 'https://example.com/hakai.png' },
@@ -845,6 +881,7 @@ test('a KO is told in a line over the stage, with a -1 on the stock it cost', ()
   const portraits = [...container.querySelectorAll<HTMLImageElement>('.btv-ko img')].map((image) => image.src)
 
   expect(container.querySelector('.btv-ko .btv-said')?.textContent).toBe('Cavalo Silva knocked out HAKAI')
+  expect(container.querySelector('.btv-ko-name')?.textContent).toBe('Cavalo Silva')
   expect(portraits).toEqual(['https://example.com/cavalo.png', 'https://example.com/hakai.png'])
   expect([...container.querySelectorAll('.btv-hud-loss')].map((loss) => loss.textContent)).toEqual(['-1'])
 })
@@ -864,8 +901,8 @@ test('the damage number stops at full red, while the arc goes on darker', () => 
   expect(container.querySelector('.btv-hud-arc-fill')?.getAttribute('stroke')).toBe('rgb(140, 0, 0)')
 })
 
-test("a portrait that doesn't load leaves the player's colour", () => {
-  render({ players: [{ slot: 1, portraitUrl: 'https://example.com/gone.png' }] })
+test("a portrait that doesn't load leaves the player's colour, until the page has another", () => {
+  const { rerender } = render({ players: [{ slot: 1, portraitUrl: 'https://example.com/gone.png' }] })
 
   const image = container.querySelector('.btv-hud-portrait img')
 
@@ -875,6 +912,10 @@ test("a portrait that doesn't load leaves the player's colour", () => {
 
   expect(image).not.toBeNull()
   expect(container.querySelector('.btv-hud-portrait img')).toBeNull()
+
+  rerender({ players: [{ slot: 1, portraitUrl: 'https://example.com/here.png' }] })
+
+  expect(container.querySelector('.btv-hud-portrait img')).not.toBeNull()
 })
 
 describe('an overlay of the page', () => {

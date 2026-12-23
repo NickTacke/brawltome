@@ -5,6 +5,16 @@ export type Drawn = { image: unknown; box: number[]; transform: Matrix }
 
 export type Written = { text: string; x: number; y: number; color: string }
 
+// a fillText() or strokeText() call: its colour, font and line width, and the transform in force at the time
+export type Lettering = {
+  kind: 'fill' | 'stroke'
+  text: string
+  color: string
+  font: string
+  lineWidth: number
+  transform: Matrix
+}
+
 // a roundRect() or strokeRect() call: its box, and the fill or stroke colour that drew it
 export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color: string }
 
@@ -24,6 +34,7 @@ type Counter = {
   stack: Matrix[]
   images: Drawn[]
   texts: Written[]
+  letterings: Lettering[]
   rects: Outlined[]
   fills: Painted[]
   strokes: Painted[]
@@ -55,6 +66,7 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     stack: [],
     images: [],
     texts: [],
+    letterings: [],
     rects: [],
     fills: [],
     strokes: [],
@@ -126,8 +138,21 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     fillText: (text: string, x: number, y: number) => {
       counter.texts.push({ text, x, y, color: String(state.fillStyle) })
+      counter.letterings.push(letteringOf('fill', text))
+    },
+    strokeText: (text: string) => {
+      counter.letterings.push(letteringOf('stroke', text))
     },
   }
+
+  const letteringOf = (kind: Lettering['kind'], text: string): Lettering => ({
+    kind,
+    text,
+    color: String(kind === 'fill' ? state.fillStyle : state.strokeStyle),
+    font: String(state.font),
+    lineWidth: Number(state.lineWidth),
+    transform: counter.transform,
+  })
 
   const noop = () => undefined
 
@@ -195,6 +220,11 @@ export function cornerOf(drawn: Drawn, alongX: number, alongY: number): [number,
 // every fillText() call, in order, with the fill it was drawn in
 export function textsOf(ctx: CanvasRenderingContext2D): Written[] {
   return counters.get(ctx)?.texts ?? []
+}
+
+// every fillText() and strokeText() call, in order, with how it was lettered
+export function letteringsOf(ctx: CanvasRenderingContext2D): Lettering[] {
+  return counters.get(ctx)?.letterings ?? []
 }
 
 // every roundRect() and strokeRect() call, in order

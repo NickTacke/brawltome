@@ -6,7 +6,17 @@ import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
 import { prepareMatch, stockPaths, withPlayers } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { arcsOf, fakeContext, fillsOf, linesOf, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
+import {
+  arcsOf,
+  fakeContext,
+  fillsOf,
+  letteringsOf,
+  linesOf,
+  movesOf,
+  rectsOf,
+  saveDepthOf,
+  textsOf,
+} from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -368,37 +378,105 @@ function launchOf(overrides: Partial<ReplayLaunch>): ReplayLaunch {
 }
 
 describe('the names over players', () => {
-  const namesAt = (step: number, overlays = DEFAULT_OVERLAYS) => {
-    const frame = { ...frameAt(step, recordingArt([])), overlays }
+  const withNames = { ...DEFAULT_OVERLAYS, names: true }
+  // player 2 at x 800 is right of this view, so a bubble holds them. player 1 at x 0 is well inside
+  const besideSecond = { x: -800, y: -700, width: 1400, height: 788 }
 
+  const namedFrame = (step: number, view?: FrameInput['view'], calls: Call[] = []): FrameInput => ({
+    ...frameAt(step, recordingArt(calls), view),
+    overlays: withNames,
+  })
+
+  const namesOf = (frame: FrameInput) => {
     drawFrame(frame)
 
     return textsOf(frame.ctx).map(({ text }) => text)
   }
 
-  test('each player in play gets their short name over their head', () => {
-    const frame = frameAt(310, recordingArt([]))
+  // where the foot of each name's middle stands on the canvas, and how large it is
+  const placesOf = (frame: FrameInput) => {
+    drawFrame(frame)
+
+    return letteringsOf(frame.ctx)
+      .filter(({ kind }) => kind === 'fill')
+      .map(({ transform: [scale, , , , x, y] }) => ({ scale, x, y }))
+  }
+
+  test('each player in play gets their short name', () => {
+    const frame = namedFrame(310)
     const match = withPlayers(frame.match, [{ slot: 1, name: 'TTM | HAKAI' }, { slot: 2 }])
 
-    drawFrame({ ...frame, match })
-
-    expect(textsOf(frame.ctx).map(({ text }) => text)).toEqual(['HAK', 'P2'])
+    expect(namesOf({ ...frame, match })).toEqual(['HAK', 'P2'])
   })
 
-  test('a knocked-out player has none until they are carried back in, and turning the overlay off draws none', () => {
-    expect(namesAt(420)).toEqual(['P2'])
-    expect(namesAt(452)).toEqual(['P1', 'P2'])
-    expect(namesAt(310, { ...DEFAULT_OVERLAYS, tags: false })).toEqual([])
+  test('a knocked-out player has none until they are carried back in', () => {
+    expect(namesOf(namedFrame(420))).toEqual(['P2'])
+    expect(namesOf(namedFrame(452))).toEqual(['P1', 'P2'])
+  })
+
+  test('nobody has one until the page or the viewer turns them on', () => {
+    expect(namesOf({ ...namedFrame(310), overlays: DEFAULT_OVERLAYS })).toEqual([])
   })
 
   test('a player carried back in has none while they are over the stage', () => {
-    const below = { x: -1000, y: 100, width: 2400, height: 1350 }
-    const frame = frameAt(452, recordingArt([]), below)
+    // the other one is in play up there, so theirs waits at the edge
+    expect(namesOf(namedFrame(452, { x: -1000, y: 100, width: 2400, height: 1350 }))).toEqual(['P2'])
+  })
+
+  test("are white in a thin teal edge, whatever the player's colour", () => {
+    const frame = namedFrame(310)
 
     drawFrame(frame)
 
-    // the other one is in play up there, so theirs waits at the edge
-    expect(textsOf(frame.ctx).map(({ text }) => text)).toEqual(['P2'])
+    const look = letteringsOf(frame.ctx).map(({ kind, color, font, lineWidth }) => ({ kind, color, font, lineWidth }))
+    const font = '700 47px system-ui, sans-serif'
+    const edge = { kind: 'stroke' as const, color: '#20707f', font, lineWidth: 5 }
+    const letters = { kind: 'fill' as const, color: '#ecfefe', font, lineWidth: 5 }
+
+    expect(look).toEqual([edge, letters, edge, letters])
+  })
+
+  test('stand over the head as part of the level, so they follow the camera', () => {
+    const [far] = placesOf(namedFrame(0))
+    const [near] = placesOf(namedFrame(0, { x: -600, y: -400, width: 1200, height: 675 }))
+    const farScale = 1280 / 2400
+    const nearScale = 1280 / 1200
+
+    expect(far).toEqual({ scale: farScale, x: 1000 * farScale, y: expect.closeTo((700 - 216) * farScale) })
+    expect(near).toEqual({ scale: nearScale, x: 600 * nearScale, y: expect.closeTo((400 - 216) * nearScale) })
+  })
+
+  test('stand over the bubble of a player out of view, and lie over it', () => {
+    const calls: Call[] = []
+    const frame = namedFrame(0, besideSecond, calls)
+
+    frame.ctx.fillText = (text: string) => {
+      calls.push({ kind: text })
+    }
+
+    const [, inBubble] = placesOf(namedFrame(0, besideSecond))
+
+    drawFrame(frame)
+
+    expect(calls.map((call) => call.kind).slice(-3)).toEqual(['cover', 'P1', 'P2'])
+    expect(inBubble?.x).toBeLessThan(1280)
+  })
+
+  test('of players on one spot stand one over the other', () => {
+    const timeline = viewerTimeline()
+    const [first] = timeline.positions.slots
+
+    if (!first) {
+      throw new Error('the fixture has no first player')
+    }
+
+    timeline.positions.slots = [first, { ...first, slot: 2 }]
+
+    const [upper, lower] = placesOf({ ...namedFrame(0), match: prepareMatch(timeline) })
+    const apart = Math.abs((upper?.y ?? 0) - (lower?.y ?? 0))
+
+    expect(upper?.x).toBe(lower?.x)
+    expect(apart).toBeGreaterThan(38 * (1280 / 2400))
   })
 })
 

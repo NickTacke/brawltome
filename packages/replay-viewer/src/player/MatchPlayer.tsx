@@ -327,8 +327,7 @@ type PlayerStageProps = {
   // behind what a canvas draws while its level isn't drawn yet
   pictureUrl: string | null
   note: StageNoteContent | undefined
-  isShowingInputs: boolean
-  isShowingHud: boolean
+  overlays: Overlays
   knockouts: Knockout[]
   // the controls over a fullscreen stage have gone
   isIdle: boolean
@@ -337,7 +336,7 @@ type PlayerStageProps = {
 // the canvas and what sits on it. a click on the stage plays or pauses, as a video does, unless the host runs its own
 // controls
 function PlayerStage(props: PlayerStageProps) {
-  const { playback, match, hasControls } = props
+  const { playback, match, overlays, hasControls } = props
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
@@ -376,7 +375,9 @@ function PlayerStage(props: PlayerStageProps) {
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
-      {props.isShowingHud ? <Hud match={match} knockouts={props.knockouts} step={playback.step} /> : null}
+      {props.isReady ? (
+        <Hud match={match} overlays={overlays} knockouts={props.knockouts} step={playback.step} />
+      ) : null}
       {props.note ? <StageNote {...props.note} /> : null}
       {isShowingStart ? (
         <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
@@ -384,7 +385,7 @@ function PlayerStage(props: PlayerStageProps) {
         </button>
       ) : null}
       {/* over the stage's bottom edge, so the page never grows when they are turned on */}
-      {props.isShowingInputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
+      {overlays.inputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
     </>
   )
 }
@@ -534,8 +535,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       isReady={shown.drawn !== null}
       pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}
       note={controls ? undefined : note}
-      isShowingInputs={overlays.inputs}
-      isShowingHud={overlays.hud && shown.drawn !== null}
+      overlays={overlays}
       knockouts={knockouts}
       isIdle={isIdle}
     />
