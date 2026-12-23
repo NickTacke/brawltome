@@ -36,6 +36,9 @@ type MatchStageProps = {
   children: ReactNode
 }
 
+// the moves, damage and knockback the page draws over the match. off until someone wants them
+const liveSwitch = { label: 'Moves and knockback' }
+
 // the replay with the match's hits and KOs drawn over it
 export function MatchStage({
   ref,
@@ -78,6 +81,7 @@ export function MatchStage({
       aspectRatio={gameShape}
       track={false}
       drawOverlay={drawOverlay}
+      overlaySwitch={liveSwitch}
       onStepChange={followStep}
       onArtStateChange={onArtStateChange}
       onRetry={onRetry}
