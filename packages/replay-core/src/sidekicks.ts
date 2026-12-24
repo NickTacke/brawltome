@@ -84,8 +84,8 @@ const isFree = (state: SidekickState | undefined) => state === 'waiting' || stat
 const isRecorded = (state: SidekickState | undefined) =>
   state === 'carrying' || state === 'dropping' || state === 'passing'
 
-// recordedPlaceAt puts a sidekick's place in the match at a step into a matrix. it holds the last one before it is free:
-// one that stays put has no more keys, and the next is where it lifts its player the next time
+// recordedPlaceAt puts a sidekick's place in the match at a step into a matrix. it holds the last one before it is
+// free: one that stays put has no more keys, and the next is where it lifts its player the next time
 function recordedPlaceAt({ states, transform }: Sidekick, step: number, into: Matrix): boolean {
   const following = states.slice(lastAt(states, Math.floor(step)) + 1)
   const freeFrom = following.find(([, state]) => !isRecorded(state))?.[0] ?? Infinity

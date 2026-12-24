@@ -142,7 +142,8 @@ The first that matches wins. A timeline without `stepZeroTime` has no tints.
 A hard hit sends a player flying along their own body: the pose then has a `tilt`. Move the art's origin by `tilt.x`
 and `tilt.y` from the feet, turn it by `tilt.angle` (radians, clockwise), then mirror it for a player facing left. It
 ends when they slow down to 50 level units per 1/24 s, and only another hit starts it again. On the ground there is
-none, but after a bounce it is back. A player held against a wall by a move's repeated hits lies the way they bounce off it.
+none, but after a bounce it is back. A player held against a wall by a move's repeated hits lies the way they bounce
+off it.
 
 ## The camera
 
