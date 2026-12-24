@@ -110,7 +110,9 @@ function PickedStretch({ match, playback, video }: Pick<ControlsProps, 'match' |
 }
 
 export function Controls(props: ControlsProps) {
-  const { playback } = props
+  const { playback, video } = props
+  // a clip or a video takes the place of what the bar says about the art, as there is room for one
+  const saving = video && video.state.status !== 'idle' ? video.state : undefined
 
   return (
     <div className="btv-controls">
@@ -123,7 +125,7 @@ export function Controls(props: ControlsProps) {
         {playback.playing ? <PauseIcon /> : <PlayIcon />}
       </button>
       <Clock match={props.match} playback={playback} />
-      {props.note ? <BarNote {...props.note} /> : null}
+      {props.note && !saving ? <BarNote {...props.note} /> : null}
       {props.hasTrack ? (
         <div className="btv-seek">
           <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
@@ -132,7 +134,7 @@ export function Controls(props: ControlsProps) {
       ) : (
         <span className="btv-track-room" />
       )}
-      {props.video ? <SaveLine timeline={props.match.timeline} video={props.video} /> : null}
+      {video && saving ? <SaveLine timeline={props.match.timeline} video={video} state={saving} /> : null}
       <div className="btv-bar-end">
         <SpeedMenu playback={playback} />
         <ViewMenu
@@ -144,9 +146,7 @@ export function Controls(props: ControlsProps) {
           onOverlaysChange={props.onOverlaysChange}
           pageOverlay={props.pageOverlay}
         />
-        {props.video?.state.status === 'idle' ? (
-          <SaveMenu timeline={props.match.timeline} video={props.video} step={playback.step} />
-        ) : null}
+        {video && !saving ? <SaveMenu timeline={props.match.timeline} video={video} step={playback.step} /> : null}
         <FullscreenButton fullscreen={props.fullscreen} />
       </div>
     </div>

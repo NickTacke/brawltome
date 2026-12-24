@@ -25,6 +25,23 @@ export type SavedVideo = {
 
 const idle: SaveState = { status: 'idle' }
 
+function withoutArt(state: SaveState): SaveState {
+  switch (state.status) {
+    case 'saving': {
+      return { status: 'failed', stretch: state.stretch }
+    }
+
+    case 'picking': {
+      return idle
+    }
+
+    case 'idle':
+    case 'failed': {
+      return state
+    }
+  }
+}
+
 // whether this browser can make a video, known a moment after the viewer shows
 export function useCanSaveVideo(): boolean {
   const [canSave, setCanSave] = useState(false)
@@ -114,11 +131,11 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     setState(idle)
   }, [])
 
-  // art that is loaded again lets go of what a video was being drawn with
+  // art that is loaded again lets go of what a video was being drawn with, and may never come back for a clip
   useEffect(
     () => () => {
       jobRef.current?.abort()
-      setState((shown) => (shown.status === 'saving' ? { status: 'failed', stretch: shown.stretch } : shown))
+      setState(withoutArt)
     },
     [art],
   )

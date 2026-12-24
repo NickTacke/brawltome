@@ -289,10 +289,10 @@ describe('saving a video', () => {
   test('keeps the keyboard in the viewer as its buttons come and go', async () => {
     await show()
     await pickClip()
-    expect(document.activeElement).toBe(button('Play') ?? null)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
 
     await press('Cancel')
-    expect(document.activeElement).toBe(button('Play') ?? null)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
   })
 
   test('goes on from a page that moves the clip while it is told of it', async () => {
@@ -324,6 +324,43 @@ describe('saving a video', () => {
     act(() => root.unmount())
 
     expect(told.at(-1)).toBeNull()
+  })
+
+  test('gives the keyboard back when it finishes by itself', async () => {
+    isArtThere = false
+    await show()
+    await press('Save video')
+    await press('Whole match')
+    button('Cancel')?.focus()
+
+    isArtThere = true
+    await until(() => downloads.length > 0)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
+  })
+
+  test('lets go of a clip when the art is loaded again, which may fail', async () => {
+    const told: Array<Stretch | null> = []
+    const onClipChange = (clip: Stretch | null) => told.push(clip)
+
+    await show({ onClipChange })
+    await pickClip()
+
+    await act(async () => {
+      root.render(<MatchPlayer timeline={timeline} art={{ ...art }} players={players} onClipChange={onClipChange} />)
+      await Bun.sleep(0)
+    })
+
+    expect(told.at(-1)).toBeNull()
+    expect(saveLine()).toBeNull()
+  })
+
+  test('has the bar to itself while a note about the art is up', async () => {
+    await show({ noteFor: () => ({ copy: "Legends didn't load", onRetry: () => {} }) })
+    expect(button('Try again')).toBeDefined()
+
+    await pickClip()
+    expect(button('Try again')).toBeUndefined()
+    expect(saveLine()).toStartWith('12.0 s')
   })
 
   test('fails when the art it was drawn with is loaded again', async () => {

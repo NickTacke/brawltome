@@ -1,7 +1,9 @@
 import type { Timeline } from '@brawltome/replay-core'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Stretch } from '../video/stretch'
 import { clipAt, megabytesOf, videoMsOf, wholeMatchOf } from '../video/stretch'
-import type { SavedVideo } from '../video/use-saved-video'
+import type { SavedVideo, SaveState } from '../video/use-saved-video'
 import { BarMenu } from './BarMenu'
 import { formatDuration } from './format'
 import { VideoIcon } from './icons'
@@ -62,13 +64,26 @@ export function SaveMenu({ timeline, video, step }: SaveProps & { step: number }
   )
 }
 
-// what stands in the bar while a clip is picked or a video is made
-export function SaveLine({ timeline, video }: SaveProps) {
-  const { state } = video
+// a video that is done takes the line away by itself, and the play button gets the keyboard's focus from it
+function useFocusBack(lineRef: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const line = lineRef.current
 
-  if (state.status === 'idle') {
-    return null
-  }
+    return () => {
+      if (line?.contains(document.activeElement)) {
+        line.closest('.btv')?.querySelector<HTMLElement>('.btv-play')?.focus()
+      }
+    }
+  }, [lineRef])
+}
+
+type SaveLineProps = SaveProps & { state: Exclude<SaveState, { status: 'idle' }> }
+
+// what stands in the bar while a clip is picked or a video is made
+export function SaveLine({ timeline, video, state }: SaveLineProps) {
+  const lineRef = useRef<HTMLSpanElement>(null)
+
+  useFocusBack(lineRef)
 
   const { status, stretch } = state
   const videoMs = videoMsOf(timeline, stretch)
@@ -76,7 +91,7 @@ export function SaveLine({ timeline, video }: SaveProps) {
   const copy = { picking: about, saving: 'Saving', failed: "Couldn't save the video" }[status]
 
   return (
-    <span className="btv-bar-note btv-save-line" data-status={status}>
+    <span ref={lineRef} className="btv-bar-note btv-save-line" data-status={status}>
       <span className="btv-bar-note-copy" role={status === 'picking' ? undefined : 'status'}>
         {copy}
         {status === 'saving' ? (
