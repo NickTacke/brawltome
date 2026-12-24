@@ -18,6 +18,8 @@ type MatchTimelineProps = {
   onSeek: ((timeMs: number) => void) | null
   // the clip being picked, when the viewer shows only the part of the line round it
   picked: Store<ReplayClip | null>
+  // the keys move that clip from where it starts, and the replay from where it is without one
+  clipStartMs: () => number | null
 }
 
 // moves the playhead without drawing the timeline again
@@ -105,7 +107,9 @@ function Playhead() {
 
 // the replay's seek line with the KOs on it, in the viewer's control bar. it shows any moment as a picture on the way
 // there
-export function MatchTimeline({ story, replay, time, onSeek, picked }: MatchTimelineProps) {
+export function MatchTimeline({ onSeek, ...line }: MatchTimelineProps) {
+  const { story } = line
+
   if (!onSeek) {
     return (
       <div className={lineLook}>
@@ -115,12 +119,12 @@ export function MatchTimeline({ story, replay, time, onSeek, picked }: MatchTime
     )
   }
 
-  return <SeekLine story={story} replay={replay} time={time} onSeek={onSeek} picked={picked} />
+  return <SeekLine {...line} onSeek={onSeek} />
 }
 
 type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & { onSeek: (timeMs: number) => void }
 
-function SeekLine({ story, replay, time, onSeek, picked }: SeekLineProps) {
+function SeekLine({ story, replay, time, onSeek, picked, clipStartMs }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
@@ -128,7 +132,7 @@ function SeekLine({ story, replay, time, onSeek, picked }: SeekLineProps) {
 
   const onKeyDown = (event: KeyboardEvent) => {
     const isShortcut = event.altKey || event.ctrlKey || event.metaKey
-    const timeMs = isShortcut ? null : timeAfterKey(event.key, time.get(), durationMs)
+    const timeMs = isShortcut ? null : timeAfterKey(event.key, clipStartMs() ?? time.get(), durationMs)
 
     if (timeMs !== null) {
       event.preventDefault()

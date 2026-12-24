@@ -100,9 +100,20 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const driveRef = useLatest(drive)
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
 
+  const clipStartMs = useCallback(() => driveRef.current.clipStartMs(), [driveRef])
+
   const timeline = useMemo(
-    () => <MatchTimeline story={story} replay={replay} time={time} picked={clip} onSeek={canPlay ? seekTo : null} />,
-    [story, replay, time, clip, seekTo, canPlay],
+    () => (
+      <MatchTimeline
+        story={story}
+        replay={replay}
+        time={time}
+        picked={clip}
+        clipStartMs={clipStartMs}
+        onSeek={canPlay ? seekTo : null}
+      />
+    ),
+    [story, replay, time, clip, clipStartMs, seekTo, canPlay],
   )
 
   return (

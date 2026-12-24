@@ -81,7 +81,8 @@ const viewer = {
   getStep: () => shownStep,
   setClip: (clip: ReplayClip) => {
     calls.push(`clip ${clip.fromStep} to ${clip.toStep}`)
-    picked.set(clip)
+    // the page hears of it once the viewer has drawn it
+    queueMicrotask(() => picked.set(clip))
 
     return clip
   },
@@ -328,7 +329,7 @@ describe('playing the match moment by moment', () => {
     expect(drive.target).toBe(1)
   })
 
-  test('a moment or a time picked while a clip is being saved becomes the clip', () => {
+  test('a moment or a time picked while a clip is being saved becomes the clip', async () => {
     open()
     picked.set({ fromStep: 100, toStep: 600 })
     act(() => drive.goTo(moments[1]))
@@ -336,27 +337,35 @@ describe('playing the match moment by moment', () => {
     // three seconds before its first hit and two after its last, and it plays as a clip does, with no halt
     expect(calls).toEqual(['clip 1700 to 2250', 'seek 1700', 'play'])
     expect(drive.stop).toBeNull()
+    await act(async () => {})
+    expect(drive.target).toBe(1)
+    expect(drive.clipStartMs()).toBe(17_000)
 
     calls.length = 0
-    act(() => drive.seekTo(5000))
+    await act(async () => drive.seekTo(5000))
     expect(calls).toEqual(['clip 500 to 1050', 'seek 500'])
+    // the list no longer stays on the moment
+    expect(drive.target).toBeNull()
   })
 
-  test('N goes on from the moment the clip was made of, until the clip is dragged or over', () => {
+  test('N goes on from the moment the clip was made of, until the clip is dragged or over', async () => {
     open()
     picked.set({ fromStep: 100, toStep: 600 })
     press('n')
+    await act(async () => {})
     expect(drive.target).toBe(0)
 
     // the clip starts before its moment, and is past it a while later
     playOnTo(1040)
     press('n')
+    await act(async () => {})
     expect(drive.target).toBe(1)
 
     act(() => picked.set({ fromStep: 1710, toStep: 2250 }))
     expect(drive.target).toBeNull()
 
     press('n')
+    await act(async () => {})
     act(() => picked.set(null))
     expect(drive.target).toBeNull()
   })

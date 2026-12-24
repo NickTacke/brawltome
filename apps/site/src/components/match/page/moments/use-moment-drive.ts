@@ -187,12 +187,21 @@ export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
     const clip = picked.get()
 
     if (clip) {
-      return pickClip(clipFrom(clock, clip, timeMs), false)
+      pickClip(clipFrom(clock, clip, timeMs), false)
+
+      return setTarget(null)
     }
 
     setHasStarted(true)
     viewer.seek(stepOfTime(clock, timeMs))
     leaveStop()
+  }
+
+  // null while no clip is picked
+  const clipStartMs = () => {
+    const clip = picked.get()
+
+    return clip && clock ? timeOfStep(clock, clip.fromStep) : null
   }
 
   const onPlaying = (isPlaying: boolean) => {
@@ -279,6 +288,7 @@ export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
     togglePlay,
     playClip,
     seekTo,
+    clipStartMs,
     onPlaying,
     onStep,
     // the viewer's own keys and controls moved the clock
