@@ -8,10 +8,15 @@ import { wayBack } from './way-back'
 
 const justHitSteps = 70
 
-// the game grows its biggest table near the end of the saved match, which holds up ten steps at once. so it starts over
-// before that, when nobody minds: while someone is out, or with both standing there for two seconds
-const nearEndSteps = 1250
+// near the end of the saved match the game grows its biggest table in one step, and most of that memory is in no
+// download. so it starts over before that, when nobody minds if it can: while someone is out, or with both standing
+// there for two seconds
+const lastSteps = 1000
+const nearLastSteps = 2200
 const quietSteps = 125
+// 28 steps after somebody's last stock the game ends the match and writes its replay, which takes seconds. so it starts
+// over just before, with the knockout seen
+const overSteps = 20
 // how long nobody attacks before the damage goes back to what was asked for
 const pauseSteps = 125
 
@@ -29,11 +34,14 @@ const startOf = ({ weapon, damage }: Setup): Both => ({ 1: { weapon }, 2: { dama
 export function createPractice(game: PracticeGame, random?: () => number) {
   const counter = createStringCounter()
   const opponent = createOpponent(random)
-  const lastStep = game.about.steps
+  const lastStep = game.about.steps - lastSteps
+  const nearLastStep = game.about.steps - nearLastSteps
   let start: Both = { 1: {}, 2: {} }
   let opponentDoes: Setup['opponent'] = 'stands'
   let playedSteps = 0
   let quietFor = 0
+  // how long somebody has been without stocks
+  let overFor = 0
   // how long the opponent could have done something
   let freeFor = 0
   // how long the player has left them alone
@@ -43,6 +51,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
     counter.clear()
     playedSteps = 0
     quietFor = 0
+    overFor = 0
     freeFor = 0
     pausedFor = 0
 
@@ -53,10 +62,10 @@ export function createPractice(game: PracticeGame, random?: () => number) {
   const home = moment.players[2]
 
   const isTimeToStartOver = () => {
-    const isNearEnd = playedSteps > lastStep - nearEndSteps
+    const isNearEnd = playedSteps > nearLastStep
     const isGoodMoment = quietFor > quietSteps || isAnyoneOut(moment)
 
-    return playedSteps > lastStep || (isNearEnd && isGoodMoment)
+    return overFor > overSteps || playedSteps > lastStep || (isNearEnd && isGoodMoment)
   }
 
   const isStringOver = () => freeFor > STRING_ENDS_AFTER_STEPS
@@ -81,6 +90,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
     freeFor = isFree ? freeFor + 1 : 0
     pausedFor = isFree && !isAttacking ? pausedFor + 1 : 0
     quietFor = isQuiet ? quietFor + 1 : 0
+    overFor = moment.isOver ? overFor + 1 : 0
   }
 
   const hasRespawned = (before: Moment, slot: Slot) => !before.players[slot].isInPlay && moment.players[slot].isInPlay
@@ -114,7 +124,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
       start = startOf(setup)
       opponentDoes = setup.opponent
     },
-    // one step on with these buttons held. the string so far when it had a hit. throws soon after somebody's last stock
+    // one step on with these buttons held. the string so far when it had a hit
     step: (held: Hold): StringSoFar | undefined => {
       const before = moment
 

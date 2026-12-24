@@ -177,9 +177,15 @@ describe('practice', () => {
     const isOutAt = (from: number) => (moment: Moment, step: number) =>
       step >= from ? momentAt(step, knockedOut) : moment
 
-    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(7451)
-    expect(stepsUntilReset(fakeGame(isOutAt(8000)), ['left'], 9000)).toBe(7999)
-    expect(stepsUntilReset(fakeGame(), ['left'], 9000)).toBe(8701)
+    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(6501)
+    expect(stepsUntilReset(fakeGame(isOutAt(7000)), ['left'], 9000)).toBe(6999)
+    expect(stepsUntilReset(fakeGame(), ['left'], 9000)).toBe(7701)
+  })
+
+  test('starts over after a last stock, before the game ends its match', () => {
+    const isOverAt = (from: number) => (moment: Moment, step: number) => ({ ...moment, isOver: step >= from })
+
+    expect(stepsUntilReset(fakeGame(isOverAt(500)), ['left'], 9000)).toBe(519)
   })
 
   test('letting go of the buttons for a moment is no reason to start over', () => {
@@ -188,7 +194,7 @@ describe('practice', () => {
 
     game.starts.length = 0
 
-    for (let step = 0; step < 8600; step++) {
+    for (let step = 0; step < 7600; step++) {
       practice.step(step % 100 === 0 ? holding('light') : holding())
     }
 
