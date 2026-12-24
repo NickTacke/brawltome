@@ -34,7 +34,7 @@ const floor = line(1000, 500, 0, 500)
 describe("a player's shadow", () => {
   test("lies on the ground under them, as wide as their weapon's stance", () => {
     expect(shadowsAt(timelineOf([floor], { x: 400, y: 500 }), 0)).toEqual([
-      { fromX: 365.5, fromY: 500, toX: 461.25, toY: 500, height: 18, alpha: 0.5 },
+      { fromX: 365.5, fromY: 500, toX: 461.25, toY: 500, height: 18, lift: 2, alpha: 0.5 },
     ])
   })
 
@@ -47,7 +47,7 @@ describe("a player's shadow", () => {
   test('shrinks and pales with the height, and is gone at 350', () => {
     const [halfway] = shadowsAt(timelineOf([floor], { x: 400, y: 325 }), 0)
 
-    expect(halfway).toEqual({ fromX: 382.75, fromY: 500, toX: 430.625, toY: 500, height: 9, alpha: 0.25 })
+    expect(halfway).toEqual({ fromX: 382.75, fromY: 500, toX: 430.625, toY: 500, height: 9, lift: 2, alpha: 0.25 })
     expect(shadowsAt(timelineOf([floor], { x: 400, y: 150 }), 0)).toEqual([])
   })
 
@@ -141,7 +141,25 @@ test('a thrown weapon casts one too, one waiting to be picked up or an effect no
   const shadows = shadowsAt(timelineOf([floor], { x: 400, y: 0 }, objects), 0)
 
   expect(shadows).toHaveLength(1)
-  expect(shadows[0]?.fromX).toBeCloseTo(200 - 80 * (1 - 10 / 350))
+  expect(shadows[0]?.fromX).toBeCloseTo(200 - 80 * (1 - 1 / 350))
+})
+
+test('a gadget casts one wherever it lies, each item as wide as it is and higher up than under a player', () => {
+  const widths: Array<[string, number]> = [
+    ['a__AnimationBouncyBomb', 70],
+    ['a_SfxAnimationProxMine', 90],
+    ['a__AnimationWeaponSword', 130],
+    ['a__AnimationWeaponRocketLance', 270],
+  ]
+
+  const objects = widths.map(([name]) => objectAt(name, 500))
+  const shadows = shadowsAt(timelineOf([floor], { x: 400, y: 0 }, objects), 0)
+
+  expect(shadows.map(({ fromX, toX }) => toX - fromX)).toEqual(
+    widths.map(([, width]) => expect.closeTo(width * (1 - 1 / 350))),
+  )
+
+  expect(shadows.map(({ lift }) => lift)).toEqual([9, 9, 9, 9])
 })
 
 test('a companion casts one as wide as it is', () => {

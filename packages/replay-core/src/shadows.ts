@@ -1,6 +1,7 @@
 // the shadow the game draws on the ground under a player, a companion or an item. no Node APIs. the rules are class
 // `_-T1` in 11.00 and the bounds Entity, the companions and the items give it, as `bhnative dump --code` prints them;
 // compared with the game's own replays frame by frame
+import { ITEM_SHADOW_SIDES } from './item-shadows.ts'
 import { positionAt } from './motion.ts'
 import type { StageSegment } from './stage.ts'
 import { segmentAt } from './stage.ts'
@@ -14,8 +15,8 @@ const SHADOW = {
   // on the ground
   height: 18,
   alpha: 0.5,
-  // an item casts from its middle: this far to each side, from this far above its place
-  itemSide: 80,
+  // how far its top lies above the ground, for a player or a companion, and for an item
+  lift: 2,
   itemLift: 9,
   // a shadow runs on over the ground one unit past an edge, if that lies no more than this much below the line it left
   drop: 2,
@@ -59,14 +60,22 @@ const COMPANIONS = new Map<string, { side: number; y: number }>([
 // players and items fall through these
 const OPEN_KINDS = new Set(['TriggerCollision', 'MudCollision'])
 
-// a flat ellipse from its left end to its right one, along the ground, in level units. it is thinner and paler the
-// higher its player or item is
-export type Shadow = { fromX: number; fromY: number; toX: number; toY: number; height: number; alpha: number }
+// a flat ellipse from its left end to its right one, along the ground, in level units. its top lies `lift` above the
+// ground. it is thinner and paler the higher its player or item is
+export type Shadow = {
+  fromX: number
+  fromY: number
+  toX: number
+  toY: number
+  height: number
+  lift: number
+  alpha: number
+}
 
 // a line of the ground, from left to right
 type Ground = { left: number; leftY: number; right: number; rightY: number }
 
-type Caster = { x: number; y: number; left: number; right: number }
+type Caster = { x: number; y: number; left: number; right: number; lift: number }
 
 function groundOf(segment: StageSegment, step: number): Ground[] {
   const line = OPEN_KINDS.has(segment.kind ?? '') ? undefined : segmentAt(segment, step)
@@ -150,6 +159,7 @@ function shadowOf(caster: Caster, grounds: Ground[]): Shadow[] {
       toX: to.x,
       toY: to.y,
       height: SHADOW.height * strength,
+      lift: caster.lift,
       alpha: SHADOW.alpha * strength,
     },
   ]
@@ -166,23 +176,29 @@ function playerCaster(timeline: Timeline, slot: string, step: number): Caster[] 
 
   const [behind, ahead] = SIDES.get(valueAt(state?.weapon, step) ?? '') ?? DEFAULT_SIDES
   const isFacingRight = valueAt(state?.facingRight, step) ?? true
+  const [left, right] = isFacingRight ? [behind, ahead] : [ahead, behind]
 
-  return [{ ...position, left: isFacingRight ? behind : ahead, right: isFacingRight ? ahead : behind }]
+  return [{ ...position, left, right, lift: SHADOW.lift }]
 }
 
-// a weapon that was thrown or knocked away, or a companion. one that waits in its light to be picked up casts none
+// a gadget, a weapon that was thrown or knocked away, or a companion. a weapon that waits in its light to be picked up
+// is another class, and casts none
 function objectCaster(timeline: Timeline, pose: ObjectPose): Caster[] {
   const name = timeline.objects?.[pose.index]?.class ?? ''
-  const isItem = name.startsWith('a__AnimationWeapon') && name !== 'a__AnimationWeaponCrate'
+  const itemSide = ITEM_SHADOW_SIDES[name]
   const [, , , , x, y] = pose.matrix
 
-  if (isItem) {
-    return [{ x, y: y - SHADOW.itemLift, left: SHADOW.itemSide, right: SHADOW.itemSide }]
+  if (itemSide !== undefined) {
+    return [{ x, y, left: itemSide, right: itemSide, lift: SHADOW.itemLift }]
   }
 
   const companion = COMPANIONS.get(name)
 
-  return companion ? [{ x, y: y + companion.y, left: companion.side, right: companion.side }] : []
+  if (!companion) {
+    return []
+  }
+
+  return [{ x, y: y + companion.y, left: companion.side, right: companion.side, lift: SHADOW.lift }]
 }
 
 // shadowsAt lists the shadows on the ground at a step; none for a timeline without its stage
