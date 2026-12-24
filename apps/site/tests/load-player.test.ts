@@ -252,6 +252,19 @@ describe('loadPlayer', () => {
     expect(paths).not.toContain('/players/7/history?season=39')
   })
 
+  test('a failed season leaves the other ones', async () => {
+    stubApi({
+      ...healthyAnswers(),
+      '/seasons': {
+        status: 200,
+        body: [...seasons.slice(0, 1), { season: 42, startsAt: '2026-07-01T00:00:00.000Z' }, ...seasons.slice(1)],
+      },
+      '/players/7/history?season=42': { status: 503, body: {} },
+    })
+
+    expect((await loadPlayer(7))?.ladderSeasons.map(({ season }) => season)).toEqual([43])
+  })
+
   test('a player who was never on a ladder is no error', async () => {
     stubApi({ ...healthyAnswers(), [historyPath]: { status: 404, body: {} } })
 

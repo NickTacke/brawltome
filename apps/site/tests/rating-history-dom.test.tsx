@@ -261,6 +261,40 @@ describe('the history of a player', () => {
     expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 1,600 peak · no graphWith Nine')
   })
 
+  test('stops comparing when another mode is opened or something else is tapped', async () => {
+    const lastTeam = teamWith(8, 'Eight', [ladderPoint('2026-11-28T02:00:00.000Z', 30, 1600)])
+    const november = chartPoint('2026-11-28T02:00:00.000Z', 61, 2521, 53)
+
+    await show({ history: [november, ...ratings], ladderSeasons: [teamSeason, ladderSeason(42, [lastTeam])] })
+    await act(async () => seasonRow('Season 42').click())
+
+    expect(container.querySelector('.chart-label')).not.toBeNull()
+
+    await click('2v2')
+
+    expect(container.querySelector('.chart-label')).toBeNull()
+
+    await act(async () => seasonRow('Season 42').click())
+    await tap(document.body)
+
+    expect(container.querySelector('.chart-label')).toBeNull()
+  })
+
+  test('names no team over seasons without a graph that were with others', async () => {
+    const seenOnce = [
+      ladderSeason(43, [teamWith(8, 'Eight', [ladderPoint('2026-12-22T18:00:00.000Z', 14, 1530)])]),
+      ladderSeason(42, [teamWith(9, 'Nine', [ladderPoint('2026-11-28T02:00:00.000Z', 30, 1600)])]),
+    ]
+
+    await show({ ladderSeasons: seenOnce })
+
+    expect(container.textContent).not.toContain('With Eight')
+
+    await show({ ladderSeasons: seenOnce.slice(0, 1) })
+
+    expect(container.textContent).toContain('With Eight')
+  })
+
   test('a season seen twice without a game in between has no graph', async () => {
     const seenTwice = ['2026-12-22T18:00:00.000Z', '2026-12-23T09:00:00.000Z'].map((at) => chartPoint(at, 12, 2409))
 
@@ -347,6 +381,22 @@ describe('the days of the graph', () => {
     expect(shownMatches()).toHaveLength(3)
 
     await tap(graph)
+
+    expect(shownMatches()).toEqual(['duel-0'])
+  })
+
+  test('show when the card itself is tapped, which stands over other days or seasons', async () => {
+    await show({ history: ratings, matches: duels })
+
+    const graph = container.querySelector('[role="slider"]') as Element
+
+    await tap(graph)
+
+    const card = graph.querySelector('[data-part-card]') as Element
+
+    expect(card.className).not.toContain('pointer-events-none')
+
+    await tap(card)
 
     expect(shownMatches()).toEqual(['duel-0'])
   })

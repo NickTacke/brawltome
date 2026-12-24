@@ -40,6 +40,13 @@ export function partnerName({ brawlhallaId, name }: LadderPartner): string {
   return fixEncoding(name) || `Player ${brawlhallaId}`
 }
 
+// whose rating a mode shows. rows without a graph to open can each be of another team
+export function shownTeam(line: ChartLine, lines: ChartLine[]): LadderPartner | null {
+  const isOfAll = lines.every(({ partner }) => partner?.brawlhallaId === line.partner?.brawlhallaId)
+
+  return hasGraph(line) || isOfAll ? line.partner : null
+}
+
 function lineOfSeason(season: number, points: ChartPoint[], partner: LadderPartner | null): ChartLine {
   return { id: String(season), title: `Season ${season}`, partner, points, totals: seasonTotals({ points }) }
 }

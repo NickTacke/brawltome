@@ -6,7 +6,7 @@ import type { MatchList as LoadedMatches } from '../../matches/matches-model'
 import { MobileCollapse } from '../MobileCollapse'
 import type { HistoryPoint } from '../rating-seasons'
 import type { ChartLine, ChartMode, LinesByMode } from './chart-lines'
-import { hasGraph, linesByMode } from './chart-lines'
+import { hasGraph, linesByMode, shownTeam } from './chart-lines'
 import type { ChartPart } from './chart-parts'
 import type { PartsByWidth } from './chart-widths'
 import { partLike, partsByWidth } from './chart-widths'
@@ -66,12 +66,13 @@ type SeasonGraphProps = {
 }
 
 function SeasonGraph({ mode, seasons, line, onSelectSeason, ...chart }: SeasonGraphProps) {
-  const [pointedId, setPointedId] = useState<string | null>(null)
+  const [pointed, setPointed] = useState<{ mode: ChartMode; id: string } | null>(null)
 
   if (!hasGraph(line)) {
     return <SeasonStrip lines={seasons} />
   }
 
+  const pointedId = pointed?.mode === mode ? pointed.id : null
   const other = seasons.find((season) => season.id === pointedId && season.id !== line.id) ?? null
 
   return (
@@ -82,7 +83,14 @@ function SeasonGraph({ mode, seasons, line, onSelectSeason, ...chart }: SeasonGr
           <RatingChart line={line} other={other} {...chart} />
         </div>
         {seasons.length > 1 && (
-          <SeasonList key={mode} lines={seasons} selected={line} onSelect={onSelectSeason} onPoint={setPointedId} />
+          <SeasonList
+            key={mode}
+            lines={seasons}
+            selected={line}
+            isPointing={pointedId !== null}
+            onSelect={onSelectSeason}
+            onPoint={(id) => setPointed(id === null ? null : { mode, id })}
+          />
         )}
       </div>
     </div>
@@ -124,7 +132,9 @@ export function RatingHistory(props: RatingHistoryProps) {
         title="History"
         titleId="rating-history"
         titleClassName={sectionTitle}
-        headerEnd={<HistoryControls modes={modes} mode={mode} team={line?.partner ?? null} onChange={setMode} />}
+        headerEnd={
+          <HistoryControls modes={modes} mode={mode} team={line ? shownTeam(line, seasons) : null} onChange={setMode} />
+        }
         isHeaderEndHiddenWhenClosed
       >
         {line && (

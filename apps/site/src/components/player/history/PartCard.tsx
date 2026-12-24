@@ -6,7 +6,9 @@ import { CardHint, CardStat } from '../StatCells'
 import { changeColour, signed } from './change-look'
 import type { ChartPart } from './chart-parts'
 import { partLabel } from './chart-parts'
-import type { CardPlace } from './use-pointed-part'
+
+// where the card fits: over the bars, beside them when the window ends above the graph, or under them on a phone
+export type CardPlace = 'above' | 'beside' | 'below'
 
 function PartNumbers({ part, rating }: { part: ChartPart; rating: number }) {
   const percent = winPercent(part.wins, part.games)
@@ -74,12 +76,22 @@ type PartCardProps = {
   depth: number
   place: CardPlace
   hint: string | null
+  // under a finger the card counts as the days it is about, and keeps the tap from what it covers
+  isTouch: boolean
+}
+
+export function isOnPartCard(target: EventTarget): boolean {
+  return target instanceof Element && target.closest('[data-part-card]') !== null
 }
 
 // what the days pointed at brought, in the look of a legend's card
-export function PartCard({ part, last, depth, place, hint }: PartCardProps) {
+export function PartCard({ part, last, depth, place, hint, isTouch }: PartCardProps) {
   return (
-    <div className={`pointer-events-none absolute z-40 w-64 ${hoverCard}`} style={positionOf(part, place, depth)}>
+    <div
+      data-part-card
+      className={`absolute z-40 w-64 ${isTouch ? '' : 'pointer-events-none'} ${hoverCard}`}
+      style={positionOf(part, place, depth)}
+    >
       <div className="flex items-center gap-2.5">
         <img src={rankBanner(last.tier)} alt="" className="size-10 shrink-0 object-contain" />
         <div className="min-w-0">

@@ -1,16 +1,16 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { readRootFontSizePx } from '../../root-font-size'
 import type { ChartPart } from './chart-parts'
 import type { ChartWidth, PartsByWidth } from './chart-widths'
 import { widthAt } from './chart-widths'
+import type { CardPlace } from './PartCard'
+import { isOnPartCard } from './PartCard'
+import { usePressOutside } from './use-press-outside'
 
 // as wide as a card and the bars beside it
 const roomBesideRem = 30
 const roomForCardRem = 11
-
-// where the card fits: over the bars, beside them when the window ends above the graph, or under them on a phone
-export type CardPlace = 'above' | 'beside' | 'below'
 
 type Place = { width: ChartWidth; card: CardPlace; isTouch: boolean }
 
@@ -39,28 +39,6 @@ function partUnder({ currentTarget, clientX }: PointerEvent<HTMLElement>, parts:
   return parts.find((part) => x < part.to) ?? parts.at(-1)
 }
 
-function usePressOutside(isWaiting: boolean, onPress: () => void) {
-  const element = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!isWaiting) {
-      return
-    }
-
-    function closeIfOutside({ target }: globalThis.PointerEvent) {
-      if (target instanceof Node && !element.current?.contains(target)) {
-        onPress()
-      }
-    }
-
-    document.addEventListener('pointerdown', closeIfOutside)
-
-    return () => document.removeEventListener('pointerdown', closeIfOutside)
-  }, [isWaiting, onPress])
-
-  return element
-}
-
 const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 }
 
 // the days a pointer or the arrow keys are on
@@ -79,6 +57,11 @@ export function usePointedPart(parts: PartsByWidth, onPress: (part: ChartPart) =
   }
 
   function point(event: PointerEvent<HTMLElement>) {
+    // the card stands over other days than its own
+    if (isOnPartCard(event.target)) {
+      return
+    }
+
     const place = placeOf(event.currentTarget, event.pointerType === 'touch')
 
     pointAt(partUnder(event, parts[place.width]), place)

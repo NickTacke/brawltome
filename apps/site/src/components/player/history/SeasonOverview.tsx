@@ -23,7 +23,7 @@ export function SeasonOverview({ line: { points, partner } }: { line: ChartLine 
           {formatGrouped(stretch.games)} {stretch.games === 1 ? 'game' : 'games'}, {partLabel(stretch)}
         </span>
       )}
-      {partner && <span className="hidden truncate @max-[36rem]:block">With {partnerName(partner)}</span>}
+      {partner && <span className="truncate sm:hidden">With {partnerName(partner)}</span>}
     </p>
   )
 }

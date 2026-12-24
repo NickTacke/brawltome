@@ -98,6 +98,7 @@ export function RatingChart(props: RatingChartProps) {
             depth={highestDepth(shape, part)}
             place={cardPlace}
             hint={hintFor(count, isTouch)}
+            isTouch={isTouch}
           />
         )}
       </div>
