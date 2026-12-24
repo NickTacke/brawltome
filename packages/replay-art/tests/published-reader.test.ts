@@ -9,7 +9,8 @@ import { join } from 'node:path'
 // has. src has moved on from it: format.ts gained the types of a level's movements, which leave no trace in the
 // JavaScript a viewer bundles, and load.ts no longer gives up on everyone's art when one file of movements is lost. it
 // has also learned of the players' heads (portraits.ts), which that reader passes over, and draw.ts of an object in the
-// level's colour, which it never hands over
+// level's colour, which it never hands over, and of smaller copies of the sheets (smaller-sheets.ts), which it draws
+// without
 const publishedReader: Record<string, string> = {
   'compose-sheet.ts': '0901464b4afd22f0',
   'compose.ts': '6ba5790d8b231150',
@@ -26,10 +27,14 @@ const publishedReader: Record<string, string> = {
 // the files of src that differ from the published reader, pinned so a change to the reader is always one made on
 // purpose
 const changedSince: Record<string, string> = {
-  'draw.ts': 'f710a4a4a6c237b0',
+  'canvas.ts': '83addbde7a85a303',
+  'compose-sheet.ts': 'e79b401cbb35a05b',
+  'draw.ts': '899a383254369eae',
   'format.ts': '010ce06d18139ac4',
   'load.ts': '7d167a12aa7b35e9',
   'portraits.ts': 'acb79b25f80ed7bb',
+  'shelves.ts': '8c22de4979187be5',
+  'smaller-sheets.ts': '88d58aad8371e459',
 }
 
 const src = join(import.meta.dir, '..', 'src')

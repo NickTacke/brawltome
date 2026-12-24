@@ -63,6 +63,10 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
 - `drawPlayer` and `drawObject` draw a player or an object whole or not at all: while a piece of the frame hasn't
   loaded they draw nothing, return `false`, and move the sheets that frame needs to the front of what's left to load.
   A page that pauses while they return `false` never shows a half-loaded legend.
+- A piece drawn at less than half its size comes from a copy of its sheet at a half, a quarter or an eighth, made the
+  first time it's needed. The browser would skip pixels there and break up the outlines. In a copy every piece has room
+  of its own, so none takes on its neighbour's edge. The copies stay in memory as long as their sheet does, and add
+  about a third to its size.
 - `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a
   step; `objectsAt(timeline, step, frameCount?)` lists the objects drawn then.
@@ -98,6 +102,9 @@ and its README describes their rules: tints, the camera and the bubbles.
 | `src/portraits.ts` | the players' heads a manifest names, as pictures for the page |
 | `src/map-art.ts` | finds a map's platform art in the art store |
 | `src/draw.ts` | draws players and objects on a canvas |
+| `src/smaller-sheets.ts` | the copies of a sheet that small pieces are drawn from |
+| `src/shelves.ts` | lays the pieces out in such a copy (no DOM) |
+| `src/canvas.ts` | a canvas off the page |
 | `src/placement.ts` | finds the piece each draw of a frame shows, and where (no DOM) |
 | `src/pack.ts` | reads animation packs |
 
@@ -105,7 +112,8 @@ Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep
 `tests/published-reader/` is the reader of 0.3.0, the oldest one, and the format 4 tests run with it as well as with
 `src`, so the art tests keep covering what those sites run. `src` differs from it in `format.ts` (types only) and in
 `load.ts`: a player whose file with the rest of their movements is lost is marked missing, and everyone else's art
-still loads. It also passes over the players' heads, which `portraits.ts` reads. `tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
+still loads. It also passes over the players' heads, which `portraits.ts` reads, and draws small pieces from the sheets
+themselves. `tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package

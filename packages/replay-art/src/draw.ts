@@ -21,10 +21,13 @@
 // drawn at every frame; it never is for a missing player
 import type { Matrix, ObjectPose, PlayerPose, Rect, Tint } from '@brawltome/replay-core'
 import { multiply } from '@brawltome/replay-core'
+import type { Canvas } from './canvas.ts'
+import { canvasOf } from './canvas.ts'
 import type { ManifestLook, PieceRow } from './format.ts'
 import type { ObjectAssets, PlayerAssets, Replay } from './load.ts'
 import type { ArtSet, Frame } from './placement.ts'
 import { eachDraw, groupOf, pieceOf } from './placement.ts'
+import { drawPiece } from './smaller-sheets.ts'
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
@@ -119,11 +122,9 @@ function drawFrame(
       return
     }
 
-    const [, sx, sy, sw, sh, x, y, w, h] = piece
-
     ctx.setTransform(a, b, c, d, e, f)
     ctx.globalAlpha = alpha * opacity
-    ctx.drawImage(sheet, sx, sy, sw, sh, x, y, w, h)
+    drawPiece(ctx, { sheet, pieces: group.json.pieces }, piece, zoomOf([a, b, c, d, e, f]))
   })
 
   if (!drawn) {
@@ -251,7 +252,7 @@ type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix; a
 // the page's canvas, or the layer, which is an OffscreenCanvas where there is one
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
-type LayerCanvas = { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Context2D }
+type LayerCanvas = { canvas: Canvas; ctx: Context2D }
 
 // layer is the part of the layer canvas a frame was drawn into
 type Layer = LayerCanvas & { width: number; height: number }
@@ -267,11 +268,7 @@ function layerOf(width: number, height: number): LayerCanvas {
   const grownWidth = Math.max(width, layer?.canvas.width ?? 0)
   const grownHeight = Math.max(height, layer?.canvas.height ?? 0)
 
-  const canvas =
-    typeof OffscreenCanvas !== 'undefined'
-      ? new OffscreenCanvas(grownWidth, grownHeight)
-      : Object.assign(document.createElement('canvas'), { width: grownWidth, height: grownHeight })
-
+  const canvas = canvasOf(grownWidth, grownHeight)
   const ctx = canvas.getContext('2d')
 
   if (!ctx) {
