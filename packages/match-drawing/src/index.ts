@@ -19,7 +19,6 @@ export {
   withPlayers,
 } from './match'
 export { prefersStill } from './motion'
-export { moveNotation } from './move-notation'
 export {
   DEFAULT_OVERLAYS,
   OVERLAY_LABELS,

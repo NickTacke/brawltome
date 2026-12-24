@@ -1,5 +1,5 @@
 // a move as players write it, from the game's internal name such as `SwordAirSideCombo`. the site's match insights
-// name moves the same way; the viewer is published on its own, so it keeps its own short copy
+// name moves the same way; this package is published on its own, so it keeps its own short copy
 
 // first match wins, so the longer prefixes come first
 const moveShapes: Array<[RegExp, string]> = [

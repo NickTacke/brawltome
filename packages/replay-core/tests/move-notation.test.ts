@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { moveNotation } from '../src/move-notation'
+import { moveNotation } from '../src/move-notation.ts'
 
 test('moves read as players write them', () => {
   expect(moveNotation('SwordAirSideCombo')).toBe('sair')

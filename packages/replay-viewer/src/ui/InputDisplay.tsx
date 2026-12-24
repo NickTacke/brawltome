@@ -1,6 +1,5 @@
 import type { Match } from '@brawltome/match-drawing'
-import { moveNotation } from '@brawltome/match-drawing'
-import { playerStateAt } from '@brawltome/replay-core'
+import { moveNotation, playerStateAt } from '@brawltome/replay-core'
 
 // the buttons in a fixed order, so held keys always read in the same order
 const keys: Array<{ button: string; label: string }> = [
