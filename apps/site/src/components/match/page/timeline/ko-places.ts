@@ -1,22 +1,20 @@
-import type { MatchStory, StoryKo } from '../match-story'
-import { shareOf } from './timeline-place'
+// a face further off than this many times its place in the row can't reach the next one, however narrow the line
+const farthestReach = 0.12
 
-// where a KO stands on the seek line, as a share of the match, and how many faces it moves on to clear the one before
-export type KoPlace = { ko: StoryKo; at: number; nudge: number }
+// where each KO's face stands on the seek line, for a CSS left: at its moment, or right after the face before it where
+// the two would cover each other, and none past the line's end. the line's width is only known to the browser, so it
+// works this out. --face-step is a face and the room after it
+export function koPlacesOf(shares: number[]): string[] {
+  return shares.map((share, index) => {
+    const reaches = shares.slice(0, index + 1).flatMap((earlier, earlierIndex) => {
+      const facesBetween = index - earlierIndex
+      const isInReach = share - earlier <= facesBetween * farthestReach
 
-// two KOs nearer than this would cover each other on a desk
-const leastGap = 0.016
+      return isInReach ? [`${earlier * 100}% + ${facesBetween} * var(--face-step)`] : []
+    })
 
-export function koPlacesOf({ kos, durationMs }: MatchStory): KoPlace[] {
-  const places: KoPlace[] = []
+    const facesAfter = shares.length - 1 - index
 
-  for (const ko of kos) {
-    const at = shareOf(ko.timeMs, durationMs)
-    const before = places.at(-1)
-    const isCovered = before !== undefined && at - before.at < leastGap
-
-    places.push({ ko, at, nudge: isCovered ? before.nudge + 1 : 0 })
-  }
-
-  return places
+    return `min(max(${reaches.join(', ')}), 100% - ${facesAfter + 0.5} * var(--face-step))`
+  })
 }

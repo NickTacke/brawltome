@@ -24,8 +24,9 @@ on the real map, and the page's pictures are drawn the same way; both change to 
 page asks for the art every 10 seconds for five minutes, then once a minute, and only while its tab is shown
 (`stage/use-match-art.ts`).
 
-While the timeline downloads, and for a match that has none, nothing on the page plays: the line only shows its KOs,
-the marks are disabled and the openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`).
+While the timeline downloads, and for a match that has none, nothing on the page plays: the marks are disabled and the
+openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`). The line shows the KOs while it downloads, and is
+gone with the rest of the control bar where there is nothing to play.
 
 ## Saving
 
@@ -44,8 +45,9 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
-The timeline is one thin line with the face of who took each stock, or in grey who fell. What everyone was at shows in
-the replay's corner, and over the line for the moment pointed at. A KO opens the small player like any other mark.
+The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who took
+each stock, or in grey who fell (`timeline/ko-places.ts` keeps them off each other). What everyone was at shows in the replay's corner, and over the line for the moment
+pointed at. A KO opens the small player like any other mark, but on a phone, where they stand too close for a finger.
 
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.

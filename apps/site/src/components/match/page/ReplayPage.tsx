@@ -36,10 +36,10 @@ const fullBleed =
 // the stage is as wide as it can be with its controls and timeline still on the first screen, and the openings take
 // the rest, up to what a list can use
 const heroColumns =
-  'mx-auto lg:grid lg:max-w-[calc((100dvh-10rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-10rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-10rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
+  'mx-auto lg:grid lg:max-w-[calc((100dvh-8rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
 
 // the replay and what goes with it lie on a slightly darker ground than the page, so what the match says begins where it ends
-const theatre = 'border-b border-line bg-[color-mix(in_oklab,var(--color-ink)_92%,black)]'
+const theatre = 'border-b border-line bg-(--ground) [--ground:color-mix(in_oklab,var(--color-ink)_92%,black)]'
 
 function playOf(canPlay: boolean, hasFailed: boolean): ReplayPlay {
   if (canPlay) {
@@ -138,9 +138,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     replayFile={replayFile}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
-                  >
-                    {timeline}
-                  </MatchStage>
+                    timeline={timeline}
+                  />
                   {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
                 </div>
               </div>

@@ -130,7 +130,7 @@ describe('the match page', () => {
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     expect(container.querySelectorAll('[role="slider"]')).toHaveLength(1)
-    expect(seekLine()).not.toBeNull()
+    expect(container.querySelector('.btv-controls [aria-label="Seek"]')).not.toBeNull()
   })
 
   test('lists every opening beside it, and only the KOs when asked', async () => {
@@ -268,6 +268,10 @@ describe('the match page', () => {
 
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
     expect(timeCards().length).toBeGreaterThan(0)
+    // the line shows its KOs and seeks nothing
+    expect(seekLine()).toBeNull()
+    expect(koMarks()).toHaveLength(4)
+    expect(koMarks().every((mark) => mark.disabled)).toBe(true)
   })
 
   test('has a picture of every KO in the list', async () => {
@@ -286,10 +290,9 @@ describe('the match page', () => {
     expect(container.textContent).toContain('Player A')
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
 
-    // the lanes show the match and seek nothing, the list says what happened and plays nothing
+    // there is no line, and the list says what happened and plays nothing
     expect(seekLine()).toBeNull()
-    expect(koMarks().length).toBeGreaterThan(0)
-    expect(koMarks().every((mark) => mark.disabled)).toBe(true)
+    expect(koMarks()).toEqual([])
     expect(container.querySelector('button[data-moment]')).toBeNull()
     expect(container.querySelector('section[aria-label="Openings"] [role="group"]')).not.toBeNull()
     expect(buttonOf('Review')).toBeUndefined()

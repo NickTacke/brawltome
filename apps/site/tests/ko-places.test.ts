@@ -1,35 +1,34 @@
 import { describe, expect, test } from 'bun:test'
-import type { MatchStory } from '../src/components/match/page/match-story'
-import { readMatchStory } from '../src/components/match/page/match-story'
 import { koPlacesOf } from '../src/components/match/page/timeline/ko-places'
-import { readInsights } from './match-fixtures'
 
-function storyWith(timesMs: number[]): MatchStory {
-  const story = readMatchStory(readInsights('duel-a'))
-  const [ko] = story.kos
+const widthPx = 400
+const facePx = 20
 
-  if (!ko) {
-    throw new Error('duel-a has no KO')
-  }
+// what a browser makes of the places on a line this wide
+function placesPx(shares: number[]): number[] {
+  return koPlacesOf(shares).map((place) => {
+    const terms = place
+      .replaceAll('var(--face-step)', String(facePx))
+      .replaceAll(/([\d.]+)%/g, `($1 * ${widthPx / 100})`)
 
-  return { ...story, durationMs: 100_000, kos: timesMs.map((timeMs) => ({ ...ko, timeMs })) }
+    return new Function('min', 'max', `return ${terms}`)(Math.min, Math.max)
+  })
 }
 
-describe('the KOs on the seek line', () => {
-  test('stand at the moment they happened, every one of them', () => {
-    const story = readMatchStory(readInsights('doubles-a'))
-    const places = koPlacesOf(story)
-
-    expect(places).toHaveLength(story.kos.length)
-
-    for (const { ko, at } of places) {
-      expect(at).toBeCloseTo(ko.timeMs / story.durationMs)
-    }
+describe('the faces on the seek line', () => {
+  test('stand at the moment of their KO where there is room', () => {
+    expect(placesPx([0.2, 0.5, 0.75])).toEqual([80, 200, 300])
   })
 
-  test('move on when they would cover the one before', () => {
-    const nudges = koPlacesOf(storyWith([20_000, 21_000, 22_000, 60_000])).map(({ nudge }) => nudge)
+  test('move on by as much as the one before would cover them', () => {
+    expect(placesPx([0.2, 0.21, 0.22, 0.6])).toEqual([80, 100, 120, 240])
+  })
 
-    expect(nudges).toEqual([0, 1, 2, 0])
+  test('move on for a row that was itself moved on', () => {
+    expect(placesPx([0.2, 0.2, 0.2, 0.32])).toEqual([80, 100, 120, 140])
+  })
+
+  test('make room for the ones after them at the end of the line', () => {
+    expect(placesPx([0.5, 0.98, 1])).toEqual([200, 370, 390])
   })
 })

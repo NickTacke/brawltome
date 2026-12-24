@@ -75,31 +75,40 @@ function useTimePointer(durationMs: number, onSeek: (timeMs: number) => void) {
   }
 }
 
-// in line with the header and the controls
-const lineRoom = 'px-6 max-lg:px-4'
+// as high as the controls' row it stands in, or as a finger needs where it is the replay's bottom edge
+const lineLook = 'relative h-12 w-full @max-[760px]:h-7'
 
-function Line({ children }: { children?: ReactNode }) {
+const rail =
+  'h-1 w-full overflow-hidden rounded-full bg-white/15 @max-[560px]:h-[3px] @max-[560px]:rounded-none @max-[560px]:bg-[color-mix(in_srgb,white_28%,var(--ground))]'
+
+function Rail() {
   return (
-    <span className="relative flex h-5 items-center">
-      <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+    <span className="absolute inset-0 flex items-center">
+      <span className={rail}>
         <span className="block h-full w-full origin-left bg-soft [transform:scaleX(var(--played,0))]" />
       </span>
-      {children}
     </span>
   )
 }
 
-// the replay's seek line with the KOs on it. it shows any moment as a picture on the way there
+// over the faces, and whole at either end of the line
+function Playhead() {
+  return (
+    <span
+      className="absolute top-1/2 z-1 h-[22px] w-[3px] -translate-1/2 rounded-full bg-strong ring-[1.5px] ring-(--ground) @max-[560px]:w-1"
+      style={{ left: 'clamp(2px, calc(var(--played, 0) * 100%), calc(100% - 2px))' }}
+    />
+  )
+}
+
+// the replay's seek line with the KOs on it, in the viewer's control bar. it shows any moment as a picture on the way
+// there
 export function MatchTimeline({ story, replay, time, onSeek, children }: MatchTimelineProps) {
   if (!onSeek) {
     return (
-      <div className="relative">
-        <div className={`pb-4 ${lineRoom}`}>
-          <Line />
-        </div>
-        <div className={`pointer-events-none absolute inset-x-0 top-0 ${lineRoom}`}>
-          <KoMarks story={story} />
-        </div>
+      <div className={lineLook}>
+        <Rail />
+        <KoMarks story={story} />
       </div>
     )
   }
@@ -129,7 +138,7 @@ function SeekLine({ story, replay, time, onSeek, children }: SeekLineProps) {
   }
 
   return (
-    <div className="relative">
+    <div className={lineLook}>
       <div
         ref={rootRef}
         role="slider"
@@ -138,28 +147,20 @@ function SeekLine({ story, replay, time, onSeek, children }: SeekLineProps) {
         aria-valuemin={0}
         aria-valuemax={Math.round(durationMs / 1000)}
         aria-valuenow={0}
-        className={`cursor-pointer touch-none pb-4 select-none ${lineRoom}`}
+        className="h-full cursor-pointer touch-none rounded-md outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         onKeyDown={onKeyDown}
         {...handlers}
       >
-        <div ref={trackRef} className="pointer-events-none relative">
-          <Line>
-            <span
-              className="absolute inset-y-0 w-1 -translate-x-1/2 rounded-full bg-strong"
-              style={{ left: 'calc(var(--played, 0) * 100%)' }}
-            />
-          </Line>
+        <div ref={trackRef} className="pointer-events-none relative h-full">
+          <Rail />
+          <Playhead />
           {hoverMs === null ? null : (
             <HoverPicture timeMs={hoverMs} share={shareOf(hoverMs, durationMs)} story={story} replay={replay} />
           )}
         </div>
       </div>
-      <div className={`pointer-events-none absolute inset-x-0 top-0 ${lineRoom}`}>
-        <KoMarks story={story} />
-      </div>
-      <div className={`pointer-events-none absolute inset-x-0 top-0 bottom-4 ${lineRoom}`}>
-        <div className="relative h-full">{children}</div>
-      </div>
+      <KoMarks story={story} />
+      <div className="pointer-events-none absolute inset-x-0 top-1/2 h-5 -translate-y-1/2">{children}</div>
     </div>
   )
 }
