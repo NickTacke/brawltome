@@ -1,3 +1,4 @@
+import { readRetryAfterSeconds } from '@brawltome/foundation'
 import type { z } from 'zod'
 import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from './response-schemas'
 import {
@@ -111,23 +112,6 @@ export type BrawltoolsClient = {
   eventLegends(playerId: number): Promise<RawLegendCount[]>
 }
 
-// brawltools answers the Retry-After header in seconds; a date is accepted too
-function readRetryAfterSeconds(header: string | null): number {
-  const seconds = Number.parseInt(header ?? '', 10)
-
-  if (Number.isFinite(seconds) && seconds > 0) {
-    return seconds
-  }
-
-  const dateMs = Date.parse(header ?? '')
-
-  if (Number.isFinite(dateMs) && dateMs > Date.now()) {
-    return Math.ceil((dateMs - Date.now()) / 1_000)
-  }
-
-  return defaultRetryAfterSeconds
-}
-
 function isTimeout(error: unknown): boolean {
   return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
 }
@@ -184,7 +168,7 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
     }
 
     if (response.status === 429) {
-      throw new BrawltoolsRateLimitError(template, readRetryAfterSeconds(response.headers.get('retry-after')))
+      throw new BrawltoolsRateLimitError(template, readRetryAfterSeconds(response.headers, defaultRetryAfterSeconds))
     }
 
     if (!response.ok) {
