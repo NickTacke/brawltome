@@ -1,5 +1,5 @@
-import type { ArtFetch, ArtProgress, Head, PageColors, PlayerInfo, StandInArt } from '@brawltome/replay-drawing'
-import { askingOnce, brawltomeArtOver, matchColors, standInArt } from '@brawltome/replay-drawing'
+import type { ArtFetch, ArtProgress, Head, PageColors, PlayerInfo, StandInArt } from '@brawltome/match-drawing'
+import { askingOnce, brawltomeArtOver, matchColors, standInArt } from '@brawltome/match-drawing'
 import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { useFocusReturn } from './hooks/use-focus-return'

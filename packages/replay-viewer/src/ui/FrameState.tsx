@@ -1,4 +1,4 @@
-import type { PageColors } from '@brawltome/replay-drawing'
+import type { PageColors } from '@brawltome/match-drawing'
 import type { CSSProperties } from 'react'
 import type { FrameMessage } from '../source/frame-message'
 import { Lineup } from './Lineup'

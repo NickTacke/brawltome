@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayerInfo } from '@brawltome/replay-drawing'
-import { DEFAULT_OVERLAYS, prepareMatch, withPlayers } from '@brawltome/replay-drawing'
-import { viewerTimeline } from '@brawltome/replay-drawing/testing'
+import type { PlayerInfo } from '@brawltome/match-drawing'
+import { DEFAULT_OVERLAYS, prepareMatch, withPlayers } from '@brawltome/match-drawing'
+import { viewerTimeline } from '@brawltome/match-drawing/testing'
 import { headUrlsOf, picturesOf } from '../src/portraits'
 
 const place = { x: 0.2, y: -0.3, width: 0.6, height: 1.1 }

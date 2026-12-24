@@ -1,5 +1,5 @@
-import type { Match } from '@brawltome/replay-drawing'
-import { shortNameOf } from '@brawltome/replay-drawing'
+import type { Match } from '@brawltome/match-drawing'
+import { shortNameOf } from '@brawltome/match-drawing'
 import type { KnockoutBanner } from '../hud'
 import type { FaceName } from '../portraits'
 import { picturesOf } from '../portraits'

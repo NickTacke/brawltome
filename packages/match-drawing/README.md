@@ -1,4 +1,4 @@
-# @brawltome/replay-drawing
+# @brawltome/match-drawing
 
 Draws one moment of a match on a 2D canvas: the level, the players, the objects and what the game or a page shows over
 them. It has no React and keeps no time, so a replay and a game that is being played can both use it.

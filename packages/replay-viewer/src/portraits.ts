@@ -1,6 +1,7 @@
 // which pictures a player's portrait in the corner and in the KO line can show, the one to show first
+
+import type { Head, HeadPicture, Match, Overlays } from '@brawltome/match-drawing'
 import type { Rect } from '@brawltome/replay-core'
-import type { Head, HeadPicture, Match, Overlays } from '@brawltome/replay-drawing'
 
 export type FaceName = 'idle' | 'ko' | 'victory'
 

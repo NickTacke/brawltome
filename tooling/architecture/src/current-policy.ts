@@ -14,7 +14,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': 'foundation',
     '@brawltome/game-data': 'foundation',
     '@brawltome/replay-art': 'browser',
-    '@brawltome/replay-drawing': 'browser',
+    '@brawltome/match-drawing': 'browser',
     '@brawltome/api-client': 'published',
     '@brawltome/game-player': 'published',
     '@brawltome/replay-core': 'published',
@@ -65,7 +65,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': ['.', './migrations', './testing'],
     '@brawltome/game-data': ['.', './legends', './ranked', './reference-data'],
     '@brawltome/replay-art': ['.'],
-    '@brawltome/replay-drawing': ['.', './testing'],
+    '@brawltome/match-drawing': ['.', './testing'],
     '@brawltome/api-client': ['.'],
     '@brawltome/game-player': ['.'],
     '@brawltome/replay-core': ['.'],
@@ -94,7 +94,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': ['./testing'],
     '@brawltome/player': ['./testing'],
     '@brawltome/queue': ['./testing'],
-    '@brawltome/replay-drawing': ['./testing'],
+    '@brawltome/match-drawing': ['./testing'],
     '@brawltome/replays': ['./testing'],
   },
   // production migrates only through tooling/database-migrations, so no app or module orders or runs migrations
@@ -144,11 +144,11 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     // the docs play a match in the published viewer, and show what the core's calls answer about it
     '@brawltome/api': ['@brawltome/replay-core', '@brawltome/replay-viewer'],
     // the drawing reads the art files through the package the replay worker's export is checked with
-    '@brawltome/replay-drawing': ['@brawltome/replay-art'],
+    '@brawltome/match-drawing': ['@brawltome/replay-art'],
     // both draw with the shared drawing, which tsdown bundles into their dist: a build dependency of a published
     // package, never one its readers have to install
-    '@brawltome/game-player': ['@brawltome/replay-drawing'],
-    '@brawltome/replay-viewer': ['@brawltome/replay-drawing'],
+    '@brawltome/game-player': ['@brawltome/match-drawing'],
+    '@brawltome/replay-viewer': ['@brawltome/match-drawing'],
   },
   deployedMigrations: deployedOrder,
   exceptions: [],

@@ -181,7 +181,7 @@
         "@brawltome/replay-core": "workspace:^",
       },
       "devDependencies": {
-        "@brawltome/replay-drawing": "workspace:*",
+        "@brawltome/match-drawing": "workspace:*",
         "@happy-dom/global-registrator": "21.0.4",
         "@types/bun": "1.4.4",
         "@types/react": "^19.0.0",
@@ -195,6 +195,18 @@
       },
       "peerDependencies": {
         "react": "^18.2.0 || ^19.0.0",
+      },
+    },
+    "packages/match-drawing": {
+      "name": "@brawltome/match-drawing",
+      "dependencies": {
+        "@brawltome/replay-art": "workspace:*",
+        "@brawltome/replay-core": "workspace:*",
+      },
+      "devDependencies": {
+        "@brawltome/api-client": "workspace:*",
+        "@types/bun": "1.4.4",
+        "typescript": "^5.7.0",
       },
     },
     "packages/modules/accounts": {
@@ -407,18 +419,6 @@
         "typescript": "^5.7.0",
       },
     },
-    "packages/replay-drawing": {
-      "name": "@brawltome/replay-drawing",
-      "dependencies": {
-        "@brawltome/replay-art": "workspace:*",
-        "@brawltome/replay-core": "workspace:*",
-      },
-      "devDependencies": {
-        "@brawltome/api-client": "workspace:*",
-        "@types/bun": "1.4.4",
-        "typescript": "^5.7.0",
-      },
-    },
     "packages/replay-viewer": {
       "name": "@brawltome/replay-viewer",
       "version": "0.10.0",
@@ -427,7 +427,7 @@
       },
       "devDependencies": {
         "@brawltome/api-client": "workspace:*",
-        "@brawltome/replay-drawing": "workspace:*",
+        "@brawltome/match-drawing": "workspace:*",
         "@happy-dom/global-registrator": "21.0.4",
         "@types/bun": "1.4.4",
         "@types/react": "^19.0.0",
@@ -625,6 +625,8 @@
 
     "@brawltome/game-player": ["@brawltome/game-player@workspace:packages/game-player"],
 
+    "@brawltome/match-drawing": ["@brawltome/match-drawing@workspace:packages/match-drawing"],
+
     "@brawltome/match-insights": ["@brawltome/match-insights@workspace:packages/modules/match-insights"],
 
     "@brawltome/player": ["@brawltome/player@workspace:packages/modules/player"],
@@ -636,8 +638,6 @@
     "@brawltome/replay-art": ["@brawltome/replay-art@workspace:packages/replay-art"],
 
     "@brawltome/replay-core": ["@brawltome/replay-core@workspace:packages/replay-core"],
-
-    "@brawltome/replay-drawing": ["@brawltome/replay-drawing@workspace:packages/replay-drawing"],
 
     "@brawltome/replay-viewer": ["@brawltome/replay-viewer@workspace:packages/replay-viewer"],
 

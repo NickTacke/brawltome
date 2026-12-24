@@ -1,5 +1,5 @@
 // a combo's recording as moments to draw, looping
-import type { Match } from '@brawltome/replay-drawing'
+import type { Match } from '@brawltome/match-drawing'
 import type { Combo } from '../combo/combo'
 import { STEP_MS } from '../game/pace'
 import type { Moment } from '../picture/between-steps'

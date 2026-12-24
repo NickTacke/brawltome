@@ -1,5 +1,5 @@
-import type { Match, Overlays } from '@brawltome/replay-drawing'
-import { shortNameOf } from '@brawltome/replay-drawing'
+import type { Match, Overlays } from '@brawltome/match-drawing'
+import { shortNameOf } from '@brawltome/match-drawing'
 import { damageColor } from '../damage-color'
 import type { HudPlayer, StockLoss } from '../hud'
 import { bannerAt, hudRowsAt } from '../hud'

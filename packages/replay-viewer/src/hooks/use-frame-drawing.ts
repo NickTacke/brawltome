@@ -1,6 +1,6 @@
+import type { ArtAdapter, Match, OverlayFrame, Overlays, StockPath } from '@brawltome/match-drawing'
+import { drawFrame, prefersStill, reportError, sidekicksFor, toError, wholeStageView } from '@brawltome/match-drawing'
 import type { CameraTrack } from '@brawltome/replay-core'
-import type { ArtAdapter, Match, OverlayFrame, Overlays, StockPath } from '@brawltome/replay-drawing'
-import { drawFrame, prefersStill, reportError, sidekicksFor, toError, wholeStageView } from '@brawltome/replay-drawing'
 import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { CameraMode } from '../ui/Controls'

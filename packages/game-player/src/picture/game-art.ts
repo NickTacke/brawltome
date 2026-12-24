@@ -1,8 +1,9 @@
 // the art of a game's address. a sheet comes in when something first needs it, since all of them together unpack to
 // half a gigabyte
+
+import type { ArtAdapter, Match, OnDemandArt } from '@brawltome/match-drawing'
+import { brawltomeArt } from '@brawltome/match-drawing'
 import type { ReplayPlayerState } from '@brawltome/replay-core'
-import type { ArtAdapter, Match, OnDemandArt } from '@brawltome/replay-drawing'
-import { brawltomeArt } from '@brawltome/replay-drawing'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'
 import type { AboutGame } from './about-game'
 import { loadAbout, loadArtNames } from './about-game'

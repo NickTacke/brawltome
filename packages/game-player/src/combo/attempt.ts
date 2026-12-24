@@ -1,5 +1,5 @@
 // how a try at a combo went, from the strings the game's thread reports
-import { moveNotation } from '@brawltome/replay-drawing'
+import { moveNotation } from '@brawltome/match-drawing'
 import type { Look } from '../game/look'
 import { lastOf } from '../game/look'
 import type { Hit, StringSoFar } from './string-counter'

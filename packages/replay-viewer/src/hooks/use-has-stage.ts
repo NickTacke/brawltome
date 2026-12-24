@@ -1,4 +1,4 @@
-import type { ViewerArt } from '@brawltome/replay-drawing'
+import type { ViewerArt } from '@brawltome/match-drawing'
 import { useCallback, useSyncExternalStore } from 'react'
 
 const neverChanges = () => () => {}

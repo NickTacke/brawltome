@@ -1,7 +1,8 @@
 // the game takes a step every 16 ms, which no screen refreshes at. so a picture is drawn between the last two steps, as
 // far along as the time says: smooth on any screen, for one step's delay
+
+import type { Match } from '@brawltome/match-drawing'
 import type { ReplayObject, ReplayPlayerState, ReplayTimelineInput } from '@brawltome/replay-core'
-import type { Match } from '@brawltome/replay-drawing'
 import { STEP_MS } from '../game/pace'
 
 type PositionTrack = ReplayTimelineInput['positions']['slots'][number]

@@ -59,10 +59,10 @@ uncompressed for its ranges. A site with a content security policy allows `worke
 
 - `src/game/` is the game's own thread: the saved memory, the steps, the opponent, and the one game a page shares.
 - `src/combo/` works out strings, whether they were true, and how a try went.
-- `src/picture/` turns a step of the game into a moment `@brawltome/replay-drawing` can draw, and fills in the pictures
+- `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
   between two steps.
 - `src/player/` ties those together on a canvas, and `src/GamePlayer.tsx` is the component around it.
-- **Depends on** `@brawltome/replay-core`, and on `@brawltome/replay-drawing`, which the build bundles in with the
+- **Depends on** `@brawltome/replay-core`, and on `@brawltome/match-drawing`, which the build bundles in with the
   worker's code.
 
 `bun run demo` shows every combo at <http://127.0.0.1:3310>, and free play at `/?free`. It takes the files from

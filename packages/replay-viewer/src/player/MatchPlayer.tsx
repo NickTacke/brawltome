@@ -1,6 +1,4 @@
-import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
-import { stepAt, stepMsOf } from '@brawltome/replay-core'
-import type { Match, OverlayFrame, Overlays, PlayerInfo, StillOptions, ViewerArt } from '@brawltome/replay-drawing'
+import type { Match, OverlayFrame, Overlays, PlayerInfo, StillOptions, ViewerArt } from '@brawltome/match-drawing'
 import {
   cameraFor,
   drawStill,
@@ -9,7 +7,9 @@ import {
   reportError,
   stockPaths,
   withPlayers,
-} from '@brawltome/replay-drawing'
+} from '@brawltome/match-drawing'
+import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
+import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { KeyAction } from '../hooks/keyboard'

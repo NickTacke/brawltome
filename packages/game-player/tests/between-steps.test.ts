@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Match } from '@brawltome/replay-drawing'
+import type { Match } from '@brawltome/match-drawing'
 import type { Look } from '../src/game/look'
 import { createBetweenSteps, joinSteps } from '../src/picture/between-steps'
 import { createLookReader } from '../src/picture/match-of-look'

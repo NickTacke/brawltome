@@ -1,4 +1,4 @@
-import { reportError, toError } from '@brawltome/replay-drawing'
+import { reportError, toError } from '@brawltome/match-drawing'
 import { useCallback, useEffect, useState } from 'react'
 import { useLatest } from '../hooks/use-latest'
 import { askAgainInMs } from './ask-again'

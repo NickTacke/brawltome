@@ -1,5 +1,5 @@
-import type { ArtAdapter } from '@brawltome/replay-drawing'
-import { DEFAULT_OVERLAYS, drawFrame } from '@brawltome/replay-drawing'
+import type { ArtAdapter } from '@brawltome/match-drawing'
+import { DEFAULT_OVERLAYS, drawFrame } from '@brawltome/match-drawing'
 import type { Moment } from '../picture/between-steps'
 import type { Room } from '../picture/camera'
 import { createCamera } from '../picture/camera'

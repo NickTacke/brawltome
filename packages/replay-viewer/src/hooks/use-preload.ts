@@ -1,6 +1,6 @@
+import type { ArtAdapter } from '@brawltome/match-drawing'
+import { reportError, toError } from '@brawltome/match-drawing'
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
-import type { ArtAdapter } from '@brawltome/replay-drawing'
-import { reportError, toError } from '@brawltome/replay-drawing'
 import { useEffect, useState } from 'react'
 import { useLatest } from './use-latest'
 

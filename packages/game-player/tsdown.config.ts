@@ -40,7 +40,7 @@ const inlineWorker: Rolldown.Plugin = {
 export default defineConfig({
   entry: ['src/index.ts'],
   // these are not published, so they ship inside this bundle rather than as dependencies nobody can install
-  deps: { alwaysBundle: ['@brawltome/replay-drawing', '@brawltome/replay-art'] },
+  deps: { alwaysBundle: ['@brawltome/match-drawing', '@brawltome/replay-art'] },
   plugins: [inlineWorker],
   // a server component can render the player, which only runs in the browser
   banner: { js: "'use client'" },
@@ -48,6 +48,6 @@ export default defineConfig({
   platform: 'browser',
   target: 'es2022',
   // typescript writes no types for a source it finds through node_modules, so the drawing's are found by their path
-  dts: { compilerOptions: { paths: { '@brawltome/replay-drawing': ['../replay-drawing/src/index.ts'] } } },
+  dts: { compilerOptions: { paths: { '@brawltome/match-drawing': ['../match-drawing/src/index.ts'] } } },
   clean: true,
 })

@@ -1,5 +1,5 @@
 // the page's own player in the game: what is held goes in, and what to draw comes out
-import type { Match } from '@brawltome/replay-drawing'
+import type { Match } from '@brawltome/match-drawing'
 import type { Verdict } from '../combo/attempt'
 import { createAttempt } from '../combo/attempt'
 import type { StringSoFar } from '../combo/string-counter'

@@ -1,5 +1,5 @@
-import type { OverlayName, Overlays } from '@brawltome/replay-drawing'
-import { OVERLAY_LABELS, prefersStill } from '@brawltome/replay-drawing'
+import type { OverlayName, Overlays } from '@brawltome/match-drawing'
+import { OVERLAY_LABELS, prefersStill } from '@brawltome/match-drawing'
 import type { CSSProperties } from 'react'
 import type { Playback } from '../hooks/use-playback'
 import { BarMenu } from './BarMenu'

@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@brawltome/api-client": "workspace:*",
-    "@brawltome/replay-drawing": "workspace:*",
+    "@brawltome/match-drawing": "workspace:*",
     "@happy-dom/global-registrator": "21.0.4",
     "@types/bun": "1.4.4",
     "@types/react": "^19.0.0",

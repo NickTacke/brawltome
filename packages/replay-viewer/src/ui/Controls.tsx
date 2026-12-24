@@ -1,6 +1,6 @@
+import type { ArtAdapter, Match, OverlayName, Overlays } from '@brawltome/match-drawing'
+import { OVERLAY_NAMES } from '@brawltome/match-drawing'
 import { timeAt } from '@brawltome/replay-core'
-import type { ArtAdapter, Match, OverlayName, Overlays } from '@brawltome/replay-drawing'
-import { OVERLAY_NAMES } from '@brawltome/replay-drawing'
 import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'

@@ -1,6 +1,6 @@
+import type { Match } from '@brawltome/match-drawing'
 import type { Timeline } from '@brawltome/replay-core'
 import { stepAt, timeAt } from '@brawltome/replay-core'
-import type { Match } from '@brawltome/replay-drawing'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { useRef, useState } from 'react'
 import type { Playback } from '../hooks/use-playback'

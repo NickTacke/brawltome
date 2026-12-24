@@ -1,4 +1,4 @@
-import { moveNotation } from '@brawltome/replay-drawing'
+import { moveNotation } from '@brawltome/match-drawing'
 import type { GameEvent, Look } from '../game/look'
 import { lastOf } from '../game/look'
 

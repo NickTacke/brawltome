@@ -6,8 +6,8 @@ import type {
   SidekickDrawing,
   StillOptions,
   ViewerArt,
-} from '@brawltome/replay-drawing'
-import { slotColor } from '@brawltome/replay-drawing'
+} from '@brawltome/match-drawing'
+import { slotColor } from '@brawltome/match-drawing'
 import {
   fakeContext,
   imagesOf,
@@ -15,7 +15,7 @@ import {
   textsOf,
   timelineWithSidekick,
   viewerTimeline,
-} from '@brawltome/replay-drawing/testing'
+} from '@brawltome/match-drawing/testing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'

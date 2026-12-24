@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { viewerTimeline } from '@brawltome/replay-drawing/testing'
+import { viewerTimeline } from '@brawltome/match-drawing/testing'
 import { askAgainInMs } from '../src/source/ask-again'
 import { frameMessageOf } from '../src/source/frame-message'
 import { playableOf } from '../src/source/playable'

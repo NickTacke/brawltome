@@ -1,5 +1,5 @@
-import type { PageColors } from '@brawltome/replay-drawing'
-import { matchColors } from '@brawltome/replay-drawing'
+import type { PageColors } from '@brawltome/match-drawing'
+import { matchColors } from '@brawltome/match-drawing'
 import type { CSSProperties } from 'react'
 import type { ReplayMatchInput, ReplayPlayerInput } from '../source/replay-answer'
 import { tilePictureOf } from '../source/replay-answer'
