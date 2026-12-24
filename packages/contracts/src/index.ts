@@ -204,7 +204,6 @@ export {
 } from './player-ranked'
 export {
   nullablePlayerReferenceSchema,
-  type PlayerReferenceContract,
   playerReferenceByIdInputSchema,
 } from './player-reference'
 export {
