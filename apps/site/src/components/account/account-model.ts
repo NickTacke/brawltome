@@ -23,7 +23,7 @@ export type PinnedPlayerRow = {
   games: number
   // the legends with the most ranked games this season
   topLegends: TopLegend[]
-  // empty until the season has two points to draw a line between
+  // a line needs two of them
   seasonRatings: SeasonRating[]
   // true for a pin of a moment ago, shown with what the search knew until the page has read the player
   isArriving?: boolean

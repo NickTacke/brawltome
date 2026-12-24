@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Season } from '../src/components/player/rating-seasons'
-import { seasonsWithPoints } from '../src/components/player/rating-seasons'
+import { seasonsWithPoints, seasonTotals } from '../src/components/player/rating-seasons'
 
 function point(recordedAt: string, rating = 1500, games = 2) {
   return {
@@ -98,14 +98,35 @@ describe('seasonsWithPoints', () => {
     expect(seasonsWithPoints(history, seasonStarts)[0]?.points.map(({ tier }) => tier)).toEqual(['Diamond', 'Gold 1'])
   })
 
-  test('leaves out a season with one point', () => {
+  test('has a season that was seen once', () => {
     const history = [
       point('2026-03-01T00:00:00.000Z'),
       point('2026-03-26T00:00:00.000Z'),
       point('2026-03-27T00:00:00.000Z'),
     ]
 
-    expect(ids(seasonsWithPoints(history, seasonStarts))).toEqual([40])
+    expect(ids(seasonsWithPoints(history, seasonStarts))).toEqual([40, 39])
+  })
+
+  test('leaves out a season without points', () => {
+    expect(ids(seasonsWithPoints([point('2026-03-26T00:00:00.000Z')], seasonStarts))).toEqual([40])
+  })
+
+  test('a player last seen before the ladder resets has no new season yet', () => {
+    const history = [point('2026-03-25T14:30:00.000Z', 2100, 300)]
+
+    expect(ids(seasonsWithPoints(history, seasonStarts))).toEqual([39])
+  })
+
+  test('a first point from before the ladder resets is last season also when more games follow it', () => {
+    const history = [point('2026-03-25T14:30:00.000Z', 2100, 300), point('2026-05-01T00:00:00.000Z', 2150, 400)]
+
+    const seasons = seasonsWithPoints(history, seasonStarts)
+
+    expect(seasons.map(({ id, points }) => [id, points.map(({ games }) => games)])).toEqual([
+      [40, [400]],
+      [39, [300]],
+    ])
   })
 
   test('no season starts gives no seasons', () => {
@@ -114,5 +135,21 @@ describe('seasonsWithPoints', () => {
 
   test('no history gives no seasons', () => {
     expect(seasonsWithPoints([], seasonStarts)).toEqual([])
+  })
+})
+
+describe('seasonTotals', () => {
+  const [season] = seasonsWithPoints([point('2026-03-26T00:00:00.000Z', 1980)], seasonStarts)
+
+  test('has the rank of a peak that no reading was at', () => {
+    const points = season.points.map((each) => ({ ...each, tier: 'Platinum 5', peakRating: 2010 }))
+
+    expect(seasonTotals({ points })).toMatchObject({ peak: 2010, tier: 'Diamond' })
+  })
+
+  test('keeps the division of a peak within the same rank', () => {
+    const points = season.points.map((each) => ({ ...each, tier: 'Platinum 5', peakRating: 1990 }))
+
+    expect(seasonTotals({ points })).toMatchObject({ peak: 1990, tier: 'Platinum 5' })
   })
 })
