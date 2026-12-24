@@ -17,13 +17,15 @@ const PUBLIC_BASE_URL = 'https://api.brawltome.app/v1'
 
 const ACCOUNT_URL = 'https://brawltome.app/account'
 
+const DISCORD_URL = 'https://discord.gg/ft5CJyjkkS'
+
 // what holds for every area; the docs overview shows it under its opening text
 const introduction = [
   '## Base URL',
   '',
   `\`${PUBLIC_BASE_URL}\``,
   '',
-  'v1 only gets additions: new fields and values can appear, nothing goes away.',
+  'v1 only gets additions: new fields and values can appear, existing ones stay.',
   '',
   '## Authentication',
   '',
@@ -47,7 +49,18 @@ const introduction = [
   '## Limits',
   '',
   '100 requests per 15 minutes, shared by all your keys and every area. Over it a call answers 429 `RATE_LIMITED`; retry',
-  'after `data.retryAfterSeconds`. Need more? Ask on [Discord](https://discord.gg/ft5CJyjkkS).',
+  `after \`data.retryAfterSeconds\`. Need more? Ask on [Discord](${DISCORD_URL}).`,
+  '',
+  '## Terms',
+  '',
+  '- Use the data for free in your own app, site or bot',
+  '- Store copies if you like, but show how old the data is',
+  '- Show a visible link to [brawltome.app](https://brawltome.app)',
+  "- Don't resell the data or offer it as your own API",
+  `- Your project makes money? Ask first on [Discord](${DISCORD_URL}). The data comes from Brawlhalla, so we can't`,
+  "  promise it's allowed",
+  '- Keep your key on your own server, not inside an app people download',
+  '- Limits and access can change or stop, and there are no guarantees',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {

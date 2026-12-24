@@ -51,6 +51,12 @@ describe('legal pages', () => {
     expect(text).not.toContain('theme')
   })
 
+  test('the terms send bulk use to the public api, which has its own terms', () => {
+    const usingTheSite = termsSections.find(({ title }) => title === 'Using the site')
+
+    expect(renderToStaticMarkup(usingTheSite?.body)).toContain('href="https://api.brawltome.app/docs#terms"')
+  })
+
   test('the contact link is the community discord', () => {
     expect(discordInviteUrl).toBe('https://discord.gg/ft5CJyjkkS')
   })
