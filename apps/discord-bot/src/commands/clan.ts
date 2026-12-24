@@ -256,37 +256,18 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         discordTelemetry.logger.error('discord.clan_command.failed', error)
 
-        if (error instanceof ApiAnswerError) {
-          if (error.status === 404) {
-            await runInteractionResponse(
-              () =>
-                interaction.editReply({
-                  embeds: [
-                    buildErrorEmbed(
-                      'Clan Not Found',
-                      `Could not find a clan with that ID. Make sure you're using a valid clan ID.`,
-                    ),
-                  ],
-                }),
-              'discord.clan_error_response.expired',
-            )
+        if (error instanceof ApiAnswerError && error.status === 429) {
+          await runInteractionResponse(
+            () =>
+              interaction.editReply({
+                embeds: [
+                  buildErrorEmbed('Rate Limited', 'The API is currently busy. Please try again in a few minutes.'),
+                ],
+              }),
+            'discord.clan_error_response.expired',
+          )
 
-            return
-          }
-
-          if (error.status === 429) {
-            await runInteractionResponse(
-              () =>
-                interaction.editReply({
-                  embeds: [
-                    buildErrorEmbed('Rate Limited', 'The API is currently busy. Please try again in a few minutes.'),
-                  ],
-                }),
-              'discord.clan_error_response.expired',
-            )
-
-            return
-          }
+          return
         }
 
         await runInteractionResponse(
