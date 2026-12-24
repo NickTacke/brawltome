@@ -1,11 +1,9 @@
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
 import type { TimeStore } from '../../viewer/time-store'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
-import { DamageLanes } from './DamageLanes'
-import { damageLanesOf } from './damage-lanes'
 import { HoverPicture } from './HoverPicture'
 import { KoMarks } from './KoMarks'
 import { shareOf, timeAfterKey } from './timeline-place'
@@ -14,9 +12,9 @@ type MatchTimelineProps = {
   story: MatchStory
   replay: MatchReplay | null
   time: TimeStore
-  // null on a match without a replay: the lanes then only show the match
+  // null on a match without a replay: the line then only shows its KOs
   onSeek: ((timeMs: number) => void) | null
-  // what lies over the lanes, as wide and high as they are
+  // what lies over the line, as wide and high as it is
   children?: ReactNode
 }
 
@@ -77,40 +75,45 @@ function useTimePointer(durationMs: number, onSeek: (timeMs: number) => void) {
   }
 }
 
-// room before each lane for whose it is, and after it for who took the last stock
-const laneRoom = 'pr-11 pl-13 max-lg:pr-7 max-lg:pl-10'
+// in line with the header and the controls
+const lineRoom = 'px-6 max-lg:px-4'
 
-// the match as the damage everyone carried and the KOs that ended it. it is the replay's seek line, and shows any
-// moment as a picture on the way there
+function Line({ children }: { children?: ReactNode }) {
+  return (
+    <span className="relative flex h-5 items-center">
+      <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+        <span className="block h-full w-full origin-left bg-soft [transform:scaleX(var(--played,0))]" />
+      </span>
+      {children}
+    </span>
+  )
+}
+
+// the replay's seek line with the KOs on it. it shows any moment as a picture on the way there
 export function MatchTimeline({ story, replay, time, onSeek, children }: MatchTimelineProps) {
-  const sides = useMemo(() => damageLanesOf(story), [story])
-
   if (!onSeek) {
     return (
       <div className="relative">
-        <div className={`pb-4 ${laneRoom}`}>
-          <DamageLanes sides={sides} />
+        <div className={`pb-4 ${lineRoom}`}>
+          <Line />
         </div>
-        <div className={`pointer-events-none absolute inset-x-0 top-0 ${laneRoom}`}>
-          <KoMarks sides={sides} story={story} />
+        <div className={`pointer-events-none absolute inset-x-0 top-0 ${lineRoom}`}>
+          <KoMarks story={story} />
         </div>
       </div>
     )
   }
 
   return (
-    <SeekLine story={story} replay={replay} time={time} onSeek={onSeek} sides={sides}>
+    <SeekLine story={story} replay={replay} time={time} onSeek={onSeek}>
       {children}
     </SeekLine>
   )
 }
 
-type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & {
-  onSeek: (timeMs: number) => void
-  sides: ReturnType<typeof damageLanesOf>
-}
+type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & { onSeek: (timeMs: number) => void }
 
-function SeekLine({ story, replay, time, onSeek, sides, children }: SeekLineProps) {
+function SeekLine({ story, replay, time, onSeek, children }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
@@ -135,25 +138,26 @@ function SeekLine({ story, replay, time, onSeek, sides, children }: SeekLineProp
         aria-valuemin={0}
         aria-valuemax={Math.round(durationMs / 1000)}
         aria-valuenow={0}
-        className={`cursor-pointer touch-none pb-4 select-none ${laneRoom}`}
+        className={`cursor-pointer touch-none pb-4 select-none ${lineRoom}`}
         onKeyDown={onKeyDown}
         {...handlers}
       >
         <div ref={trackRef} className="pointer-events-none relative">
-          <DamageLanes sides={sides} />
-          <span
-            className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-strong"
-            style={{ left: 'calc(var(--played, 0) * 100%)' }}
-          />
+          <Line>
+            <span
+              className="absolute inset-y-0 w-1 -translate-x-1/2 rounded-full bg-strong"
+              style={{ left: 'calc(var(--played, 0) * 100%)' }}
+            />
+          </Line>
           {hoverMs === null ? null : (
             <HoverPicture timeMs={hoverMs} share={shareOf(hoverMs, durationMs)} story={story} replay={replay} />
           )}
         </div>
       </div>
-      <div className={`pointer-events-none absolute inset-x-0 top-0 ${laneRoom}`}>
-        <KoMarks sides={sides} story={story} />
+      <div className={`pointer-events-none absolute inset-x-0 top-0 ${lineRoom}`}>
+        <KoMarks story={story} />
       </div>
-      <div className={`pointer-events-none absolute inset-x-0 top-0 bottom-4 ${laneRoom}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 bottom-4 ${lineRoom}`}>
         <div className="relative h-full">{children}</div>
       </div>
     </div>

@@ -94,7 +94,8 @@ export function ClipRange({ clip, clock, durationMs, viewer, onSeek }: ClipRange
   return (
     <div ref={layerRef} className="absolute -inset-y-1 inset-x-0 z-10">
       <span className="absolute inset-y-0 left-0 bg-ink/70" style={{ width: `${from}%` }} />
-      <span className="absolute inset-y-0 right-0 bg-ink/70" style={{ width: `${100 - to}%` }} />
+      {/* as far as the face of a KO at the very end reaches */}
+      <span className="absolute inset-y-0 -right-3 bg-ink/70" style={{ left: `${to}%` }} />
       <div
         className="absolute inset-y-0 border-y-2 border-strong"
         style={{ left: `${from}%`, width: `${to - from}%` }}

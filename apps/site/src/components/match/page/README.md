@@ -6,8 +6,8 @@ before it is still there at `/match/<id>?page=old`.
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
   as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
-  damage everyone carried and the KOs as the replay's seek line (`timeline/`), the small player that shows what a mark
-  stands for (`clips/`), the sections about everybody (`stats/`), and the part about one player (`player/`).
+  KOs on the replay's seek line (`timeline/`), the small player that shows what a mark stands for (`clips/`), the
+  sections about everybody (`stats/`), and the part about one player (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -24,7 +24,7 @@ on the real map, and the page's pictures are drawn the same way; both change to 
 page asks for the art every 10 seconds for five minutes, then once a minute, and only while its tab is shown
 (`stage/use-match-art.ts`).
 
-While the timeline downloads, and for a match that has none, nothing on the page plays: the lanes are no seek line,
+While the timeline downloads, and for a match that has none, nothing on the page plays: the line only shows its KOs,
 the marks are disabled and the openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`).
 
 ## Saving
@@ -44,8 +44,8 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
-The timeline is a lane for each player: their lives, each climbing in the game's own damage colours up to the KO that
-ended it, with who took it. A KO there opens the small player like any other mark.
+The timeline is one thin line with the face of who took each stock, or in grey who fell. What everyone was at shows in
+the replay's corner, and over the line for the moment pointed at. A KO opens the small player like any other mark.
 
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.

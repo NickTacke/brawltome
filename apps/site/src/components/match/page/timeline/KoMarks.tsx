@@ -1,37 +1,38 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { clipOfKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
-import type { MatchStory, StoryKo } from '../match-story'
+import type { MatchStory } from '../match-story'
 import { isFall } from '../match-story'
-import { LaneStack } from './DamageLanes'
-import type { DamageLane } from './damage-lanes'
+import type { KoPlace } from './ko-places'
+import { koPlacesOf } from './ko-places'
 
-type KoMarkProps = { ko: StoryKo; at: number; story: MatchStory; isTabStop: boolean }
+type KoMarkProps = KoPlace & { story: MatchStory; isTabStop: boolean }
 
-// who took the stock, or who fell, where the life ends: in the time its player takes to come back
-function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
+// who took the stock, or in grey who fell
+function KoMark({ ko, at, nudge, story, isTabStop }: KoMarkProps) {
   const mark = useClipMarks()
-  const by = isFall(ko) ? ko.victim : ko.killer
+  const hasFallen = isFall(ko)
+  const by = hasFallen ? ko.victim : ko.killer
   const nameOf = (slot: number | null) => story.players.find((player) => player.slot === slot)?.name
   const actor = story.players.find((player) => player.slot === by)
-  const byWhom = isFall(ko) ? ', a fall' : `, by ${nameOf(by)}`
+  const byWhom = hasFallen ? ', a fall' : `, by ${nameOf(by)}`
 
   return (
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
       aria-label={`${momentClock(ko.timeMs)}, KO: ${nameOf(ko.victim)} at ${formatDamage(ko.damage)}${byWhom}`}
-      className="group pointer-events-auto absolute inset-y-0 flex w-7 items-center enabled:cursor-pointer justify-center outline-none max-lg:w-5"
-      style={{ left: `${at * 100}%` }}
+      className="group pointer-events-auto absolute inset-y-0 flex -translate-x-1/2 items-center outline-none enabled:cursor-pointer"
+      style={{ left: `calc(${at * 100}% + ${nudge} * var(--face-step))` }}
       {...mark([clipOfKo(story, ko)])}
     >
       {actor ? (
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className="size-(--lane-face,1.25rem) rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
+          className={`size-5 rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-4 max-lg:rounded-sm ${hasFallen ? 'grayscale' : ''}`}
           isDecorative
         />
       ) : null}
@@ -39,19 +40,22 @@ function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
   )
 }
 
-// the KOs on the lanes, each to look at and to play
-export const KoMarks = memo(function KoMarks({ sides, story }: { sides: DamageLane[][]; story: MatchStory }) {
-  const [first] = story.kos
+// the KOs on the seek line, each to look at and to play
+export const KoMarks = memo(function KoMarks({ story }: { story: MatchStory }) {
+  const places = useMemo(() => koPlacesOf(story), [story])
 
   return (
-    <div role="toolbar" tabIndex={-1} aria-label="KOs" data-mini-over onKeyDown={walkMarks} className="outline-none">
-      <LaneStack sides={sides}>
-        {({ lives }) =>
-          lives.map(({ key, to, ko }) =>
-            ko ? <KoMark key={key} ko={ko} at={to} story={story} isTabStop={ko === first} /> : null,
-          )
-        }
-      </LaneStack>
+    <div
+      role="toolbar"
+      tabIndex={-1}
+      aria-label="KOs"
+      data-mini-over
+      onKeyDown={walkMarks}
+      className="relative h-5 outline-none [--face-step:1.5rem] max-lg:[--face-step:1.125rem]"
+    >
+      {places.map((place, index) => (
+        <KoMark key={`${place.ko.victim}-${place.ko.timeMs}`} {...place} story={story} isTabStop={index === 0} />
+      ))}
     </div>
   )
 })
