@@ -1,30 +1,6 @@
-// the keys are every name the insights give a move
+import { moveCodes } from '@brawltome/contracts/match-insights-rules'
 
-const moveCodes: Record<string, string> = {
-  'Neutral light': 'nlight',
-  'Side light': 'slight',
-  'Down light': 'dlight',
-  'Neutral air': 'nair',
-  'Side air': 'sair',
-  'Down air': 'dair',
-  Recovery: 'rec',
-  'Ground pound': 'gp',
-  'Neutral sig': 'nsig',
-  'Side sig': 'ssig',
-  'Down sig': 'dsig',
-  Throw: 'throw',
-  // a greatsword's string after its opener
-  'Neutral bridge': 'nbridge',
-  'Side bridge': 'sbridge',
-  'Down bridge': 'dbridge',
-  'Neutral ender': 'nender',
-  'Side ender': 'sender',
-  'Down ender': 'dender',
-}
-
-export function moveCode(name: string): string {
-  return moveCodes[name] ?? name.toLowerCase()
-}
+export { moveCode } from '@brawltome/contracts/match-insights-rules'
 
 // `Axe side light` becomes `axe slight`
 export function weaponMoveCode(weaponMove: string): string {

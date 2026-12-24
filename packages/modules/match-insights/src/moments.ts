@@ -1,8 +1,8 @@
 import type { Knockout, Moment, Punish, StageHit } from '@brawltome/contracts'
+import { weaponLabel } from '@brawltome/contracts/match-insights-rules'
 import type { MatchFacts } from './facts'
 import { classOf, hasKiller } from './moment-class'
 import { readLead } from './moment-lead'
-import { weaponLabel } from './weapon-names'
 
 type Sources = { facts: MatchFacts; knockouts: Knockout[]; stageHits: StageHit[] }
 

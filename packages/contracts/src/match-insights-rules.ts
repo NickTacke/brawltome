@@ -1,5 +1,5 @@
-// the fixed numbers and rules the match insights are worked out with. kept apart from the schemas, so the browser can read them
-// without loading zod
+// the fixed numbers, names and rules the match insights are worked out with. kept apart from the schemas, so the browser
+// can read them without loading zod
 
 // the lead is sampled this often, from the start of the match
 export const ADVANTAGE_SAMPLE_MS = 500
@@ -34,4 +34,47 @@ export function hasReliableNumbers(checked: { isReliable: boolean; failedChecks:
   const { isReliable, failedChecks } = checked
 
   return isReliable || (failedChecks.length > 0 && failedChecks.every((check) => check === modeCheck))
+}
+
+// the names players know the weapons by, where the game's own name differs
+const weaponLabels: Record<string, string> = {
+  Pistol: 'Blasters',
+  Fists: 'Gauntlets',
+  RocketLance: 'Rocket Lance',
+  Katar: 'Katars',
+  Chakram: 'Chakrams',
+  Unarmed: 'Unarmed',
+}
+
+// `Pistol` is `Blasters`, `RocketLance` is `Rocket Lance`
+export function weaponLabel(weapon: string): string {
+  return weaponLabels[weapon] ?? weapon.replaceAll(/([a-z])([A-Z])/g, '$1 $2')
+}
+
+// moves as players write them; the names on the left are every name the insights give a move
+export const moveCodes: Record<string, string> = {
+  'Neutral light': 'nlight',
+  'Side light': 'slight',
+  'Down light': 'dlight',
+  'Neutral air': 'nair',
+  'Side air': 'sair',
+  'Down air': 'dair',
+  Recovery: 'rec',
+  'Ground pound': 'gp',
+  'Neutral sig': 'nsig',
+  'Side sig': 'ssig',
+  'Down sig': 'dsig',
+  Throw: 'throw',
+  // a greatsword's string after its opener
+  'Neutral bridge': 'nbridge',
+  'Side bridge': 'sbridge',
+  'Down bridge': 'dbridge',
+  'Neutral ender': 'nender',
+  'Side ender': 'sender',
+  'Down ender': 'dender',
+}
+
+// `Neutral light` is `nlight`; a name without a short form stays
+export function moveCode(name: string): string {
+  return moveCodes[name] ?? name.toLowerCase()
 }
