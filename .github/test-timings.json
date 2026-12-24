@@ -162,7 +162,7 @@
     "apps/api/tests/orpc.test.ts": 73,
     "infra/app/tests/rendered-topology.test.ts": 68,
     "packages/foundation/tests/table-drift.test.ts": 67,
-    "packages/modules/replays/tests/clients/moved-tables.postgres.test.ts": 62,
+    "packages/modules/replays/tests/clients/moved-tables.postgres.test.ts": 1675,
     "apps/site/tests/stage-models.test.ts": 58,
     "packages/modules/match-insights/tests/match-kind.test.ts": 57,
     "packages/modules/match-insights/tests/legend-names.test.ts": 55,
