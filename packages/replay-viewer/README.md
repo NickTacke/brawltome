@@ -251,8 +251,8 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 The Save menu in the bar makes an mp4, of the whole match or of a clip, each with a picture of what it saves. The clip
 is the KO that is being watched or was just seen, and else the last ten seconds. Once it is picked it plays over and
 over, and the seek line shows only the part of the match round it. It is dragged there by either end or as a whole, or
-moved with a press beside it. Escape lets go of it, and the replay goes back to where it was. The video is made in the visitor's browser and downloaded there, so
-it costs you nothing and is never uploaded.
+moved with a press beside it. Escape lets go of it, and the replay goes back to where it was. The video is made in the
+visitor's browser and downloaded there, so it costs you nothing and is never uploaded.
 
 It is 1280 × 720 at 60 frames a second and shows what the viewer shows: the camera, the overlays and your
 `drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB. One of up to 57 seconds is made to fit in 20 MB,
