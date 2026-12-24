@@ -265,7 +265,12 @@ describe('Players to Discovery projection delivery', () => {
         expect.objectContaining({ brawlhallaId: 10, matchedAlias: 'Legacy | Player' }),
       ])
 
-      await source.replayDeliveredEvents(firstDelivery.eventIds)
+      // a delivery that crashed before its acknowledgement hands out the same events again
+      await control`
+        UPDATE players.discovery_outbox SET delivered_at = NULL
+        WHERE event_id IN ${control(firstDelivery.eventIds)}
+      `
+
       await expect(discovery.deliverPendingPlayers(source, 100)).resolves.toMatchObject({ appliedEvents: 0 })
       expect(await source.lag()).toBe(0)
 

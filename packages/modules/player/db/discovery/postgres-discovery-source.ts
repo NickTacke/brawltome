@@ -214,17 +214,6 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
       `
     },
 
-    async replayDeliveredEvents(eventIds) {
-      if (eventIds.length === 0) {
-        return
-      }
-
-      await client`
-        UPDATE players.discovery_outbox SET delivered_at = NULL
-        WHERE event_id IN ${client(eventIds)}
-      `
-    },
-
     async withSnapshot<T>(consume: (snapshot: PlayerDiscoverySnapshotStream) => Promise<T>) {
       // boxed, as postgres.js would resolve each element of an array result on its own
       const consumed = await client.begin('isolation level repeatable read read only', async (sql) => {
