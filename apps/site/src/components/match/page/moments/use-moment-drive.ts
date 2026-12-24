@@ -1,9 +1,13 @@
-import { useRef, useState } from 'react'
+import type { ReplayClip } from '@brawltome/replay-viewer'
+import { useEffect, useRef, useState } from 'react'
+import type { Store } from '../../viewer/time-store'
 import { stepOfTime, timeOfStep } from '../../viewer/use-viewer-review'
 import type { Clip } from '../clips/clip'
 import { haltOf } from '../clips/clip'
+import { clipFrom, savedClipOf } from '../clips/saved-clip'
 import type { StoryMoment } from '../match-story'
 import { haltOfMoment } from '../match-story'
+import { useLatest } from '../use-latest'
 import type { MomentFilter } from './moment-progress'
 import { isShown, momentOf, neighbourOf, progressAt } from './moment-progress'
 import type { ReplayAccess } from './use-replay-run'
@@ -41,15 +45,41 @@ function useTarget() {
   return { target: target?.index ?? null, setTarget: setMoment, reachTarget }
 }
 
+// calls onLeft once the clip being picked is no longer the one this page made it, because it was dragged or is over
+function useOwnClip(picked: Store<ReplayClip | null>, onLeft: () => void) {
+  const ownRef = useRef<ReplayClip | null>(null)
+  const onLeftRef = useLatest(onLeft)
+
+  useEffect(
+    () =>
+      picked.subscribe(() => {
+        const { current: own } = ownRef
+        const clip = picked.get()
+
+        if (own && (clip?.fromStep !== own.fromStep || clip.toStep !== own.toStep)) {
+          ownRef.current = null
+          onLeftRef.current()
+        }
+      }),
+    [picked, onLeftRef],
+  )
+
+  return ownRef
+}
+
 // what was clicked: where it begins, the hit it halts on, and its moment when the list holds it. it is over once the
 // replay is moved or plays on past it
-type Asked = { startMs: number; haltMs: number; moment: StoryMoment | null }
+type Asked = { startMs: number; endMs: number; haltMs: number; moment: StoryMoment | null }
 
-type Drive = ReplayAccess & { moments: StoryMoment[] }
+type Drive = ReplayAccess & {
+  moments: StoryMoment[]
+  // the clip being picked in the viewer's save menu, which plays over and over meanwhile
+  picked: Store<ReplayClip | null>
+}
 
 // how the page plays the match moment by moment: a click plays one and the replay halts on its hit, and with stops on it
 // halts on the first hit of every other one too
-export function useMomentDrive({ viewer, clock, moments }: Drive) {
+export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
   const [filter, setFilter] = useState<MomentFilter>(everything)
   const [isStopping, setStopping, isStoppingRef] = useNowState(false)
   const [hasStarted, setHasStarted] = useState(false)
@@ -58,12 +88,34 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
   const [stop, setStop, stopRef] = useNowState<number | null>(null)
   const askedRef = useRef<Asked | null>(null)
   const run = useReplayRun({ viewer, clock })
+  const ownClipRef = useOwnClip(picked, () => setTarget(null))
   const shown = moments.filter((moment) => isShown(moment, filter))
+
+  // makes something else the clip that is being picked, and plays that
+  const pickClip = (clip: ReplayClip, isPlaying: boolean) => {
+    const moved = viewer?.setClip(clip)
+
+    if (viewer && moved) {
+      ownClipRef.current = moved
+      viewer.seek(moved.fromStep)
+
+      if (isPlaying) {
+        viewer.play()
+      }
+    }
+  }
 
   // from a little before it, and no further than its hit
   const play = (asked: Asked) => {
     if (!viewer || !clock) {
       return
+    }
+
+    // the list stays on the moment the clip was made of, wherever in it the replay is
+    if (picked.get()) {
+      pickClip(savedClipOf(clock, asked), true)
+
+      return setTarget(asked.moment)
     }
 
     askedRef.current = asked
@@ -73,7 +125,8 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     run.headFor(asked.haltMs, Math.max(asked.startMs - leadInMs, 0))
   }
 
-  const goTo = (moment: StoryMoment) => play({ startMs: moment.startMs, haltMs: haltOfMoment(moment), moment })
+  const goTo = (moment: StoryMoment) =>
+    play({ startMs: moment.startMs, endMs: moment.endMs, haltMs: haltOfMoment(moment), moment })
 
   // the list goes along when the clip is one of its moments
   const playClip = (clip: Clip) => {
@@ -83,7 +136,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
       setFilter(everything)
     }
 
-    play({ startMs: clip.startMs, haltMs: haltOf(clip), moment: own })
+    play({ startMs: clip.startMs, endMs: clip.endMs, haltMs: haltOf(clip), moment: own })
   }
 
   // on to the next stop from where the clock is, or to the end when there is none
@@ -121,7 +174,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     setStop(null)
     run.forgetStop()
 
-    if (isStoppingRef.current && run.isPlaying()) {
+    if (isStoppingRef.current && run.isPlaying() && !picked.get()) {
       headOn()
     }
   }
@@ -129,6 +182,12 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
   const seekTo = (timeMs: number) => {
     if (!viewer || !clock) {
       return
+    }
+
+    const clip = picked.get()
+
+    if (clip) {
+      return pickClip(clipFrom(clock, clip, timeMs), false)
     }
 
     setHasStarted(true)
@@ -145,7 +204,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
 
     setHasStarted(true)
 
-    if (!run.isHeading()) {
+    if (!run.isHeading() && !picked.get()) {
       playOn()
     }
   }
@@ -160,6 +219,11 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
       setStop(null)
 
       return run.letGo()
+    }
+
+    // a clip that is being picked stays where it is
+    if (picked.get()) {
+      return
     }
 
     const next = shown.find((moment) => run.isAhead(haltOfMoment(moment))) ?? shown[0]
@@ -195,7 +259,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
   const onStep = (step: number) => {
     run.onStep(step)
 
-    if (clock) {
+    if (clock && !picked.get()) {
       reachTarget(timeOfStep(clock, step))
     }
   }

@@ -24,7 +24,6 @@ import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
-import { ClipRange } from './timeline/ClipRange'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -82,7 +81,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const [time] = useState(createTimeStore)
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
-  const drive = useMomentDrive({ viewer, clock, moments: story.moments })
+  const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip })
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
@@ -102,14 +101,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
 
   const timeline = useMemo(
-    () => (
-      <MatchTimeline story={story} replay={replay} time={time} onSeek={canPlay ? seekTo : null}>
-        {clock ? (
-          <ClipRange clip={clip} clock={clock} durationMs={story.durationMs} viewer={viewer} onSeek={seekTo} />
-        ) : null}
-      </MatchTimeline>
-    ),
-    [story, replay, time, clip, clock, viewer, seekTo, canPlay],
+    () => <MatchTimeline story={story} replay={replay} time={time} picked={clip} onSeek={canPlay ? seekTo : null} />,
+    [story, replay, time, clip, seekTo, canPlay],
   )
 
   return (
