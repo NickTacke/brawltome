@@ -180,13 +180,14 @@ describe('the fields a match list gained later', () => {
   function listed(strings: Array<typeof bestString | null>, playedAt: string | null) {
     const players = summary.players.map((listedPlayer, index) => ({ ...listedPlayer, bestString: strings[index] }))
 
-    return { ...summary, playedAt, players }
+    return { ...summary, playedAt, arrivedAt: playedAt, players }
   }
 
   test('a list from an api that does not send them yet still reads', () => {
     const page = { matches: [summary], nextCursor: null }
 
     expect(summary).not.toHaveProperty('playedAt')
+    expect(summary).not.toHaveProperty('arrivedAt')
     expect(summary.players[0]).not.toHaveProperty('bestString')
     expect(recentMatchesSchema.parse(page)).toEqual(page)
   })
