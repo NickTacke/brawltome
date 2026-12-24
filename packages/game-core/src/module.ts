@@ -2,6 +2,7 @@
 import { PAGE_BYTES } from './block-map'
 import { GameStopped } from './game-stopped'
 import type { Pack } from './pack'
+import type { PackReader } from './pack-reader'
 import type { FetchPiece, PagedMemory } from './paged-memory'
 import { createPagedMemory } from './paged-memory'
 
@@ -21,6 +22,8 @@ export type StartedModule = {
   restore: () => void
   // the same after a crash, which leaves the module itself in no state to go on
   restart: () => Promise<void>
+  // more of the saved memory, for a game that is already on
+  useRest: (rest: PackReader) => void
   hold: (slot: number, buttons: number) => void
   setDamage: (slot: number, damage: number) => void
   setWeapon: (slot: number, weapon: string) => void
@@ -138,6 +141,7 @@ export async function startModule(
   fetchPiece: FetchPiece,
 ): Promise<StartedModule> {
   const held = new Map<number, number>()
+  let rest: PackReader | undefined
   let current: Running | GameStopped = await instantiate(module, packs, fetchPiece)
 
   // whatever goes wrong inside the game leaves it halfway through something, so nothing is asked of it after
@@ -174,7 +178,19 @@ export async function startModule(
 
       throwIfClosed()
       current = next
+
+      if (rest) {
+        next.paged.useRest(rest)
+      }
+
       held.clear()
+    },
+    useRest: (reader) => {
+      rest = reader
+
+      if (!(current instanceof GameStopped)) {
+        current.paged.useRest(reader)
+      }
     },
     // the game is told of a change only, as it is by a real player's keys
     hold: (slot, buttons) => {

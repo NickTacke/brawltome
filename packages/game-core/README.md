@@ -83,14 +83,15 @@ The package holds no part of the game. It takes the files from
 | `game.wasm` | the game as WebAssembly |
 | `save.bin` | the part of the started game's memory that every fight needs |
 | `more.bin` | the part that some do |
-| `whole/<piece>.bin` | all of that memory in pieces of 256 KB, for the odd one the other two lack |
+| `rest.bin` | what hardly any fight needs, such as every name the game knows. It comes in while the game is on |
+| `whole/<piece>.bin` | all of that memory in pieces of 256 KB, for the odd one the others lack |
 
-They compress well: the first four are about 11 MB together, and a piece is about 30 KB. The memory is 1.4 GB, so nobody
-reads all pieces.
+They compress well: the first four are about 11 MB together, `rest.bin` is another 15 MB, and a piece is about 30 KB. The
+memory is 1.4 GB, so nobody reads all pieces.
 
 ## Inside
 
-- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`), the calls into it (`module.ts`), and what they mean
-  (`moment.ts`, `string-counter.ts`, `buttons.ts`).
+- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`, `pack-reader.ts`), the calls into it
+  (`module.ts`), and what they mean (`moment.ts`, `string-counter.ts`, `buttons.ts`).
 - **Exposes** `src/index.ts`, and `src/node/index.ts` for everything that needs Node.
 - **Depends on** `@brawltome/replay-core` for the shape of a step's look and the names of moves.

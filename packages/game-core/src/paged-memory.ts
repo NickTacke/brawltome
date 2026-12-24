@@ -4,6 +4,7 @@ import type { BlockMap } from './block-map'
 import { BLOCK_BYTES, createBlockMap, PAGE_BYTES } from './block-map'
 import { PIECE_BYTES } from './game-files'
 import type { Pack } from './pack'
+import type { PackReader } from './pack-reader'
 
 export type FetchPiece = (piece: number) => Uint8Array
 
@@ -60,6 +61,7 @@ export function createPagedMemory(memory: WebAssembly.Memory, packs: Pack[], fet
   const map = createBlockMap(memory, sizeBytes)
   // what a start over puts back next to the packs
   const fetched: Placed[] = []
+  let rest: PackReader | undefined
 
   const takePiece = (piece: number) => {
     const address = piece * PIECE_BYTES
@@ -73,15 +75,32 @@ export function createPagedMemory(memory: WebAssembly.Memory, packs: Pack[], fet
     placeMissing(map, address, bytes, (placed) => fetched.push(placed))
   }
 
+  const takeBlock = (address: number) => {
+    const block = rest?.blockAt(address)
+
+    if (block) {
+      placeMissing(map, address, block, (placed) => fetched.push(placed))
+    } else {
+      takePiece(Math.floor(address / PIECE_BYTES))
+    }
+  }
+
   return {
     bytes: map.bytes,
+    // where a missing block is looked for before a piece is fetched for it. it's never put in its place whole, since
+    // that would make every start over several times as long
+    useRest: (reader: PackReader) => {
+      rest = reader
+    },
     // called by the game, from within a step
     miss: (address: number, length: number) => {
       const start = address >>> 0
       const end = Math.min(start + Math.max(length >>> 0, 1), sizeBytes)
 
-      for (let piece = Math.floor(start / PIECE_BYTES); piece * PIECE_BYTES < end; piece++) {
-        takePiece(piece)
+      for (let block = start - (start % BLOCK_BYTES); block < end; block += BLOCK_BYTES) {
+        if (map.isMissing(block)) {
+          takeBlock(block)
+        }
       }
     },
     // puts the saved game in its place. isNew for memory that was never used, which is all zeros

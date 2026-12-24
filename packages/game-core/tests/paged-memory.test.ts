@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { PAGE_BYTES } from '../src/block-map'
 import { PIECE_BYTES } from '../src/game-files'
 import { readPack } from '../src/pack'
+import { createPackReader } from '../src/pack-reader'
 import { createPagedMemory } from '../src/paged-memory'
 
 type Run = { address: number; bytes: number[] }
@@ -89,6 +90,31 @@ describe('paged memory', () => {
     })
 
     expect([at(pieceAt), at(pieceAt + PIECE_BYTES)]).toEqual([1, 3])
+  })
+
+  test('looks in the rest of the save before it fetches a piece', () => {
+    const { paged, asked, at } = open([{ address: pieceAt, bytes: block(1) }])
+
+    const runs = [
+      { address: pieceAt, bytes: [...block(2), ...block(3)] },
+      { address: pieceAt + 256, bytes: block(4) },
+    ]
+
+    paged.useRest(createPackReader(readPack(packFile(runs, [[pieceAt + 128, 64]]))))
+    paged.bytes()[pieceAt] = 5
+    paged.miss(pieceAt + 60, 128)
+    paged.miss(pieceAt + 260, 1)
+
+    expect([0, 64, 128, 256].map((offset) => at(pieceAt + offset))).toEqual([5, 3, 0, 4])
+    expect(asked).toEqual([])
+
+    paged.miss(pieceAt + 192, 1)
+    expect(at(pieceAt + 192)).toBe(9)
+    expect(asked).toEqual([pieceAt / PIECE_BYTES])
+
+    paged.bytes()[pieceAt + 64] = 6
+    paged.fill(false)
+    expect(at(pieceAt + 64)).toBe(3)
   })
 
   test('starts over from the save, with everything that came in since', () => {

@@ -9,6 +9,7 @@ import { startModule } from './module'
 import type { Moment, Slot } from './moment'
 import { momentOf } from './moment'
 import { readPack } from './pack'
+import { createPackReader } from './pack-reader'
 
 export type PlayerStart = { weapon?: string; damage?: number }
 export type Start = Partial<Record<Slot, PlayerStart>>
@@ -53,6 +54,12 @@ export async function openGame(files: GameFiles): Promise<Game> {
   const known = await about
   const [code, ...packs] = await parts
   const module = await startModule(await WebAssembly.compile(code), packs.map(readPack), files.readPiece)
+
+  // play goes on without it, only slower where the game needs some of it
+  files
+    .read(GAME_FILES.rest)
+    .then((file) => module.useRest(createPackReader(readPack(file))))
+    .catch(() => undefined)
 
   const step = () => momentOf(readLook(module.step()))
 

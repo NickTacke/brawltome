@@ -125,9 +125,9 @@ describe('a game', () => {
   })
 })
 
-describe('the rest of the save', () => {
-  test('is in when the game opens', async () => {
-    const { files, asked } = tinyFiles({ hasRest: true })
+describe('the saved memory', () => {
+  test('some fights need is in when the game opens', async () => {
+    const { files, asked } = tinyFiles({ pack: 'more.bin' })
     const game = await openGame(files)
 
     expect(told(game.reset())).toContain('read 7')
@@ -135,6 +135,47 @@ describe('the rest of the save', () => {
     await game.restart()
     expect(told(game.reset())).toContain('read 7')
     expect(asked).toEqual([])
+  })
+
+  test('hardly any fight needs comes in while the game is on', async () => {
+    const { files, asked } = tinyFiles({ pack: 'rest.bin' })
+    const rest = Promise.withResolvers<void>()
+
+    const game = await openGame({
+      ...files,
+      read: async (file) => {
+        await (file === 'rest.bin' ? rest.promise : undefined)
+
+        return files.read(file)
+      },
+    })
+
+    rest.resolve()
+    await Bun.sleep(1)
+
+    expect(told(game.reset())).toContain('read 7')
+
+    await game.restart()
+    expect(told(game.reset())).toContain('read 7')
+    expect(asked).toEqual([])
+  })
+
+  test('that never comes in is asked for in pieces', async () => {
+    const { files, asked } = tinyFiles({ pack: 'rest.bin' })
+
+    const game = await openGame({
+      ...files,
+      read: async (file) => {
+        if (file === 'rest.bin') {
+          throw new Error('no connection')
+        }
+
+        return files.read(file)
+      },
+    })
+
+    expect(told(game.reset())).toContain('read 9')
+    expect(asked).toHaveLength(1)
   })
 })
 

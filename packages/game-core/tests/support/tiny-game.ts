@@ -155,8 +155,8 @@ export const ABOUT = {
 
 type TinyOptions = {
   about?: unknown
-  // whether the second pack has the missing block
-  hasRest?: boolean
+  // the pack that has the missing block
+  pack?: 'more.bin' | 'rest.bin'
   readPiece?: GameFiles['readPiece']
   // what it says when it takes no more steps
   stopsWith?: string
@@ -165,7 +165,7 @@ type TinyOptions = {
 const sameEverywhere = () => new Uint8Array(PIECE_BYTES).fill(zero + 9)
 
 export function tinyFiles(options: TinyOptions = {}) {
-  const { about = ABOUT, hasRest = false, readPiece = sameEverywhere } = options
+  const { about = ABOUT, pack, readPiece = sameEverywhere } = options
   const { stopsWith = 'no steps for 300 frames' } = options
   const asked: number[] = []
 
@@ -176,7 +176,12 @@ export function tinyFiles(options: TinyOptions = {}) {
       [overAt, encoded(stopsWith)],
       [textAt, encoded(text)],
     ]),
-    'more.bin': packOf(hasRest ? [[MISSING_AT, new Array<number>(64).fill(zero + 7)]] : []),
+    'more.bin': packOf([]),
+    'rest.bin': packOf([]),
+  }
+
+  if (pack) {
+    files[pack] = packOf([[MISSING_AT, new Array<number>(64).fill(zero + 7)]])
   }
 
   const source = {

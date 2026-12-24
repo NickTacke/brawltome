@@ -5,9 +5,11 @@ export const GAME_FILES = {
   // the part of the saved memory every fight needs, and the part that some do
   save: 'save.bin',
   more: 'more.bin',
+  // what hardly any fight needs. it comes in while the game is already on
+  rest: 'rest.bin',
 } as const
 
-// all of the saved memory is there too, cut in pieces, for the odd one the other two lack. a piece is small enough to
+// all of the saved memory is there too, cut in pieces, for the odd one the others lack. a piece is small enough to
 // come in within a few pictures
 export const PIECE_BYTES = 262_144
 export const pieceFile = (piece: number) => `whole/${piece}.bin`
