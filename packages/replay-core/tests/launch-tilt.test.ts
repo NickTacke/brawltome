@@ -113,13 +113,14 @@ const hitAt = (step: number, strength: number, angle: number): ReplayLaunch => (
   angleBeforeDi: null,
 })
 
-type Combo = { launches?: ReplayLaunch[]; vx: number[]; vy?: number[]; hitstun?: Array<[number, boolean]> }
+type Runs = Array<[number, boolean]>
+type Combo = { launches?: ReplayLaunch[]; vx: number[]; vy?: number[]; hitstun?: Runs; inAir?: Runs }
 
 // a player facing left, hit to the right
-const comboOf = ({ launches, vx, vy, hitstun = [[0, true]] }: Combo): Timeline => {
+const comboOf = ({ launches, vx, vy, hitstun = [[0, true]], inAir = [[0, true]] }: Combo): Timeline => {
   const timeline = launched({ facingRight: false, vx: 0, vy: 0 })
   const still = vx.map(() => 0)
-  const state = { ...timeline.state['1'], hitstun }
+  const state = { ...timeline.state['1'], hitstun, inAir }
 
   return {
     ...timeline,
@@ -190,11 +191,22 @@ describe('the tilt of a player hit again', () => {
   })
 
   test('starts a step after the hit that sends them flying', () => {
-    const hitstun: Array<[number, boolean]> = [[1, true]]
+    const hitstun: Runs = [[1, true]]
     const timeline = comboOf({ launches: [hitAt(1, 90, 0)], vx: [80, 0, 88], hitstun })
 
     expect(poseAt(timeline, '1', 1)?.tilt).toBeUndefined()
     expect(poseAt(timeline, '1', 2)?.tilt).toBeDefined()
+  })
+
+  test('is back after a bounce, without another hit', () => {
+    const inAir: Runs = [
+      [0, true],
+      [2, false],
+      [3, true],
+    ]
+    const timeline = comboOf({ launches: [hitAt(0, 90, 0)], vx: [0, 88, 86, 84], inAir })
+
+    expect([1, 2, 3].map((step) => poseAt(timeline, '1', step)?.tilt !== undefined)).toEqual([true, false, true])
   })
 
   test('does not come back once they slowed down, until the next hit', () => {
