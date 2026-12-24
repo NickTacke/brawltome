@@ -32,10 +32,10 @@ export function ladderSeason(season: number, ladders: Ladder[]): PlayerHistoryCo
   return { season, ladders }
 }
 
-type SampleMatch = { id: string; playedAt?: string | null; sides: [number[], number[]] }
+type SampleMatch = { id: string; playedAt?: string | null; arrivedAt?: string | null; sides: [number[], number[]] }
 
 // a ranked match the first side won
-export function matchOf({ id, playedAt = null, sides }: SampleMatch): MatchSummaryContract {
+export function matchOf({ id, playedAt = null, arrivedAt = null, sides }: SampleMatch): MatchSummaryContract {
   const hasTeams = sides[0].length > 1
 
   const players = sides.flatMap((side, sideIndex) =>
@@ -67,6 +67,7 @@ export function matchOf({ id, playedAt = null, sides }: SampleMatch): MatchSumma
     durationMs: 90_000,
     parsedAt: '2026-12-23T10:00:00.000Z',
     playedAt,
+    arrivedAt,
     mapPictureUrl: null,
     players: players.map((player, index) => ({ ...player, slot: index + 1 })),
   }

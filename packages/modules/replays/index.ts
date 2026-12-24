@@ -16,6 +16,7 @@ import { addLowPriority } from './migrations/0012-add-low-priority'
 import { addKeptUntil } from './migrations/0013-add-kept-until'
 import { addListedAt } from './migrations/0014-add-listed-at'
 import { addIsPrivate } from './migrations/0015-add-is-private'
+import { indexFileArrivals } from './migrations/0016-index-file-arrivals'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
@@ -74,6 +75,7 @@ const migrations = [
   addKeptUntil,
   addListedAt,
   addIsPrivate,
+  indexFileArrivals,
 ] as const
 
 export const replaysModule = {

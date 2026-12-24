@@ -9,7 +9,7 @@ export type PlayerMatch = {
   line: Line
   // the other player of a side of two
   partner: LadderPartner | null
-  // null when no upload says when it was played
+  // by its upload, or about when, by its arrival from another site; null when neither tells
   playedAt: number | null
 }
 
@@ -37,7 +37,7 @@ export function playerMatches(
 ): PlayerMatch[] {
   return matches.map((match) => {
     const line = lineOf(match, playerId)
-    const playedAt = playedAtOf(match)
+    const playedAt = playedAtOf(match) ?? match.arrivedAt ?? null
 
     return { line, partner: partnerIn(line, onLadder), playedAt: playedAt === null ? null : Date.parse(playedAt) }
   })
