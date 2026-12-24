@@ -1,5 +1,4 @@
 import { useCallback } from 'react'
-import { fixEncoding } from '../../lib'
 import type { FoundGuild } from '../../server/guild-board'
 import { findGuild } from '../../server/guild-board'
 import { BoardFind } from '../leaderboard/find/BoardFind'
@@ -13,10 +12,10 @@ function FoundGuildFacts({ guild, query, order }: { guild: FoundGuild; query: st
     <>
       <span className="min-w-7 shrink-0 text-left numeric text-sm text-soft">{guild.place}</span>
       <span dir="auto" className={`min-w-0 flex-1 truncate text-left font-semibold ${guildNameColour(guild.tier)}`}>
-        <HighlightedText text={fixEncoding(guild.clanName)} query={query} />
+        <HighlightedText text={guild.name} query={query} />
       </span>
       <span className="shrink-0 text-right numeric font-semibold text-strong">
-        <GuildNumber guild={guild} column={order} isRanked={false} />
+        <GuildNumber value={guild.value} column={order} isRanked={false} />
       </span>
     </>
   )
@@ -30,7 +29,7 @@ export function GuildFind({ order, onFind }: { order: GuildOrder; onFind: (guild
       label="Find a guild or a place on this board"
       placeholder="Guild or place"
       find={find}
-      rowKey={({ clanId }) => String(clanId)}
+      rowKey={({ id }) => String(id)}
       renderRow={(guild, query) => <FoundGuildFacts guild={guild} query={query} order={order} />}
       onFind={onFind}
     />

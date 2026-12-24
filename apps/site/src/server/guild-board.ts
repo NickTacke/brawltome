@@ -21,4 +21,4 @@ export const findGuild = createServerFn({ method: 'GET' })
   .validator(({ order, text }: FindRequest) => ({ order: parseGuildOrder(order), text: textLimits.parse(text) }))
   .handler(({ data }) => loadGuildFind(data.order, data.text))
 
-export type { FoundGuild, GuildBoardPage, GuildEntry } from './load-guild-board'
+export type { FoundGuild, GuildBoardPage, GuildStanding } from './load-guild-board'

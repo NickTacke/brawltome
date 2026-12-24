@@ -1,18 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { Member, MemberSummary } from '../src/components/guild/roster'
+import type { MemberSummary } from '../src/components/guild/roster'
 import { countByRole, filterMembers, rankMembers, sortMembers, topContributors } from '../src/components/guild/roster'
-
-function member(brawlhallaId: number, overrides: Partial<Member> = {}): Member {
-  return {
-    brawlhallaId,
-    name: `Player${brawlhallaId}`,
-    rank: 'Member',
-    joinDate: null,
-    xp: '0',
-    guildPoints: null,
-    ...overrides,
-  }
-}
+import { guildMember as member } from './guild-fixtures'
 
 function summary(brawlhallaId: number, rating: number | null, mainLegend: string | null): MemberSummary {
   return { brawlhallaId, rating, wins: 1, games: 2, mainLegend, seenAt: null }
@@ -20,19 +9,13 @@ function summary(brawlhallaId: number, rating: number | null, mainLegend: string
 
 describe('rankMembers', () => {
   test('orders by xp, highest first, and numbers the placements', () => {
-    const ranked = rankMembers([member(1, { xp: '5' }), member(2, { xp: '50' }), member(3, { xp: '9' })], [])
+    const ranked = rankMembers([member(1, { xp: 5 }), member(2, { xp: 50 }), member(3, { xp: 9 })], [])
 
     expect(ranked.map(({ brawlhallaId, placement }) => [brawlhallaId, placement])).toEqual([
       [2, 1],
       [3, 2],
       [1, 3],
     ])
-  })
-
-  test('compares xp beyond the safe integer range exactly', () => {
-    const ranked = rankMembers([member(1, { xp: '9007199254740992' }), member(2, { xp: '9007199254740993' })], [])
-
-    expect(ranked[0]?.brawlhallaId).toBe(2)
   })
 
   test('a member without a summary has no elo or main legend', () => {
@@ -50,16 +33,12 @@ describe('rankMembers', () => {
   })
 
   test('an unknown role is a member', () => {
-    expect(rankMembers([member(1, { rank: 'Warlord' })], [])[0]?.roleGroup).toBe('member')
-    expect(rankMembers([member(1, { rank: null })], [])[0]?.roleGroup).toBe('member')
+    expect(rankMembers([member(1, { role: 'Warlord' })], [])[0]?.roleGroup).toBe('member')
+    expect(rankMembers([member(1, { role: null })], [])[0]?.roleGroup).toBe('member')
   })
 
   test('known roles ignore case', () => {
-    expect(rankMembers([member(1, { rank: 'LEADER' })], [])[0]?.roleGroup).toBe('leader')
-  })
-
-  test('repairs a broken name', () => {
-    expect(rankMembers([member(1, { name: 'MÃ¼ller' })], [])[0]?.displayName).toBe('Müller')
+    expect(rankMembers([member(1, { role: 'LEADER' })], [])[0]?.roleGroup).toBe('leader')
   })
 
   test('a missing or blank name falls back to the id', () => {
@@ -78,7 +57,7 @@ describe('topContributors', () => {
   })
 
   test('a guild under three members leaves the other slots out', () => {
-    const ranked = rankMembers([member(1, { guildPoints: '10' }), member(2, { guildPoints: '20' })], [])
+    const ranked = rankMembers([member(1, { guildPoints: 10 }), member(2, { guildPoints: 20 })], [])
 
     expect(topContributors(ranked).map(({ brawlhallaId }) => brawlhallaId)).toEqual([2, 1])
   })
@@ -86,16 +65,16 @@ describe('topContributors', () => {
   test('stops at three and counts missing points as zero', () => {
     const members = [
       member(1, { guildPoints: null }),
-      member(2, { guildPoints: '3' }),
-      member(3, { guildPoints: '2' }),
-      member(4, { guildPoints: '1' }),
+      member(2, { guildPoints: 3 }),
+      member(3, { guildPoints: 2 }),
+      member(4, { guildPoints: 1 }),
     ]
 
     expect(topContributors(rankMembers(members, [])).map(({ brawlhallaId }) => brawlhallaId)).toEqual([2, 3, 4])
   })
 
   test('ties go to the higher xp placement', () => {
-    const members = [member(1, { xp: '1', guildPoints: '5' }), member(2, { xp: '9', guildPoints: '5' })]
+    const members = [member(1, { xp: 1, guildPoints: 5 }), member(2, { xp: 9, guildPoints: 5 })]
 
     expect(topContributors(rankMembers(members, []))[0]?.brawlhallaId).toBe(2)
   })
@@ -104,9 +83,9 @@ describe('topContributors', () => {
 describe('roster views', () => {
   const roster = rankMembers(
     [
-      member(1, { name: 'Alpha', rank: 'Leader', xp: '1' }),
-      member(2, { name: 'Beta', rank: 'Officer', xp: '3' }),
-      member(3, { name: 'Gamma', rank: 'Recruit', xp: '2' }),
+      member(1, { name: 'Alpha', role: 'Leader', xp: 1 }),
+      member(2, { name: 'Beta', role: 'Officer', xp: 3 }),
+      member(3, { name: 'Gamma', role: 'Recruit', xp: 2 }),
     ],
     [summary(3, 1500, null)],
   )

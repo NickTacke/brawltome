@@ -14,6 +14,7 @@ import {
   winRatePercent,
 } from '../src/components/guild/ranked-statistics'
 import type { MemberSummary, RankedMember } from '../src/components/guild/roster'
+import { guildMember } from './guild-fixtures'
 
 const dayMs = 24 * 60 * 60 * 1000
 const now = new Date('2026-11-09T12:00:00.000Z')
@@ -28,12 +29,7 @@ function summary(overrides: Partial<MemberSummary> = {}): MemberSummary {
 
 function member(brawlhallaId: number, elo: number | null): RankedMember {
   return {
-    brawlhallaId,
-    name: `Player${brawlhallaId}`,
-    rank: 'Member',
-    joinDate: null,
-    xp: '1',
-    guildPoints: null,
+    ...guildMember(brawlhallaId),
     placement: brawlhallaId,
     displayName: `Player${brawlhallaId}`,
     roleGroup: 'member',

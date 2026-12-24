@@ -1,7 +1,6 @@
-import type { ClanProfileContract } from '@brawltome/contracts'
-import { fixEncoding } from '../../lib'
+import type { GuildDetailContract } from '@brawltome/contracts'
 
-export type Member = ClanProfileContract['members'][number]
+export type Member = GuildDetailContract['members'][number]
 // what we know of a member's 1v1, from the newest season we saw them play
 export type MemberSummary = {
   brawlhallaId: number
@@ -42,26 +41,14 @@ function toRoleGroup(role: string | null): RoleGroup {
   return 'member'
 }
 
-// xp and points are decimal strings that can pass the safe integer range
-function compareDecimal(left: string, right: string): number {
-  const leftValue = BigInt(left)
-  const rightValue = BigInt(right)
-
-  if (leftValue === rightValue) {
-    return 0
-  }
-
-  return leftValue < rightValue ? -1 : 1
-}
-
 function displayNameOf(member: Member): string {
-  return fixEncoding(member.name).trim() || `Player ${member.brawlhallaId}`
+  return member.name?.trim() || `Player ${member.brawlhallaId}`
 }
 
 // by XP placement, highest first
 export function rankMembers(members: Member[], summaries: MemberSummary[]): RankedMember[] {
   const summaryById = new Map(summaries.map((summary) => [summary.brawlhallaId, summary]))
-  const byXp = [...members].sort((left, right) => compareDecimal(right.xp, left.xp))
+  const byXp = [...members].sort((left, right) => right.xp - left.xp)
 
   return byXp.map((member, index) => {
     const summary = summaryById.get(member.brawlhallaId)
@@ -70,7 +57,7 @@ export function rankMembers(members: Member[], summaries: MemberSummary[]): Rank
       ...member,
       placement: index + 1,
       displayName: displayNameOf(member),
-      roleGroup: toRoleGroup(member.rank),
+      roleGroup: toRoleGroup(member.role),
       mainLegend: summary?.mainLegend ?? null,
       elo: summary?.rating ?? null,
     }
@@ -90,7 +77,7 @@ export function countByRole(members: RankedMember[]): Record<RoleGroup, number> 
 // at most three by guild points, ties go to the higher XP placement
 export function topContributors(members: RankedMember[]): RankedMember[] {
   const sorted = [...members].sort((left, right) => {
-    const byPoints = compareDecimal(right.guildPoints ?? '0', left.guildPoints ?? '0')
+    const byPoints = (right.guildPoints ?? 0) - (left.guildPoints ?? 0)
 
     return byPoints || left.placement - right.placement
   })
@@ -112,7 +99,7 @@ export function filterMembers(members: RankedMember[], role: RoleFilter, search:
 }
 
 function joinedTime(member: RankedMember): number {
-  return member.joinDate ? new Date(member.joinDate).getTime() : Number.POSITIVE_INFINITY
+  return member.joinedAt ? new Date(member.joinedAt).getTime() : Number.POSITIVE_INFINITY
 }
 
 function compareMembers(left: RankedMember, right: RankedMember, key: SortKey): number {
