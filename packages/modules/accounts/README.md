@@ -63,7 +63,8 @@ sessions take no advisory lock: each session write is a single statement.
 - `requireAccount`, for another module's calls that need a signed-in visitor
 - `createAccountsJobs`, for the operations worker's job list, `accountsJobContracts`, for the app's list of job kinds,
   and `primaryPlayerVerificationContract`
-- the account types, `MAX_PINNED_PLAYERS` and `InvalidPinnedPlayerError`
+- the account types other packages use: `Account`, `Accounts`, `DiscordSignInProfile` and
+  `PrimaryPlayerVerificationAttempt`
 - `@brawltome/accounts/dead-letter-hooks`, which shows a dead letter's proof effects in the dead-letter CLI
 - `@brawltome/accounts/testing`, for tests only
 
