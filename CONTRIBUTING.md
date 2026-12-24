@@ -18,7 +18,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/foundation` | Shared database client, the migration and module types, and the migration runner (`@brawltome/foundation/migrations`, which only tooling and tests may import) |
 | `packages/bhapi` | Brawlhalla API client (V0 keyed, V1 keyless) |
 | `packages/s3` | S3 client: the R2 object store for the api's replay files and art |
-| `packages/contracts` | Generated OpenAPI + Rust contracts (CI checks they are up to date) |
+| `packages/contracts` | Schemas of the API's answers, and the OpenAPI document + Rust client generated from the desktop app's ones (CI checks they are up to date) |
 | `packages/api-client` | `@brawltome/api-client`, the client of the public API, published to npm; imports no workspace package |
 | `packages/replay-core` | `@brawltome/replay-core`, published to npm: plays a replay timeline back without art (poses, objects, the game's camera). The match page and the viewer share it |
 | `packages/replay-art` | Loads and draws BrawlTome's converted game art, for the match page and `packages/match-drawing`. Not published |
