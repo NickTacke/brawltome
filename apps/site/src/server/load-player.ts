@@ -4,6 +4,7 @@ import type {
   PlayerContract,
   PlayerEsportsContract,
   PlayerHistoryContract,
+  PlayerLegendPlacesContract,
   PlayerRankedProfileContract,
   SeasonStartContract,
 } from '@brawltome/contracts'
@@ -14,6 +15,7 @@ import {
   playerClanMembershipSchema,
   playerEsportsSchema,
   playerHistorySchema,
+  playerLegendPlacesSchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'
 import type { MatchList } from '../components/matches/matches-model'
@@ -50,6 +52,8 @@ export type PlayerPage = {
   seasonStarts: SeasonStartContract[]
   // their 2v2 teams and solo queue, a season each
   ladderSeasons: PlayerHistoryContract[]
+  // where they stand among the best players of each of their legends
+  legendPlaces: PlayerLegendPlacesContract['places']
   // the first page of the ones whose replay somebody uploaded
   matches: MatchList<MatchSummaryContract>
   // one clock for anything that depends on the time, so the server render and hydration can't disagree
@@ -137,20 +141,35 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
   return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
 }
 
+async function readLegendPlaces(playerId: number): Promise<PlayerPage['legendPlaces']> {
+  const description = `load legend places of player ${playerId}`
+
+  const { places } = await readApi(
+    `/players/${playerId}/legend-places`,
+    playerLegendPlacesSchema,
+    description,
+    optionalRead,
+  )
+
+  return places
+}
+
 const loadLadders = createLaddersByModeLoader()
 
 export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadders): Promise<PlayerPage | null> {
   const startsRead = readSeasonStarts()
 
-  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches, ladders] = await Promise.all([
-    readRequiredParts(playerId),
-    readClan(playerId),
-    startsRead,
-    readEsports(playerId),
-    readLadderSeasons(playerId, startsRead),
-    readMatches(playerId),
-    loadCurrentLadders(),
-  ])
+  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, legendPlaces, matches, ladders] =
+    await Promise.all([
+      readRequiredParts(playerId),
+      readClan(playerId),
+      startsRead,
+      readEsports(playerId),
+      readLadderSeasons(playerId, startsRead),
+      readOptional(() => readLegendPlaces(playerId), []),
+      readMatches(playerId),
+      loadCurrentLadders(),
+    ])
 
   // some players we only know by id, from a leaderboard or a teammate
   if (!known?.name) {
@@ -170,5 +189,13 @@ export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadd
 
   const homeLadders = homeLaddersOf(known, ranked, ladders)
 
-  return { player, homeLadders, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
+  return {
+    player,
+    homeLadders,
+    seasonStarts,
+    ladderSeasons,
+    legendPlaces,
+    matches,
+    loadedAt: new Date().toISOString(),
+  }
 }

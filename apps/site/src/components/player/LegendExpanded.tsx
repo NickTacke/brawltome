@@ -1,6 +1,9 @@
 import { legendWeapons } from '@brawltome/contracts/legend-weapons'
 import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
+import type { LegendPlace } from './LegendPlace'
+import { LegendPlaceLinks } from './LegendPlace'
 import {
   bestRating,
   formatCompact,
@@ -16,7 +19,13 @@ import { DetailStat } from './StatCells'
 import { WinBar, WinRateLabel } from './WinBar'
 import type { CareerLegend, RankedLegend } from './weapon-stats'
 
-type LegendExpandedProps = { legend: CareerLegend; ranked: RankedLegend | undefined; onClose: () => void }
+type LegendExpandedProps = {
+  playerId: number
+  legend: CareerLegend
+  ranked: RankedLegend | undefined
+  place: LegendPlace | undefined
+  onClose: () => void
+}
 
 function ratio(top: number, bottom: number): number {
   return bottom > 0 ? top / bottom : 0
@@ -60,7 +69,7 @@ function CombatStats({ legend }: { legend: CareerLegend }) {
   )
 }
 
-function RankedSummary({ ranked }: { ranked: RankedLegend }) {
+function RankedSummary({ ranked, places }: { ranked: RankedLegend; places: ReactNode }) {
   const peak = bestRating(ranked.rating, ranked.peakRating)
 
   return (
@@ -68,7 +77,10 @@ function RankedSummary({ ranked }: { ranked: RankedLegend }) {
       <div className="flex items-center gap-3">
         <img src={rankBanner(ranked.tier)} alt="" className="h-16 w-12 shrink-0 object-contain" />
         <div className="min-w-0">
-          <div className="truncate font-bold text-text">{tierName(ranked.tier)}</div>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <div className="truncate font-bold text-text">{tierName(ranked.tier)}</div>
+            {places}
+          </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-2xl leading-none font-bold tracking-tight text-strong">
               {formatGrouped(ranked.rating)}
@@ -135,7 +147,9 @@ function LegendWeapons({ legend }: { legend: CareerLegend }) {
   )
 }
 
-export function LegendExpanded({ legend, ranked, onClose }: LegendExpandedProps) {
+export function LegendExpanded({ playerId, legend, ranked, place, onClose }: LegendExpandedProps) {
+  const places = place && <LegendPlaceLinks {...{ place, playerId }} legendKey={legend.legendNameKey} />
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -164,7 +178,7 @@ export function LegendExpanded({ legend, ranked, onClose }: LegendExpandedProps)
           <RecordLine wins={legend.wins} games={legend.games} />
           <CombatStats legend={legend} />
         </div>
-        {ranked && <RankedSummary ranked={ranked} />}
+        {ranked && <RankedSummary ranked={ranked} places={places} />}
       </div>
       <LegendWeapons legend={legend} />
     </div>

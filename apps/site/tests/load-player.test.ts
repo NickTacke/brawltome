@@ -51,7 +51,19 @@ const ranked = {
 const esportsPath = '/players/7/esports'
 const historyPath = '/players/7/history?season=43'
 const matchesPath = '/players/7/matches?limit=50'
+const placesPath = '/players/7/legend-places'
 const esportsProfile = { earnings: 1200, rankings: [], results: [] }
+
+const adaPlace = {
+  legend: { id: 14, name: 'Ada' },
+  rank: { region: 3, global: 7 },
+  region: 'EU',
+  rating: 1979,
+  peakRating: 2002,
+  wins: 92,
+  games: 171,
+  seenAt: observedAt,
+}
 
 const ladders = [
   { mode: '1v1', partner: null, before: null, points: [], sessions: [] },
@@ -74,6 +86,7 @@ function healthyAnswers(): Answers {
     [esportsPath]: { status: 200, body: { profile: null, freshness: 'fresh' } },
     [historyPath]: { status: 200, body: { season: 43, ladders } },
     [matchesPath]: { status: 200, body: { matches: [], nextCursor: null } },
+    [placesPath]: { status: 200, body: { season: 43, seasonStartedAt: observedAt, places: [adaPlace] } },
   }
 }
 
@@ -345,6 +358,14 @@ describe('loadPlayer', () => {
     })
   })
 
+  test('has their places on the legend boards, and loads without them when that read fails', async () => {
+    stubApi(healthyAnswers())
+    expect((await loadPlayer(7))?.legendPlaces).toEqual([adaPlace])
+
+    stubApi(failing(placesPath))
+    expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, legendPlaces: [] })
+  })
+
   test("returns the player's esports profile", async () => {
     stubApi({
       ...healthyAnswers(),
@@ -429,7 +450,7 @@ describe('loadPlayer', () => {
     expect(waitedMs).toBeLessThan(4_000)
   }, 6_000)
 
-  test.each([esportsPath, historyPath])(
+  test.each([esportsPath, historyPath, placesPath])(
     'a %s without an answer holds the page up for 3 s at most',
     async (path) => {
       stubApiSilentAt(path)
