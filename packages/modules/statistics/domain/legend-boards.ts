@@ -1,7 +1,7 @@
 import { everyRegion } from '@brawltome/contracts'
 import type { LegendLook, LegendStanding } from '@brawltome/player'
 
-// with fewer games a legend's Elo is mostly the one it started the season with
+// V1 leaves out some legends with fewer games, so a board from below this would miss players
 export const boardGamesFloor = 10
 
 // a player on one legend, and the look its numbers are from

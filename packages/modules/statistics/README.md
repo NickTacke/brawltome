@@ -29,7 +29,7 @@ API, in this order:
 2. Players who failed before
 3. Players who have played since their last read, or whose picks are older than six days, longest ago first
 
-Nobody is read twice within a day. A legend's rating is never above the player's own, so with everybody from 1800 a
+Nobody is read twice within a day. A legend's rating is almost never above the player's own, so with everybody from 1800 a
 legend's best players with at least ten games are complete down to 1800. The job can read 11,520 players a day. That
 is enough for about 25,000 players from 1800, and with more of them the picks get days old. Somebody who drops below
 1800 is read once more a day later, and after that every six days: those who reach diamond next season can then be
@@ -71,13 +71,15 @@ It answers no legends until 400 players were seen, and nothing at all before a s
 ## Legend boards
 
 `GET /v1/legends/{legend}/players` has the players with the highest Elo on a legend this season, from 1800 Elo and ten
-games on it, 50 to a page. It is in the docs at `/docs`, and our own site calls the same one: a caller needs a key, or
+games on it, 50 to a page. V1 leaves out some of a player's legends with fewer games, but in December 2026 none of the
+477 with ten or more that we could check. The endpoint is in the docs at `/docs`, and our own site calls the same one: a caller needs a key, or
 our internal secret, which isn't counted. Within v1 a field is only added, never removed or changed. The shape is in
 `packages/contracts/src/legend-players.ts`.
 
 A player counts by the newest look we had at them, from `season_picks` or from a profile refresh, which is often newer
 for players whose profile somebody opened. Their own 1v1 rating comes from the same look, so the two in a row belong
-together. Their name, main legend and tier are what the player module knows now, and Valhallan comes from the boards of
+together, and the main legend is the one they played most in it. Their name and tier are what the player module knows
+now, and Valhallan comes from the boards of
 `ranking`, which the API process hands in through `PlayerRuntime`.
 
 The boards of all legends are read together, at most every five minutes, which is how often the job stores new looks.

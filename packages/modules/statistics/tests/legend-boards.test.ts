@@ -101,10 +101,10 @@ describe('finding a legend', () => {
     ['Red Raptor', 17],
     ['qinghua & baobao', 72],
   ])('knows %s', (text, legendId) => {
-    expect(findLegend(text)?.heroId).toBe(legendId)
+    expect(findLegend(text)?.id).toBe(legendId)
   })
 
-  test.each(['random', '2', '9999', 'ada2', '&', ''])('knows no legend by %p', (text) => {
+  test.each(['random', '2', '9999', '-14', '1.4', 'ada2', '&', ''])('knows no legend by %p', (text) => {
     expect(findLegend(text)).toBeNull()
   })
 })

@@ -8,9 +8,10 @@ import {
 } from '@brawltome/contracts'
 import { createReadCache } from '@brawltome/foundation'
 import type { createSeasonStartsReader, PlayerRuntime } from '@brawltome/player'
-import { createPlayerStandingsReader, mapMainLegend } from '@brawltome/player'
+import { createPlayerStandingsReader } from '@brawltome/player'
 import type { BoardPage } from '../domain/legend-boards'
 import { boardPage } from '../domain/legend-boards'
+import type { PlayerDetails } from './describe-players'
 import { describePlayers } from './describe-players'
 import { findLegend } from './find-legend'
 import { inputRules } from './input-rules'
@@ -20,6 +21,22 @@ import { readLegendBoards } from './read-legend-boards'
 const boardsLifetimeMs = 5 * 60 * 1000
 
 const legendNotFound = { status: 404, message: 'No legend has this name or id' }
+
+function mapStanding(standing: BoardPage['standings'][number], { player, tier }: PlayerDetails): LegendPlayerContract {
+  const { place, look, rating, peakRating, wins, games } = standing
+
+  return {
+    place,
+    player,
+    region: look.region,
+    rating,
+    peakRating,
+    wins,
+    games,
+    oneVsOne: { rating: look.rating, tier },
+    seenAt: look.observedAt.toISOString(),
+  }
+}
 
 // what the docs describe and our own site calls too. it only reads what we store
 export function createLegendPlayersProcedure(
@@ -41,17 +58,13 @@ export function createLegendPlayersProcedure(
   }, boardsLifetimeMs)
 
   async function describeStandings(standings: BoardPage['standings']): Promise<LegendPlayerContract[]> {
-    const details = await describePlayers(
-      runtime,
-      standingsReader,
-      standings.map(({ look }) => look),
-    )
+    const looks = standings.map(({ look }) => look)
+    const detailsById = await describePlayers(runtime, standingsReader, looks)
 
-    return details.map(({ player, tier }, index) => {
-      const { look, legendId: _, ...numbers } = standings[index]
-      const { region, rating, observedAt } = look
+    return standings.flatMap((standing) => {
+      const details = detailsById.get(standing.look.brawlhallaId)
 
-      return { player, region, ...numbers, oneVsOne: { rating, tier }, seenAt: observedAt.toISOString() }
+      return details ? [mapStanding(standing, details)] : []
     })
   }
 
@@ -69,7 +82,7 @@ export function createLegendPlayersProcedure(
     .output(legendPlayersAnswerSchema)
     .handler(async ({ input, errors }) => {
       const { region = everyRegion, page = 1 } = input
-      const legend = mapMainLegend(findLegend(input.legend)?.heroId ?? null)
+      const legend = findLegend(input.legend)
 
       if (!legend) {
         throw errors.LEGEND_NOT_FOUND()

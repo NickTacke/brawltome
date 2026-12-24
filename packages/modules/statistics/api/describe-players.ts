@@ -3,7 +3,7 @@ import type { LegendLook, PlayerRuntime, PlayerStandings, PlayerStandingsReader 
 import { mapMainLegend, officialTier, readPlayerGuilds } from '@brawltome/player'
 
 type BoardPlayer = Pick<LegendLook, 'brawlhallaId' | 'region' | 'mostPlayedLegendId'>
-type PlayerDetails = Pick<LegendPlayerContract, 'player'> & { tier: string | null }
+export type PlayerDetails = Pick<LegendPlayerContract, 'player'> & { tier: string | null }
 
 // a tier of an earlier season says nothing about this one
 function currentTier(standings: PlayerStandings | undefined, season: number, isListedValhallan: boolean) {
@@ -12,12 +12,12 @@ function currentTier(standings: PlayerStandings | undefined, season: number, isL
   return standing?.season === season ? officialTier(standing.tier, isListedValhallan) : null
 }
 
-// who the players of a board are, in the order given
+// who the players of a board are, by id
 export async function describePlayers(
   { database, player: others }: PlayerRuntime,
   standingsReader: PlayerStandingsReader,
   players: readonly BoardPlayer[],
-): Promise<PlayerDetails[]> {
+): Promise<Map<number, PlayerDetails>> {
   const ids = players.map(({ brawlhallaId }) => brawlhallaId)
 
   const [{ season, players: known }, guildById, placesById] = await Promise.all([
@@ -28,17 +28,19 @@ export async function describePlayers(
 
   const standingsById = new Map(known.map((standings) => [standings.brawlhallaId, standings]))
 
-  return players.map(({ brawlhallaId, mostPlayedLegendId }) => {
-    const standings = standingsById.get(brawlhallaId)
-    const isListedValhallan = placesById.get(brawlhallaId)?.valhallan?.oneVsOne === true
+  return new Map(
+    players.map(({ brawlhallaId, mostPlayedLegendId }) => {
+      const standings = standingsById.get(brawlhallaId)
+      const isListedValhallan = placesById.get(brawlhallaId)?.valhallan?.oneVsOne === true
 
-    const player = {
-      brawlhallaId,
-      name: standings?.name ?? null,
-      mainLegend: mapMainLegend(standings?.mainLegendId ?? mostPlayedLegendId),
-      guild: guildById.get(brawlhallaId) ?? null,
-    }
+      const player = {
+        brawlhallaId,
+        name: standings?.name ?? null,
+        mainLegend: mapMainLegend(mostPlayedLegendId),
+        guild: guildById.get(brawlhallaId) ?? null,
+      }
 
-    return { player, tier: currentTier(standings, season, isListedValhallan) }
-  })
+      return [brawlhallaId, { player, tier: currentTier(standings, season, isListedValhallan) }]
+    }),
+  )
 }

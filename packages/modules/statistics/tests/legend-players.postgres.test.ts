@@ -26,6 +26,7 @@ const dirk = 104
 const eva = 105
 const finn = 106
 const gwen = 107
+const hugo = 108
 
 const internalCaller = { context: { isInternalCaller: true } }
 
@@ -86,6 +87,7 @@ beforeAll(async () => {
   await insertReset(database, { firstId: 2000, day: '2026-09-23T15:00:00.000Z' })
 
   await insertLeaderboardName(sql, anna, 'Anna')
+  // over their career they played another one most
   await insertCareerLegends(sql, anna, { [wuShang]: 900 })
   await sql`UPDATE players.career_profiles SET guild_id = 7, guild_name = 'Sovrani' WHERE brawlhalla_id = ${anna}`
   await ladderWriter(database).oneVsOne(october, anna, { rating: 2110, tier: 'Diamond' })
@@ -127,11 +129,19 @@ beforeAll(async () => {
     lastSeasonStart,
   )
 
+  // on the start day the game still answered with last season's numbers for a while
+  await insertRefreshedLook({
+    id: hugo,
+    own: 2500,
+    seenAt: '2026-09-23T14:55:00.000Z',
+    legends: [{ legendId: ada, rating: 2450 }],
+  })
+
   // from before ratings were kept
   await sql`
     INSERT INTO statistics.season_picks
       (season_starts_at, brawlhalla_id, region, checked_at, observed_at, rating, legends)
-    VALUES (${seasonStart}, 108, 'EU', ${october}, ${october}, 2500,
+    VALUES (${seasonStart}, 109, 'EU', ${october}, ${october}, 2500,
       ${sql.json([{ legendId: ada, games: 50, wins: 30 }])})
   `
 }, 30_000)
@@ -173,7 +183,7 @@ describe("a legend's best players", () => {
       player: {
         brawlhallaId: anna,
         name: 'Anna',
-        mainLegend: { id: wuShang, name: 'Wu Shang' },
+        mainLegend: { id: ada, name: 'Ada' },
         guild: { id: 7, name: 'Sovrani' },
       },
       region: 'EU',
@@ -186,7 +196,7 @@ describe("a legend's best players", () => {
     })
   })
 
-  test('have the legend of this season as their main when we know no other, and no tier from an earlier one', async () => {
+  test('have their most played legend as their main, also when it is below the board, and no tier of an earlier season', async () => {
     const { standings } = await boardOf('ada', { region: 'US-E' })
 
     expect(standings[0]).toMatchObject({

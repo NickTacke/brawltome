@@ -1260,7 +1260,7 @@ export interface operations {
                                 brawlhallaId: number;
                                 /** @description Null for a player we only know by id */
                                 name: string | null;
-                                /** @description The legend they play most, in ranked if we know it */
+                                /** @description The legend they play most in 1v1 this season */
                                 mainLegend: {
                                     id: number;
                                     /** @description Like `Wu Shang` */
@@ -1284,8 +1284,9 @@ export interface operations {
                             games: number;
                             /** @description Their own 1v1 standing, over all their legends */
                             oneVsOne: {
+                                /** @description From the same look as the one on the legend */
                                 rating: number;
-                                /** @description Like `Valhallan`, `Diamond` or `Platinum 3` */
+                                /** @description Their tier now, like `Valhallan`, `Diamond` or `Platinum 3`. Null when they are not on the ladder this season */
                                 tier: string | null;
                             };
                             /**

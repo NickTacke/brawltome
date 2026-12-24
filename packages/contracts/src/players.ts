@@ -27,10 +27,6 @@ export const legendReferenceSchema = z.object({
   name: z.string().describe('Like `Wu Shang`'),
 })
 
-export const mainLegendSchema = legendReferenceSchema
-  .nullable()
-  .describe('The legend they play most, in ranked if we know it')
-
 const numbersSchema = z.object({
   rating: z.int(),
   peakRating: z.int().describe('Their highest rating of that season'),
@@ -54,7 +50,7 @@ const rankSchema = z.object({
 
 export const playerSchema = namedPlayerSchema.extend({
   otherNames: z.array(z.string()).describe('Names they had before'),
-  mainLegend: mainLegendSchema,
+  mainLegend: legendReferenceSchema.nullable().describe('The legend they play most, in ranked if we know it'),
   ranked: z.object({
     oneVsOne: standingSchema
       .extend({

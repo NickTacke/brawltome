@@ -1,4 +1,5 @@
 import { legends } from '@brawltome/game-data/legends'
+import { readableLegendName } from '@brawltome/game-data/reference-data'
 
 // the game data also has entries that aren't a legend, such as random. they have no weapons
 const playableLegends = legends.filter(({ weaponOne }) => weaponOne !== '')
@@ -11,15 +12,16 @@ function lettersOf(name: string): string {
     .replaceAll(/[^a-z0-9]/g, '')
 }
 
-type Legend = (typeof legends)[number]
+type LegendReference = { id: number; name: string }
 
-const legendByIdOrName = new Map<string, Legend>(
-  playableLegends.flatMap((legend) => [
-    [String(legend.heroId), legend] as const,
-    [lettersOf(legend.displayName), legend] as const,
-  ]),
-)
+const legendReferences: LegendReference[] = playableLegends.map(({ heroId, displayName }) => ({
+  id: heroId,
+  name: readableLegendName(displayName),
+}))
 
-export function findLegend(idOrName: string): Legend | null {
-  return legendByIdOrName.get(lettersOf(idOrName)) ?? null
+const legendById = new Map(legendReferences.map((legend) => [String(legend.id), legend]))
+const legendByLetters = new Map(legendReferences.map((legend) => [lettersOf(legend.name), legend]))
+
+export function findLegend(idOrName: string): LegendReference | null {
+  return legendById.get(idOrName) ?? legendByLetters.get(lettersOf(idOrName)) ?? null
 }

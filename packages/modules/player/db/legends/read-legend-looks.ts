@@ -1,6 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { ladderResetBy } from '../../domain/season-starts'
 
 export type LegendStanding = { legendId: number; rating: number; peakRating: number; wins: number; games: number }
 
@@ -35,7 +36,7 @@ export function readRefreshedLegendLooks(
            ) AS legends
     FROM players.ranked_profiles profile
     JOIN players.ranked_legends legend USING (brawlhalla_id)
-    WHERE profile.last_success_at >= ${startsAt}
+    WHERE profile.last_success_at >= ${ladderResetBy(startsAt)}
       AND profile.region = ANY(${[...rankedRegions]}::text[])
       AND profile.rating IS NOT NULL
       AND legend.games > 0

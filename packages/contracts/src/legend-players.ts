@@ -1,6 +1,6 @@
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import { everyRegion } from './ladder'
-import { legendReferenceSchema, mainLegendSchema, namedPlayerSchema } from './players'
+import { legendReferenceSchema, namedPlayerSchema } from './players'
 import { z } from './zod'
 
 // what the public api says about the best players of a legend. like in players.ts a field is only ever added, so
@@ -15,7 +15,7 @@ const timeSchema = z.iso.datetime()
 const legendPlayerSchema = z.object({
   place: z.int().positive().describe('On this board, so in the region you asked for'),
   player: namedPlayerSchema.extend({
-    mainLegend: mainLegendSchema,
+    mainLegend: legendReferenceSchema.nullable().describe('The legend they play most in 1v1 this season'),
     guild: z
       .object({ id: z.int().positive(), name: z.string() })
       .nullable()
@@ -28,8 +28,13 @@ const legendPlayerSchema = z.object({
   games: countSchema.describe('On this legend this season'),
   oneVsOne: z
     .object({
-      rating: z.int(),
-      tier: z.string().nullable().describe('Like `Valhallan`, `Diamond` or `Platinum 3`'),
+      rating: z.int().describe('From the same look as the one on the legend'),
+      tier: z
+        .string()
+        .nullable()
+        .describe(
+          'Their tier now, like `Valhallan`, `Diamond` or `Platinum 3`. Null when they are not on the ladder this season',
+        ),
     })
     .describe('Their own 1v1 standing, over all their legends'),
   seenAt: timeSchema.describe('When we saw both ratings'),

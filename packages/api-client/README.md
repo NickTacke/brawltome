@@ -2,8 +2,8 @@
 
 Reads Brawlhalla players, legends and replays from the BrawlTome API, with types for every answer.
 
-For a player you get their names, their ranked standing and their rating history, and for a legend its best players. For a `.replay` file you upload you
-get the match in it. The [API docs](https://api.brawltome.app/docs) describe every field.
+For a player you get their names, their ranked standing and their rating history, and for a legend its best players.
+For a `.replay` file you upload you get the match in it. The [API docs](https://api.brawltome.app/docs) describe every field.
 
 ## Install
 
@@ -173,8 +173,8 @@ for (const { place, player, rating, oneVsOne } of standings) {
 }
 ```
 
-A board starts at 1800 Elo and 10 games on the legend. Players are looked at again about a day after they played, so
-once a day is enough.
+A board starts at 1800 Elo and 10 games on the legend. It changes at most every 5 minutes, and each player usually once
+a day.
 
 ## API
 

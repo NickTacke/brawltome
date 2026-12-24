@@ -15,7 +15,7 @@ const dayMs = 24 * hourMs
 const refreshAfterMs = 6 * dayMs
 const readAgainAfterMs = dayMs
 
-// a legend's Elo is never above the player's own, so with everybody from here a legend's best players are complete down
+// a legend's Elo is almost never above the player's own, so with everybody from here a legend's best players are complete down
 // to this Elo
 export const legendRatingFloor = 1800
 

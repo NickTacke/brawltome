@@ -28,7 +28,7 @@ second one, `replay_api`, with only views on tables that moved out of it; a late
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
 | `replays` | `replays` | Replay files, parse jobs, matches, the art the match page draws, and the replays in the public API ([reference](https://api.brawltome.app/docs/reference/replays)) with how many each client may send |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
-| `statistics` | `statistics` | The season's legend picks and win rates, and what the old collector stored |
+| `statistics` | `statistics` | The season's legend picks and win rates, each legend's best players in the public API ([reference](https://api.brawltome.app/docs/reference/legends)), and what the old collector stored |
 
 Every `index.ts` exports a `<name>Module` object:
 
@@ -206,9 +206,11 @@ in, exports a runtime type of its own: `ModuleRuntime` plus one field named afte
 and whether replays are open. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
 searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys`: `admitClient`, which counts a
-request against its client's limit, and a reader for each part of the API that counts what is used. replays and player
-both have public procedures that take a key, so `ReplaysRuntime` and `PlayerRuntime` are `ApiKeysRuntime` plus a field
-of their own. player's holds the places on the boards, which are ranking's, and the search, which is discovery's. ranking depends on player, so player can't import it and gets both from the API process.
+request against its client's limit, and a reader for each part of the API that counts what is used. replays, player
+and statistics have public procedures that take a key, so `ReplaysRuntime` and `PlayerRuntime` are `ApiKeysRuntime` plus
+a field of their own. player's holds the places on the boards, which are ranking's, and the search, which is
+discovery's. ranking depends on player, so player can't import it and gets both from the API process. statistics names
+players and their tier through player, so it takes `PlayerRuntime` as it is.
 `createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
