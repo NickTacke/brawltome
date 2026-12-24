@@ -8,7 +8,7 @@ import type { Telemetry } from '@brawltome/telemetry'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
 import type { LobbyReads } from '../src/desktop/read-lobby'
-import type { DesktopRefresher, DesktopRefreshState } from '../src/desktop/request-refresh'
+import type { DesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopV1Routes, lobbiesPerMinute } from '../src/routes/desktop-v1.routes'
 import { fakeLobbyReads, rankedProfile } from './fixtures/desktop-stored-data'
@@ -46,10 +46,8 @@ function storedSandstorm(freshness: 'fresh' | 'stale') {
 
 type RefreshRequest = Parameters<DesktopRefresher['request']>[0]
 
-const requested: DesktopRefreshState = { state: 'requested', retryAfterSeconds: 2 }
-
-// a refresher that remembers what it was asked; every request is requested unless the answer says otherwise
-function fakeRefresher(answer: (input: RefreshRequest) => DesktopRefreshState = () => requested) {
+// a refresher that remembers what it was asked; every player is refreshing unless the answer says otherwise
+function fakeRefresher(answer: (input: RefreshRequest) => boolean = () => true) {
   const requests: RefreshRequest[] = []
 
   const refresher: DesktopRefresher = {
@@ -293,9 +291,7 @@ describe('desktop lobby route', () => {
       ],
     })
 
-    const { refresher, requests } = fakeRefresher((input) =>
-      input.brawlhallaId === tidewater.brawlhallaId ? { state: 'limited', retryAfterSeconds: 120 } : requested,
-    )
+    const { refresher, requests } = fakeRefresher((input) => input.brawlhallaId !== tidewater.brawlhallaId)
 
     const harness = createHarness({ reads, refresher })
 
