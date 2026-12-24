@@ -181,7 +181,12 @@ export async function startModule(module: WebAssembly.Module, saved: SavedMemory
       held.clear()
     },
     restart: async () => {
-      const next = await instantiate(module, whenOpen())
+      const saved = whenOpen()
+
+      // the old one goes first, as a computer may not have the memory for two
+      current = new GameStopped('crashed', 'the game has yet to start again')
+
+      const next = await instantiate(module, saved)
 
       // it may have been closed meanwhile
       whenOpen()
