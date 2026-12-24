@@ -21,7 +21,7 @@ replays from old patches, and uploading.
   `played-at.ts` says when that was: by the uploaded file, or else by when another site sent the match, seconds after
   its end. A match nobody knows the time of shows its patch instead.
   A list says when it was once, in its head: a session its day, with its hours once Show more can't add to it, and a
-  sitting how long ago its newest match was. The lines of a search each say it themselves.
+  sitting how long ago its newest match was. In a search of their own matches each line says it.
   `use-match-pages.ts` holds the pages opened with Show more. When the first page or the visitor's record changes, it
   reads them again, far enough to keep the matches in the window where they are. At the top of the page new matches
   just show up.
