@@ -3,6 +3,7 @@ import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
+import { readArrivals } from './match-arrivals'
 import { sideOf, winningSlots } from './match-result'
 import type { MatchFilter } from './match-search'
 import { isInFilter } from './match-search'
@@ -63,17 +64,20 @@ export async function listMatches(
 
   const page = rows.slice(0, limit)
 
-  const players = await listedPlayersOf(
-    sql,
-    page.map((row) => row.id),
-  )
+  const matchIds = page.map((row) => row.id)
+  const players = await listedPlayersOf(sql, matchIds)
+  const arrivals = await readArrivals(sql, matchIds)
 
   const pictures = await deps.mapPictures(page)
 
   const matches = page.map((row) => {
     const ofMatch = players.filter((player) => player.matchId === row.id)
 
-    return listedMatchOf(row, ofMatch, pictures.get(mapKey(row)) ?? null)
+    return listedMatchOf(
+      { ...row, arrivedAt: arrivals.get(row.id) ?? null },
+      ofMatch,
+      pictures.get(mapKey(row)) ?? null,
+    )
   })
 
   const last = page.at(-1)

@@ -100,6 +100,12 @@ describe('the matches of some days of the graph', () => {
     expect(idsOf(matchesInPart(matches, evening, '1v1', null))).toEqual(['last', 'first'])
   })
 
+  test('go by when another site sent them when nothing says when they were played', () => {
+    const sent = matchOf({ id: 'sent', arrivedAt: '2026-12-22T19:00:00.000Z', sides: [[playerId], [20]] })
+
+    expect(idsOf(matchesInPart(playerMatches([sent], playerId, []), evening, '1v1', null))).toEqual(['sent'])
+  })
+
   test('are the ones with the team of the graph', () => {
     const at = '2026-12-22T19:00:00.000Z'
     const matches = playerMatches([doublesAt('nine', 9, at), doublesAt('ten', 10, at)], playerId, [])
