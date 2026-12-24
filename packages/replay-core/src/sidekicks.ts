@@ -84,6 +84,16 @@ const isFree = (state: SidekickState | undefined) => state === 'waiting' || stat
 const isRecorded = (state: SidekickState | undefined) =>
   state === 'carrying' || state === 'dropping' || state === 'passing'
 
+// recordedPlaceAt puts a sidekick's place in the match at a step into a matrix. it holds the last one before it is free:
+// one that stays put has no more keys, and the next is where it lifts its player the next time
+function recordedPlaceAt({ states, transform }: Sidekick, step: number, into: Matrix): boolean {
+  const following = states.slice(lastAt(states, Math.floor(step)) + 1)
+  const freeFrom = following.find(([, state]) => !isRecorded(state))?.[0] ?? Infinity
+  const lastKey = transform[lastAt(transform, freeFrom - 1)]
+
+  return keyAt(transform, Math.min(step, lastKey?.[0] ?? step), into)
+}
+
 const middleOf = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 })
 
 const nearnessAlong = (shown: number, whole: number) => NEAREST + (1 - NEAREST) * (shown / whole)
@@ -134,10 +144,9 @@ function flightFromOverView(flying: Flying, flight: Flight, step: number): Fligh
 // game
 function flightFromMatch(flying: Flying, flight: Flight, { from, state }: Stretch): Flight {
   const { sidekick, bounds, viewAt } = flying
-  const matrix = [1, 0, 0, 1, 0, 0]
+  const matrix: Matrix = [1, 0, 0, 1, 0, 0]
 
-  // its place is only recorded up to the step before, and past that it would be on its way to where it next lifts them
-  if (!keyAt(sidekick.transform, Math.max(0, from - 1), matrix)) {
+  if (!recordedPlaceAt(sidekick, from - 1, matrix)) {
     return flight
   }
 
@@ -252,7 +261,7 @@ function freeAt(flying: Flying, flights: Float32Array, step: number, view: Rect)
 function recordedAt({ sidekick }: Flying, step: number): Shown | undefined {
   const matrix: Matrix = [1, 0, 0, 1, 0, 0]
 
-  return keyAt(sidekick.transform, step, matrix) ? { matrix, tint: undefined } : undefined
+  return recordedPlaceAt(sidekick, step, matrix) ? { matrix, tint: undefined } : undefined
 }
 
 function poseOf(
@@ -271,11 +280,7 @@ function poseOf(
 
   const look = sidekick.look === undefined ? '-' : String(sidekick.look)
   const drawn = shownFrameAt(sidekick.animation, whole, look, shown.frameCount)
-  const lastStep = (sidekick.states[index + 1]?.[0] ?? Infinity) - 1
-
-  const place = isFree(state)
-    ? freeAt(flying, flights(), shown.step, shown.view)
-    : recordedAt(flying, Math.min(shown.step, lastStep))
+  const place = isFree(state) ? freeAt(flying, flights(), shown.step, shown.view) : recordedAt(flying, shown.step)
 
   if (!drawn || !place) {
     return undefined
