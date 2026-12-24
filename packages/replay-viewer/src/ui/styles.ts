@@ -394,7 +394,9 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-bar-note { gap: 6px; }
   .btv-bar-note .btv-raised { padding: 0 8px; }
   /* a line with something to press needs the bar's width more than the track does, for as long as it shows */
-  .btv-controls:has(.btv-bar-note .btv-raised) :is(.btv-seek, .btv-track-idle) { display: none; }
+  .btv-controls:has(.btv-bar-note .btv-raised) :is(.btv-seek:where(:not(.btv-seek-page)), .btv-track-idle) {
+    display: none;
+  }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-bar-end { margin-left: auto; }
   .btv-controls:has(.btv-save-line[data-status='picking']) .btv-bar-end { display: none; }
   .btv-state { gap: 10px; padding: 8px; }
@@ -407,11 +409,27 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }
   .btv-note { left: 8px; top: 6px; font-size: 11px; }
-  .btv-ko { font-size: 1em; }
+  /* a small stage has room for one row: the names stand over the players too, and the arc's colour tells the damage */
+  .btv-hud { font-size: 18px; padding: 5px 6px; }
+  .btv-hud-rows { flex-direction: row; gap: 12px; }
+  .btv-hud-players { gap: 7px; }
+  .btv-hud-players + .btv-hud-players { margin-right: 0; }
+  .btv-hud-name, .btv-hud-damage { display: none; }
+  .btv-hud-arc-edge { stroke-width: 26; }
+  .btv-hud-arc-fill { stroke-width: 17; }
+  .btv-hud-stocks { left: -22%; bottom: -12%; }
+  .btv-ko { font-size: 24px; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
+  /* the page's own line is the stage's bottom edge, as the bar has no room for one. picking a clip needs a row */
+  .btv-controls:has(.btv-seek-page) .btv-bar-end { margin-left: auto; }
+  .btv-controls:not(:has(.btv-save-line[data-status='picking'])) .btv-seek-page {
+    position: absolute; left: 0; right: 0; z-index: 1; align-self: flex-start; margin-top: -14px;
+  }
+  /* what stands in the bar is pressed before the line that hangs into it */
+  .btv-controls:has(.btv-seek-page) > :not(.btv-seek-page) { z-index: 2; }
   .btv-view-speed { display: flex; }
   .btv-view-speed .btv-choices { flex-wrap: wrap; justify-content: flex-end; }
   .btv-view-speed .btv-choice { padding: 0 6px; }

@@ -110,6 +110,7 @@ const match = {
 | --- | --- |
 | `players[].tilePictureUrl` | the legend's picture in the player's tile, whose top is cut square. The corner and the KO line show it cut round for a player whose head the art doesn't have. With neither they are the player's colour |
 | `players[].portraitUrl` | a picture for the corner and the KO line instead of the player's head, cut round. The tile shows it too, unless it has a `tilePictureUrl` |
+| `players[].score` | the points the player ended a timed match with. The corner counts up to them during the match by the rules since patch 9.08, where the stocks stand in any other. A match that went by other rules shows them at its end only |
 | `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
 | `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
 
@@ -172,7 +173,7 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
-| `track` | `boolean` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children` |
+| `track` | `boolean \| ReactElement` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children`, or an element to stand in its place. On a stage of 560 px or less that element is the stage's bottom edge |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
 | `replayFile` | `{ href: string; fileName: string }` | | the match's own `.replay` file, one more row in the [Save menu](#saving-a-video) |
@@ -291,8 +292,8 @@ if (await canMakeVideo()) {
 It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
 and where `canMakeVideo` is `false`. How long it takes depends on the visitor's graphics chip and browser.
 
-A page with `track={false}` shows the clip on its own timeline: `onClipChange` tells it the clip while one is picked,
-and `setClip` on the [handle](#handle) moves it.
+A page with a `track` of its own, or none, shows the clip on its own timeline: `onClipChange` tells it the clip while
+one is picked, and `setClip` on the [handle](#handle) moves it.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -312,7 +313,7 @@ in the game shows.
 | `hud` | `names` | `knockouts` |
 | --- | --- | --- |
 | ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
-| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters after the clan tag, as the game picks them: only A to Z and 0 to 9. The whole name shows while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
+| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. On a stage of 560 px or less everyone is in one row, with the damage as the arc's colour alone. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters after the clan tag, as the game picks them: only A to Z and 0 to 9. The whole name shows while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
 
 `shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
 camera shakes, and never for a visitor who asked their system for less motion.
@@ -347,9 +348,9 @@ keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
 Tab only shows names after a click in the viewer, and only while the `names` overlay is on. For anyone who gets to
 the viewer by Tab it keeps moving the focus. After a click, Escape or Shift + Tab gives it back, and so does a click
-on a form control inside `children` or a switch to another window.
+on a form control inside `children` or a `track` of the page's own, or a switch to another window.
 
-Inside `children`, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
+Inside those two, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
 the page blocks on the document or the window still reaches the viewer, unless React renders into the document
 itself.
 

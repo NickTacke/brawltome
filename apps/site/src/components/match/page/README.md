@@ -6,16 +6,17 @@ before it is still there at `/match/<id>?page=old`.
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
   as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
-  damage everyone carried and the KOs as the replay's seek line (`timeline/`), the small player that shows what a mark
-  stands for (`clips/`), the sections about everybody (`stats/`), and the part about one player (`player/`).
+  KOs on the replay's seek line (`timeline/`), the small player that shows what a mark stands for (`clips/`), the
+  sections about everybody (`stats/`), and the part about one player (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
 
 It is for matches with insights, so every stock or timed match with a timeline; any other keeps the plain page. Two
-sides face each other over their score. With more than two they stand from the first place down, in a row up to four and in two
-above that, each with its place, or in a timed match its points (`header/`, `../places.ts`), and everything below keeps
-that order.
+sides face each other over the stocks they took. With more than two, and in a timed match, they stand from the first
+place down, in a row up to four and in two above that, each with its place (`header/`, `../places.ts`), and everything
+below keeps that order. On a narrow page only the map and the kind of match stand over the replay, and the result right
+under it. A timed match's points count up in the replay's corner, where the stocks stand in any other.
 
 ## Before the replay can play
 
@@ -24,8 +25,9 @@ on the real map, and the page's pictures are drawn the same way; both change to 
 page asks for the art every 10 seconds for five minutes, then once a minute, and only while its tab is shown
 (`stage/use-match-art.ts`).
 
-While the timeline downloads, and for a match that has none, nothing on the page plays: the lanes are no seek line,
-the marks are disabled and the openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`).
+While the timeline downloads, and for a match that has none, nothing on the page plays: the marks are disabled and the
+openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`). The line shows the KOs while it downloads, and is
+gone with the rest of the control bar where there is nothing to play.
 
 ## Saving
 
@@ -44,8 +46,10 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
-The timeline is a lane for each player: their lives, each climbing in the game's own damage colours up to the KO that
-ended it, with who took it. A KO there opens the small player like any other mark.
+The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who took
+each stock, or in grey who fell. `timeline/ko-places.ts` keeps the faces off each other while the line has room for all
+of them. What everyone was at shows in the replay's corner, and over the line for the moment pointed at. A KO opens the
+small player like any other mark, but on a phone, where they stand too close for a finger.
 
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.

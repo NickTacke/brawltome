@@ -21,11 +21,13 @@ const besideTitle = {
 }
 
 const besideButton = {
-  badge: 'h-9 gap-1.5 pr-3 pl-2.5 text-[0.9375rem] max-lg:h-11',
-  hammer: 'size-5',
+  badge:
+    'h-9 gap-1.5 pr-3 pl-2.5 text-[0.9375rem] max-lg:h-6 max-lg:gap-1 max-lg:rounded-md max-lg:pr-2 max-lg:pl-1.5 max-lg:text-[0.8125rem]',
+  hammer: 'size-5 max-lg:size-3.5',
 }
 
-// a white badge for an unfinished page, beside its title or as tall as the button it stands next to
+// a white badge for an unfinished page, beside its title or as tall as the button it stands next to. on a narrow page that
+// one is small, as it stands beside the title too
 export function WipBadge({ isBesideButton = false }: { isBesideButton?: boolean }) {
   const look = isBesideButton ? besideButton : besideTitle
 

@@ -79,7 +79,7 @@ viewer.current?.makeVideo({ clip }) // an mp4 of a clip, or of the whole match w
 ```tsx
 <ReplayViewer
   controls={false} // no bar, play button or click to play
-  track={false} // no seek line, for a timeline of your own
+  track={<Timeline />} // your own seek line in the bar, or false for none
   keyboard={false} // no shortcuts
   className="replay" // on the outer element
   style={{ maxWidth: 960 }} // on the outer element

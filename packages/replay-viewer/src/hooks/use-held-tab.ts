@@ -9,7 +9,7 @@ function hasModifier(event: KeyboardEvent): boolean {
   return event.altKey || event.ctrlKey || event.metaKey
 }
 
-const pageFormControl = '.btv-page :is(input, select, textarea, label)'
+const pageFormControl = ':is(.btv-page, .btv-seek-page) :is(input, select, textarea, label)'
 
 // whether the visitor clicked the viewer to use it, and not to fill in a form of the page's inside it
 function isClickForViewer(event: PointerEvent, root: HTMLElement | null): boolean {

@@ -1,5 +1,7 @@
 import { formatDuration } from './format'
 import { PlayIcon } from './icons'
+import type { SeekTrack } from './PageTrack'
+import { PageTrack } from './PageTrack'
 import type { ReplayFile } from './SaveMenu'
 import { SaveMenu } from './SaveMenu'
 import { BarNote } from './StageNote'
@@ -7,7 +9,7 @@ import { BarNote } from './StageNote'
 type IdleBarProps = {
   durationMs: number | null
   isOnItsWay: boolean
-  hasTrack: boolean
+  track: SeekTrack
   // what the viewer waits for, held back for a wait that is usually over at once
   note?: string
   // the one thing that is there before the match is
@@ -16,7 +18,7 @@ type IdleBarProps = {
 
 // the control bar before the match can play: the same row as the real one, with only the replay file live. a replay that
 // never plays keeps the row's room and shows nothing in it, as a play button there has nothing to play
-export function IdleBar({ durationMs, isOnItsWay, hasTrack, note, replayFile }: IdleBarProps) {
+export function IdleBar({ durationMs, isOnItsWay, track, note, replayFile }: IdleBarProps) {
   if (!isOnItsWay) {
     return <div className="btv-controls" />
   }
@@ -32,12 +34,12 @@ export function IdleBar({ durationMs, isOnItsWay, hasTrack, note, replayFile }: 
         0:00<span className="btv-time-total"> / {total}</span>
       </span>
       {note ? <BarNote copy={note} isLate /> : null}
-      {hasTrack ? (
+      {track === true ? (
         <div className="btv-track btv-track-idle">
           <div className="btv-track-rail" />
         </div>
       ) : (
-        <span className="btv-track-room" />
+        <PageTrack track={track} />
       )}
       {replayFile ? (
         <div className="btv-bar-end">

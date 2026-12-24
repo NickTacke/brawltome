@@ -25,7 +25,7 @@ describe('the match page on the server', () => {
     expect(typeof window).toBe('undefined')
     expect(html).toContain('Player B')
     expect(html).toContain('class="btv')
-    // the lanes are there at once; they become the seek line when the replay can play
+    // the line is there at once with its KOs, and seeks when the replay can play
     expect(html).toContain('aria-label="KOs"')
     expect(html).not.toContain('aria-label="Seek"')
   })

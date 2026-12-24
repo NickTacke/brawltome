@@ -6,10 +6,9 @@ import type { CSSProperties } from 'react'
 import { ordinalSuffix } from '../../../../lib'
 import { WipBadge } from '../../../page-stage'
 import { LegendMark } from '../../LegendMark'
-import { isTimed } from '../../places'
 import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
-import { figureOf, scoreOf } from './score'
+import { hasStandings, scoreOf } from './score'
 
 type ReplayFile = NonNullable<ReplayViewerProps['replayFile']>
 
@@ -42,12 +41,16 @@ function PlayerName({ player, isLeft, isUnderFace }: PlayerNameProps) {
       <LegendMark
         player={player}
         slot={player.slot}
-        className={`size-9 rounded-md max-lg:size-8 ${isUnderFace ? '@min-[64rem]:size-8' : ''}`}
+        className={`size-9 rounded-md max-lg:size-6 ${isUnderFace ? '@min-[64rem]:size-8' : ''}`}
         isDecorative
       />
-      <span className={`max-w-full min-w-0 leading-tight ${isUnderFace ? '@min-[64rem]:text-[0.8125rem]' : ''}`}>
+      <span
+        className={`max-w-full min-w-0 leading-tight max-lg:text-sm ${isUnderFace ? '@min-[64rem]:text-[0.8125rem]' : ''}`}
+      >
         <span className="block truncate font-bold text-strong group-hover:underline">{player.name}</span>
-        <span className={`block truncate text-[0.8125rem] text-soft ${isUnderFace ? '@min-[64rem]:hidden' : ''}`}>
+        <span
+          className={`block truncate text-[0.8125rem] text-soft max-lg:hidden ${isUnderFace ? '@min-[64rem]:hidden' : ''}`}
+        >
           {player.legendName}
         </span>
       </span>
@@ -87,10 +90,10 @@ function Score({ story }: { story: MatchStory }) {
   }
 
   return (
-    <h1 className="flex shrink-0 items-center gap-2.5 px-5 text-[2rem] leading-none font-bold tracking-tight tabular-nums max-lg:gap-2 max-lg:px-3.5 max-lg:text-2xl">
+    <h1 className="flex shrink-0 items-center gap-2.5 px-5 text-[2rem] leading-none font-bold tracking-tight tabular-nums max-lg:gap-2 max-lg:px-4 max-lg:text-xl">
       <span className="sr-only">{score.isDraw ? 'Draw' : 'Won'}</span>
       <span className={score.isDraw ? 'text-soft' : 'text-record-win'}>{score.won}</span>
-      <span className="h-6 w-px bg-line max-lg:h-5" aria-hidden="true" />
+      <span className="h-6 w-px bg-line max-lg:h-4" aria-hidden="true" />
       <span className="text-soft">{score.lost}</span>
     </h1>
   )
@@ -101,7 +104,7 @@ function Versus({ story }: { story: MatchStory }) {
   const [winners, losers] = story.sides
 
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center max-lg:col-span-2 max-lg:pr-10">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
       {winners ? <Side side={winners} isLeft /> : null}
       <Score story={story} />
       {losers ? <Side side={losers} isLeft={false} /> : null}
@@ -109,23 +112,18 @@ function Versus({ story }: { story: MatchStory }) {
   )
 }
 
-// a place as `1st`, a timed match's points as they are
-function Figure({ story, side, isSmall }: { story: MatchStory; side: StorySide; isSmall: boolean }) {
-  const figure = figureOf(story, side)
-  // one under another, the faces after the figures line up
-  const room = isTimed(story) ? '@max-[64rem]:min-w-9 max-lg:min-w-9' : '@max-[64rem]:min-w-8 max-lg:min-w-8'
-
+function Place({ side, isSmall }: { side: StorySide; isSmall: boolean }) {
   return (
     <span
-      className={`shrink-0 leading-none font-bold tracking-tight tabular-nums @max-[64rem]:text-xl max-lg:text-xl ${isSmall ? 'text-xl' : 'text-2xl @min-[84rem]:text-[1.75rem]'} ${room} ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
+      className={`shrink-0 leading-none font-bold tracking-tight tabular-nums @max-[64rem]:min-w-8 @max-[64rem]:text-xl max-lg:min-w-6 max-lg:text-base ${isSmall ? 'text-xl' : 'text-2xl @min-[84rem]:text-[1.75rem]'} ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
     >
-      {figure}
-      {isTimed(story) ? null : <span className="text-[0.5em]">{ordinalSuffix(figure)}</span>}
+      {side.place}
+      <span className="text-[0.5em]">{ordinalSuffix(side.place)}</span>
     </span>
   )
 }
 
-// more than two sides stand in a row from the first place down, or in two rows when there are many
+// the sides in a row from the first place down, or in two rows when there are many
 function Standings({ story }: { story: MatchStory }) {
   const isMany = story.sides.length > mostInRow
   const columns = { '--columns': Math.ceil(story.sides.length / 2) } as CSSProperties
@@ -135,15 +133,15 @@ function Standings({ story }: { story: MatchStory }) {
     : 'flex gap-x-4 @min-[84rem]:gap-x-8'
 
   return (
-    <div className="min-w-0 max-lg:col-span-2 max-lg:pr-10">
-      <h1 className="sr-only">{isTimed(story) ? 'Points' : 'Places'}</h1>
+    <div className="min-w-0">
+      <h1 className="sr-only">Places</h1>
       <ol
         style={columns}
-        className={`${wide} items-center justify-center @max-[64rem]:grid @max-[64rem]:grid-cols-2 @max-[64rem]:gap-y-1.5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:gap-y-2.5 ${isMany ? '' : 'max-sm:grid-cols-1'}`}
+        className={`${wide} items-center justify-center @max-[64rem]:grid @max-[64rem]:grid-cols-2 @max-[64rem]:gap-y-1.5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:gap-y-2`}
       >
         {story.sides.map((side) => (
           <li key={side.side} className="flex min-w-0 items-center gap-2.5">
-            <Figure story={story} side={side} isSmall={isMany} />
+            <Place side={side} isSmall={isMany} />
             <Side side={side} isLeft={false} />
           </li>
         ))}
@@ -153,7 +151,7 @@ function Standings({ story }: { story: MatchStory }) {
 }
 
 // where and how it was played, as a player's name and legend are shown
-function Place({ insights }: { insights: MatchInsights }) {
+function Venue({ insights }: { insights: MatchInsights }) {
   return (
     <span className="min-w-0 leading-tight">
       <span className="block truncate font-bold text-strong">{insights.summary.mapName}</span>
@@ -176,16 +174,19 @@ function DownloadLink({ file }: { file: ReplayFile }) {
   )
 }
 
-// who won and who played, round the score over the middle of the replay, with where it was on the left
+// who won and who played, round the score over the middle of the replay, with where it was on the left. on a narrow page
+// its parts are the page's own: only where it was stands over the replay, beside the site's menu, and the result under it
 export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
   return (
-    <header className="lg:@container">
-      <div className="grid min-h-16 items-center gap-x-6 gap-y-3 px-6 py-2 max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:px-4 max-lg:pt-0 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="min-w-0 max-lg:row-start-2">
-          <Place insights={insights} />
+    <header className="max-lg:contents lg:@container">
+      <div className="min-h-16 grid-cols-[minmax(6.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 py-2 max-lg:contents lg:grid">
+        <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4">
+          <Venue insights={insights} />
         </div>
-        {story.sides.length > 2 ? <Standings story={story} /> : <Versus story={story} />}
-        <div className="flex items-center justify-end gap-3">
+        <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4">
+          {hasStandings(story) ? <Standings story={story} /> : <Versus story={story} />}
+        </div>
+        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:justify-between max-lg:pr-16 max-lg:pl-3">
           <WipBadge isBesideButton />
           {replayFile ? <DownloadLink file={replayFile} /> : null}
         </div>

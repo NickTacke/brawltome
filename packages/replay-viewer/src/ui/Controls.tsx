@@ -8,6 +8,8 @@ import type { Stretch } from '../video/stretch'
 import type { SavedVideo } from '../video/use-saved-video'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
+import type { SeekTrack } from './PageTrack'
+import { PageTrack } from './PageTrack'
 import type { ReplayFile } from './SaveMenu'
 import { SaveLine, SaveMenu } from './SaveMenu'
 import { SpeedMenu } from './SpeedMenu'
@@ -57,7 +59,8 @@ type ControlsProps = {
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
   pageOverlay: PageOverlay | undefined
-  hasTrack: boolean
+  // the viewer's own, none, or the page's in its place
+  track: SeekTrack
   // none where the browser can't make a video, or before the match's art is there
   video?: SavedVideo
   replayFile?: ReplayFile
@@ -129,13 +132,13 @@ export function Controls(props: ControlsProps) {
       </button>
       <Clock match={props.match} playback={playback} />
       {props.note && !saving ? <BarNote {...props.note} /> : null}
-      {props.hasTrack ? (
+      {props.track === true ? (
         <div className="btv-seek">
           <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
           <PickedStretch {...props} />
         </div>
       ) : (
-        <span className="btv-track-room" />
+        <PageTrack track={props.track} />
       )}
       {video && saving ? <SaveLine timeline={props.match.timeline} video={video} state={saving} /> : null}
       <div className="btv-bar-end">

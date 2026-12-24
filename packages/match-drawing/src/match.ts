@@ -29,6 +29,8 @@ export type PlayerInfo = {
   portraitUrl?: string | null
   tilePictureUrl?: string | null
   head?: Head
+  // the points a timed match ended with, as the game has them
+  score?: number | null
 }
 
 // everything the viewer works out once per timeline, and the players' names and colours
@@ -57,6 +59,8 @@ export type Match = {
   heads: Map<number, Head>
   // the pictures of the players' tiles, for the slots the page has one of
   tilePictures: Map<number, string>
+  // the points a timed match ended with, for the slots the page has them of
+  scores: Map<number, number>
   // the slots with teammates next to each other, for anything that lists the players
   teamOrder: number[]
   // the same slots, a list for each team. without teams everyone is in one
@@ -107,6 +111,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
     portraits: new Map(),
     heads: new Map(),
     tilePictures: new Map(),
+    scores: new Map(),
     teamOrder: slots,
     teams: [slots],
     floor,
@@ -177,7 +182,7 @@ function bySlot<Value>(slots: number[], valueOf: (slot: number) => Value | null 
     slots.flatMap((slot): Array<[number, Value]> => {
       const value = valueOf(slot)
 
-      return value ? [[slot, value]] : []
+      return value === null || value === undefined || value === '' ? [] : [[slot, value]]
     }),
   )
 }
@@ -191,6 +196,7 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const portraits = bySlot(match.slots, (slot) => infoOf(slot)?.portraitUrl)
   const heads = bySlot(match.slots, (slot) => infoOf(slot)?.head)
   const tilePictures = bySlot(match.slots, (slot) => infoOf(slot)?.tilePictureUrl)
+  const scores = bySlot(match.slots, (slot) => infoOf(slot)?.score)
 
   const sideOf = (slot: number) => infoOf(slot)?.side ?? 0
   const teamOrder = [...match.slots].sort((left, right) => sideOf(left) - sideOf(right) || left - right)
@@ -198,7 +204,7 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const sides = [...new Set(teamOrder.map(sideOf))].map((side) => teamOrder.filter((slot) => sideOf(slot) === side))
   const teams = sides.some((side) => side.length > 1) ? sides : [teamOrder]
 
-  return { ...match, colors, names, portraits, heads, tilePictures, teamOrder, teams }
+  return { ...match, colors, names, portraits, heads, tilePictures, scores, teamOrder, teams }
 }
 
 // runsUntil cuts a path at a step, for the part of it a player has already been along

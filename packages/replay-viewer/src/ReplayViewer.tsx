@@ -51,6 +51,7 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined, 
     portraitUrl: player.portraitUrl,
     tilePictureUrl: player.tilePictureUrl,
     head: heads.get(player.slot),
+    score: player.score,
   }))
 }
 
@@ -267,7 +268,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       <IdleBar
         durationMs={match?.durationMs ?? null}
         isOnItsWay={isOnItsWay(source)}
-        hasTrack={view.track ?? true}
+        track={view.track ?? true}
         note={message?.isPassing ? message.copy : undefined}
         replayFile={view.replayFile}
       />

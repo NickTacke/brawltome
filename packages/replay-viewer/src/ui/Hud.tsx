@@ -31,7 +31,7 @@ function LostStock({ landed, alpha }: StockLoss) {
 }
 
 function PlayerHud({ player }: { player: HudPlayer }) {
-  const { name, stocks } = player
+  const { name, stocks, points } = player
   // the game cuts the decimals off
   const damage = Math.floor(player.damage)
   const numberColor = damageNumberColor(player.damage)
@@ -41,6 +41,7 @@ function PlayerHud({ player }: { player: HudPlayer }) {
       <span className="btv-said">
         {`${name}: ${damage} damage`}
         {stocks === undefined ? '' : `, stocks left: ${stocks}`}
+        {points === undefined ? '' : `, points: ${points}`}
       </span>
       <span className="btv-hud-name" aria-hidden="true">
         {shortNameOf(name)}
@@ -48,7 +49,7 @@ function PlayerHud({ player }: { player: HudPlayer }) {
       <span className="btv-hud-face" aria-hidden="true">
         <Portrait color={player.color} pictures={player.pictures} />
         <DamageArc color={damageColor(player.damage)} />
-        <span className="btv-hud-stocks">{stocks}</span>
+        <span className="btv-hud-stocks">{stocks ?? points}</span>
         <span className="btv-hud-damage" style={{ color: numberColor }}>
           {damage}
         </span>
@@ -63,7 +64,11 @@ type HudProps = { match: Match; knockouts: Knockout[]; step: number }
 // the players in the stage's top right corner, as the game stands them
 function Corner({ match, knockouts, step }: HudProps) {
   return (
-    <div className="btv-hud-rows" role="group" aria-label="Damage and stocks">
+    <div
+      className="btv-hud-rows"
+      role="group"
+      aria-label={match.scores.size > 0 ? 'Damage and points' : 'Damage and stocks'}
+    >
       {hudRowsAt(match, knockouts, step).map((players) => (
         <ul key={players.map((player) => player.slot).join()} className="btv-hud-players">
           {players.map((player) => (

@@ -5,6 +5,7 @@ import type { Match } from '@brawltome/match-drawing'
 import { isByAnother } from '@brawltome/match-drawing'
 import { playerStateAt, stepMsOf } from '@brawltome/replay-core'
 import type { Knockout } from './knockouts'
+import { pointsAt } from './points'
 import type { PortraitPicture } from './portraits'
 import { picturesOf } from './portraits'
 
@@ -31,6 +32,8 @@ export type HudPlayer = {
   damage: number
   // none in a match without stocks
   stocks: number | undefined
+  // none in a match without points
+  points: number | undefined
   // the -1 of a stock just lost, while it shows
   loss: StockLoss | undefined
 }
@@ -95,6 +98,7 @@ function hudPlayersAt(match: Match, knockouts: Knockout[], slots: number[], step
         // the game empties it with the KO
         damage: state.isInPlay ? state.damage : 0,
         stocks: hasStocks ? state.stocks : undefined,
+        points: hasStocks ? undefined : pointsAt(match, slot, step),
         loss: hasStocks ? lossAt(match, knockouts, slot, step) : undefined,
       },
     ]

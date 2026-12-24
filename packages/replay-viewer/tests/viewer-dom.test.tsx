@@ -1380,6 +1380,13 @@ describe('the names over players', () => {
     expect(pressTab()).toBe(true)
   })
 
+  test('leave Tab to a field in the seek line of the page', () => {
+    render({ ...named, track: <input type="range" aria-label="Seek here" /> })
+
+    clickOn(container.querySelector('.btv-seek-page input'))
+    expect(pressTab()).toBe(false)
+  })
+
   test("leave a Tab alone that the page's content handled", () => {
     const { handle } = render({
       ...named,
@@ -2749,6 +2756,55 @@ describe('the public viewer', () => {
 
     expect(container.querySelector('.btv-controls')).not.toBeNull()
     expect(container.querySelector('.btv-track')).toBeNull()
+  })
+
+  test('a line of the page stands in the control bar, before the match plays and after', async () => {
+    answerWith(() => new Promise<Response>(() => {}))
+
+    const track = <i id="page-line" />
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+    const linesInBar = () => container.querySelectorAll('.btv-controls .btv-seek #page-line')
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, track })
+    expect(linesInBar()).toHaveLength(1)
+    expect(container.querySelector('.btv-track')).toBeNull()
+
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art }, track })
+    expect(button('Play').disabled).toBe(false)
+    expect(linesInBar()).toHaveLength(1)
+    expect(container.querySelector('.btv-track')).toBeNull()
+  })
+
+  test('a key the line of the page used leaves the replay alone, and any other does not', async () => {
+    answerWith(() => new Promise<Response>(() => {}))
+
+    const steps: number[] = []
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+
+    const usesArrows = (event: { key: string; preventDefault: () => void }) =>
+      event.key === 'ArrowRight' && event.preventDefault()
+
+    const track = <button id="page-mark" type="button" onKeyDown={usesArrows} />
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art },
+      track,
+      onStepChange: (step) => steps.push(step),
+    })
+
+    const mark = container.querySelector<HTMLElement>('#page-mark')
+
+    const pressOnMark = (key: string) =>
+      act(async () => {
+        mark?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      })
+
+    mark?.focus()
+    await pressOnMark('ArrowRight')
+    expect(steps).toEqual([])
+
+    await pressOnMark('.')
+    expect(steps).toHaveLength(1)
   })
 
   test('nor when its art failed to load, which leaves the match playing', async () => {
