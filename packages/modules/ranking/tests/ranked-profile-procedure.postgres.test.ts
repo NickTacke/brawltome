@@ -1,16 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
+import { publishBoard } from './day-board-fixtures'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
 const observedAt = '2026-11-01T12:30:00.000Z'
-const nextPublicationAt = '2026-11-01T12:45:00.000Z'
 
 const valhallanPlayerId = 401
 const diamondPlayerId = 402
@@ -27,36 +26,6 @@ async function insertDiamondPlayer(brawlhallaId: number) {
   `
 }
 
-async function publishValhallanBoard(brawlhallaId: number) {
-  const sql = database.sql
-  const generationId = randomUUID()
-  const snapshotId = randomUUID()
-  const provenance = { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 2, pageDepth: 1 }
-
-  await sql`
-    INSERT INTO rankings.generations
-      (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-       expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-    VALUES (${generationId}, ${randomUUID()}, 'ranked-profile-test', '1v1', ${observedAt}, ${observedAt},
-      ${nextPublicationAt}, 1, 'brawlhalla-v1-ranked-leaderboard', 2, false, ${sql.json(provenance)})
-  `
-
-  await sql`
-    INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-    VALUES (${snapshotId}, ${generationId}, '1v1', 'all', 1)
-  `
-
-  await sql`
-    INSERT INTO rankings.snapshot_rows
-      (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
-       region, rating, peak_rating, wins, losses, tier)
-    VALUES (${snapshotId}, '1v1', 1, 1, 1, 'one-vs-one-player', ${brawlhallaId}, 'Diamond Player',
-      'EU', 2800, 2850, 40, 50, 'Valhallan')
-  `
-
-  await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
-}
-
 function procedures() {
   return createRankingProcedures({ database, logger: silentLogger })
 }
@@ -69,7 +38,12 @@ beforeAll(async () => {
 
   await insertDiamondPlayer(valhallanPlayerId)
   await insertDiamondPlayer(diamondPlayerId)
-  await publishValhallanBoard(valhallanPlayerId)
+
+  await publishBoard(database, {
+    scope: 'all',
+    windowAt: new Date(observedAt),
+    listed: [{ id: valhallanPlayerId, rating: 2_800, peakRating: 2_850, wins: 40, losses: 50, tier: 'Valhallan' }],
+  })
 }, 20_000)
 
 afterAll(async () => {
