@@ -114,6 +114,20 @@ describe('the tilt of a player hit again', () => {
     expect(tilts.filter((tilt) => tilt !== undefined)).toEqual([])
   })
 
+  test('is none in the flight after a hit of 50 either', () => {
+    // recorded to two decimals, the speed comes out a hair above 50 here too
+    const timeline = comboOf({ launches: [hitAt(0, 50, 161)], vx: [0, -47.28], vy: [0, -16.28] })
+
+    expect(poseAt(timeline, '1', 1)?.tilt).toBeUndefined()
+  })
+
+  test('is none when a step of the flight has no speed recorded', () => {
+    const timeline = comboOf({ launches: [hitAt(0, 90, 0)], vx: [0, 88, 86] })
+    const motion = { '1': { from: 2, x: [0], y: [0], velocityX: [86], velocityY: [0] } }
+
+    expect(poseAt({ ...timeline, motion }, '1', 2)?.tilt).toBeUndefined()
+  })
+
   test('turns with their flight', () => {
     const timeline = comboOf({ launches: [hitAt(0, 90, 0)], vx: [0, 88, 60], vy: [0, 0, 60] })
 
