@@ -179,7 +179,7 @@ function DownloadLink({ file }: { file: ReplayFile }) {
 export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
   return (
     <header className="max-lg:contents lg:@container">
-      <div className="min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-6 px-6 py-2 max-lg:contents lg:grid">
+      <div className="min-h-16 grid-cols-[minmax(6.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 py-2 max-lg:contents lg:grid">
         <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4">
           <Venue insights={insights} />
         </div>

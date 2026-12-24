@@ -47,8 +47,9 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
 The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who took
-each stock, or in grey who fell (`timeline/ko-places.ts` keeps them off each other). What everyone was at shows in the replay's corner, and over the line for the moment
-pointed at. A KO opens the small player like any other mark, but on a phone, where they stand too close for a finger.
+each stock, or in grey who fell. `timeline/ko-places.ts` keeps the faces off each other while the line has room for all
+of them. What everyone was at shows in the replay's corner, and over the line for the moment pointed at. A KO opens the
+small player like any other mark, but on a phone, where they stand too close for a finger.
 
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.
