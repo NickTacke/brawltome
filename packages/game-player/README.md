@@ -1,0 +1,82 @@
+# @brawltome/game-player
+
+A React component that shows a Brawlhalla combo and lets people try it themselves, in the real game, in their browser.
+Without a combo it is a training room.
+
+Not published yet.
+
+```tsx
+import { GamePlayer } from '@brawltome/game-player'
+
+<GamePlayer gameUrl="https://games.example.com/11.00/" combo="sword-dlight-jump-sair" />
+<GamePlayer gameUrl="https://games.example.com/11.00/" weapon="Hammer" opponent="dodges out" damage={60} />
+```
+
+It loops the combo until someone clicks it. Then the game goes on from the same start, and says whether the combo
+landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back to the page, and R
+starts over. On a phone it only shows the combo.
+
+In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
+back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where
+they are, another weapon starts over. Whoever is knocked out respawns like in the game. It only starts over by itself
+after a player's third knockout, or after about two minutes, as the match under it ends.
+
+## Props
+
+| Prop | |
+| --- | --- |
+| `gameUrl` | the address of the game's files, one for each patch |
+| `combo` | the id of a combo that address has; `loadCombos(gameUrl)` lists them. Without one it is free play |
+| `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X and C, and a controller, always work too |
+| `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |
+| `speed` | 1 is the game's own speed |
+| `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
+| `onString`, `onVerdict`, `onError` | every hit with the string it is part of, how a try at the combo went, and what failed |
+| `children` | a page's own controls for the player. A click on them keeps the game going, and what is typed in a text field isn't for the game. A list is for the mouse, as the game has the keys |
+
+`onError` also tells of what the player gets over by itself, such as a game that crashed and started again.
+
+The component is for the browser. A server can render it, and call `loadCombos` and the rest itself.
+
+## Colours
+
+Set these on the player or any parent.
+
+| Property | |
+| --- | --- |
+| `--btg-text`, `--btg-muted` | the text, and the text that matters less |
+| `--btg-background`, `--btg-radius` | behind the picture, and its corners |
+| `--btg-control` | the keys |
+| `--btg-accent` | the line around a player in use |
+| `--btg-good`, `--btg-bad` | a combo that landed, and one that dropped |
+
+## One game for the whole page
+
+A game takes about 800 MB of memory while someone plays, so a page has one, however many players it shows. It loads at
+the first click, and each click after that hands it to another player. The rest loop a recording of a few hundred
+kilobytes. A player that is scrolled out of view does nothing. The game goes ten seconds after the last player did.
+
+## What the address has to serve
+
+The package holds no part of the game. Everything of it comes from `gameUrl`:
+
+- the files of [`@brawltome/game-core`](../game-core#where-the-files-come-from)
+- `art/`, the art of both players and the map, with its `manifest.json`
+- `combos/list.json` and `combos/<id>.json`, with `combos/standing.json` for free play before it starts
+
+The files need `Access-Control-Allow-Origin` for the site. A site with a content security policy allows
+`worker-src blob:`, `script-src 'wasm-unsafe-eval'` and `style-src 'unsafe-inline'`, and the address in `connect-src`.
+
+## Inside
+
+- `src/game/` is the game's own thread: how many steps a picture takes, the opponent, and the one game a page shares.
+- `src/combo/` loads the combos and says how a try went.
+- `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
+  between two steps.
+- `src/player/` ties those together on a canvas. `src/GamePlayer.tsx` is the component around it, with its parts in
+  `src/ui/`.
+- **Depends on** `@brawltome/game-core` for the game, `@brawltome/replay-core`, and `@brawltome/match-drawing`, which
+  the build bundles in with the worker's code.
+
+`bun run demo` shows every combo at <http://127.0.0.1:3310>, and free play at `/?free`. It takes the files from
+`bun demo/scripts/serve-files.ts <folder>`.

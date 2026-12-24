@@ -1,12 +1,17 @@
+import type { Match, OverlayFrame, Overlays, PlayerInfo, StillOptions, ViewerArt } from '@brawltome/match-drawing'
+import {
+  cameraFor,
+  drawStill,
+  overlaysWith,
+  prepareMatch,
+  reportError,
+  stockPaths,
+  withPlayers,
+} from '@brawltome/match-drawing'
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import type { ViewerArt } from '../art-adapter'
-import type { StillOptions } from '../draw/draw-still'
-import { drawStill } from '../draw/draw-still'
-import type { OverlayFrame } from '../draw/frame'
-import { reportError } from '../errors'
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import { useCanvasSize } from '../hooks/use-canvas-size'
@@ -29,10 +34,6 @@ import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
 import type { ReplayMarker } from '../markers'
 import { markersIn, nextMarker, previousMarker, WATCHING_MS } from '../markers'
-import type { Match, PlayerInfo } from '../match'
-import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
-import type { Overlays } from '../overlays'
-import { overlaysWith } from '../overlays'
 import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@brawltome/contracts": "workspace:*",
+    "@brawltome/game-player": "workspace:*",
     "@brawltome/replay-art": "workspace:*",
     "@brawltome/replay-core": "workspace:*",
     "@brawltome/replay-viewer": "workspace:*",

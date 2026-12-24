@@ -47,7 +47,13 @@ export type LoadOptions = {
   // told once of each player marked missing (PlayerAssets.missing), with why: before loadReplay resolves for one whose
   // art group fails, or later for one whose sheet fails
   onMissing?: (slot: string, error: Error) => void
+  // loads a sheet when something first draws from it, or loadAnimations asks for it, rather than every sheet: for art
+  // that holds far more than is shown
+  isOnDemand?: boolean
 }
+
+// animations to have ready: a player's by slot, or the objects' where slot is left out
+export type WantedAnimations = { slot?: string; indexes: Iterable<number> }
 
 type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
 
@@ -83,6 +89,8 @@ export type Replay = {
   isLoaded: (ref: number) => boolean
   // moves a piece's sheet to the front of what's left to load
   want: (ref: number) => void
+  // resolves once every frame of these animations can be drawn, after the packs are in
+  loadAnimations: (wanted: WantedAnimations[]) => Promise<void>
   assetUrl: (path: string) => string
 }
 
@@ -248,7 +256,11 @@ class Sheets {
   private readonly store: Store
   private readonly groups: Group[]
   private readonly hooks: SheetsHooks
+  private readonly isOnDemand: boolean
   private readonly jobs = new Map<string, Promise<void>>()
+  // sheets that failed the load they were asked for in. asking for one by name tries it again, wanting to draw from it
+  // doesn't, as that happens every frame
+  private readonly failedSources = new Set<string>()
   // composed sheets by compositionKeyOf, so groups in the same colours share one
   private readonly composed = new Map<string, Promise<ImageBitmap>>()
   private queue: string[] = []
@@ -257,7 +269,8 @@ class Sheets {
   // whether a loadQueued has run to its end, failed or not: until the first does, loadRest's own takes whatever is queued
   private hasEmptiedQueue = false
 
-  constructor(store: Store, groups: Group[], hooks: SheetsHooks) {
+  constructor(store: Store, groups: Group[], hooks: SheetsHooks, isOnDemand: boolean) {
+    this.isOnDemand = isOnDemand
     this.store = store
     this.groups = groups
     this.hooks = hooks
@@ -285,7 +298,8 @@ class Sheets {
   }
 
   load(src: string): Promise<void> {
-    const job = this.jobs.get(src) ?? this.fetchSheet(src).catch((error: unknown) => this.failed(src, error))
+    const known = this.failedSources.delete(src) ? undefined : this.jobs.get(src)
+    const job = known ?? this.fetchSheet(src).catch((error: unknown) => this.failed(src, error))
 
     this.jobs.set(src, job)
 
@@ -294,6 +308,15 @@ class Sheets {
 
   want = (ref: number) => {
     const src = this.sheetOf(ref)
+
+    if (this.isOnDemand) {
+      if (src !== undefined && !this.jobs.has(src)) {
+        this.load(src).catch(() => undefined)
+      }
+
+      return
+    }
+
     const at = src === undefined ? -1 : this.queue.indexOf(src)
 
     if (at > 0) {
@@ -423,6 +446,8 @@ class Sheets {
     this.store.throwIfAborted()
 
     if (!this.hooks.onFailed(src, error)) {
+      this.failedSources.add(src)
+
       throw error
     }
   }
@@ -826,6 +851,7 @@ async function loadRest(
   sheets: Sheets,
   groups: Group[],
   onPackFailed: PackFailed,
+  isOnDemand: boolean,
 ) {
   const failures: unknown[] = []
 
@@ -845,13 +871,15 @@ async function loadRest(
     }),
   )
 
-  sheets.queueDrawn(
-    setSheetsDrawnOf(
-      drawables.map(([, drawable]) => drawable),
-      groups,
-      sheets,
-    ),
-  )
+  if (!isOnDemand) {
+    sheets.queueDrawn(
+      setSheetsDrawnOf(
+        drawables.map(([, drawable]) => drawable),
+        groups,
+        sheets,
+      ),
+    )
+  }
 
   await sheets.loadQueued()
 
@@ -965,16 +993,21 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
 
   await Promise.all(drawables.map(async ([art, drawable]) => addPack(drawable, await store.pack(art.start))))
 
-  const sheets = new Sheets(store, groups.list, {
-    onFailed: missingOnFailure(manifest, groups.list, players, objects, options),
-    isDrawn: groupDrawnBy(players, objects),
-    // a sheet forgotten makes what drew from it not ready any more
-    onForgotten: () => {
-      for (const [, drawable] of drawables) {
-        drawable.ready.clear()
-      }
+  const sheets = new Sheets(
+    store,
+    groups.list,
+    {
+      onFailed: missingOnFailure(manifest, groups.list, players, objects, options),
+      isDrawn: groupDrawnBy(players, objects),
+      // a sheet forgotten makes what drew from it not ready any more
+      onForgotten: () => {
+        for (const [, drawable] of drawables) {
+          drawable.ready.clear()
+        }
+      },
     },
-  })
+    options.isOnDemand ?? false,
+  )
 
   for (const [src, bitmap] of sides.sheets) {
     sheets.keep(src, bitmap)
@@ -991,8 +1024,37 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
   store.progress()
 
   // a sheet something failed to draw for moves to the front of the queue (want)
-  sheets.queueRest(manifest.sheetOrder)
-  const loaded = loadRest(store, drawables, sheets, groups.list, missingWithoutRest(store, players, options))
+  if (!options.isOnDemand) {
+    sheets.queueRest(manifest.sheetOrder)
+  }
+
+  const onPackFailed = missingWithoutRest(store, players, options)
+  const loaded = loadRest(store, drawables, sheets, groups.list, onPackFailed, options.isOnDemand ?? false)
+
+  const loadAnimations = async (wanted: WantedAnimations[]) => {
+    // on demand, that's the packs alone
+    await loaded
+
+    const needed = new Set<string>()
+
+    for (const { slot, indexes } of wanted) {
+      const drawable = slot === undefined ? objects : players.get(slot)
+
+      if (!drawable) {
+        continue
+      }
+
+      for (const index of indexes) {
+        for (const frame of framesOf(drawable.animations, index)) {
+          for (const set of setsOf(drawable)) {
+            sheetsDrawn(set, frame, sheets, needed)
+          }
+        }
+      }
+    }
+
+    await Promise.all([...needed].map((src) => sheets.load(src)))
+  }
 
   return {
     manifest,
@@ -1002,6 +1064,7 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
     groups: groups.list,
     isLoaded: sheets.isLoaded,
     want: sheets.want,
+    loadAnimations,
     assetUrl: (path) => store.urlOf(path),
   }
 }

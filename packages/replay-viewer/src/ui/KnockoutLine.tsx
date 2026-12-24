@@ -1,8 +1,8 @@
+import type { Match } from '@brawltome/match-drawing'
+import { shortNameOf } from '@brawltome/match-drawing'
 import type { KnockoutBanner } from '../hud'
-import type { Match } from '../match'
 import type { FaceName } from '../portraits'
 import { picturesOf } from '../portraits'
-import { shortNameOf } from '../short-name'
 import { Portrait } from './Portrait'
 
 type KnockoutPlayerProps = { match: Match; slot: number; face: FaceName }

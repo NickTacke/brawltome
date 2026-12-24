@@ -85,6 +85,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it, or undefined where the API has no `motion` |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
+| `moveNotation(move)` | a move's game name as players write it: `sair` for `SwordAirSide`, empty for a name that is no attack |
 | `drawOrderAt(timeline, step, objects)` | the players and the `objects` from `objectsAt` in the order to draw them, each as a `slot` or an `object`. The game puts most effects right over or under one player, so they can lie between two. For a replay parsed before the parser recorded that, the `behind` objects come first, then the players by slot, then the other objects |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
 | `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's stocks as spans of steps, from each spawn to the next, and the one a step falls in |

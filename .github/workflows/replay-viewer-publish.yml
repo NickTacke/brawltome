@@ -37,21 +37,21 @@ jobs:
             exit 1
           fi
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
-      - run: bun test packages/replay-core packages/replay-viewer
+      - run: bun test packages/replay-core packages/match-drawing packages/replay-viewer
       - run: bun run --filter @brawltome/replay-viewer typecheck
       # the published viewer asks for the replay-core version in its package.json: publish that one first
       - run: bun run --filter @brawltome/replay-viewer build
-      # replay-art is private, so the build bundles it in. nobody could install a dist that asks for it by name;
-      # the bundler's own source-path comments mention it and are no import
+      # match-drawing and replay-art are private, so the build bundles them in. nobody could install a dist that asks
+      # for one by name; the bundler's own source-path comments mention them and are no import
       - name: Check the bundle asks for no private package
         working-directory: packages/replay-viewer
         run: |
-          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/replay-art" dist/index.js dist/index.d.ts; then
-            echo "the bundle imports @brawltome/replay-art, which is not published"
+          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/(match-drawing|replay-art)" dist/index.js dist/index.d.ts; then
+            echo "the bundle imports a package that is not published"
             exit 1
           fi
-      # the bundled replay-art has no version for pack to write, and nobody installing the viewer needs it
-      - run: npm pkg delete 'devDependencies.@brawltome/replay-art'
+      # the bundled match-drawing has no version for pack to write, and nobody installing the viewer needs it
+      - run: npm pkg delete 'devDependencies.@brawltome/match-drawing'
         working-directory: packages/replay-viewer
       # bun pm pack writes the real versions in place of workspace: ranges, which npm would publish as they are
       - run: bun pm pack --filename package.tgz

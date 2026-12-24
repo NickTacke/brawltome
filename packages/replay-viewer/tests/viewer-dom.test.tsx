@@ -1,22 +1,33 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import type {
+  ArtAdapter,
+  OverlayFrame,
+  PlayerDrawing,
+  SidekickDrawing,
+  StillOptions,
+  ViewerArt,
+} from '@brawltome/match-drawing'
+import { slotColor } from '@brawltome/match-drawing'
+import {
+  fakeContext,
+  imagesOf,
+  stageWithBlastZones,
+  textsOf,
+  timelineWithSidekick,
+  viewerTimeline,
+} from '@brawltome/match-drawing/testing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import type { ArtAdapter, PlayerDrawing, SidekickDrawing, ViewerArt } from '../src/art-adapter'
-import type { StillOptions } from '../src/draw/draw-still'
-import type { OverlayFrame } from '../src/draw/frame'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import { IDLE_MS } from '../src/hooks/use-idle-controls'
 import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
 import { ReplayViewer } from '../src/ReplayViewer'
-import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { VIEWER_CSS } from '../src/ui/styles'
-import { fakeContext, imagesOf, textsOf } from './fake-canvas'
-import { stageWithBlastZones, timelineWithSidekick, viewerTimeline } from './fixture'
 
 const timeline = viewerTimeline()
 

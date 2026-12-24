@@ -1,3 +1,4 @@
+import type { Match } from '@brawltome/match-drawing'
 import type { Timeline } from '@brawltome/replay-core'
 import { stepAt, timeAt } from '@brawltome/replay-core'
 import type { KeyboardEvent, PointerEvent } from 'react'
@@ -6,7 +7,6 @@ import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
 import type { ReplayMarker } from '../markers'
 import { markerAt, PICK_RADIUS_PX } from '../markers'
-import type { Match } from '../match'
 import { formatClock, formatDuration } from './format'
 
 export type TrackMarkers = {
