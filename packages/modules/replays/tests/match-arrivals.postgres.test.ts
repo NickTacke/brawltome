@@ -67,14 +67,16 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
     return id
   }
 
-  async function upload(matchId: string, status = 'done'): Promise<void> {
+  async function upload(matchId: string, rejection: { code: string } | null = null): Promise<void> {
     const accountId = randomUUID()
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
 
     await database.sql`
-      INSERT INTO replays.uploads (account_id, digest, byte_size, status)
-      SELECT ${accountId}, digest, 64, ${status} FROM replays.matches WHERE id = ${matchId}
+      INSERT INTO replays.uploads (account_id, digest, byte_size, status, rejection)
+      SELECT ${accountId}, digest, 64, ${rejection ? 'rejected' : 'done'},
+        ${rejection && JSON.stringify(rejection)}::text::jsonb
+      FROM replays.matches WHERE id = ${matchId}
     `
   }
 
@@ -128,7 +130,7 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
   test('is not told for a match with a time of its own, or one somebody uploaded', async () => {
     await sent({ arrived: 1000, playedAt: at(900) })
     await upload(await sent({ arrived: 500 }))
-    await upload(await sent({ arrived: 0 }), 'rejected')
+    await upload(await sent({ arrived: 0 }), { code: 'not-your-match' })
 
     expect(await arrivalsOf(you)).toEqual([null, null, null])
   })
