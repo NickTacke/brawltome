@@ -558,6 +558,12 @@ describe('a match page', () => {
     expect(html).not.toContain('/player/')
   })
 
+  test('says nothing about the numbers of a mode that only isn’t proven yet', async () => {
+    const html = await renderInRouter(<MatchView match={{ ...match, isReliable: false, failedChecks: ['mode'] }} />)
+
+    expect(html).not.toContain('may be off')
+  })
+
   test('warns when the numbers could not be checked, and hides the save button once the file is gone', async () => {
     const html = await renderInRouter(
       <MatchView
