@@ -34,7 +34,7 @@ const changedSince: Record<string, string> = {
   'load.ts': '7d167a12aa7b35e9',
   'portraits.ts': 'acb79b25f80ed7bb',
   'shelves.ts': '8c22de4979187be5',
-  'smaller-sheets.ts': '310bc950ca0c8f07',
+  'smaller-sheets.ts': '88d58aad8371e459',
 }
 
 const src = join(import.meta.dir, '..', 'src')

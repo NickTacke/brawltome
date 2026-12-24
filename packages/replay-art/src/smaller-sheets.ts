@@ -11,8 +11,8 @@ import { shelvesOf } from './shelves.ts'
 const SMALL = 0.5
 const MOST_HALVINGS = 3
 
-// blending reaches one pixel past a piece, and halving one of an odd size takes that pixel in
-const GAP = 1
+// blending reaches a pixel past a piece, and up to two where the browser smooths the edge of a turned one
+const GAP = 2
 
 // a sheet and the pieces that are on its group's sheets
 export type PiecedSheet = { sheet: ImageBitmap; pieces: PieceRow[] }

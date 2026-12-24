@@ -109,10 +109,15 @@ function drawn(sheet: ImageBitmap, row: PieceRow, zoom: number): Draw {
   return draw
 }
 
-// seenIn is what a draw takes from its picture, with a pixel around it that a browser blends in
+// how far past a piece a browser blends in, at most
+const REACH = 2
+
+// seenIn is what a draw takes from its picture, with the pixels around it that a browser blends in
 function seenIn({ picture, rects: [left = 0, top = 0, width = 0, height = 0] }: Draw): number[][] {
-  return Array.from({ length: height + 2 }, (_, row) => {
-    return Array.from({ length: width + 2 }, (_, column) => at(picture, left - 1 + column, top - 1 + row))
+  return Array.from({ length: height + 2 * REACH }, (_, row) => {
+    return Array.from({ length: width + 2 * REACH }, (_, column) =>
+      at(picture, left - REACH + column, top - REACH + row),
+    )
   })
 }
 
