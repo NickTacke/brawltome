@@ -30,7 +30,7 @@ function EventName({ result, hasMode }: Pick<ResultRowProps, 'result' | 'hasMode
       <span title={result.heading} className="max-w-full truncate font-semibold text-strong">
         {result.title}
       </span>
-      <span className="shrink-0 text-sm text-soft @max-[36rem]:text-xs">{details}</span>
+      <span className="max-w-full shrink-0 truncate text-sm text-soft @max-[36rem]:text-xs">{details}</span>
       {result.legendKey && (
         <img
           src={legendAvatarUrl(result.legendKey)}
