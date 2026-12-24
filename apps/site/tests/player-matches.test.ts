@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import type { MatchSummaryContract } from '@brawltome/contracts'
 import type { ChartPart } from '../src/components/player/history/chart-parts'
 import type { PlayerMatch } from '../src/components/player/history/player-matches'
 import { matchesInPart, matchesOfMode, playerMatches } from '../src/components/player/history/player-matches'
@@ -84,35 +83,6 @@ describe('the matches of a mode', () => {
   })
 })
 
-describe('when a match nobody uploaded was played', () => {
-  // each takes 90 seconds
-  function arrived(...times: string[]): MatchSummaryContract[] {
-    return times.map((time) => matchOf({ id: time, arrivedAt: `2026-12-22T${time}.000Z`, sides: [[playerId], [20]] }))
-  }
-
-  function timesOf(matches: MatchSummaryContract[]) {
-    return playerMatches(matches, playerId, []).map(({ playedAt }) =>
-      playedAt === null ? null : new Date(playedAt).toISOString().slice(11, 19),
-    )
-  }
-
-  test('is when it arrived', () => {
-    expect(timesOf(arrived('19:04:00', '19:02:00', '19:00:00'))).toEqual(['19:04:00', '19:02:00', '19:00:00'])
-  })
-
-  test('is unknown for those that arrived faster than they can be played', () => {
-    const matches = arrived('19:30:00', '19:10:40', '19:10:20', '19:10:00', '19:00:00')
-
-    expect(timesOf(matches)).toEqual(['19:30:00', null, null, null, '19:00:00'])
-  })
-
-  test('is not doubted because of an upload next to it', () => {
-    const uploaded = duelAt('uploaded', '2026-12-22T19:00:10.000Z')
-
-    expect(timesOf([uploaded, ...arrived('19:00:00')])).toEqual(['19:00:10', '19:00:00'])
-  })
-})
-
 describe('the matches of some days of the graph', () => {
   test('were played after the reading before them, up to their last one', () => {
     const matches = playerMatches(
@@ -128,6 +98,12 @@ describe('the matches of some days of the graph', () => {
     )
 
     expect(idsOf(matchesInPart(matches, evening, '1v1', null))).toEqual(['last', 'first'])
+  })
+
+  test('go by when another site sent them when nothing says when they were played', () => {
+    const sent = matchOf({ id: 'sent', arrivedAt: '2026-12-22T19:00:00.000Z', sides: [[playerId], [20]] })
+
+    expect(idsOf(matchesInPart(playerMatches([sent], playerId, []), evening, '1v1', null))).toEqual(['sent'])
   })
 
   test('are the ones with the team of the graph', () => {

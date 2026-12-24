@@ -3,12 +3,12 @@ import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
+import { readArrivals } from './match-arrivals'
 import { sideOf, winningSlots } from './match-result'
 import type { MatchFilter } from './match-search'
 import { isInFilter } from './match-search'
 import type { ListedRow } from './match-summary'
 import { listedMatchOf, listedPlayersOf } from './match-summary'
-import { arrivalOf } from './match-times'
 import { isHidden } from './match-visibility'
 
 // the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. all go by
@@ -54,8 +54,7 @@ export async function listMatches(
     SELECT match.id, match.patch, match.map_id AS "mapId", match.map_name AS "mapName", match.mode_name AS "modeName",
       match.queue, match.is_ranked AS "isRanked", match.is_custom AS "isCustom", match.has_teams AS "hasTeams",
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",
-      match.played_at AS "playedAt", ${arrivalOf(sql)} AS "arrivedAt",
-      (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
+      match.played_at AS "playedAt", (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
     FROM replays.matches AS match
     WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND ${isListed} AND ${isInFilter(sql, filter)}
       ${cursor ? sql`AND (match.listed_at, match.id) < (${cursorTime(sql, cursor)}, ${cursor.id}::uuid)` : sql``}
@@ -65,17 +64,20 @@ export async function listMatches(
 
   const page = rows.slice(0, limit)
 
-  const players = await listedPlayersOf(
-    sql,
-    page.map((row) => row.id),
-  )
+  const matchIds = page.map((row) => row.id)
+  const players = await listedPlayersOf(sql, matchIds)
+  const arrivals = await readArrivals(sql, matchIds)
 
   const pictures = await deps.mapPictures(page)
 
   const matches = page.map((row) => {
     const ofMatch = players.filter((player) => player.matchId === row.id)
 
-    return listedMatchOf(row, ofMatch, pictures.get(mapKey(row)) ?? null)
+    return listedMatchOf(
+      { ...row, arrivedAt: arrivals.get(row.id) ?? null },
+      ofMatch,
+      pictures.get(mapKey(row)) ?? null,
+    )
   })
 
   const last = page.at(-1)

@@ -18,7 +18,7 @@ export type SummaryRow = {
   parsedAt: Date
 }
 
-export type ListedRow = SummaryRow & { playedAt: Date | null; arrivedAt: Date | null }
+export type ListedRow = SummaryRow & { playedAt: Date | null }
 
 export type SummaryPlayer = {
   matchId: string
@@ -93,7 +93,7 @@ export function summaryOf(
 
 // a match as a list shows it, with what the match page works out for itself
 export function listedMatchOf(
-  row: ListedRow,
+  row: ListedRow & { arrivedAt: Date | null },
   players: ListedPlayer[],
   mapPictureUrl: string | null,
 ): MatchSummaryContract {
