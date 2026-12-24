@@ -1,6 +1,7 @@
 // a game of a few hundred bytes with the real one's functions, written out as WebAssembly. it keeps its step as text in
 // its memory, and holding, damage and weapons each write one character of it, so a test can read back what it was told
 import type { GameFiles } from '../../src/game-files'
+import { PAGE_BYTES } from '../../src/saved-memory'
 import { lookAt } from './look'
 
 export const PAGES = 3
@@ -13,7 +14,9 @@ const overAt = 900
 // the game refuses it
 export const FAILING_DAMAGE = 9
 
-const nameAt = 8192
+// just past what it starts with, so a name only fits once the memory grew
+const nameAt = PAGES * PAGE_BYTES
+const growName = 'emscripten_resize_heap'
 const zero = 48
 
 const marks = { step: 'step 0', held1: 'one 0', held2: 'two 0', damage: 'hurt 0', weapon: 'with S', opened: 'opened 0' }
@@ -84,8 +87,13 @@ const damage = [
 
 const weapon = [...constant(placeOf('weapon')), ...local(1), ...load8, ...store8, ...constant(0)]
 
+// the one function it asks for comes first
+const grow = [0x10, 0]
+const drop = 0x1a
+const malloc = [...constant(nameAt + 64), ...grow, drop, ...constant(nameAt)]
+
 const functions: Array<[name: string, type: number, body: number[]]> = [
-  ['malloc', 1, constant(nameAt)],
+  ['malloc', 1, malloc],
   ['room_open', 0, countUp('opened')],
   ['room_step', 1, step],
   ['room_hold', 2, hold],
@@ -113,12 +121,16 @@ const wasm = new Uint8Array([
     [0x60, 2, i32, i32, 1, i32],
     [0x60, 0, 1, i32],
   ]),
+  ...section(2, [[...nameBytes('env'), ...nameBytes(growName), 0, 1]]),
   ...section(
     3,
     functions.map(([, type]) => [type]),
   ),
   ...section(5, [[0, 1]]),
-  ...section(7, [[...nameBytes('memory'), 2, 0], ...functions.map(([name], index) => [...nameBytes(name), 0, index])]),
+  ...section(7, [
+    [...nameBytes('memory'), 2, 0],
+    ...functions.map(([name], index) => [...nameBytes(name), 0, index + 1]),
+  ]),
   ...section(
     10,
     functions.map(([, , body]) => code(body)),
