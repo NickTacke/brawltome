@@ -29,14 +29,6 @@ const temporarilyUnavailable = {
   retry: { kind: 'after' as const, afterSeconds: 30 },
 }
 
-function recordTelemetry(record: () => void): void {
-  try {
-    record()
-  } catch {
-    return
-  }
-}
-
 export async function requestPlayerRefresh(
   ctx: PlayerRefreshContext,
   input: PlayerRefreshInputContract,
@@ -45,13 +37,11 @@ export async function requestPlayerRefresh(
 ): Promise<PlayerRefreshResponseContract> {
   const response = await resolvePlayerRefresh(ctx, input, discordUserId, now)
 
-  recordTelemetry(() =>
-    ctx.telemetry.metrics.add('refresh_requests_total', 1, {
-      kind: 'player',
-      outcome: response.refresh.outcome,
-      source: discordUserId ? 'discord' : 'interactive-api',
-    }),
-  )
+  ctx.telemetry.metrics.add('refresh_requests_total', 1, {
+    kind: 'player',
+    outcome: response.refresh.outcome,
+    source: discordUserId ? 'discord' : 'interactive-api',
+  })
 
   return response
 }
@@ -110,18 +100,14 @@ async function resolvePlayerRefresh(
       return admittableRequester(ctx.requestAdmission, { kind: 'verified-anonymous', ip: ctx.clientIp })
     },
     onError: (error) =>
-      recordTelemetry(() =>
-        ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'interactive-player-refresh' }),
-      ),
+      ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'interactive-player-refresh' }),
   })
 
   if (refresh.outcome === 'accepted') {
-    recordTelemetry(() =>
-      ctx.telemetry.logger.info('refresh.operation.accepted', {
-        operationId: refresh.operationId,
-        kind: 'interactive-player-refresh',
-      }),
-    )
+    ctx.telemetry.logger.info('refresh.operation.accepted', {
+      operationId: refresh.operationId,
+      kind: 'interactive-player-refresh',
+    })
   }
 
   return { player, refresh }

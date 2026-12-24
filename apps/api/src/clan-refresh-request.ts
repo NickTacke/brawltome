@@ -16,14 +16,6 @@ export type ClanRefreshContext = Pick<
 const unavailable = { outcome: 'temporarilyUnavailable' as const, retry: { kind: 'after' as const, afterSeconds: 30 } }
 const verificationRequired = { outcome: 'verificationRequired' as const, retry: { kind: 'verify' as const } }
 
-function recordTelemetry(record: () => void): void {
-  try {
-    record()
-  } catch {
-    return
-  }
-}
-
 export async function requestClanRefresh(
   ctx: ClanRefreshContext,
   input: ClanRefreshInputContract,
@@ -32,13 +24,11 @@ export async function requestClanRefresh(
 ): Promise<ClanRefreshResponseContract> {
   const response = await resolveClanRefresh(ctx, input, discordUserId, now)
 
-  recordTelemetry(() =>
-    ctx.telemetry.metrics.add('refresh_requests_total', 1, {
-      kind: 'clan',
-      outcome: response.refresh.outcome,
-      source: discordUserId ? 'discord' : 'interactive-api',
-    }),
-  )
+  ctx.telemetry.metrics.add('refresh_requests_total', 1, {
+    kind: 'clan',
+    outcome: response.refresh.outcome,
+    source: discordUserId ? 'discord' : 'interactive-api',
+  })
 
   return response
 }
@@ -96,17 +86,14 @@ async function resolveClanRefresh(
     reservations: ctx.clanRefreshReservations,
     hasAdmission: (reservationKey) => ctx.requestAdmission.hasActorReservation(reservationKey),
     resolveRequester: () => resolveRequester(ctx, input, discordUserId),
-    onError: (error) =>
-      recordTelemetry(() => ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'clan-refresh' })),
+    onError: (error) => ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'clan-refresh' }),
   })
 
   if (refresh.outcome === 'accepted') {
-    recordTelemetry(() =>
-      ctx.telemetry.logger.info('refresh.operation.accepted', {
-        operationId: refresh.operationId,
-        kind: 'clan-refresh',
-      }),
-    )
+    ctx.telemetry.logger.info('refresh.operation.accepted', {
+      operationId: refresh.operationId,
+      kind: 'clan-refresh',
+    })
   }
 
   return { clan, refresh }
