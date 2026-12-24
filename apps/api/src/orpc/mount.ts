@@ -13,6 +13,7 @@ import { bodyLimit } from 'hono/body-limit'
 import type { ReadArt } from '../docs/player/example-replay'
 import type { OrpcContext, OrpcContextOptions } from './context'
 import { createOrpcContext, discordSecuritySchemeName } from './context'
+import { followMovedPath } from './moved-paths'
 import { createReferenceRoutes } from './reference'
 
 const RPC_PREFIX = '/rpc' as const
@@ -74,9 +75,11 @@ function mountHandler(
   contextOptions: OrpcContextOptions,
 ): void {
   routes.use(`${prefix}/*`, async (c, next) => {
-    const { matched, response } = await handler.handle(c.req.raw, {
+    const request = prefix === REST_PREFIX ? followMovedPath(c.req.raw, prefix) : c.req.raw
+
+    const { matched, response } = await handler.handle(request, {
       prefix,
-      context: createOrpcContext(c.req.raw, contextOptions),
+      context: createOrpcContext(request, contextOptions),
     })
 
     if (!matched) {

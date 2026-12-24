@@ -14,7 +14,7 @@ export async function loadMatchesPage(
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const headers = sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
   // until replays open to everyone, the page is still "coming soon" for all but the operators
-  const access = await readApi('/replays/access', replayAccessSchema, 'load matches page', headers)
+  const access = await readApi('/me/replays/access', replayAccessSchema, 'load matches page', headers)
   const loadedAt = new Date().toISOString()
 
   if (!access.canSee) {

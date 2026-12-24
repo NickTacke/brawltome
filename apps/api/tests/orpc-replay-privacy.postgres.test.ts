@@ -156,7 +156,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
     form.append('files[0]', new File([bytes], 'a.replay'))
 
-    const response = await site('/replays', { method: 'POST', body: form })
+    const response = await site('/me/replays', { method: 'POST', body: form })
 
     expect(response.status).toBe(200)
   }

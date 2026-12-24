@@ -104,7 +104,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
   }
 
   const upload = internalProcedure
-    .route({ method: 'POST', path: '/replays', operationId: 'replays.upload', summary: 'Upload replays', tags })
+    .route({ method: 'POST', path: '/me/replays', operationId: 'replays.upload', summary: 'Upload replays', tags })
     .input(replayUploadInputSchema)
     .output(replayUploadResultSchema)
     .handler(async ({ context, input }) => {
@@ -329,7 +329,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
     })
 
   const access = internalProcedure
-    .route({ method: 'GET', path: '/replays/access', operationId: 'replays.access', summary: 'Replay access', tags })
+    .route({ method: 'GET', path: '/me/replays/access', operationId: 'replays.access', summary: 'Replay access', tags })
     .output(replayAccessSchema)
     .handler(async ({ context }) => {
       const sessionToken = context.visitorSessionToken

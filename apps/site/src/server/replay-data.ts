@@ -27,7 +27,7 @@ export async function uploadForVisitor(batch: ReplayBatch, request: AccountWrite
   }
 
   try {
-    const result = await postApiForm('/replays', apiFormOf(batch), replayUploadResultSchema, 'upload replays', {
+    const result = await postApiForm('/me/replays', apiFormOf(batch), replayUploadResultSchema, 'upload replays', {
       headers: { 'x-visitor-session': request.session.token },
       timeoutMs: uploadTimeoutMs,
     })
