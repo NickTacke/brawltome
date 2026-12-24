@@ -2,9 +2,6 @@ import {
   metaLegendsSchema,
   mostPlayedLegendsSchema,
   nullablePlayerCareerProfileSchema,
-  nullablePlayerReferenceSchema,
-  playerRankedSummariesInputSchema,
-  playerRankedSummariesSchema,
   playerReferenceByIdInputSchema,
   rankedLaddersSchema,
   seasonStartsSchema,
@@ -14,8 +11,6 @@ import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresCareerPlayers } from '../db/career/postgres-career-players'
 import { readRankedLadders } from '../db/ladder/read-ladders'
 import type { createSeasonStartsReader } from '../db/ladder/read-season-starts'
-import { createPostgresPlayerReferences } from '../db/names/player-references'
-import { readRankedSummaries } from '../db/ranked/read-summaries'
 import { mapPlayerCareerProfile } from './map-career-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
@@ -32,7 +27,6 @@ export function createInternalProcedures(
   cachedSeasonStarts: ReturnType<typeof createSeasonStartsReader>,
 ) {
   const { database } = runtime
-  const references = createPostgresPlayerReferences(database)
   const career = createPostgresCareerPlayers(database)
 
   const cachedMostPlayedLegends = createReadCache(
@@ -50,30 +44,6 @@ export function createInternalProcedures(
     async () => readRankedLadders(database, await cachedSeasonStarts()),
     rankedLaddersLifetimeMs,
   )
-
-  const rankedSummaries = internalProcedure
-    .route({
-      method: 'POST',
-      path: '/players/ranked-summaries',
-      operationId: 'player.rankedSummaries',
-      summary: 'Ranked summaries of several players',
-      tags: ['player'],
-    })
-    .input(playerRankedSummariesInputSchema)
-    .output(playerRankedSummariesSchema)
-    .handler(({ input }) => readRankedSummaries(database, input.ids))
-
-  const referenceById = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/players/{id}/reference',
-      operationId: 'player.referenceById',
-      summary: 'Name and aliases of a player',
-      tags: ['player'],
-    })
-    .input(playerReferenceByIdInputSchema)
-    .output(nullablePlayerReferenceSchema)
-    .handler(({ input }) => references.byId(input.id))
 
   const careerById = internalProcedure
     .route({
@@ -132,8 +102,6 @@ export function createInternalProcedures(
     .handler(() => cachedRankedLadders())
 
   return {
-    rankedSummaries,
-    referenceById,
     careerById,
     seasonStarts,
     mostPlayedLegends,
