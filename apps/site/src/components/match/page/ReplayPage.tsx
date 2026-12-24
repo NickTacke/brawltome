@@ -1,5 +1,5 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import type { ReplayClip, ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { ReplayClip, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
@@ -49,6 +49,10 @@ function playOf(canPlay: boolean, hasFailed: boolean): ReplayPlay {
   return hasFailed ? 'none' : 'coming'
 }
 
+function replayFileOf({ id, replay }: MatchDetailContract): ReplayViewerProps['replayFile'] {
+  return replay.available ? { href: `/match/${id}/replay`, fileName: replay.fileName } : undefined
+}
+
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
 // the match page round its replay: the stage first, with who played over it, their stocks as its timeline
@@ -73,6 +77,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const mayCome = answer.state !== 'failed' || retryTimeline !== undefined
   const canDraw = canPlay || mayCome
   const play = playOf(canPlay, !mayCome)
+  const replayFile = useMemo(() => replayFileOf(match), [match])
   const stills = useMemo(() => ({ viewer, canDraw, artState }), [viewer, canDraw, artState])
   const [time] = useState(createTimeStore)
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
@@ -114,7 +119,12 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
           <div className={theatre}>
             <div className={heroColumns}>
               <div className="min-w-0">
-                <MatchHeader match={match} insights={insights} story={story} />
+                <MatchHeader
+                  insights={insights}
+                  story={story}
+                  // the viewer has it in its save menu, but only with a match to play
+                  replayFile={answer.state === 'failed' && !canPlay ? replayFile : undefined}
+                />
                 <div ref={stageRef} className="relative">
                   <MatchStage
                     ref={setViewer}
@@ -125,6 +135,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     drive={drive}
                     time={time}
                     clip={clip}
+                    replayFile={replayFile}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
                   >
