@@ -464,6 +464,7 @@ function checkSecretEnvironment(violations: string[], name: string, value: unkno
     'DEAD_LETTER_DATABASE_URL',
     'DEAD_LETTER_OPERATOR_TOKEN',
     'DEAD_LETTER_OPERATOR_TOKENS',
+    'DISCORD_CLIENT_SECRET',
     'DISCORD_INTERNAL_API_SECRET',
     'DISCORD_TOKEN',
     'INTERNAL_API_SECRET',
@@ -477,6 +478,7 @@ function checkSecretEnvironment(violations: string[], name: string, value: unkno
     'R2_SECRET_ACCESS_KEY',
     'REFRESH_TRUST_COOKIE_SECRET',
     'REPLAY_WORKER_TOKEN',
+    'TURNSTILE_SECRET_KEY',
   ])
 
   if (Object.keys(value).some((key) => secretNames.has(key))) {
