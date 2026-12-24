@@ -47,6 +47,16 @@ export function FullscreenIcon({ isFullscreen }: { isFullscreen: boolean }) {
   )
 }
 
+// a film's frame, since a page has its own downloads with an arrow
+export function VideoIcon() {
+  return (
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4.5" width="18" height="15" rx="3" {...line} />
+      <path d="M7.5 4.5v15M16.5 4.5v15M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21" {...line} />
+    </svg>
+  )
+}
+
 export function CheckIcon() {
   return (
     <svg className="btv-icon btv-check" viewBox="0 0 24 24" aria-hidden="true">

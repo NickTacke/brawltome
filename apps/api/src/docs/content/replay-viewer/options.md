@@ -32,6 +32,14 @@
 />
 ```
 
+## Clips
+
+```tsx
+<ReplayViewer
+  onClipChange={(clip) => {}} // the clip being picked in the save menu, to show on a timeline of your own
+/>
+```
+
 ## Handle
 
 ```ts
@@ -45,6 +53,8 @@ viewer.current?.playTo(3591) // play up to a step and stop on it
 viewer.current?.getStep() // the step shown
 viewer.current?.getCanvas() // the canvas it draws on
 viewer.current?.drawStill(canvas, { step: 3591 }) // a picture of a step, on your canvas
+viewer.current?.setClip({ fromStep: 3000, toStep: 3625 }) // move the clip being picked
+viewer.current?.makeVideo({ clip }) // an mp4 of a clip, or of the whole match without one
 ```
 
 ---

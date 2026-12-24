@@ -129,7 +129,7 @@ that matches share. Without them in `img-src` the corner falls back as above.
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
 | `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer without a `timeline` then shows Try again, which calls this |
-| `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+| `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, a video that can't be saved, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 
 ### Playback
@@ -174,6 +174,7 @@ them.
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `track` | `boolean` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children` |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
+| `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
 | `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |
 | `style` | `CSSProperties` | | on the outer element |
@@ -193,6 +194,8 @@ given `null`, so a page can keep it in state.
 | `getStep()` | the step shown |
 | `getCanvas()` | the canvas the match is drawn on, without the `hud`, `knockouts` and `inputs` that lie over it |
 | `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
+| `setClip(clip)` | move the [clip](#saving-a-video) being picked, kept inside the match and at least a second long. Returns the clip as it is then, or `null` while none is picked |
+| `makeVideo(options?)` | an mp4 of the match or a clip as a `Blob`, see [saving a video](#saving-a-video) |
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -240,6 +243,55 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 | `showBubbles: false` | no bubble at the edge for a player out of view |
 | `drawOverlay` | as on the viewer, for this picture |
 | `isMoving: true` | a frame of a clip you play yourself: a slow map or portrait no longer returns `false`, only the match's art does |
+
+## Saving a video
+
+The bar has a button that saves an mp4, of the whole match or of a clip. A clip starts as the ten seconds up to the
+step shown, and both its ends can be dragged on the seek line. The video is made in the visitor's browser and
+downloaded there, so it costs you nothing and is never uploaded. The match keeps playing meanwhile.
+
+It is 1280 × 720 at 60 frames a second and shows what the viewer shows: the camera, the overlays and your
+`drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB, and a long match stays under 100 MB, the most
+Discord plays. A video that reaches the end of the match stays there for two seconds.
+
+The button isn't there in a browser that can't make H.264 video, or before the match's art has loaded. To leave it out,
+hide `.btv-save`.
+
+`makeVideo` on the [handle](#handle) gives your page the video itself, for a button of your own or to send it somewhere.
+Nothing is downloaded, and it works with `controls={false}`:
+
+```tsx
+import { canMakeVideo } from '@brawltome/replay-viewer'
+
+if (await canMakeVideo()) {
+  const video = await viewer.current?.makeVideo({
+    clip: { fromStep: 3000, toStep: 3625 },
+    onProgress: (percent) => setPercent(percent),
+    signal: controller.signal,
+  })
+}
+```
+
+| Option | |
+| --- | --- |
+| `clip` | the steps to save, kept inside the match and at least a second long. The whole match without it |
+| `onProgress` | the percent that is done, each time it goes up |
+| `signal` | stops it, and the promise rejects with the signal's reason |
+
+It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
+and where `canMakeVideo` is `false`. How long it takes depends on the visitor's graphics chip and browser.
+
+A page with `track={false}` shows the clip on its own timeline: `onClipChange` tells it the clip while one is picked,
+and `setClip` on the [handle](#handle) moves it.
+
+```tsx
+const viewer = useRef<ReplayViewerHandle>(null)
+const [clip, setClip] = useState<ReplayClip | null>(null)
+
+<ReplayViewer ref={viewer} src={src} track={false} onClipChange={setClip}>
+  <Timeline clip={clip} onClipMove={(moved) => viewer.current?.setClip(moved)} />
+</ReplayViewer>
+```
 
 ## Overlays
 

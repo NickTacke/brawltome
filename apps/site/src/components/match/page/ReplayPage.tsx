@@ -1,9 +1,10 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { ReplayClip, ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
-import { createTimeStore } from '../viewer/time-store'
+import type { Store } from '../viewer/time-store'
+import { createStore, createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
 import { isPlayable } from '../viewer/viewer-answer'
 import { ClipMarksContext } from './clips/clip-marks'
@@ -23,6 +24,7 @@ import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
+import { ClipRange } from './timeline/ClipRange'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -73,6 +75,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const play = playOf(canPlay, !mayCome)
   const stills = useMemo(() => ({ viewer, canDraw, artState }), [viewer, canDraw, artState])
   const [time] = useState(createTimeStore)
+  const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments })
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
@@ -94,8 +97,14 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
 
   const timeline = useMemo(
-    () => <MatchTimeline story={story} replay={replay} time={time} onSeek={canPlay ? seekTo : null} />,
-    [story, replay, time, seekTo, canPlay],
+    () => (
+      <MatchTimeline story={story} replay={replay} time={time} onSeek={canPlay ? seekTo : null}>
+        {clock ? (
+          <ClipRange clip={clip} clock={clock} durationMs={story.durationMs} viewer={viewer} onSeek={seekTo} />
+        ) : null}
+      </MatchTimeline>
+    ),
+    [story, replay, time, clip, clock, viewer, seekTo, canPlay],
   )
 
   return (
@@ -115,6 +124,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     replay={replay}
                     drive={drive}
                     time={time}
+                    clip={clip}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
                   >

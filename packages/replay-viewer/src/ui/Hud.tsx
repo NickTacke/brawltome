@@ -1,6 +1,6 @@
 import type { Match, Overlays } from '@brawltome/match-drawing'
 import { shortNameOf } from '@brawltome/match-drawing'
-import { damageColor } from '../damage-color'
+import { damageColor, damageNumberColor } from '../damage-color'
 import type { HudPlayer, StockLoss } from '../hud'
 import { bannerAt, hudRowsAt } from '../hud'
 import type { Knockout } from '../knockouts'
@@ -30,14 +30,11 @@ function LostStock({ landed, alpha }: StockLoss) {
   )
 }
 
-// the game's reds go on getting darker, too dark to read as a number
-const reddestNumber = 150
-
 function PlayerHud({ player }: { player: HudPlayer }) {
   const { name, stocks } = player
   // the game cuts the decimals off
   const damage = Math.floor(player.damage)
-  const numberColor = damageColor(Math.min(player.damage, reddestNumber))
+  const numberColor = damageNumberColor(player.damage)
 
   return (
     <li className="btv-hud-player">

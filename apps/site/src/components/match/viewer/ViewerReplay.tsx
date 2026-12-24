@@ -11,7 +11,7 @@ import { ReplaySection } from '../review/ReplaySection'
 import { ReviewTools } from '../review/ReviewTools'
 import { reviewMarksOf } from './review-marks'
 import type { TimeStore } from './time-store'
-import { createTimeStore, useStoreTime } from './time-store'
+import { createTimeStore, useStoreValue } from './time-store'
 import { useReplayAnswer } from './use-replay-answer'
 import { useReviewKeys } from './use-review-keys'
 import type { ViewerClock, ViewerReviewMode } from './use-viewer-review'
@@ -189,7 +189,7 @@ type FollowingLeadProps = Omit<Parameters<typeof PickedLead>[0], 'timeMs'> & { t
 
 // reads the clock itself, so only the lead draws again each frame
 function FollowingLead({ time, ...lead }: FollowingLeadProps) {
-  const timeMs = useStoreTime(time)
+  const timeMs = useStoreValue(time)
 
   return <PickedLead {...lead} timeMs={timeMs} />
 }

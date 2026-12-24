@@ -268,6 +268,7 @@ export const VIEWER_CSS = withFallbacks(`
   cursor: pointer; touch-action: none; outline-offset: 1px; border-radius: 2px;
 }
 .btv-track-idle { cursor: default; }
+.btv-seek { position: relative; flex: 1 1 auto; min-width: 60px; display: flex; }
 .btv-track-room { flex: 1 1 auto; }
 .btv-track-rail { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--btv-line); overflow: hidden; }
 .btv-track-played { height: 100%; background: var(--btv-accent); }
@@ -290,6 +291,30 @@ export const VIEWER_CSS = withFallbacks(`
   background: var(--btv-control); color: var(--btv-text); font-size: 12px; font-variant-numeric: tabular-nums;
   white-space: nowrap; pointer-events: none;
 }
+.btv-stretch-layer { position: absolute; inset: 0; pointer-events: none; }
+.btv-stretch {
+  position: absolute; top: 50%; height: 4px; margin-top: -2px; overflow: hidden;
+  background: var(--btv-focus);
+}
+.btv-stretch-done { display: block; height: 100%; background: var(--btv-accent); }
+.btv-stretch:has(.btv-stretch-done) { background: color-mix(in srgb, var(--btv-focus) 45%, var(--btv-line)); }
+/* wide enough for a finger, with a thin line to see */
+.btv-stretch-end {
+  position: absolute; top: 0; bottom: 0; width: 20px; margin-left: -10px; cursor: ew-resize; touch-action: none;
+  pointer-events: auto;
+}
+.btv-stretch-end[data-end='fromStep'] { margin-left: -18px; }
+.btv-stretch-end[data-end='toStep'] { margin-left: -2px; }
+.btv-stretch-end::after {
+  content: ''; position: absolute; top: 3px; bottom: 3px; width: 4px; border-radius: 1px; background: var(--btv-focus);
+}
+.btv-stretch-end[data-end='fromStep']::after { right: 0; }
+.btv-stretch-end[data-end='toStep']::after { left: 0; }
+.btv-stretch-end:focus-visible { outline: 2px solid var(--btv-focus); outline-offset: 1px; border-radius: 2px; }
+.btv-save .btv-menu-panel { min-width: 15em; }
+.btv-save-choice { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.btv-save-about { color: var(--btv-muted); font-weight: 400; }
+.btv-save-line { flex: none; font-variant-numeric: tabular-nums; }
 .btv-menu { position: relative; }
 .btv-menu-panel {
   position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 1; padding: 4px; display: flex;
@@ -353,12 +378,24 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-toggle { white-space: normal; justify-content: flex-start; gap: 8px; }
   .btv-check { order: -1; }
 }
+/* a clip is picked on the seek line, which gets a row of its own where the bar would leave it too short to do that on */
+@container (max-width: 760px) {
+  .btv-controls:has(.btv-seek):has(.btv-save-line[data-status='picking']) {
+    flex-wrap: wrap; height: auto; padding-bottom: 6px;
+  }
+  .btv-controls:has(.btv-save-line[data-status='picking'] .btv-raised) .btv-seek {
+    display: flex; order: -1; flex: 1 0 100%; margin: 12px 0 4px; padding: 0 20px; box-sizing: border-box;
+  }
+  .btv-controls:has(.btv-save-line[data-status='picking']) .btv-stretch-layer { inset: 0 20px; }
+  .btv-controls:has(.btv-seek) .btv-save-line[data-status='picking'] { margin-left: auto; }
+}
 @container (max-width: 560px) {
   .btv-bar-note { gap: 6px; }
   .btv-bar-note .btv-raised { padding: 0 8px; }
   /* a line with something to press needs the bar's width more than the track does, for as long as it shows */
-  .btv-controls:has(.btv-bar-note .btv-raised) .btv-track { display: none; }
+  .btv-controls:has(.btv-bar-note .btv-raised) :is(.btv-seek, .btv-track-idle) { display: none; }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-bar-end { margin-left: auto; }
+  .btv-controls:has(.btv-save-line[data-status='picking']) .btv-bar-end { display: none; }
   .btv-state { gap: 10px; padding: 8px; }
   .btv-state-line { font-size: 14px; }
   .btv-lineup { gap: 8px; }
@@ -387,11 +424,14 @@ export const VIEWER_CSS = withFallbacks(`
     left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: var(--btv-menu-height); overflow-y: auto;
     box-sizing: border-box;
   }
-  .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
+  .btv:fullscreen .btv-view .btv-menu-panel { bottom: calc(100% - 48px); }
+  /* two short rows, which fit right over their button */
+  .btv-save { position: relative; }
 }
 /* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */
 @container (max-width: 400px) {
+  .btv-controls:has(.btv-save-line) :is(.btv-seek, .btv-track) { min-width: 0; }
   .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
-  .btv-controls:has(.btv-bar-note .btv-raised) .btv-time { display: none; }
+  .btv-controls:has(.btv-bar-note .btv-raised) .btv-time, .btv-controls:has(.btv-save-line) .btv-time { display: none; }
 }
 `)

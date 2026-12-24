@@ -1,4 +1,4 @@
-import type { KeyboardEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
 import type { TimeStore } from '../../viewer/time-store'
@@ -16,6 +16,8 @@ type MatchTimelineProps = {
   time: TimeStore
   // null on a match without a replay: the lanes then only show the match
   onSeek: ((timeMs: number) => void) | null
+  // what lies over the lanes, as wide and high as they are
+  children?: ReactNode
 }
 
 // moves the playhead without drawing the timeline again
@@ -80,7 +82,7 @@ const laneRoom = 'pr-11 pl-13 max-lg:pr-7 max-lg:pl-10'
 
 // the match as the damage everyone carried and the KOs that ended it. it is the replay's seek line, and shows any
 // moment as a picture on the way there
-export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProps) {
+export function MatchTimeline({ story, replay, time, onSeek, children }: MatchTimelineProps) {
   const sides = useMemo(() => damageLanesOf(story), [story])
 
   if (!onSeek) {
@@ -96,7 +98,11 @@ export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProp
     )
   }
 
-  return <SeekLine story={story} replay={replay} time={time} onSeek={onSeek} sides={sides} />
+  return (
+    <SeekLine story={story} replay={replay} time={time} onSeek={onSeek} sides={sides}>
+      {children}
+    </SeekLine>
+  )
 }
 
 type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & {
@@ -104,7 +110,7 @@ type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & {
   sides: ReturnType<typeof damageLanesOf>
 }
 
-function SeekLine({ story, replay, time, onSeek, sides }: SeekLineProps) {
+function SeekLine({ story, replay, time, onSeek, sides, children }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
@@ -146,6 +152,9 @@ function SeekLine({ story, replay, time, onSeek, sides }: SeekLineProps) {
       </div>
       <div className={`pointer-events-none absolute inset-x-0 top-0 ${laneRoom}`}>
         <KoMarks sides={sides} story={story} />
+      </div>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 bottom-4 ${laneRoom}`}>
+        <div className="relative h-full">{children}</div>
       </div>
     </div>
   )

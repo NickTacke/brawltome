@@ -3,7 +3,7 @@ import type { Timeline } from '@brawltome/replay-core'
 import type { LanePlayer } from '../review/lane-players'
 import { MatchTimeline } from '../review/MatchTimeline'
 import type { TimeStore } from './time-store'
-import { useStoreTime } from './time-store'
+import { useStoreValue } from './time-store'
 import type { ViewerReviewMode } from './use-viewer-review'
 import { ViewerReviewCard } from './ViewerReviewCard'
 
@@ -22,7 +22,7 @@ type FollowingLanesProps = Omit<ViewerPanelProps, 'lanes'>
 
 // reads the clock itself, so only the lanes draw again each frame and not the viewer around them
 function FollowingLanes({ insights, timeline, selectedSlot, time, review, onSeek }: FollowingLanesProps) {
-  const timeMs = useStoreTime(time)
+  const timeMs = useStoreValue(time)
 
   return (
     <MatchTimeline

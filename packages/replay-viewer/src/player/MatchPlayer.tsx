@@ -46,6 +46,9 @@ import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
 import type { PageOverlay } from '../ui/ViewMenu'
+import type { Stretch } from '../video/stretch'
+import type { MakeVideoOptions } from '../video/use-saved-video'
+import { useCanSaveVideo, useSavedVideo } from '../video/use-saved-video'
 
 // everything a page sets about how the match plays and what it shows
 export type ViewOptions = {
@@ -94,7 +97,10 @@ export type ViewOptions = {
   // a seek the viewer's own controls or keys made, with the step it moved to (or asked for, when the page owns step):
   // the track, a key, a marker, play at the end starting again. before onMarkerSelect. not the clock, nor the handle
   onSeek?: (step: number) => void
-  // the replay failing to load, the art failing, or a draw call throwing
+  // the clip being picked in the save menu, each time it moves, and null once it is saved or cancelled: for a page with a
+  // timeline of its own, which moves it with the handle's setClip
+  onClipChange?: (clip: Stretch | null) => void
+  // the replay failing to load, the art failing, a video that can't be saved or a draw call throwing
   onError?: (error: Error) => void
   // whether the match's art is there, for a page that draws pictures with drawStill
   onArtStateChange?: (state: PreloadState) => void
@@ -142,6 +148,12 @@ export type ReplayViewerHandle = {
   // draws any moment of the match on another canvas, in the match's own art, without moving the replay. false while
   // some of that art is still on its way
   drawStill(canvas: HTMLCanvasElement, options: StillOptions): boolean
+  // moves the clip being picked, kept inside the match and at least a second long, and answers where it went. null
+  // while none is picked
+  setClip(clip: Stretch): Stretch | null
+  // makes an mp4 of the match, or of a clip of it, as the viewer shows it now. nothing is downloaded. rejects before
+  // the match's art has loaded, once the replay or that art is gone, and where canMakeVideo is false
+  makeVideo(options?: MakeVideoOptions): Promise<Blob>
 }
 
 const defaultTrailSteps = 60
@@ -444,6 +456,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
   const hasStage = useHasStage(drawingArt)
+  const { trailSteps = defaultTrailSteps } = props
+  const drawOverlay = pageOverlay && !pageOverlay.isOn ? undefined : props.drawOverlay
+  const canSaveVideo = useCanSaveVideo()
+  // a stand-in's tiles are no video of the match
+  const videoArt = shown.isStandIn ? null : shown.drawn
 
   useTakeOver(shown)
 
@@ -463,8 +480,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     cameraTrack,
     overlays,
     paths,
-    trailSteps: props.trailSteps ?? defaultTrailSteps,
-    drawOverlay: pageOverlay && !pageOverlay.isOn ? undefined : props.drawOverlay,
+    trailSteps,
+    drawOverlay,
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
     arePortraits: shown.isStandIn,
@@ -498,6 +515,25 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     return isWhole && !shown.drawn.arePicturesComing?.()
   })
 
+  const video = useSavedVideo(match, videoArt, {
+    onError: props.onError,
+    onClipChange: props.onClipChange,
+    // read once a video is asked for, as the font's computed style is slow to read every frame
+    getSource: () =>
+      videoArt && {
+        match,
+        art: videoArt,
+        knockouts,
+        overlays,
+        camera,
+        trailSteps,
+        drawOverlay,
+        fontFamily: canvasRef.current ? getComputedStyle(canvasRef.current).fontFamily : 'sans-serif',
+      },
+  })
+
+  const videoRef = useLatest(video)
+
   useImperativeHandle(
     ref,
     () => ({
@@ -511,8 +547,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       getStep: () => playbackRef.current.step,
       getCanvas: () => canvasRef.current,
       drawStill: (canvas, options) => stillRef.current(canvas, options),
+      setClip: (clip) => videoRef.current.move(clip),
+      makeVideo: (options) => videoRef.current.make(options),
     }),
-    [playbackRef, timelineRef, stillRef],
+    [playbackRef, timelineRef, stillRef, videoRef],
   )
 
   useViewerKeys(rootRef, keyboard, (action) => {
@@ -566,6 +604,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       pageOverlay={pageOverlay}
       hasTrack={props.track ?? true}
       note={note}
+      video={canSaveVideo && videoArt ? video : undefined}
     />
   ) : null
 
