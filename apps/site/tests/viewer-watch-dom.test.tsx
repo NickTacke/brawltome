@@ -1,11 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { leadInMs } from '../src/components/match/review/use-review'
 import { useViewerWatch } from '../src/components/match/viewer/use-viewer-watch'
 import { useWatch, WatchProvider } from '../src/components/match/watch-moment'
+import { installDom } from './dom'
 
 const calls: string[] = []
 let watch: ((timeMs: number) => void) | null = null
@@ -42,17 +42,12 @@ function render(play: PlayFrom | null): void {
   )
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+installDom()
 
+beforeAll(() => {
   HTMLElement.prototype.scrollIntoView = () => {
     calls.push('scroll')
   }
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('a watch button on the viewer', () => {

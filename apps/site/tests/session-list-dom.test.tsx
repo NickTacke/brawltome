@@ -1,39 +1,16 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, test } from 'bun:test'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { SessionList } from '../src/components/matches/list/SessionList'
 import type { ListMatch } from '../src/components/matches/matches-model'
 import { routeTree } from '../src/routeTree.gen'
+import { installDomRoot } from './dom'
 
 const now = new Date(2026, 11, 22, 22, 30)
 const you = 10
 
-let root: Root
-let container: HTMLElement
-
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
-beforeEach(() => {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
-})
+const dom = installDomRoot()
 
 function playerOf(brawlhallaId: number, isWinner: boolean): ListMatch['players'][number] {
   return {
@@ -84,9 +61,9 @@ function listOf(matches: ListMatch[], isCut: boolean) {
 }
 
 async function headsOf(matches: ListMatch[], isCut = false): Promise<string[]> {
-  await act(async () => root.render(listOf(matches, isCut)))
+  await act(async () => dom.root.render(listOf(matches, isCut)))
 
-  return [...container.querySelectorAll('h2')].map((head) =>
+  return [...dom.container.querySelectorAll('h2')].map((head) =>
     [...head.querySelectorAll('span span')].map((part) => part.textContent).join(' | '),
   )
 }
@@ -121,8 +98,8 @@ describe('the head of a session', () => {
   test('is its patch when nobody knows, and its lines say no time', async () => {
     await headsOf([matchEnding(null)])
 
-    expect(container.querySelector('h2')?.textContent).toBe('Patch 11.02')
-    expect(container.querySelector('li')?.textContent).not.toContain('Patch')
+    expect(dom.container.querySelector('h2')?.textContent).toBe('Patch 11.02')
+    expect(dom.container.querySelector('li')?.textContent).not.toContain('Patch')
   })
 
   test('keeps room for the hours on a page from the server, which can’t know the visitor’s clock', () => {
