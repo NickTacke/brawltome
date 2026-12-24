@@ -63,6 +63,8 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
 - `drawPlayer` and `drawObject` draw a player or an object whole or not at all: while a piece of the frame hasn't
   loaded they draw nothing, return `false`, and move the sheets that frame needs to the front of what's left to load.
   A page that pauses while they return `false` never shows a half-loaded legend.
+- A piece drawn at less than half its size is cut from a half-size copy of its sheet, or a quarter, made the first time
+  it's needed. The browser would skip pixels there and break up the outlines.
 - `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a
   step; `objectsAt(timeline, step, frameCount?)` lists the objects drawn then.

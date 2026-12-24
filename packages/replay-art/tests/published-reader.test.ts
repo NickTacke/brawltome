@@ -26,10 +26,13 @@ const publishedReader: Record<string, string> = {
 // the files of src that differ from the published reader, pinned so a change to the reader is always one made on
 // purpose
 const changedSince: Record<string, string> = {
-  'draw.ts': '0e87417adf91de8f',
+  'canvas.ts': '83addbde7a85a303',
+  'compose-sheet.ts': 'e79b401cbb35a05b',
+  'draw.ts': 'bb99febc41e85abc',
   'format.ts': '010ce06d18139ac4',
   'load.ts': '7d167a12aa7b35e9',
   'portraits.ts': 'acb79b25f80ed7bb',
+  'smaller-sheets.ts': 'ac18076fc682625a',
 }
 
 const src = join(import.meta.dir, '..', 'src')
