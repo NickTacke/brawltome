@@ -47,6 +47,7 @@ import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
 import type { PageOverlay } from '../ui/ViewMenu'
 import type { Stretch } from '../video/stretch'
+import type { MakeVideoOptions } from '../video/use-saved-video'
 import { useCanSaveVideo, useSavedVideo } from '../video/use-saved-video'
 
 // everything a page sets about how the match plays and what it shows
@@ -150,6 +151,9 @@ export type ReplayViewerHandle = {
   // moves the clip being picked, kept inside the match and at least a second long, and answers where it went. null
   // while none is picked
   setClip(clip: Stretch): Stretch | null
+  // makes an mp4 of the match, or of a clip of it, as the viewer shows it now. nothing is downloaded. rejects before
+  // the match's art has loaded, once the replay or that art is gone, and where canMakeVideo is false
+  makeVideo(options?: MakeVideoOptions): Promise<Blob>
 }
 
 const defaultTrailSteps = 60
@@ -456,7 +460,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const drawOverlay = pageOverlay && !pageOverlay.isOn ? undefined : props.drawOverlay
   const canSaveVideo = useCanSaveVideo()
   // a stand-in's tiles are no video of the match
-  const videoArt = canSaveVideo && !shown.isStandIn ? shown.drawn : null
+  const videoArt = shown.isStandIn ? null : shown.drawn
 
   useTakeOver(shown)
 
@@ -544,6 +548,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       getCanvas: () => canvasRef.current,
       drawStill: (canvas, options) => stillRef.current(canvas, options),
       setClip: (clip) => videoRef.current.move(clip),
+      makeVideo: (options) => videoRef.current.make(options),
     }),
     [playbackRef, timelineRef, stillRef, videoRef],
   )
@@ -599,7 +604,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       pageOverlay={pageOverlay}
       hasTrack={props.track ?? true}
       note={note}
-      video={videoArt ? video : undefined}
+      video={canSaveVideo && videoArt ? video : undefined}
     />
   ) : null
 

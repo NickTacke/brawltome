@@ -43,6 +43,9 @@ export function clampedTo(timeline: Timeline, wanted: Stretch, current: Stretch)
   return { fromStep: within(wanted.fromStep, startStep, toStep - shortest), toStep }
 }
 
+// withinMatch is a stretch a page asked for, kept inside the match and at least a second long
+export const withinMatch = (timeline: Timeline, wanted: Stretch): Stretch => clampedTo(timeline, wanted, wanted)
+
 // videoMsOf is how long the video of a stretch is
 export function videoMsOf(timeline: Timeline, { fromStep, toStep }: Stretch): number {
   return (toStep - fromStep) * stepMsOf(timeline) + (toStep >= timeline.endStep ? endHoldMs : 0)

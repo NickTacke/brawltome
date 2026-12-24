@@ -15,4 +15,6 @@ export type {
   ReplayPlayerInput,
 } from './source/replay-answer'
 export type { CameraMode } from './ui/Controls'
+export { canMakeVideo } from './video/encoder'
 export type { Stretch as ReplayClip } from './video/stretch'
+export type { MakeVideoOptions } from './video/use-saved-video'

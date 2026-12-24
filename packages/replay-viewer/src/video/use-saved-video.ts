@@ -2,17 +2,22 @@ import type { Match, ViewerArt } from '@brawltome/match-drawing'
 import { reportError, toError } from '@brawltome/match-drawing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLatest } from '../hooks/use-latest'
-import { canEncodeVideo } from './encoder'
-import type { VideoSource } from './make-video'
+import { canMakeVideo } from './encoder'
+import type { VideoProgress, VideoSource } from './make-video'
 import { makeVideo } from './make-video'
 import type { Stretch } from './stretch'
-import { clampedTo } from './stretch'
+import { clampedTo, wholeMatchOf, withinMatch } from './stretch'
 
 export type SaveState =
   | { status: 'idle' }
   | { status: 'picking'; stretch: Stretch }
   | { status: 'saving'; stretch: Stretch; percent: number }
   | { status: 'failed'; stretch: Stretch }
+
+export type MakeVideoOptions = Partial<VideoProgress> & {
+  // the whole match without one
+  clip?: Stretch
+}
 
 export type SavedVideo = {
   state: SaveState
@@ -21,6 +26,8 @@ export type SavedVideo = {
   move: (wanted: Stretch) => Stretch | null
   save: (stretch: Stretch) => void
   cancel: () => void
+  // a video for the page itself: nothing is downloaded, and what the bar is doing goes on
+  make: (options?: MakeVideoOptions) => Promise<Blob>
 }
 
 const idle: SaveState = { status: 'idle' }
@@ -50,7 +57,7 @@ export function useCanSaveVideo(): boolean {
     let isGone = false
 
     const check = async () => {
-      const isSupported = await canEncodeVideo()
+      const isSupported = await canMakeVideo()
 
       if (isSupported && !isGone) {
         setCanSave(true)
@@ -116,9 +123,65 @@ function useClipReport(state: SaveState, onChange: SavedVideoOptions['onClipChan
   )
 }
 
+const goneError = () => new Error('make the video: the replay or its art is gone')
+
+// videos the page asked for, which end with the art or the match they are drawn from
+function useOwnVideos(match: Match, art: ViewerArt | null, getSource: () => VideoSource | null) {
+  const jobsRef = useRef(new Set<AbortController>())
+  const isGoneRef = useRef(false)
+
+  useEffect(() => {
+    const jobs = jobsRef.current
+
+    isGoneRef.current = false
+
+    return () => {
+      isGoneRef.current = true
+      jobs.forEach((job) => job.abort(goneError()))
+    }
+  }, [art, match.source])
+
+  return async ({ clip, signal, onProgress }: MakeVideoOptions = {}): Promise<Blob> => {
+    const source = getSource()
+    const job = new AbortController()
+    const stop = () => job.abort(signal?.reason)
+
+    signal?.throwIfAborted()
+
+    // a page can keep the handle of a viewer it took away
+    if (isGoneRef.current) {
+      throw goneError()
+    }
+
+    if (!source) {
+      throw new Error("make the video: the match's art hasn't loaded")
+    }
+
+    signal?.addEventListener('abort', stop)
+    jobsRef.current.add(job)
+
+    try {
+      if (!(await canMakeVideo())) {
+        throw new Error('make the video: this browser has no H.264 encoder')
+      }
+
+      job.signal.throwIfAborted()
+
+      const { timeline } = source.match
+      const stretch = clip ? withinMatch(timeline, clip) : wholeMatchOf(timeline)
+
+      return await makeVideo(source, stretch, { signal: job.signal, onProgress })
+    } finally {
+      signal?.removeEventListener('abort', stop)
+      jobsRef.current.delete(job)
+    }
+  }
+}
+
 export function useSavedVideo(match: Match, art: ViewerArt | null, options: SavedVideoOptions): SavedVideo {
   const [state, setState] = useState<SaveState>(idle)
   const jobRef = useRef<AbortController | null>(null)
+  const make = useOwnVideos(match, art, options.getSource)
 
   // before the page is told, as it may move the clip right then
   const stateRef = useLatest(state)
@@ -207,5 +270,6 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     move,
     save: (stretch) => void save(stretch),
     cancel,
+    make,
   }
 }

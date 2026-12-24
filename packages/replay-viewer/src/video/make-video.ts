@@ -23,7 +23,7 @@ export type VideoSource = {
   fontFamily: string
 }
 
-export type VideoProgress = { signal: AbortSignal; onProgress: (percent: number) => void }
+export type VideoProgress = { signal: AbortSignal; onProgress?: (percent: number) => void }
 
 // how long drawing may hold the page before it gets a turn
 const turnMs = 12
@@ -112,6 +112,9 @@ export async function makeVideo(source: VideoSource, stretch: Stretch, progress:
   let turnEndsAt = performance.now() + turnMs
   let toldPercent = 0
 
+  // ends the wait for its last frames too
+  signal.addEventListener('abort', encoder.close)
+
   try {
     for (let index = 0; index < frameCount; index += 1) {
       await paintWhole(paint, Math.min(stretch.fromStep + index * stepsPerFrame, stretch.toStep), signal)
@@ -121,18 +124,28 @@ export async function makeVideo(source: VideoSource, stretch: Stretch, progress:
 
       if (percent > toldPercent) {
         toldPercent = percent
-        onProgress(percent)
+        onProgress?.(percent)
       }
 
       while (encoder.isBusy() || performance.now() > turnEndsAt) {
-        await pageTurn()
+        await (encoder.isBusy() ? encoder.nextTaken() : pageTurn())
         signal.throwIfAborted()
         turnEndsAt = performance.now() + turnMs
       }
     }
 
-    return await encoder.finish()
+    const video = await encoder.finish()
+
+    signal.throwIfAborted()
+
+    return video
+  } catch (error) {
+    // an encoder that was closed by the abort fails with an error of its own
+    signal.throwIfAborted()
+
+    throw error
   } finally {
+    signal.removeEventListener('abort', encoder.close)
     encoder.close()
   }
 }

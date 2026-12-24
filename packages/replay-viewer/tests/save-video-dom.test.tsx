@@ -33,6 +33,11 @@ let root: Root
 let container: HTMLElement
 let isSupported: boolean
 let isBroken: boolean
+// the encoder's queue is full until then, and it doesn't say when it no longer is
+let isFullUntil: number
+// the last frames only end when the encoder is closed
+let isFlushEndless: boolean
+let isFlushing: boolean
 let isArtThere: boolean
 let encodedFrames: number
 let downloads: string[]
@@ -61,7 +66,11 @@ class FakeVideoEncoder {
     this.output = output
   }
 
-  encodeQueueSize = 0
+  get encodeQueueSize(): number {
+    return performance.now() < isFullUntil ? 100 : 0
+  }
+
+  addEventListener(): void {}
 
   configure(): void {}
 
@@ -77,10 +86,23 @@ class FakeVideoEncoder {
     this.output(chunk, { decoderConfig: { description: new Uint8Array([1]) } })
   }
 
-  async flush(): Promise<void> {}
+  endFlush = () => {}
+
+  flush(): Promise<void> {
+    isFlushing = true
+
+    return new Promise((resolve, reject) => {
+      this.endFlush = () => reject(new Error('closed'))
+
+      if (!isFlushEndless) {
+        resolve()
+      }
+    })
+  }
 
   close(): void {
     this.state = 'closed'
+    this.endFlush()
   }
 }
 
@@ -136,6 +158,9 @@ beforeAll(() => {
 beforeEach(() => {
   isSupported = true
   isBroken = false
+  isFullUntil = 0
+  isFlushEndless = false
+  isFlushing = false
   isArtThere = true
   encodedFrames = 0
   downloads = []
@@ -416,6 +441,93 @@ describe('saving a video', () => {
     await press('Try again')
     await until(() => downloads.length > 0)
     expect(downloads).toHaveLength(1)
+  })
+
+  test('gives a page the video itself, and downloads nothing', async () => {
+    const percents: number[] = []
+    const handle = await show({ controls: false })
+    const clip = { fromStep: 100, toStep: 225 }
+
+    const video = await handle.current?.makeVideo({ clip, onProgress: (percent) => percents.push(percent) })
+
+    expect(video?.type).toBe('video/mp4')
+    expect(encodedFrames).toBe(120)
+    expect(percents.at(-1)).toBe(99)
+    expect(percents).toEqual([...percents].sort((one, other) => one - other))
+    expect(downloads).toEqual([])
+  })
+
+  test('gives a page the whole match, and keeps a clip inside it', async () => {
+    const handle = await show()
+
+    await handle.current?.makeVideo()
+
+    // ten seconds of match and two on its last moment
+    expect(encodedFrames).toBe(720)
+
+    encodedFrames = 0
+    await handle.current?.makeVideo({ clip: { fromStep: -50, toStep: 5 } })
+
+    expect(encodedFrames).toBeGreaterThanOrEqual(60)
+    expect(encodedFrames).toBeLessThan(65)
+  })
+
+  test("stops a page's video when the page says so, and when the viewer goes", async () => {
+    isArtThere = false
+
+    const reason = new Error('enough')
+    const stopped = new AbortController()
+    const handle = await show()
+    const failureOf = (video?: Promise<Blob>) => video?.catch((error: unknown) => error)
+    const whenStopped = failureOf(handle.current?.makeVideo({ signal: stopped.signal }))
+    const whenGone = failureOf(handle.current?.makeVideo())
+
+    stopped.abort(reason)
+    expect(await whenStopped).toBe(reason)
+
+    act(() => root.unmount())
+    expect(String(await whenGone)).toContain('is gone')
+  })
+
+  test('makes no video for a handle that outlived its viewer', async () => {
+    const handle = await show()
+    const viewer = handle.current
+
+    act(() => root.unmount())
+
+    await expect(viewer?.makeVideo()).rejects.toThrow('is gone')
+  })
+
+  test('can be stopped while the encoder is on its last frames', async () => {
+    const reason = new Error('enough')
+    const stopped = new AbortController()
+    const handle = await show()
+
+    isFlushEndless = true
+
+    const video = handle.current?.makeVideo({ signal: stopped.signal, clip: { fromStep: 0, toStep: 63 } })
+    const failure = video?.catch((error: unknown) => error)
+
+    await until(() => isFlushing)
+    stopped.abort(reason)
+
+    expect(await failure).toBe(reason)
+  })
+
+  test("says why a browser that can't make a video has none", async () => {
+    isSupported = false
+
+    const handle = await show()
+
+    await expect(handle.current?.makeVideo()).rejects.toThrow('no H.264 encoder')
+  })
+
+  test('goes on when the encoder never says it took a frame', async () => {
+    const handle = await show()
+
+    isFullUntil = performance.now() + 50
+
+    expect(await handle.current?.makeVideo({ clip: { fromStep: 0, toStep: 63 } })).toBeInstanceOf(Blob)
   })
 
   test('stops when it is cancelled', async () => {

@@ -195,6 +195,7 @@ given `null`, so a page can keep it in state.
 | `getCanvas()` | the canvas the match is drawn on, without the `hud`, `knockouts` and `inputs` that lie over it |
 | `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
 | `setClip(clip)` | move the [clip](#saving-a-video) being picked, kept inside the match and at least a second long. Returns the clip as it is then, or `null` while none is picked |
+| `makeVideo(options?)` | an mp4 of the match or a clip as a `Blob`, see [saving a video](#saving-a-video) |
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -255,6 +256,30 @@ Discord plays. A video that reaches the end of the match stays there for two sec
 
 The button isn't there in a browser that can't make H.264 video, or before the match's art has loaded. To leave it out,
 hide `.btv-save`.
+
+`makeVideo` on the [handle](#handle) gives your page the video itself, for a button of your own or to send it somewhere.
+Nothing is downloaded, and it works with `controls={false}`:
+
+```tsx
+import { canMakeVideo } from '@brawltome/replay-viewer'
+
+if (await canMakeVideo()) {
+  const video = await viewer.current?.makeVideo({
+    clip: { fromStep: 3000, toStep: 3625 },
+    onProgress: (percent) => setPercent(percent),
+    signal: controller.signal,
+  })
+}
+```
+
+| Option | |
+| --- | --- |
+| `clip` | the steps to save, kept inside the match and at least a second long. The whole match without it |
+| `onProgress` | the percent that is done, each time it goes up |
+| `signal` | stops it, and the promise rejects with the signal's reason |
+
+It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
+and where `canMakeVideo` is `false`. How long it takes depends on the visitor's graphics chip and browser.
 
 A page with `track={false}` shows the clip on its own timeline: `onClipChange` tells it the clip while one is picked,
 and `setClip` on the [handle](#handle) moves it.

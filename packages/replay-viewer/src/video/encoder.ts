@@ -5,6 +5,8 @@ export const VIDEO = { width: 1280, height: 720, fps: 60 }
 
 const secondsPerKeyFrame = 2
 const framesAhead = 6
+// an encoder that failed, or a browser without the event, never says it took a frame
+const longestWaitMs = 250
 
 const configFor = (bitrate: number): VideoEncoderConfig => ({
   // high profile, level 3.2: 720p at 60 frames
@@ -17,7 +19,7 @@ const configFor = (bitrate: number): VideoEncoderConfig => ({
 })
 
 // some browsers have the encoder without H.264, such as a Chromium built without it
-export async function canEncodeVideo(): Promise<boolean> {
+export async function canMakeVideo(): Promise<boolean> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
     return false
   }
@@ -39,6 +41,8 @@ function bytesOf(buffer: AllowSharedBufferSource): Uint8Array {
 
 export type FrameEncoder = {
   isBusy: () => boolean
+  // resolves once the encoder took a frame off its queue, or after a while without one
+  nextTaken: () => Promise<void>
   add: (canvas: HTMLCanvasElement, index: number) => void
   finish: () => Promise<Blob>
   close: () => void
@@ -77,6 +81,18 @@ export function createFrameEncoder(bitrate: number): FrameEncoder {
     frame.close()
   }
 
+  const nextTaken = () =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, longestWaitMs)
+
+      const onTaken = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+
+      encoder.addEventListener('dequeue', onTaken, { once: true })
+    })
+
   const finish = async () => {
     await encoder.flush()
 
@@ -93,5 +109,5 @@ export function createFrameEncoder(bitrate: number): FrameEncoder {
     }
   }
 
-  return { isBusy: () => encoder.encodeQueueSize > framesAhead, add, finish, close }
+  return { isBusy: () => encoder.encodeQueueSize > framesAhead, nextTaken, add, finish, close }
 }
