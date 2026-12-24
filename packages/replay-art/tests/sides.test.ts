@@ -18,19 +18,19 @@ const startPackPath = 'anims/1111111111111111.bin'
 const restPackPath = 'anims/2222222222222222.bin'
 const ownSheet = 'sheets/3333333333333333.webp'
 const sidesSheet = 'sheets/4444444444444444.webp'
-const lateSidesSheet = 'sheets/5555555555555555.webp'
+const closedEyesSheet = 'sheets/5555555555555555.webp'
 
 const EYES = 0
 const HAND = 1
 const MIRRORED_EYES = 2
-const LATE_EYES = 3
+const CLOSED_EYES = 3
 
 // each piece is told apart by where it is on its sheet
 const EYES_X = 0
 const HAND_X = 10
 const OTHER_EYES_X = 20
 const KATAR_EYES_X = 30
-const LATE_EYES_X = 40
+const CLOSED_EYES_X = 40
 const KATAR_HAND_X = 50
 
 const pieceAt = (sheet: number, x: number): ArtGroup['pieces'][number] => [sheet, x, 0, 8, 8, 0, 0, 8, 8]
@@ -47,9 +47,9 @@ const sidesGroup: ArtGroup = {
   format: 3,
   sheets: [
     { src: sidesSheet, w: 64, h: 8, bytes: 30 },
-    { src: lateSidesSheet, w: 64, h: 8, bytes: 5 },
+    { src: closedEyesSheet, w: 64, h: 8, bytes: 5 },
   ],
-  pieces: [pieceAt(0, OTHER_EYES_X), pieceAt(0, KATAR_EYES_X), pieceAt(1, LATE_EYES_X), pieceAt(0, KATAR_HAND_X)],
+  pieces: [pieceAt(0, OTHER_EYES_X), pieceAt(0, KATAR_EYES_X), pieceAt(1, CLOSED_EYES_X), pieceAt(0, KATAR_HAND_X)],
   bones: { 'a_Eyes@left': [0, 2], 'a_Eyes@right-mirrored': [0], 'a_Hand@left': [-1] },
   weapons: { Katar: { 'a_Eyes@left': [1, 2], 'a_Hand@right': [3] } },
 }
@@ -73,7 +73,7 @@ const startPack = writePack([
   oneFrame(MIRRORED_EYES, drawOf('a_Eyes', 0, -1)),
 ])
 
-const restPack = writePack([oneFrame(LATE_EYES, drawOf('a_Eyes', 1))])
+const restPack = writePack([oneFrame(CLOSED_EYES, drawOf('a_Eyes', 1))])
 
 const player = {
   slot: 1,
@@ -84,7 +84,7 @@ const player = {
   start: startPackPath,
   rest: restPackPath,
   startAnimations: [EYES, HAND, MIRRORED_EYES],
-  sides: { art: sidesPath, bytes: { [sidesPath]: 7, [sidesSheet]: 30, [lateSidesSheet]: 5 } },
+  sides: { art: sidesPath, bytes: { [sidesPath]: 7, [sidesSheet]: 30, [closedEyesSheet]: 5 } },
 }
 
 const looks = ['Unarmed', 'Katar'].map((weapon) => ({ weapon, art: [0], swaps: [] }))
@@ -102,19 +102,14 @@ const manifestOf = (format: 3 | 4) =>
     animations: [],
     objectAnimations: [],
     start: { from: 0, to: 94 },
-    sheetOrder: [ownSheet, sidesSheet, lateSidesSheet],
+    sheetOrder: [ownSheet, sidesSheet, closedEyesSheet],
     players: { '1': format === 4 ? { ...player, looks } : player },
     bytes: { [ownPath]: 9, [startPackPath]: 1, [restPackPath]: 1, [ownSheet]: 100 },
   }) as unknown as Manifest
 
-// stubStore serves the store. a path in missing answers 404, and the late sheet only comes once release is called
-function stubStore(manifest: Manifest, missing: string[] = []) {
+// stubStore serves the store. a path in missing answers 404, and changed has files to serve instead
+function stubStore(manifest: Manifest, missing: string[] = [], changed: Record<string, () => Promise<Response>> = {}) {
   const paths: string[] = []
-  let release = () => {}
-
-  const released = new Promise<void>((resolve) => {
-    release = resolve
-  })
 
   const files = new Map<string, () => Response | Promise<Response>>([
     [ownPath, () => Response.json(ownGroup)],
@@ -123,7 +118,8 @@ function stubStore(manifest: Manifest, missing: string[] = []) {
     [restPackPath, () => new Response(restPack)],
     [ownSheet, () => new Response(new Blob(['own']))],
     [sidesSheet, () => new Response(new Blob(['sides']))],
-    [lateSidesSheet, () => released.then(() => new Response(new Blob(['late'])))],
+    [closedEyesSheet, () => new Response(new Blob(['closed']))],
+    ...Object.entries(changed),
   ])
 
   const fetch = async (url: string): Promise<Response> => {
@@ -139,14 +135,13 @@ function stubStore(manifest: Manifest, missing: string[] = []) {
     return (await file?.()) ?? new Response(null, { status: 404 })
   }
 
-  return { fetch, paths, release }
+  return { fetch, paths }
 }
 
 async function loaded(reader: Reader = current, format: 3 | 4 = 3): Promise<Replay> {
   const store = stubStore(manifestOf(format))
   const replay = await reader.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
-  store.release()
   await replay.loaded
 
   return replay
@@ -243,7 +238,6 @@ async function loadCounting(reader: Reader): Promise<{ counted?: Counted; paths:
     },
   })
 
-  store.release()
   await replay.loaded
 
   return { counted, paths: store.paths }
@@ -269,51 +263,98 @@ describe('beside the reader published viewers bundle', () => {
 })
 
 describe('loading sides', () => {
-  test('has both facings of the first seconds when loadReplay resolves', async () => {
-    const store = stubStore(manifestOf(3))
-    const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
+  test('has the whole second side when loadReplay resolves', async () => {
+    const closedEyes = Promise.withResolvers<Response>()
+    const store = stubStore(manifestOf(3), [], { [closedEyesSheet]: () => closedEyes.promise })
+    const loading = current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
-    expect(store.paths).toContain(sidesSheet)
+    await Bun.sleep(5)
+    expect(Bun.peek.status(loading)).toBe('pending')
+
+    closedEyes.resolve(new Response(new Blob(['closed'])))
+
+    const replay = await loading
+
     expect(piecesDrawn(replay, { facingRight: false })).toEqual([OTHER_EYES_X])
 
-    store.release()
     await replay.loaded
+
+    expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: false })).toEqual([CLOSED_EYES_X])
   })
 
-  test('is ready only once both facings can be drawn', async () => {
+  test('rejects a replay abandoned while a side loads, rather than going on without it', async () => {
+    const closedEyes = Promise.withResolvers<Response>()
+    const store = stubStore(manifestOf(3), [], { [closedEyesSheet]: () => closedEyes.promise })
+    const abort = new AbortController()
+
+    const loading = current.loadReplay(manifestUrl, {
+      baseUrl: artUrl,
+      fetch: store.fetch,
+      signal: abort.signal,
+    })
+
+    await Bun.sleep(5)
+    abort.abort(new Error('left the page'))
+    closedEyes.resolve(new Response(new Blob(['closed'])))
+
+    await expect(loading).rejects.toThrow('left the page')
+    expect(store.paths).not.toContain(startPackPath)
+  })
+
+  test('asks for each file once', async () => {
     const store = stubStore(manifestOf(3))
     const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
-    // the own sheet is there and the sides' late one isn't
-    await Bun.sleep(5)
-
-    expect(playerIn(replay).animations.has(LATE_EYES)).toBe(true)
-    expect(piecesDrawn(replay, { animationIndex: LATE_EYES, facingRight: true })).toEqual([EYES_X])
-    expect(current.isReady(replay, playerIn(replay), LATE_EYES)).toBe(false)
-
-    store.release()
     await replay.loaded
 
-    expect(current.isReady(replay, playerIn(replay), LATE_EYES)).toBe(true)
-    expect(piecesDrawn(replay, { animationIndex: LATE_EYES, facingRight: false })).toEqual([LATE_EYES_X])
+    expect(store.paths.toSorted()).toEqual([...new Set(store.paths)].toSorted())
   })
 
   describe.each([3, 4] as const)('that fail in format %p', (format) => {
-    test.each([sidesPath, sidesSheet, lateSidesSheet])('draws both sides the same without %p', async (lost) => {
+    test.each([sidesPath, sidesSheet, closedEyesSheet])('draws both sides the same without %p', async (lost) => {
       const store = stubStore(manifestOf(format), [lost])
       const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
-      store.release()
       await replay.loaded
 
       expect(playerIn(replay).missing).toBeUndefined()
 
-      for (const animationIndex of [EYES, MIRRORED_EYES, LATE_EYES]) {
+      for (const animationIndex of [EYES, MIRRORED_EYES, CLOSED_EYES]) {
         expect(current.isReady(replay, playerIn(replay), animationIndex)).toBe(true)
         expect(piecesDrawn(replay, { animationIndex, facingRight: true })).toEqual([EYES_X])
         expect(piecesDrawn(replay, { animationIndex, facingRight: false })).toEqual([EYES_X])
       }
     })
+  })
+
+  test("shows a pre-drawn set's own eyes where sides that failed would have hidden them both ways", async () => {
+    const setSheet = 'sheets/7777777777777777.webp'
+    const setX = 60
+
+    // the closed eyes are on a sheet nothing else draws from, and a set's sheets only load when something does
+    const set = {
+      ...ownGroup,
+      format: 4,
+      set: { kind: 'skin', drawing: 1 },
+      sheets: [...ownGroup.sheets, { src: setSheet, w: 64, h: 8, bytes: 10 }],
+      pieces: [...ownGroup.pieces, pieceAt(1, setX)],
+      bones: { ...ownGroup.bones, a_Eyes: [0, 2] },
+    }
+
+    const bothFacings = { ...sidesGroup, bones: { 'a_Eyes@left': [0, 2], 'a_Eyes@right': [0, 2] } }
+
+    const store = stubStore(manifestOf(4), [closedEyesSheet], {
+      [ownPath]: async () => Response.json(set),
+      [sidesPath]: async () => Response.json(bothFacings),
+      [setSheet]: async () => new Response(new Blob(['set'])),
+    })
+
+    const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
+
+    await replay.loaded
+
+    expect(current.isReady(replay, playerIn(replay), CLOSED_EYES)).toBe(true)
+    expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: false })).toEqual([setX])
   })
 
   test('does not wait for the other art once a group a format 3 match needs has failed', async () => {

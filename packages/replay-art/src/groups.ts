@@ -64,6 +64,10 @@ export class Groups {
     this.jsons = jsons
   }
 
+  has(url: string): boolean {
+    return this.jsons.has(url)
+  }
+
   // indexOf is the index of a group drawn in a look's swaps, listed when it's first asked for
   indexOf(url: string, swaps: Swap[] = []): number {
     const json = this.jsons.get(url)

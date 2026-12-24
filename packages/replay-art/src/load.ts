@@ -70,8 +70,6 @@ export type PlayerAssets = Drawable & {
   slot: string
   info: ManifestPlayer | ManifestPlayerFormat4
   set: ArtSet
-  // the art group of their second side (ManifestSides), once it has loaded
-  sidesGroup?: number
   missing?: Error
 }
 export type ObjectAssets = Drawable
@@ -209,6 +207,19 @@ class Store {
     this.progress(path)
 
     return value
+  }
+
+  async image(path: string): Promise<ImageBitmap> {
+    const blob = await (await this.file(path)).blob()
+
+    this.throwIfAborted()
+
+    const bitmap = await createImageBitmap(blob)
+
+    // decoding takes a while; a replay abandoned meanwhile keeps nothing and reports nothing
+    this.throwIfAborted()
+
+    return bitmap
   }
 
   async pack(path: string): Promise<Pack> {
@@ -435,17 +446,19 @@ class Sheets {
     return isWeighted(sheet) ? this.fetchWeighted(sheet) : this.fetchPlain(src)
   }
 
+  // keep takes a sheet that's loaded already
+  keep(src: string, bitmap: ImageBitmap) {
+    this.place(src, bitmap)
+    this.jobs.set(src, Promise.resolve())
+  }
+
   private async fetchPlain(src: string) {
-    const blob = await (await this.store.file(src)).blob()
+    this.place(src, await this.store.image(src))
+    this.store.progress(src)
+  }
 
-    this.store.throwIfAborted()
-
-    const bitmap = await createImageBitmap(blob)
-
-    // decoding takes a while; a replay abandoned meanwhile keeps nothing and reports nothing
-    this.store.throwIfAborted()
-
-    // a sheet two groups name is fetched and decoded once
+  // place gives a sheet to every group that names it, so it's fetched and decoded once
+  private place(src: string, bitmap: ImageBitmap) {
     for (const group of this.groups) {
       group.json.sheets.forEach((sheet, index) => {
         if (sheet.src === src) {
@@ -453,8 +466,6 @@ class Sheets {
         }
       })
     }
-
-    this.store.progress(src)
   }
 
   // fetchWeighted loads a weighted sheet and its weight sheets, and gives each group that has it the sheet in its
@@ -536,59 +547,71 @@ class Sheets {
   }
 }
 
-// groupPathsOf is a player's or the objects' art groups, with a player's sides
-const groupPathsOf = (art: ManifestArt | ManifestPlayer): string[] =>
-  'sides' in art && art.sides ? [...art.art, art.sides.art] : art.art
-
 type GroupFiles = { jsons: Map<string, AnyArtGroup>; failed: Map<string, unknown> }
 
-// requiredGroupsOf is the groups a replay can't be shown without. in format 4 a player's group may fail: that player is
-// missing. a player's sides may fail in either format: both their sides then look the same
-function requiredGroupsOf(manifest: AnyManifest): Set<string> {
-  const objectPaths = manifest.objects?.art ?? []
-
-  if (manifest.format === SET_FORMAT) {
-    return new Set(objectPaths)
-  }
-
-  return new Set([...Object.values(manifest.players).flatMap((player) => player.art), ...objectPaths])
-}
-
-// loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need
+// loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need. in
+// format 4 a player's group may fail without failing the replay: that player is missing
 async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFiles> {
   const arts = [...Object.values(manifest.players), ...(manifest.objects ? [manifest.objects] : [])]
-  const urls = [...new Set(arts.flatMap(groupPathsOf))]
-  const required = requiredGroupsOf(manifest)
-  const failed = new Map<string, unknown>()
+  const urls = [...new Set(arts.flatMap((art) => art.art))]
 
-  const loadGroup = async (url: string) => {
-    try {
-      return await store.artGroup(url)
-    } catch (error) {
-      if (required.has(url)) {
-        throw error
-      }
+  if (manifest.format !== SET_FORMAT) {
+    const jsons = await Promise.all(urls.map((url) => store.artGroup(url)))
 
-      failed.set(url, error)
-
-      return undefined
-    }
+    return { jsons: new Map(urls.map((url, index) => [url, jsons[index]])), failed: new Map() }
   }
 
-  const loaded = await Promise.all(urls.map(loadGroup))
+  const results = await Promise.allSettled(urls.map((url) => store.artGroup(url)))
+  const files: GroupFiles = { jsons: new Map(), failed: new Map() }
+  const objectUrls = new Set(manifest.objects?.art ?? [])
 
   store.throwIfAborted()
 
-  // in the manifest's order, whichever came first
-  const jsons = new Map<string, AnyArtGroup>()
+  for (const [index, result] of results.entries()) {
+    const url = urls[index]
 
-  for (const [index, json] of loaded.entries()) {
-    if (json) {
-      jsons.set(urls[index], json)
+    if (result.status === 'fulfilled') {
+      files.jsons.set(url, result.value)
+    } else if (objectUrls.has(url)) {
+      throw result.reason
+    } else {
+      files.failed.set(url, result.reason)
     }
   }
 
-  return { jsons, failed }
+  return files
+}
+
+type SidesFiles = { jsons: Map<string, AnyArtGroup>; sheets: Map<string, ImageBitmap> }
+
+// loadSides loads the players' second sides with all their sheets: they're small, and one is left out as a whole when
+// any of its files fails, so a player has both sides or is drawn as if both were the same
+async function loadSides(store: Store, manifest: AnyManifest): Promise<SidesFiles> {
+  const urls = new Set(Object.values(manifest.players).flatMap(({ sides }) => (sides ? [sides.art] : [])))
+  const files: SidesFiles = { jsons: new Map(), sheets: new Map() }
+
+  const load = async (url: string) => {
+    const json = await store.artGroup(url)
+    const sheets = await Promise.all(json.sheets.map(({ src }) => store.image(src)))
+
+    files.jsons.set(url, json)
+
+    for (const [index, { src }] of json.sheets.entries()) {
+      files.sheets.set(src, sheets[index])
+      store.progress(src)
+    }
+  }
+
+  await Promise.allSettled([...urls].map(load))
+  store.throwIfAborted()
+
+  return files
+}
+
+// sidesOf is the group of a player's second side, or none without one. it comes last, but the order doesn't matter:
+// its bones have names of their own
+function sidesOf({ sides }: PlayerAssets['info'], groups: Groups): number[] {
+  return sides && groups.has(sides.art) ? [groups.indexOf(sides.art)] : []
 }
 
 function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, unknown>): Map<string, PlayerAssets> {
@@ -603,24 +626,14 @@ function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, un
   }
 
   for (const [slot, info] of Object.entries(manifest.players)) {
-    const sidesGroup = sidesGroupOf(info, groups, failed)
     const ownGroups = info.art.map((url) => groups.indexOf(url))
-    const set = new ArtSet(withSides(ownGroups, sidesGroup), groups.jsonOf)
+    const set = new ArtSet([...ownGroups, ...sidesOf(info, groups)], groups.jsonOf)
 
-    players.set(slot, { ...playerOf(slot, info, set, new Map([['', set]])), sidesGroup })
+    players.set(slot, playerOf(slot, info, set, new Map([['', set]])))
   }
 
   return players
 }
-
-// sidesGroupOf is the group of a player's second side, or undefined without one, also when it failed to load
-function sidesGroupOf(info: PlayerAssets['info'], groups: Groups, failed: Map<string, unknown>): number | undefined {
-  return info.sides && !failed.has(info.sides.art) ? groups.indexOf(info.sides.art) : undefined
-}
-
-// withSides puts a player's sides last: their bones have names of their own, so the order doesn't matter
-const withSides = (own: number[], sidesGroup: number | undefined): number[] =>
-  sidesGroup === undefined ? own : [...own, sidesGroup]
 
 function playerOf(
   slot: string,
@@ -655,17 +668,15 @@ function playerByLooks(
 
   const names = new Map<string, number>()
   // drawn in each look's colours already
-  const sidesGroup = sidesGroupOf(info, groups, failed)
+  const sides = sidesOf(info, groups)
 
   const lookSets = info.looks.map((look) => {
     const lookGroups = look.art.map((art) => groups.indexOf(info.art[art], look.swaps))
 
-    return new ArtSet(withSides(lookGroups, sidesGroup), groups.jsonOf, names)
+    return new ArtSet([...lookGroups, ...sides], groups.jsonOf, names)
   })
 
-  const sets = new Map(lookSets.map((set, index) => [String(index), set]))
-
-  return { ...playerOf(slot, info, lookSets[0], sets), sidesGroup }
+  return playerOf(slot, info, lookSets[0], new Map(lookSets.map((set, index) => [String(index), set])))
 }
 
 // missingReasonOf is why a format 4 player can't be drawn before any sheet loads, or undefined
@@ -888,28 +899,8 @@ function missingWithoutRest(store: Store, players: Map<string, PlayerAssets>, op
   }
 }
 
-// withoutLostSides draws both sides of a player the same again once a sheet of their second side fails, and gives the
-// groups that have the sheet for anything else
-function withoutLostSides(withSheet: Set<number>, players: Map<string, PlayerAssets>): Set<number> {
-  const others = new Set(withSheet)
-
-  for (const player of players.values()) {
-    if (player.sidesGroup === undefined || !withSheet.has(player.sidesGroup)) {
-      continue
-    }
-
-    others.delete(player.sidesGroup)
-    player.animations.dropSides()
-    // an animation ready with its sides may still wait for the art under them
-    player.ready.clear()
-  }
-
-  return others
-}
-
 // missingOnFailure marks missing the players of a format 4 manifest that draw from a sheet that failed, and says
-// whether it did. a failed sheet the objects draw from, or one in format 3, still fails the replay, and one only a
-// player's second side draws from never does
+// whether it did. a failed sheet the objects draw from, or one in format 3, still fails the replay
 function missingOnFailure(
   manifest: AnyManifest,
   groups: Group[],
@@ -918,19 +909,13 @@ function missingOnFailure(
   options: LoadOptions,
 ): SheetFailed {
   return (src: string, error: unknown): boolean => {
-    const everyGroup = new Set(
-      groups.flatMap((group, index) => (group.json.sheets.some((sheet) => sheet.src === src) ? [index] : [])),
-    )
-
-    const withSheet = withoutLostSides(everyGroup, players)
-
-    if (withSheet.size === 0) {
-      return true
-    }
-
     if (manifest.format !== SET_FORMAT) {
       return false
     }
+
+    const withSheet = new Set(
+      groups.flatMap((group, index) => (group.json.sheets.some((sheet) => sheet.src === src) ? [index] : [])),
+    )
 
     if (objects && usesGroupOf(objects, withSheet)) {
       return false
@@ -955,8 +940,8 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
 
   options.onPortraits?.(portraitsOf(manifest, (path) => store.urlOf(path)))
 
-  const files = await loadGroups(store, manifest)
-  const groups = new Groups(files.jsons)
+  const [files, sides] = await Promise.all([loadGroups(store, manifest), loadSides(store, manifest)])
+  const groups = new Groups(new Map([...files.jsons, ...sides.jsons]))
   const players = playersOf(manifest, groups, files.failed)
   const objects = objectsOf(manifest.objects, groups)
 
@@ -984,6 +969,10 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
       }
     },
   })
+
+  for (const [src, bitmap] of sides.sheets) {
+    sheets.keep(src, bitmap)
+  }
 
   const firstSheets = [...firstSheetsOf(drawables, sheets)]
 
