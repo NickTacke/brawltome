@@ -15,6 +15,10 @@ type AnsweringOptions = {
   say: (answer: Answer) => void
 }
 
+// a game that crashes this often, each time soon after the last, would never stop doing so
+const mostCrashes = 3
+const soonSteps = 625
+
 const nothingYet: Happened = { strings: [], events: [] }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -25,6 +29,8 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
   const presses = createPresses()
   let opened: Promise<Opened> | undefined
   let answered: Promise<void> = Promise.resolve()
+  let crashes = 0
+  let stepsSinceCrash = 0
 
   const start = async (gameUrl: string): Promise<Opened> => {
     const game = await open(gameUrl)
@@ -54,6 +60,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     for (let done = 0; done < steps; done++) {
       const string = practice.step({ buttons: presses.next(), isNeutralFirst: held.isNeutralFirst })
 
+      stepsSinceCrash++
       events.push(...practice.moment().events)
 
       if (string) {
@@ -77,11 +84,22 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     sayStepped(practice, ask.turn, null, nothingYet)
   }
 
+  const countCrash = () => {
+    crashes = stepsSinceCrash > soonSteps ? 1 : crashes + 1
+    stepsSinceCrash = 0
+  }
+
   // a game that stops starts over, rather than leave the player with none
   const recover = async ({ game, practice }: Opened, turn: number, error: unknown) => {
     if (!isMatchOver(error)) {
-      await game.restart()
+      countCrash()
+
+      if (crashes >= mostCrashes) {
+        throw error
+      }
+
       say({ kind: 'crashed', error: messageOf(error), turn })
+      await game.restart()
     }
 
     presses.clear()

@@ -152,6 +152,45 @@ test('a crash is told of and the game starts over, and a finished match only sta
   expect(said.slice(4)).toMatchObject([{ kind: 'stepped', at: null }])
 })
 
+test('a game that keeps crashing stops, and one that plays on in between does not', async () => {
+  const { game, picture, said, stopWith } = await opened()
+  const crashed = new GameStopped('crashed', 'the game crashed: unreachable')
+
+  const crash = async (at: number) => {
+    stopWith(crashed)
+    await picture(at)
+  }
+
+  await crash(1000)
+  await crash(1016)
+
+  for (let at = 1032; at < 1032 + 700 * 16; at += 16) {
+    await picture(at)
+  }
+
+  await crash(20_000)
+  await crash(20_016)
+  expect(game.restart).toHaveBeenCalledTimes(4)
+  expect(said.at(-1)).toMatchObject({ kind: 'stepped', at: null })
+
+  await crash(20_032)
+  expect(game.restart).toHaveBeenCalledTimes(4)
+  expect(said.at(-1)).toEqual({ kind: 'stopped', error: 'the game crashed: unreachable' })
+})
+
+test('a game that can not start again stops', async () => {
+  const { game, picture, said, stopWith } = await opened()
+
+  game.restart.mockRejectedValueOnce(new Error('no memory left'))
+  stopWith(new GameStopped('crashed', 'the game crashed: unreachable'))
+  await picture(1000)
+
+  expect(said.slice(2)).toEqual([
+    { kind: 'crashed', error: 'the game crashed: unreachable', turn: 1 },
+    { kind: 'stopped', error: 'no memory left' },
+  ])
+})
+
 test('a game that does not open says so once, whatever is asked after', async () => {
   const said: Answer[] = []
 
