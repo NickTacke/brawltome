@@ -44,7 +44,7 @@ can't delete a board halfway through a read.
 The main groups in `index.ts`:
 
 - `rankingModule`: the module object (name, migrations and the oRPC procedures under `/players/{id}/ranked`,
-  `/players/{id}/board-ranks`, `/climbers`, `/busiest-hours` and `/leaderboards/...`)
+  `/climbers`, `/busiest-hours` and `/leaderboards/...`)
 - `readRankingConfig`, `createPostgresRanking` and `createRankingJobs`, for the operations worker, and
   `rankingJobContracts`, for the app's list of job kinds
 - `fetchLeaderboardPage` and `createLeaderboardDeepCrawlProgress`, which the worker passes to those jobs
