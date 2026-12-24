@@ -112,7 +112,7 @@ export function MatchCard({ line, isBelow }: { line: Line; isBelow: boolean }) {
         <DamageOfSide players={others} most={most} isLeft={false} />
       </span>
       {followed?.bestString && <StringRow string={followed.bestString} colour={slotColour(followed.slot)} />}
-      <CardHint>Click to watch the replay</CardHint>
+      <CardHint>Click to open the match</CardHint>
     </span>
   )
 }

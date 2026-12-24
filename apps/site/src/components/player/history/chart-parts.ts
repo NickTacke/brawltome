@@ -79,6 +79,13 @@ function playedDays(points: ChartPoint[]): Days[] {
   return days
 }
 
+// everything the readings of a season saw being played, null when that is nothing
+export function playedStretch(points: ChartPoint[]): Omit<Days, 'after'> | null {
+  const days = playedDays(points)
+
+  return days.length > 0 ? days.reduce(joined) : null
+}
+
 // the shortest day joins its shorter neighbour until each has room for its label
 function withRoom(days: Days[], fewestGames: number): Days[] {
   const games = days.map((day) => day.games)

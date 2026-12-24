@@ -42,13 +42,13 @@ export function ChartGuides({ scale }: { scale: RatingScale }) {
     .filter(({ depth }) => depth > highestTick && isClear(depth))
 
   return (
-    <>
+    <div aria-hidden="true">
       {ticks.map((tick) => (
         <Tick key={tick.rating} {...tick} />
       ))}
       {ranks.map((each) => (
         <RankLine key={each.rank.name} {...each} />
       ))}
-    </>
+    </div>
   )
 }

@@ -12,19 +12,24 @@ const roomForCardRem = 11
 // where the card fits: over the bars, beside them when the window ends above the graph, or under them on a phone
 export type CardPlace = 'above' | 'beside' | 'below'
 
-type Place = { width: ChartWidth; card: CardPlace }
+type Place = { width: ChartWidth; card: CardPlace; isTouch: boolean }
 
-function placeOf(chart: HTMLElement): Place {
+function placeOf(chart: HTMLElement, isTouch: boolean): Place {
   const box = chart.getBoundingClientRect()
   const rem = readRootFontSizePx()
   const widthRem = box.width / rem
   const width = widthAt(widthRem)
 
-  if (box.top >= roomForCardRem * rem) {
-    return { width, card: 'above' }
+  // over the bars it would cover the switch between modes, which a finger can't look behind
+  if (isTouch) {
+    return { width, card: 'below', isTouch }
   }
 
-  return { width, card: widthRem < roomBesideRem ? 'below' : 'beside' }
+  if (box.top >= roomForCardRem * rem) {
+    return { width, card: 'above', isTouch }
+  }
+
+  return { width, card: widthRem < roomBesideRem ? 'below' : 'beside', isTouch }
 }
 
 function partUnder({ currentTarget, clientX }: PointerEvent<HTMLElement>, parts: ChartPart[]): ChartPart | undefined {
@@ -65,6 +70,7 @@ export function usePointedPart(parts: PartsByWidth, onPress: (part: ChartPart) =
   // by its key, as the parts are new ones whenever the line is
   const part = shown.find(({ key }) => key === pointed?.key) ?? null
 
+  const keyBeforePress = useRef<number | null>(null)
   const clear = useCallback(() => setPointed(null), [])
   const element = usePressOutside(pointed !== null, clear)
 
@@ -73,9 +79,21 @@ export function usePointedPart(parts: PartsByWidth, onPress: (part: ChartPart) =
   }
 
   function point(event: PointerEvent<HTMLElement>) {
-    const place = placeOf(event.currentTarget)
+    const place = placeOf(event.currentTarget, event.pointerType === 'touch')
 
     pointAt(partUnder(event, parts[place.width]), place)
+  }
+
+  function press(event: PointerEvent<HTMLElement>) {
+    keyBeforePress.current = part?.key ?? null
+    point(event)
+  }
+
+  // a finger can't rest on days to read their card, so its first tap shows it
+  function pick() {
+    if (part && (!pointed?.isTouch || keyBeforePress.current === part.key)) {
+      onPress(part)
+    }
   }
 
   // a finger leaves with every tap, and what it tapped stays up
@@ -102,7 +120,7 @@ export function usePointedPart(parts: PartsByWidth, onPress: (part: ChartPart) =
 
     event.preventDefault()
 
-    const place = placeOf(event.currentTarget)
+    const place = placeOf(event.currentTarget, false)
     const candidates = parts[place.width]
     const index = part ? candidates.indexOf(part) : candidates.length
 
@@ -118,14 +136,15 @@ export function usePointedPart(parts: PartsByWidth, onPress: (part: ChartPart) =
     place: { now: part ? steppable.indexOf(part) : newest, last: newest },
     element,
     cardPlace: pointed?.card ?? 'above',
+    isTouch: pointed?.isTouch ?? false,
     handlers: {
       onPointerMove: point,
-      onPointerDown: point,
+      onPointerDown: press,
       onPointerLeave: leave,
       onPointerCancel: clear,
       onBlur: clear,
       onKeyDown: pressKey,
-      onClick: () => part && onPress(part),
+      onClick: pick,
     },
   }
 }

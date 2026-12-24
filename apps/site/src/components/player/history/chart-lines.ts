@@ -2,6 +2,7 @@ import type { PlayerHistoryContract, SeasonStartContract } from '@brawltome/cont
 import { fixEncoding } from '../../../lib'
 import type { ChartPoint, HistoryPoint } from '../rating-seasons'
 import { seasonsWithPoints, seasonTotals } from '../rating-seasons'
+import { playedStretch } from './chart-parts'
 
 export type Ladder = PlayerHistoryContract['ladders'][number]
 export type LadderPartner = NonNullable<Ladder['partner']>
@@ -21,6 +22,20 @@ export type LinesByMode = Record<ChartMode, ChartLine[]>
 
 export const modeNames: Record<ChartMode, string> = { '1v1': '1v1', '2v2': '2v2', solo2v2: 'Solo queue' }
 
+// most seasons before 43 were seen once, and a player can be seen again without a game in between. neither has a course
+export function hasGraph({ points }: Pick<ChartLine, 'points'>): boolean {
+  return playedStretch(points) !== null
+}
+
+// the season with the highest peak, null when there is nothing to compare it with
+export function bestLine(lines: ChartLine[]): ChartLine | null {
+  if (lines.length < 2) {
+    return null
+  }
+
+  return lines.reduce((highest, line) => (line.totals.peak > highest.totals.peak ? line : highest))
+}
+
 export function partnerName({ brawlhallaId, name }: LadderPartner): string {
   return fixEncoding(name) || `Player ${brawlhallaId}`
 }
@@ -37,7 +52,7 @@ function lastRating({ points }: Ladder): number {
   return points.at(-1)?.rating ?? 0
 }
 
-// the same team the page names beside its 2v2 numbers
+// by the newest standing on the ladder. the page's 2v2 numbers are from its last update and can name another team
 function bestOf(ladders: Ladder[], mode: ChartMode): Ladder | undefined {
   return ladders
     .filter((ladder) => ladder.mode === mode && ladder.points.length > 0)

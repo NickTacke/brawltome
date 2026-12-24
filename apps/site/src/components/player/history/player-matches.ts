@@ -47,12 +47,18 @@ function isRankedBetween(sideSize: number, { line }: PlayerMatch): boolean {
   return line.match.isRanked && line.view.kind === 'versus' && line.lead.length === sideSize
 }
 
-// everything they played when none of the newest was in this mode. later pages don't change that, or a list would get
-// shorter while it loads more
-export function matchesOfMode(matches: PlayerMatch[], mode: ChartMode, newestCount: number): PlayerMatch[] {
-  const isInMode = (match: PlayerMatch) => isRankedBetween(mode === '1v1' ? 1 : 2, match)
+function isInMode(match: PlayerMatch, mode: ChartMode): boolean {
+  return isRankedBetween(mode === '1v1' ? 1 : 2, match)
+}
 
-  return matches.slice(0, newestCount).some(isInMode) ? matches.filter(isInMode) : matches
+// later pages don't change this, or a list would get shorter while it loads more
+export function hasPlayedMode(matches: PlayerMatch[], mode: ChartMode, newestCount: number): boolean {
+  return matches.slice(0, newestCount).some((match) => isInMode(match, mode))
+}
+
+// everything they played when none of the newest was in this mode
+export function matchesOfMode(matches: PlayerMatch[], mode: ChartMode, newestCount: number): PlayerMatch[] {
+  return hasPlayedMode(matches, mode, newestCount) ? matches.filter((match) => isInMode(match, mode)) : matches
 }
 
 // a replay doesn't tell a pair that queued together from one the solo queue put together, so solo queue has none

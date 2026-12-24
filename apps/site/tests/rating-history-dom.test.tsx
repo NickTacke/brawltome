@@ -66,7 +66,10 @@ async function show({ history = [], ladderSeasons = [], matches = [] }: Shown) {
     <RatingHistory
       playerId={7}
       history={history}
-      seasonStarts={[{ season: 43, startsAt: '2026-12-16T14:00:00.000Z' }]}
+      seasonStarts={[
+        { season: 42, startsAt: '2026-09-23T14:00:00.000Z' },
+        { season: 43, startsAt: '2026-12-16T14:00:00.000Z' },
+      ]}
       ladderSeasons={ladderSeasons}
       matches={{ matches, nextCursor: null }}
       loadedAt="2026-12-23T12:00:00.000Z"
@@ -87,6 +90,7 @@ function DuelList({ first, pages }: { first: Page; pages: Page[] }) {
   return (
     <MatchList
       matches={matches}
+      isOfAllModes={false}
       part={null}
       onShowAll={() => {}}
       pages={loaded.list.nextCursor === null ? null : loaded}
@@ -106,6 +110,49 @@ async function click(text: string) {
   await act(async () => button.click())
 }
 
+function seasonRow(title: string): HTMLButtonElement {
+  const row = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="Seasons"] button')].find((each) =>
+    each.textContent?.includes(title),
+  )
+
+  if (!row) {
+    throw new Error(`find the row of "${title}": the list has none`)
+  }
+
+  return row
+}
+
+function listedSeason(title: string): HTMLElement {
+  const item = [...container.querySelectorAll<HTMLElement>('[aria-label="Seasons"] > li')].find((each) =>
+    each.textContent?.includes(title),
+  )
+
+  if (!item) {
+    throw new Error(`find "${title}" in the list of seasons: it has none`)
+  }
+
+  return item
+}
+
+const longerThanMouseRestMs = 200
+
+async function restMouseOn(element: Element) {
+  await act(async () => {
+    element.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }))
+    await Bun.sleep(longerThanMouseRestMs)
+  })
+}
+
+async function tap(element: Element) {
+  await act(async () => {
+    element.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }))
+  })
+
+  await act(async () => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+}
+
 function shownMatches(): Array<string | null> {
   return [...container.querySelectorAll('[data-match]')].map((row) => row.getAttribute('data-match'))
 }
@@ -118,11 +165,11 @@ describe('the history of a player', () => {
   test('opens on 1v1 and changes to their best team', async () => {
     await show({ history: ratings, ladderSeasons: [teamSeason] })
 
-    expect(container.textContent).not.toContain('with Eight')
+    expect(container.textContent).not.toContain('With Eight')
 
     await click('2v2')
 
-    expect(container.textContent).toContain('Best team, with Eight')
+    expect(container.textContent).toContain('With Eight')
   })
 
   test('names solo queue when they have no other mode', async () => {
@@ -143,7 +190,7 @@ describe('the history of a player', () => {
     await show({ ladderSeasons: [ladderSeason(43, [seenOnce, ...teamSeason.ladders])] })
 
     expect(hasGraph()).toBe(true)
-    expect(container.textContent).toContain('Best team, with Eight')
+    expect(container.textContent).toContain('With Eight')
   })
 
   test('a ladder seen once has its rating and no graph', async () => {
@@ -151,6 +198,101 @@ describe('the history of a player', () => {
 
     expect(hasGraph()).toBe(false)
     expect(container.textContent).toContain('1,400')
+  })
+
+  test('a season of 1v1 that was seen once has a row with its record, and a tap only shows its peak', async () => {
+    await show({ history: [chartPoint('2026-11-28T02:00:00.000Z', 61, 2521, 53), ...ratings] })
+
+    const seenOnce = seasonRow('Season 42')
+
+    expect(seenOnce.textContent).toContain('2,521 peak53W 8L 86.9%')
+    expect(seenOnce.getAttribute('aria-label')).toContain('no graph')
+    expect(seenOnce.hasAttribute('aria-pressed')).toBe(false)
+
+    await act(async () => seenOnce.click())
+
+    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 2,521 peak · no graph')
+    expect(seasonRow('Season 43').getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => seasonRow('Season 43').click())
+
+    expect(container.querySelector('.chart-label')).toBeNull()
+  })
+
+  test('sums up the open season over its graph', async () => {
+    await show({ history: ratings })
+
+    expect(container.textContent).toContain('1,700 to 1,720 Elo +20 20 games, 20 – 22 Dec')
+  })
+
+  test('every season in the list has its record', async () => {
+    await show({
+      history: [
+        chartPoint('2026-11-28T02:00:00.000Z', 61, 2521, 53),
+        ...ratings.slice(0, 2),
+        chartPoint('2026-12-22T18:00:00.000Z', 25, 1720, 15),
+      ],
+    })
+
+    expect(seasonRow('Season 43').textContent).toContain('15W 10L 60.0%')
+  })
+
+  test('draws another season over the graph, and only the peak of one without a graph', async () => {
+    const november = ratings.map((point) => ({ ...point, recordedAt: point.recordedAt.replace('-12-', '-11-') }))
+
+    await show({ history: [...november, ...ratings] })
+    await restMouseOn(listedSeason('Season 42'))
+
+    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42')
+    expect(container.querySelector('.chart-label svg')).not.toBeNull()
+
+    await show({ history: [chartPoint('2026-11-28T02:00:00.000Z', 61, 2521, 53), ...ratings] })
+
+    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 2,521 peak · no graph')
+    expect(container.querySelector('.chart-label svg')).toBeNull()
+  })
+
+  test('names the team of another season when it was another one', async () => {
+    const lastTeam = teamWith(9, 'Nine', [ladderPoint('2026-11-28T02:00:00.000Z', 30, 1600)])
+
+    await show({ ladderSeasons: [teamSeason, ladderSeason(42, [lastTeam])] })
+    await restMouseOn(listedSeason('Season 42'))
+
+    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 1,600 peak · no graphWith Nine')
+  })
+
+  test('a season seen twice without a game in between has no graph', async () => {
+    const seenTwice = ['2026-12-22T18:00:00.000Z', '2026-12-23T09:00:00.000Z'].map((at) => chartPoint(at, 12, 2409))
+
+    await show({ history: seenTwice })
+
+    expect(hasGraph()).toBe(false)
+    expect(listedSeason('Season 43').textContent).toContain('2,409 peak')
+  })
+
+  test('opens on the newest season with a graph', async () => {
+    const lastSeason = ratings.map((point) => ({
+      ...point,
+      recordedAt: point.recordedAt.replace('-12-', '-11-'),
+    }))
+
+    await show({ history: [...lastSeason, chartPoint('2026-12-22T18:00:00.000Z', 3, 1400)] })
+
+    expect(hasGraph()).toBe(true)
+    expect(seasonRow('Season 42').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  test('lists the seasons side by side when none has a graph', async () => {
+    const [lastSeason, thisSeason] = [
+      chartPoint('2026-11-28T02:00:00.000Z', 61, 2521, 53),
+      chartPoint('2026-12-22T18:00:00.000Z', 3, 1400, 2),
+    ]
+
+    await show({ history: [lastSeason, thisSeason] })
+
+    expect(hasGraph()).toBe(false)
+    expect(listedSeason('Season 43').textContent).toContain('1,400 peak2W 1L')
+    expect(listedSeason('Season 42 · Best').textContent).toContain('2,521 peak53W 8L')
   })
 
   test('says how many seasons are further down the list', async () => {
@@ -194,6 +336,21 @@ describe('the days of the graph', () => {
     expect(shownMatches()).toHaveLength(3)
   })
 
+  test('show their card on the first tap and their matches on the second', async () => {
+    await show({ history: ratings, matches: duels })
+
+    const graph = container.querySelector('[role="slider"]') as Element
+
+    await tap(graph)
+
+    expect(graph.textContent).toContain('Tap again to see the matches')
+    expect(shownMatches()).toHaveLength(3)
+
+    await tap(graph)
+
+    expect(shownMatches()).toEqual(['duel-0'])
+  })
+
   test('go back to all matches when their count is clicked again', async () => {
     await show({ history: ratings, matches: duels })
 
@@ -221,6 +378,16 @@ describe('the matches under the graph', () => {
     await click('Show more')
 
     expect(shownMatches()).toHaveLength(5)
+  })
+
+  test('say so when they are of all modes', async () => {
+    await show({ history: ratings, ladderSeasons: [teamSeason], matches: duels })
+
+    expect(container.textContent).not.toContain('All modes')
+
+    await click('2v2')
+
+    expect(container.textContent).toContain('MatchesAll modes')
   })
 
   test('are those of the picked days until all are asked for', async () => {
