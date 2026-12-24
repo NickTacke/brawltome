@@ -1,9 +1,4 @@
-import type {
-  LadderModeContract,
-  RankedLadderContract,
-  RankedLaddersContract,
-  SeasonStartContract,
-} from '@brawltome/contracts'
+import type { LadderModeContract, SeasonStartContract } from '@brawltome/contracts'
 import { ladderModes } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
@@ -16,13 +11,24 @@ import { ladderRatingStep, readLadderSteps } from './read-steps'
 const ladderLowestRating = 200
 const ladderStepCount = 230
 
+// one entry per step. the first also holds everyone below it
+export type RankedLadder = {
+  mode: LadderModeContract
+  region: RankedRegion
+  players: number[]
+  games: number[]
+  wins: number[]
+}
+
+type RankedLadders = { season: number; lowestRating: number; ratingStep: number; ladders: RankedLadder[] }
+
 function stepOf(rating: number): number {
   const step = (rating - ladderLowestRating) / ladderRatingStep
 
   return Math.min(Math.max(step, 0), ladderStepCount - 1)
 }
 
-function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderStep[]): RankedLadderContract {
+function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderStep[]): RankedLadder {
   const ladder = {
     mode,
     region,
@@ -46,14 +52,14 @@ function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderS
 export async function readRankedLadders(
   database: Database,
   seasons: SeasonStartContract[],
-): Promise<RankedLaddersContract> {
+): Promise<RankedLadders | null> {
   const current = seasons.at(-1)
 
   if (!current || current.season < firstDetectedSeason) {
     return null
   }
 
-  const ladders: RankedLadderContract[] = []
+  const ladders: RankedLadder[] = []
 
   // one mode at a time, as each read scans a whole table and holds one of the pool's connections
   for (const mode of ladderModes) {
@@ -70,5 +76,5 @@ export async function readRankedLadders(
     }
   }
 
-  return { ...current, lowestRating: ladderLowestRating, ratingStep: ladderRatingStep, ladders }
+  return { season: current.season, lowestRating: ladderLowestRating, ratingStep: ladderRatingStep, ladders }
 }

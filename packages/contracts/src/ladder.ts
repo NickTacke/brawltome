@@ -1,6 +1,8 @@
 import { rankedRegions } from '@brawltome/game-data/ranked'
-import { ladderModes } from './ranked-ladders'
 import { z } from './zod'
+
+export const ladderModes = ['1v1', '2v2', 'solo2v2'] as const
+export type LadderModeContract = (typeof ladderModes)[number]
 
 // what the public api says about a whole ladder. like in players.ts a field is only ever added, so nothing is strict
 

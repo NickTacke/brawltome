@@ -1,6 +1,6 @@
 import { legendSlug } from '@brawltome/game-data/reference-data'
+import { ladderModes } from './ladder'
 import { brawlhallaIdSchema } from './player-reference'
-import { ladderModes } from './ranked-ladders'
 import { z } from './zod'
 
 // what the public api says about players. a field is only ever added, never removed or changed, so no answer here is
