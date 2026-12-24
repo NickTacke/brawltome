@@ -172,7 +172,7 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
-| `track` | `boolean` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children` |
+| `track` | `boolean \| ReactElement` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children`, or an element to stand in its place. On a stage of 560 px or less that element is the stage's bottom edge |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
 | `replayFile` | `{ href: string; fileName: string }` | | the match's own `.replay` file, one more row in the [Save menu](#saving-a-video) |
@@ -291,8 +291,8 @@ if (await canMakeVideo()) {
 It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
 and where `canMakeVideo` is `false`. How long it takes depends on the visitor's graphics chip and browser.
 
-A page with `track={false}` shows the clip on its own timeline: `onClipChange` tells it the clip while one is picked,
-and `setClip` on the [handle](#handle) moves it.
+A page with a `track` of its own, or none, shows the clip on its own timeline: `onClipChange` tells it the clip while
+one is picked, and `setClip` on the [handle](#handle) moves it.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)

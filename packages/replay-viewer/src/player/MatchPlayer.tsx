@@ -42,6 +42,7 @@ import { Hud } from '../ui/Hud'
 import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
+import type { SeekTrack } from '../ui/PageTrack'
 import type { ReplayFile } from '../ui/SaveMenu'
 import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
@@ -81,8 +82,9 @@ export type ViewOptions = {
   overlaySwitch?: { label: string; defaultOn?: boolean }
   // the control bar under the stage
   controls?: boolean
-  // false leaves the seek line out of the control bar, for a page with a timeline of its own under it
-  track?: boolean
+  // the seek line in the control bar. false leaves it out, for a page with a timeline of its own under it, and an
+  // element stands in its place. keep that the same between renders
+  track?: SeekTrack
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
   // moments the page marks on the track, each with its own id; ones outside the match, and a second with one id, are
@@ -321,7 +323,7 @@ function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
 
   const bar =
-    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} hasTrack={props.track ?? true} />
+    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} track={props.track ?? true} />
 
   return (
     <ViewerShell
@@ -605,7 +607,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       overlays={overlays}
       onOverlaysChange={setOverlays}
       pageOverlay={pageOverlay}
-      hasTrack={props.track ?? true}
+      track={props.track ?? true}
       note={note}
       video={canSaveVideo && videoArt ? video : undefined}
       replayFile={props.replayFile}

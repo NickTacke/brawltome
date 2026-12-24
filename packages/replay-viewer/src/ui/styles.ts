@@ -394,7 +394,9 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-bar-note { gap: 6px; }
   .btv-bar-note .btv-raised { padding: 0 8px; }
   /* a line with something to press needs the bar's width more than the track does, for as long as it shows */
-  .btv-controls:has(.btv-bar-note .btv-raised) :is(.btv-seek, .btv-track-idle) { display: none; }
+  .btv-controls:has(.btv-bar-note .btv-raised) :is(.btv-seek:not(.btv-seek-page), .btv-track-idle) {
+    display: none;
+  }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-bar-end { margin-left: auto; }
   .btv-controls:has(.btv-save-line[data-status='picking']) .btv-bar-end { display: none; }
   .btv-state { gap: 10px; padding: 8px; }

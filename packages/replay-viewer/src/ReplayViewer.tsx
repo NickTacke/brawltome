@@ -267,7 +267,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       <IdleBar
         durationMs={match?.durationMs ?? null}
         isOnItsWay={isOnItsWay(source)}
-        hasTrack={view.track ?? true}
+        track={view.track ?? true}
         note={message?.isPassing ? message.copy : undefined}
         replayFile={view.replayFile}
       />

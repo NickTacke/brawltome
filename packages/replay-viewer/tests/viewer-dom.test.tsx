@@ -2751,6 +2751,23 @@ describe('the public viewer', () => {
     expect(container.querySelector('.btv-track')).toBeNull()
   })
 
+  test('a line of the page stands in the control bar, before the match plays and after', async () => {
+    answerWith(() => new Promise<Response>(() => {}))
+
+    const track = <i id="page-line" />
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+    const linesInBar = () => container.querySelectorAll('.btv-controls .btv-seek #page-line')
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, track })
+    expect(linesInBar()).toHaveLength(1)
+    expect(container.querySelector('.btv-track')).toBeNull()
+
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art }, track })
+    expect(button('Play').disabled).toBe(false)
+    expect(linesInBar()).toHaveLength(1)
+    expect(container.querySelector('.btv-track')).toBeNull()
+  })
+
   test('nor when its art failed to load, which leaves the match playing', async () => {
     answerWith(() => new Response('', { status: 500 }))
 
