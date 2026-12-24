@@ -3,8 +3,8 @@ import { DEFAULT_OVERLAYS } from '@brawltome/replay-viewer'
 import { viewerCode } from '../src/docs/player/code'
 import { exampleReplayPath } from '../src/docs/player/element'
 import type { ReadArt } from '../src/docs/player/example-replay'
-import { createExampleReplayLoader } from '../src/docs/player/example-replay'
-import { defaultSettings, moments } from '../src/docs/player/settings'
+import { createExampleReplayLoader, readExampleReplay } from '../src/docs/player/example-replay'
+import { defaultSettings, moments, overlayChoices } from '../src/docs/player/settings'
 import { labelledCode, readReadme, sectionNamed } from '../src/docs/readme-sections'
 import { createPublicApiApp } from './fixtures/public-api-app'
 
@@ -42,8 +42,8 @@ describe('the docs player', () => {
       id: 'example',
       match: {
         players: [
-          { name: 'Player A', brawlhallaId: 1 },
-          { name: 'Player B', brawlhallaId: 2 },
+          { name: 'Alpha', brawlhallaId: 1 },
+          { name: 'Bravo', brawlhallaId: 2 },
         ],
       },
     })
@@ -96,6 +96,13 @@ describe('the docs player', () => {
     })
 
     expect((await failing.fetch(new Request(`http://api.test${exampleReplayPath}`))).status).toBe(200)
+  })
+
+  test('has a button for the screen shake and the sidekicks only while its match has them', async () => {
+    const { timeline } = await readExampleReplay()
+
+    expect(overlayChoices.includes('shake')).toBe(Boolean(timeline.shakes?.length))
+    expect(overlayChoices.includes('sidekicks')).toBe(Boolean(timeline.sidekicks?.length))
   })
 
   test('only loads its script and styles on the pages that play a match', async () => {

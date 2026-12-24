@@ -1,6 +1,6 @@
 ## Draw the players
 
-A pose says which frame of which animation to draw, and where. A step the replay has nothing for gives none.
+A pose says which frame of which animation to draw, and where. A player who isn't drawn, such as just after a KO, has none.
 
 ```ts draw.ts
 for (const slot of slotsOf(timeline)) {
@@ -16,7 +16,23 @@ for (const slot of slotsOf(timeline)) {
 }
 ```
 
-![Both players on the stage, with their names and damage over them](https://api.brawltome.app/docs/stills/hud.webp)
+![Both players on the stage, with their names over them](https://api.brawltome.app/docs/stills/names.webp)
+
+## Draw objects between the players
+
+Weapons, items and effects can lie between two players. The last in the list is on top.
+
+```ts draw.ts
+const objects = objectsAt(timeline, step)
+
+for (const { slot, object } of drawOrderAt(timeline, step, objects)) {
+  if (object) {
+    drawObject(object)
+  } else {
+    drawPlayer(slot)
+  }
+}
+```
 
 ## Follow the game's camera
 
@@ -129,6 +145,18 @@ if (pose.tint) {
 | Respawned | Can't be hit | Just hit | Both air jumps used |
 | --- | --- | --- | --- |
 | ![Volkov drawn lighter after a respawn](https://api.brawltome.app/docs/stills/tint-respawn.webp) | ![Teros drawn a little lighter in a dodge](https://api.brawltome.app/docs/stills/tint-dodge.webp) | ![Volkov drawn yellow by a hit](https://api.brawltome.app/docs/stills/tint-hit.webp) | ![Volkov drawn darker in the air](https://api.brawltome.app/docs/stills/tint-jumps.webp) |
+
+## Turn a launched player like the game
+
+A hard hit turns the player along the way they fly. The pose has a `tilt` for as long as it lasts.
+
+```ts draw.ts
+const { angle, x, y } = pose.tilt ?? { angle: 0, x: 0, y: 0 }
+
+ctx.translate(pose.x + x, pose.y + y)
+ctx.rotate(angle)
+ctx.scale(pose.facingRight ? 1 : -1, 1)
+```
 
 ## Draw a player off screen
 

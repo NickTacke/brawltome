@@ -71,8 +71,10 @@ const startPack = writePack([{ index: startAnimation, frameCount: 1, frames: new
 const restPack = writePack([{ index: restAnimation, frameCount: 1, frames: new Map([[0, [bodyAt(1)]]]) }])
 
 // stubArtStore serves the store, records every url asked for, and holds the background sheet until release().
-// onFetch is told of each url as it's asked for
-export function stubArtStore(options: { onFetch?: (url: string) => void } = {}) {
+// onFetch is told of each url as it's asked for, and portraits are the heads its manifest names
+type StoreOptions = { onFetch?: (url: string) => void; portraits?: Manifest['portraits'] }
+
+export function stubArtStore(options: StoreOptions = {}) {
   const urls: string[] = []
   let release = () => {}
 
@@ -80,8 +82,10 @@ export function stubArtStore(options: { onFetch?: (url: string) => void } = {}) 
     release = resolve
   })
 
+  const { portraits } = options
+
   const files = new Map<string, () => Response | Promise<Response>>([
-    [manifestUrl, () => Response.json(manifest)],
+    [manifestUrl, () => Response.json(portraits ? { ...manifest, portraits } : manifest)],
     [`${artUrl}${groupPath}`, () => Response.json(group)],
     [`${artUrl}${startPackPath}`, () => new Response(startPack)],
     [`${artUrl}${restPackPath}`, () => new Response(restPack)],

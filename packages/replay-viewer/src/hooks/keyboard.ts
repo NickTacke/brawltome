@@ -105,8 +105,8 @@ const typedInputs = new Set([
 ])
 
 // a field the visitor types into, such as one the page puts inside the viewer, keeps every key
-function isTypedInto(target: HTMLElement): boolean {
-  if (target instanceof HTMLTextAreaElement || target.isContentEditable) {
+export function isTypedInto(target: EventTarget | null): boolean {
+  if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
     return true
   }
 

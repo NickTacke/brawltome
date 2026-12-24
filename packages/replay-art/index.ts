@@ -10,6 +10,8 @@ export {
   cameraAt,
   cameraOptions,
   cameraTrack,
+  type DrawnItem,
+  drawOrderAt,
   intoBubble,
   type ObjectPose,
   OFFSCREEN,
@@ -40,8 +42,10 @@ export {
   type ManifestLook,
   type ManifestPlayer,
   type ManifestPlayerFormat4,
+  type ManifestPortrait,
   type MapFile,
   NOTHING_TO_DRAW,
+  type PortraitPicture,
   SET_FORMAT,
   type SetIndex,
   type SetKind,
@@ -58,3 +62,4 @@ export {
   type Replay,
 } from './src/load.ts'
 export { mapArtUrl } from './src/map-art.ts'
+export type { FacePicture, PlayerPortrait } from './src/portraits.ts'

@@ -30,6 +30,7 @@ function playerDrawing(over: Partial<PlayerDrawing> = {}): PlayerDrawing {
     x: 120,
     y: -40,
     scale: 0.5,
+    tilt: undefined,
     tint: undefined,
     state: { damage: 0, stocks: 3 } as PlayerDrawing['state'],
     inBubble: false,
@@ -47,6 +48,7 @@ function objectDrawing(over: Partial<ObjectDrawing> = {}): ObjectDrawing {
     look: undefined,
     matrix: [1, 0, 0, 1, 5, 6],
     alpha: 0.5,
+    tint: undefined,
     behind: true,
     owner: 3,
     ownerColor: '#00ff00',
@@ -108,9 +110,10 @@ describe('an object look', () => {
 })
 
 describe('a player pose', () => {
-  test('carries the look, the weapon, the facing and the tint', () => {
+  test('carries the look, the weapon, the facing, the tint and the tilt', () => {
     const tint = { multiply: [0.5, 0.5, 0.5], add: [10, 0, 0] } as PlayerDrawing['tint']
-    const drawing = playerDrawing({ look: { index: 2, look: { customArt: [], colorSwaps: [] } }, tint })
+    const tilt = { angle: 1, x: 20, y: -80 }
+    const drawing = playerDrawing({ look: { index: 2, look: { customArt: [], colorSwaps: [] } }, tint, tilt })
 
     expect(playerPoseOf(drawing, animations)).toEqual({
       animationIndex: 0,
@@ -121,6 +124,7 @@ describe('a player pose', () => {
       weapon: 'Sword',
       look: 2,
       tint,
+      tilt,
     })
   })
 

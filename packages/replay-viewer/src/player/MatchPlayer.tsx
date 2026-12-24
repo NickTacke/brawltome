@@ -1,11 +1,11 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ViewerArt } from '../art-adapter'
-import type { OverlayFrame } from '../draw/draw-frame'
 import type { StillOptions } from '../draw/draw-still'
 import { drawStill } from '../draw/draw-still'
+import type { OverlayFrame } from '../draw/frame'
 import { reportError } from '../errors'
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
@@ -15,8 +15,10 @@ import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
+import { useHeldTab } from '../hooks/use-held-tab'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
+import { usePicturesAhead } from '../hooks/use-pictures-ahead'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
@@ -31,15 +33,18 @@ import type { Match, PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
 import { overlaysWith } from '../overlays'
+import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
 import { FrameState } from '../ui/FrameState'
+import { Hud } from '../ui/Hud'
 import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
 import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
+import type { PageOverlay } from '../ui/ViewMenu'
 
 // everything a page sets about how the match plays and what it shows
 export type ViewOptions = {
@@ -67,6 +72,8 @@ export type ViewOptions = {
   trailSteps?: number
   // draws over everything each frame, in level units
   drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
+  // gives drawOverlay a switch under this name in the View menu, off until the viewer turns it on or `defaultOn`
+  overlaySwitch?: { label: string; defaultOn?: boolean }
   // the control bar under the stage
   controls?: boolean
   // false leaves the seek line out of the control bar, for a page with a timeline of its own under it
@@ -267,10 +274,20 @@ function useViewState(props: ViewOptions) {
   return { camera, setCamera, overlays, setOverlays }
 }
 
+function usePageOverlay({ drawOverlay, overlaySwitch }: ViewOptions): PageOverlay | undefined {
+  const [chosen, setChosen] = useState<boolean>()
+
+  if (!drawOverlay || !overlaySwitch) {
+    return undefined
+  }
+
+  return { label: overlaySwitch.label, isOn: chosen ?? overlaySwitch.defaultOn ?? false, onChange: setChosen }
+}
+
 function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
   const preparedMatch = useMemo(() => prepareMatch(timeline), [timeline])
   // read back from its key, so a new array with the same players keeps the match
-  const key = playersKey(players)
+  const key = useMemo(() => playersKey(players), [players])
 
   return useMemo(() => withPlayers(preparedMatch, readPlayers(key)), [preparedMatch, key])
 }
@@ -313,7 +330,8 @@ type PlayerStageProps = {
   // behind what a canvas draws while its level isn't drawn yet
   pictureUrl: string | null
   note: StageNoteContent | undefined
-  isShowingInputs: boolean
+  overlays: Overlays
+  knockouts: Knockout[]
   // the controls over a fullscreen stage have gone
   isIdle: boolean
 }
@@ -321,7 +339,7 @@ type PlayerStageProps = {
 // the canvas and what sits on it. a click on the stage plays or pauses, as a video does, unless the host runs its own
 // controls
 function PlayerStage(props: PlayerStageProps) {
-  const { playback, match, hasControls } = props
+  const { playback, match, overlays, hasControls } = props
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
@@ -360,6 +378,9 @@ function PlayerStage(props: PlayerStageProps) {
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
+      {props.isReady ? (
+        <Hud match={match} overlays={overlays} knockouts={props.knockouts} step={playback.step} />
+      ) : null}
       {props.note ? <StageNote {...props.note} /> : null}
       {isShowingStart ? (
         <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
@@ -367,7 +388,7 @@ function PlayerStage(props: PlayerStageProps) {
         </button>
       ) : null}
       {/* over the stage's bottom edge, so the page never grows when they are turned on */}
-      {props.isShowingInputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
+      {overlays.inputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
     </>
   )
 }
@@ -413,6 +434,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
+  const pageOverlay = usePageOverlay(props)
+  const headUrls = useMemo(() => headUrlsOf(match, overlays), [match, overlays])
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
@@ -423,7 +446,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useTakeOver(shown)
 
+  usePicturesAhead(headUrls)
+
   useArtStateReport(artState, props.onArtStateChange)
+
+  const hasFullNames = useHeldTab(rootRef, keyboard, overlays.names)
 
   useFrameDrawing({
     canvasRef,
@@ -436,10 +463,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     overlays,
     paths,
     trailSteps: props.trailSteps ?? defaultTrailSteps,
-    drawOverlay: props.drawOverlay,
+    drawOverlay: pageOverlay && !pageOverlay.isOn ? undefined : props.drawOverlay,
     isReady: drawingArt !== null,
     isStageOnly: shown.drawn === null,
     arePortraits: shown.isStandIn,
+    hasFullNames,
     onWaitingChange: playback.setWaiting,
     onError: props.onError,
   })
@@ -516,7 +544,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       isReady={shown.drawn !== null}
       pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}
       note={controls ? undefined : note}
-      isShowingInputs={overlays.inputs}
+      overlays={overlays}
+      knockouts={knockouts}
       isIdle={isIdle}
     />
   )
@@ -524,6 +553,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const bar = controls ? (
     <Controls
       match={match}
+      art={artState === 'failed' ? undefined : art}
       playback={byHand}
       knockouts={knockouts}
       marked={{ markers, activeMarker: props.activeMarker, onMarkerSelect: props.onMarkerSelect }}
@@ -532,6 +562,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       onCameraChange={setCamera}
       overlays={overlays}
       onOverlaysChange={setOverlays}
+      pageOverlay={pageOverlay}
       hasTrack={props.track ?? true}
       note={note}
     />

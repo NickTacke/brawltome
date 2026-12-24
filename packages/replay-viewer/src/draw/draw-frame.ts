@@ -1,8 +1,9 @@
 // one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
 // order. it holds no state, so the same step always draws the same picture
-import type { Bubble, Matrix, ObjectPose, PlayerPose, PlayerState, Rect, ReplayLook } from '@brawltome/replay-core'
+import type { Bubble, DrawnItem, Matrix, ObjectPose, PlayerPose, SidekickPose } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
+  drawOrderAt,
   hurtboxesAt,
   intoBubble,
   launchesAt,
@@ -11,126 +12,44 @@ import {
   playerStateAt,
   poseAt,
   positionAt,
+  shadowsAt,
+  shakeAt,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
-import type { BubbleDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
-import { toError } from '../errors'
+import type { BubbleDrawing, PlayerDrawing } from '../art-adapter'
 import { hitboxPartsAt } from '../hitbox-runs'
-import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
-import type { Overlays } from '../overlays'
+import { shortNameOf } from '../short-name'
+import { drawNames } from './draw-names'
+import type { Point } from './draw-overlays'
 import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
+import { drawSidekicks, sidekicksIn } from './draw-sidekicks'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
-import type { TagBox } from './draw-tags'
-import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
 import { drawFaded } from './faded'
+import type { Frame, FrameInput, OverlayFrame, PlayerStillOptions } from './frame'
+import { drawSafely, frameCounter, inLevel, lookOf } from './frame'
 
-// what a partner's own overlay gets after everything else is drawn; the canvas is in level units
-// scale is screen (CSS) pixels per level unit; levelToCanvas maps level units to the canvas's device pixels
-export type OverlayFrame = {
-  step: number
-  view: Rect
-  scale: number
-  levelToCanvas: Matrix
-  match: Match
-  // draws a player where they were at any step, in the match's own art; false while that art is still on its way
-  drawPlayer: (slot: number, step: number, options?: PlayerStillOptions) => boolean
-}
-
-export type PlayerStillOptions = {
-  // false leaves out the colour the game flashes over a player who was just hit
-  hasTint?: boolean
-  // 0 to 1. the player is faded as one, so no joints show through
-  opacity?: number
-}
-
-export type FrameInput = {
-  ctx: CanvasRenderingContext2D
-  match: Match
-  art: ViewerArt
-  step: number
-  view: Rect
-  // the canvas in device pixels, and device pixels per CSS pixel
-  width: number
-  height: number
-  pixelRatio: number
-  overlays: Overlays
-  // false leaves the players and the objects out, for a page that draws its own over the stage
-  hasPlayers?: boolean
-  // false draws nobody for a player out of view, instead of the bubble at the edge
-  hasBubbles?: boolean
-  // the players are drawn as portraits, which can't show a move: its reach is drawn under them, and whoever acts
-  // lies on top where two share a spot
-  arePortraits?: boolean
-  trailSteps: number
-  paths: Map<number, StockPath[]> | undefined
-  drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
-  // a draw call that threw; the rest of the frame is still drawn
-  onError: (error: Error) => void
-  // the page's font, for the damage tags
-  fontFamily?: string
-}
-
-type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
-
-// a draw call leaves the canvas as it found it. one that throws skips only itself and counts as drawn, so a broken
-// adapter never holds the clock
-function drawSafely(frame: Frame, target: CanvasRenderingContext2D, what: string, draw: () => boolean | void): boolean {
-  target.save()
-
-  try {
-    return draw() !== false
-  } catch (error) {
-    frame.onError(toError(error, `draw ${what}`))
-
-    return true
-  } finally {
-    target.restore()
-  }
-}
-
-// a draw call that starts in level units
-function inLevel(frame: Frame, what: string, draw: () => boolean | void): boolean {
-  return drawSafely(frame, frame.ctx, what, () => {
-    frame.ctx.setTransform(...frame.levelToCanvas)
-
-    return draw()
-  })
-}
-
-function lookOf(looks: ReplayLook[] | undefined, index: number | undefined) {
-  const look = index === undefined ? undefined : looks?.[index]
-
-  return look && index !== undefined ? { index, look } : undefined
-}
-
-function frameCounter(frame: Frame, kind: 'player' | 'object') {
-  const { art, match } = frame
-  const names = kind === 'player' ? match.timeline.animations : (match.timeline.objectAnimations ?? [])
-
-  if (!art.frameCount) {
-    return undefined
-  }
-
-  // an index the timeline has no name for plays on, as a missing animation does
-  return (index: number) => {
-    const named = names[index]
-
-    if (!named) {
-      return Infinity
-    }
-
-    return art.frameCount?.({ class: named[0], name: named[1] }, kind) ?? Infinity
-  }
-}
-
-function drawStage(frame: Frame): void {
+// the background, the sidekicks that wait before it, and the level over them. art that draws the background and the
+// level in one has the sidekicks over both
+function drawStage(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const { art, match, step, view, width, height, levelToCanvas, scale, pixelRatio } = frame
   const level = match.timeline.stage
   const stage = { view, bounds: match.bounds, stage: level, scale, width, height, levelToCanvas, pixelRatio, step }
 
+  if (!art.drawBackground) {
+    inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
+
+    return drawSidekicks(frame, sidekicks, 'behindLevel')
+  }
+
+  inLevel(frame, 'the background', () => art.drawBackground?.(frame.ctx, stage))
+
+  const areSidekicksWhole = drawSidekicks(frame, sidekicks, 'behindLevel')
+
   inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
+
+  return areSidekicksWhole
 }
 
 // over the level's art and under the players, so the lines never cover them
@@ -148,6 +67,19 @@ function drawStageLines(frame: Frame): void {
     const zones = stage.blastZones
 
     inLevel(frame, 'the blast zones', () => drawBlastZones(frame.ctx, zones, scale))
+  }
+}
+
+// on the level's art, under everyone and everything that casts one
+function drawShadows(frame: Frame): void {
+  const { ctx, art, match, step, scale } = frame
+
+  if (!art.drawShadow) {
+    return
+  }
+
+  for (const shadow of shadowsAt(match.timeline, step)) {
+    inLevel(frame, 'a shadow', () => art.drawShadow?.(ctx, { ...shadow, scale, step }))
   }
 }
 
@@ -172,6 +104,7 @@ function drawObject(frame: Frame, pose: ObjectPose): boolean {
     look,
     matrix: pose.matrix,
     alpha: pose.alpha,
+    tint: pose.tint,
     behind: pose.behind,
     owner: pose.owner,
     ownerColor,
@@ -200,6 +133,7 @@ function playerDrawing(frame: Frame, slot: number, pose: PlayerPose, inBubble: b
     weapon: pose.weapon,
     x: pose.x,
     y: pose.y,
+    tilt: pose.tilt,
     scale,
     tint: pose.tint,
     state,
@@ -292,25 +226,27 @@ function posesOf(frame: Frame): Map<number, PlayerPose> {
   return poses
 }
 
-function drawObjects(frame: Frame, objects: ObjectPose[], isBehind: boolean): boolean {
-  let isWhole = true
+type Players = { poses: Map<number, PlayerPose>; bubbles: Map<string, Bubble> }
 
-  for (const object of objects) {
-    if (object.behind === isBehind) {
-      isWhole = drawObject(frame, object) && isWhole
-    }
+function drawItem(frame: Frame, { slot, object }: DrawnItem, { poses, bubbles }: Players): boolean {
+  if (object) {
+    return drawObject(frame, object)
   }
 
-  return isWhole
+  const pose = poses.get(slot)
+
+  if (!pose || bubbles.has(String(slot))) {
+    return true
+  }
+
+  return drawPlayer(frame, slot, pose, undefined)
 }
 
-function drawPlayers(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): boolean {
+function drawItems(frame: Frame, items: DrawnItem[], players: Players): boolean {
   let isWhole = true
 
-  for (const [slot, pose] of poses) {
-    if (!bubbles.has(String(slot))) {
-      isWhole = drawPlayer(frame, slot, pose, undefined) && isWhole
-    }
+  for (const item of items) {
+    isWhole = drawItem(frame, item, players) && isWhole
   }
 
   return isWhole
@@ -337,51 +273,22 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
   return isWhole
 }
 
-type TagPlan = { name: string; color: string; state: PlayerState; box: TagBox }
+// over the bubbles, as the game's names are the last thing it draws
+function drawPlayerNames(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
+  const { ctx, match, stillToCanvas, shake, pixelRatio } = frame
 
-function tagPlanOf(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined, size: number): TagPlan[] {
-  const { match, ctx, levelToCanvas, pixelRatio } = frame
-  const state = playerStateAt(match.timeline, slot, frame.step)
+  const players = [...poses].map(([slot, pose]) => {
+    const fullName = match.names.get(slot) ?? `P${slot}`
+    const bubble = bubbles.get(String(slot))
+    // a bubble points at its player by itself
+    const arrowColor = frame.hasFullNames && !bubble ? match.colors.get(slot) : undefined
 
-  if (!state?.isInPlay) {
-    return []
-  }
+    return { name: frame.hasFullNames ? fullName : shortNameOf(fullName), pose, bubble, arrowColor }
+  })
 
-  const name = match.names.get(slot) ?? `P${slot}`
-  const color = match.colors.get(slot) ?? '#888888'
-  const point = tagPointOf(pose, bubble, { levelToCanvas, pixelRatio, size })
-  const width = tagWidthOf({ ctx, name, state, pixelRatio, fontFamily: fontOf(frame), size })
+  const fontFamily = frame.fontFamily || 'system-ui, sans-serif'
 
-  return [{ name, color, state, box: { ...point, width } }]
-}
-
-function fontOf(frame: Frame): string {
-  return frame.fontFamily || 'system-ui, sans-serif'
-}
-
-// between stacked tags, in CSS pixels
-const tagGapPx = 2
-
-// over the bubbles, as the game's damage readout is the last thing it draws
-function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
-  const { ctx, pixelRatio } = frame
-  const size = tagSizeFor(frame.width / pixelRatio)
-
-  const plans: TagPlan[] = [...poses].flatMap(([slot, pose]) =>
-    tagPlanOf(frame, slot, pose, bubbles.get(String(slot)), size),
-  )
-
-  const boxes = stackTags(
-    plans.map((plan) => plan.box),
-    tagHeightOf(pixelRatio, size),
-    tagGapPx * pixelRatio,
-  )
-
-  for (const [index, plan] of plans.entries()) {
-    const { x, y } = boxes[index] ?? plan.box
-
-    drawTag({ ctx, ...plan, x, y, pixelRatio, fontFamily: fontOf(frame), size })
-  }
+  drawNames(ctx, players, { levelToCanvas: stillToCanvas, shake, pixelRatio, fontFamily })
 }
 
 function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
@@ -469,69 +376,119 @@ function drawReach(frame: Frame): void {
   inLevel(frame, 'the reach of a move', () => drawHitboxParts(ctx, parts, match.colors, scale, reachFillAlpha))
 }
 
-// the players in the order they are drawn when each covers the ones before: a player in a move last, one who was
-// just hit first, the rest between them in their own order
-function actingLast(frame: Frame, poses: Map<number, PlayerPose>): Map<number, PlayerPose> {
-  const rankOf = (slot: number) => {
+// for pictures that each cover what is before them: a player in a move over the others, one who was just hit under
+// them, the rest between in the game's order, and the objects under or over them all
+function actingLast(frame: Frame, items: DrawnItem[]): DrawnItem[] {
+  const rankOf = ({ slot, object }: DrawnItem) => {
+    if (object) {
+      return object.behind ? 0 : 4
+    }
+
     const state = playerStateAt(frame.match.timeline, slot, frame.step)
 
     if (state?.move) {
-      return 2
+      return 3
     }
 
-    return state?.hitstun ? 0 : 1
+    return state?.hitstun ? 1 : 2
   }
 
-  const ranked = [...poses].map(([slot, pose]) => ({ slot, pose, rank: rankOf(slot) }))
+  return items
+    .map((item) => ({ item, rank: rankOf(item) }))
+    .sort((one, other) => one.rank - other.rank)
+    .map(({ item }) => item)
+}
 
-  ranked.sort((one, other) => one.rank - other.rank)
+type Layers = { under: DrawnItem[]; among: DrawnItem[]; over: DrawnItem[] }
 
-  return new Map(ranked.map(({ slot, pose }) => [slot, pose]))
+const isPlayer = ({ slot }: DrawnItem): boolean => slot !== undefined
+
+// the players and the objects as they are drawn over each other, with what is under and over every player apart. only
+// the players seen in the level count, unless there are none
+function layersOf(frame: Frame, { poses, bubbles }: Players): Layers {
+  const { match, step, arePortraits } = frame
+  const objects = objectsAt(match.timeline, step, frameCounter(frame, 'object'))
+  const everything = drawOrderAt(match.timeline, step, objects)
+  const seen = everything.filter(({ slot }) => slot === undefined || (poses.has(slot) && !bubbles.has(String(slot))))
+  const inGameOrder = seen.some(isPlayer) ? seen : everything
+  const items = arePortraits ? actingLast(frame, inGameOrder) : inGameOrder
+
+  const arePlayers = items.map(isPlayer)
+  const first = arePlayers.indexOf(true)
+
+  if (first === -1) {
+    return { under: items, among: [], over: [] }
+  }
+
+  const afterLast = arePlayers.lastIndexOf(true) + 1
+
+  return { under: items.slice(0, first), among: items.slice(first, afterLast), over: items.slice(afterLast) }
 }
 
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
-function drawMatch(frame: Frame): boolean {
-  const { timeline } = frame.match
-  const objects = objectsAt(timeline, frame.step, frameCounter(frame, 'object'))
+function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const poses = posesOf(frame)
-  const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(timeline, frame.view, frame.step)
+  const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(frame.match.timeline, frame.view, frame.step)
+  const players = { poses, bubbles }
+  const { under, among, over } = layersOf(frame, players)
 
+  drawShadows(frame)
   drawPaths(frame)
 
-  const isBehindWhole = drawObjects(frame, objects, true)
+  const isUnderWhole = drawItems(frame, under, players)
 
   if (frame.arePortraits && !frame.overlays.hitboxes) {
     drawReach(frame)
   }
 
-  const arePlayersWhole = drawPlayers(frame, frame.arePortraits ? actingLast(frame, poses) : poses, bubbles)
-  const isFrontWhole = drawObjects(frame, objects, false)
+  const areCarryingWhole = drawSidekicks(frame, sidekicks, 'underPlayers')
+  const isAmongWhole = drawItems(frame, among, players)
+  const arePassingWhole = drawSidekicks(frame, sidekicks, 'overPlayers')
+  const isOverWhole = drawItems(frame, over, players)
 
   drawBoxOverlays(frame, poses)
 
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
 
-  if (frame.overlays.hud) {
-    drawTags(frame, poses, bubbles)
+  if (frame.overlays.names) {
+    drawPlayerNames(frame, poses, bubbles)
   }
 
-  return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
+  const areSidekicksWhole = areCarryingWhole && arePassingWhole
+
+  return isUnderWhole && isAmongWhole && isOverWhole && areBubblesWhole && areSidekicksWhole
+}
+
+// the game counts a shake in pixels of a screen this wide
+const shakeScreenWidth = 1920
+
+function shakeOnCanvas({ isShaking, match, step, width }: FrameInput): Point {
+  const shake = isShaking ? shakeAt(match.timeline, step) : undefined
+  const pixels = width / shakeScreenWidth
+
+  return shake ? { x: shake.x * pixels, y: shake.y * pixels } : { x: 0, y: 0 }
 }
 
 // drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
 // false while its art is still loading)
 export function drawFrame(input: FrameInput): boolean {
-  const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const stillToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const shake = shakeOnCanvas(input)
+  const [a, b, c, d, x, y] = stillToCanvas
+  const levelToCanvas: Matrix = [a, b, c, d, x + shake.x, y + shake.y]
   // line widths are set in screen pixels, so they keep their size on a 2x screen
-  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
+  const frame: Frame = { ...input, levelToCanvas, stillToCanvas, shake, scale: levelToCanvas[0] / input.pixelRatio }
 
   frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
   frame.ctx.clearRect(0, 0, frame.width, frame.height)
-  drawStage(frame)
+
+  const sidekicks = sidekicksIn(frame)
+  const isStageWhole = drawStage(frame, sidekicks)
+
   drawStageLines(frame)
 
-  const isMatchWhole = frame.hasPlayers === false || drawMatch(frame)
+  const isMatchWhole = frame.hasPlayers === false || drawMatch(frame, sidekicks)
   const isOverlayWhole = drawOverlay(frame)
 
-  return isMatchWhole && isOverlayWhole
+  return isStageWhole && isMatchWhole && isOverlayWhole
 }

@@ -22,21 +22,37 @@ export type Manifest = {
   // backgroundToCanvas)
   background?: { asset: string; width: number; height: number }
   // the line's timeline.animations and timeline.objectAnimations, for reference: [class, name] by index; the objects'
-  // can have the off-screen bubble's after them
+  // can have the off-screen bubble's and a sidekick's trails' after them
   animations: Array<[string, string]>
   objectAnimations: Array<[string, string]>
   // the off-screen bubble's animation among the objects' (src/offscreen.ts), drawn with no look ("-"); it follows the
   // line's own objectAnimations, in an export that has it
   offscreenBubble?: number
+  // the animations of the two trails behind a sidekick that flies across the stage, one over it and one under it, in an
+  // export of a match that has such a flight
+  sidekickTrails?: { over: number; under: number }
   // the steps loadReplay makes drawable before it resolves: the match's first seconds
   start: { from: number; to: number }
   // every sheet, in the order playback first shows something drawn from it: the order the loader fetches the rest in
   sheetOrder: string[]
   players: Record<string, ManifestPlayer>
+  // each player's head, by slot, for the corner of the screen. an older export has none, and a player whose skin draws
+  // no head isn't in it
+  portraits?: Record<string, ManifestPortrait>
   objects?: ManifestArt
   // every file's size in bytes, by path, for progress
   bytes: Record<string, number>
 }
+
+// PortraitPicture is a head in a player's skin and colours on a clear ground: a sheets/<hash>.webp, and where it goes in
+// diameters of the disc behind it, from the disc's top left corner. it stands out over the disc, so x and y can be
+// below 0. bytes leaves it out
+export type PortraitPicture = { asset: string } & Rect
+
+// ManifestPortrait is a player's head as the game shows it beside their damage, and its other faces, each left out when
+// it draws the same: ko from the step the player is eliminated on, and as the one knocked out in the line that tells a
+// KO, victory as the one who knocked them out
+export type ManifestPortrait = PortraitPicture & { ko?: PortraitPicture; victory?: PortraitPicture }
 
 // ManifestArt is what one player (or the objects) draws with: art groups, and the animation data in two packs, the
 // animations shown in the first seconds and the rest. the first group holds just what the first seconds draw, so they

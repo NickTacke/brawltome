@@ -13,7 +13,7 @@ A step is 16 ms, and a match doesn't start at step 0. To go by time, use `seekTi
 
 ## Draw over the match
 
-There are nine overlays, each on or off. Try them in the player above.
+There are ten overlays, each on or off. Try them in the player above.
 
 ```tsx page.tsx
 <ReplayViewer
@@ -60,7 +60,7 @@ What you put inside the viewer sits under its bar, and over the match in fullscr
 ```tsx page.tsx
 const viewer = useRef<ReplayViewerHandle>(null)
 const watch = () =>
-  viewer.current?.playTo(3592, { from: 3420 })
+  viewer.current?.playTo(3591, { from: 3420 })
 
 <ReplayViewer ref={viewer} src={src}>
   <div style={{ padding: 12 }}>

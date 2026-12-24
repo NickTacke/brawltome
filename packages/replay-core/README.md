@@ -42,7 +42,7 @@ export const camera = cameraTrack(timeline, bounds, {
 `draw.ts` draws it at a time:
 
 ```ts
-import { objectsAt, poseAt, slotsOf, stepAt, viewToCanvas } from '@brawltome/replay-core'
+import { drawOrderAt, objectsAt, poseAt, stepAt, viewToCanvas } from '@brawltome/replay-core'
 import { camera, timeline } from './match'
 
 export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
@@ -55,17 +55,18 @@ export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
 
   ctx.setTransform(...viewToCanvas(view, ctx.canvas.width, ctx.canvas.height))
 
-  for (const slot of slotsOf(timeline)) {
+  for (const { slot, object } of drawOrderAt(timeline, step, objectsAt(timeline, step))) {
+    if (object) {
+      // object.matrix takes the object's own units to level units
+      continue
+    }
+
     const pose = poseAt(timeline, slot, step)
 
     if (pose) {
       const [animationClass, animationName] = timeline.animations[pose.animationIndex]
       // draw frame pose.frame of that animation at pose.x, pose.y
     }
-  }
-
-  for (const object of objectsAt(timeline, step)) {
-    // object.matrix takes the object's own units to level units
   }
 }
 ```
@@ -78,11 +79,13 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | Call | Gives |
 | --- | --- |
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
-| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined at a step the replay records no animation or position for. `frameCount(animationIndex)` holds the frame on the animation's last |
-| `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
-| `positionAt(timeline, slot, step)` | a player's feet, eased between the samples taken every `positions.every` steps |
+| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look, tint and tilt, or undefined while they aren't drawn: a step the replay records no animation or position for, from a KO until the sidekick brings them back, and for good after their last stock. `frameCount(animationIndex)` holds the frame on the animation's last |
+| `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under every player), `order`, owner |
+| `positionAt(timeline, slot, step)` | a player's feet: the exact place at each step where the API has `motion`, else eased between the samples taken every `positions.every` steps |
+| `velocityAt(timeline, slot, step)` | how fast a player moves, in level units per 1/24 s as the game counts it, or undefined where the API has no `motion` |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
+| `drawOrderAt(timeline, step, objects)` | the players and the `objects` from `objectsAt` in the order to draw them, each as a `slot` or an `object`. The game puts most effects right over or under one player, so they can lie between two. For a replay parsed before the parser recorded that, the `behind` objects come first, then the players by slot, then the other objects |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
 | `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's stocks as spans of steps, from each spawn to the next, and the one a step falls in |
 | `cameraBoundsOf(timeline)` | the camera bounds from `timeline.stage`, else from where the players went |
@@ -101,6 +104,7 @@ before the parser recorded it.
 | --- | --- |
 | `stageFromReplay(stage)` | the `StageGeometry` of a `ReplayStage` |
 | `segmentAt(segment, step)` | where a collision line is at a step, or undefined while it isn't there |
+| `shadowsAt(timeline, step)` | the shadows the game draws on the ground under players, companions, gadgets and thrown weapons: a flat ellipse each, from `fromX`, `fromY` to `toX`, `toY`, with its `height`, how far its top lies above the ground (`lift`) and its `alpha`. Draw them over the stage and under everything else |
 | `collisionBoundsOf(stage)` | the box around the collision lines, the camera's `floor` option |
 
 ### Hurtboxes and launches
@@ -119,7 +123,7 @@ parser recorded them.
 | `launchesAt(timeline, step)` | each player still in the stun of their last launch, with the launch and `progress`, 0 at the hit and 1 when the stun ends. A new hit starts the stun over |
 | `launchDirection(angle)` | the unit vector a launch's `angle` (or `angleBeforeDi`) sends a player along, in level units, y down |
 
-`timelineFromReplay` leaves `motion`, `hitboxes` and `casts` out; read them from the API's timeline.
+`timelineFromReplay` leaves `hitboxes` and `casts` out; read them from the API's timeline.
 
 ## Tints
 
@@ -133,12 +137,19 @@ as `tint`: each channel (0 to 1) times `multiply`, plus `add / 255`, alpha kept.
 
 The first that matches wins. A timeline without `stepZeroTime` has no tints.
 
+## Tilt
+
+A hard hit sends a player flying along their own body: the pose then has a `tilt`. Move the art's origin by `tilt.x`
+and `tilt.y` from the feet, turn it by `tilt.angle` (radians, clockwise), then mirror it for a player facing left. It
+ends when they slow down to 50 level units per 1/24 s, and only another hit starts it again. On the ground there is
+none, but after a bounce it is back. A player held against a wall by a move's repeated hits lies the way they bounce
+off it.
+
 ## The camera
 
 `cameraTrack` plays the game's camera over the match, inside the bounds it is given; `cameraAt(track, step)` or
 `track.at(step)` is the rectangle of the level it shows, eased in time between the frames the game drew. Against the
-camera recorded from the game over whole matches, the view's middle is off by a median 0.3 to 0.4 % of its width, and
-its width by a median 0 to 0.2 %.
+camera recorded from the game over 19 whole matches, 98 steps in 100 are within 0.1 % of the view's width.
 
 | The game's camera | The whole stage |
 | --- | --- |
@@ -160,11 +171,55 @@ camera moves differently at each frame rate and speed. A track is for one of eac
 - A speed of 0 or less throws a `RangeError`. Paused, show the view the camera last had.
 - `track.steps` holds the view the game shows at each step, without the easing between frames.
 
+### The screen shake
+
+The game shakes the screen on a hard hit and on a KO. `shakeAt(timeline, step)` is how far the level moves at a step,
+`{ x, y }` in 1920ths of the shown frame's width, or undefined while the screen is still. The game draws the backdrop
+behind the level without it. A step always gives the same shake, so a paused match stays still.
+
+```ts
+const matrix = viewToCanvas(view, canvas.width, canvas.height)
+const shake = shakeAt(timeline, step)
+
+if (shake) {
+  matrix[4] += (shake.x / 1920) * canvas.width
+  matrix[5] += (shake.y / 1920) * canvas.width
+}
+```
+
+Leave it out for a visitor who asked their system for less motion. Replays parsed before the parser recorded the
+API's `shakes` have none.
+
+## The sidekicks
+
+Each player has a sidekick: it flies about near the top of the stage, comes for them after a KO, carries them back in
+and lets go. `sidekickTrack(timeline, viewAt)` plays them through the match, and `track.at(step, view)` lists the ones
+to draw, each with its animation, frame, look, matrix and `layer`:
+
+| When | `layer` | Draw it |
+| --- | --- | --- |
+| it waits or comes | `behindLevel` | over the backdrop, behind the platforms, in the level's `tint` |
+| it carries a player or lets go | `underPlayers` | over the platforms, under every player |
+| it flies across for the Sidekick Summoner | `overPlayers` | over every player |
+
+```ts
+const sidekicks = sidekickTrack(timeline, (step) => camera.at(step) ?? bounds)
+
+for (const sidekick of sidekicks.at(step, view)) {
+  drawSidekick(sidekick)
+}
+```
+
+- The game draws a waiting sidekick by its camera, so keep a track per camera, as with `cameraTrack`.
+- A replay doesn't hold where one waits: the game picks each spot at random. The track flies them by the game's own
+  rule, the same way each time. Carrying and letting go are where the match had them.
+
+Replays parsed before the parser recorded the API's `sidekicks` have none.
+
 ## Off screen
 
 `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the bubble the game draws at the edge of the view for
-each player whose feet are past it: while they are in play (status `live`), and for 146 ms after a KO while it fades
-out.
+each player whose feet are past it, until the step they are knocked out.
 
 ![Teros past the right edge, drawn inside a pale bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
 

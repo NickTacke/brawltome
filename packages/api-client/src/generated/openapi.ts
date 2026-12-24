@@ -2168,6 +2168,11 @@ export interface operations {
                                 number,
                                 number
                             ][];
+                            /** @description Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the higher is drawn over the lower. Empty when not recorded */
+                            order: [
+                                number,
+                                number
+                            ][];
                         }[];
                         /** @description Indexed by `state.animation` */
                         animations: {
@@ -2214,8 +2219,13 @@ export interface operations {
                             class: string;
                             /** @description Index into `objectLooks` */
                             look: number | null;
-                            /** @description Drawn under the players */
+                            /** @description Drawn under every player. In a replay without `order`, under the first one */
                             behind: boolean;
+                            /** @description Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the higher is drawn over the lower. Empty when not recorded */
+                            order: [
+                                number,
+                                number
+                            ][];
                             /** @description `[step, animation, firstFrame, framesPerStep]`. `animation` indexes `objectAnimations`, null while nothing is shown. Frame at step s: `floor(firstFrame + framesPerStep * (s - step))`, held on the last frame */
                             animation: [
                                 number,
@@ -2238,6 +2248,12 @@ export interface operations {
                                 number,
                                 number
                             ][];
+                            /** @description The level's colour on a companion, null for any other object */
+                            tint: [
+                                number,
+                                number,
+                                number
+                            ] | null;
                         }[];
                         /** @description Indexed by `objects.animation` */
                         objectAnimations: {
@@ -2405,6 +2421,56 @@ export interface operations {
                             exhausted: boolean;
                             /** @description Index in `casts` of the earlier part of the same attack, such as `SpearNeutral` before `SpearNeutralCombo`. Null for the first part, or when that part was left out. Not the previous attack pressed */
                             parent: number | null;
+                        }[] | null;
+                        /** @description `[step, strength]` pairs, in step order: the game shakes the screen from `step` for `strength` steps, not always a whole number. At step `s` the level moves `step + strength - s + 1` 1920ths of the screen width in a random direction. One that would end no later than the shake still going is left out */
+                        shakes: [
+                            number,
+                            number
+                        ][] | null;
+                        /** @description Per player, the sidekick that carries them back in after a KO */
+                        sidekicks: {
+                            slot: number;
+                            /** @description SWF file */
+                            file: string;
+                            /** @description Animation class */
+                            class: string;
+                            /** @description Index into `objectLooks` */
+                            look: number | null;
+                            /** @description The level's colour on it while it waits and comes, 0.01 more of it each step after it lets go */
+                            tint: [
+                                number,
+                                number,
+                                number
+                            ] | null;
+                            /** @description `[x, y, width, height]` it flies about in while it waits */
+                            area: [
+                                number,
+                                number,
+                                number,
+                                number
+                            ];
+                            /** @description `waiting`, `coming` for its player after a KO, `carrying` them in, `dropping` them, `passing` over for the Sidekick Summoner, `hidden` in a taunt, or `gone` with a player who is out */
+                            states: [
+                                number,
+                                "waiting" | "coming" | "carrying" | "dropping" | "passing" | "hidden" | "gone"
+                            ][];
+                            /** @description `[step, animation, firstFrame, framesPerStep]`. `animation` indexes `objectAnimations`, null while nothing is shown. Frame at step s: `floor(firstFrame + framesPerStep * (s - step))`, held on the last frame */
+                            animation: [
+                                number,
+                                number | null,
+                                number,
+                                number
+                            ][];
+                            /** @description As on `objects`, while it carries, drops or passes. The game picks where it waits at random and draws it by the camera, so a replay doesn't have that */
+                            transform: [
+                                number,
+                                number,
+                                number,
+                                number,
+                                number,
+                                number,
+                                number
+                            ][];
                         }[] | null;
                     };
                 };

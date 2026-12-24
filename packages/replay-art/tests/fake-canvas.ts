@@ -30,7 +30,8 @@ class FakeImageData {
   }
 }
 
-// FakeContext copies pixels: drawImage at 0, 0 copies a bitmap in, as a canvas would keep its plain colours
+// FakeContext copies pixels: drawImage at 0, 0 copies a bitmap in, as a canvas would keep its plain colours. one drawn
+// at another size, as a smaller copy of a sheet is, leaves nothing: no test looks at its pixels
 class FakeContext {
   private readonly canvas: FakeCanvas
 
@@ -39,7 +40,9 @@ class FakeContext {
   }
 
   drawImage(image: FakeBitmap) {
-    this.canvas.pixels.set(image.pixels)
+    if (image.width === this.canvas.width && image.height === this.canvas.height) {
+      this.canvas.pixels.set(image.pixels)
+    }
   }
 
   getImageData(_x: number, _y: number, width: number, height: number) {

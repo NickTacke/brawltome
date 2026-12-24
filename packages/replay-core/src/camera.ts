@@ -15,6 +15,9 @@
 // and the speed, and plays the camera as the game would at them
 
 import type { Rect } from './geometry.ts'
+import { ITEM_HEIGHTS } from './item-heights.ts'
+import type { MotionTrack } from './motion.ts'
+import { positionAt } from './motion.ts'
 
 export const CAMERA = {
   // where a player is framed from: x, and y this far above their feet (the entity's own camera point, which the game
@@ -26,7 +29,7 @@ export const CAMERA = {
   // while a player rides the spawn bot back after a KO and stands on it (its state 2 and 3), the bottom has this much
   // more room, but stops at the bottom of the level's collision (0x06b3-0x0757; `_-M2v._-Y1x`)
   spawnBotRoom: 350,
-  // weapons and crates: room about them (`_-U5l`, `_-X2N`), how far past the view a soft one may pull it each update
+  // weapons, gadgets and crates: room about them (`_-U5l`, `_-X2N`), how far past the view a soft one may pull it each update
   // (`_-s5f`, 25 x 0.384), and how long a dropped item stays framed after it's made (0x0f9e)
   itemRoomX: 320,
   itemRoomY: 180,
@@ -51,9 +54,9 @@ export const CAMERA = {
   settleMs: 6000,
   holdMs: 500,
   stepMs: 16,
-  // a player knocked out of their last stock is framed this many steps more, until the stock mode hides them
+  // a player knocked out of their last stock is framed this many steps more (1500 ms), until the stock mode hides them
   // (`_-S6O._-f58` sets Entity's flag `_-33N`, which the update skips at 0x07f2)
-  eliminatedSteps: 95,
+  eliminatedSteps: 94,
   // a 1080p screen, headless and the commonest
   screen: { width: 1920, height: 1080 },
 }
@@ -62,21 +65,27 @@ export type CameraTimeline = {
   endStep: number
   state: Record<string, { status?: Array<[number, string]> }>
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
+  // where each player is at every step. without it the camera goes by the samples in positions, which miss the turns a
+  // player makes between two of them: one of those can start the half second's hold, and the view then lags the game's
+  motion?: Record<string, MotionTrack>
   objects?: Array<{
     from: number
     to: number
     class: string
     owner: number | null
     transform: Array<[number, number, number, number, number, number, number]>
+    // each run's first step and its place in objectAnimations: how the camera knows a thrown gadget from one that fell
+    animation?: Array<[number, number | null, ...unknown[]]>
     alpha?: Array<[number, number]>
   }>
+  objectAnimations?: Array<[string, string]>
 }
 
 // a player's x and y are their feet
 export type CameraInput = {
   players: Array<{ x: number; y: number; onSpawnBot: boolean }>
-  // hard: the view takes its room whole, but none below it (a thrown weapon in flight, in a match of two players);
-  // soft: the view grows towards its room by no more than itemReach an update
+  // hard: the view takes its room whole, but none below it (a thrown weapon or gadget in flight, in a match of two
+  // players); soft: the view grows towards its room by no more than itemReach an update
   items: Array<{ x: number; y: number; hard: boolean }>
 }
 
@@ -86,8 +95,8 @@ export type CameraOptions = {
   floor?: Rect
   // the screen in pixels: its shape is the view's, and its size the view's least where it's above 2100 by 1400
   screen?: { width: number; height: number }
-  // each weapon and crate art class's height (src/data.ts itemHeights): the game frames an item from half its height
-  // above where its art is drawn
+  // each weapon, crate and gadget art class's height, where it isn't the one in ITEM_HEIGHTS (src/item-heights.ts): the
+  // game frames an item from half its height above where its art is drawn
   itemHeights?: Record<string, number>
   // the screen's frame rate, for a camera updated once per drawn frame as the game's is: a frame that runs two steps
   // updates once, after the second, and the half second's hold is timed by the frame's clock. left out, a frame lasts
@@ -456,12 +465,12 @@ export type CameraTrack = {
 
 type Key = [number, number, number, number, number, number, number]
 
-type Samples = { from: number; x: number[]; y: number[] }
-
 type CameraObject = NonNullable<CameraTimeline['objects']>[number]
 
-// a weapon or crate that pulls at the camera from one step until another
-type Item = { from: number; to: number; hard: boolean; keys: Key[]; drop: number }
+type Span = { from: number; to: number; hard: boolean }
+
+// a weapon, crate or gadget that pulls at the camera from one step until another
+type Item = Span & { keys: Key[]; drop: number }
 
 function keyAt(keys: Key[], step: number): { x: number; y: number } {
   let i = 0
@@ -482,38 +491,29 @@ function keyAt(keys: Key[], step: number): { x: number; y: number } {
   return { x: a[5] + (b[5] - a[5]) * t, y: a[6] + (b[6] - a[6]) * t }
 }
 
-// the steps a crate is made before its art is drawn, and how long it waits unseen before it falls (its state 4)
+// how long a crate or a gadget waits before it falls (its state 4). a crate's art is drawn while it still waits, this
+// many steps after it's made, and a gadget's from when it falls
+const spawnWait = 73
 const crateLead = 38
-const crateWait = 73
-// a thrown weapon is in flight (its state 1) until its art's speed changes by more than this in a step, past the
-// throw's own first steps: it hit the ground, a wall or a player; it stops a step sooner when it stops dead
-const flightTurn = 10
+// how long an item is framed after it's made
+const framedSteps = Math.ceil(CAMERA.itemMs / CAMERA.stepMs)
+// a thrown weapon is in flight (its state 1), past the throw's own first steps, until it hits a player, where it hangs
+// still for 7 steps, or comes down on the ground and goes on at 50 units a 24th of a second or slower (`_-U3X._-C1D`
+// 0x1c2b-0x1cde; `_-WB` is that squared). a faster one bounces or skids on, still in flight. its art shows a landing as
+// a turn in its speed, with its new speed two steps later
 const throwSteps = 2
-// a thrown weapon that fades out once it has lain still is framed, softly, in its last 10 steps (its state 3)
+const hangSteps = 5
+const landingTurn = 5
+const bounceSteps = 2
+const flightSpeed = 50 * 0.384
+// a thrown weapon that fades out once it has lain still is framed, softly, in its last 10 steps (its state 3). one that
+// flies out of a knocked out player's hands fades too, but in its state 6, which the camera leaves out
 const fadeSteps = 10
 const defaultItemHeight = 120
+const weaponClass = 'a__AnimationWeapon'
+const crateClass = 'a__AnimationWeaponCrate'
 
-function samplesOf(timeline: CameraTimeline, slot: string): Samples | undefined {
-  const samples = timeline.positions[slot]
-
-  return !samples || typeof samples === 'number' || samples.x.length === 0 ? undefined : samples
-}
-
-function feetAt(samples: Samples, every: number, step: number): { x: number; y: number } | undefined {
-  const at = (step - samples.from) / every
-
-  if (at < 0) {
-    return undefined
-  }
-
-  const i = Math.min(samples.x.length - 1, Math.floor(at))
-  const j = Math.min(samples.x.length - 1, i + 1)
-  const t = Math.min(1, at - i)
-
-  return { x: samples.x[i] + (samples.x[j] - samples.x[i]) * t, y: samples.y[i] + (samples.y[j] - samples.y[i]) * t }
-}
-
-// hiddenFromOf is when each player stops being framed: 95 steps after they're eliminated
+// hiddenFromOf is when each player stops being framed, a while after they're eliminated
 function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   const hiddenFrom = new Map<string, number>()
 
@@ -528,16 +528,23 @@ function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   return hiddenFrom
 }
 
-// botStartAfterKo is the step a knocked out player starts back to the respawn point on the spawn bot: from the first
-// sample that moves away from where the KO left them
-function botStartAfterKo(samples: Samples, every: number, koStep: number, until: number): number {
-  const first = Math.max(0, Math.ceil((koStep - samples.from) / every))
+// botStartAfterKo is the step a knocked out player starts back to the respawn point on the spawn bot: the one before
+// the first that moves them away from where the KO left them
+function botStartAfterKo(timeline: CameraTimeline, slot: string, koStep: number, until: number): number {
+  // from samples alone they seem to move until the first one after the KO
+  const { every } = timeline.positions
+  const lyingFrom = timeline.motion?.[slot] ? koStep : Math.ceil(koStep / every) * every
+  const knockedOutAt = positionAt(timeline, slot, lyingFrom)
 
-  for (let k = first + 1; k < samples.x.length && samples.from + k * every < until; k++) {
-    const hasMoved = Math.abs(samples.x[k] - samples.x[first]) > 0.5 || Math.abs(samples.y[k] - samples.y[first]) > 0.5
+  if (!knockedOutAt) {
+    return until
+  }
 
-    if (hasMoved) {
-      return samples.from + (k - 1) * every + 1
+  for (let step = lyingFrom + 1; step < until; step++) {
+    const { x, y } = positionAt(timeline, slot, step) ?? knockedOutAt
+
+    if (Math.abs(x - knockedOutAt.x) > 0.5 || Math.abs(y - knockedOutAt.y) > 0.5) {
+      return step - 1
     }
   }
 
@@ -548,8 +555,6 @@ function botStartAfterKo(samples: Samples, every: number, koStep: number, until:
 // the respawn point, through respawning; before that they wait where they were knocked out (state 1)
 function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number, number]> {
   const status = timeline.state[slot].status ?? []
-  const samples = samplesOf(timeline, slot)
-  const every = timeline.positions.every
   const spans: Array<[number, number]> = []
 
   for (let i = 0; i < status.length; i++) {
@@ -560,67 +565,158 @@ function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number,
       spans.push([from, to])
     }
 
-    if (name === 'ko' && samples) {
-      spans.push([botStartAfterKo(samples, every, from, to), to])
+    if (name === 'ko') {
+      spans.push([botStartAfterKo(timeline, slot, from, to), to])
     }
   }
 
   return spans
 }
 
-// flightEndOf is the step a thrown weapon stops flying: its art turns sharply, or stops dead a step sooner
-function flightEndOf(object: CameraObject): number {
-  const at = (step: number) => keyAt(object.transform, step)
+// hangsFrom says whether an object's art stands still from a step on, for longer than it does at the top of its arc
+function hangsFrom(keys: Key[], step: number): boolean {
+  const start = keyAt(keys, step)
 
-  for (let step = object.from + throwSteps + 1; step < object.to; step++) {
-    const [a, b, c] = [at(step - 2), at(step - 1), at(step)]
-    const turn = Math.hypot(c.x - 2 * b.x + a.x, c.y - 2 * b.y + a.y)
+  for (let later = step + 1; later <= step + hangSteps; later++) {
+    const { x, y } = keyAt(keys, later)
 
-    if (turn > flightTurn) {
-      return Math.hypot(c.x - b.x, c.y - b.y) < 0.5 ? step - 1 : step
+    if (x !== start.x || y !== start.y) {
+      return false
     }
   }
 
-  return object.to
+  return true
 }
 
-// itemsOfObject is what an object pulls at the camera with: in a match of two players, a thrown weapon in flight, and
-// a crate from when it falls until 5 seconds after it was made; in any match, a thrown weapon in its last steps as it
-// fades
-function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: CameraOptions): Item[] {
-  if (!object.class.startsWith('a__AnimationWeapon') || object.transform.length === 0) {
-    return []
-  }
+// landsAt says whether a thrown weapon comes down on the ground at a step and goes on too slowly to fly on
+function landsAt(keys: Key[], step: number): boolean {
+  const [before, now, after] = [step - 1, step, step + bounceSteps].map((each) => {
+    const [from, to] = [keyAt(keys, each - 1), keyAt(keys, each)]
 
-  const drop = (options.itemHeights?.[object.class] ?? defaultItemHeight) / 2
-  const keys = object.transform
+    return { x: to.x - from.x, y: to.y - from.y }
+  })
 
-  if (object.class === 'a__AnimationWeaponCrate') {
-    if (!isTwoPlayers) {
-      return []
+  const isTurn = Math.hypot(now.x - before.x, now.y - before.y) > landingTurn
+
+  return isTurn && before.y > 0 && Math.hypot(after.x, after.y) <= flightSpeed
+}
+
+// flightEndOf is the step a thrown weapon stops flying: at the latest its last, when it has been caught or is gone
+function flightEndOf({ from, to, transform }: CameraObject): number {
+  const lastStep = to - 1
+
+  for (let step = from + throwSteps; step < lastStep; step++) {
+    if (hangsFrom(transform, step)) {
+      return step
     }
 
-    const made = object.from - crateLead
-    const to = Math.min(object.to, made + Math.ceil(CAMERA.itemMs / CAMERA.stepMs))
-
-    return [{ from: made + crateWait, to, hard: false, keys, drop }]
+    if (step > from + throwSteps && landsAt(transform, step)) {
+      return step
+    }
   }
 
-  if (object.owner === null) {
+  return lastStep
+}
+
+// dangerEndOf is the step a thrown gadget stops being a danger, when it lies still, sticks or has hit someone: the game
+// plays its Danger animation until then. undefined for a gadget nobody threw
+function dangerEndOf(object: CameraObject, animations: Array<[string, string]>): number | undefined {
+  const runs = (object.animation ?? []).map(([from, index]) => ({
+    from,
+    isDanger: index !== null && animations[index]?.[1] === 'Danger',
+  }))
+
+  const start = runs.findIndex((run) => run.isDanger)
+
+  if (start < 0) {
+    return undefined
+  }
+
+  const next = runs.slice(start).find((run) => !run.isDanger)
+
+  return next?.from ?? object.to
+}
+
+// one that falls from the sky falls straight down, and one knocked out of a player's hands flies off to a side
+const fallsFromSky = ({ transform: [first, second] }: CameraObject) => !second || first[5] === second[5]
+
+// carriedEndOf is the step a sidekick that flies across the stage lets go of its crate, or someone takes it. such a crate
+// moves left from the start, where one from the sky falls. undefined for every other item
+function carriedEndOf({ class: name, transform }: CameraObject): number | undefined {
+  const next = transform.findIndex(([, , , , , x, y], index) => {
+    const before = transform[index - 1]
+
+    return before !== undefined && (x >= before[5] || y !== before[6])
+  })
+
+  const last = next < 0 ? transform.length - 1 : next - 1
+
+  return name === crateClass && last > 0 ? transform[last][0] + 1 : undefined
+}
+
+// skySpanOf is when an item from the sky is framed: from when it falls until 5 seconds after it was made
+function skySpanOf(object: CameraObject): Span {
+  const made = object.from - (object.class === crateClass ? crateLead : spawnWait)
+  const to = Math.min(object.to, made + framedSteps)
+
+  return { from: made + spawnWait, to, hard: false }
+}
+
+// duelSpanOf is when an item is framed in a match of two players: a thrown weapon in flight, a thrown gadget while it's
+// a danger, a crate or a gadget from the sky, and a crate a sidekick carries, for 5 seconds and at least until it lets go
+function duelSpanOf(object: CameraObject, animations: Array<[string, string]>): Span | undefined {
+  const { from, to, owner } = object
+
+  const carriedEnd = carriedEndOf(object)
+
+  if (carriedEnd !== undefined) {
+    return { from: from - 1, to: Math.max(carriedEnd, Math.min(to, from + framedSteps - 1)), hard: false }
+  }
+
+  if (object.class === crateClass) {
+    return skySpanOf(object)
+  }
+
+  if (object.class.startsWith(weaponClass)) {
+    return owner === null ? undefined : { from, to: flightEndOf(object), hard: true }
+  }
+
+  const dangerEnd = dangerEndOf(object, animations)
+
+  if (dangerEnd !== undefined) {
+    return { from, to: dangerEnd, hard: true }
+  }
+
+  return fallsFromSky(object) ? skySpanOf(object) : undefined
+}
+
+// fadeSpanOf is when a thrown item is framed in any match: in its last steps as it fades
+function fadeSpanOf({ owner, alpha, to }: CameraObject): Span | undefined {
+  return owner !== null && alpha?.length ? { from: to - fadeSteps, to, hard: false } : undefined
+}
+
+// carriedSpanOf is when a crate is framed in any match because a sidekick carries it across the stage (its state 3),
+// from a step before its art is drawn
+function carriedSpanOf(object: CameraObject): Span | undefined {
+  const to = carriedEndOf(object)
+
+  return to === undefined ? undefined : { from: object.from - 1, to, hard: false }
+}
+
+function itemsOfObject(object: CameraObject, timeline: CameraTimeline, options: CameraOptions): Item[] {
+  const isWeapon = object.class.startsWith(weaponClass)
+  const height = options.itemHeights?.[object.class] ?? ITEM_HEIGHTS[object.class]
+
+  if ((!isWeapon && height === undefined) || object.transform.length === 0) {
     return []
   }
 
-  const items: Item[] = []
+  const isDuel = Object.keys(timeline.state).length === 2
+  const span = isDuel ? duelSpanOf(object, timeline.objectAnimations ?? []) : carriedSpanOf(object)
+  const spans = [span, fadeSpanOf(object)].filter((each) => each !== undefined)
+  const drop = (height ?? defaultItemHeight) / 2
 
-  if (isTwoPlayers) {
-    items.push({ from: object.from, to: flightEndOf(object), hard: true, keys, drop })
-  }
-
-  if (object.alpha?.length) {
-    items.push({ from: object.to - fadeSteps, to: object.to, hard: false, keys, drop })
-  }
-
-  return items
+  return spans.map((each) => ({ ...each, keys: object.transform, drop }))
 }
 
 function itemAt(item: Item, step: number) {
@@ -635,15 +731,12 @@ function itemAt(item: Item, step: number) {
 
 export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = {}): (step: number) => CameraInput {
   const slots = Object.keys(timeline.state)
-  const every = timeline.positions.every
   const hiddenFrom = hiddenFromOf(timeline)
   const spawnBotSpans = new Map(slots.map((slot) => [slot, spawnBotSpansOf(timeline, slot)]))
-  const isTwoPlayers = slots.length === 2
-  const items = (timeline.objects ?? []).flatMap((object) => itemsOfObject(object, isTwoPlayers, options))
+  const items = (timeline.objects ?? []).flatMap((object) => itemsOfObject(object, timeline, options))
 
   const playerAt = (slot: string, step: number) => {
-    const samples = samplesOf(timeline, slot)
-    const feet = samples && feetAt(samples, every, step)
+    const feet = positionAt(timeline, slot, step)
 
     if (!feet || step >= (hiddenFrom.get(slot) ?? Infinity)) {
       return []
@@ -660,7 +753,7 @@ export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = 
   })
 }
 
-// framedItems keeps the items the game frames: a thrown weapon only inside the bounds' sides and above their bottom
+// framedItems keeps the items the game frames: a thrown one only inside the bounds' sides and above their bottom
 // (0x0f2b)
 export function framedItems(input: CameraInput, bounds: Rect): CameraInput {
   const items = input.items.filter(

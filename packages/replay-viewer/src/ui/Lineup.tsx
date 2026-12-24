@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { PageColors } from '../slot-colors'
 import { matchColors } from '../slot-colors'
 import type { ReplayMatchInput, ReplayPlayerInput } from '../source/replay-answer'
+import { tilePictureOf } from '../source/replay-answer'
 import { formatDuration } from './format'
 
 function kindOf(match: ReplayMatchInput): string | null {
@@ -27,15 +28,16 @@ type PlayerStyle = CSSProperties & { '--btv-player': string }
 // one player as the match will show them before their art is drawn: the legend's portrait in a ring of their colour
 function LineupPlayer({ player, color }: { player: ReplayPlayerInput; color: string | undefined }) {
   const style: PlayerStyle = { '--btv-player': color ?? 'currentColor' }
+  const pictureUrl = tilePictureOf(player)
 
   return (
     <li className="btv-lineup-player" style={style}>
       <span className="btv-lineup-tile">
-        {player.portraitUrl ? <img className="btv-lineup-portrait" src={player.portraitUrl} alt="" /> : null}
+        {pictureUrl ? <img className="btv-lineup-portrait" src={pictureUrl} alt="" /> : null}
       </span>
       <span className="btv-lineup-name">{player.name}</span>
-      {/* the portrait says which legend; without one the name has to */}
-      {player.portraitUrl ? null : <span className="btv-lineup-legend">{player.legendDisplayName}</span>}
+      {/* the picture says which legend; without one the name has to */}
+      {pictureUrl ? null : <span className="btv-lineup-legend">{player.legendDisplayName}</span>}
     </li>
   )
 }

@@ -4,12 +4,15 @@
 //   const replay = await loadReplay(manifestUrl, { baseUrl, onProgress }) // the first seconds can be drawn
 //   // each animation frame:
 //   const objects = objectsAt(line.timeline, step, (i) => replay.objects?.animations.frameCount(i) ?? 0)
-//   for (const o of objects) if (o.behind) drawObject(ctx, replay, o, levelToCanvas)
-//   for (const [slot, player] of replay.players) {
-//     const pose = poseAt(line.timeline, slot, step, (i) => player.animations.frameCount(i))
+//   for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
+//     if (object) {
+//       drawObject(ctx, replay, object, levelToCanvas)
+//       continue
+//     }
+//     const player = replay.players.get(String(slot))
+//     const pose = player && poseAt(line.timeline, slot, step, (i) => player.animations.frameCount(i))
 //     if (pose) drawPlayer(ctx, replay, player, pose, levelToCanvas)
 //   }
-//   for (const o of objects) if (!o.behind) drawObject(ctx, replay, o, levelToCanvas)
 //
 // a player or object is drawn whole or not at all: drawPlayer and drawObject draw nothing, and return false, while a
 // piece of its frame hasn't loaded yet, so the page can wait for it. a missing player (PlayerAssets.missing), whose art
@@ -18,10 +21,13 @@
 // drawn at every frame; it never is for a missing player
 import type { Matrix, ObjectPose, PlayerPose, Rect, Tint } from '@brawltome/replay-core'
 import { multiply } from '@brawltome/replay-core'
+import type { Canvas } from './canvas.ts'
+import { canvasOf } from './canvas.ts'
 import type { ManifestLook, PieceRow } from './format.ts'
 import type { ObjectAssets, PlayerAssets, Replay } from './load.ts'
 import type { ArtSet, Frame } from './placement.ts'
 import { eachDraw, groupOf, pieceOf } from './placement.ts'
+import { drawPiece } from './smaller-sheets.ts'
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
@@ -116,11 +122,9 @@ function drawFrame(
       return
     }
 
-    const [, sx, sy, sw, sh, x, y, w, h] = piece
-
     ctx.setTransform(a, b, c, d, e, f)
     ctx.globalAlpha = alpha * opacity
-    ctx.drawImage(sheet, sx, sy, sw, sh, x, y, w, h)
+    drawPiece(ctx, { sheet, pieces: group.json.pieces }, piece, zoomOf([a, b, c, d, e, f]))
   })
 
   if (!drawn) {
@@ -163,6 +167,21 @@ function setOfPose(player: PlayerAssets, pose: PlayerPose): ArtSet {
   return player.sets.get(String(lookIndexOf(player.info.looks, pose))) ?? player.set
 }
 
+// facing left mirrors the animation around its origin: the player's position, unless a hard hit turns them in flight
+function playerToLevel(pose: PlayerPose): Matrix {
+  const side = pose.facingRight ? 1 : -1
+
+  if (!pose.tilt) {
+    return [side, 0, 0, 1, pose.x, pose.y]
+  }
+
+  const { angle, x, y } = pose.tilt
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+
+  return [side * cos, side * sin, -sin, cos, pose.x + x, pose.y + y]
+}
+
 // drawPlayer draws one player's pose. levelToCanvas takes level units to canvas pixels (include devicePixelRatio). it
 // draws nothing and returns false while a piece of the frame hasn't loaded, and draws nothing and returns true for a
 // missing player, whom there's no waiting for. a pose with a tint (from poseAt) is drawn in the game's colours: see
@@ -186,13 +205,12 @@ export function drawPlayer(
 
   const set = setOfPose(player, pose)
 
-  // facing left mirrors the animation around the player's position
-  const place = multiply(levelToCanvas, [pose.facingRight ? 1 : -1, 0, 0, 1, pose.x, pose.y])
+  const place = multiply(levelToCanvas, playerToLevel(pose))
 
   ctx.save()
 
   const drawn = pose.tint
-    ? drawTinted(ctx, replay, { set, weapon: pose.weapon, frame, place }, pose.tint)
+    ? drawTinted(ctx, replay, { set, weapon: pose.weapon, frame, place, alpha: 1 }, pose.tint)
     : drawFrame(ctx, replay, set, pose.weapon, frame, place, 1)
 
   ctx.restore()
@@ -200,7 +218,7 @@ export function drawPlayer(
   return drawn
 }
 
-// drawObject draws one object's pose (from objectsAt), like drawPlayer
+// drawObject draws one object's pose (from objectsAt or a sidekickTrack), like drawPlayer
 export function drawObject(
   ctx: CanvasRenderingContext2D,
   replay: Replay,
@@ -217,7 +235,11 @@ export function drawObject(
 
   ctx.save()
 
-  const drawn = drawFrame(ctx, replay, set, '', frame, multiply(levelToCanvas, pose.matrix), pose.alpha)
+  const place = multiply(levelToCanvas, pose.matrix)
+
+  const drawn = pose.tint
+    ? drawTinted(ctx, replay, { set, weapon: '', frame, place, alpha: pose.alpha }, pose.tint)
+    : drawFrame(ctx, replay, set, '', frame, place, pose.alpha)
 
   ctx.restore()
 
@@ -225,17 +247,17 @@ export function drawObject(
 }
 
 // place takes its animation's units to the canvas
-type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix }
+type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix; alpha: number }
 
 // the page's canvas, or the layer, which is an OffscreenCanvas where there is one
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
-type LayerCanvas = { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Context2D }
+type LayerCanvas = { canvas: Canvas; ctx: Context2D }
 
 // layer is the part of the layer canvas a frame was drawn into
 type Layer = LayerCanvas & { width: number; height: number }
 
-// layer is a canvas a tinted player is drawn into first, kept between draws and grown as needed
+// layer is a canvas a tinted player or object is drawn into first, kept between draws and grown as needed
 let layer: LayerCanvas | undefined
 
 function layerOf(width: number, height: number): LayerCanvas {
@@ -246,11 +268,7 @@ function layerOf(width: number, height: number): LayerCanvas {
   const grownWidth = Math.max(width, layer?.canvas.width ?? 0)
   const grownHeight = Math.max(height, layer?.canvas.height ?? 0)
 
-  const canvas =
-    typeof OffscreenCanvas !== 'undefined'
-      ? new OffscreenCanvas(grownWidth, grownHeight)
-      : Object.assign(document.createElement('canvas'), { width: grownWidth, height: grownHeight })
-
+  const canvas = canvasOf(grownWidth, grownHeight)
   const ctx = canvas.getContext('2d')
 
   if (!ctx) {
@@ -322,11 +340,11 @@ function canvasBoxOf(ctx: CanvasRenderingContext2D, replay: Replay, placed: Plac
 //   is 1), and the offset, cut to the frame's shape ("source-in"), added on top ("lighter"): the game's sum exactly
 //   where the canvas under the player is opaque, as a page's background makes it
 function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: PlacedFrame, tint: Tint): boolean {
-  const { set, weapon, frame, place } = placed
+  const { set, weapon, frame, place, alpha } = placed
   const box = canvasBoxOf(ctx, replay, placed)
 
   if (!box) {
-    return drawFrame(ctx, replay, set, weapon, frame, place, 1)
+    return drawFrame(ctx, replay, set, weapon, frame, place, alpha)
   }
 
   if (box.width <= 0 || box.height <= 0) {
@@ -339,7 +357,7 @@ function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: Place
   const isOneFill = multiplier < 1 && Math.max(...add) <= 255 * (1 - multiplier)
 
   if (multiplier >= 1) {
-    drawFrame(ctx, replay, set, weapon, frame, place, 1)
+    drawFrame(ctx, replay, set, weapon, frame, place, alpha)
   }
 
   if (multiplier >= 1 && !hasAdd) {
@@ -349,7 +367,7 @@ function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: Place
   const tinted = frameInLayer(replay, placed, box)
 
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.globalAlpha = 1
+  ctx.globalAlpha = alpha
 
   if (multiplier < 1) {
     const fill = isOneFill ? add.map((channel) => channel / (1 - multiplier)) : [0, 0, 0]

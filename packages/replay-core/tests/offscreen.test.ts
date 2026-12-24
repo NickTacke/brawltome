@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { OffscreenPlayer, Timeline } from '../src/index.ts'
-import { bubbleMatrix, bubblesAt, OFFSCREEN, offscreenPlayersAt } from '../src/index.ts'
+import { bubbleMatrix, bubblesAt, offscreenPlayersAt } from '../src/index.ts'
 
 // a view of 2400 by 1350 units with its corner at the origin
 const view = { x: 0, y: 0, width: 2400, height: 1350 }
@@ -52,21 +52,8 @@ describe('bubblesAt', () => {
     expect(bubblesAt(view, [live(x, y)])[0]?.angle).toBe(angle)
   })
 
-  test('draws none for a player not in play: respawning, held or knocked out a while ago', () => {
-    const out: OffscreenPlayer = { slot: '1', x: 3000, y: 600, isLive: false }
-
-    expect(bubblesAt(view, [out])).toEqual([])
-    expect(bubblesAt(view, [{ ...out, msSinceKo: OFFSCREEN.fadeMs }])).toEqual([])
-  })
-
-  test("fades a knocked out player's bubble over 146 ms, sliding it out through the side", () => {
-    const knockedOut: OffscreenPlayer = { slot: '1', x: 3000, y: 2000, isLive: false, msSinceKo: 73 }
-    const [bubble] = bubblesAt(view, [knockedOut])
-
-    expect(bubble?.alpha).toBe(0.5)
-    expect(bubble?.x).toBe(2190 + 315)
-    expect(bubble?.y).toBe(1140 + 315)
-    expect(bubblesAt(view, [{ ...knockedOut, msSinceKo: 0 }])[0]?.alpha).toBe(1)
+  test('draws none for a player not in play: knocked out, respawning or held', () => {
+    expect(bubblesAt(view, [{ ...live(3000, 600), isLive: false }])).toEqual([])
   })
 
   test("gives each player out of view a bubble of their own, in the players' order, overlapping where they meet", () => {
@@ -107,18 +94,12 @@ describe('offscreenPlayersAt', () => {
   } as unknown as Timeline
 
   test('reads the position between samples and the status at the step', () => {
-    expect(offscreenPlayersAt(timeline, 2)).toEqual([{ slot: '1', x: 20, y: 0, isLive: true, msSinceKo: undefined }])
+    expect(offscreenPlayersAt(timeline, 2)).toEqual([{ slot: '1', x: 20, y: 0, isLive: true }])
   })
 
-  test('times the fade from the step the player was knocked out', () => {
-    const [player] = offscreenPlayersAt(timeline, 104.5)
-
-    expect(player?.isLive).toBe(false)
-    expect(player?.msSinceKo).toBe(64)
-  })
-
-  test('forgets the KO once the player starts respawning', () => {
-    expect(offscreenPlayersAt(timeline, 160)[0]?.msSinceKo).toBeUndefined()
+  test('takes a player out of play from the step they are knocked out', () => {
+    expect(offscreenPlayersAt(timeline, 99.5)[0]?.isLive).toBe(true)
+    expect(offscreenPlayersAt(timeline, 100)[0]?.isLive).toBe(false)
   })
 })
 

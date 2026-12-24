@@ -84,18 +84,23 @@ player a tile in their colour. `getReplay` sends the timeline with `ready` only,
 | art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
 | art that fails to load | the same, with Try again in the control bar |
 | a map that fails to load, or some of its images | the match without them once its art is there, with Try again in the control bar |
+| a map whose background moves in the game (light, smoke, water) | the same movement, on the step the game has it. It is a still picture until that art has loaded or when it fails, with more than four players, as in the game, and for a visitor who asked their system for less motion |
 
 ### Pictures of your own
 
-The API's answer has none of these. A page that passes `replay` can add them to its `match`, and the viewer shows them
-until the art is there, and for good in a match whose art never comes:
+The match's art brings each player's head, in the skin and colours they play. The viewer shows it in the corner and in
+the KO line by itself, standing out over its disc as in the game. A match drawn before the art had heads has none until
+it is drawn again.
+
+The API's answer has no other pictures. A page that passes `replay` can add its own to its `match`, and the viewer shows
+them while the art loads and in a match whose art never comes:
 
 ```ts
 const match = {
   ...answer.match,
   mapPictureUrl: '/maps/shadowscar-landing.webp',
   weaponPictureUrls: { Sword: '/weapons/sword.svg', RocketLance: '/weapons/lance.svg' },
-  players: answer.match.players.map((player) => ({ ...player, portraitUrl: portraits[player.legendDisplayName] })),
+  players: answer.match.players.map((player) => ({ ...player, tilePictureUrl: legends[player.legendDisplayName] })),
 }
 
 <ReplayViewer replay={{ ...answer, match }} />
@@ -103,12 +108,17 @@ const match = {
 
 | Field | |
 | --- | --- |
-| `players[].portraitUrl` | the legend's picture, shown in the player's tile instead of their colour alone. Its top is cut square |
+| `players[].tilePictureUrl` | the legend's picture in the player's tile, whose top is cut square. The corner and the KO line show it cut round for a player whose head the art doesn't have. With neither they are the player's colour |
+| `players[].portraitUrl` | a picture for the corner and the KO line instead of the player's head, cut round. The tile shows it too, unless it has a `tilePictureUrl` |
 | `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
 | `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
 
 A picture that fails to load is left out, and the match plays without it. Pictures on another origin need CORS
 headers, as the viewer fetches them itself.
+
+A page with a content security policy allows both `https://api.brawltome.app` and `https://art.brawltome.app` in
+`connect-src`, for the art, and in `img-src`, for the heads: the API sends the browser on to the art's host for files
+that matches share. Without them in `img-src` the corner falls back as above.
 
 ## Props
 
@@ -145,6 +155,7 @@ them.
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units. `frame.drawPlayer(slot, step, { opacity, hasTint })` draws a player as they were at any step |
+| `overlaySwitch` | `{ label, defaultOn? }` | | gives `drawOverlay` a switch in the View menu, under `label`. It starts off unless `defaultOn` is `true`, and with `controls` off it stays as it starts. Without this prop `drawOverlay` always draws |
 | `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
 | `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
 
@@ -180,13 +191,13 @@ given `null`, so a page can keep it in state.
 | `stepBy(steps)` | go some whole steps forward, or back when negative, and pause |
 | `playTo(step, options)` | play up to a step and pause on it |
 | `getStep()` | the step shown |
-| `getCanvas()` | the canvas the match is drawn on |
+| `getCanvas()` | the canvas the match is drawn on, without the `hud`, `knockouts` and `inputs` that lie over it |
 | `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
 const watchKnockout = () =>
-  viewer.current?.playTo(knockoutStep, { from: knockoutStep - 125, slowMs: 400 })
+  viewer.current?.playTo(knockoutStep - 1, { from: knockoutStep - 125, slowMs: 400 })
 
 <ReplayViewer ref={viewer} src={src} />
 <button onClick={() => viewer.current?.seekTime(83_000)}>Jump to 1:23</button>
@@ -196,6 +207,8 @@ const watchKnockout = () =>
 `playTo` plays from `options.from` (else the step shown) to `step` and pauses exactly on it, with the last
 `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits until it
 is there. A step behind where it starts is landed on at once.
+
+A knocked out player isn't drawn from the step of the KO, so stop a step before it to keep them in the picture.
 
 It resolves `'arrived'` on the step, or `'interrupted'` when one of these comes first:
 
@@ -212,7 +225,7 @@ Playing on or changing the speed keeps it going.
 replay itself stays where it is. Size the canvas first; the view is cut to its shape.
 
 ```ts
-const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
+const isWhole = viewer.current?.drawStill(canvas, { step: 3591, view: { x: 0, y: 0, width: 1600, height: 900 } })
 ```
 
 It returns `false` while some of what it shows is still loading, the art or a picture of your own, so draw it again a
@@ -230,10 +243,27 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 
 ## Overlays
 
-| `hud` | `inputs` | `trail` |
+Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
+`{ hud: false }` for a clean stage or `{ names: true, knockouts: true, shake: true, sidekicks: true }` for all a replay
+in the game shows.
+
+| `hud` | `names` | `knockouts` |
 | --- | --- | --- |
-| ![Name, damage and stocks over Volkov and Teros](https://api.brawltome.app/docs/stills/hud.webp) | ![Each player's move and held buttons in a bar along the bottom](https://api.brawltome.app/docs/stills/inputs.webp) | ![A line behind each player, in their colour](https://api.brawltome.app/docs/stills/trail.webp) |
-| name, damage and stocks left | the buttons each player holds and their move | the last `trailSteps` of each path |
+| ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
+| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters after the clan tag, as the game picks them: only A to Z and 0 to 9. The whole name shows while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
+
+`shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
+camera shakes, and never for a visitor who asked their system for less motion.
+
+`sidekicks` shows each player's sidekick, in the skin they play with: it flies about near the top of the stage, comes for
+them after a KO and carries them back in. The match's art has to have it, so a match drawn before shows none until it is
+drawn again. A replay doesn't hold where one waits, as the game picks that at random, so it isn't the same spot as in
+the match.
+
+| `inputs` | `trail` |
+| --- | --- |
+| ![Each player's move and held buttons in a bar along the bottom](https://api.brawltome.app/docs/stills/inputs.webp) | ![A line behind each player, in their colour](https://api.brawltome.app/docs/stills/trail.webp) |
+| the buttons each player holds and their move | the last `trailSteps` of each path |
 
 | `hitboxes` | `hurtboxes` | `launches` |
 | --- | --- | --- |
@@ -253,6 +283,10 @@ Keys work while focus is inside the viewer, except while typing into a field, or
 else has focus. The track marks each KO in the colour of the player knocked out. With the track focused, the arrow
 keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
+Tab only shows names after a click in the viewer, and only while the `names` overlay is on. For anyone who gets to
+the viewer by Tab it keeps moving the focus. After a click, Escape or Shift + Tab gives it back, and so does a click
+on a form control inside `children` or a switch to another window.
+
 Inside `children`, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
 the page blocks on the document or the window still reaches the viewer, unless React renders into the document
 itself.
@@ -267,6 +301,7 @@ itself.
 | N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
+| Tab, held | the whole `names`, as in the game |
 | F | fullscreen |
 
 ## Fullscreen
@@ -293,6 +328,20 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
+
+## Updating from 0.11
+
+- Damage and stocks moved from over the players to the corner. A player's head shows there once the match's art has it,
+  and their colour until then, or a [picture of the page's own](#pictures-of-your-own).
+- Names over the players are an overlay of their own, off until you turn them on. Without heads or pictures, `names` is
+  what tells who is who: `defaultOverlays={{ names: true }}`.
+- The KO line is new, and off until you turn on `knockouts`.
+- A picture from `getCanvas()` no longer has damage and stocks in it.
+- The [screen shake](#overlays) is new, and off until you turn on `shake`.
+- So are the [sidekicks](#overlays), with `sidekicks`.
+- With `names` on, holding [Tab](#keyboard) after a click in the viewer shows the whole names.
+- Companions and gadgets have a shadow, and companions take on the colour of the level, as in the game.
+- `OverlayName` has four more members, `names`, `knockouts`, `shake` and `sidekicks`, for code that lists them all.
 
 ## License
 

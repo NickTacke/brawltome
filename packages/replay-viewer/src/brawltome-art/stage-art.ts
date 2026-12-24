@@ -1,12 +1,16 @@
 // the level a match is played on: the background the camera never moves, and the map's platform art in level units.
 // the manifest names the map file, which says where each piece goes and which image in the art store draws it
 
-import { mapArtUrl } from '@brawltome/replay-art'
 import { backgroundToCanvas } from '@brawltome/replay-core'
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from './art-options'
-import type { Movement } from './stage-movement'
-import { movementOf, moveWithPlatform } from './stage-movement'
+import type { Backdrop } from './backdrop'
+import { drawBackdrop } from './backdrop'
+import type { BackdropSource } from './backdrop-file'
+import { imageAt } from './load-image'
+import { isNumber, isRecord } from './shape'
+import type { StagePiece } from './stage-pieces'
+import { drawPiece, loadPieces, movementsIn, piecesIn, releasePieces } from './stage-pieces'
 
 // what the stage needs of a loaded match: where its files are, and the two the level is drawn from
 export type StageSource = {
@@ -21,25 +25,13 @@ export type StageSource = {
 
 type StageBackground = { asset: string; width: number; height: number }
 
-// a piece of platform art: where its top left goes, its drawn size and its turn in degrees about that corner. one of a
-// platform that moves is where the match starts it
-type MapPiece = {
-  file: string
-  x: number
-  y: number
-  width: number
-  height: number
-  rotation: number
-  movement?: Movement
-}
-
-type StagePiece = Omit<MapPiece, 'file'> & { image: ImageBitmap }
-
 export type StageArt = {
   background: { image: ImageBitmap; width: number; height: number } | undefined
   pieces: StagePiece[]
   // the images that failed to load, which the level is drawn without
   missing: string[]
+  // what the map file animates over the background, which is loaded apart from the level
+  animated?: BackdropSource
 }
 
 export const noStageArt: StageArt = { background: undefined, pieces: [], missing: [] }
@@ -47,88 +39,10 @@ export const noStageArt: StageArt = { background: undefined, pieces: [], missing
 // releaseStageArt gives a level's images back; the level is never drawn again
 export function releaseStageArt(stage: StageArt): void {
   stage.background?.image.close()
-
-  for (const image of new Set(stage.pieces.map((piece) => piece.image))) {
-    image.close()
-  }
+  releasePieces(stage.pieces)
 }
 
 export const isStageDrawn = (stage: StageArt) => stage.background !== undefined || stage.pieces.length > 0
-
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
-
-// the map file comes off the network, so a piece that isn't the shape the format promises is left out rather than
-// drawn somewhere wrong
-function mapPieceOf(value: unknown, movements: Array<Movement | undefined>): MapPiece | undefined {
-  if (!isRecord(value)) {
-    return undefined
-  }
-
-  const { file, x, y, width, height, rotation, movement } = value
-
-  if (typeof file !== 'string' || !isNumber(x) || !isNumber(y)) {
-    return undefined
-  }
-
-  if (!isNumber(width) || !isNumber(height) || !isNumber(rotation)) {
-    return undefined
-  }
-
-  const piece = { file, x, y, width, height, rotation }
-  const moves = isNumber(movement) ? movements[movement] : undefined
-
-  return moves ? { ...piece, movement: moves } : piece
-}
-
-function mapPiecesOf(map: unknown, stepMs: number): MapPiece[] {
-  const layout = isRecord(map) ? map.layout : undefined
-
-  if (!isRecord(layout) || !Array.isArray(layout.art)) {
-    return []
-  }
-
-  const listed: unknown[] = Array.isArray(layout.movements) ? layout.movements : []
-  const movements = listed.map((movement) => movementOf(movement, stepMs))
-
-  return layout.art.flatMap((piece: unknown) => mapPieceOf(piece, movements) ?? [])
-}
-
-function artAssetsOf(map: unknown): Record<string, string> {
-  const assets = isRecord(map) ? map.artAssets : undefined
-  const named: Record<string, string> = {}
-
-  if (!isRecord(assets)) {
-    return named
-  }
-
-  for (const [file, asset] of Object.entries(assets)) {
-    if (typeof asset === 'string') {
-      named[file] = asset
-    }
-  }
-
-  return named
-}
-
-export async function imageAt(url: string, get: ArtFetch, signal: AbortSignal): Promise<ImageBitmap> {
-  const response = await get(url, { signal })
-
-  if (!response.ok) {
-    throw new Error(`load stage art ${url}: HTTP ${response.status}`)
-  }
-
-  const image = await createImageBitmap(await response.blob())
-
-  if (signal.aborted) {
-    image.close()
-  }
-
-  signal.throwIfAborted()
-
-  return image
-}
 
 function backgroundIn(map: unknown): StageBackground | undefined {
   const background = isRecord(map) ? map.background : undefined
@@ -162,41 +76,11 @@ async function backgroundOf(
   }
 }
 
-// urlsOf is where each piece's image lives, one entry per file however many pieces draw it. a file the export left
-// out, or one that resolves outside the art store, has none and its pieces aren't drawn
-function urlsOf(source: StageSource, pieces: MapPiece[], assets: Record<string, string>): Map<string, string> {
-  const urls = new Map<string, string>()
+// pathsIn is the images a map file names, by the name it has for each
+function pathsIn(artAssets: unknown): Record<string, string> {
+  const named = Object.entries(isRecord(artAssets) ? artAssets : {})
 
-  for (const piece of pieces) {
-    try {
-      const url = mapArtUrl(source, { artAssets: assets }, piece.file)
-
-      if (url !== null) {
-        urls.set(piece.file, url)
-      }
-    } catch {
-      // a path that leaves the art store is not ours to fetch
-    }
-  }
-
-  return urls
-}
-
-// an image that fails is skipped, so one missing platform doesn't cost the whole level
-async function imagesOf(urls: Map<string, string>, get: ArtFetch, signal: AbortSignal) {
-  const files = [...urls.keys()]
-  const loaded = await Promise.allSettled(files.map((file) => imageAt(urls.get(file) ?? '', get, signal)))
-  const images = new Map<string, ImageBitmap>()
-
-  files.forEach((file, index) => {
-    const result = loaded[index]
-
-    if (result.status === 'fulfilled') {
-      images.set(file, result.value)
-    }
-  })
-
-  return images
+  return Object.fromEntries(named.filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
 }
 
 async function readMapFile(source: StageSource, get: ArtFetch, signal: AbortSignal): Promise<unknown> {
@@ -216,61 +100,81 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 
   signal.throwIfAborted()
 
-  const mapPieces = mapPiecesOf(map, source.stepMs)
-  const urls = urlsOf(source, mapPieces, artAssetsOf(map))
+  const { layout, artAssets, backdrop } = isRecord(map) ? map : {}
+  const { art, movements } = isRecord(layout) ? layout : {}
+  const pieceSource = { assetUrl: source.assetUrl, assets: pathsIn(artAssets) }
   const wanted = source.background ?? backgroundIn(map)
 
-  const [background, images] = await Promise.all([
+  const [background, { pieces, missing }] = await Promise.all([
     backgroundOf(source, wanted, get, signal),
-    imagesOf(urls, get, signal),
+    loadPieces(piecesIn(art, movementsIn(movements, source.stepMs)), pieceSource, get, signal),
   ])
 
   // an image that was aborted counts as one that failed, so the signal is what says the level is no longer wanted
-  signal.throwIfAborted()
-
-  const pieces = mapPieces.flatMap(({ file, ...piece }) => {
-    const image = images.get(file)
-
-    return image ? [{ ...piece, image }] : []
-  })
-
-  const missing = [...urls].flatMap(([file, url]) => (images.has(file) ? [] : [url]))
+  if (signal.aborted) {
+    releaseStageArt({ background, pieces, missing })
+    signal.throwIfAborted()
+  }
 
   if (wanted && !background) {
     missing.push(wanted.asset)
   }
 
-  return { background, pieces, missing }
-}
-
-// a piece is drawn from its top left and turned about that corner. a negative width or height mirrors it, and the
-// canvas leaves a negative drawing size unmirrored, so the piece is flipped by its sign and drawn at its plain size.
-// the flip comes before the turn, as the game scales a piece and then turns it
-function drawPiece(ctx: CanvasRenderingContext2D, piece: StagePiece, step: number): void {
-  ctx.save()
-
-  if (piece.movement) {
-    moveWithPlatform(ctx, piece.movement, step)
+  if (backdrop === undefined || backdrop === null) {
+    return { background, pieces, missing }
   }
 
-  ctx.translate(piece.x, piece.y)
-  ctx.rotate((piece.rotation * Math.PI) / 180)
-  ctx.scale(piece.width < 0 ? -1 : 1, piece.height < 0 ? -1 : 1)
-  ctx.drawImage(piece.image, 0, 0, Math.abs(piece.width), Math.abs(piece.height))
-  ctx.restore()
+  return { background, pieces, missing, animated: { ...pieceSource, backdrop, movements, stepMs: source.stepMs } }
 }
 
 // the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels,
-// at the size the manifest gives it: the matrix above it is built from that size, not the image's own
-export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
-  if (stage.background) {
-    ctx.setTransform(...backgroundToCanvas(stage.background, frame.width, frame.height))
-    ctx.drawImage(stage.background.image, 0, 0, stage.background.width, stage.background.height)
+// at the size the manifest gives it: the matrix above it is built from that size, not the image's own. what the level
+// animates over it is in the same layer and the same units
+export function drawStageBackground(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
+  if (!stage.background) {
+    return
   }
+
+  const { image, width, height } = stage.background
+  const pictureToCanvas = backgroundToCanvas({ width, height }, frame.width, frame.height)
+
+  ctx.setTransform(...pictureToCanvas)
+  ctx.drawImage(backdrop?.picture ?? image, 0, 0, width, height)
+
+  if (backdrop) {
+    drawBackdrop(ctx, backdrop, pictureToCanvas, frame.step)
+  }
+}
+
+// the platforms and what else the camera moves. a backdrop can bring its own, and is only for a level that has a
+// background
+export function drawStagePieces(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
+  const pieces = (stage.background ? backdrop?.pieces : undefined) ?? stage.pieces
 
   ctx.setTransform(...frame.levelToCanvas)
 
-  for (const piece of stage.pieces) {
+  for (const piece of pieces) {
     drawPiece(ctx, piece, frame.step)
   }
+}
+
+// the whole level at once, for a picture nothing goes between
+export function drawStageArt(
+  ctx: CanvasRenderingContext2D,
+  stage: StageArt,
+  frame: StageDrawing,
+  backdrop?: Backdrop,
+): void {
+  drawStageBackground(ctx, stage, frame, backdrop)
+  drawStagePieces(ctx, stage, frame, backdrop)
 }

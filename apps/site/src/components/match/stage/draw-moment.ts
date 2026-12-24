@@ -1,5 +1,13 @@
 import type { Matrix, Rect, Replay, Timeline } from '@brawltome/replay-art'
-import { bubblesBySlot, drawObject, drawPlayer, intoBubble, objectsAt, poseAt } from '@brawltome/replay-art'
+import {
+  bubblesBySlot,
+  drawObject,
+  drawOrderAt,
+  drawPlayer,
+  intoBubble,
+  objectsAt,
+  poseAt,
+} from '@brawltome/replay-art'
 import { drawBubbles } from './offscreen-bubbles'
 
 // a jump further than this from the last whole frame stops holding it
@@ -10,8 +18,8 @@ export type DrawnMatch = { replay: Replay; timeline: Timeline }
 // transform maps to the canvas's pixels
 export type Framing = { transform: Matrix; view: Rect }
 
-// objects marked behind go under the players, the rest over them, then the bubbles of players out of view; false when
-// some art hasn't loaded yet
+// the players and the objects in the game's order, then the bubbles of players out of view; false when some art hasn't
+// loaded yet
 function drawStep(context: CanvasRenderingContext2D, match: DrawnMatch, step: number, framing: Framing): boolean {
   const { replay, timeline } = match
   const { transform } = framing
@@ -20,23 +28,17 @@ function drawStep(context: CanvasRenderingContext2D, match: DrawnMatch, step: nu
   const bubbles = bubblesBySlot(timeline, framing.view, step)
   let isWhole = true
 
-  for (const object of objects) {
-    if (object.behind) {
+  for (const { slot, object } of drawOrderAt(timeline, step, objects)) {
+    if (object) {
       isWhole = drawObject(context, replay, object, transform) && isWhole
+      continue
     }
-  }
 
-  for (const [slot, player] of replay.players) {
-    const pose = poseAt(timeline, slot, step, (index) => player.animations.frameCount(index))
+    const player = replay.players.get(String(slot))
+    const pose = player && poseAt(timeline, slot, step, (index) => player.animations.frameCount(index))
 
     if (pose) {
-      isWhole = drawPlayer(context, replay, player, intoBubble(pose, bubbles.get(slot)), transform) && isWhole
-    }
-  }
-
-  for (const object of objects) {
-    if (!object.behind) {
-      isWhole = drawObject(context, replay, object, transform) && isWhole
+      isWhole = drawPlayer(context, replay, player, intoBubble(pose, bubbles.get(player.slot)), transform) && isWhole
     }
   }
 

@@ -54,6 +54,7 @@ export function playerPoseOf(drawing: PlayerDrawing, animations: ArtAnimations):
     weapon: drawing.weapon,
     look: drawing.look?.index,
     tint: drawing.tint,
+    tilt: drawing.tilt,
   }
 }
 
@@ -71,6 +72,7 @@ export function objectPoseOf(
     frame: Math.floor(drawing.animation.frame),
     matrix: drawing.matrix,
     alpha: drawing.alpha,
+    tint: drawing.tint,
     behind: drawing.behind,
     owner: drawing.owner,
   }
