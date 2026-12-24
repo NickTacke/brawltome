@@ -55,6 +55,22 @@ describe('the legend picker', () => {
     expect(container.querySelectorAll('button')).toHaveLength(1)
   })
 
+  test('forgets the legend that was pointed at when it closes', async () => {
+    await openPicker()
+    await act(async () => findButton('Asuri')?.focus())
+    expect(container.textContent).toContain('Asuri')
+
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    expect(container.querySelectorAll('button')).toHaveLength(1)
+
+    // a mouse leaves the focus on the trigger
+    await act(async () =>
+      findButton('Legend: All legends')?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })),
+    )
+
+    expect(container.textContent).toContain('Pick a legend')
+  })
+
   test('goes back to everybody, which it only offers once a legend is picked', async () => {
     await openPicker()
     expect(findButton('All legends')).toBeUndefined()

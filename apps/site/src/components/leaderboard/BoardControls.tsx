@@ -48,7 +48,8 @@ export function BoardControls({ mode, region, onMode, onRegion, legendPicker, fi
       <Brackets mode={mode} onMode={onMode} />
       <FilterSelect label="Region" isLabelHidden isBoxed value={region} options={regionOptions} onChange={onRegion} />
       {legendPicker}
-      <div className="ml-auto max-sm:grow empty:hidden xl:order-4 xl:ml-0">{range}</div>
+      {/* with a legend picker there is no room left beside it on a phone, so the pages get a row of their own */}
+      <div className={`ml-auto empty:hidden xl:order-4 xl:ml-0 ${legendPicker ? 'max-sm:grow' : ''}`}>{range}</div>
     </div>
   )
 }

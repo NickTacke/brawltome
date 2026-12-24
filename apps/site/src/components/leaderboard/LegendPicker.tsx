@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import { useState } from 'react'
 import { dropFocusBeforePress } from '../drop-focus-before-press'
 import { knownLegendKeys, legendAvatarUrl } from '../guild/legend-avatar-url'
@@ -8,28 +9,77 @@ import { useFilterSelect } from '../use-filter-select'
 const noLegend = 'all'
 const noLegendLabel = 'All legends'
 
-// matches sm:grid-cols-9 on the grid, a phone has no arrow keys
+// how far the up and down keys move. it matches the wide grid, a narrow one has seven columns
 const gridColumns = 9
-
-type LegendPickerProps = { legend: string | undefined; onLegend: (legend: string | undefined) => void }
+const gridStyle = 'grid-cols-[repeat(7,minmax(0,2.5rem))] sm:grid-cols-[repeat(9,minmax(0,2.5rem))]'
 
 function LegendPicture({ legend }: { legend: string }) {
   return <img src={legendAvatarUrl(legend)} alt="" className="size-full object-cover object-top" />
 }
 
-export function LegendPicker({ legend, onLegend }: LegendPickerProps) {
-  const [pointedAt, setPointedAt] = useState<string | null>(null)
+type LegendPanelProps = {
+  legend: string | undefined
+  panelRef: RefObject<HTMLDivElement | null>
+  onSelect: (event: MouseEvent, picked: string) => void
+  onKeyDown: (event: KeyboardEvent) => void
+}
 
+function LegendPanel({ legend, panelRef, onSelect, onKeyDown }: LegendPanelProps) {
+  const [pointedAt, setPointedAt] = useState<string | null>(null)
+  const named = pointedAt ?? legend
+
+  return (
+    <div
+      ref={panelRef}
+      className="absolute top-full left-0 z-50 mt-1 max-h-[calc(100dvh-1rem)] w-max max-w-[calc(100vw-1rem)] overflow-y-auto rounded-control border border-line bg-ink p-3 shadow-xl"
+    >
+      <div className="mb-2.5 flex items-center justify-between gap-4 text-sm font-semibold">
+        <span aria-hidden="true" className="text-strong">
+          {named ? legendDisplayName(named) : 'Pick a legend'}
+        </span>
+        {legend && (
+          <button
+            type="button"
+            onClick={(event) => onSelect(event, noLegend)}
+            onKeyDown={onKeyDown}
+            className="text-soft transition-colors hover:text-strong"
+          >
+            {noLegendLabel}
+          </button>
+        )}
+      </div>
+      <div className={`grid gap-1.5 ${gridStyle}`}>
+        {[...knownLegendKeys].map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-label={legendDisplayName(key)}
+            aria-current={key === legend ? 'true' : undefined}
+            onPointerEnter={() => setPointedAt(key)}
+            onPointerLeave={() => setPointedAt(null)}
+            onFocus={() => setPointedAt(key)}
+            onBlur={() => setPointedAt(null)}
+            onClick={(event) => onSelect(event, key)}
+            onKeyDown={onKeyDown}
+            className={`aspect-square overflow-hidden rounded-md bg-raised transition-[filter] hover:brightness-125 ${key === legend ? 'ring-2 ring-primary' : ''}`}
+          >
+            <LegendPicture legend={key} />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+type LegendPickerProps = { legend: string | undefined; onLegend: (legend: string | undefined) => void }
+
+export function LegendPicker({ legend, onLegend }: LegendPickerProps) {
   const { isOpen, rootRef, panelRef, triggerRef, toggle, handleKeyDown, select } = useFilterSelect(
     gridColumns,
-    (picked: string) => {
-      setPointedAt(null)
-      onLegend(picked === noLegend ? undefined : picked)
-    },
+    (picked: string) => onLegend(picked === noLegend ? undefined : picked),
   )
 
   const label = legend ? legendDisplayName(legend) : noLegendLabel
-  const named = pointedAt ?? legend
 
   return (
     <div ref={rootRef} className="relative">
@@ -54,47 +104,7 @@ export function LegendPicker({ legend, onLegend }: LegendPickerProps) {
           aria-hidden="true"
         />
       </button>
-      {isOpen && (
-        <div
-          ref={panelRef}
-          className="absolute top-full left-0 z-50 mt-1 max-h-[calc(100dvh-1rem)] w-max overflow-y-auto rounded-control border border-line bg-ink p-3 shadow-xl"
-        >
-          <div className="mb-2.5 flex items-center justify-between gap-4 text-sm font-semibold">
-            <span aria-hidden="true" className="text-strong">
-              {named ? legendDisplayName(named) : 'Pick a legend'}
-            </span>
-            {legend && (
-              <button
-                type="button"
-                onClick={(event) => select(event, noLegend)}
-                onKeyDown={handleKeyDown}
-                className="text-soft transition-colors hover:text-strong"
-              >
-                {noLegendLabel}
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-9">
-            {[...knownLegendKeys].map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-label={legendDisplayName(key)}
-                aria-current={key === legend ? 'true' : undefined}
-                onPointerEnter={() => setPointedAt(key)}
-                onPointerLeave={() => setPointedAt(null)}
-                onFocus={() => setPointedAt(key)}
-                onBlur={() => setPointedAt(null)}
-                onClick={(event) => select(event, key)}
-                onKeyDown={handleKeyDown}
-                className={`size-10 overflow-hidden rounded-md bg-raised transition-[filter] hover:brightness-125 ${key === legend ? 'ring-2 ring-primary' : ''}`}
-              >
-                <LegendPicture legend={key} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {isOpen && <LegendPanel legend={legend} panelRef={panelRef} onSelect={select} onKeyDown={handleKeyDown} />}
     </div>
   )
 }

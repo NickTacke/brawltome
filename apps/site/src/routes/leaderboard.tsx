@@ -14,6 +14,7 @@ import {
   defaultPageSize,
   lastLeaderboardPage,
   parseLeaderboardSearch,
+  searchOfBoard,
 } from '../components/leaderboard/leaderboard-search'
 import { usePickedSearch } from '../components/leaderboard/use-picked-search'
 import { useShowRow } from '../components/leaderboard/use-show-row'
@@ -38,13 +39,16 @@ export const Route = createFileRoute('/leaderboard')({
   component: Leaderboard,
 })
 
-// a new bracket, region or legend starts again from the first page
 function useBoardFilters(shownRegion: BoardRegion) {
   const shown = Route.useSearch()
   const search = usePickedSearch({ path: Route.fullPath, shown, parse: parseLeaderboardSearch })
   const mode = search.mode ?? defaultMode
   const region = search.region ?? shownRegion
   const navigate = Route.useNavigate()
+
+  function openBoard(picked: Parameters<typeof searchOfBoard>[1]) {
+    void navigate({ search: (previous) => searchOfBoard(previous, picked), resetScroll: false })
+  }
 
   function onRegion(picked: string) {
     const nextRegion = parseRegion(picked)
@@ -54,28 +58,17 @@ function useBoardFilters(shownRegion: BoardRegion) {
     }
 
     rememberRegion(nextRegion)
-
-    void navigate({
-      search: (previous) => ({ ...previous, region: nextRegion, page: undefined, found: undefined }),
-      resetScroll: false,
-    })
+    openBoard({ region: nextRegion })
   }
 
-  function onMode(nextMode: string) {
-    const nextSearch = (previous: Record<string, unknown>) =>
-      parseLeaderboardSearch({ ...previous, mode: nextMode, page: undefined, found: undefined })
-
-    void navigate({ search: nextSearch, resetScroll: false })
+  return {
+    mode,
+    region,
+    legend: search.legend,
+    onRegion,
+    onMode: (nextMode: string) => openBoard({ mode: nextMode }),
+    onLegend: (nextLegend: string | undefined) => openBoard({ legend: nextLegend }),
   }
-
-  function onLegend(legend: string | undefined) {
-    void navigate({
-      search: (previous) => ({ ...previous, legend, page: undefined, found: undefined }),
-      resetScroll: false,
-    })
-  }
-
-  return { mode, region, legend: search.legend, onMode, onRegion, onLegend }
 }
 
 function useBoardPages(board: BoardPage | null, isLoading: boolean) {
@@ -105,7 +98,7 @@ function useBoardPages(board: BoardPage | null, isLoading: boolean) {
 
 function Leaderboard() {
   const { region: shownRegion, board } = Route.useLoaderData()
-  const { page } = Route.useLoaderDeps()
+  const { page, legend: shownLegend } = Route.useLoaderDeps()
   const { mode, region, legend, onMode, onRegion, onLegend } = useBoardFilters(shownRegion)
   const isSlow = useSlowNavigation()
   const { found, pageSize, openPage, openRow } = useBoardPages(board, isSlow)
@@ -140,7 +133,8 @@ function Leaderboard() {
       found={found}
       isLoading={isSlow}
       isTeams={mode === '2v2'}
-      legend={legend}
+      // the rows on screen can still be the last board's
+      legend={isSlow ? legend : shownLegend}
       isRegionShown={shownRegion === 'all'}
       onPage={openPage}
     />

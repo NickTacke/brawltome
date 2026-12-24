@@ -52,13 +52,22 @@ function gamesOfFullBar(entries: BoardEntry[]): number {
   return mostFirst[2] ?? mostFirst[0] ?? 0
 }
 
-async function readLegendBoardPage(board: LegendBoard, page: number): Promise<BoardPage> {
+type LegendBoardRows = { entries: BoardEntry[]; totalRows: number }
+
+async function readLegendBoardRows(board: LegendBoard, page: number): Promise<LegendBoardRows> {
   const path = `${legendPlayersPath(board)}?region=${board.region}&page=${page}`
   const description = `load legend board page ${page} for ${board.legend} ${board.region}`
   const { players, standings } = await readApi(path, legendPlayersAnswerSchema, description)
-  const entries = standings.map(boardEntryOf)
 
-  return { entries, totalRows: players, pageSize: legendPlayersPageSize, highGames: gamesOfFullBar(entries) }
+  return { entries: standings.map(boardEntryOf), totalRows: players }
+}
+
+// the bars of every page are drawn on the scale of the first one, so they can be compared
+async function readLegendBoardPage(board: LegendBoard, page: number): Promise<BoardPage> {
+  const asked = readLegendBoardRows(board, page)
+  const [rows, firstRows] = await Promise.all([asked, page === 1 ? asked : readLegendBoardRows(board, 1)])
+
+  return { ...rows, pageSize: legendPlayersPageSize, highGames: gamesOfFullBar(firstRows.entries) }
 }
 
 // null on a failed read, so the page still shows its filters

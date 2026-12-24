@@ -26,6 +26,14 @@ export function parseLegend(value: unknown, mode: BoardMode): string | undefined
   return mode === defaultMode && typeof value === 'string' && knownLegendKeys.has(value) ? value : undefined
 }
 
+// another board starts again from its first page
+export function searchOfBoard(
+  previous: Record<string, unknown>,
+  picked: { mode?: string; region?: string; legend?: string },
+): LeaderboardSearch {
+  return parseLeaderboardSearch({ ...previous, ...picked, page: undefined, found: undefined })
+}
+
 // defaults stay out of the address, a bare /leaderboard shows the remembered region
 export function parseLeaderboardSearch(search: Record<string, unknown>): LeaderboardSearch {
   const board = parseBoardSearch(search)

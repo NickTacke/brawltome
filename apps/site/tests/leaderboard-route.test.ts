@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { leaderboardPageInputSchema, leaderboardPageSize } from '@brawltome/contracts'
-import { defaultPageSize, lastLeaderboardPage } from '../src/components/leaderboard/leaderboard-search'
+import { defaultPageSize, lastLeaderboardPage, searchOfBoard } from '../src/components/leaderboard/leaderboard-search'
 
 const getLeaderboardPage = mock(async (_query: { data: unknown }) => ({ region: 'EU', board: null }))
 
@@ -57,6 +57,21 @@ describe('leaderboard route', () => {
     for (const search of [{ legend: 'goku' }, { legend: 14 }, { mode: '2v2', legend: 'ada' }]) {
       expect(options.validateSearch(search).legend).toBeUndefined()
     }
+  })
+
+  test('loads the board of the legend in the address', async () => {
+    await load({ legend: 'ada', region: 'EU' })
+
+    expect(getLeaderboardPage).toHaveBeenCalledWith({ data: { mode: '1v1', region: 'EU', legend: 'ada', page: 1 } })
+  })
+
+  test('starts another board from its first page, and leaves the legend behind with 1v1', () => {
+    const shown = { region: 'EU', legend: 'ada', page: 3, found: 42 }
+
+    expect(searchOfBoard(shown, { legend: 'thor' })).toEqual({ region: 'EU', legend: 'thor' })
+    expect(searchOfBoard(shown, { region: 'BRZ' })).toEqual({ region: 'BRZ', legend: 'ada' })
+    expect(searchOfBoard(shown, { legend: undefined })).toEqual({ region: 'EU' })
+    expect(searchOfBoard(shown, { mode: '2v2' })).toEqual({ mode: '2v2', region: 'EU' })
   })
 
   test('leaves the defaults out of the address', () => {
