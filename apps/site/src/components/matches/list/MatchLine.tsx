@@ -68,7 +68,8 @@ type MatchLineProps = {
   line: Line
   // whose list it stands in
   playerId: number
-  mark: AgoMark | undefined
+  // when it was, in a list whose head doesn't say
+  mark?: AgoMark
 }
 
 // a match on one line, both sides facing each other over the score
@@ -92,11 +93,13 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
           <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
           <DamageCell {...line} />
-          <span
-            className={`numeric w-11 shrink-0 text-right text-sm leading-tight text-soft ${mark?.isRepeated ? unseen : ''}`}
-          >
-            {mark?.text}
-          </span>
+          {mark ? (
+            <span
+              className={`numeric w-11 shrink-0 text-right text-sm leading-tight text-soft ${mark.isRepeated ? unseen : ''}`}
+            >
+              {mark.text}
+            </span>
+          ) : null}
         </span>
       </Link>
     </li>

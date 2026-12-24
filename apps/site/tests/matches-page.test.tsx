@@ -148,7 +148,7 @@ describe('the matches page', () => {
     expect(html).toContain('href="https://api.test/auth/discord/login"')
     expect(html).toContain(`href="/match/${match.id}"`)
     expect(html).toContain('Mishima Dojo')
-    expect(html).toContain('>12m<')
+    expect(html).toContain('>12m ago<')
     expect(html).not.toContain('type="file"')
     expect(html).not.toContain('Yours')
   })
@@ -225,15 +225,6 @@ describe('the matches page', () => {
     const current = [...html.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)</g)].map(([, label]) => label)
 
     expect(current).toEqual(['Everyone', '2v2'])
-  })
-
-  test('a line that shares its time with the one above still says it to a screen reader', async () => {
-    const mine = { ...yourMatches, matches: [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })] }
-
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
-
-    expect(html.match(/>12m</g)).toHaveLength(2)
-    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
   })
 
   test('a queue without matches says which one', async () => {
@@ -313,6 +304,15 @@ describe('a search of the matches', () => {
     expect(html).toContain('>70 matches</h2>')
     expect(html).toMatch(recordHtml(40, 29))
     expect(html).toContain('Show more')
+  })
+
+  test('tells on its lines when each was, also to a screen reader where the one above said it', async () => {
+    const matches = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
+    const mine = { ...yourMatches, matches, found: { games: 2, wins: 0, draws: 0 } }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)
+
+    expect(html.match(/>12m</g)).toHaveLength(2)
+    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
   })
 
   test('says one match, not one matches', async () => {

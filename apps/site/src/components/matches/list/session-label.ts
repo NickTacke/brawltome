@@ -1,7 +1,7 @@
 const hourMs = 60 * 60_000
 const dayMs = 24 * hourMs
 
-// a night of matches runs past midnight; until this hour it still belongs to the day before
+// a night of matches runs past midnight; until this hour the day before isn't over
 const dayStartsAtHour = 5
 const eveningStartsAtHour = 18
 
@@ -41,14 +41,12 @@ export function sessionLabel(startedAt: Date, now: Date, offsetMinutes: number):
     return isEvening(started) ? 'Last night' : 'Yesterday'
   }
 
-  // the day the night began on
-  const day = new Date(started.getTime() - dayStartsAtHour * hourMs)
-
+  // the day the clock said, as the hours stand beside it
   if (daysAgo < 7) {
-    return weekdays[day.getUTCDay()] ?? ''
+    return weekdays[started.getUTCDay()] ?? ''
   }
 
-  const date = `${day.getUTCDate()} ${months[day.getUTCMonth()] ?? ''}`
+  const date = `${started.getUTCDate()} ${months[started.getUTCMonth()] ?? ''}`
 
-  return daysAgo < yearSaidAfterDays ? date : `${date} ${day.getUTCFullYear()}`
+  return daysAgo < yearSaidAfterDays ? date : `${date} ${started.getUTCFullYear()}`
 }

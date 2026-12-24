@@ -19,8 +19,9 @@ replays from old patches, and uploading.
   score, the other side. `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
   `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back.
   `played-at.ts` says when that was: by the uploaded file, or else by when another site sent the match, seconds after
-  its end. A match nobody knows the time of shows its patch instead, unless a line beside it has a time on that patch.
-  A session is titled with its day and its hours, which tell two of one day apart (`SessionTitle.tsx`).
+  its end. A match nobody knows the time of shows its patch instead.
+  A list says when it was once, in its head: a session its day and hours, which tell two of one day apart, and a
+  sitting how long ago its newest match was. The lines of a search each say it themselves.
   `use-match-pages.ts` holds the pages opened with Show more. When the first page or the visitor's record changes, it
   reads them again, far enough to keep the matches in the window where they are. At the top of the page new matches
   just show up.

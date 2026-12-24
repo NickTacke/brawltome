@@ -1,5 +1,4 @@
 import type { ListMatch } from '../matches-model'
-import { agoMarksOf } from './ago-marks'
 import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
@@ -28,7 +27,6 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
         const isWhole = !isCut || index < sessions.length - 1
         // one match has its result on its own line
         const hasRecord = isWhole && session.matches.length > 1
-        const agoMarks = agoMarksOf(session.matches, now)
 
         return (
           <ListSection
@@ -38,8 +36,8 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
             record={hasRecord ? recordOf(session.matches, yourId) : null}
           >
             <ul>
-              {session.matches.map((match, place) => (
-                <MatchLine key={match.id} line={lineOf(match, yourId)} playerId={yourId} mark={agoMarks[place]} />
+              {session.matches.map((match) => (
+                <MatchLine key={match.id} line={lineOf(match, yourId)} playerId={yourId} />
               ))}
             </ul>
           </ListSection>

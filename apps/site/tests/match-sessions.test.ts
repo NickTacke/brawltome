@@ -119,9 +119,12 @@ describe('session names', () => {
     expect(nameOf('2026-12-21T11:00:00.000Z')).toBe('Yesterday')
   })
 
-  test('a night that ran past midnight belongs to the day it began on', () => {
+  test('after midnight it is still last night, and later the day the clock said', () => {
     expect(nameOf('2026-12-22T02:00:00.000Z')).toBe('Last night')
-    expect(nameOf('2026-12-20T01:30:00.000Z')).toBe('Saturday')
+    expect(nameOf('2026-12-20T01:30:00.000Z')).toBe('Sunday')
+    expect(nameOf('2026-12-12T01:30:00.000Z')).toBe('12 Dec')
+    // half past one for a visitor five hours behind
+    expect(nameOf('2026-12-12T06:30:00.000Z', 300)).toBe('12 Dec')
   })
 
   test('within a week it is the weekday, then the date', () => {
@@ -156,6 +159,14 @@ describe('the hours of a session', () => {
 
   test('name no day on a night past midnight', () => {
     expect(hoursOf([ownMatch('b', 730, true), ownMatch('a', 693, true)])).toBe('23:30 – 00:10')
+  })
+
+  test('are the start alone for a single match', () => {
+    expect(hoursOf([ownMatch('a', 543, true)])).toBe('21:00')
+  })
+
+  test('hold for a list out of order', () => {
+    expect(hoursOf(evening.toReversed())).toBe('21:00 – 22:00')
   })
 
   test('leave out a match nobody knows the time of, and are missing when that is all of them', () => {
@@ -348,16 +359,13 @@ describe('how long ago each line was', () => {
     expect(agoMarksOf(matches, now).map((mark) => mark.text)).toEqual(['5m', '6m', '8m'])
   })
 
-  test('it is the patch when nobody knows, unless another line has a time on that patch', () => {
-    const unknown = (id: string, patch: string) => ownMatch(id, -5, true, { playedAt: null, arrivedAt: null, patch })
-    const known = ownMatch('b', -5, true)
+  test('it is the patch when nobody knows', () => {
+    const unknown = (id: string) => ownMatch(id, -5, true, { playedAt: null, arrivedAt: null })
 
-    expect(agoMarksOf([unknown('b', '10.09'), unknown('a', '10.09')], now).map((mark) => mark.text)).toEqual([
-      'Patch 10.09',
-      'Patch 10.09',
+    expect(agoMarksOf([ownMatch('c', -5, true), unknown('b'), unknown('a')], now)).toEqual([
+      { text: '5m', isRepeated: false },
+      { text: 'Patch 11.02', isRepeated: false },
+      { text: 'Patch 11.02', isRepeated: true },
     ])
-
-    expect(agoMarksOf([known, unknown('a', '11.02')], now).map((mark) => mark.text)).toEqual(['5m', ''])
-    expect(agoMarksOf([known, unknown('a', '10.09')], now).map((mark) => mark.text)).toEqual(['5m', 'Patch 10.09'])
   })
 })

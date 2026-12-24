@@ -86,7 +86,28 @@ describe('a sitting in everyone’s matches', () => {
     await show(<SittingList matches={matchesOf(1, 3)} now={now} isCut={false} showMoreCount={0} />)
 
     expect(container.querySelector('h2 a')?.getAttribute('href')).toBe('/player/10')
-    expect(container.querySelector('h2')?.textContent).toBe('player 10')
+    expect(container.querySelector('h2 a')?.textContent).toBe('player 10')
+  })
+
+  test('its head says how long ago the newest match somebody knows the time of was, folded or not', async () => {
+    const unknown = { ...matchOf(1), playedAt: null, arrivedAt: null }
+
+    await show(<SittingList matches={[unknown, ...matchesOf(7, 14)]} now={now} isCut showMoreCount={0} />)
+    expect(container.querySelector('h2')?.textContent).toBe('player 107m ago')
+
+    await act(async () => foldButton()?.click())
+    expect(container.querySelector('h2')?.textContent).toBe('player 107m ago')
+  })
+
+  test('its head says now for one just played, and the patch when nobody knows', async () => {
+    const headOf = async (match: ListMatch) => {
+      await show(<SittingList matches={[match]} now={now} isCut={false} showMoreCount={0} />)
+
+      return container.querySelector('h2')?.textContent
+    }
+
+    expect(await headOf(matchOf(0))).toBe('player 10now')
+    expect(await headOf({ ...matchOf(0), playedAt: null, arrivedAt: null })).toBe('player 10Patch 11.02')
   })
 
   test('stays open, and the same element, when newer matches come in and older ones are loaded', async () => {
