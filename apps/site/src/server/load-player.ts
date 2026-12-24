@@ -1,17 +1,16 @@
 import type {
   MatchSummaryContract,
   PlayerCareerProfileContract,
+  PlayerContract,
   PlayerEsportsContract,
   PlayerHistoryContract,
   PlayerRankedProfileContract,
-  PlayerReferenceContract,
   SeasonStartContract,
 } from '@brawltome/contracts'
 import {
+  mainLegendKey,
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
-  nullablePlayerReferenceSchema,
-  playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
   playerHistorySchema,
@@ -23,6 +22,7 @@ import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
+import { readPlayer } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import { logFailure } from './telemetry'
 
@@ -53,32 +53,7 @@ export type PlayerPage = {
   loadedAt: string
 }
 
-type RequiredParts = [
-  PlayerReferenceContract | null,
-  PlayerRankedProfileContract | null,
-  PlayerCareerProfileContract | null,
-]
-
-function readBoardRanks(playerId: number, region: string | null) {
-  const description = `load board ranks for player ${playerId}`
-  const query = region ? `?region=${encodeURIComponent(region)}` : ''
-  const path = `/players/${playerId}/board-ranks${query}`
-
-  return readOptional(() => readApi(path, playerBoardRanksSchema, description, optionalRead), null)
-}
-
-// the ranks are read after the profile, not beside it, because the regional board to ask for is in the profile
-async function readRanked(playerId: number, description: string): Promise<PlayerRankedProfileContract | null> {
-  const ranked = await readApi(`/players/${playerId}/ranked`, nullablePlayerRankedProfileSchema, description)
-
-  if (!ranked?.snapshot) {
-    return ranked
-  }
-
-  const boardRanks = await readBoardRanks(playerId, ranked.snapshot.oneVsOne.region)
-
-  return withBoardRanks(ranked, boardRanks)
-}
+type RequiredParts = [PlayerContract | null, PlayerRankedProfileContract | null, PlayerCareerProfileContract | null]
 
 // thrown messages reach the page's html, so the detail only goes to the server log
 async function readRequiredParts(playerId: number): Promise<RequiredParts> {
@@ -86,8 +61,8 @@ async function readRequiredParts(playerId: number): Promise<RequiredParts> {
 
   try {
     return await Promise.all([
-      readApi(`/players/${playerId}/reference`, nullablePlayerReferenceSchema, description),
-      readRanked(playerId, description),
+      readPlayer(playerId, description),
+      readApi(`/players/${playerId}/ranked`, nullablePlayerRankedProfileSchema, description),
       readApi(`/players/${playerId}/career`, nullablePlayerCareerProfileSchema, description),
     ])
   } catch (error) {
@@ -162,7 +137,7 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
 export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
   const startsRead = readSeasonStarts()
 
-  const [[reference, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches] = await Promise.all([
+  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches] = await Promise.all([
     readRequiredParts(playerId),
     readClan(playerId),
     startsRead,
@@ -171,17 +146,18 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     readMatches(playerId),
   ])
 
-  if (!reference) {
+  // some players we only know by id, from a leaderboard or a teammate
+  if (!known?.name) {
     return null
   }
 
   const player: PlayerData = {
-    brawlhallaId: reference.brawlhallaId,
-    name: reference.name,
-    aliases: reference.aliases,
+    brawlhallaId: known.brawlhallaId,
+    name: known.name,
+    aliases: known.otherNames,
     clan,
-    bestLegendNameKey: reference.bestLegendNameKey ?? null,
-    currentSeason: ranked,
+    bestLegendNameKey: mainLegendKey(known),
+    currentSeason: withBoardRanks(ranked, known.ranked.oneVsOne?.rank ?? null),
     career,
     esports,
   }

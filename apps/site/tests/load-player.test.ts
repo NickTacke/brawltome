@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { loadPlayer } from '../src/server/load-player'
 import { siteTelemetry } from '../src/server/telemetry'
+import { publicPlayer, rankedWith } from './player-answer'
 
 const apiUrl = 'http://api.test'
 const observedAt = '2026-11-01T12:00:00.000Z'
@@ -17,7 +18,7 @@ function restoreSetting(name: string, value: string | undefined) {
   }
 }
 
-const reference = { brawlhallaId: 7, name: 'Seven', aliases: ['Old Seven'], bestLegendNameKey: 'bodvar' }
+const known = publicPlayer(7, { name: 'Seven', otherNames: ['Old Seven'] })
 const clan = { clanId: 42, clanName: 'Valhalla' }
 
 const seasons = [
@@ -45,8 +46,6 @@ const ranked = {
   },
 }
 
-const boardRanksPath = '/players/7/board-ranks?region=EU'
-const boardRanks = { globalRank: 184, regionRank: 61 }
 const esportsPath = '/players/7/esports'
 const historyPath = '/players/7/history?season=43'
 const matchesPath = '/players/7/matches?limit=50'
@@ -57,15 +56,18 @@ const ladders = [
   { mode: 'solo2v2', partner: null, before: null, points: [], sessions: null },
 ]
 
+function playerAnswer(changes: Parameters<typeof publicPlayer>[1]) {
+  return { status: 200, body: { season: 43, player: { ...known, ...changes } } }
+}
+
 type Answers = Record<string, { status: number; body: unknown }>
 
 function healthyAnswers(): Answers {
   return {
-    '/players/7/reference': { status: 200, body: reference },
+    '/players/7': { status: 200, body: { season: 43, player: known } },
     '/players/7/ranked': { status: 200, body: ranked },
     '/players/7/career': { status: 200, body: null },
     '/players/7/clan': { status: 200, body: clan },
-    [boardRanksPath]: { status: 200, body: { globalRank: null, regionRank: null } },
     '/seasons': { status: 200, body: seasons },
     [esportsPath]: { status: 200, body: { profile: null, freshness: 'fresh' } },
     [historyPath]: { status: 200, body: { season: 43, ladders } },
@@ -146,8 +148,15 @@ describe('loadPlayer', () => {
     expect(page?.seasonStarts).toEqual(seasons)
   })
 
-  test('returns null for a player nothing is known about', async () => {
-    stubApi({ ...healthyAnswers(), '/players/7/reference': { status: 200, body: null } })
+  test('returns null for a player we never saw, which is no error', async () => {
+    stubApi({ ...healthyAnswers(), '/players/7': { status: 404, body: {} } })
+
+    expect(await loadPlayer(7)).toBeNull()
+    expect(siteTelemetry.logger.error).not.toHaveBeenCalled()
+  })
+
+  test('returns null for a player we only know by id', async () => {
+    stubApi({ ...healthyAnswers(), '/players/7': playerAnswer({ name: null }) })
 
     expect(await loadPlayer(7)).toBeNull()
   })
@@ -161,7 +170,7 @@ describe('loadPlayer', () => {
     expect(page?.player.career).toBeNull()
   })
 
-  test.each(['/players/7/reference', '/players/7/ranked', '/players/7/career'])(
+  test.each(['/players/7', '/players/7/ranked', '/players/7/career'])(
     'a failed %s fails the page with a fixed message',
     async (path) => {
       stubApi(failing(path))
@@ -183,41 +192,24 @@ describe('loadPlayer', () => {
   })
 
   test("fills the ranks with the player's place on the boards", async () => {
-    stubApi({ ...healthyAnswers(), [boardRanksPath]: { status: 200, body: boardRanks } })
+    const ranked = rankedWith({ rank: { global: 184, region: 61 } })
 
-    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne).toMatchObject(boardRanks)
-  })
+    stubApi({ ...healthyAnswers(), '/players/7': playerAnswer({ ranked }) })
 
-  test('a failed board ranks read leaves the player without ranks', async () => {
-    stubApi(failing(boardRanksPath))
-
-    const oneVsOne = (await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne
-
-    expect(oneVsOne).toMatchObject({ rating: 2100, globalRank: null, regionRank: null })
-  })
-
-  test('asks for the global board alone when the profile has no region', async () => {
-    const oneVsOne = { ...ranked.snapshot.oneVsOne, region: null }
-    const withoutRegion = { ...ranked, snapshot: { ...ranked.snapshot, oneVsOne } }
-
-    const paths = stubApi({
-      ...healthyAnswers(),
-      '/players/7/ranked': { status: 200, body: withoutRegion },
-      '/players/7/board-ranks': { status: 200, body: { globalRank: 184, regionRank: null } },
+    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne).toMatchObject({
+      globalRank: 184,
+      regionRank: 61,
     })
-
-    const loaded = (await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne
-
-    expect(paths).toContain('/players/7/board-ranks')
-    expect(loaded).toMatchObject({ region: null, globalRank: 184, regionRank: null })
   })
 
-  test('asks for no ranks when the player has no ranked data', async () => {
-    const paths = stubApi({ ...healthyAnswers(), '/players/7/ranked': { status: 200, body: null } })
+  test('a player who is on no board has no ranks', async () => {
+    stubApi(healthyAnswers())
 
-    await loadPlayer(7)
-
-    expect(paths.filter((path) => path.includes('board-ranks'))).toEqual([])
+    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne).toMatchObject({
+      rating: 2100,
+      globalRank: null,
+      regionRank: null,
+    })
   })
 
   test("returns the player's esports profile", async () => {
