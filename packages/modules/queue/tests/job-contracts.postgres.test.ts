@@ -347,10 +347,6 @@ describe('write paths', () => {
     }
 
     await expect(
-      createQueue().createSchedule({ ...definition, job: testJobContract, payload: badPayload }),
-    ).rejects.toThrow('test job value must be a string')
-
-    await expect(
       reconcileFixedSchedule<unknown>(database, {
         job: testJobContract,
         schedule: { ...definition, payload: badPayload },
@@ -402,15 +398,17 @@ describe('write paths', () => {
   test('a schedule of a kind with no migration can be stored', async () => {
     const job = createTestJobContract('test-job-with-no-migration')
 
-    const created = await createQueue([job]).createSchedule({
+    const created = await reconcileFixedSchedule(database, {
       job,
-      scheduleKey: `schedule:${randomUUID()}`,
-      operationKeyPrefix: `schedule:${randomUUID()}`,
-      workClass: 'maintenance',
-      intervalMs: 3_600_000,
-      firstDueAt: '2026-01-01T00:00:00.000Z',
-      payload: { value: 'scheduled' },
-      provenance,
+      schedule: {
+        scheduleKey: `schedule:${randomUUID()}`,
+        operationKeyPrefix: `schedule:${randomUUID()}`,
+        workClass: 'maintenance',
+        intervalMs: 3_600_000,
+        firstDueAt: '2026-01-01T00:00:00.000Z',
+        payload: { value: 'scheduled' },
+        provenance,
+      },
     })
 
     expect(created.outcome).toBe('created')

@@ -9,6 +9,7 @@ import {
   createPostgresRefreshOperations,
   interactiveRefreshMaxAttempts,
   queueModule,
+  reconcileFixedSchedule,
   reconcileResourceSchedules,
   reserveForAdmission,
 } from '@brawltome/queue'
@@ -211,16 +212,18 @@ describe('dead-letter operations', () => {
 
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
 
-    const schedule = await operations.createSchedule({
+    const schedule = await reconcileFixedSchedule(database, {
       job: proofTestContract,
-      scheduleKey: `dead-letter-schedule:${randomUUID()}`,
-      operationKeyPrefix: `scheduled-effect:${randomUUID()}`,
-      workClass: 'projection',
-      intervalMs: 3_600_000,
-      firstDueAt,
-      payload: { value: 'scheduled' },
-      provenance: { source: 'scheduler', requestedBy: 'issue-192' },
-      maxAttempts: 1,
+      schedule: {
+        scheduleKey: `dead-letter-schedule:${randomUUID()}`,
+        operationKeyPrefix: `scheduled-effect:${randomUUID()}`,
+        workClass: 'projection',
+        intervalMs: 3_600_000,
+        firstDueAt,
+        payload: { value: 'scheduled' },
+        provenance: { source: 'scheduler', requestedBy: 'issue-192' },
+        maxAttempts: 1,
+      },
     })
 
     await operations.materializeDueSchedules()
