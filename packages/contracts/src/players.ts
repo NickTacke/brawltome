@@ -44,6 +44,10 @@ const rankSchema = z.object({
 
 export const playerSchema = namedPlayerSchema.extend({
   otherNames: z.array(z.string()).describe('Names they had before'),
+  mainLegend: z
+    .object({ id: z.int().positive(), name: z.string().describe('Like `Wu Shang`') })
+    .nullable()
+    .describe('The legend they play most, in ranked if we know it'),
   ranked: z.object({
     oneVsOne: standingSchema
       .extend({

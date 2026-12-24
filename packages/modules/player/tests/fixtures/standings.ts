@@ -74,6 +74,7 @@ type Refresh = {
   brawlhallaId: number
   seenAt: string
   name?: string | null
+  mainLegend?: { id: number; nameKey: string }
   // zeros without them, as V0 answers for a mode nobody played
   oneVsOne?: Partial<Numbers>
   soloTwoVsTwo?: Partial<Numbers>
@@ -88,7 +89,7 @@ const unplayed: Numbers = { region: '', rating: 0, peakRating: 0, tier: 'Tin 0',
 
 // a player's last profile refresh through V0
 export async function insertRefresh(sql: Sql, refresh: Refresh) {
-  const { brawlhallaId, seenAt, name = null, oneVsOne, soloTwoVsTwo, teams = [] } = refresh
+  const { brawlhallaId, seenAt, name = null, mainLegend, oneVsOne, soloTwoVsTwo, teams = [] } = refresh
 
   await sql`
     INSERT INTO players.ranked_profiles ${sql({
@@ -96,6 +97,8 @@ export async function insertRefresh(sql: Sql, refresh: Refresh) {
       player_name: name,
       checked_at: seenAt,
       last_success_at: seenAt,
+      ranked_main_legend_id: mainLegend?.id ?? null,
+      ranked_main_legend_name_key: mainLegend?.nameKey ?? null,
       ...columns(oneVsOne ? numbers(oneVsOne) : unplayed),
     })}
   `
@@ -145,9 +148,9 @@ const archive = { observed_at: '2026-01-01T00:00:00Z', archive_checksum: '0'.rep
 export async function insertImportedNames(
   sql: Sql,
   brawlhallaId: number,
-  names: { discovery?: string; profile?: string; alias?: string },
+  names: { discovery?: string; profile?: string; alias?: string; mainLegendId?: number },
 ) {
-  const { discovery, profile, alias } = names
+  const { discovery, profile, alias, mainLegendId = null } = names
 
   if (discovery) {
     await sql`
@@ -159,7 +162,7 @@ export async function insertImportedNames(
   if (profile) {
     await sql`
       INSERT INTO players.legacy_profile_discovery
-      ${sql({ brawlhalla_id: brawlhallaId, player_name: profile, ...archive })}
+      ${sql({ brawlhalla_id: brawlhallaId, player_name: profile, best_legend: mainLegendId, ...archive })}
     `
   }
 
@@ -167,6 +170,26 @@ export async function insertImportedNames(
     await sql`
       INSERT INTO players.legacy_discovery_aliases
       ${sql({ brawlhalla_id: brawlhallaId, normalized_alias: alias.toLowerCase(), display_alias: alias, ...archive })}
+    `
+  }
+}
+
+// the xp of each legend they played, by legend id
+export async function insertCareerLegends(sql: Sql, brawlhallaId: number, xpById: Record<number, number>) {
+  await sql`INSERT INTO players.career_profiles (brawlhalla_id, checked_at) VALUES (${brawlhallaId}, now())`
+
+  for (const [ordinal, [legendId, xp]] of Object.entries(xpById).entries()) {
+    await sql`
+      INSERT INTO players.career_legends (
+        brawlhalla_id, ordinal, legend_id, legend_name_key, xp, level, xp_percentage, games, wins, match_time,
+        kos, falls, suicides, team_kos, damage_dealt, damage_taken, damage_unarmed, ko_unarmed,
+        damage_thrown_item, ko_thrown_item, damage_gadgets, ko_gadgets, damage_weapon_one, ko_weapon_one,
+        time_held_weapon_one, damage_weapon_two, ko_weapon_two, time_held_weapon_two
+      )
+      VALUES (
+        ${brawlhallaId}, ${ordinal}, ${Number(legendId)}, ${`legend ${legendId}`}, ${xp}, 1, 0, 1, 1, 1,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+      )
     `
   }
 }

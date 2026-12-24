@@ -223,6 +223,12 @@ export interface operations {
                             name: string | null;
                             /** @description Names they had before */
                             otherNames: string[];
+                            /** @description The legend they play most, in ranked if we know it */
+                            mainLegend: {
+                                id: number;
+                                /** @description Like `Wu Shang` */
+                                name: string;
+                            } | null;
                             ranked: {
                                 oneVsOne: {
                                     /** @description The season these numbers are from */
@@ -441,6 +447,12 @@ export interface operations {
                             name: string | null;
                             /** @description Names they had before */
                             otherNames: string[];
+                            /** @description The legend they play most, in ranked if we know it */
+                            mainLegend: {
+                                id: number;
+                                /** @description Like `Wu Shang` */
+                                name: string;
+                            } | null;
                             ranked: {
                                 oneVsOne: {
                                     /** @description The season these numbers are from */
@@ -633,6 +645,12 @@ export interface operations {
                             name: string | null;
                             /** @description Names they had before */
                             otherNames: string[];
+                            /** @description The legend they play most, in ranked if we know it */
+                            mainLegend: {
+                                id: number;
+                                /** @description Like `Wu Shang` */
+                                name: string;
+                            } | null;
                             ranked: {
                                 oneVsOne: {
                                     /** @description The season these numbers are from */

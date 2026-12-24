@@ -19,6 +19,7 @@ const { player } = await brawltome.getPlayer(58996266)
     "brawlhallaId": 58996266,
     "name": "Sprite",
     "otherNames": ["spung", "rotten", "Seraph"],
+    "mainLegend": { "id": 68, "name": "Ransom" },
     "ranked": {
       "oneVsOne": {
         "season": 43,

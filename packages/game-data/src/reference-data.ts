@@ -43,6 +43,13 @@ export function legendSlug(legendId: number, legendName: string): string {
   )
 }
 
+// the game data has names in capitals: 'WU SHANG' → 'Wu Shang'
+export function readableLegendName(legendName: string): string {
+  const words = legendName.toLowerCase().split(' ')
+
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+}
+
 export function normalizeWeaponName(name: string): string {
   return WEAPON_NAME_MAP[name] ?? name
 }
