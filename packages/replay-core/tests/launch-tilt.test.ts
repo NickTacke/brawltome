@@ -204,6 +204,7 @@ describe('the tilt of a player hit again', () => {
       [2, false],
       [3, true],
     ]
+
     const timeline = comboOf({ launches: [hitAt(0, 90, 0)], vx: [0, 88, 86, 84], inAir })
 
     expect([1, 2, 3].map((step) => poseAt(timeline, '1', step)?.tilt !== undefined)).toEqual([true, false, true])
