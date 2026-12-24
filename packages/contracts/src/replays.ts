@@ -75,7 +75,8 @@ export const matchSummarySchema = z
     parsedAt: dateTimeSchema,
     // when the match ended, by the time on an uploaded file; null when no upload has one that can be right
     playedAt: dateTimeSchema.nullable().optional(),
-    // when another site sent it, for a match without a playedAt that nobody uploaded; null for any other
+    // when another site sent it, if that seems to have been as the match ended; null when it has a playedAt, was
+    // uploaded, or came in too late or along with others
     arrivedAt: dateTimeSchema.nullable().optional(),
     // the level's background from the match art, once the replay worker has drawn its map
     mapPictureUrl: z.string().url().nullable(),
