@@ -9,7 +9,7 @@ import { logFailure } from './telemetry'
 type PublicStanding = GuildsAnswerContract['standings'][number]
 
 export type GuildStanding = PublicStanding & {
-  // the key of the best player's picture, worked out here since it takes the game data to do so
+  // the key of the best player's picture, worked out here to keep the game data out of the browser bundle
   bestPlayerLegend: string | null
 }
 
