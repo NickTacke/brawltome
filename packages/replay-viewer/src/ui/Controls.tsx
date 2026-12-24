@@ -8,6 +8,7 @@ import type { Stretch } from '../video/stretch'
 import type { SavedVideo } from '../video/use-saved-video'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
+import type { ReplayFile } from './SaveMenu'
 import { SaveLine, SaveMenu } from './SaveMenu'
 import { SpeedMenu } from './SpeedMenu'
 import type { StageNoteContent } from './StageNote'
@@ -59,6 +60,7 @@ type ControlsProps = {
   hasTrack: boolean
   // none where the browser can't make a video, or before the match's art is there
   video?: SavedVideo
+  replayFile?: ReplayFile
   // what isn't there yet, said beside the time
   note?: StageNoteContent
 }
@@ -113,6 +115,7 @@ export function Controls(props: ControlsProps) {
   const { playback, video } = props
   // a clip or a video takes the place of what the bar says about the art, as there is room for one
   const saving = video && video.state.status !== 'idle' ? video.state : undefined
+  const videos = video ? { timeline: props.match.timeline, step: playback.step, video } : undefined
 
   return (
     <div className="btv-controls">
@@ -146,7 +149,7 @@ export function Controls(props: ControlsProps) {
           onOverlaysChange={props.onOverlaysChange}
           pageOverlay={props.pageOverlay}
         />
-        {video && !saving ? <SaveMenu timeline={props.match.timeline} video={video} step={playback.step} /> : null}
+        {saving ? null : <SaveMenu videos={videos} file={props.replayFile} />}
         <FullscreenButton fullscreen={props.fullscreen} />
       </div>
     </div>

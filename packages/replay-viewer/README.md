@@ -175,6 +175,7 @@ them.
 | `track` | `boolean` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children` |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
+| `replayFile` | `{ href: string; fileName: string }` | | the match's own `.replay` file, one more row in the [Save menu](#saving-a-video) |
 | `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |
 | `style` | `CSSProperties` | | on the outer element |
@@ -246,7 +247,7 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 
 ## Saving a video
 
-The bar has a button that saves an mp4, of the whole match or of a clip. A clip starts as the ten seconds up to the
+The Save menu in the bar makes an mp4, of the whole match or of a clip. A clip starts as the ten seconds up to the
 step shown, and both its ends can be dragged on the seek line. The video is made in the visitor's browser and
 downloaded there, so it costs you nothing and is never uploaded. The match keeps playing meanwhile.
 
@@ -254,8 +255,15 @@ It is 1280 × 720 at 60 frames a second and shows what the viewer shows: the cam
 `drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB, and a long match stays under 100 MB, the most
 Discord plays. A video that reaches the end of the match stays there for two seconds.
 
-The button isn't there in a browser that can't make H.264 video, or before the match's art has loaded. To leave it out,
+The menu isn't there in a browser that can't make H.264 video, or before the match's art has loaded. To leave it out,
 hide `.btv-save`.
+
+A page that has the match's own `.replay` file can offer it in the same menu. That row is there while the match loads
+and in every browser, but not for a replay that failed:
+
+```tsx
+<ReplayViewer src={src} replayFile={{ href: '/files/123.replay', fileName: '123.replay' }} />
+```
 
 `makeVideo` on the [handle](#handle) gives your page the video itself, for a button of your own or to send it somewhere.
 Nothing is downloaded, and it works with `controls={false}`:

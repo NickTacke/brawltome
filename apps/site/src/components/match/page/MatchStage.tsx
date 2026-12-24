@@ -32,6 +32,8 @@ type MatchStageProps = {
   time: TimeStore
   // the clip being picked in the viewer's save menu
   clip: Store<ReplayClip | null>
+  // keep it the same between renders
+  replayFile: ReplayViewerProps['replayFile']
   onArtStateChange: ReplayViewerProps['onArtStateChange']
   onRetry: ReplayViewerProps['onRetry']
   // the seek line. keep it the same between renders
@@ -54,6 +56,7 @@ export function MatchStage({
   drive,
   time,
   clip,
+  replayFile,
   onArtStateChange,
   onRetry,
   children,
@@ -95,6 +98,7 @@ export function MatchStage({
       onPlayingChange={onPlayingChange}
       onSeek={onSeek}
       onClipChange={clip.set}
+      replayFile={replayFile}
       className={stageLook}
       style={stageTheme}
     >

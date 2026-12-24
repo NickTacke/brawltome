@@ -1,4 +1,5 @@
-import type { MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { ReplayViewerProps } from '@brawltome/replay-viewer'
 import { DownloadMinimalistic } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
 import { WipBadge } from '../../../page-stage'
@@ -7,10 +8,13 @@ import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
 import { scoreOf } from './score'
 
+type ReplayFile = NonNullable<ReplayViewerProps['replayFile']>
+
 type MatchHeaderProps = {
-  match: MatchDetailContract
   insights: MatchInsights
   story: MatchStory
+  // for a match whose viewer can't offer it
+  replayFile: ReplayFile | undefined
 }
 
 type SideProps = { side: StorySide; isLeft: boolean }
@@ -79,11 +83,11 @@ function Place({ insights }: { insights: MatchInsights }) {
   )
 }
 
-function DownloadLink({ match }: { match: MatchDetailContract }) {
+function DownloadLink({ file }: { file: ReplayFile }) {
   return (
     <a
-      href={`/match/${match.id}/replay`}
-      download={match.replay.fileName}
+      href={file.href}
+      download={file.fileName}
       aria-label="Download the replay"
       title="Download the replay"
       className="flex size-9 shrink-0 items-center justify-center rounded-md bg-raised text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] max-lg:size-11"
@@ -94,7 +98,7 @@ function DownloadLink({ match }: { match: MatchDetailContract }) {
 }
 
 // who won and who played, round the score over the middle of the replay, with where it was on the left
-export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
+export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
   const [winners, losers] = story.sides
 
   return (
@@ -110,7 +114,7 @@ export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
         </div>
         <div className="flex items-center justify-end gap-3">
           <WipBadge isBesideButton />
-          {match.replay.available ? <DownloadLink match={match} /> : null}
+          {replayFile ? <DownloadLink file={replayFile} /> : null}
         </div>
       </div>
     </header>

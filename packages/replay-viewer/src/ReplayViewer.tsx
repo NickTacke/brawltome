@@ -269,6 +269,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
         isOnItsWay={isOnItsWay(source)}
         hasTrack={view.track ?? true}
         note={message?.isPassing ? message.copy : undefined}
+        replayFile={view.replayFile}
       />
     ) : null
 

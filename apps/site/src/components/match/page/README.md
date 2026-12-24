@@ -24,9 +24,10 @@ page asks for the art every 10 seconds for five minutes, then once a minute, and
 While the timeline downloads, and for a match that has none, nothing on the page plays: the lanes are no seek line,
 the marks are disabled and the openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`).
 
-## Saving a video
+## Saving
 
-The viewer's save menu makes an mp4 of the whole match or of a clip. While a clip is picked the viewer tells the page
+The viewer's save menu has everything there is to save: an mp4 of the whole match or of a clip, and the replay file. A
+match that can't play has no menu, so then the header links to the file. While a clip is picked the viewer tells the page
 where it is, and `timeline/ClipRange.tsx` shows it as a frame over the timeline with an end to drag on either side.
 
 ## Marks and clips
