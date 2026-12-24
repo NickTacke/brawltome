@@ -15,8 +15,19 @@ type FoldLineProps = {
 export function FoldLine({ matchCount, isWhole, isOpen, toggle }: FoldLineProps) {
   const button = useRef<HTMLButtonElement>(null)
 
-  // the lines it puts away stand above it, so without this it would leave the visitor further down the page
-  const close = () => holdPlace(() => button.current?.getBoundingClientRect().top ?? 0, toggle)
+  const topOf = () => button.current?.getBoundingClientRect().top ?? 0
+
+  // the lines it puts away stand above it, so without this it would leave the visitor further down the page. a line
+  // below the window can be pressed too, as it keeps the focus, and has no place there to hold
+  function close() {
+    if (topOf() >= window.innerHeight) {
+      toggle()
+
+      return
+    }
+
+    holdPlace(topOf, toggle)
+  }
 
   const count = isWhole ? `All ${matchCount}` : `${matchCount}+`
   const spokenCount = isWhole ? undefined : `${matchCount} or more matches`

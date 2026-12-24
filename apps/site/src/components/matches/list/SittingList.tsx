@@ -7,17 +7,13 @@ import { SittingTitle } from './SittingTitle'
 import { recordOf } from './sessions'
 import type { Sitting } from './sittings'
 import { sittingsOf } from './sittings'
-import { useFold } from './use-fold'
+import { foldedTo, useFold } from './use-fold'
 import { useKeptKeys } from './use-kept-keys'
-
-const foldedTo = 5
-// the fold takes a line itself, so it has to put away a few
-const leastFolded = 3
 
 type SittingSectionProps = { id: string; sitting: Sitting; now: Date; showMoreCount: number }
 
 function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps) {
-  const { isOpen, toggle } = useFold(sitting.matches, showMoreCount)
+  const { isLong, isOpen, toggle } = useFold(sitting.matches, showMoreCount)
   const { matches, players, isWhole } = sitting
   const lead = players[0]
 
@@ -27,7 +23,6 @@ function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps
 
   // one match has its result on its own line
   const record = isWhole && matches.length > 1 ? recordOf(matches, lead.brawlhallaId) : null
-  const isLong = matches.length >= foldedTo + leastFolded
   const shown = isLong && !isOpen ? matches.slice(0, foldedTo) : matches
 
   return (
