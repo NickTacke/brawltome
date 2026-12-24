@@ -261,12 +261,10 @@ describe('saving a video', () => {
     await show({ defaultStep: 400 })
     await press('Save')
 
-    const choices = buttons().flatMap((element) =>
-      element.classList.contains('btv-save-choice') ? [element.textContent] : [],
-    )
+    const choices = [...container.querySelectorAll('.btv-save-video')].map((element) => element.textContent)
 
-    // the match is no longer than a clip, and both stay two seconds on its end
-    expect(choices).toEqual(['Clip0:12, 6 MB', 'Whole match0:12, 6 MB'])
+    // the clip is the KO being watched, and the match stays two seconds on its end
+    expect(choices).toEqual(['Clip6 s · 3 MB', 'Match12 s · 6 MB'])
   })
 
   test("offers the match's own file beside the videos, and by itself where there are none", async () => {
@@ -275,7 +273,7 @@ describe('saving a video', () => {
 
     await show({ replayFile })
     await press('Save')
-    expect(rows()).toEqual(['Clip', 'Whole match', 'Replay file'])
+    expect(rows()).toEqual(['Clip', 'Match', 'Replay file'])
 
     const link = container.querySelector<HTMLAnchorElement>('a.btv-save-choice')
 
@@ -312,13 +310,13 @@ describe('saving a video', () => {
   test('downloads the whole match under the names of who played', async () => {
     await show()
     await press('Save')
-    await press('Whole match')
+    await press('Match')
     await until(() => downloads.length > 0)
 
     expect(downloads).toEqual(['Alpha vs Bravo.mp4'])
     // ten seconds and the two after the last KO, at 60 a second
     expect(encodedFrames).toBe(720)
-    expect(saveLine()).toBeNull()
+    expect(saveLine()).toBe('Saved · 12 s · 6 MB')
   })
 
   test('saves the clip as long as its ends were left', async () => {
@@ -326,7 +324,7 @@ describe('saving a video', () => {
 
     await pickClip()
     await act(async () => handle.current?.setClip({ fromStep: 125, toStep: 250 }))
-    expect(saveLine()).toStartWith('2.0 s, 1 MB')
+    expect(saveLine()).toStartWith('2.0 s · 1 MB')
 
     await press('Save')
     await until(() => downloads.length > 0)
@@ -337,6 +335,7 @@ describe('saving a video', () => {
     const handle = await show()
 
     await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 0, toStep: 625 }))
 
     await act(async () => {
       end('Clip start')?.dispatchEvent(
@@ -358,17 +357,85 @@ describe('saving a video', () => {
     // the line is as many pixels wide as the match has steps, and the end is taken hold of beside its edge
     pointer(end('Clip start'), 'pointerdown', 88)
     pointer(end('Clip start'), 'pointermove', 90)
-    expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('102')
+    expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('100')
+
+    pointer(end('Clip start'), 'pointermove', 98)
+    expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('110')
+    expect(button('Play')).toBeDefined()
 
     pointer(end('Clip start'), 'pointermove', 600)
     expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('338')
     expect(handle.current?.getStep()).toBe(338)
+
+    // and once it is let go the clip plays again
+    pointer(end('Clip start'), 'pointerup', 600)
+    expect(button('Pause')).toBeDefined()
+  })
+
+  test('shows what leads up to an end that was dragged', async () => {
+    const handle = await show()
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
+    pointer(end('Clip end'), 'pointerdown', 400)
+    pointer(end('Clip end'), 'pointermove', 500)
+    expect(handle.current?.getStep()).toBe(500)
+
+    // two seconds are 125 steps
+    pointer(end('Clip end'), 'pointerup', 500)
+    expect(handle.current?.getStep()).toBe(375)
+  })
+
+  test('drags the clip as a whole, and a press in it shows the match there', async () => {
+    const told: Array<Stretch | null> = []
+    const handle = await show({ onClipChange: (clip) => told.push(clip) })
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
+    pointer(end('Clip'), 'pointerdown', 200)
+    pointer(end('Clip'), 'pointermove', 250)
+    pointer(end('Clip'), 'pointerup', 250)
+    expect(told.at(-1)).toEqual({ fromStep: 150, toStep: 450 })
+
+    pointer(end('Clip'), 'pointerdown', 300)
+    pointer(end('Clip'), 'pointerup', 300)
+    expect(told.at(-1)).toEqual({ fromStep: 150, toStep: 450 })
+    expect(handle.current?.getStep()).toBe(300)
+  })
+
+  test('moves the clip to where the seek line is pressed', async () => {
+    const told: Array<Stretch | null> = []
+    const handle = await show({ onClipChange: (clip) => told.push(clip) })
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 300 }))
+    pointer(end('Seek'), 'pointerdown', 350)
+
+    expect(told.at(-1)).toEqual({ fromStep: 350, toStep: 550 })
+    expect(handle.current?.getStep()).toBe(350)
+  })
+
+  test('plays the clip while it is picked, and goes back to where the replay was when it is cancelled', async () => {
+    const handle = await show({ defaultStep: 420 })
+
+    await pickClip()
+    expect(button('Pause')).toBeDefined()
+    // the clip begins with what led to the KO
+    expect(handle.current?.getStep()).toBe(119)
+
+    await act(async () => {
+      end('Clip')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+
+    expect(saveLine()).toBeNull()
+    expect(handle.current?.getStep()).toBe(420)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
   })
 
   test('keeps the keyboard in the viewer as its buttons come and go', async () => {
     await show()
     await pickClip()
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause')
 
     await press('Cancel')
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
@@ -390,8 +457,8 @@ describe('saving a video', () => {
     await pickClip()
 
     expect(told).toEqual([
-      { fromStep: 0, toStep: 625 },
-      { fromStep: 200, toStep: 625 },
+      { fromStep: 119, toStep: 525 },
+      { fromStep: 200, toStep: 525 },
     ])
   })
 
@@ -409,7 +476,7 @@ describe('saving a video', () => {
     isArtThere = false
     await show()
     await press('Save')
-    await press('Whole match')
+    await press('Match')
     button('Cancel')?.focus()
 
     isArtThere = true
@@ -439,7 +506,7 @@ describe('saving a video', () => {
 
     await pickClip()
     expect(button('Try again')).toBeUndefined()
-    expect(saveLine()).toStartWith('12.0 s')
+    expect(saveLine()).toStartWith('6.5 s')
   })
 
   test('fails when the art it was drawn with is loaded again', async () => {
@@ -448,7 +515,7 @@ describe('saving a video', () => {
     const handle = await show()
 
     await press('Save')
-    await press('Whole match')
+    await press('Match')
 
     await act(async () => {
       root.render(<MatchPlayer ref={handle} timeline={timeline} art={{ ...art }} players={players} />)
@@ -458,7 +525,7 @@ describe('saving a video', () => {
     isArtThere = true
     await act(() => Bun.sleep(50))
 
-    expect(saveLine()).toStartWith("Couldn't save the video")
+    expect(saveLine()).toStartWith("Couldn't save")
     expect(downloads).toEqual([])
   })
 
@@ -475,7 +542,7 @@ describe('saving a video', () => {
     await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 9000 }))
     await press('Cancel')
 
-    expect(told).toEqual([{ fromStep: 0, toStep: 625 }, { fromStep: 100, toStep: 625 }, null])
+    expect(told).toEqual([{ fromStep: 119, toStep: 525 }, { fromStep: 100, toStep: 625 }, null])
     expect(downloads).toEqual([])
   })
 
@@ -485,10 +552,10 @@ describe('saving a video', () => {
     isBroken = true
     await show({ onError: (error) => errors.push(error.message) })
     await press('Save')
-    await press('Whole match')
+    await press('Match')
     await until(() => errors.length > 0)
 
-    expect(saveLine()).toStartWith("Couldn't save the video")
+    expect(saveLine()).toStartWith("Couldn't save")
     expect(errors).toEqual(['no room to encode'])
 
     isBroken = false
@@ -641,7 +708,7 @@ describe('saving a video', () => {
     isArtThere = false
     await show()
     await press('Save')
-    await press('Whole match')
+    await press('Match')
     expect(saveLine()).toStartWith('Saving')
 
     await press('Cancel')

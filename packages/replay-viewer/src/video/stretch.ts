@@ -1,5 +1,7 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
+import type { FightMoment } from './moments'
+import { lastOf } from './moments'
 
 // a part of the match, in steps
 export type Stretch = { fromStep: number; toStep: number }
@@ -23,13 +25,102 @@ export function wholeMatchOf({ startStep, endStep }: Timeline): Stretch {
   return { fromStep: startStep, toStep: endStep }
 }
 
-// clipAt is the ten seconds up to a step, since people stop just after the thing they want to keep
-export function clipAt(timeline: Timeline, step: number): Stretch {
-  const { startStep, endStep } = timeline
-  const steps = clipMs / stepMsOf(timeline)
-  const toStep = Math.min(endStep, Math.max(Math.round(step), startStep + steps))
+// a clip to start from, and the moment it is about when it has one
+export type StartingClip = { stretch: Stretch; about: FightMoment | null }
 
-  return { fromStep: Math.max(startStep, toStep - steps), toStep }
+// what is seen before the first hit and after the KO
+const leadInMs = 3000
+const holdMs = 2000
+// people stop this long after the KO they want to keep
+const justSeenMs = 12_000
+const longestAboutMs = 30_000
+// a string that is still landing is let to its end
+const landingHoldMs = 1000
+
+// a KO that follows while the last one is still shown is part of the clip, which would end right on it
+function endOfTrade(knockouts: FightMoment[], first: number, steps: number): number {
+  return knockouts
+    .map(({ endStep }) => endStep)
+    .sort((left, right) => left - right)
+    .reduce((end, step) => (step > end && step <= end + steps ? step : end), first)
+}
+
+function aroundKnockout(timeline: Timeline, knockouts: FightMoment[], about: FightMoment): StartingClip {
+  const stepsIn = (ms: number) => ms / stepMsOf(timeline)
+  const hold = stepsIn(holdMs)
+  const longest = stepsIn(longestAboutMs)
+  const firstStep = about.firstStep - stepsIn(leadInMs)
+  // a long clip gives up what follows its KO before it gives up what led to it
+  const lastStep = Math.max(firstStep + longest, about.endStep + hold)
+  const toStep = Math.min(endOfTrade(knockouts, about.endStep, hold) + hold, lastStep)
+  const fromStep = Math.max(firstStep, toStep - longest)
+
+  return { stretch: withinMatch(timeline, { fromStep, toStep }), about }
+}
+
+// clipAt is the clip someone at a step most likely wants: the KO they are watching or just saw, the first one before the
+// match has begun, and else the ten seconds up to there, with a string that is landing seen to its end
+export function clipAt(timeline: Timeline, step: number, moments: FightMoment[] = []): StartingClip {
+  const { startStep, endStep } = timeline
+  const stepsIn = (ms: number) => ms / stepMsOf(timeline)
+  const knockouts = moments.filter(({ isKnockout }) => isKnockout)
+
+  const seen = lastOf(knockouts, ({ firstStep, endStep: koStep }) => {
+    return firstStep <= step + 1 && step <= koStep + stepsIn(justSeenMs)
+  })
+
+  const about = seen ?? (step <= startStep ? knockouts[0] : undefined)
+
+  if (about) {
+    return aroundKnockout(timeline, knockouts, about)
+  }
+
+  const landing = lastOf(moments, (moment) => moment.firstStep <= step + 1 && step <= moment.endStep)
+  const until = landing ? landing.endStep + stepsIn(landingHoldMs) : step
+  const steps = stepsIn(clipMs)
+  const toStep = Math.min(endStep, Math.max(Math.round(until), startStep + steps))
+
+  return { stretch: { fromStep: Math.max(startStep, toStep - steps), toStep }, about: landing ?? null }
+}
+
+// the line shows this much round a clip, so there is room to drag its ends
+const windowClips = 3
+const shortestWindowMs = 20_000
+// a clip that still has this share of the line on either side stays where it is
+const leastRoom = 0.12
+const leastShare = 0.2
+
+function hasRoom(timeline: Timeline, { fromStep, toStep }: Stretch, window: Stretch): boolean {
+  const steps = window.toStep - window.fromStep
+  const room = steps * leastRoom
+  const isFreeBefore = fromStep - window.fromStep >= room || window.fromStep <= timeline.startStep
+  const isFreeAfter = window.toStep - toStep >= room || window.toStep >= timeline.endStep
+  const isInside = fromStep >= window.fromStep && toStep <= window.toStep
+
+  return isInside && isFreeBefore && isFreeAfter && toStep - fromStep >= steps * leastShare
+}
+
+// windowOf is the part of the match the seek line shows while a clip is picked: the clip in the middle, or the window
+// there was while the clip still has room in it, so the line only moves when it has to
+export function windowOf(timeline: Timeline, clip: Stretch, current?: Stretch): Stretch {
+  if (current && hasRoom(timeline, clip, current)) {
+    return current
+  }
+
+  const whole = timeline.endStep - timeline.startStep
+  const wanted = Math.max((clip.toStep - clip.fromStep) * windowClips, shortestWindowMs / stepMsOf(timeline))
+  const steps = Math.min(wanted, whole)
+  const middle = (clip.fromStep + clip.toStep) / 2
+
+  return movedTo(timeline, { fromStep: 0, toStep: steps }, middle - steps / 2)
+}
+
+// movedTo is a stretch of the same length that begins at a step, or as near to it as the match goes
+export function movedTo(timeline: Timeline, { fromStep, toStep }: Stretch, step: number): Stretch {
+  const steps = toStep - fromStep
+  const from = Math.min(Math.max(step, timeline.startStep), Math.max(timeline.endStep - steps, timeline.startStep))
+
+  return { fromStep: from, toStep: from + steps }
 }
 
 const within = (step: number, least: number, most: number) => Math.round(Math.min(Math.max(step, least), most))

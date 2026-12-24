@@ -15,6 +15,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import { useCanvasSize } from '../hooks/use-canvas-size'
+import { useClipPlayback } from '../hooks/use-clip-playback'
 import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
@@ -48,6 +49,8 @@ import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
 import type { PageOverlay } from '../ui/ViewMenu'
+import { closeUpOf } from '../video/close-up'
+import { fightMomentsOf } from '../video/moments'
 import type { Stretch } from '../video/stretch'
 import type { MakeVideoOptions } from '../video/use-saved-video'
 import { useCanSaveVideo, useSavedVideo } from '../video/use-saved-video'
@@ -83,7 +86,8 @@ export type ViewOptions = {
   // the control bar under the stage
   controls?: boolean
   // the seek line in the control bar. false leaves it out, for a page with a timeline of its own under it, and an
-  // element stands in its place. keep that the same between renders
+  // element stands in its place. keep that the same between renders, and what lies on it in percent, as it is made wider
+  // while a clip is picked
   track?: SeekTrack
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
@@ -443,8 +447,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const isMeasured = size.width > 0 && size.height > 0
   const shownRatio = fullscreen.isFullscreen && isMeasured ? size.width / size.height : aspectRatio
 
+  const withinRef = useRef<Stretch | null>(null)
+
   const playback = usePlayback({
     ...props,
+    withinRef,
     timeline: match.timeline,
     resetKey: timeline,
     isLoading: shown.drawn === null,
@@ -455,6 +462,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const pageOverlay = usePageOverlay(props)
   const headUrls = useMemo(() => headUrlsOf(match, overlays), [match, overlays])
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
+  const moments = useMemo(() => fightMomentsOf(match, knockouts), [match, knockouts])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
@@ -537,6 +545,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       },
   })
 
+  useClipPlayback(video.state, byHand, withinRef)
+
   const videoRef = useLatest(video)
 
   useImperativeHandle(
@@ -594,6 +604,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     />
   )
 
+  const drawMoment = (canvas: HTMLCanvasElement, step: number, slots: number[] = []) =>
+    stillRef.current(canvas, { step, view: closeUpOf(match, slots, step, canvas.width / canvas.height) })
+
   const bar = controls ? (
     <Controls
       match={match}
@@ -610,6 +623,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       track={props.track ?? true}
       note={note}
       video={canSaveVideo && videoArt ? video : undefined}
+      moments={moments}
+      drawMoment={drawMoment}
       replayFile={props.replayFile}
     />
   ) : null

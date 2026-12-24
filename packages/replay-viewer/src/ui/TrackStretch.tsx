@@ -1,23 +1,19 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import { useRef } from 'react'
-import type { Stretch } from '../video/stretch'
-import type { SaveState } from '../video/use-saved-video'
+import type { ClipPart } from '../hooks/use-clip-drag'
+import { useClipDrag } from '../hooks/use-clip-drag'
+import type { Playback } from '../hooks/use-playback'
+import type { BusyState, SavedVideo } from '../video/use-saved-video'
 import { formatClock } from './format'
 
-type StretchProps = {
-  timeline: Timeline
-  state: Exclude<SaveState, { status: 'idle' }>
-  // where an end was dragged or stepped to
-  onMove: (wanted: Stretch, end: End) => void
-}
+type StretchProps = { timeline: Timeline; state: BusyState; video: SavedVideo; playback: Playback }
 
-type End = keyof Stretch
-
-const ends: Array<{ end: End; name: string }> = [
-  { end: 'fromStep', name: 'Clip start' },
-  { end: 'toStep', name: 'Clip end' },
+const parts: Array<{ part: ClipPart; name: string }> = [
+  { part: 'whole', name: 'Clip' },
+  { part: 'fromStep', name: 'Clip start' },
+  { part: 'toStep', name: 'Clip end' },
 ]
 
 const keyMovesMs: Record<string, number> = {
@@ -31,38 +27,35 @@ const keyMovesMs: Record<string, number> = {
   End: Infinity,
 }
 
-// the part of the match a video is made of, laid over the track. while it is picked both ends can be dragged, and
-// while it is saved it fills
-export function TrackStretch({ timeline, state, onMove }: StretchProps) {
+function doneOf(state: BusyState): number | null {
+  switch (state.status) {
+    case 'saving': {
+      return state.percent
+    }
+
+    case 'saved': {
+      return 100
+    }
+
+    case 'picking':
+    case 'failed': {
+      return null
+    }
+  }
+}
+
+// the part of the match a video is made of, as a frame over the seek line. while it is picked it can be dragged, by
+// either end or as a whole, and while it is saved it fills
+export function TrackStretch({ timeline, state, video, playback }: StretchProps) {
   const { startStep, endStep } = timeline
-  const { stretch } = state
+  const { stretch, window } = state
   const stepMs = stepMsOf(timeline)
   const layerRef = useRef<HTMLDivElement>(null)
-  // where a drag took hold, and the step its end was on
-  const grabRef = useRef({ atPx: 0, step: 0 })
+  const isHeld = state.status === 'picking' && state.isHeld
+  const { handlers, moveTo } = useClipDrag({ layerRef, timeline, stretch, window, isHeld, video, playback })
   const percentOf = (step: number) => ((step - startStep) / Math.max(endStep - startStep, 1)) * 100
 
-  const move = (end: End, step: number) => onMove({ ...stretch, [end]: step }, end)
-
-  const onPointerDown = (end: End) => (event: PointerEvent<HTMLSpanElement>) => {
-    if (event.button === 0) {
-      event.currentTarget.setPointerCapture(event.pointerId)
-      grabRef.current = { atPx: event.clientX, step: stretch[end] }
-    }
-  }
-
-  // by as much as the pointer went, since it rarely takes hold of an end right on its edge
-  const onPointerMove = (end: End) => (event: PointerEvent<HTMLSpanElement>) => {
-    const widthPx = layerRef.current?.getBoundingClientRect().width ?? 0
-
-    if (widthPx > 0 && event.currentTarget.hasPointerCapture(event.pointerId)) {
-      const { atPx, step } = grabRef.current
-
-      move(end, step + ((event.clientX - atPx) / widthPx) * (endStep - startStep))
-    }
-  }
-
-  const onKeyDown = (end: End) => (event: KeyboardEvent<HTMLSpanElement>) => {
+  const onKeyDown = (part: ClipPart) => (event: KeyboardEvent<HTMLElement>) => {
     const byMs = keyMovesMs[event.key]
 
     if (byMs === undefined || event.altKey || event.ctrlKey || event.metaKey) {
@@ -70,39 +63,51 @@ export function TrackStretch({ timeline, state, onMove }: StretchProps) {
     }
 
     event.preventDefault()
-    move(end, stretch[end] + (byMs * (event.shiftKey ? 10 : 1)) / stepMs)
+    playback.setPlaying(false)
+    moveTo(part, stretch[part === 'whole' ? 'fromStep' : part] + (byMs * (event.shiftKey ? 10 : 1)) / stepMs, false)
   }
 
   const left = percentOf(stretch.fromStep)
-  const width = percentOf(stretch.toStep) - left
+  const right = percentOf(stretch.toStep)
+  const done = doneOf(state)
+
+  const placeOf: Record<ClipPart, { left: string; width?: string }> = {
+    whole: { left: `${left}%`, width: `${right - left}%` },
+    fromStep: { left: `${left}%` },
+    toStep: { left: `${right}%` },
+  }
 
   return (
     <div ref={layerRef} className="btv-stretch-layer">
-      <span className="btv-stretch" style={{ left: `${left}%`, width: `${width}%` }}>
-        {state.status === 'saving' ? (
-          <span className="btv-stretch-done" style={{ width: `${state.percent}%` }} />
-        ) : null}
-      </span>
-      {state.status === 'picking'
-        ? ends.map(({ end, name }) => (
+      <span className="btv-stretch-off" style={{ left: 0, width: `${left}%` }} />
+      <span className="btv-stretch-off" style={{ right: 0, width: `${100 - right}%` }} />
+      {done === null ? (
+        parts.map(({ part, name }) => {
+          const step = stretch[part === 'whole' ? 'fromStep' : part]
+
+          return (
             <span
-              key={end}
-              className="btv-stretch-end"
-              data-end={end}
+              key={part}
+              className={part === 'whole' ? 'btv-stretch' : 'btv-stretch-end'}
+              data-end={part}
               role="slider"
               tabIndex={0}
               aria-label={name}
               aria-valuemin={startStep}
               aria-valuemax={endStep}
-              aria-valuenow={Math.round(stretch[end])}
-              aria-valuetext={formatClock((stretch[end] - startStep) * stepMs)}
-              style={{ left: `${percentOf(stretch[end])}%` }}
-              onPointerDown={onPointerDown(end)}
-              onPointerMove={onPointerMove(end)}
-              onKeyDown={onKeyDown(end)}
+              aria-valuenow={Math.round(step)}
+              aria-valuetext={formatClock((step - startStep) * stepMs)}
+              style={placeOf[part]}
+              {...handlers(part)}
+              onKeyDown={onKeyDown(part)}
             />
-          ))
-        : null}
+          )
+        })
+      ) : (
+        <span className="btv-stretch" data-made="true" style={placeOf.whole}>
+          <span className="btv-stretch-done" style={{ width: `${done}%` }} />
+        </span>
+      )}
     </div>
   )
 }

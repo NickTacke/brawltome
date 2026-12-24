@@ -1,81 +1,105 @@
 import type { Timeline } from '@brawltome/replay-core'
 import type { RefObject } from 'react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { FightMoment } from '../video/moments'
 import type { Stretch } from '../video/stretch'
 import { clipAt, megabytesOf, videoMsOf, wholeMatchOf } from '../video/stretch'
-import type { SavedVideo, SaveState } from '../video/use-saved-video'
+import type { BusyState, SavedVideo } from '../video/use-saved-video'
+import { isMatchSaved } from '../video/use-saved-video'
 import { BarMenu } from './BarMenu'
-import { formatDuration } from './format'
+import { formatLength } from './format'
+import { MomentPicture } from './MomentPicture'
 import { pressKeepingFocus } from './StageNote'
 
 // the match's own .replay file, on the page's server
 export type ReplayFile = { href: string; fileName: string }
 
-type SaveProps = { timeline: Timeline; video: SavedVideo }
-
 const sizeOf = (videoMs: number) => `${Math.max(1, Math.round(megabytesOf(videoMs)))} MB`
 
-type ChoiceProps = { label: string; timeline: Timeline; stretch: Stretch; onChoose: () => void }
+type ChoiceProps = {
+  label: string
+  timeline: Timeline
+  stretch: Stretch
+  draw: (canvas: HTMLCanvasElement) => boolean
+  onChoose: () => void
+}
 
-function SaveChoice({ label, timeline, stretch, onChoose }: ChoiceProps) {
+function VideoChoice({ label, timeline, stretch, draw, onChoose }: ChoiceProps) {
   const videoMs = videoMsOf(timeline, stretch)
 
   return (
     <button
       type="button"
-      className="btv-choice btv-save-choice"
+      className="btv-choice btv-save-video"
       onClick={(event) => pressKeepingFocus(event.currentTarget, onChoose)}
     >
-      <span>{label}</span>
-      <span className="btv-save-about">
-        {formatDuration(videoMs)}, {sizeOf(videoMs)}
+      <MomentPicture draw={draw} />
+      <span className="btv-save-choice">
+        <span>{label}</span>
+        <span className="btv-save-about">
+          {formatLength(videoMs)} · {sizeOf(videoMs)}
+        </span>
       </span>
     </button>
   )
 }
 
+// a picture of the match at a step, on the players given or as the game's camera showed it
+export type DrawMoment = (canvas: HTMLCanvasElement, step: number, slots?: number[]) => boolean
+
+export type SaveVideos = {
+  timeline: Timeline
+  video: SavedVideo
+  step: number
+  moments: FightMoment[]
+  drawMoment: DrawMoment
+}
+
 type MenuPartProps = { done: () => void }
 
-function VideoChoices({ timeline, video, step, done }: SaveProps & MenuPartProps & { step: number }) {
-  const clip = clipAt(timeline, step)
-  const whole = wholeMatchOf(timeline)
+function VideoChoices({ timeline, video, step, moments, drawMoment, done }: SaveVideos & MenuPartProps) {
+  // as it was when the menu opened, so a match that plays on doesn't change it under the pointer
+  const [clip] = useState(() => clipAt(timeline, step, moments))
+  const { stretch, about } = clip
 
   return (
-    <>
-      <SaveChoice
+    <div className="btv-save-videos">
+      <VideoChoice
         label="Clip"
         timeline={timeline}
-        stretch={clip}
+        stretch={stretch}
+        draw={(canvas) => drawMoment(canvas, about?.shownStep ?? stretch.toStep, about?.slots)}
         onChoose={() => {
-          video.pick(clip)
+          video.pick(stretch)
           done()
         }}
       />
-      <SaveChoice
-        label="Whole match"
+      <VideoChoice
+        label="Match"
         timeline={timeline}
-        stretch={whole}
+        stretch={wholeMatchOf(timeline)}
+        draw={(canvas) => drawMoment(canvas, timeline.startStep)}
         onChoose={() => {
-          video.save(whole)
+          video.saveMatch()
           done()
         }}
       />
-    </>
+    </div>
   )
 }
 
 function FileChoice({ file, done }: MenuPartProps & { file: ReplayFile }) {
   return (
-    <a href={file.href} download={file.fileName} className="btv-choice btv-save-choice" onClick={done}>
+    <a href={file.href} download={file.fileName} className="btv-choice btv-save-choice btv-save-file" onClick={done}>
       <span>Replay file</span>
-      <span className="btv-save-about">opens in Brawlhalla</span>
+      <span className="btv-save-about">.replay</span>
     </a>
   )
 }
 
 type SaveMenuProps = {
   // none where the browser can't make a video, or before the match's art is there
-  videos?: SaveProps & { step: number }
+  videos?: SaveVideos
   file: ReplayFile | undefined
 }
 
@@ -97,20 +121,66 @@ export function SaveMenu({ videos, file }: SaveMenuProps) {
   )
 }
 
-// a video that is done takes the line away by itself, and the play button gets the keyboard's focus from it
-function useFocusBack(lineRef: RefObject<HTMLElement | null>): void {
+// what stands in the line can go by itself, once a video is done, and the play button gets the keyboard's focus from it
+function useFocusBack(ref: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
-    const line = lineRef.current
+    const element = ref.current
 
     return () => {
-      if (line?.contains(document.activeElement)) {
-        line.closest('.btv')?.querySelector<HTMLElement>('.btv-play')?.focus()
+      if (element?.contains(document.activeElement)) {
+        element.closest('.btv')?.querySelector<HTMLElement>('.btv-play')?.focus()
       }
     }
-  }, [lineRef])
+  }, [ref])
 }
 
-type SaveLineProps = SaveProps & { state: Exclude<SaveState, { status: 'idle' }> }
+function CancelButton({ onCancel }: { onCancel: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+
+  useFocusBack(ref)
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="btv-button"
+      onClick={(event) => pressKeepingFocus(event.currentTarget, onCancel)}
+    >
+      Cancel
+    </button>
+  )
+}
+
+type SaveLineProps = { timeline: Timeline; video: SavedVideo; state: BusyState }
+
+function copyOf(state: BusyState, about: string): string {
+  switch (state.status) {
+    case 'picking': {
+      return about
+    }
+
+    case 'saving': {
+      return 'Saving'
+    }
+
+    case 'saved': {
+      return `Saved · ${about}`
+    }
+
+    case 'failed': {
+      return "Couldn't save"
+    }
+  }
+}
+
+// to a tenth, as little as a key moves a clip's end, but a match is as long as its clock says
+function aboutOf(timeline: Timeline, { stretch }: BusyState): string {
+  const videoMs = videoMsOf(timeline, stretch)
+  const isWhole = stretch.fromStep <= timeline.startStep && stretch.toStep >= timeline.endStep
+  const length = isWhole ? formatLength(videoMs) : `${(videoMs / 1000).toFixed(1)} s`
+
+  return `${length} · ${sizeOf(videoMs)}`
+}
 
 // what stands in the bar while a clip is picked or a video is made
 export function SaveLine({ timeline, video, state }: SaveLineProps) {
@@ -118,37 +188,30 @@ export function SaveLine({ timeline, video, state }: SaveLineProps) {
 
   useFocusBack(lineRef)
 
-  const { status, stretch } = state
-  const videoMs = videoMsOf(timeline, stretch)
-  const about = `${(videoMs / 1000).toFixed(1)} s, ${sizeOf(videoMs)}`
-  const copy = { picking: about, saving: 'Saving', failed: "Couldn't save the video" }[status]
+  const { status } = state
+  const isWhole = isMatchSaved(state)
+  const canSave = status === 'picking' || status === 'failed'
 
   return (
-    <span ref={lineRef} className="btv-bar-note btv-save-line" data-status={status}>
+    <span ref={lineRef} className="btv-bar-note btv-save-line" data-part={isWhole ? 'match' : 'clip'}>
       <span className="btv-bar-note-copy" role={status === 'picking' ? undefined : 'status'}>
-        {copy}
+        {copyOf(state, aboutOf(timeline, state))}
         {status === 'saving' ? (
           <span className="btv-note-share" aria-hidden="true">
             {` ${state.percent}%`}
           </span>
         ) : null}
       </span>
-      {status === 'saving' ? null : (
+      {canSave ? (
         <button
           type="button"
           className="btv-button btv-raised"
-          onClick={(event) => pressKeepingFocus(event.currentTarget, () => video.save(stretch))}
+          onClick={(event) => pressKeepingFocus(event.currentTarget, isWhole ? video.saveMatch : video.saveClip)}
         >
           {status === 'failed' ? 'Try again' : 'Save'}
         </button>
-      )}
-      <button
-        type="button"
-        className="btv-button"
-        onClick={(event) => pressKeepingFocus(event.currentTarget, video.cancel)}
-      >
-        Cancel
-      </button>
+      ) : null}
+      {status === 'saved' ? null : <CancelButton onCancel={video.cancel} />}
     </span>
   )
 }

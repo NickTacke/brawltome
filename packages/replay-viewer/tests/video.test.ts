@@ -4,6 +4,8 @@ import { fakeContext, rectsOf, saveDepthOf, textsOf, viewerTimeline } from '@bra
 import { knockoutsOf } from '../src/knockouts'
 import { drawHud } from '../src/video/draw-hud'
 import { drawInputs } from '../src/video/draw-inputs'
+import type { FightMoment } from '../src/video/moments'
+import { fightMomentsOf } from '../src/video/moments'
 import type { Mp4Frame } from '../src/video/mp4'
 import { writeMp4 } from '../src/video/mp4'
 import {
@@ -12,8 +14,10 @@ import {
   clipAt,
   megabytesOf,
   mostBytesFor,
+  movedTo,
   videoMsOf,
   wholeMatchOf,
+  windowOf,
 } from '../src/video/stretch'
 import { videoNameOf } from '../src/video/use-saved-video'
 
@@ -106,13 +110,99 @@ describe('writeMp4', () => {
   })
 })
 
+function momentAt(firstStep: number, endStep: number, isKnockout: boolean): FightMoment {
+  return { firstStep, endStep, shownStep: endStep, slots: [1, 2], isKnockout }
+}
+
+describe('the moments a clip can start from', () => {
+  const hit = (step: number, attacker: number, target: number) => ({ type: 'hit' as const, step, attacker, target })
+
+  test('are strings of hits on one player, however the other hits back meanwhile', () => {
+    const events = [hit(100, 1, 2), hit(120, 2, 1), hit(150, 1, 2), hit(400, 1, 2)]
+    const match = prepareMatch({ ...viewerTimeline(), events })
+
+    expect(fightMomentsOf(match, []).map(({ firstStep, endStep, slots }) => [firstStep, endStep, slots])).toEqual([
+      [100, 150, [1, 2]],
+      [120, 120, [2, 1]],
+      [400, 400, [1, 2]],
+    ])
+  })
+
+  test('are KOs with the string that led to them, and falls with what came before', () => {
+    const events = [hit(100, 2, 1), hit(130, 2, 1)]
+    const match = prepareMatch({ ...viewerTimeline(), events })
+
+    const knockouts = [
+      { step: 200, slot: 1 },
+      { step: 600, slot: 1 },
+    ]
+
+    expect(fightMomentsOf(match, knockouts).filter(({ isKnockout }) => isKnockout)).toEqual([
+      { firstStep: 100, endStep: 200, shownStep: 130, slots: [2, 1], isKnockout: true },
+      { firstStep: 506.25, endStep: 600, shownStep: 506.25, slots: [1], isKnockout: true },
+    ])
+  })
+})
+
 describe('the stretch of a video', () => {
   test('is the ten seconds up to the step shown, moved up at the start of a match', () => {
     const long = { ...timeline, endStep: 5000 }
 
-    expect(clipAt(long, 3000)).toEqual({ fromStep: 2375, toStep: 3000 })
-    expect(clipAt(long, 100)).toEqual({ fromStep: 0, toStep: 625 })
-    expect(clipAt({ ...timeline, endStep: 300 }, 100)).toEqual({ fromStep: 0, toStep: 300 })
+    expect(clipAt(long, 3000)).toEqual({ stretch: { fromStep: 2375, toStep: 3000 }, about: null })
+    expect(clipAt(long, 100).stretch).toEqual({ fromStep: 0, toStep: 625 })
+    expect(clipAt({ ...timeline, endStep: 300 }, 100).stretch).toEqual({ fromStep: 0, toStep: 300 })
+  })
+
+  test('is the KO being watched or just seen, from three seconds before its first hit to two after it', () => {
+    const long = { ...timeline, endStep: 5000 }
+    const knockout = momentAt(2000, 2100, true)
+    const moments = [momentAt(1000, 1100, true), knockout]
+    const around = { stretch: { fromStep: 1813, toStep: 2225 }, about: knockout }
+
+    // three seconds are 187.5 steps
+    expect(clipAt(long, 2050, moments)).toEqual(around)
+    expect(clipAt(long, 2800, moments)).toEqual(around)
+    expect(clipAt(long, 2900, moments).about).toBeNull()
+    // at the start of a match it is the first one
+    expect(clipAt(long, 0, moments).about).toBe(moments[0] ?? null)
+  })
+
+  test('holds a KO that follows right after, and is no longer than thirty seconds', () => {
+    const long = { ...timeline, endStep: 9000 }
+    const first = momentAt(4000, 4100, true)
+
+    expect(clipAt(long, 4100, [first, momentAt(4150, 4220, true)]).stretch.toStep).toBe(4345)
+    expect(clipAt(long, 4100, [first, momentAt(4150, 4230, true)]).stretch.toStep).toBe(4225)
+    expect(clipAt(long, 5000, [momentAt(2000, 5000, true)]).stretch).toEqual({ fromStep: 3250, toStep: 5125 })
+  })
+
+  test('lets a string that is landing come to its end', () => {
+    const long = { ...timeline, endStep: 5000 }
+    const string = momentAt(2000, 2100, false)
+
+    // a second is 62.5 steps
+    expect(clipAt(long, 2050, [string])).toEqual({ stretch: { fromStep: 1538, toStep: 2163 }, about: string })
+    expect(clipAt(long, 2200, [string]).about).toBeNull()
+  })
+
+  test('is shown on the line with as much on either side, which only moves on when it has to', () => {
+    const long = { ...timeline, endStep: 9000 }
+    const window = windowOf(long, { fromStep: 4000, toStep: 4600 })
+
+    expect(window).toEqual({ fromStep: 3400, toStep: 5200 })
+    expect(windowOf(long, { fromStep: 3700, toStep: 4300 }, window)).toBe(window)
+    expect(windowOf(long, { fromStep: 3450, toStep: 4050 }, window)).toEqual({ fromStep: 2850, toStep: 4650 })
+    // twenty seconds for a short one, and no further than the match goes
+    expect(windowOf(long, { fromStep: 0, toStep: 100 })).toEqual({ fromStep: 0, toStep: 1250 })
+    expect(windowOf(timeline, { fromStep: 100, toStep: 200 })).toEqual({ fromStep: 0, toStep: 625 })
+  })
+
+  test('keeps its length when it is moved', () => {
+    const clip = { fromStep: 100, toStep: 300 }
+
+    expect(movedTo(timeline, clip, 250)).toEqual({ fromStep: 250, toStep: 450 })
+    expect(movedTo(timeline, clip, 600)).toEqual({ fromStep: 425, toStep: 625 })
+    expect(movedTo(timeline, clip, -50)).toEqual({ fromStep: 0, toStep: 200 })
   })
 
   test('stops at the other end a second before it, and at the ends of the match', () => {
