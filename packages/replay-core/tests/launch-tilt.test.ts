@@ -87,9 +87,17 @@ describe("a launched player's tilt", () => {
     }
   })
 
-  test('is only for a launch animation on the ground, where a player bounces', () => {
-    expect(poseOf({ animation: 'FirstPickUp', inAir: false, vx: 100, vy: 0 })?.tilt).toBeUndefined()
-    expect(poseOf({ inAir: false, vx: 100, vy: 0 })?.tilt).toBeDefined()
+  test('is none on the ground, whatever the animation', () => {
+    for (const animation of ['HitReactLaunch', 'FirstPickUp']) {
+      expect(poseOf({ animation, inAir: false, vx: 100, vy: 0 })?.tilt).toBeUndefined()
+    }
+  })
+
+  test("is none for a timeline that doesn't say who is in the air", () => {
+    const timeline = launched({ vx: 100, vy: 0 })
+    const state = { '1': { ...timeline.state['1'], inAir: undefined } }
+
+    expect(poseAt({ ...timeline, state }, '1', 0)?.tilt).toBeUndefined()
   })
 })
 
@@ -122,42 +130,43 @@ const comboOf = ({ launches, vx, vy, hitstun = [[0, true]] }: Combo): Timeline =
 }
 
 describe('the tilt of a player hit again', () => {
-  test('stays as it was in the step of the hit, which stops them', () => {
-    const timeline = comboOf({ launches: [hitAt(0, 90, 0), hitAt(2, 90, 90)], vx: [0, 88, 0, 0] })
+  test('goes on along their flight in the step of the hit, which stops them', () => {
+    const timeline = comboOf({
+      launches: [hitAt(0, 90, 0), hitAt(3, 90, 90)],
+      vx: [0, 88, 86, 0],
+      vy: [0, -44, -43, 0],
+    })
 
-    expect(poseAt(timeline, '1', 2)?.tilt).toEqual({ angle: 0, x: -25, y: -80 })
+    expect(poseAt(timeline, '1', 3)?.tilt).toEqual(poseOf({ facingRight: false, vx: 84, vy: -42 })?.tilt)
   })
 
-  test('follows the hit of the step before when every step has one', () => {
+  test('follows the hit of the step before when every step has one, a step of falling on', () => {
     const timeline = comboOf({ launches: [hitAt(0, 90, 0), hitAt(1, 90, 90), hitAt(2, 90, 0)], vx: [0, 0, 0] })
 
-    expect(poseAt(timeline, '1', 1)?.tilt?.angle).toBeCloseTo(0)
+    expect(poseAt(timeline, '1', 1)?.tilt?.angle).toBeCloseTo(Math.atan2(1.44, 90))
     expect(poseAt(timeline, '1', 2)?.tilt?.angle).toBeCloseTo(-Math.PI / 2)
-    expect(poseAt(timeline, '1', 2)?.tilt?.y).toBeCloseTo(-55)
   })
 
   test('goes by their own hits, not by those of others', () => {
     const other = { ...hitAt(1, 90, 90), victim: 2 }
-    const timeline = comboOf({ launches: [hitAt(0, 90, 0), other, hitAt(2, 90, 90)], vx: [0, 88, 0] })
+    const alone = comboOf({ launches: [hitAt(0, 90, 0), hitAt(2, 90, 90)], vx: [0, 88, 0] })
+    const timeline = { ...alone, launches: [hitAt(0, 90, 0), other, hitAt(2, 90, 90)] }
 
-    expect(poseAt(timeline, '1', 2)?.tilt?.angle).toBeCloseTo(0)
+    expect(poseAt(timeline, '1', 2)?.tilt).toBeDefined()
+    expect(poseAt(timeline, '1', 2)?.tilt).toEqual(poseAt(alone, '1', 2)?.tilt)
   })
 
-  test('is none at any angle for hits of 50, the speed at which it ends', () => {
-    // the length of (50 cos 19, 50 sin 19) comes out a hair above 50
-    const angles = [0, 19, 46, 60, 109, 200]
-    const launches = angles.map((angle, step) => hitAt(step, 50, angle))
-    const timeline = comboOf({ launches, vx: angles.map(() => 0) })
-    const tilts = angles.map((_, step) => poseAt(timeline, '1', step)?.tilt)
+  // hits of real matches with one more in the step after, and whether the game turned the player in it
+  test.each([
+    { strength: 51, angle: 84.6, isTilted: false },
+    { strength: 48, angle: 88.6, isTilted: false },
+    { strength: 49.5, angle: 138.3, isTilted: false },
+    { strength: 50, angle: -179.4, isTilted: true },
+    { strength: 51.1, angle: 44.3, isTilted: true },
+  ])('of $strength at $angle degrees goes by the speed after a step of falling', ({ strength, angle, isTilted }) => {
+    const timeline = comboOf({ launches: [hitAt(0, strength, angle), hitAt(1, 90, 0)], vx: [0, 0] })
 
-    expect(tilts.filter((tilt) => tilt !== undefined)).toEqual([])
-  })
-
-  test('is none in the flight after a hit of 50 either', () => {
-    // recorded to two decimals, the speed comes out a hair above 50 here too
-    const timeline = comboOf({ launches: [hitAt(0, 50, 161)], vx: [0, -47.28], vy: [0, -16.28] })
-
-    expect(poseAt(timeline, '1', 1)?.tilt).toBeUndefined()
+    expect(poseAt(timeline, '1', 1)?.tilt !== undefined).toBe(isTilted)
   })
 
   test('is none when a step of the flight has no speed recorded', () => {
