@@ -236,7 +236,7 @@ export const playerMatchesInputSchema = matchPageInputSchema.extend({
   brawlhallaId: z.coerce.number().pipe(brawlhallaIdSchema),
 })
 
-export const myReplaySchema = z
+const myReplaySchema = z
   .object({
     uploadId: z.uuid(),
     fileName: z.string().nullable(),
@@ -256,7 +256,7 @@ export const myReplaysSchema = z
   })
   .strict()
 
-export const replayUploadOutcomeSchema = z
+const replayUploadOutcomeSchema = z
   .object({
     uploadId: z.uuid().nullable(),
     fileName: z.string(),
@@ -288,7 +288,6 @@ export const replayAccessSchema = z
   .strict()
   .meta({ id: 'ReplayAccess' })
 
-export type ReplayAccessContract = z.infer<typeof replayAccessSchema>
 export type MatchSummaryContract = z.infer<typeof matchSummarySchema>
 export type MatchDetailContract = z.infer<typeof matchDetailSchema>
 export type PlayerMatchesContract = z.infer<typeof playerMatchesSchema>

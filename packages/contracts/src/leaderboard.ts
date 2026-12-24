@@ -333,7 +333,6 @@ export const leaderboardRecentMoversOutputSchema = z.union([
 
 export type LeaderboardIdentity = z.infer<typeof leaderboardIdentitySchema>
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>
-export type LeaderboardDayChange = z.infer<typeof dayChangeSchema>
 export type LeaderboardFindOutput = z.infer<typeof leaderboardFindOutputSchema>
 export type LeaderboardOutput = z.infer<typeof leaderboardOutputSchema>
 export type LeaderboardRecentActivityEntry = z.infer<typeof leaderboardRecentActivityEntrySchema>

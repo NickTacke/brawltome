@@ -38,4 +38,3 @@ export const accountSignOutSchema = z.object({ status: z.literal('signedOut') })
 
 export type AccountSessionContract = z.infer<typeof accountSessionSchema>
 export type AccountPinnedPlayersContract = z.infer<typeof accountPinnedPlayersSchema>
-export type AccountSignOutContract = z.infer<typeof accountSignOutSchema>

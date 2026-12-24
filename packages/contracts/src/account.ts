@@ -82,7 +82,6 @@ export const pinnedPlayerOrderInputSchema = z
     'Pinned Player order cannot contain duplicates',
   )
 
-export type AccountContract = z.infer<typeof accountSchema>
 export type PrimaryPlayerVerificationStateContract = z.infer<typeof primaryPlayerVerificationStateSchema>
 
 export function parsePrimaryPlayerVerificationStateOutput(value: unknown): PrimaryPlayerVerificationStateContract {
