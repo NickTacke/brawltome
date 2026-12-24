@@ -143,11 +143,18 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
   return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
 }
 
+// a new season's ladder fills from the top down, so on its first day nearly everyone would seem to be near the bottom
+const ladderFillsWithinMs = 24 * 60 * 60 * 1000
+
+function isStillFilling({ startsAt }: Ladders): boolean {
+  return Date.now() - Date.parse(startsAt) < ladderFillsWithinMs
+}
+
 // a standing from an earlier season says nothing about this season's ladder
 function homeLadderOf({ ranked }: PlayerContract, ladders: Ladders | null): HomeLadder | null {
   const standing = ranked.oneVsOne
 
-  if (!ladders || standing?.season !== ladders.season) {
+  if (!ladders || standing?.season !== ladders.season || isStillFilling(ladders)) {
     return null
   }
 

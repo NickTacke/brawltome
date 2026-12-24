@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { loadPlayer as loadPlayerWith } from '../src/server/load-player'
 import { siteTelemetry } from '../src/server/telemetry'
 import { publicPlayer, rankedWith } from './player-answer'
@@ -230,6 +230,20 @@ describe('loadPlayer', () => {
     expect((await loadPlayer(7))?.homeLadder).toBeNull()
   })
 
+  test('returns no ladder on the first day of a season, while it still fills', async () => {
+    stubApi(healthyAnswers())
+
+    try {
+      setSystemTime(new Date('2026-12-17T13:59:00.000Z'))
+      expect((await loadPlayer(7))?.homeLadder).toBeNull()
+
+      setSystemTime(new Date('2026-12-17T14:01:00.000Z'))
+      expect((await loadPlayer(7))?.homeLadder).not.toBeNull()
+    } finally {
+      setSystemTime()
+    }
+  })
+
   test('loads the page without a ladder when they could not be read', async () => {
     stubApi(healthyAnswers())
 
@@ -317,6 +331,18 @@ describe('loadPlayer', () => {
 
     expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, matches: { matches: [], nextCursor: null } })
   })
+
+  test('ladders without an answer hold the page up for 3 s at most', async () => {
+    stubApiSilentAt('/ladders')
+
+    const startedAt = performance.now()
+    const page = await loadPlayerWith(7)
+    const waitedMs = performance.now() - startedAt
+
+    expect(page).toMatchObject({ player: { name: 'Seven' }, homeLadder: null })
+    expect(waitedMs).toBeGreaterThan(2_500)
+    expect(waitedMs).toBeLessThan(4_000)
+  }, 6_000)
 
   test.each([esportsPath, historyPath])(
     'a %s without an answer holds the page up for 3 s at most',

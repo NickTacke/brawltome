@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
 // a panel beside its trigger opens to the right, and below the row around the trigger where the screen has no room there
@@ -41,6 +41,21 @@ export function HoverReveal({ label, triggerClassName = '', trigger, side = 'bel
     return () => document.removeEventListener('pointerdown', closeIfOutside)
   }, [isOpen])
 
+  function closeOnEscape(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Escape') {
+      setIsOpen(false)
+      // focus alone keeps the panel open too
+      event.currentTarget.blur()
+    }
+  }
+
+  // only when the focus went somewhere else, a press on the panel itself takes it nowhere
+  function closeOnLeave({ relatedTarget }: FocusEvent) {
+    if (relatedTarget && !rootRef.current?.contains(relatedTarget)) {
+      setIsOpen(false)
+    }
+  }
+
   const openStyle = isOpen ? 'visible opacity-100' : 'invisible opacity-0'
 
   return (
@@ -50,7 +65,8 @@ export function HoverReveal({ label, triggerClassName = '', trigger, side = 'bel
         aria-expanded={isOpen}
         aria-label={label}
         onClick={() => setIsOpen(!isOpen)}
-        onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
+        onKeyDown={closeOnEscape}
+        onBlur={closeOnLeave}
         className={`inline-flex min-h-6 cursor-default items-center gap-1.5 ${triggerClassName}`}
       >
         {trigger}
