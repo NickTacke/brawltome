@@ -348,9 +348,9 @@ keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
 Tab only shows names after a click in the viewer, and only while the `names` overlay is on. For anyone who gets to
 the viewer by Tab it keeps moving the focus. After a click, Escape or Shift + Tab gives it back, and so does a click
-on a form control inside `children` or a switch to another window.
+on a form control inside `children` or a `track` of the page's own, or a switch to another window.
 
-Inside `children`, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
+Inside those two, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
 the page blocks on the document or the window still reaches the viewer, unless React renders into the document
 itself.
 

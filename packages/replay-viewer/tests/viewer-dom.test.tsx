@@ -1380,6 +1380,13 @@ describe('the names over players', () => {
     expect(pressTab()).toBe(true)
   })
 
+  test('leave Tab to a field in the seek line of the page', () => {
+    render({ ...named, track: <input type="range" aria-label="Seek here" /> })
+
+    clickOn(container.querySelector('.btv-seek-page input'))
+    expect(pressTab()).toBe(false)
+  })
+
   test("leave a Tab alone that the page's content handled", () => {
     const { handle } = render({
       ...named,
