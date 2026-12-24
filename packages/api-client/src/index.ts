@@ -2,7 +2,7 @@ export type { BrawltomeClient, ClientOptions } from './client'
 export { createClient, DEFAULT_BASE_URL } from './client'
 export type { BrawltomeErrorCode } from './errors'
 export { BrawltomeApiError } from './errors'
-export type { HistoryOptions } from './player-calls'
+export type { HistoryOptions, LadderOptions } from './player-calls'
 export type { Replay, ReplayArtFiles, ReplayFailureReason, ReplayState } from './replay'
 export type { ReplayFile, UploadOptions } from './replay-calls'
 export type { FetchFunction } from './request'
@@ -11,7 +11,10 @@ export type {
   ArtState,
   FoundPlayer,
   FoundPlayersAnswer,
+  LadderAnswer,
   LadderHistory,
+  LadderRegion,
+  LadderStep,
   OneVsOneStanding,
   ParseStatus,
   Player,
@@ -22,6 +25,7 @@ export type {
   RankedMode,
   RankedStanding,
   RatingPoint,
+  RegionLadder,
   ReplayArt,
   ReplayCast,
   ReplayData,

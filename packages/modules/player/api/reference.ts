@@ -26,5 +26,12 @@ export const playersSection: PublicApiSection = {
     '',
     '1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before',
     '`startedAt`.',
+    '',
+    '## Ladders',
+    '',
+    'A ladder says how good a rating is. To place a player, take the last step at or under their rating: a `topPercent`',
+    'of 10 puts them in the top 10%. Read a ladder once and use it for all your players.',
+    '',
+    'On the day a season starts a ladder fills from the best players down, so shares are only right a day later.',
   ].join('\n'),
 }

@@ -10,6 +10,8 @@ export type PlayersAnswer = JsonContent<Responses<'player.byIds'>[200]>
 export type FoundPlayersAnswer = JsonContent<Responses<'player.search'>[200]>
 export type PlayerHistory = JsonContent<Responses<'player.history'>[200]>
 
+export type LadderAnswer = JsonContent<Responses<'player.ladder'>[200]>
+
 export type Player = PlayerAnswer['player']
 export type FoundPlayer = FoundPlayersAnswer['players'][number]
 // what a standing has in every mode; 1v1 adds the rank and 2v2 the partner
@@ -21,6 +23,10 @@ export type RankedMode = LadderHistory['mode']
 export type RatingPoint = LadderHistory['points'][number]
 // null in the 2v2 modes
 export type PlaySession = NonNullable<LadderHistory['sessions']>[number]
+
+export type RegionLadder = LadderAnswer['ladders'][number]
+export type LadderStep = RegionLadder['steps'][number]
+export type LadderRegion = NonNullable<NonNullable<operations['player.ladder']['parameters']['query']>['region']>
 
 export type ReplayParse = JsonContent<Responses<'replays.byId'>[200]>
 export type ParseStatus = ReplayParse['status']

@@ -51,9 +51,11 @@ which isn't counted.
 | `GET /v1/players?ids=` | 1 to 100 players, in the order asked |
 | `GET /v1/players/search?query=` | Up to 20 players by name, old name or id |
 | `GET /v1/players/{id}/history` | One season of rating changes on every ladder of theirs |
+| `GET /v1/ladders/{mode}` | How many players stand at each rating this season, by region or all together |
 
 They only read what we store, so they never call Brawlhalla, refresh anybody or count a view. Within v1 a field is only
-added, never removed or changed. The shapes are in `packages/contracts/src/players.ts`.
+added, never removed or changed. The shapes are in `packages/contracts/src/players.ts`
+and `ladder.ts`. A ladder is counted at most every 15 minutes (`db/ladder/read-ladder.ts`).
 
 Board places come from `ranking` and the search from `discovery`. `ranking` depends on this module, so the API process
 hands both in through `PlayerRuntime`. The boards are of the season running now, so a standing from an earlier season

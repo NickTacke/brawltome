@@ -26,6 +26,8 @@ describe('player calls', () => {
     ['getPlayers', (client) => client.getPlayers([spriteId, 2752696]), '/players?ids=58996266%2C2752696'],
     ['findPlayers', (client) => client.findPlayers('spung'), '/players/search?query=spung'],
     ['getHistory', (client) => client.getHistory(spriteId), '/players/58996266/history'],
+    ['getLadder', (client) => client.getLadder('1v1'), '/ladders/1v1'],
+    ['getLadder of a region', (client) => client.getLadder('2v2', { region: 'US-E' }), '/ladders/2v2?region=US-E'],
   ])('%s reads its address with the key and returns the answer', async (_, call, path) => {
     const body = { season: 43 }
     const { answer, url, method, headers } = await sent(call, body)

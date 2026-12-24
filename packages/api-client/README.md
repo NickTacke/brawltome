@@ -134,6 +134,19 @@ replays you sent before, and doesn't count as an upload.
 It covers the file, not the game: the match still shows on BrawlTome when a player uploads the same file there, when
 another site sent it as `public`, or when an opponent uploads their own recording.
 
+## Ladders
+
+`getLadder` says how good a rating is. Read it once and place as many players as you like:
+
+```ts
+const { ladders } = await brawltome.getLadder('1v1', { region: 'EU' })
+const step = ladders[0]?.steps.findLast(({ rating }) => rating <= 1746)
+
+console.log(`Top ${step?.topPercent}%`)
+```
+
+It is counted every 15 minutes, so there is no use in asking more often.
+
 ## API
 
 | Call | Returns |
@@ -143,6 +156,7 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 | `getPlayers(ids)` | `{ season, players }` for 1 to 100 ids, in their order and as one request. Ids BrawlTome never saw are left out |
 | `findPlayers(query)` | `{ season, players }`: up to 20 players by name, old name or id, best match first. `matchedName` is the old name that matched |
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
+| `getLadder(mode, { region? })` | `LadderAnswer`: how many players stand at each rating this season, and the share at it or higher. `region` is like `EU`, or `all` for every region together |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
 | `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |
 | `getParse(id)` | the parse: `queued`, `done`, `failed` or `expired` |
@@ -161,8 +175,8 @@ so: drawing takes 10 to 20 seconds, longer when busy. The
 [reference](https://api.brawltome.app/docs/reference/replays#art) says what each state means.
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
-only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer` and
-`PlayerHistory`. The parts have names too:
+only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer`,
+`PlayerHistory` and `LadderAnswer`. The parts have names too:
 
 | Type | Is |
 | --- | --- |
@@ -175,6 +189,9 @@ only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAn
 | `RankedMode` | `ladder.mode`: `1v1`, `2v2` or `solo2v2` |
 | `RatingPoint` | one of `ladder.points`, or `ladder.before` |
 | `PlaySession` | one of `ladder.sessions` |
+| `RegionLadder` | one of the `ladders` of `getLadder` |
+| `LadderStep` | one of its `steps` |
+| `LadderRegion` | the `region` `getLadder` takes |
 | `ReplayVisibility` | `parse.visibility`: `public` or `private` |
 | `ReplayMatch` | `data.match` |
 | `ReplayMatchResult` | `data.match.result` |

@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ladders/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a ladder
+         * @description How many players stand at each rating this season, and how high up the ladder that is.
+         */
+        get: operations["player.ladder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/replays": {
         parameters: {
             query?: never;
@@ -982,6 +1002,154 @@ export interface operations {
                         /** @constant */
                         status: 404;
                         /** @default We never saw a player with this id */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    "player.ladder": {
+        parameters: {
+            query?: {
+                region?: "US-E" | "US-W" | "EU" | "SEA" | "AUS" | "BRZ" | "JPN" | "ME" | "SA" | "all";
+            };
+            header?: never;
+            path: {
+                mode: "1v1" | "2v2" | "solo2v2";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The season running now */
+                        season: number;
+                        /**
+                         * Format: date-time
+                         * @description When that season started
+                         */
+                        startsAt: string;
+                        /**
+                         * Format: date-time
+                         * @description When we counted, which is at most every 15 minutes
+                         */
+                        countedAt: string;
+                        /** @enum {string} */
+                        mode: "1v1" | "2v2" | "solo2v2";
+                        /** @description One for each region, or only the one you asked for */
+                        ladders: {
+                            /** @description Like `EU` or `US-E`, or `all` */
+                            region: string;
+                            /** @description Everyone on the ladder. Teams in `2v2` */
+                            players: number;
+                            /** @description Lowest rating first, without gaps. `200` also has everyone below it, `2490` everyone above */
+                            steps: {
+                                /** @description The lowest rating of this step. A step is 10 Elo */
+                                rating: number;
+                                /** @description How many stand on it */
+                                players: number;
+                                /** @description Their games this season */
+                                games: number;
+                                wins: number;
+                                /** @description The share of the ladder at this rating or higher, so `10` is the top 10% */
+                                topPercent: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_REQUEST";
+                        /** @constant */
+                        status: 400;
+                        /** @default The message names the field and what it takes */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
                         message: string;
                         data?: unknown;
                     } | {
