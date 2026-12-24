@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   MAX_PLAYERS_PER_REQUEST,
+  mainLegendKey,
   playerAnswerSchema,
   playerHistoryInputSchema,
   playerHistorySchema,
@@ -63,5 +64,16 @@ describe('the answers', () => {
   // our own site and other people's code keep working when an answer gets a new field
   test('take a field that was added later', () => {
     expect(playerHistorySchema.parse({ season: 43, ladders: [], career: null })).toEqual({ season: 43, ladders: [] })
+  })
+})
+
+describe('mainLegendKey', () => {
+  test('is the key of the legend, also where the game spells it another way', () => {
+    expect(mainLegendKey({ mainLegend: { id: 23, name: 'Wu Shang' } })).toBe('wu shang')
+    expect(mainLegendKey({ mainLegend: { id: 17, name: 'Red Raptor' } })).toBe('redraptor')
+  })
+
+  test('is null for a player we know no legend of', () => {
+    expect(mainLegendKey({ mainLegend: null })).toBeNull()
   })
 })
