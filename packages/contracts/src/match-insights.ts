@@ -30,8 +30,9 @@ const insightsSchema = z
 
 export const matchInsightsSchema = z
   .object({
-    // bumped when a figure is worked out differently, so stored insights are worked out again
-    version: z.literal(3),
+    // the shape of this object. during a deploy the old site still reads the new api's, so a new shape takes two releases:
+    // one whose site reads both, then the one that sends it
+    version: z.literal(2),
     summary: insightSummarySchema,
     extras: insightExtrasSchema,
     insights: insightsSchema,

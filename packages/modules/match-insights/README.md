@@ -23,7 +23,8 @@ const insights = readMatchInsights(line, layout) // layout: LevelLayout | null
   timeline isn't the shape format 1 promises. Without a layout the stage box is traced from where players stood and no
   platforms are drawn.
 - `legendIdsNamed(text)` finds legends by the name the site shows them with, for a search.
-- `INSIGHTS_VERSION` goes up whenever a figure is worked out differently, so stored insights can be worked out again.
+- `INSIGHTS_VERSION` goes up whenever a figure is worked out differently or more matches get insights, so stored ones
+  are worked out again. The contract's own `version` is their shape, and a new shape takes two releases.
 
 ## Layout
 
