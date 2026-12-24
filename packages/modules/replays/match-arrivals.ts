@@ -21,17 +21,18 @@ export async function readArrivals(sql: Sql, matchIds: string[]): Promise<Map<st
     JOIN replays.replay_files AS file ON file.digest = match.digest
     WHERE match.id IN ${sql(matchIds)} AND match.played_at IS NULL AND file.created_at <= match.listed_at
       AND NOT EXISTS (SELECT 1 FROM replays.uploads WHERE digest = match.digest)
-      AND NOT EXISTS (${cameAlongWith(sql)})
+      AND (${countSentAlong(sql)}) = 0
   `
 
   return new Map(arrivals.map(({ id, arrivedAt }) => [id, arrivedAt]))
 }
 
 // the matches one of its players can't have played before or after `match`, as the two came in closer together than the
-// later one took. they were sent in one go, maybe days after. a second recording of the same match is no such sign
-function cameAlongWith(sql: Sql) {
+// later one took. they were sent in one go, maybe days after. a second recording of the same match is no such sign.
+// counted, as with EXISTS postgres reads every match, or all of a player's, instead of the few files nearby
+function countSentAlong(sql: Sql) {
   return sql`
-    SELECT 1
+    SELECT count(*)
     FROM replays.replay_files AS other_file
     JOIN replays.matches AS other ON other.digest = other_file.digest
     WHERE other_file.created_at > file.created_at - match.duration_ms * interval '1 millisecond'
@@ -41,11 +42,11 @@ function cameAlongWith(sql: Sql) {
         OR other_file.created_at - other.duration_ms * interval '1 millisecond' < file.created_at
       )
       AND other.candidate_key <> match.candidate_key
-      AND EXISTS (
-        SELECT 1
+      AND (
+        SELECT count(*)
         FROM replays.match_players AS player
         JOIN replays.match_players AS other_player ON other_player.brawlhalla_id = player.brawlhalla_id
         WHERE player.match_id = match.id AND other_player.match_id = other.id AND player.brawlhalla_id <> 0
-      )
+      ) > 0
   `
 }
