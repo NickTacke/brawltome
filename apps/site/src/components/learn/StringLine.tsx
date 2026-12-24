@@ -13,7 +13,7 @@ export function StringLine({ string }: { string: StringSoFar | null }) {
           {!hit.isTrue && <span className="text-record-loss"> (free for {hit.freeSteps} frames)</span>}
         </span>
       ))}
-      {string && <span className="ml-3 text-soft">{`${string.damage} damage, now at ${string.totalDamage}%`}</span>}
+      {string && <span className="ml-3 text-soft">{`${string.damage} damage, up to ${string.totalDamage}%`}</span>}
     </p>
   )
 }
