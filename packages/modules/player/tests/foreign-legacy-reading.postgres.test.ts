@@ -40,6 +40,7 @@ beforeAll(async () => {
       (116798009, 1855, 2067, 'Diamond', 146, 296, '2026-03-15T08:38:33Z', 'v2-legacy', '467', 467),
       (116798009, 4032, 4068, 'Valhallan', 4328, 5212, '2026-03-16T17:26:19Z', 'v2-legacy', '8627', 8627),
       (116798009, 1840, 2067, 'Diamond', 146, 297, '2026-03-17T09:52:55Z', 'v2-legacy', '3054', 3054),
+      (116798009, 4032, 4068, 'Valhallan', 4328, 5212, '2026-03-18T17:26:19Z', 'v2-legacy', '8629', 8629),
       (116798010, 4032, 4068, 'Valhallan', 4328, 5212, '2026-03-16T17:26:19Z', 'v2-legacy', '8628', 8628)
   `
 
@@ -60,6 +61,7 @@ describe('players 0027 drops the reading of somebody else', () => {
     expect([...(await storedGames())]).toEqual([
       { player: 116798009, games: 296 },
       { player: 116798009, games: 297 },
+      { player: 116798009, games: 5212 },
       { player: 116798010, games: 5212 },
     ])
   })
