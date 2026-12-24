@@ -4,6 +4,7 @@ import { importance } from './importance'
 import type { LegendLookup } from './legend-keys'
 import { resolveLegendKey } from './legend-keys'
 import { resultLabels } from './result-labels'
+import { inRunOrder } from './run-order'
 import type { StoredEsports, StoredPlacement } from './stored-esports'
 
 export type EsportsMode = '1v1' | '2v2'
@@ -135,17 +136,6 @@ function isPlayedOrForfeited(match: RawMatch): boolean {
   return hasScore || isOwnNoShow !== isTheirNoShow
 }
 
-// sets come latest first for most events; where every set has a start time, that time decides the order instead
-function inRunOrder(matches: RawMatch[]): RawMatch[] {
-  const isTimed = matches.every((match) => typeof match.startTime === 'number')
-
-  if (!isTimed) {
-    return [...matches].reverse()
-  }
-
-  return [...matches].sort((left, right) => (left.startTime ?? 0) - (right.startTime ?? 0))
-}
-
 // the record counts the sets that were played, a forfeit says nothing about how the player did
 function toSetRecord(sets: EsportsSet[]): SetRecord | null {
   const played = sets.filter((set) => !set.isForfeit)
@@ -161,7 +151,8 @@ function toSetRecord(sets: EsportsSet[]): SetRecord | null {
 
 function toResult(stored: StoredPlacement, matches: RawMatch[], legendLookup: LegendLookup): UnlabelledResult {
   const mode: EsportsMode = stored.mode === 1 ? '1v1' : '2v2'
-  const sets = inRunOrder(matches.filter(isPlayedOrForfeited)).map((match) => toSet(match, legendLookup))
+  const run = inRunOrder(matches.filter(isPlayedOrForfeited), stored.placement)
+  const sets = run.map((match) => toSet(match, legendLookup))
   const startTime = Math.floor(stored.startTime.getTime() / 1000)
 
   const finish = {
