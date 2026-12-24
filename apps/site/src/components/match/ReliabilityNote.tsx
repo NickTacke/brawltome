@@ -1,5 +1,5 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import { hasReliableNumbers } from '@brawltome/contracts'
+import { hasReliableNumbers } from '@brawltome/contracts/match-insights-rules'
 
 type ReliabilityNoteProps = { match: MatchDetailContract; insights: MatchInsights }
 

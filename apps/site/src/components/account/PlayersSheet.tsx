@@ -1,4 +1,4 @@
-import { MAX_PINNED_PLAYERS } from '@brawltome/contracts'
+import { MAX_PINNED_PLAYERS } from '@brawltome/contracts/limits'
 import { useState } from 'react'
 import type { PinnedPlayerRow, Verification } from './account-model'
 import { sheetStyle } from './account-styles'
