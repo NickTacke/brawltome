@@ -2,7 +2,7 @@ import type { ApiClient } from '@brawltome/api-keys'
 import { lockApiClient } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Database, TransactionSql } from '@brawltome/foundation'
-import { lockReplayFile, setFilePrivacy } from '@brawltome/replays'
+import { lockReplayFile, setFilePrivacy } from '../../match-visibility'
 import type { Parse } from './parses'
 
 // each client says for its own parse whether BrawlTome may show the match. a file several clients sent is private only

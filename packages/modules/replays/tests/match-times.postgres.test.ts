@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsTestModules } from '@brawltome/accounts/testing'
+import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
@@ -8,6 +8,7 @@ import { addListedAt } from '../migrations/0014-add-listed-at'
 import type { PatchReleaseDeps } from '../patch-release-upkeep'
 import { settlePatchesIfDue } from '../patch-release-upkeep'
 import { fakeReplay } from './fixtures/replays'
+import { replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const now = new Date('2027-02-10T12:00:00.000Z')
@@ -21,7 +22,7 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
   let logged: Array<{ event: string; patches: unknown }>
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_times', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_times', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {
@@ -244,7 +245,7 @@ describe.skipIf(!connectionString)('replays 0014 add listed_at migration', () =>
 
     database = await createTestDatabase({
       label: 'replays_listed_at',
-      modules: [...accountsTestModules, { ...replaysModule, migrations: before }],
+      modules: [...apiKeysTestModules, { ...replaysModule, migrations: before }],
     })
   }, 20_000)
 

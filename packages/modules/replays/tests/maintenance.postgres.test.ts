@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
 import { claimJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
-import { createMemoryObjectStore } from '../testing'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const dayMs = 24 * 60 * 60 * 1000
@@ -21,7 +19,7 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
   beforeAll(async () => {
     database = await createTestDatabase({
       label: 'replays_maintenance',
-      modules: [...accountsTestModules, replaysModule],
+      modules: replaysTestModules,
     })
   }, 20_000)
 

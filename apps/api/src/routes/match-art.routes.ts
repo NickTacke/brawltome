@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib'
-import { acceptsGzip } from '@brawltome/replay-api'
 import type { MatchArt } from '@brawltome/replays'
+import { acceptsGzip } from '@brawltome/replays'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'

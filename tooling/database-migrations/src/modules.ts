@@ -8,7 +8,6 @@ import type { BrawltomeModule } from '@brawltome/foundation'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
-import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { requestAdmissionModule } from '@brawltome/request-admission'
 import { statisticsModule } from '@brawltome/statistics'
@@ -29,7 +28,6 @@ export const migrationModules: readonly BrawltomeModule[] = [
   replayAnalysisModule,
   replaysModule,
   apiKeysModule,
-  replayApiModule,
   analyticsModule,
   legacyV2Module,
 ]

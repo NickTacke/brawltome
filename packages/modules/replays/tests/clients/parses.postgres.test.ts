@@ -3,9 +3,9 @@ import { createSiteKey } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { setClientLimits } from '../client-limits'
-import { countPublicParsesToday, findParse, isSentToday, readParseCounts, recordParse } from '../parses'
-import { replayApiTestModules } from './own-tables'
+import { setClientLimits } from '../../db/clients/limits'
+import { countPublicParsesToday, findParse, isSentToday, readParseCounts, recordParse } from '../../db/clients/parses'
+import { replaysTestModules } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -15,7 +15,7 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
   let siteB: string
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replay_api_parses', modules: replayApiTestModules })
+    database = await createTestDatabase({ label: 'replays_parses', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

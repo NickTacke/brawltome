@@ -1,6 +1,6 @@
 import type { PublicApiSection } from '@brawltome/foundation'
 
-export const replayApiSection: PublicApiSection = {
+export const replaysSection: PublicApiSection = {
   name: 'replay-api',
   title: 'Replays',
   description: [

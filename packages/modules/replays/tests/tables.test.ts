@@ -1,18 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { is } from 'drizzle-orm'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import * as replaysTables from '../db/tables'
-import { replaysModule } from '../index'
+import { replaysTestModules } from './testing'
 
 const tables = Object.values(replaysTables).flatMap((value) => (is(value, PgTable) ? [value] : []))
 
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'replays_tables', modules: [...accountsTestModules, replaysModule] })
+  database = await createTestDatabase({ label: 'replays_tables', modules: replaysTestModules })
 }, 20_000)
 
 afterAll(async () => {

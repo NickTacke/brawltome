@@ -21,7 +21,6 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readBoardPlaces, readPlayerBoardRanks } from '@brawltome/ranking'
-import { readReplayUsage } from '@brawltome/replay-api'
 import {
   createMatchArt,
   createReplayJobs,
@@ -30,6 +29,7 @@ import {
   readParseArt,
   readPatchNotes,
   readReplaysConfig,
+  readReplayUsage,
 } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { createS3ObjectStore } from '@brawltome/s3'

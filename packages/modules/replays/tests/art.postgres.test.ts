@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TransactionSql } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -12,7 +11,6 @@ import { queueArtJob, queueMatchArt, queueWarmJob } from '../art-queue'
 import { artFor, peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
-import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { inspectReplayQueue, noteWorkerReport } from '../maintenance'
@@ -21,11 +19,11 @@ import { findMatchRow } from '../match-row'
 import type { ReplaysDeps } from '../model'
 import { getMatch } from '../reads'
 import { storeReplayFile } from '../replay-files'
-import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
 import { fakeArtExport, fakePackedExport, packOf } from './fixtures/art'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
@@ -44,7 +42,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   let earlierWarmJobId: string
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_art', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_art', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

@@ -2,11 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { createReplayJobs, replaysModule } from '@brawltome/replays'
-import { createMemoryObjectStore } from '@brawltome/replays/testing'
+import { createReplayJobs } from '@brawltome/replays'
+import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -22,7 +21,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
   const objectStore = createMemoryObjectStore()
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'orpc_replays', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'orpc_replays', modules: replaysTestModules })
 
     const { accounts } = createPostgresAccounts(database)
 
@@ -38,10 +37,11 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     const runtime = {
       database,
       logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' as const }), usageReaders: [] },
       replays: { files: objectStore, art: null, operatorAccountIds: [signIn.account.id], isOpen: false },
     }
 
-    const router = createOrpcRouter([...accountsTestModules, replaysModule], runtime, {})
+    const router = createOrpcRouter(replaysTestModules, runtime, {})
 
     app = new Hono()
 

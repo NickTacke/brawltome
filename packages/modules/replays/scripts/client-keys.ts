@@ -2,9 +2,9 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { SiteHasKeyError } from '@brawltome/api-keys'
 import { createDatabase } from '@brawltome/foundation'
-import { ClientCommandError, runClientCommand } from '../cli'
+import { ClientCommandError, runClientCommand } from '../client-keys-cli'
 
-// the replay-api client command, against the database DATABASE_URL names; see cli.ts for its commands
+// the replay-api client command, against the database DATABASE_URL names; see client-keys-cli.ts for its commands
 
 const databaseUrl = process.env.DATABASE_URL
 

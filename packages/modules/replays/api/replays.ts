@@ -10,31 +10,27 @@ import {
   replayVisibilityAnswerSchema,
   replayVisibilityInputSchema,
 } from '@brawltome/contracts'
-import type { ObjectStore } from '@brawltome/replays'
-import {
-  peekParseArt,
-  readExtract,
-  readParseArt,
-  readPublicParseArt,
-  readReplayData,
-  readReplayTimeline,
-} from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ORPCError, ValidationError } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
-import { acceptsGzip } from '../accept-encoding'
-import type { ReplayClient } from '../client-limits'
-import { readClientLimits } from '../client-limits'
-import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
-import { describeParse } from '../parse-state'
-import type { Parse } from '../parses'
-import { findParse } from '../parses'
-import type { SubmitRefusal } from '../submit'
-import { reviveParse, submitParse } from '../submit'
-import { setParseVisibility } from '../visibility'
-import type { ReplayApiRuntime } from './runtime'
+import { peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
+import type { ReplayClient } from '../db/clients/limits'
+import { readClientLimits } from '../db/clients/limits'
+import type { Parse } from '../db/clients/parses'
+import { findParse } from '../db/clients/parses'
+import type { SubmitRefusal } from '../db/clients/submit'
+import { reviveParse, submitParse } from '../db/clients/submit'
+import { setParseVisibility } from '../db/clients/visibility'
+import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../domain/client-limits'
+import { readExtract } from '../extracts'
+import type { ObjectStore } from '../object-store'
+import { readReplayData } from '../replay-data'
+import { readReplayTimeline } from '../replay-timeline'
+import { acceptsGzip } from './accept-encoding'
+import { describeParse } from './describe-parse'
+import type { ReplaysRuntime } from './runtime'
 
 const tags = ['replay-api']
 const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
@@ -124,13 +120,13 @@ const gzippedJsonOutput = z.object({
   body: z.file(),
 })
 
-// what the sites we invite call with their key, server to server
-export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
+// what anybody with a key may call, server to server
+export function createPublicProcedures(runtime: ReplaysRuntime) {
   const { database, replays } = runtime
 
   function objectStore(): ObjectStore {
     if (!replays.files) {
-      throw new Error('replay-api needs an object store, and this process has none')
+      throw new Error('replays need an object store, and this process has none')
     }
 
     return replays.files

@@ -3,15 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
-import { apiKeysModule, createSiteKey } from '@brawltome/api-keys'
+import { createSiteKey } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { replayApiModule } from '@brawltome/replay-api'
 import type { ReplayJobs } from '@brawltome/replays'
-import { createReplayJobs, REPLAY_TIMELINE_TRIM, replaysModule } from '@brawltome/replays'
-import { createMemoryObjectStore } from '@brawltome/replays/testing'
+import { createReplayJobs, REPLAY_TIMELINE_TRIM } from '@brawltome/replays'
+import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -20,7 +18,7 @@ import { createOrpcRouter } from '../src/orpc/router'
 const connectionString = process.env.DATABASE_URL
 const secret = 'orpc-replay-privacy-test-secret'
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
-const modules = [...accountsTestModules, apiKeysModule, replaysModule, replayApiModule]
+const modules = replaysTestModules
 const line = realLine()
 
 type Parse = { id: string; status: string; visibility: string }

@@ -1,14 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import type { AccountApiContract } from '@brawltome/contracts'
 import { accountApiSchema, createdApiKeySchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { readReplayUsage, replayApiModule } from '@brawltome/replay-api'
-import { replaysModule } from '@brawltome/replays'
-import { createMemoryObjectStore } from '@brawltome/replays/testing'
+import { readReplayUsage } from '@brawltome/replays'
+import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -16,7 +14,7 @@ import { createOrpcRouter } from '../src/orpc/router'
 
 const connectionString = process.env.DATABASE_URL
 const secret = 'orpc-account-api-test-secret'
-const modules = [...apiKeysTestModules, replaysModule, replayApiModule] as const
+const modules = replaysTestModules
 
 type SiteCall = { method?: string; body?: unknown; internalSecret?: string }
 

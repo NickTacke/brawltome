@@ -1,6 +1,6 @@
 import type { ReplayArtContract, ReplayParseContract } from '@brawltome/contracts'
-import type { ExtractState } from '@brawltome/replays'
-import type { Parse } from './parses'
+import type { Parse } from '../db/clients/parses'
+import type { ExtractState } from '../extracts'
 
 const notDone = { patch: null, build: null, isReliable: null, failure: null, art: null }
 

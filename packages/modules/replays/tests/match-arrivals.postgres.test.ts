@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
 import { listPlayerMatches } from '../match-lists'
 import { fakeReplay } from './fixtures/replays'
+import { replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const evening = Date.parse('2026-12-22T19:00:00.000Z')
@@ -25,7 +24,7 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
   let database: TestDatabase
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_arrivals', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_arrivals', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

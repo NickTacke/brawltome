@@ -1,8 +1,9 @@
-import type { ModuleRuntime } from '@brawltome/foundation'
+import type { ApiKeysRuntime } from '@brawltome/api-keys'
 import type { ArtHosts } from '../art-addresses'
 import type { ObjectStore } from '../object-store'
 
-export type ReplaysRuntime = ModuleRuntime & {
+// api-keys' part counts the requests of a key
+export type ReplaysRuntime = ApiKeysRuntime & {
   replays: {
     // where replay files and timelines are kept; null without a bucket (local development)
     files: ObjectStore | null

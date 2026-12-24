@@ -1,4 +1,9 @@
-import type { ObjectStore } from './object-store'
+import { apiKeysTestModules } from '@brawltome/api-keys/testing'
+import { replaysModule } from '../index'
+import type { ObjectStore } from '../object-store'
+
+// the client tables point at the keys, so a test database needs both, in this order
+export const replaysTestModules = [...apiKeysTestModules, replaysModule] as const
 
 // keys() comes back sorted
 export function createMemoryObjectStore(): ObjectStore & { keys(): string[] } {

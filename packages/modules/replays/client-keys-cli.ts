@@ -9,8 +9,8 @@ import {
   setSiteRequestLimit,
 } from '@brawltome/api-keys'
 import type { Sql } from '@brawltome/foundation'
-import { readClientLimits, setClientLimits } from './client-limits'
-import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from './limits'
+import { readClientLimits, setClientLimits } from './db/clients/limits'
+import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from './domain/client-limits'
 
 // bun run replay-api-client create --name <site> [--daily-limit <parses>] [--request-limit <requests>]
 //   [--public] [--folder <dir>]
