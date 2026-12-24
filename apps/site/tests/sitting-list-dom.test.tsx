@@ -79,6 +79,7 @@ async function show(element: ReactNode): Promise<void> {
 }
 
 const lines = () => container.querySelectorAll('li').length
+const noteText = () => container.querySelector('h2 > span > span:last-child > span:last-child')?.textContent
 const foldButton = () => container.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
 describe('a sitting in everyone’s matches', () => {
@@ -86,7 +87,39 @@ describe('a sitting in everyone’s matches', () => {
     await show(<SittingList matches={matchesOf(1, 3)} now={now} isCut={false} showMoreCount={0} />)
 
     expect(container.querySelector('h2 a')?.getAttribute('href')).toBe('/player/10')
-    expect(container.querySelector('h2')?.textContent).toBe('player 10')
+    expect(container.querySelector('h2 a')?.textContent).toBe('player 10')
+  })
+
+  test('its head says how long ago the newest match somebody knows the time of was, folded or not', async () => {
+    const unknown = { ...matchOf(1), playedAt: null, arrivedAt: null }
+
+    await show(<SittingList matches={[unknown, ...matchesOf(7, 14)]} now={now} isCut showMoreCount={0} />)
+    expect(noteText()).toBe('7m ago')
+
+    await act(async () => foldButton()?.click())
+    expect(noteText()).toBe('7m ago')
+  })
+
+  test('its head goes by the newest played, also when an older one was read later', async () => {
+    const [newest, older] = matchesOf(2, 3)
+
+    if (!newest || !older) {
+      throw new Error('there are two matches')
+    }
+
+    await show(<SittingList matches={[older, newest]} now={now} isCut={false} showMoreCount={0} />)
+    expect(noteText()).toBe('2m ago')
+  })
+
+  test('its head says now for one just played, and the patch when nobody knows', async () => {
+    const noteOf = async (match: ListMatch) => {
+      await show(<SittingList matches={[match]} now={now} isCut={false} showMoreCount={0} />)
+
+      return noteText()
+    }
+
+    expect(await noteOf(matchOf(0))).toBe('now')
+    expect(await noteOf({ ...matchOf(0), playedAt: null, arrivedAt: null })).toBe('Patch 11.02')
   })
 
   test('stays open, and the same element, when newer matches come in and older ones are loaded', async () => {

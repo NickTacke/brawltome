@@ -148,7 +148,7 @@ describe('the matches page', () => {
     expect(html).toContain('href="https://api.test/auth/discord/login"')
     expect(html).toContain(`href="/match/${match.id}"`)
     expect(html).toContain('Mishima Dojo')
-    expect(html).toContain('>12m<')
+    expect(html).toContain('>12m ago<')
     expect(html).not.toContain('type="file"')
     expect(html).not.toContain('Yours')
   })
@@ -165,7 +165,6 @@ describe('the matches page', () => {
 
     expect(html).toContain('type="file"')
     expect(html).toContain('Ranked 1v1')
-    expect(html).toContain('>1L<')
     expect(html).toContain('>1–3<')
     expect(html).not.toContain('Show more')
   })
@@ -177,12 +176,15 @@ describe('the matches page', () => {
     expect(html).toContain('Show more')
   })
 
-  test('a session that may go on behind Show more tells no record yet', async () => {
-    const mine = { ...yourMatches, matches: [summary()], nextCursor: 'next' }
+  test('a session tells its record, unless it is one match or may go on behind Show more', async () => {
+    const two = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
 
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
+    const listed = (matches: Array<ReturnType<typeof summary>>, nextCursor: string | null) =>
+      renderInRouter(<MatchesView page={signedInPage({ mine: { ...yourMatches, matches, nextCursor } })} />)
 
-    expect(html).not.toContain('>1L<')
+    expect(await listed(two, null)).toContain('>2L<')
+    expect(await listed(two, 'next')).not.toContain('>2L<')
+    expect(await listed([summary()], null)).not.toContain('>1L<')
   })
 
   test('a sitting that may go on behind Show more tells no record yet', async () => {
@@ -223,15 +225,6 @@ describe('the matches page', () => {
     const current = [...html.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)</g)].map(([, label]) => label)
 
     expect(current).toEqual(['Everyone', '2v2'])
-  })
-
-  test('a line that shares its time with the one above still says it to a screen reader', async () => {
-    const mine = { ...yourMatches, matches: [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })] }
-
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
-
-    expect(html.match(/>12m</g)).toHaveLength(2)
-    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
   })
 
   test('a queue without matches says which one', async () => {
@@ -311,6 +304,15 @@ describe('a search of the matches', () => {
     expect(html).toContain('>70 matches</h2>')
     expect(html).toMatch(recordHtml(40, 29))
     expect(html).toContain('Show more')
+  })
+
+  test('tells on its lines when each was, also to a screen reader where the one above said it', async () => {
+    const matches = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
+    const mine = { ...yourMatches, matches, found: { games: 2, wins: 0, draws: 0 } }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)
+
+    expect(html.match(/>12m</g)).toHaveLength(2)
+    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
   })
 
   test('says one match, not one matches', async () => {

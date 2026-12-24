@@ -1,5 +1,4 @@
 import type { ListMatch } from '../matches-model'
-import { agoMarksOf } from './ago-marks'
 import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
@@ -27,18 +26,11 @@ function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps
   const record = isWhole && matches.length > 1 ? recordOf(matches, lead.brawlhallaId) : null
   const shown = isOpen ? matches : matches.slice(0, foldedTo)
 
-  const agoMarks = agoMarksOf(shown, now)
-
   return (
-    <ListSection id={id} title={<SittingTitle players={players} />} record={record}>
+    <ListSection id={id} title={<SittingTitle sitting={sitting} now={now} />} record={record}>
       <ul>
-        {shown.map((match, place) => (
-          <MatchLine
-            key={match.id}
-            line={lineOf(match, lead.brawlhallaId)}
-            playerId={lead.brawlhallaId}
-            mark={agoMarks[place]}
-          />
+        {shown.map((match) => (
+          <MatchLine key={match.id} line={lineOf(match, lead.brawlhallaId)} playerId={lead.brawlhallaId} />
         ))}
       </ul>
       {matches.length > foldedTo ? (
