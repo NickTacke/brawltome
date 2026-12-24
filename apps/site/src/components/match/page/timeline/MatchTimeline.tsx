@@ -147,7 +147,7 @@ function SeekLine({ story, replay, time, onSeek, children }: SeekLineProps) {
         aria-valuemin={0}
         aria-valuemax={Math.round(durationMs / 1000)}
         aria-valuenow={0}
-        className="h-full cursor-pointer touch-none rounded-md outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        className="h-full cursor-pointer touch-none rounded-md select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         onKeyDown={onKeyDown}
         {...handlers}
       >
