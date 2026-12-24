@@ -1,4 +1,4 @@
-import { parseArtPath } from './art-paths'
+import { isSheetPath } from './art-paths'
 
 // a format 4 art group (art/<fingerprint>.json), a pre-drawn set or a match's own group beside sets, names its sheets
 // and their weight sheets (ArtGroupFormat4 in packages/replay-art/src/format.ts). it is stored only once the bucket
@@ -53,10 +53,6 @@ function sheetAndWeights(sheet: unknown): string[] | null {
   }
 
   return [sheet.src, ...weights]
-}
-
-function isSheetPath(value: unknown): value is string {
-  return typeof value === 'string' && parseArtPath(value)?.kind === 'sheet'
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

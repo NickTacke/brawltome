@@ -3,6 +3,7 @@ import { levelLayoutSchema, matchInsightsSchema } from '@brawltome/contracts'
 import type { ModuleLogger } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
+import { readJson } from './json'
 import { insightsKey } from './keys'
 import { mapFilePathOf } from './match-map-file'
 import type { StoredMatchRow } from './match-row'
@@ -113,7 +114,7 @@ async function readLayout(
   path: string,
 ): Promise<MapLayout | null> {
   const bytes = await artStore?.get(path)
-  const mapFile = bytes ? mapFileSchema.safeParse(parseJson(bytes)) : null
+  const mapFile = bytes ? mapFileSchema.safeParse(readJson(bytes)) : null
 
   if (mapFile?.success) {
     return { path, layout: mapFile.data.layout }
@@ -124,14 +125,6 @@ async function readLayout(
   logger.error('replays.map_layout.unreadable', undefined, { path, reason })
 
   return null
-}
-
-function parseJson(bytes: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes))
-  } catch {
-    return undefined
-  }
 }
 
 async function insightsWithoutLayout(

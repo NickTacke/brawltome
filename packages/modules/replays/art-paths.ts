@@ -32,6 +32,10 @@ export function parseArtPath(path: string): { kind: ArtFileKind; contentType: st
   return { kind: rule.kind, contentType: rule.contentType }
 }
 
+export function isSheetPath(value: unknown): value is string {
+  return typeof value === 'string' && parseArtPath(value)?.kind === 'sheet'
+}
+
 export function verifyArtFile(path: string, bytes: Uint8Array): string | null {
   const parsed = parseArtPath(path)
 
