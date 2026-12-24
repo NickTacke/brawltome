@@ -97,6 +97,7 @@ describe('a player’s record', () => {
     return {
       matchId,
       hasTeams: false,
+      stocks: 3,
       parsedAt: matchId === 'b' ? later : at,
       slot,
       brawlhallaId,
