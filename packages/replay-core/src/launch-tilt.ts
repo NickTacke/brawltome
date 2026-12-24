@@ -2,7 +2,7 @@
 // body instead of their feet. no Node APIs. the rules are Entity's `_-61V` in 11.00 (0x08bb-0x0cc5), as
 // `bhnative dump --code` prints them; compared with the game's own replays frame by frame
 import { lastLaunchBefore, launchDirection } from './launches.ts'
-import { velocityAt } from './motion.ts'
+import { positionAt, velocityAt } from './motion.ts'
 import type { ReplayLaunch } from './replay-timeline.ts'
 import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
@@ -17,6 +17,8 @@ const TILT = {
   firstFall: 1.44,
   // how much of their speed towards a wall a player keeps when they bounce off it
   wallBounce: 0.8,
+  // slower than this to the side, a hit hardly moves a player, wall or not
+  minWallSpeed: 5,
 }
 
 // angle is in radians, clockwise. x and y go from the player's feet to where their art's origin is drawn
@@ -30,28 +32,32 @@ function launchVelocity({ strength, angle }: ReplayLaunch): Velocity {
   return { x: direction.x * strength, y: direction.y * strength }
 }
 
-// hitsInARow lists a player's launches around this one that come a step apart, as from a move that hits at every step
-function hitsInARow(timeline: Timeline, launch: ReplayLaunch): ReplayLaunch[] {
-  const hits = timeline.launches?.filter(({ victim }) => victim === launch.victim) ?? []
-  // the same for all hits that come a step apart
-  const startOfRow = (hit: ReplayLaunch) => hit.step - hits.indexOf(hit)
+// lastOfRow is the last of the hits on a player that go on from this one a step apart, as in a move that hits at every
+// step
+function lastOfRow(timeline: Timeline, launch: ReplayLaunch): ReplayLaunch {
+  const isFromHere = ({ victim, step }: ReplayLaunch) => victim === launch.victim && step >= launch.step
+  const hits = timeline.launches?.filter(isFromHere) ?? []
 
-  return hits.filter((hit) => startOfRow(hit) === startOfRow(launch))
+  return hits.find(({ step }, index) => (hits[index + 1]?.step ?? Infinity) > step + 1) ?? launch
 }
 
-// bouncesOffWall says whether hits in a row hold a player against a wall. only the flight after the last of them is
-// recorded turned around, but the game has them bounce at each
+// bouncesOffWall says whether a hit sends a player into the wall that the last hit of its row throws them off. only that
+// flight is recorded turned around, but the game has them bounce at each hit
 function bouncesOffWall(timeline: Timeline, launch: ReplayLaunch): boolean {
-  const hits = hitsInARow(timeline, launch)
-  const [first, last] = [hits[0], hits.at(-1)]
+  const { victim } = launch
+  const stepAfterRow = lastOfRow(timeline, launch).step + 1
+  const place = positionAt(timeline, victim, launch.step + 1)
+  const placeAfter = positionAt(timeline, victim, stepAfterRow)
+  const flightAfter = velocityAt(timeline, victim, stepAfterRow)
+  const towardsWall = launchVelocity(launch).x
 
-  if (!first || !last || !valueAt(timeline.state[String(launch.victim)]?.onWall, first.step)) {
+  if (!place || !placeAfter || !flightAfter || Math.abs(towardsWall) < TILT.minWallSpeed) {
     return false
   }
 
-  const after = velocityAt(timeline, launch.victim, last.step + 1)
+  const isHeld = Math.abs(place.x - placeAfter.x) < 1
 
-  return after !== undefined && after.x * launchVelocity(last).x < 0
+  return isHeld && flightAfter.x * towardsWall < 0
 }
 
 // flightOf is how a launch sends a player off before the next hit
