@@ -8,7 +8,7 @@ clients sent in `db/clients/`.
 
 ## What it owns
 
-The `replays` schema, described in `db/tables.ts`. The main tables:
+The `replays` schema, made by `migrations/`. The main tables:
 
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
@@ -110,7 +110,7 @@ BrawlTome match with no uploader, unless its sender keeps it private; anything e
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
-Who sent which file, and how many they may send, is in three tables, described in `db/clients/tables.ts`:
+Who sent which file, and how many they may send, is in three tables:
 
 - `client_limits`: the daily limit of a client with one of its own (`daily_parse_limit`), and whether it is public
   (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public

@@ -380,7 +380,6 @@
         "@orpc/openapi": "1.16.2",
         "@orpc/server": "1.16.2",
         "@orpc/zod": "1.16.2",
-        "drizzle-orm": "0.45.4",
         "postgres": "3.4.9",
         "zod": "4.6.7",
       },
