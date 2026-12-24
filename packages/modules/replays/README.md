@@ -159,9 +159,8 @@ The result is trimmed on each read. The timeline has every player's and game obj
 takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
 extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes up one whenever it keeps something new.
 
-`readParseArt` follows a merge to the match that holds the art. For a public key, `readPublicParseArt` puts new art last
-in the queue, and queues none past the shared daily total. Art counts for the day it was asked for, also once a visitor
-moved it up.
+For a public key, `readPublicParseArt` puts new art last in the queue, and queues none past the shared daily total. Art
+counts for the day it was asked for, also once a visitor moved it up.
 
 ### Keys of invited sites
 

@@ -41,7 +41,8 @@ export function listRecentMatches(deps: MatchListDeps, input: MatchListInput): P
   return listMatches(deps, namesEveryPlayer(deps.sql), input)
 }
 
-// isListed is a condition on `match`
+// isListed is a condition on `match`. no match is ever merged into another, but the lists' indexes only cover those with
+// merged_into null, so the query says so
 export async function listMatches(
   deps: MatchListDeps,
   isListed: ReturnType<typeof playedBy>,

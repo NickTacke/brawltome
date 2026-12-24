@@ -552,26 +552,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     })
   })
 
-  test('a parse whose match was merged answers the art of the match it was merged into', async () => {
-    const mergedId = await apiMatch()
-    const digest = await digestOf(mergedId)
-    const survivorId = await parsedMatch()
-    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-
-    expect(await exportArt(claimed)).toBe('completed')
-
-    const ready = {
-      state: 'ready' as const,
-      manifestUrl: `${artBaseUrl}/matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`,
-      baseUrl: artBaseUrl,
-    }
-
-    expect(await readParseArt(artReadDeps(), digest)).toEqual(ready)
-    expect(await peekParseArt(artReadDeps(), digest)).toEqual(ready)
-  })
-
   test('a process without an art bucket reads a parse as none and queues nothing', async () => {
     const digest = await digestOf(await apiMatch())
 
@@ -919,23 +899,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await artOf(matchId)).toMatchObject({ state: 'ready', manifestKey })
     expect(deps.artStore.keys()).toContain(manifestKey)
-  })
-
-  test('a replaced manifest that a merged match still points at is kept', async () => {
-    const mergedId = await parsedMatch()
-    const mergedJob = (await claimArtJob(deps, report)) as ClaimedArtJob
-    const survivorId = await parsedMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-    await exportArt(mergedJob)
-
-    const sharedKey = `matches/${survivorId}/dev-1-${mergedJob.leaseToken}/manifest.json`
-    const survivorJob = (await claimArtJob(deps, report)) as ClaimedArtJob
-
-    expect(survivorJob.matchId).toBe(survivorId)
-    expect(await exportArt(survivorJob)).toBe('completed')
-    expect((await artOf(mergedId))?.manifestKey).toBe(sharedKey)
-    expect(deps.artStore.keys()).toContain(sharedKey)
   })
 
   test('only files the art bucket lacks are asked for', async () => {
@@ -1300,22 +1263,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     await queueArtJob(deps, matchId)
 
     expect(await artJobs()).toHaveLength(1)
-  })
-
-  test('a job for a match that was merged writes the manifest under the surviving match', async () => {
-    const mergedId = await parsedMatch()
-    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
-    const survivorId = await parsedMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-
-    expect(await exportArt(claimed)).toBe('completed')
-
-    const manifestKey = `matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`
-
-    expect(await artOf(survivorId)).toMatchObject({ state: 'ready', manifestKey })
-    expect(deps.artStore.keys()).toContain(manifestKey)
-    expect(deps.artStore.keys().filter((key) => key.includes(mergedId))).toEqual([])
   })
 
   test('art from a line a re-parse has since replaced is refused, and the job runs again', async () => {

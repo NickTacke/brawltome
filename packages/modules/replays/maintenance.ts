@@ -101,8 +101,7 @@ async function queueReparses(transaction: TransactionSql, build: string): Promis
     SELECT match.digest, 'reparse'
     FROM replays.matches AS match
     JOIN replays.replay_files AS file ON file.digest = match.digest
-    WHERE file.deleted_at IS NULL AND match.merged_into IS NULL AND match.build <> ${build}
-      AND match.timeline_key IS NOT NULL
+    WHERE file.deleted_at IS NULL AND match.build <> ${build} AND match.timeline_key IS NOT NULL
     ORDER BY file.patch, file.digest
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `

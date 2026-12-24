@@ -155,6 +155,5 @@ async function matchOfFile(
     return null
   }
 
-  // the file's own match may since have been merged into another, and that one holds the art
   return find(sql, match.id)
 }

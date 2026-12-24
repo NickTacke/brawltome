@@ -10,7 +10,7 @@ import { unstoredArtPaths } from './art-stored'
 import { unstoredSheetsProblem } from './art-upload'
 import type { CompleteOutcome } from './jobs'
 import { artPackKey, manifestKey } from './keys'
-import { MAX_ART_FILE_BYTES, MAX_MERGE_HOPS } from './limits'
+import { MAX_ART_FILE_BYTES } from './limits'
 import type { ReplaysDeps } from './model'
 import type { ObjectStore } from './object-store'
 
@@ -347,39 +347,37 @@ async function storeMatchArt(
     return 'lease-lost'
   }
 
-  const survivorId = await survivingMatchId(sql, matchId)
-  const key = object.keyOf(survivorId, line.build, job.leaseToken)
+  const key = object.keyOf(matchId, line.build, job.leaseToken)
 
   // the object first, so a match marked ready always has one
   await artStore.put(key, object.bytes, object.contentType)
 
-  let replacedKeys: string[] = []
+  let replacedKey: string | null = null
 
   const outcome = await finishJob(sql, job, async (transaction) => {
-    const marked = await markReady(transaction, { ...job, matchId, survivorId }, key, result)
+    const marked = await markReady(transaction, { ...job, matchId }, key, result)
 
     if (marked === 'line-replaced') {
       return marked
     }
 
-    replacedKeys = marked.replacedKeys
+    replacedKey = marked.replacedKey
 
     return marked.isOutdated ? 'run-again' : 'done'
   })
 
   // an accepted one replaces the ones before it; a refused one goes itself. a page still loading a replaced pack loses
   // the files it hasn't read yet, which a reload mends
-  const unusedKeys = outcome === 'completed' ? replacedKeys : [key]
+  const unusedKey = outcome === 'completed' ? replacedKey : key
 
-  for (const unusedKey of unusedKeys) {
+  if (unusedKey) {
     await deleteUnlessInUse(stores, unusedKey)
   }
 
   return outcome
 }
 
-// a key may still be in use: a duplicate completion of the same attempt published it, or a merged match still
-// points at a manifest its survivor replaced
+// a key may still be in use: a duplicate completion of the same attempt published it
 export async function deleteUnlessInUse(stores: { sql: Sql; artStore: ObjectStore }, key: string): Promise<void> {
   const [inUse] = await stores.sql`SELECT 1 FROM replays.matches WHERE art_manifest_key = ${key} LIMIT 1`
 
@@ -394,22 +392,17 @@ export async function deleteUnlessInUse(stores: { sql: Sql; artStore: ObjectStor
 // older than one first reported while its job ran is kept but stays queued: the format re-queue passed this match by
 async function markReady(
   transaction: TransactionSql,
-  job: { id: string; matchId: string; survivorId: string; timelineKey: string | null },
+  job: { id: string; matchId: string; timelineKey: string | null },
   key: string,
   result: ArtResult,
-): Promise<{ replacedKeys: string[]; isOutdated: boolean } | 'line-replaced'> {
-  const matchIds = [...new Set([job.matchId, job.survivorId])]
-
-  const matches = await transaction<Array<{ id: string; timelineKey: string | null; manifestKey: string | null }>>`
-    SELECT id, timeline_key AS "timelineKey", art_manifest_key AS "manifestKey" FROM replays.matches
-    WHERE id = ANY(${matchIds}::uuid[])
-    ORDER BY id
+): Promise<{ replacedKey: string | null; isOutdated: boolean } | 'line-replaced'> {
+  const [match] = await transaction<Array<{ timelineKey: string | null; manifestKey: string | null }>>`
+    SELECT timeline_key AS "timelineKey", art_manifest_key AS "manifestKey" FROM replays.matches
+    WHERE id = ${job.matchId}
     FOR UPDATE
   `
 
-  const exported = matches.find((match) => match.id === job.matchId)
-
-  if (exported?.timelineKey !== job.timelineKey) {
+  if (match?.timelineKey !== job.timelineKey) {
     return 'line-replaced'
   }
 
@@ -421,14 +414,10 @@ async function markReady(
   await transaction`
     UPDATE replays.matches SET art_state = ${state}, art_manifest_key = ${key}, art_format = ${result.artFormat},
       art_failure = NULL
-    WHERE id = ANY(${matchIds}::uuid[])
+    WHERE id = ${job.matchId}
   `
 
-  const replacedKeys = matches.flatMap((match) =>
-    match.manifestKey && match.manifestKey !== key ? [match.manifestKey] : [],
-  )
-
-  return { replacedKeys: [...new Set(replacedKeys)], isOutdated }
+  return { replacedKey: match.manifestKey === key ? null : match.manifestKey, isOutdated }
 }
 
 // only a newer format first reported after the claim counts: one reported before it is a format the worker no longer
@@ -450,25 +439,6 @@ async function lineOf(sql: Sql, matchId: string): Promise<MatchLine | null> {
   `
 
   return line ?? null
-}
-
-// a match merged into another shows the art under the one it was merged into
-async function survivingMatchId(sql: Sql, matchId: string): Promise<string> {
-  let currentId = matchId
-
-  for (let hop = 0; hop < MAX_MERGE_HOPS; hop++) {
-    const [row] = await sql<Array<{ mergedInto: string | null }>>`
-      SELECT merged_into AS "mergedInto" FROM replays.matches WHERE id = ${currentId}
-    `
-
-    if (!row?.mergedInto) {
-      return currentId
-    }
-
-    currentId = row.mergedInto
-  }
-
-  return currentId
 }
 
 async function saveMaps(transaction: TransactionSql, result: ArtResult): Promise<void> {

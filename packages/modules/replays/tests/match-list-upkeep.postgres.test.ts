@@ -399,15 +399,4 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     expect(await stringsOf(matchId)).toEqual(['null', null])
     expect((await matchOf(matchId))?.isTried).toBe(false)
   })
-
-  test('a merged match is left alone', async () => {
-    const survivor = await parsedMatch()
-    const merged = await parsedMatch()
-
-    await forget(merged)
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivor} WHERE id = ${merged}`
-    await fillMatchLists(deps)
-
-    expect(await stringsOf(merged)).toEqual([null, null])
-  })
 })
