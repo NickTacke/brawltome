@@ -10,7 +10,7 @@ import { startLivePlay } from '../src/player/live-play'
 import { FakeWorker } from './support/fake-worker'
 import { knockedOut, momentAt } from './support/look'
 
-const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [] }
+const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [], bytes: {} }
 
 const reader = createLookReader(names, [
   { slot: 1, name: 'One' },

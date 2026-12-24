@@ -261,7 +261,10 @@ export class Player {
       setup,
       moves: combo.moves,
       input: settings,
-      onReady: () => events.onState('playing'),
+      onReady: () => {
+        events.onState('playing')
+        art.loadRest().catch((error: unknown) => this.tell(error))
+      },
       onString: events.onString,
       onVerdict: events.onVerdict,
       onStartOver: () => {

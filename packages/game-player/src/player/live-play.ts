@@ -44,7 +44,7 @@ export function startLivePlay(options: LivePlayOptions) {
   let usedAt: number | null = null
 
   const onStep = ({ moment, strings, events, at, owed }: Stepped) => {
-    last = reader.matchOf(moment.look, last)
+    last = reader.matchOf(moment.look, { before: last, hasCrates: isFreePlay })
     between.add(last, { askedAt: at, arrivedAt: performance.now(), owed })
 
     for (const string of strings) {

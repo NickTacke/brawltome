@@ -9,10 +9,16 @@ export type ArtNames = {
   cameraBounds: Rect
   animations: Array<[string, string]>
   objectAnimations: Array<[string, string]>
+  // the size of every file of the art, by its path
+  bytes: Record<string, number>
 }
 
 function isArtNames(value: unknown): value is ArtNames {
-  return typeof value === 'object' && value !== null && 'cameraBounds' in value && 'objectAnimations' in value
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ['cameraBounds', 'objectAnimations', 'bytes'].every((key) => key in value)
+  )
 }
 
 export async function loadAbout(gameUrl: string): Promise<AboutGame> {

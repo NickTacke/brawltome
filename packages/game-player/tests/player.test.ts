@@ -10,7 +10,7 @@ import { Player } from '../src/player/player'
 import { FakeWorker } from './support/fake-worker'
 import { lookAt } from './support/look'
 
-const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [] }
+const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [], bytes: {} }
 const nativeFetch = globalThis.fetch
 let worker: FakeWorker
 let settings: PlayerSettings
@@ -68,7 +68,7 @@ afterEach(() => {
 function open(comboId?: string) {
   const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
   const reader = createLookReader(names, [])
-  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon }
+  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest: async () => {} }
   const leave = mock()
 
   const page = {

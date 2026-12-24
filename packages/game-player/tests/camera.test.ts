@@ -3,7 +3,13 @@ import { viewOf } from '../src/picture/camera'
 import { createLookReader } from '../src/picture/match-of-look'
 import { lookAt } from './support/look'
 
-const names = { cameraBounds: { x: -5000, y: -5000, width: 16000, height: 9000 }, animations: [], objectAnimations: [] }
+const names = {
+  cameraBounds: { x: -5000, y: -5000, width: 16000, height: 9000 },
+  animations: [],
+  objectAnimations: [],
+  bytes: {},
+}
+
 const room = { leastWidth: 1600, around: 600 }
 
 const reader = createLookReader(names, [

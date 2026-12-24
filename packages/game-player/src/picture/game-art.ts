@@ -16,6 +16,8 @@ export type GameArt = {
   loadMatches: (matches: Match[]) => Promise<void>
   // everything the first player can do with a weapon
   loadWeapon: (weapon: string) => Promise<void>
+  // what may come up while they play: their other weapons, ready to draw, and the rest as files in the browser's cache
+  loadRest: () => Promise<void>
 }
 
 // what both players do without a weapon: stand, get hit, dodge
@@ -32,6 +34,7 @@ export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise
   const manifestUrl = `${baseUrl}manifest.json`
   const [about, names] = await Promise.all([loadAbout(gameUrl), loadArtNames(manifestUrl)])
   const reader = createLookReader(names, about.players)
+  const weapons = about.players.find(({ slot }) => slot === 1)?.weapons ?? {}
   const art = brawltomeArt({ manifestUrl, baseUrl, isOnDemand: true })
 
   // the art reads nothing of the timeline but its animations, and those are the manifest's own
@@ -49,6 +52,34 @@ export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise
 
   const inClass = (wanted: string) =>
     names.animations.flatMap(([animationClass], index) => (animationClass === wanted ? [index] : []))
+
+  const loadWeapon = async (weapon: string) => {
+    const weaponClass = weapons[weapon]
+
+    if (!weaponClass) {
+      throw new Error(`the game of ${gameUrl} has no ${weapon}`)
+    }
+
+    await art.loadAnimations([
+      { slot: '1', indexes: [...inClass(weaponClass), ...inClass(unarmedClass)] },
+      { slot: '2', indexes: inClass(unarmedClass) },
+    ])
+  }
+
+  // one after another, as the game itself may still be loading
+  const loadRest = async () => {
+    for (const weapon of Object.keys(weapons)) {
+      await loadWeapon(weapon)
+    }
+
+    for (const path of Object.keys(names.bytes)) {
+      const response = await fetch(`${baseUrl}${path}`, { signal, priority: 'low' })
+
+      await response.arrayBuffer()
+    }
+  }
+
+  let rest: Promise<void> | undefined
 
   return {
     art,
@@ -70,17 +101,11 @@ export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise
         { indexes: new Set(objects.flatMap(({ animation }) => animationsIn(animation))) },
       ])
     },
-    loadWeapon: async (weapon) => {
-      const weaponClass = about.players.find(({ slot }) => slot === 1)?.weapons[weapon]
+    loadWeapon,
+    loadRest: () => {
+      rest ??= loadRest()
 
-      if (!weaponClass) {
-        throw new Error(`the game of ${gameUrl} has no ${weapon}`)
-      }
-
-      await art.loadAnimations([
-        { slot: '1', indexes: [...inClass(weaponClass), ...inClass(unarmedClass)] },
-        { slot: '2', indexes: inClass(unarmedClass) },
-      ])
+      return rest
     },
   }
 }

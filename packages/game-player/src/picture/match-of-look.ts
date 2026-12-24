@@ -16,7 +16,7 @@ import type { ArtNames } from './about-game'
 type AnimationRun = ReplayPlayerState['animation'][number]
 type Name = [string, string]
 
-// it lies about from the match's start, and practice needs no weapons from the ground
+// a weapon lies about from the match's start, which a combo has no use for
 const crateClass = 'a__AnimationWeaponCrate'
 
 const keyOf = ([animationClass, name]: Name) => `${animationClass} ${name}`
@@ -51,6 +51,13 @@ function renumbered(run: AnimationRun, number: number | undefined, before: Anima
   return before ? [step, before[1], before[2], before[3]] : [step, null, 0, 0]
 }
 
+export type MatchOptions = {
+  // the step before it, for a player whose animation has no art
+  before?: Match
+  // whether the weapons on the ground show
+  hasCrates?: boolean
+}
+
 export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
   const playerNumber = numbersOf(names.animations)
   const objectNumber = numbersOf(names.objectAnimations)
@@ -66,7 +73,7 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
   const objectOf = (object: LineObject, own: Name[]): ReplayObject[] => {
     const numbers = object.animation.map(([, index]) => (index === null ? null : objectNumber(own[index])))
 
-    if (object.class === crateClass || numbers.includes(undefined)) {
+    if (numbers.includes(undefined)) {
       return []
     }
 
@@ -88,10 +95,10 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
     return { ...state, slot: Number(slot), animation }
   }
 
-  // before is the step before it, for a player whose animation has no art
-  const matchOf = (look: Look, before?: Match): Match => {
+  const matchOf = (look: Look, { before, hasCrates = false }: MatchOptions = {}): Match => {
     const { every, ...tracks } = look.positions
     const ownObjectNames = look.objectAnimations ?? []
+    const objects = (look.objects ?? []).filter((object) => hasCrates || object.class !== crateClass)
 
     return matchFrom({
       stepMs: STEP_MS,
@@ -103,7 +110,7 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
       animations,
       objectAnimations,
       objectLooks: (look.objectLooks ?? []).map(lookOf),
-      objects: (look.objects ?? []).flatMap((object) => objectOf(object, ownObjectNames)),
+      objects: objects.flatMap((object) => objectOf(object, ownObjectNames)),
       state: Object.keys(look.state).map((slot) => stateOf(look, slot, before)),
       positions: {
         every,
