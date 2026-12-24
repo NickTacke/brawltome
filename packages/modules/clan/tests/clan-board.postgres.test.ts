@@ -251,6 +251,18 @@ describe('readClanBoard', () => {
     expect(entries).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: null }])
   })
 
+  test('shows no points of last week while the next week is being counted', async () => {
+    const weekAfterSnapshot = daysAgo(-3)
+
+    await database.sql`INSERT INTO clans.weekly_snapshot_runs (week_starting) VALUES (${weekAfterSnapshot})`
+
+    const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
+
+    await database.sql`DELETE FROM clans.weekly_snapshot_runs WHERE completed_at IS NULL`
+
+    expect(entries[0]).toMatchObject({ clanName: 'Horns', weekRank: 2, lastWeekPoints: null })
+  })
+
   test('shows the points of last week until the day before the next week', async () => {
     const sixDaysAfterSnapshot = daysAgo(-2).toISOString().slice(0, 10)
 
