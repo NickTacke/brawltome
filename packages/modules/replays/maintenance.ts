@@ -19,7 +19,7 @@ const KEPT_PATCHES = 2
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
-): Promise<{ isNewBuild: boolean }> {
+): Promise<void> {
   const sql = deps.database.sql
 
   await notePatches(sql, [...report.patches, ...(report.libraryPatches ?? [])])
@@ -39,7 +39,7 @@ export async function noteWorkerReport(
     }
   }
 
-  return noteBuild(sql, report.build)
+  await noteBuild(sql, report.build)
 }
 
 // only for the newest patch, as an older one has too few matches left to come. a worker that draws no sets reports no
@@ -78,19 +78,15 @@ async function noteArtFormat(sql: Sql, format: number): Promise<void> {
 }
 
 // one transaction, so a build is only recorded once its re-parses are queued
-async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean }> {
-  return sql.begin(async (transaction) => {
+async function noteBuild(sql: Sql, build: string): Promise<void> {
+  await sql.begin(async (transaction) => {
     const inserted = await transaction`
       INSERT INTO replays.builds (build) VALUES (${build}) ON CONFLICT DO NOTHING
     `
 
-    if (inserted.count === 0) {
-      return { isNewBuild: false }
+    if (inserted.count === 1) {
+      await queueReparses(transaction, build)
     }
-
-    await queueReparses(transaction, build)
-
-    return { isNewBuild: true }
   })
 }
 
