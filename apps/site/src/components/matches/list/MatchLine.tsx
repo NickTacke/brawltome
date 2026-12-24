@@ -82,8 +82,7 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
-      {/* opening a match has its art drawn, and one nobody opened for a while read again, so a hover must not */}
-      <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${lineGrid}`}>
+      <Link to="/match/$id" params={{ id: match.id }} className={`${lineLook} ${lineGrid}`}>
         <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
           <MapCell match={match} />
           {best ? <BestString string={best} /> : null}

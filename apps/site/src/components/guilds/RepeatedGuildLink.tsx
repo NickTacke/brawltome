@@ -11,7 +11,6 @@ export function RepeatedGuildLink({ guildId, children }: RepeatedGuildLinkProps)
     <Link
       to="/guild/$id"
       params={{ id: String(guildId) }}
-      preload={false}
       tabIndex={-1}
       aria-hidden="true"
       className={aboveRowLinkStyle}
