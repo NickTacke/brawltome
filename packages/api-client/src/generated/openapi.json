@@ -16,6 +16,11 @@
       "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours\nto show, longest in 2v2.\n\n## Standings\n\nPlayers and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier\nseason, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours\nbehind.\n\n`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.\n\n## History\n\nA point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every\nchange. Before that there are a few in 1v1 and hardly any in 2v2.\n\nWith `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.\n\n## Sessions\n\n1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before\n`startedAt`.\n\n## Ladders\n\nA ladder says how good a rating is. To place a player, take the ladder of their standing's region and in it the last\nstep at or under their rating: a `topPercent` of 10 puts them in the top 10%. Without such a step they are below\neveryone on it. Read a ladder once and use it for all your players.\n\nIt only has this season, so check that `season` is the one on their standing. On the day a season starts a ladder\nfills from the best players down. Until we notice the new season, which can take the rest of that day, it still has\nthe old number and players of both. Shares are right a day later."
     },
     {
+      "name": "guilds",
+      "x-displayName": "Guilds",
+      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `lastWeek`: the game's own ranking of the last week that ended, its top 2,000.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow within a day.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 12 hours, and at their members once a day. The others get a look once a\nweek, or when somebody opens them on BrawlTome. `seenAt` says when that was. Ratings are at most an hour behind the\nladder. For the Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
+    },
+    {
       "name": "legends",
       "x-displayName": "Legends",
       "description": "Who plays a legend best. In ranked 1v1 a player has an Elo on every legend they pick, next to their own Elo.\n\n## Boards\n\nA legend has a board of everybody with 1800 Elo or more and at least 10 games on it this season. We look at a player\nagain usually within a day of a game, later when many play near the end of a season. `seenAt` says when that was.\nBoth ratings are from that look, so `oneVsOne` can be behind their standing in [Players](/docs/reference/players).\n\nA new season starts with empty boards, and they take a few days to fill. Until we notice the new season, which can\ntake the rest of its first day, a board still has the old number and players of both."
@@ -2630,6 +2635,1320 @@
                     "countedAt",
                     "mode",
                     "ladders"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/guilds/{id}": {
+      "get": {
+        "operationId": "clan.guild",
+        "summary": "Get a guild",
+        "description": "One guild with its points, its places and all its members.",
+        "tags": [
+          "guilds"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "Guild id, as in the game",
+              "examples": [
+                1083041
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guild": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "tier": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "description": "The game's guild tier, up to 5, the purple one"
+                        },
+                        "memberCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "memberLimit": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "How many its tier has room for"
+                        },
+                        "guildPoints": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Earned in all. Null when we never saw them"
+                        },
+                        "lifetimeXp": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "Earned in all, from before the guild rework too"
+                        },
+                        "lastWeek": {
+                          "type": "object",
+                          "properties": {
+                            "rank": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Null outside the top 2,000. Tied guilds share one"
+                            },
+                            "previousRank": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The week before"
+                            },
+                            "guildPoints": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Earned that week. Null while we have no count from before and after"
+                            }
+                          },
+                          "required": [
+                            "rank",
+                            "previousRank",
+                            "guildPoints"
+                          ],
+                          "description": "The game's own weekly ranking, of the last week that ended"
+                        },
+                        "oneVsOne": {
+                          "type": "object",
+                          "properties": {
+                            "averageRating": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Null without rated members"
+                            },
+                            "ratedMembers": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "How many are on this season's ladder, which takes 10 games"
+                            },
+                            "tiers": {
+                              "type": "object",
+                              "properties": {
+                                "valhallan": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "diamond": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "platinum": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "gold": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "silverOrLower": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "valhallan",
+                                "diamond",
+                                "platinum",
+                                "gold",
+                                "silverOrLower"
+                              ],
+                              "description": "How many of them stand in each tier"
+                            },
+                            "bestPlayer": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "brawlhallaId": {
+                                      "type": "integer",
+                                      "maximum": 2147483647,
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Null for a player we only know by id"
+                                    },
+                                    "mainLegend": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0
+                                            },
+                                            "name": {
+                                              "type": "string",
+                                              "description": "Like `Wu Shang`"
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "name"
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The legend they play most"
+                                    },
+                                    "rating": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "brawlhallaId",
+                                    "name",
+                                    "mainLegend",
+                                    "rating"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "averageRating",
+                            "ratedMembers",
+                            "tiers",
+                            "bestPlayer"
+                          ],
+                          "description": "Its members' 1v1 this season"
+                        },
+                        "seenAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When we saw its points and XP. Null when that was before we kept the time"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "What the guild wrote about itself"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Like `Ranked` or `English`"
+                        },
+                        "discordInvite": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "A link to its Discord server"
+                        },
+                        "isRecruiting": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "places": {
+                          "type": "object",
+                          "properties": {
+                            "allTime": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "xp": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "averageElo": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Null with fewer than 10 rated members"
+                            }
+                          },
+                          "required": [
+                            "allTime",
+                            "xp",
+                            "averageElo"
+                          ],
+                          "description": "Its place in the other orders of the guild list"
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "brawlhallaId": {
+                                "type": "integer",
+                                "maximum": 2147483647,
+                                "exclusiveMinimum": 0
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null for a player we only know by id"
+                              },
+                              "role": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "`Leader`, `Officer`, `Member` or `Recruit`"
+                              },
+                              "joinedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "xp": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "Earned for this guild"
+                              },
+                              "guildPoints": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Earned for this guild"
+                              }
+                            },
+                            "required": [
+                              "brawlhallaId",
+                              "name",
+                              "role",
+                              "joinedAt",
+                              "xp",
+                              "guildPoints"
+                            ]
+                          },
+                          "description": "Most XP first. Empty when we never saw them"
+                        },
+                        "membersSeenAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When we saw the members"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "tier",
+                        "memberCount",
+                        "memberLimit",
+                        "guildPoints",
+                        "lifetimeXp",
+                        "lastWeek",
+                        "oneVsOne",
+                        "seenAt",
+                        "createdAt",
+                        "message",
+                        "tags",
+                        "discordInvite",
+                        "isRecruiting",
+                        "places",
+                        "members",
+                        "membersSeenAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "guild"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "GUILD_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "GUILD_NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "We never saw a guild with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/guilds": {
+      "get": {
+        "operationId": "clan.guilds",
+        "summary": "List the best guilds",
+        "description": "Every guild in the order you ask for, up to 100 at a time.",
+        "tags": [
+          "guilds"
+        ],
+        "parameters": [
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "lastWeek",
+                "allTime",
+                "xp",
+                "averageElo"
+              ],
+              "type": "string",
+              "description": "What to rank by: `lastWeek` when left out",
+              "examples": [
+                "allTime"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "From 1, which it is when left out"
+            }
+          },
+          {
+            "name": "perPage",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Up to 100, which it is when left out"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "enum": [
+                        "lastWeek",
+                        "allTime",
+                        "xp",
+                        "averageElo"
+                      ],
+                      "type": "string"
+                    },
+                    "guilds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many are in this order"
+                    },
+                    "page": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "pages": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many pages that makes"
+                    },
+                    "standings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "place": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "description": "Tied guilds share one"
+                          },
+                          "guild": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "tier": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5,
+                                "description": "The game's guild tier, up to 5, the purple one"
+                              },
+                              "memberCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "memberLimit": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "How many its tier has room for"
+                              },
+                              "guildPoints": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Earned in all. Null when we never saw them"
+                              },
+                              "lifetimeXp": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "Earned in all, from before the guild rework too"
+                              },
+                              "lastWeek": {
+                                "type": "object",
+                                "properties": {
+                                  "rank": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null outside the top 2,000. Tied guilds share one"
+                                  },
+                                  "previousRank": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The week before"
+                                  },
+                                  "guildPoints": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Earned that week. Null while we have no count from before and after"
+                                  }
+                                },
+                                "required": [
+                                  "rank",
+                                  "previousRank",
+                                  "guildPoints"
+                                ],
+                                "description": "The game's own weekly ranking, of the last week that ended"
+                              },
+                              "oneVsOne": {
+                                "type": "object",
+                                "properties": {
+                                  "averageRating": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null without rated members"
+                                  },
+                                  "ratedMembers": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "How many are on this season's ladder, which takes 10 games"
+                                  },
+                                  "tiers": {
+                                    "type": "object",
+                                    "properties": {
+                                      "valhallan": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "diamond": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "platinum": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "gold": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "silverOrLower": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "valhallan",
+                                      "diamond",
+                                      "platinum",
+                                      "gold",
+                                      "silverOrLower"
+                                    ],
+                                    "description": "How many of them stand in each tier"
+                                  },
+                                  "bestPlayer": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "brawlhallaId": {
+                                            "type": "integer",
+                                            "maximum": 2147483647,
+                                            "exclusiveMinimum": 0
+                                          },
+                                          "name": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "Null for a player we only know by id"
+                                          },
+                                          "mainLegend": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                  },
+                                                  "name": {
+                                                    "type": "string",
+                                                    "description": "Like `Wu Shang`"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "name"
+                                                ]
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The legend they play most"
+                                          },
+                                          "rating": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "brawlhallaId",
+                                          "name",
+                                          "mainLegend",
+                                          "rating"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "averageRating",
+                                  "ratedMembers",
+                                  "tiers",
+                                  "bestPlayer"
+                                ],
+                                "description": "Its members' 1v1 this season"
+                              },
+                              "seenAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "When we saw its points and XP. Null when that was before we kept the time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "tier",
+                              "memberCount",
+                              "memberLimit",
+                              "guildPoints",
+                              "lifetimeXp",
+                              "lastWeek",
+                              "oneVsOne",
+                              "seenAt"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "place",
+                          "guild"
+                        ]
+                      },
+                      "description": "Best first. Empty past the last page"
+                    }
+                  },
+                  "required": [
+                    "order",
+                    "guilds",
+                    "page",
+                    "pages",
+                    "standings"
                   ]
                 }
               }

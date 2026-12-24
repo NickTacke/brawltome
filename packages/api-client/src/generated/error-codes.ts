@@ -3,6 +3,7 @@
 export const apiErrorCodes = [
   "DAILY_LIMIT",
   "FILE_TOO_LARGE",
+  "GUILD_NOT_FOUND",
   "INVALID_ID",
   "INVALID_REQUEST",
   "INVALID_VISIBILITY",

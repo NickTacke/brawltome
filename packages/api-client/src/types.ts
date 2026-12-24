@@ -34,6 +34,15 @@ export type LegendPlayersRegion = NonNullable<
   NonNullable<operations['statistics.legendPlayers']['parameters']['query']>['region']
 >
 
+export type GuildAnswer = JsonContent<Responses<'clan.guild'>[200]>
+export type GuildsAnswer = JsonContent<Responses<'clan.guilds'>[200]>
+export type GuildOrder = GuildsAnswer['order']
+export type GuildStanding = GuildsAnswer['standings'][number]
+// a guild as the list has it; GuildDetail adds its members and what it says about itself
+export type Guild = GuildStanding['guild']
+export type GuildDetail = GuildAnswer['guild']
+export type GuildMember = GuildDetail['members'][number]
+
 export type ReplayParse = JsonContent<Responses<'replays.byId'>[200]>
 export type ParseStatus = ReplayParse['status']
 export type ReplayVisibility = ReplayParse['visibility']
