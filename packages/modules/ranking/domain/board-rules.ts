@@ -117,7 +117,7 @@ function publishedRow(row: SourceLeaderboardRow, identity: PublishedLeaderboardI
     peakRating: row.best_rating,
     wins: row.wins,
     losses: row.losses,
-    tier: resolveTier({ apiTier: row.tier, bestRating: row.best_rating }).tier,
+    tier: resolveTier({ apiTier: row.tier, bestRating: row.best_rating }),
   }
 }
 
