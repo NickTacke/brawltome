@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import type { LegendReference } from '../index'
-import { createLegendReferenceIndex, legendAvatarUrl, legendSlug, normalizeWeaponName } from '../index'
+import {
+  createLegendReferenceIndex,
+  legendAvatarUrl,
+  legendSlug,
+  normalizeWeaponName,
+  readableLegendName,
+} from '../index'
 
 const references: LegendReference[] = [
   {
@@ -38,6 +44,12 @@ describe('legend references', () => {
     expect(normalizeWeaponName('Fists')).toBe('Gauntlets')
     expect(normalizeWeaponName('Pistol')).toBe('Blasters')
     expect(normalizeWeaponName('Hammer')).toBe('Hammer')
+  })
+
+  test('writes a legend name the way people do, which gives the same slug', () => {
+    expect(readableLegendName('BÖDVAR')).toBe('Bödvar')
+    expect(readableLegendName('QINGHUA & BAOBAO')).toBe('Qinghua & Baobao')
+    expect(legendSlug(3, readableLegendName('BÖDVAR'))).toBe('bodvar')
   })
 
   test('encodes avatar URLs so multi-word and ampersand keys resolve', () => {

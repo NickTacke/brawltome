@@ -4,6 +4,7 @@ export {
   legendAvatarUrl,
   legendSlug,
   normalizeWeaponName,
+  readableLegendName,
 } from './src/reference-data'
 export type { PlayerAppearance } from './src/types'
 
