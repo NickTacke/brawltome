@@ -1,12 +1,12 @@
+import { ordinalSuffix } from '../../../lib'
 import type { Line } from './line-of'
 import type { RowResult } from './match-row-model'
-import { ordinal } from './match-row-model'
 import { isLoss, isWin } from './outcome'
 
 // a free for all has no score between two sides: a timed one has a place, a stock one only who was left
 function freeForAllWord(result: RowResult | null): string {
   if (result?.kind === 'place') {
-    return ordinal(result.place)
+    return `${result.place}${ordinalSuffix(result.place)}`
   }
 
   if (isWin(result)) {

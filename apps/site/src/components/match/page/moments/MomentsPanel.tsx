@@ -30,8 +30,18 @@ export type ReplayPlay = 'live' | 'coming' | 'none'
 const choice =
   'flex h-7 shrink-0 cursor-pointer items-center rounded-md text-[0.8125rem] font-semibold transition-colors'
 
-// more players than a team match has leave the title no room beside a narrow list
+// more players than a 2v2 has leave the title no room beside the page's narrow side list, and more than a 3v3 has
+// none anywhere
 const mostBesideTitle = 4
+const mostWithTitle = 6
+
+function titleRoom(playerCount: number): string {
+  if (playerCount <= mostBesideTitle) {
+    return ''
+  }
+
+  return playerCount > mostWithTitle ? 'sr-only' : 'lg:max-xl:sr-only'
+}
 
 function choiceLook(isOn: boolean): string {
   return isOn ? 'bg-raised text-strong' : 'text-soft hover:text-strong'
@@ -91,11 +101,7 @@ export function MomentsPanel({ story, replay, drive, time, isStrip, play }: Mome
   return (
     <section aria-label="Openings" ref={panelRef} className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 pr-3 pl-4 max-lg:h-11">
-        <h2
-          className={`text-[0.9375rem] font-bold text-strong ${story.players.length > mostBesideTitle ? 'max-xl:sr-only' : ''}`}
-        >
-          Openings
-        </h2>
+        <h2 className={`text-[0.9375rem] font-bold text-strong ${titleRoom(story.players.length)}`}>Openings</h2>
         <Filters players={story.players} filter={filter} onFilter={drive.setFilter} />
       </div>
       <div

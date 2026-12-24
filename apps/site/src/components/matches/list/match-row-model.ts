@@ -152,13 +152,6 @@ export function queueLabel(match: RowMatch): string {
   return match.isCustom ? `Custom ${size}` : `Unranked ${size}`
 }
 
-// `1st`, `2nd`, `3rd`, `4th`
-export function ordinal(place: number): string {
-  const suffixes: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' }
-
-  return `${place}${suffixes[place] ?? 'th'}`
-}
-
 // `now`, `12m`, `2h`, `3d`, `5w`, `2y`
 export function shortAgo(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)

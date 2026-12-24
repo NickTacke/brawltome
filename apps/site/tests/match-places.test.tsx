@@ -112,7 +112,15 @@ describe('the result of a match', () => {
     const names = playersInOrder(freeForAll.summary).map(({ name }) => name)
 
     expect(scoreOf(readMatchStory(freeForAll))).toBeNull()
-    expect([...text.matchAll(/\|(\d)\|/g)].map(([, place]) => place)).toEqual(['1', '2', '3', '4'])
+
+    expect([...text.matchAll(/\|(\d)\|(st|nd|rd|th)\|/g)].map(([, place, suffix]) => `${place}${suffix}`)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+    ])
+
+    expect(text).toContain('|Places|')
 
     expect(names.map((name) => text.indexOf(name))).toEqual(
       names.map((name) => text.indexOf(name)).sort((left, right) => left - right),
@@ -123,6 +131,7 @@ describe('the result of a match', () => {
     const text = (await headerOf(timed)).replaceAll(/<[^>]+>/g, '|')
 
     expect([...text.matchAll(/\|(\d+)\|/g)].map(([, points]) => points)).toEqual(['106', '89', '89', '41'])
+    expect(text).toContain('|Points|')
   })
 
   test('of a timed one between two sides is their points together', () => {

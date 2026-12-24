@@ -13,8 +13,9 @@ before it is still there at `/match/<id>?page=old`.
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
 
 It is for matches with insights, so every stock or timed match with a timeline; any other keeps the plain page. Two
-sides face each other over their score. With more than two they stand in a row from the first place down, each with
-its place, or in a timed match its points (`header/`, `../places.ts`), and everything below keeps that order.
+sides face each other over their score. With more than two they stand from the first place down, in a row up to four and in two
+above that, each with its place, or in a timed match its points (`header/`, `../places.ts`), and everything below keeps
+that order.
 
 ## Before the replay can play
 
