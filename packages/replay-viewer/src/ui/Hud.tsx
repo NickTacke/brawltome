@@ -1,10 +1,9 @@
+import type { Match, Overlays } from '@brawltome/replay-drawing'
+import { shortNameOf } from '@brawltome/replay-drawing'
 import { damageColor } from '../damage-color'
 import type { HudPlayer, StockLoss } from '../hud'
 import { bannerAt, hudRowsAt } from '../hud'
 import type { Knockout } from '../knockouts'
-import type { Match } from '../match'
-import type { Overlays } from '../overlays'
-import { shortNameOf } from '../short-name'
 import { KnockoutLine } from './KnockoutLine'
 import { Portrait } from './Portrait'
 

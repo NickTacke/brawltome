@@ -8,8 +8,8 @@ import type { StageArt } from '../src/brawltome-art/stage-art'
 import { drawStageArt, loadStageArt } from '../src/brawltome-art/stage-art'
 import type { StageBackdropOptions } from '../src/brawltome-art/stage-backdrop'
 import { loadStageBackdrop } from '../src/brawltome-art/stage-backdrop'
-import type { Drawn } from './fake-canvas'
-import { cornerOf, fakeContext, imagesOf } from './fake-canvas'
+import type { Drawn } from './support/fake-canvas'
+import { cornerOf, fakeContext, imagesOf } from './support/fake-canvas'
 
 type Bitmap = { source: string; isClosed: boolean; close: () => void }
 

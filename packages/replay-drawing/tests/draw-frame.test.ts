@@ -25,8 +25,8 @@ import {
   rectsOf,
   saveDepthOf,
   textsOf,
-} from './fake-canvas'
-import { stageWithBlastZones, timelineWithSidekick, viewerTimeline } from './fixture'
+} from './support/fake-canvas'
+import { stageWithBlastZones, timelineWithSidekick, viewerTimeline } from './support/fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
 

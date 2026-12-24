@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayerInfo } from '../src/match'
-import { prepareMatch, withPlayers } from '../src/match'
-import { DEFAULT_OVERLAYS } from '../src/overlays'
+import type { PlayerInfo } from '@brawltome/replay-drawing'
+import { DEFAULT_OVERLAYS, prepareMatch, withPlayers } from '@brawltome/replay-drawing'
+import { viewerTimeline } from '@brawltome/replay-drawing/testing'
 import { headUrlsOf, picturesOf } from '../src/portraits'
-import { viewerTimeline } from './fixture'
 
 const place = { x: 0.2, y: -0.3, width: 0.6, height: 1.1 }
 const koPlace = { ...place, x: 0.1 }

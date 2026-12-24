@@ -2,13 +2,14 @@ import { defineConfig } from 'tsdown'
 
 export default defineConfig({
   entry: ['src/index.ts'],
-  // the player is not published, so it ships inside this bundle rather than as a dependency nobody can install
-  deps: { alwaysBundle: ['@brawltome/replay-art'] },
+  // the drawing is not published, so it ships inside this bundle rather than as a dependency nobody can install
+  deps: { alwaysBundle: ['@brawltome/replay-drawing', '@brawltome/replay-art'] },
   // a server component can render the viewer, which only runs in the browser
   banner: { js: "'use client'" },
   format: 'esm',
   platform: 'browser',
   target: 'es2022',
-  dts: true,
+  // typescript writes no types for a source it finds through node_modules, so the drawing's are found by their path
+  dts: { compilerOptions: { paths: { '@brawltome/replay-drawing': ['../replay-drawing/src/index.ts'] } } },
   clean: true,
 })

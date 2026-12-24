@@ -38,7 +38,7 @@ import {
 import { loadStageBackdrop } from './stage-backdrop'
 
 // loadAnimations resolves once every frame of these animations can be drawn. it needs preload to be done
-type OnDemandArt = { loadAnimations: (wanted: WantedAnimations[]) => Promise<void> }
+export type OnDemandArt = { loadAnimations: (wanted: WantedAnimations[]) => Promise<void> }
 
 type LoadedArt = {
   replay: Replay

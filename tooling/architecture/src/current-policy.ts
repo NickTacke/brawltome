@@ -14,6 +14,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': 'foundation',
     '@brawltome/game-data': 'foundation',
     '@brawltome/replay-art': 'browser',
+    '@brawltome/replay-drawing': 'browser',
     '@brawltome/api-client': 'published',
     '@brawltome/replay-core': 'published',
     '@brawltome/replay-viewer': 'published',
@@ -63,6 +64,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': ['.', './migrations', './testing'],
     '@brawltome/game-data': ['.', './legends', './ranked', './reference-data'],
     '@brawltome/replay-art': ['.'],
+    '@brawltome/replay-drawing': ['.', './testing'],
     '@brawltome/api-client': ['.'],
     '@brawltome/replay-core': ['.'],
     '@brawltome/replay-viewer': ['.'],
@@ -90,6 +92,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': ['./testing'],
     '@brawltome/player': ['./testing'],
     '@brawltome/queue': ['./testing'],
+    '@brawltome/replay-drawing': ['./testing'],
     '@brawltome/replays': ['./testing'],
   },
   // production migrates only through tooling/database-migrations, so no app or module orders or runs migrations
@@ -138,9 +141,11 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/site': ['@brawltome/telemetry'],
     // the docs play a match in the published viewer, and show what the core's calls answer about it
     '@brawltome/api': ['@brawltome/replay-core', '@brawltome/replay-viewer'],
-    // the viewer's brawltomeArt draws with the player, which tsdown bundles into its dist: a build dependency of a
-    // published package, never one its readers have to install
-    '@brawltome/replay-viewer': ['@brawltome/replay-art'],
+    // the drawing reads the art files through the package the replay worker's export is checked with
+    '@brawltome/replay-drawing': ['@brawltome/replay-art'],
+    // the viewer draws with the shared drawing, which tsdown bundles into its dist: a build dependency of a published
+    // package, never one its readers have to install
+    '@brawltome/replay-viewer': ['@brawltome/replay-drawing'],
   },
   deployedMigrations: deployedOrder,
   exceptions: [],

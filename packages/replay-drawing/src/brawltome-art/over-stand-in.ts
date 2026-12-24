@@ -3,8 +3,8 @@
 // from there a step whose sheet is still on its way holds the pose the art drew last, so no player turns back
 import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
 import { fader } from '../draw/faded'
+import type { Head } from '../head'
 import { prefersStill } from '../motion'
-import type { Head } from '../portraits'
 import type { LevelBackdrop } from './level-backdrop'
 
 // what a draw call left on the canvas: the art, nothing yet because it is still on its way, nothing because a sheet

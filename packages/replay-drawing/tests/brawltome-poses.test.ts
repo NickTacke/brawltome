@@ -9,7 +9,7 @@ import {
   objectPoseOf,
   playerPoseOf,
 } from '../src/brawltome-art/poses'
-import { viewerTimeline } from './fixture'
+import { viewerTimeline } from './support/fixture'
 
 const names: Array<[string, string]> = [
   ['a__AnimationJaeyun', 'Run'],

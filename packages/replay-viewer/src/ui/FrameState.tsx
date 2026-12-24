@@ -1,5 +1,5 @@
+import type { PageColors } from '@brawltome/replay-drawing'
 import type { CSSProperties } from 'react'
-import type { PageColors } from '../slot-colors'
 import type { FrameMessage } from '../source/frame-message'
 import { Lineup } from './Lineup'
 import { retryKeepingFocus } from './StageNote'

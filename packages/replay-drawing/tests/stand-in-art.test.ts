@@ -5,8 +5,8 @@ import type { ObjectDrawing, PlayerDrawing, StageDrawing } from '../src/art-adap
 import { drawStageArt, isStageDrawn, loadStageArt } from '../src/brawltome-art/stage-art'
 import { standInArt } from '../src/stand-in-art/stand-in-art'
 import { loadStandInStage } from '../src/stand-in-art/stand-in-stage'
-import { fakeContext, fillsOf, imagesOf, linesOf, rectsOf, strokesOf } from './fake-canvas'
-import { viewerTimeline } from './fixture'
+import { fakeContext, fillsOf, imagesOf, linesOf, rectsOf, strokesOf } from './support/fake-canvas'
+import { viewerTimeline } from './support/fixture'
 
 const store = 'https://art.example/store/'
 const map = { url: 'maps/abc123.json', baseUrl: store }

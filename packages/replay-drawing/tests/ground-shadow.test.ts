@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { drawGroundShadow } from '../src/brawltome-art/ground-shadow'
-import { ellipsesOf, fakeContext, fillsOf } from './fake-canvas'
+import { ellipsesOf, fakeContext, fillsOf } from './support/fake-canvas'
 
 test('is a flat ellipse along a slope, from its left end to its right one, its top lifted off the ground', () => {
   const ctx = fakeContext({ width: 100, height: 100 } as HTMLCanvasElement)

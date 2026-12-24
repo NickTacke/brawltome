@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Matrix, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { PlayerDrawing, SidekickDrawing } from '../src/art-adapter'
-import { arcsOf, fakeContext } from './fake-canvas'
-import { viewerTimeline } from './fixture'
+import { arcsOf, fakeContext } from './support/fake-canvas'
+import { viewerTimeline } from './support/fixture'
 
 type Drawn<Pose> = { pose: Pose; levelToCanvas: Matrix; replay: unknown }
 

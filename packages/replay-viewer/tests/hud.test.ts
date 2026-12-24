@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayEvent } from '@brawltome/replay-core'
+import { prepareMatch, withPlayers } from '@brawltome/replay-drawing'
+import { viewerTimeline } from '@brawltome/replay-drawing/testing'
 import { damageColor } from '../src/damage-color'
 import { bannerAt, hudRowsAt } from '../src/hud'
 import { knockoutsOf } from '../src/knockouts'
-import { prepareMatch, withPlayers } from '../src/match'
-import { viewerTimeline } from './fixture'
 
 // player 1 is knocked out at 400 and back at 450
 function matchWith(events: ReplayEvent[] = []) {

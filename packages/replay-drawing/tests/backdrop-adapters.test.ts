@@ -4,9 +4,9 @@ import type { StageDrawing, ViewerArt } from '../src/art-adapter'
 import { brawltomeArt, brawltomeArtOver } from '../src/brawltome-art/brawltome-art'
 import type { StandInArt } from '../src/stand-in-art/stand-in-art'
 import { standInArt } from '../src/stand-in-art/stand-in-art'
-import type { Drawn } from './fake-canvas'
-import { fakeContext, imagesOf } from './fake-canvas'
-import { viewerTimeline } from './fixture'
+import type { Drawn } from './support/fake-canvas'
+import { fakeContext, imagesOf } from './support/fake-canvas'
+import { viewerTimeline } from './support/fixture'
 
 const store = 'https://art.example/store/'
 const manifestUrl = `${store}matches/m/manifest.json`

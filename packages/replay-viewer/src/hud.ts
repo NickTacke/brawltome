@@ -1,9 +1,9 @@
 // what the corner of the stage and the line over it say at a step: each player's damage and stocks, a stock just lost,
 // and who knocked out whom. shown when the game's own replay shows it, measured on its frames
 import { playerStateAt, stepMsOf } from '@brawltome/replay-core'
+import type { Match } from '@brawltome/replay-drawing'
+import { isByAnother } from '@brawltome/replay-drawing'
 import type { Knockout } from './knockouts'
-import { isByAnother } from './knockouts'
-import type { Match } from './match'
 import type { PortraitPicture } from './portraits'
 import { picturesOf } from './portraits'
 

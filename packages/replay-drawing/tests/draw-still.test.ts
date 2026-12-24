@@ -4,8 +4,8 @@ import type { ArtAdapter } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import { cropTo, drawStill } from '../src/draw/draw-still'
 import { prepareMatch } from '../src/match'
-import { fakeContext, saveDepthOf, textsOf } from './fake-canvas'
-import { viewerTimeline } from './fixture'
+import { fakeContext, saveDepthOf, textsOf } from './support/fake-canvas'
+import { viewerTimeline } from './support/fixture'
 
 const cameraView = { x: -1000, y: -700, width: 2400, height: 1350 }
 

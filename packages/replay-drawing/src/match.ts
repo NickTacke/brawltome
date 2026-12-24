@@ -1,4 +1,12 @@
-import type { CameraTrack, PathPoint, Rect, ReplayTimelineInput, Stock, Timeline } from '@brawltome/replay-core'
+import type {
+  CameraTrack,
+  PathPoint,
+  Rect,
+  ReplayEvent,
+  ReplayTimelineInput,
+  Stock,
+  Timeline,
+} from '@brawltome/replay-core'
 import {
   CAMERA,
   cameraBoundsOf,
@@ -9,8 +17,7 @@ import {
   stocksOf,
   timelineFromReplay,
 } from '@brawltome/replay-core'
-import { isByAnother } from './knockouts'
-import type { Head } from './portraits'
+import type { Head } from './head'
 import { slotColor } from './slot-colors'
 
 // side groups teammates, as the replay's match lists them
@@ -60,6 +67,11 @@ export type Match = {
 
 // the match page draws at one frame per display refresh, and the game's camera updates once per drawn frame
 const framesPerSecond = 60
+
+// false for a player who fell out alone
+export function isByAnother({ type, player, killer }: ReplayEvent): boolean {
+  return type === 'ko' && typeof killer === 'number' && killer !== player
+}
 
 function hasSeries(timeline: Timeline, series: 'input' | 'hitstun'): boolean {
   return Object.values(timeline.state).some((state) => (state[series]?.length ?? 0) > 0)

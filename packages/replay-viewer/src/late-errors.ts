@@ -1,4 +1,4 @@
-import { reportError } from './errors'
+import { reportError } from '@brawltome/replay-drawing'
 
 export type LateErrors = {
   report: (error: Error) => void

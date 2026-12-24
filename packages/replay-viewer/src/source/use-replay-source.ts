@@ -1,5 +1,5 @@
+import { reportError, toError } from '@brawltome/replay-drawing'
 import { useCallback, useEffect, useState } from 'react'
-import { reportError, toError } from '../errors'
 import { useLatest } from '../hooks/use-latest'
 import { askAgainInMs } from './ask-again'
 import type { ReplayAnswer } from './replay-answer'
