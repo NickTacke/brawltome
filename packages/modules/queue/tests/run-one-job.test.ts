@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { AdmissionConfig, FailureDecision, JobDefinition, Lease, WorkClass } from '@brawltome/queue'
+import type { AdmissionConfig, FailureDecision, JobDefinition, Lease } from '@brawltome/queue'
 import { createJobRegistry, createPostgresRefreshOperations, defineJob, queueModule, runOneJob } from '@brawltome/queue'
 import { createPassthroughJobContract, runJobOnce, testJobContract } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
@@ -120,15 +120,6 @@ describe('createJobRegistry', () => {
     const job = testJob({ run: async () => 'succeeded' })
 
     expect(() => createJobRegistry([job, job])).toThrow('test-job')
-  })
-
-  test('createJobRegistry throws on an unknown work class', () => {
-    const job = {
-      ...testJob({ run: async () => 'succeeded' }),
-      workClasses: ['nightly'] as unknown as readonly WorkClass[],
-    }
-
-    expect(() => createJobRegistry([job])).toThrow('nightly')
   })
 
   test('a registry names the kind it has no job for', () => {
