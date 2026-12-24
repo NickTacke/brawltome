@@ -89,7 +89,7 @@ rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `x
 
 `clan.board` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
 are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
-elo those with at least 20 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
+elo those with at least 10 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
 it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing.
 
 `clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows. Its `weekRank`, and the one of

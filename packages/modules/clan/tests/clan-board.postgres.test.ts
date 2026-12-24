@@ -36,15 +36,21 @@ const horns: Guild = {
 
 const rockwell: Guild = { clanId: 11, name: 'Rockwell', clanXp: '3019999', points: '9007199254740992', rank: 2 }
 
-// one good player isn't a good guild
-const solo: Guild = { clanId: 12, name: 'Horn Solo', points: null, rank: 4, ratings: [2500] }
+// a few good players aren't a good guild
+const solo: Guild = {
+  clanId: 12,
+  name: 'Horn Solo',
+  points: null,
+  rank: 4,
+  ratings: Array.from({ length: 9 }, () => 2500),
+}
 
 const quiet: Guild = {
   clanId: 13,
   name: 'Quiet 4',
   lifetimeXp: '99000000',
   points: '5',
-  ratings: Array.from({ length: 20 }, () => 1600),
+  ratings: Array.from({ length: 10 }, () => 1600),
 }
 
 // enough guilds for a second page
