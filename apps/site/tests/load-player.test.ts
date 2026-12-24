@@ -19,7 +19,11 @@ function restoreSetting(name: string, value: string | undefined) {
 
 const reference = { brawlhallaId: 7, name: 'Seven', aliases: ['Old Seven'], bestLegendNameKey: 'bodvar' }
 const clan = { clanId: 42, clanName: 'Valhalla' }
-const seasons = [{ season: 39, startsAt: '1970-01-01T00:00:00.000Z' }]
+
+const seasons = [
+  { season: 39, startsAt: '1970-01-01T00:00:00.000Z' },
+  { season: 43, startsAt: '2026-10-01T00:00:00.000Z' },
+]
 
 const standing = { rating: 2100, peakRating: 2200, tier: 'Diamond', wins: 10, games: 20 }
 
@@ -44,7 +48,14 @@ const ranked = {
 const boardRanksPath = '/players/7/board-ranks?region=EU'
 const boardRanks = { globalRank: 184, regionRank: 61 }
 const esportsPath = '/players/7/esports'
+const historyPath = '/players/7/history?season=43'
+const matchesPath = '/players/7/matches?limit=50'
 const esportsProfile = { earnings: 1200, rankings: [], results: [] }
+
+const ladders = [
+  { mode: '1v1', partner: null, before: null, points: [], sessions: [] },
+  { mode: 'solo2v2', partner: null, before: null, points: [], sessions: null },
+]
 
 type Answers = Record<string, { status: number; body: unknown }>
 
@@ -57,6 +68,8 @@ function healthyAnswers(): Answers {
     [boardRanksPath]: { status: 200, body: { globalRank: null, regionRank: null } },
     '/seasons': { status: 200, body: seasons },
     [esportsPath]: { status: 200, body: { profile: null, freshness: 'fresh' } },
+    [historyPath]: { status: 200, body: { season: 43, ladders } },
+    [matchesPath]: { status: 200, body: { matches: [], nextCursor: null } },
   }
 }
 
@@ -223,6 +236,26 @@ describe('loadPlayer', () => {
 
     expect(page?.player.name).toBe('Seven')
     expect(page?.player.esports).toBeNull()
+  })
+
+  test('returns the 2v2 ladders of a season, the profile has 1v1', async () => {
+    stubApi(healthyAnswers())
+
+    const ladderSeasons = (await loadPlayer(7))?.ladderSeasons
+
+    expect(ladderSeasons?.map(({ season, ladders: [ladder] }) => [season, ladder?.mode])).toEqual([[43, 'solo2v2']])
+  })
+
+  test('a failed history read loads the page without it', async () => {
+    stubApi(failing(historyPath))
+
+    expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, ladderSeasons: [] })
+  })
+
+  test('a failed matches read loads the page without them', async () => {
+    stubApi(failing(matchesPath))
+
+    expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, matches: { matches: [], nextCursor: null } })
   })
 
   test('an esports read that gets no answer gives up after 3 s and loads the page', async () => {

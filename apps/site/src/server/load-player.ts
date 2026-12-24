@@ -1,6 +1,8 @@
 import type {
+  MatchSummaryContract,
   PlayerCareerProfileContract,
   PlayerEsportsContract,
+  PlayerHistoryContract,
   PlayerRankedProfileContract,
   PlayerReferenceContract,
   SeasonStartContract,
@@ -12,10 +14,13 @@ import {
   playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
+  playerHistorySchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'
+import type { MatchList } from '../components/matches/matches-model'
 import { readApi } from './api'
 import { withBoardRanks } from './board-ranks'
+import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
 import { readSeasonStarts } from './season-starts'
 import { logFailure } from './telemetry'
@@ -39,6 +44,10 @@ export type PlayerData = {
 export type PlayerPage = {
   player: PlayerData
   seasonStarts: SeasonStartContract[]
+  // their 2v2 teams and solo queue, a season each
+  ladderSeasons: PlayerHistoryContract[]
+  // the first page of the ones whose replay somebody uploaded
+  matches: MatchList<MatchSummaryContract>
   // one clock for anything that depends on the time, so the server render and hydration can't disagree
   loadedAt: string
 }
@@ -107,12 +116,40 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   return esports?.profile ?? null
 }
 
+// the season we began to keep the 2v2 ladders in
+const firstLadderSeason = 43
+
+async function readLadderSeason(playerId: number, season: number): Promise<PlayerHistoryContract | null> {
+  const description = `load season ${season} of player ${playerId}`
+  const path = `/players/${playerId}/history?season=${season}`
+
+  const history = await readOptional(() => readApi(path, playerHistorySchema, description, optionalRead), null)
+
+  // the profile already has 1v1, back to the first season
+  return history && { ...history, ladders: history.ladders.filter(({ mode }) => mode !== '1v1') }
+}
+
+async function readLadderSeasons(playerId: number, seasonStarts: Promise<SeasonStartContract[]>) {
+  const seasons = (await seasonStarts).filter(({ season }) => season >= firstLadderSeason)
+  const histories = await Promise.all(seasons.map(({ season }) => readLadderSeason(playerId, season)))
+
+  return histories.filter((history) => history !== null)
+}
+
+function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>> {
+  return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
+}
+
 export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
-  const [[reference, ranked, career], clan, seasonStarts, esports] = await Promise.all([
+  const startsRead = readSeasonStarts()
+
+  const [[reference, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches] = await Promise.all([
     readRequiredParts(playerId),
     readClan(playerId),
-    readSeasonStarts(),
+    startsRead,
     readEsports(playerId),
+    readLadderSeasons(playerId, startsRead),
+    readMatches(playerId),
   ])
 
   if (!reference) {
@@ -130,5 +167,5 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     esports,
   }
 
-  return { player, seasonStarts, loadedAt: new Date().toISOString() }
+  return { player, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
 }

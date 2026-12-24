@@ -14,6 +14,8 @@ const page: PlayerPage = {
     esports: null,
   },
   seasonStarts: [],
+  ladderSeasons: [],
+  matches: { matches: [], nextCursor: null },
   loadedAt: '2026-11-09T12:00:00.000Z',
 }
 

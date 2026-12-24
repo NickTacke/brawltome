@@ -53,6 +53,8 @@ export function eloReset(rating: number): number {
   return rating < 1400 ? rating : Math.floor(1400 + (rating - 1400) / (3 - (3000 - rating) / 800))
 }
 
+const lowestBand = { name: 'Tin', rating: 0, colour: '#4f9d69' }
+
 // matched to the banner art, so the graph and the tier names agree with the banner beside them
 export const ratingBands = [
   { name: 'Diamond', rating: 2000, colour: '#a78bfa' },
@@ -60,14 +62,32 @@ export const ratingBands = [
   { name: 'Gold', rating: 1390, colour: '#eab308' },
   { name: 'Silver', rating: 1130, colour: '#b6c2d1' },
   { name: 'Bronze', rating: 910, colour: '#d97706' },
-  { name: 'Tin', rating: 0, colour: '#4f9d69' },
+  lowestBand,
 ]
+
+export function bandAt(rating: number): (typeof ratingBands)[number] {
+  return ratingBands.find((band) => rating >= band.rating) ?? lowestBand
+}
+
+// some of the oldest ratings were saved without their tier. the division isn't known then
+export function tierOrBand(tier: string | null, rating: number): string {
+  return tier ?? bandAt(rating).name
+}
 
 const valhallanColour = '#e9a8f5'
 const unrankedColour = '#3b4252'
 
 function tierBase(tier: string | null | undefined): string | undefined {
   return tier?.split(' ')[0]
+}
+
+// a rank won in a season stays for all of it, so a rating may be under this
+export function tierFloor(tier: string | null): number {
+  if (isValhallan(tier)) {
+    return ratingBands[0].rating
+  }
+
+  return ratingBands.find(({ name }) => name === tierBase(tier))?.rating ?? 0
 }
 
 export function isValhallan(tier: string | null | undefined): boolean {
