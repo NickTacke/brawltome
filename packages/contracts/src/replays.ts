@@ -75,6 +75,8 @@ export const matchSummarySchema = z
     parsedAt: dateTimeSchema,
     // when the match ended, by the time on an uploaded file; null when no upload has one that can be right
     playedAt: dateTimeSchema.nullable().optional(),
+    // when another site sent it, for a match without a playedAt that nobody uploaded; null for any other
+    arrivedAt: dateTimeSchema.nullable().optional(),
     // the level's background from the match art, once the replay worker has drawn its map
     mapPictureUrl: z.string().url().nullable(),
     players: z.array(listedPlayerSchema),
@@ -122,7 +124,7 @@ const matchArtSchema = z
 
 // the fields only a list sends stay out of it
 export const matchDetailSchema = matchSummarySchema
-  .omit({ playedAt: true })
+  .omit({ playedAt: true, arrivedAt: true })
   .extend({
     hasTeamDamage: z.boolean(),
     isReliable: z.boolean(),
