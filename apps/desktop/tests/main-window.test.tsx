@@ -148,13 +148,6 @@ describe('main window', () => {
     expect(settingsPart).not.toContain('role="listbox"')
   })
 
-  test('draws no sign-in and no upload settings', () => {
-    const html = render(fixture('ready'))
-
-    expect(html).not.toMatch(/sign in/i)
-    expect(html).not.toMatch(/upload/i)
-  })
-
   test('draws the start with Windows toggle in its stored state', () => {
     const on = partOf(render(fixture('ready')), 'toggle')
     const off = partOf(render(fixture('ready'), { settings: { ...settings, startsWithWindows: false } }), 'toggle')

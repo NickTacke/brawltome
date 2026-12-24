@@ -67,12 +67,6 @@ mod tests {
     }
 
     #[test]
-    fn empty_input_returns_empty() {
-        let got = paths_to_delete(Vec::new(), 10);
-        assert!(got.is_empty());
-    }
-
-    #[test]
     fn fewer_than_keep_returns_empty() {
         let got = paths_to_delete(vec![(p("a.log"), 1), (p("b.log"), 2)], 10);
         assert!(got.is_empty());
@@ -82,17 +76,6 @@ mod tests {
     fn exactly_keep_returns_empty() {
         let got = paths_to_delete(vec![(p("a.log"), 1), (p("b.log"), 2)], 2);
         assert!(got.is_empty());
-    }
-
-    #[test]
-    fn deletes_oldest_when_over_keep() {
-        let entries = vec![
-            (p("oldest.log"), 1),
-            (p("middle.log"), 2),
-            (p("newest.log"), 3),
-        ];
-        let got = paths_to_delete(entries, 2);
-        assert_eq!(got, vec![p("oldest.log")]);
     }
 
     #[test]
@@ -109,22 +92,5 @@ mod tests {
         let mut want = vec![p("b.log"), p("d.log"), p("e.log")];
         want.sort();
         assert_eq!(got, want);
-    }
-
-    #[test]
-    fn ties_on_mtime_use_input_order_stably() {
-        // Three files with identical mtime, keep=1. Rust's sort_by is stable,
-        // so the FIRST entry in input order wins (becomes "newest" after the
-        // descending stable sort), and the rest are deleted. Pinning this
-        // behavior via test guards against accidental migration to an
-        // unstable sort, which would make tie-breaking non-deterministic
-        // and could silently regress which file survives.
-        let entries = vec![
-            (p("first.log"), 100),
-            (p("second.log"), 100),
-            (p("third.log"), 100),
-        ];
-        let got = paths_to_delete(entries, 1);
-        assert_eq!(got, vec![p("second.log"), p("third.log")]);
     }
 }

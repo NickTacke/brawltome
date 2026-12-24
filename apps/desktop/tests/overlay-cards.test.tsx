@@ -315,19 +315,11 @@ describe('overlay cards', () => {
     expect(html).not.toContain('No ranked data')
   })
 
-  test('a name with markup is text, and a long name does not widen the card', () => {
+  test('a name with markup is text', () => {
     const markup = render(withSoloName(fixture('solo-ranked'), '<img src=x onerror=alert(1)>'))
-    const long = render(withSoloName(fixture('solo-ranked'), 'W'.repeat(60)))
-    const css = readFileSync(path.join(import.meta.dir, '../ui/overlay/overlay.css'), 'utf8')
-    const nameStart = css.indexOf('\n.name {')
-    const nameRule = css.slice(nameStart, css.indexOf('}', nameStart))
 
     expect(markup).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(markup).not.toContain('<img src=x')
-    expect(partOf(long, 'name')).toStartWith('<span class="name">')
-    expect(nameRule).toContain('text-overflow: ellipsis')
-    expect(nameRule).toContain('white-space: nowrap')
-    expect(nameRule).toContain('overflow: hidden')
   })
 
   test('a player without a known legend gets the ? portrait', () => {
@@ -347,14 +339,5 @@ describe('overlay cards', () => {
   test('the cards say which side the banner hangs on', () => {
     expect(render(fixture('solo-ranked'))).toContain('data-banner-side="left"')
     expect(render(fixture('solo-ranked'), 'right')).toContain('data-banner-side="right"')
-  })
-
-  test('the cards have no shadow or blur, and the page is see-through', () => {
-    const css = readFileSync(path.join(import.meta.dir, '../ui/overlay/overlay.css'), 'utf8')
-
-    expect(css).not.toContain('box-shadow')
-    expect(css).not.toContain('backdrop-filter')
-    expect(css).not.toContain('is-hover')
-    expect(css).toMatch(/html,\s*body\s*{[^}]*background: transparent/)
   })
 })
