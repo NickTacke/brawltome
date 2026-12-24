@@ -6,7 +6,7 @@ import { workClasses } from './model'
 
 const testWorkerId = 'test-worker'
 
-const testAdmission: AdmissionConfig = {
+export const testAdmission: AdmissionConfig = {
   totalConcurrency: 12,
   interactiveReservation: 1,
   classConcurrency: {
