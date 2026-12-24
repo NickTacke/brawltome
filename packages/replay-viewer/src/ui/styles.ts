@@ -407,7 +407,13 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }
   .btv-note { left: 8px; top: 6px; font-size: 11px; }
-  .btv-ko { font-size: 1em; }
+  /* a small stage has no room for the names, which stand over the players too */
+  .btv-hud { font-size: 20px; }
+  /* its number starts at the face's edge instead of ending there, or three digits would cover it */
+  .btv-hud-players { gap: 0.9em; padding-right: 0.7em; }
+  .btv-hud-damage { right: auto; left: 68%; top: 0; }
+  .btv-hud-name { display: none; }
+  .btv-ko { font-size: 1.2em; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
