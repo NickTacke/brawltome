@@ -114,18 +114,18 @@ const hitAt = (step: number, strength: number, angle: number): ReplayLaunch => (
 })
 
 type Runs = Array<[number, boolean]>
-type Combo = { launches?: ReplayLaunch[]; vx: number[]; vy?: number[]; hitstun?: Runs; inAir?: Runs; onWall?: Runs }
+type Combo = { launches?: ReplayLaunch[]; x?: number[]; vx: number[]; vy?: number[]; hitstun?: Runs; inAir?: Runs }
 
 // a player facing left, hit to the right
-const comboOf = ({ launches, vx, vy, hitstun = [[0, true]], inAir = [[0, true]], onWall }: Combo): Timeline => {
+const comboOf = ({ launches, x, vx, vy, hitstun = [[0, true]], inAir = [[0, true]] }: Combo): Timeline => {
   const timeline = launched({ facingRight: false, vx: 0, vy: 0 })
   const still = vx.map(() => 0)
-  const state = { ...timeline.state['1'], hitstun, inAir, onWall }
+  const state = { ...timeline.state['1'], hitstun, inAir }
 
   return {
     ...timeline,
     launches,
-    motion: { '1': { from: 0, x: still, y: still, velocityX: vx, velocityY: vy ?? still } },
+    motion: { '1': { from: 0, x: x ?? still, y: still, velocityX: vx, velocityY: vy ?? still } },
     state: { '1': state },
   }
 }
@@ -148,31 +148,54 @@ describe('the tilt of a player hit again', () => {
     expect(poseAt(timeline, '1', 2)?.tilt?.angle).toBeCloseTo(-Math.PI / 2)
   })
 
-  // a player hit into a wall on their right at every step, and thrown off it to the left after the last
-  const heldToWall = {
-    launches: [hitAt(0, 90, 0), hitAt(1, 90, 0), hitAt(2, 90, 0)],
-    vx: [0, 0, 0, -72],
-    onWall: [
-      [0, true],
-      [1, false],
-    ] satisfies Runs,
-  }
+  const angleAt = (timeline: Timeline, step: number) => poseAt(timeline, '1', step)?.tilt?.angle
 
-  test('is the bounce off the wall that hits in a row hold them to', () => {
-    const angles = [1, 2, 3].map((step) => poseAt(comboOf(heldToWall), '1', step)?.tilt?.angle)
+  // hit at this speed both to the right and down, and what's left of it off a wall
+  const DIAGONAL = 90 * Math.SQRT1_2
+  const intoWall = Math.atan2(DIAGONAL + 1.44, DIAGONAL)
+  const offWall = Math.atan2(DIAGONAL + 1.44, -0.8 * DIAGONAL)
 
-    expect(angles[0]).toBeCloseTo(Math.atan2(1.44, -72))
-    expect(angles[1]).toBeCloseTo(Math.atan2(1.44, -72))
-    expect(angles[2]).toBeCloseTo(Math.PI)
+  // a player held against a wall on their right by a hit at every step, and thrown off it after the last
+  const held = { launches: [0, 1, 2].map((step) => hitAt(step, 90, -45)), vx: [0, 0, 0, -50] }
+
+  test('is the bounce off the wall that hits in a row hold them against', () => {
+    const timeline = comboOf(held)
+
+    expect(angleAt(timeline, 1)).toBeCloseTo(offWall)
+    expect(angleAt(timeline, 2)).toBeCloseTo(offWall)
   })
 
-  test('is no bounce for hits in a row away from the wall, or that only reach one at the end', () => {
-    const away = comboOf({ ...heldToWall, vx: [0, 0, 0, 88] })
-    const reachesWall = comboOf({ ...heldToWall, onWall: [[0, false]] })
+  test('is that bounce when a step has two hits, or a hit on someone else', () => {
+    const twice = comboOf({ ...held, launches: [0, 1, 1, 2].map((step) => hitAt(step, 90, -45)) })
+    const other = comboOf({ ...held, launches: [...held.launches, { ...hitAt(3, 90, 0), victim: 2 }] })
 
-    for (const timeline of [away, reachesWall]) {
-      expect(poseAt(timeline, '1', 1)?.tilt?.angle).toBeCloseTo(Math.atan2(1.44, 90))
+    for (const timeline of [twice, other]) {
+      expect(angleAt(timeline, 1)).toBeCloseTo(offWall)
     }
+  })
+
+  test('is no bounce when the hits send them away from the wall, or on until they reach it', () => {
+    const away = comboOf({ ...held, vx: [0, 0, 0, 50] })
+    const reaching = comboOf({ ...held, x: [0, 20, 40, 60] })
+
+    for (const timeline of [away, reaching]) {
+      expect(angleAt(timeline, 1)).toBeCloseTo(intoWall)
+    }
+  })
+
+  test('is no bounce for the one hit in a row away from the wall', () => {
+    const launches = [hitAt(0, 90, -135), hitAt(1, 90, -45), hitAt(2, 90, -45)]
+    const timeline = comboOf({ ...held, launches })
+
+    expect(angleAt(timeline, 1)).toBeCloseTo(Math.atan2(DIAGONAL + 1.44, -DIAGONAL))
+    expect(angleAt(timeline, 2)).toBeCloseTo(offWall)
+  })
+
+  test('is no bounce for hits in a row before the one that a wall ends', () => {
+    const launches = [0, 1, 3].map((step) => hitAt(step, 90, -45))
+    const timeline = comboOf({ launches, vx: [0, 0, 62, 0, -50] })
+
+    expect(angleAt(timeline, 1)).toBeCloseTo(intoWall)
   })
 
   test('goes by their own hits, not by those of others', () => {
