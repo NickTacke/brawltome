@@ -10,9 +10,6 @@ use std::path::PathBuf;
 /// Pure (no fs access) so it's trivially testable. Caller is responsible for
 /// listing the directory and deleting the returned paths.
 pub fn paths_to_delete(mut entries: Vec<(PathBuf, u64)>, keep: usize) -> Vec<PathBuf> {
-    if entries.len() <= keep {
-        return Vec::new();
-    }
     // Sort newest-first by mtime epoch.
     entries.sort_by_key(|entry| std::cmp::Reverse(entry.1));
     entries.into_iter().skip(keep).map(|(p, _)| p).collect()
