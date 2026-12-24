@@ -41,7 +41,7 @@ type TitleGroupProps = Pick<MobileCollapseProps, 'title' | 'titleId' | 'titleCla
 
 function TitleGroup({ title, titleId, titleClassName, summary, toggle }: TitleGroupProps) {
   const titleRow = (
-    <div className="flex min-w-0 items-center gap-1.5">
+    <div className={`flex items-center gap-1.5 ${summary ? 'min-w-0' : 'shrink-0'}`}>
       <h2 id={titleId} className={titleClassName}>
         {title}
       </h2>
@@ -87,14 +87,15 @@ export function MobileCollapse({
     <>
       <div className={`relative flex justify-between gap-3 ${headerAlignment}`}>
         <TitleGroup title={title} titleId={titleId} titleClassName={titleClassName} summary={summary} toggle={toggle} />
-        {headerEnd && <div className={`relative z-10 ${headerEndVisibility}`}>{headerEnd}</div>}
+        {headerEnd && <div className={`relative z-10 min-w-0 ${headerEndVisibility}`}>{headerEnd}</div>}
       </div>
       <div
         data-collapse-body
         className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none md:grid-rows-[1fr] ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
       >
         <div
-          className={`min-h-0 overflow-hidden transition-[visibility] duration-300 md:visible md:overflow-visible ${isOpen ? '' : 'invisible'}`}
+          // cut off only while it folds, a card may stand out of an open one
+          className={`min-h-0 md:visible md:overflow-visible ${isOpen ? '[transition:visibility_300ms,overflow_0s_300ms_allow-discrete]' : 'invisible overflow-hidden [transition:visibility_300ms]'}`}
         >
           {children}
         </div>

@@ -1,6 +1,17 @@
 import '@tanstack/react-start/server-only'
-import type { MyMatchesContract, OlderMatchesContract, RecentMatchesContract } from '@brawltome/contracts'
-import { MAX_MATCHES_PER_PAGE, myMatchesSchema, olderMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
+import type {
+  MyMatchesContract,
+  OlderMatchesContract,
+  PlayerMatchesContract,
+  RecentMatchesContract,
+} from '@brawltome/contracts'
+import {
+  MAX_MATCHES_PER_PAGE,
+  myMatchesSchema,
+  olderMatchesSchema,
+  playerMatchesSchema,
+  recentMatchesSchema,
+} from '@brawltome/contracts'
 import type { ListFilter } from '../components/matches/matches-model'
 import { readApi } from './api'
 
@@ -49,4 +60,14 @@ export function loadOlderMatches(sessionToken: string, options: MatchListOptions
   const path = pagePath('/me/replays/older', options)
 
   return readApi(path, olderMatchesSchema, 'load your older replays', visitorHeaders(sessionToken))
+}
+
+// everyone may see these, so no visitor goes with it
+export function loadPlayerMatches(
+  playerId: number,
+  { timeoutMs, ...options }: MatchListOptions & { timeoutMs?: number } = {},
+): Promise<PlayerMatchesContract> {
+  const path = pagePath(`/players/${playerId}/matches`, options)
+
+  return readApi(path, playerMatchesSchema, `load matches of player ${playerId}`, timeoutMs ? { timeoutMs } : {})
 }

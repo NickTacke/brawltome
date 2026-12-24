@@ -2,10 +2,10 @@ import type { PlayerPage as PlayerPageData } from '../../server/load-player'
 import type { RefreshStatusProps } from '../refresh/RefreshStatus'
 import { Career } from './Career'
 import { EsportsSection } from './esports/EsportsSection'
+import { RatingHistory } from './history/RatingHistory'
 import { Identity } from './Identity'
 import { LegendRoster } from './LegendRoster'
 import { Ranked } from './Ranked'
-import { RatingHistory } from './RatingHistory'
 import { rankedStanding } from './side-summary'
 import { Teammates } from './Teammates'
 import { TwoVsTwo } from './TwoVsTwo'
@@ -32,7 +32,8 @@ const sideSpacing =
 const stackedSections =
   'divide-y divide-line/50 [&>*]:py-6 max-xl:[&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
 
-export function PlayerPage({ player, seasonStarts, loadedAt, isUnarmedExcluded, refresh }: PlayerPageProps) {
+export function PlayerPage(props: PlayerPageProps) {
+  const { player, seasonStarts, ladderSeasons, matches, loadedAt, isUnarmedExcluded, refresh } = props
   const standing = rankedStanding(player.currentSeason) ?? undefined
   const snapshot = player.currentSeason?.snapshot
   const legends = player.career?.snapshot?.legends ?? []
@@ -51,7 +52,11 @@ export function PlayerPage({ player, seasonStarts, loadedAt, isUnarmedExcluded, 
         />
       </aside>
       <div className={`min-w-0 ${stackedSections} xl:border-l xl:border-line/50 xl:pl-14`}>
-        <RatingHistory history={snapshot?.ratingHistory ?? []} seasonStarts={seasonStarts} />
+        <RatingHistory
+          playerId={player.brawlhallaId}
+          history={snapshot?.ratingHistory ?? []}
+          {...{ seasonStarts, ladderSeasons, matches, loadedAt }}
+        />
         {player.esports && <EsportsSection esports={player.esports} loadedAt={loadedAt} />}
         <LegendRoster legends={legends} rankedLegends={rankedLegends} />
         <WeaponStrip legends={legends} rankedLegends={rankedLegends} isUnarmedExcludedAtStart={isUnarmedExcluded} />

@@ -3,6 +3,8 @@ import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { readRootFontSizePx } from '../root-font-size'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
+import { hoverCard } from './player-styles'
+import { CardHint } from './StatCells'
 
 // w-64 on the card
 const cardWidthRem = 16
@@ -272,15 +274,11 @@ function HoverCard<Item>({ card, renderCard, isHintShown }: HoverCardProps<Item>
   return (
     <div
       data-tile-card
-      className="pointer-events-none absolute z-40 w-64 rounded-control border border-line bg-ink p-3 shadow-xl"
+      className={`pointer-events-none absolute z-40 w-64 ${hoverCard}`}
       style={{ left: card.left, top: card.top, transform: card.isBelow ? undefined : 'translateY(-100%)' }}
     >
       {renderCard(card.item)}
-      {isHintShown && (
-        <div className="mt-2.5 border-t border-line/50 pt-2 text-center text-xs text-soft/60">
-          Click for extended stats
-        </div>
-      )}
+      {isHintShown && <CardHint>Click for extended stats</CardHint>}
     </div>
   )
 }

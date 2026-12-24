@@ -14,6 +14,8 @@ const page: PlayerPage = {
     esports: null,
   },
   seasonStarts: [],
+  ladderSeasons: [],
+  matches: { matches: [], nextCursor: null },
   loadedAt: '2026-11-09T12:00:00.000Z',
 }
 
@@ -25,6 +27,7 @@ const recordPlayerView = mock(async () => undefined)
 await mock.module('../src/server/players', () => ({
   getPlayer,
   getIsUnarmedExcluded: async () => true,
+  getMorePlayerMatches: async () => page.matches,
   refreshPlayer,
   recordPlayerView,
 }))
