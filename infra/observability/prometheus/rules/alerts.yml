@@ -76,7 +76,7 @@ groups:
           description: "The oldest uploaded replay has waited more than an hour for the replay worker on VM 106."
           runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayqueuestuck"
 
-      # art is drawn when a visitor or a replay-api client first asks for it, by the same worker; one worker draws
+      # art is drawn when a visitor or a replay api client first asks for it, by the same worker; one worker draws
       # about two matches a minute
       - alert: ReplayArtQueueBackedUp
         expr: max(replay_art_oldest_pending_age_ms) > 3600000
