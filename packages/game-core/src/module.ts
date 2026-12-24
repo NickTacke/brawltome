@@ -162,7 +162,8 @@ export async function startModule(module: WebAssembly.Module, saved: SavedMemory
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error)
 
-      current = new GameStopped('crashed', `the game crashed: ${why}`, { cause: error })
+      // without the error itself, which would keep the whole memory of the crashed game
+      current = new GameStopped('crashed', `the game crashed: ${why}`)
       throw current
     }
   }
