@@ -38,7 +38,7 @@ function Words({ title, note, className }: { title: string; note: string | null;
 
 // a match without a picture keeps its place, so the names after it stay in one line
 function MapCell({ match }: { match: RowMatch }) {
-  const picture = 'h-11 w-20 shrink-0 rounded-md bg-raised object-cover @max-[36rem]:hidden'
+  const picture = 'h-11 w-20 shrink-0 rounded-md bg-raised object-cover @max-[40rem]:hidden'
 
   return (
     <>
@@ -47,7 +47,7 @@ function MapCell({ match }: { match: RowMatch }) {
       ) : (
         <span className={picture} />
       )}
-      <span className="min-w-0 flex-1 leading-tight @min-[60rem]:min-w-24 @max-[40rem]:invisible @max-[36rem]:hidden">
+      <span className="min-w-0 flex-1 leading-tight @min-[60rem]:min-w-24 @max-[36rem]:hidden">
         <span className="block truncate text-text">{match.mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
           {queueLabel(match)} · {formatDuration(match.durationMs)}
