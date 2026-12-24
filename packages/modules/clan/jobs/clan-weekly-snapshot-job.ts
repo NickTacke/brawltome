@@ -273,15 +273,11 @@ async function snapshotGuilds(slice: SnapshotSlice, clanIds: number[], isSourceD
 }
 
 function logSlice(slice: SnapshotSlice, progress: SliceProgress): void {
-  try {
-    slice.dependencies.telemetry.logger.info('clan.weekly_snapshot.slice', {
-      weekStarting: slice.weekStarting,
-      storedGuilds: progress.storedGuilds,
-      skippedGuilds: progress.skippedGuilds,
-    })
-  } catch {
-    // telemetry never decides the outcome of committed work
-  }
+  slice.dependencies.telemetry.logger.info('clan.weekly_snapshot.slice', {
+    weekStarting: slice.weekStarting,
+    storedGuilds: progress.storedGuilds,
+    skippedGuilds: progress.skippedGuilds,
+  })
 }
 
 async function completeOperation(lease: WeeklySnapshotLease, tools: JobTools): Promise<AttemptOutcome> {
@@ -298,11 +294,7 @@ async function abandonWeek(
   tools: JobTools,
   weekStarting: string,
 ): Promise<AttemptOutcome> {
-  try {
-    dependencies.telemetry.logger.warn('clan.weekly_snapshot.abandoned', { weekStarting })
-  } catch {
-    // telemetry never decides the outcome of the operation
-  }
+  dependencies.telemetry.logger.warn('clan.weekly_snapshot.abandoned', { weekStarting })
 
   return completeOperation(lease, tools)
 }
