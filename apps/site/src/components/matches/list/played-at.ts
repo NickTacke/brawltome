@@ -1,8 +1,13 @@
 import type { ListMatch } from '../matches-model'
 
-// null when no upload says, or none that can be right. an older api leaves it out, and then it counts from its upload
+// when an upload says it was played, or about when, by its arrival from another site. null when neither tells. an
+// older api leaves both out, and then a match counts from when it was read
 export function playedAtOf(match: ListMatch): string | null {
-  return match.playedAt === undefined ? match.parsedAt : match.playedAt
+  if (match.playedAt === undefined) {
+    return match.parsedAt
+  }
+
+  return match.playedAt ?? match.arrivedAt ?? null
 }
 
 // what stands for a match's time when nobody knows it

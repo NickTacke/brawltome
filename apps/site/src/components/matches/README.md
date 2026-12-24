@@ -17,8 +17,10 @@ replays from old patches, and uploading.
   upload outside the page, so it goes on while the visitor looks at a match, and closing the tab asks first.
 - `list/` is the matches. `line-of.ts` reads a match through one player, `MatchLine.tsx` draws it: their side, the
   score, the other side. `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
-  `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back. A match nobody knows
-  the time of shows its patch instead.
+  `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back.
+  `played-at.ts` says when that was: by the uploaded file, or else by when another site sent the match, seconds after
+  its end. A match nobody knows the time of shows its patch instead, unless a line beside it has a time on that patch.
+  A session is titled with its day and its hours, which tell two of one day apart (`SessionTitle.tsx`).
   `use-match-pages.ts` holds the pages opened with Show more. When the first page or the visitor's record changes, it
   reads them again, far enough to keep the matches in the window where they are. At the top of the page new matches
   just show up.

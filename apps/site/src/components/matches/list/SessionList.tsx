@@ -3,10 +3,10 @@ import { agoMarksOf } from './ago-marks'
 import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
-import { sessionLabelsOf } from './session-labels'
+import { SessionTitle } from './SessionTitle'
 import { recordOf, sessionsOf } from './sessions'
-import { useClockOffset } from './use-clock-offset'
 import { useKeptKeys } from './use-kept-keys'
+import { useVisitorClock } from './use-visitor-clock'
 
 type SessionListProps = {
   matches: ListMatch[]
@@ -20,20 +20,22 @@ type SessionListProps = {
 export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
   const sessions = sessionsOf(matches)
   const keys = useKeptKeys(sessions)
-  const labels = sessionLabelsOf(sessions, now, useClockOffset())
+  const clock = useVisitorClock()
 
   return (
     <>
       {sessions.map((session, index) => {
         const isWhole = !isCut || index < sessions.length - 1
+        // one match has its result on its own line
+        const hasRecord = isWhole && session.matches.length > 1
         const agoMarks = agoMarksOf(session.matches, now)
 
         return (
           <ListSection
             key={keys[index]}
             id={`session-${keys[index]}`}
-            title={labels[index] ?? ''}
-            record={isWhole ? recordOf(session.matches, yourId) : null}
+            title={<SessionTitle matches={session.matches} isWhole={isWhole} now={now} clock={clock} />}
+            record={hasRecord ? recordOf(session.matches, yourId) : null}
           >
             <ul>
               {session.matches.map((match, place) => (

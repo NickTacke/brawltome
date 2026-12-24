@@ -165,7 +165,6 @@ describe('the matches page', () => {
 
     expect(html).toContain('type="file"')
     expect(html).toContain('Ranked 1v1')
-    expect(html).toContain('>1L<')
     expect(html).toContain('>1–3<')
     expect(html).not.toContain('Show more')
   })
@@ -177,12 +176,15 @@ describe('the matches page', () => {
     expect(html).toContain('Show more')
   })
 
-  test('a session that may go on behind Show more tells no record yet', async () => {
-    const mine = { ...yourMatches, matches: [summary()], nextCursor: 'next' }
+  test('a session tells its record, unless it is one match or may go on behind Show more', async () => {
+    const two = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
 
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
+    const listed = (matches: Array<ReturnType<typeof summary>>, nextCursor: string | null) =>
+      renderInRouter(<MatchesView page={signedInPage({ mine: { ...yourMatches, matches, nextCursor } })} />)
 
-    expect(html).not.toContain('>1L<')
+    expect(await listed(two, null)).toContain('>2L<')
+    expect(await listed(two, 'next')).not.toContain('>2L<')
+    expect(await listed([summary()], null)).not.toContain('>1L<')
   })
 
   test('a sitting that may go on behind Show more tells no record yet', async () => {
