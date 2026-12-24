@@ -15,7 +15,8 @@ a recorded ranked 2v2 through a stand-in for a partner's route, in the art on ar
   gives the viewer other colours
 
 `bun demo/scripts/fetch-fixture.ts` fetches the recorded matches again from the live API, with the key in
-`BRAWLTOME_KEY_FILE`.
+`BRAWLTOME_KEY_FILE`. Run it when the demo shows a match without its art: a match that is drawn again gets a new art
+address, and the one saved here stops working.
 
 ## Pictures
 
