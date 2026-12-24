@@ -24,7 +24,7 @@ describe('MatchLine', () => {
     const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
     const players = match.players.map((player) => ({ ...player, brawlhallaId: player.brawlhallaId ?? 0 }))
     const playerId = players[0]?.brawlhallaId ?? 0
-    const row = MatchLine({ line: lineOf({ ...match, players }, playerId), playerId, mark: undefined })
+    const row = MatchLine({ line: lineOf({ ...match, players }, playerId), playerId })
     const link = [row.props.children].flat().find((child) => child?.props?.to === '/match/$id')
 
     expect(link.props.preload).toBe(false)

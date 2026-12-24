@@ -100,6 +100,17 @@ describe('a sitting in everyone’s matches', () => {
     expect(noteText()).toBe('7m ago')
   })
 
+  test('its head goes by the newest played, also when an older one was read later', async () => {
+    const [newest, older] = matchesOf(2, 3)
+
+    if (!newest || !older) {
+      throw new Error('there are two matches')
+    }
+
+    await show(<SittingList matches={[older, newest]} now={now} isCut={false} showMoreCount={0} />)
+    expect(noteText()).toBe('2m ago')
+  })
+
   test('its head says now for one just played, and the patch when nobody knows', async () => {
     const noteOf = async (match: ListMatch) => {
       await show(<SittingList matches={[match]} now={now} isCut={false} showMoreCount={0} />)

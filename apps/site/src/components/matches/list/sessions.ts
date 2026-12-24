@@ -8,7 +8,8 @@ export type Session = { matches: ListMatch[] }
 // longer than this between two matches and the player had stopped
 const sessionBreakMs = 45 * 60_000
 
-function isSameSession(earlier: ListMatch, later: ListMatch): boolean {
+// a match nobody knows the time of stands where it was read, often in the middle of an evening
+function isInReach(earlier: ListMatch, later: ListMatch): boolean {
   const earlierAt = playedAtOf(earlier)
   const laterAt = playedAtOf(later)
 
@@ -16,32 +17,53 @@ function isSameSession(earlier: ListMatch, later: ListMatch): boolean {
     return false
   }
 
-  if (earlierAt === null && laterAt === null) {
-    return true
-  }
-
-  // on the current patch a match nobody knows the time of stands where it was read, often in the middle of an evening
   const gapMs = Date.parse(laterAt ?? later.parsedAt) - Date.parse(earlierAt ?? earlier.parsedAt)
 
   return Math.abs(gapMs) <= sessionBreakMs
 }
 
-// matches come newest first
-export function sessionsOf(matches: ListMatch[]): Session[] {
-  const sessions: ListMatch[][] = []
+function cutAtBreaks(matches: ListMatch[]): ListMatch[][] {
+  const runs: ListMatch[][] = []
 
   for (const match of matches) {
-    const open = sessions.at(-1)
+    const open = runs.at(-1)
     const last = open?.at(-1)
 
-    if (open && last && isSameSession(match, last)) {
+    if (open && last && isInReach(match, last)) {
       open.push(match)
     } else {
-      sessions.push([match])
+      runs.push([match])
     }
   }
 
-  return sessions.map((session) => ({ matches: session }))
+  return runs
+}
+
+function isUntimed(run: ListMatch[]): boolean {
+  return run.every((match) => playedAtOf(match) === null)
+}
+
+// when such matches were read says nothing of when they were played. a run with a time in it stays apart, or they
+// would tie its evening to another
+function joinUntimed(runs: ListMatch[][]): ListMatch[][] {
+  const joined: ListMatch[][] = []
+
+  for (const run of runs) {
+    const last = joined.at(-1)
+
+    if (last && isUntimed(last) && isUntimed(run) && last[0]?.patch === run[0]?.patch) {
+      last.push(...run)
+    } else {
+      joined.push(run)
+    }
+  }
+
+  return joined
+}
+
+// matches come newest first
+export function sessionsOf(matches: ListMatch[]): Session[] {
+  return joinUntimed(cutAtBreaks(matches)).map((session) => ({ matches: session }))
 }
 
 export type SessionRecord = { wins: number; losses: number }

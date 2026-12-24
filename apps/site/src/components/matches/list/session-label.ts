@@ -26,22 +26,35 @@ function isEvening(wall: Date): boolean {
   return hour >= eveningStartsAtHour || hour < dayStartsAtHour
 }
 
-// what a player calls the session: `Tonight`, `Today`, `Last night`, `Yesterday`, `Saturday`, `12 Dec`,
-// `12 Dec 2023`.
-// offsetMinutes is the browser's `getTimezoneOffset`
-export function sessionLabel(startedAt: Date, now: Date, offsetMinutes: number): string {
-  const started = wallClock(startedAt, offsetMinutes)
-  const daysAgo = playDay(wallClock(now, offsetMinutes)) - playDay(started)
+function calendarDay(wall: Date): number {
+  return Math.floor(wall.getTime() / dayMs)
+}
 
-  if (daysAgo <= 0) {
+// the browser's `getTimezoneOffset` at a moment, which clock changes move
+export type OffsetMinutesAt = (at: Date) => number
+
+// what a player calls the session: `Tonight`, `Today`, `Last night`, `Yesterday`, `Saturday`, `12 Dec`,
+// `12 Dec 2023`
+export function sessionLabel(startedAt: Date, now: Date, offsetMinutesAt: OffsetMinutesAt): string {
+  const started = wallClock(startedAt, offsetMinutesAt(startedAt))
+  const current = wallClock(now, offsetMinutesAt(now))
+  const nightsAgo = playDay(current) - playDay(started)
+
+  if (nightsAgo <= 0) {
     return isEvening(started) ? 'Tonight' : 'Today'
   }
 
-  if (daysAgo === 1) {
-    return isEvening(started) ? 'Last night' : 'Yesterday'
+  if (nightsAgo === 1 && isEvening(started)) {
+    return 'Last night'
   }
 
-  // the day the clock said, as the hours stand beside it
+  // further back it is the day the clock said, as the hours stand beside it
+  const daysAgo = calendarDay(current) - calendarDay(started)
+
+  if (daysAgo <= 1) {
+    return 'Yesterday'
+  }
+
   if (daysAgo < 7) {
     return weekdays[started.getUTCDay()] ?? ''
   }

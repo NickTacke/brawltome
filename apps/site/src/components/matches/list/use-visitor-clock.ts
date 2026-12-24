@@ -1,24 +1,30 @@
 import { useSyncExternalStore } from 'react'
 import { readIsTwelveHourClock } from '../../twelve-hour-clock'
+import type { OffsetMinutesAt } from './session-label'
 
 export type VisitorClock = {
-  offsetMinutes: number
+  offsetMinutesAt: OffsetMinutesAt
   // null until the page is awake
   isTwelveHour: boolean | null
 }
+
+const serverClock: VisitorClock = { offsetMinutesAt: () => 0, isTwelveHour: null }
 
 function subscribeToNothing(): () => void {
   return () => undefined
 }
 
-function readOffsetMinutes(): number {
-  return new Date().getTimezoneOffset()
-}
-
 // the server can't know the visitor's clock, so until the page is awake days are told by the server's, which is UTC
 export function useVisitorClock(): VisitorClock {
-  const offsetMinutes = useSyncExternalStore(subscribeToNothing, readOffsetMinutes, () => 0)
-  const isTwelveHour = useSyncExternalStore(subscribeToNothing, readIsTwelveHourClock, () => null)
+  const isAwake = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  )
 
-  return { offsetMinutes, isTwelveHour }
+  if (!isAwake) {
+    return serverClock
+  }
+
+  return { offsetMinutesAt: (at) => at.getTimezoneOffset(), isTwelveHour: readIsTwelveHourClock() }
 }

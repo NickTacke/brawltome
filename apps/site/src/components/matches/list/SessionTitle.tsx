@@ -19,7 +19,7 @@ type SessionTitleProps = {
   clock: VisitorClock
 }
 
-// the day of a session and its hours, which tell two of one day apart. its patch when nobody knows
+// the day of a session and its hours, or its patch when nobody knows
 export function SessionTitle({ matches, isWhole, now, clock }: SessionTitleProps) {
   const hours = sessionHoursOf(matches)
 
@@ -29,7 +29,7 @@ export function SessionTitle({ matches, isWhole, now, clock }: SessionTitleProps
 
   return (
     <span className="flex min-w-0 items-baseline gap-x-3 max-md:flex-col">
-      <span className="truncate">{sessionLabel(hours.from, now, clock.offsetMinutes)}</span>
+      <span className="truncate">{sessionLabel(hours.from, now, clock.offsetMinutesAt)}</span>
       {isWhole ? <Hours hours={hours} isTwelveHour={clock.isTwelveHour} /> : null}
     </span>
   )

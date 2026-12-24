@@ -26,7 +26,11 @@ const stacked = 'gap-x-1.5 max-xl:flex-col max-xl:text-base max-xl:leading-tight
 
 // by the newest match somebody knows the time of, or their patch
 function whenOf(matches: ListMatch[], now: Date): string {
-  const playedAt = matches.map(playedAtOf).find((at) => at !== null)
+  // the list goes by when each was read, which can be another order
+  const playedAt = matches
+    .map(playedAtOf)
+    .filter((at) => at !== null)
+    .toSorted((left, right) => Date.parse(right) - Date.parse(left))[0]
 
   if (!playedAt) {
     return matches[0] ? patchLabel(matches[0]) : ''

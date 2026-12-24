@@ -107,7 +107,7 @@ describe('sessions', () => {
 describe('session names', () => {
   // the visitor is at UTC, so their clock reads what the dates say
   const now = new Date('2026-12-22T22:30:00.000Z')
-  const nameOf = (startedAt: string, offsetMinutes = 0) => sessionLabel(new Date(startedAt), now, offsetMinutes)
+  const nameOf = (startedAt: string, offsetMinutes = 0) => sessionLabel(new Date(startedAt), now, () => offsetMinutes)
 
   test('this evening is tonight, this afternoon is today', () => {
     expect(nameOf('2026-12-22T21:00:00.000Z')).toBe('Tonight')
@@ -125,6 +125,20 @@ describe('session names', () => {
     expect(nameOf('2026-12-12T01:30:00.000Z')).toBe('12 Dec')
     // half past one for a visitor five hours behind
     expect(nameOf('2026-12-12T06:30:00.000Z', 300)).toBe('12 Dec')
+  })
+
+  test('all that is older than last night is counted by the calendar, so a day has one name', () => {
+    expect(nameOf('2026-12-21T01:30:00.000Z')).toBe('Yesterday')
+    expect(nameOf('2026-12-21T14:00:00.000Z')).toBe('Yesterday')
+    expect(nameOf('2026-12-16T01:30:00.000Z')).toBe('Wednesday')
+    expect(nameOf('2026-12-16T14:00:00.000Z')).toBe('Wednesday')
+  })
+
+  test('before a clock change it is the day of the clock back then', () => {
+    // amsterdam is an hour further ahead of UTC in summer
+    const amsterdamOffsetAt = (at: Date) => (at < new Date('2026-10-25T01:00:00.000Z') ? -120 : -60)
+
+    expect(sessionLabel(new Date('2026-10-20T22:20:00.000Z'), now, amsterdamOffsetAt)).toBe('21 Oct')
   })
 
   test('within a week it is the weekday, then the date', () => {
@@ -305,6 +319,20 @@ describe('matches nobody knows the time of', () => {
 
     expect(idsOf(sessions)).toEqual(['d c b', 'a'])
     expect(idsOf(sittingsOf(read, false))).toEqual(['d c b', 'a'])
+  })
+
+  test('don’t tie the evenings on either side of them together', () => {
+    const matches = [
+      known('f', '2026-12-22T21:30:00.000Z'),
+      unknown('e', '11.02', 540),
+      unknown('d', '11.02', 539),
+      unknown('c', '11.02', -3840),
+      known('b', '2026-12-19T19:40:00.000Z'),
+      unknown('a', '11.02', -3885),
+    ]
+
+    expect(idsOf(sessionsOf(matches))).toEqual(['f e d', 'c b a'])
+    expect(idsOf(sessionsOf(matches.slice(1)))).toEqual(['e d', 'c b a'])
   })
 
   test('of an old patch at the end of a page leave their sittings open, in whatever order they came', () => {
