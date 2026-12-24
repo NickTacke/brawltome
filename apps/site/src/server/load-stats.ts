@@ -1,5 +1,5 @@
 import type { BusiestHoursContract, DayClimbersContract, LegendPicksContract } from '@brawltome/contracts'
-import { busiestHoursSchema, dayClimbersSchema, legendPicksSchema } from '@brawltome/contracts'
+import { busiestHoursSchema, dayClimbersSchema, ladderModes, legendPicksSchema } from '@brawltome/contracts'
 import type { Ladders } from '../components/stats/stats-regions'
 import { readApi } from './api'
 import { cachedRead } from './cached-read'
@@ -15,7 +15,7 @@ export type StatsPageData = {
 }
 
 export function createStatsLoader(): () => Promise<StatsPageData> {
-  const loadLadders = createLaddersLoader()
+  const loadLadders = createLaddersLoader({ modes: ladderModes })
 
   const loadLegends = cachedRead(
     () => readApi('/legends/picks', legendPicksSchema, 'load the legend picks', optionalRead),

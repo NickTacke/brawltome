@@ -1,8 +1,9 @@
+import type { LadderModeContract } from '@brawltome/contracts'
 import { useState } from 'react'
 import { formatGrouped } from '../player/player-format'
 import { regionOption } from '../regions'
 import { LadderChart } from './LadderChart'
-import type { LadderMode, LadderTier } from './ladder'
+import type { LadderTier } from './ladder'
 import {
   chartStartRating,
   countsFromTop,
@@ -122,7 +123,7 @@ function Tiers({ tiers, total }: { tiers: LadderTier[]; total: number }) {
 }
 
 export function RanksSection({ ladders, region }: { ladders: Ladders; region: RegionChoice }) {
-  const [mode, setMode] = useState<LadderMode>('1v1')
+  const [mode, setMode] = useState<LadderModeContract>('1v1')
   const [picked, setPicked] = useState(startRating)
   const [previewed, setPreviewed] = useState<number | null>(null)
   const ladder = ladderOf(ladders, mode, region)

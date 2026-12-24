@@ -333,7 +333,7 @@ describe('loadPlayer', () => {
   })
 
   test('ladders without an answer hold the page up for 3 s at most', async () => {
-    stubApiSilentAt('/ladders')
+    stubApiSilentAt('/ladders/1v1')
 
     const startedAt = performance.now()
     const page = await loadPlayerWith(7)

@@ -1,4 +1,5 @@
 import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
+import { ladderModes, leaderboardRegions } from '@brawltome/contracts'
 import { createStatsLoader } from '../src/server/load-stats'
 import type { StubAnswer } from './api-stub'
 import { apiUrl, stubFetch, useApiSettings } from './api-stub'
@@ -6,22 +7,31 @@ import {
   climberOf,
   climbersIn,
   hoursOf,
-  laddersAnswerOf,
+  ladderAnswerOf,
   laddersOf,
   legendOf,
   regionLadder,
   seasonOf,
 } from './stats-fixtures'
 
-const listed = [regionLadder('1v1', 'EU', { 1500: 40, 1700: 10 }), regionLadder('2v2', 'BRZ', { 1200: 7 })]
-const answer = laddersAnswerOf(listed)
-const ladders = laddersOf(listed)
+const oneVsOne = { EU: { 1500: 40, 1700: 10 } }
+
+const ladders = laddersOf(
+  ladderModes.flatMap((mode) =>
+    leaderboardRegions.map((region) =>
+      regionLadder(mode, region, mode === '1v1' && region === 'EU' ? oneVsOne.EU : {}),
+    ),
+  ),
+)
+
 const legends = seasonOf([legendOf('teros')])
 const hours = hoursOf(['EU'])
 const climbers = [climbersIn('EU', [climberOf(1, 100)])]
 
 const answers: Record<string, unknown> = {
-  '/ladders': answer,
+  '/ladders/1v1': ladderAnswerOf('1v1', oneVsOne),
+  '/ladders/2v2': ladderAnswerOf('2v2', {}),
+  '/ladders/solo2v2': ladderAnswerOf('solo2v2', {}),
   '/legends/picks': legends,
   '/busiest-hours': hours,
   '/climbers': climbers,
@@ -38,7 +48,7 @@ function answerWith(changes: Record<string, StubAnswer> = {}) {
 describe('loadStats', () => {
   useApiSettings()
 
-  test('reads the four parts of the page, and once for visitors close together', async () => {
+  test('reads every part of the page, and once for visitors close together', async () => {
     const urls = answerWith()
     const load = createStatsLoader()
 
@@ -46,7 +56,7 @@ describe('loadStats', () => {
 
     await load()
 
-    expect(urls.toSorted()).toEqual(['/busiest-hours', '/climbers', '/ladders', '/legends/picks'])
+    expect(urls.toSorted()).toEqual(Object.keys(answers).toSorted())
   })
 
   test.each([
@@ -91,24 +101,12 @@ describe('loadStats', () => {
     const limits = timeout.mock.calls.map(([timeoutMs]) => timeoutMs).toSorted((a, b) => a - b)
 
     expect(limits.slice(0, 3)).toEqual([3_000, 3_000, 3_000])
-    expect(limits).toHaveLength(4)
+    expect(limits).toHaveLength(6)
     expect(limits[3]).toBeGreaterThan(3_000)
   })
 
   test('has no page without the ladders', async () => {
-    answerWith({ '/ladders': { status: 500, body: {} } })
-
-    await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
-  })
-
-  test.each([{ ratingStep: 20 }, { lowestRating: 0 }])('has no page on ladders counted with %p', async (change) => {
-    answerWith({ '/ladders': { status: 200, body: { ...answer, ...change } } })
-
-    await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
-  })
-
-  test('has no page before a season start is known', async () => {
-    answerWith({ '/ladders': { status: 200, body: null } })
+    answerWith({ '/ladders/2v2': { status: 500, body: {} } })
 
     await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
   })

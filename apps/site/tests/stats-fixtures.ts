@@ -2,54 +2,64 @@ import type {
   BusiestHoursContract,
   DayClimberContract,
   DayClimbersContract,
+  LadderAnswerContract,
+  LadderModeContract,
   LegendPicksContract,
   PickedLegendContract,
-  RankedLadderContract,
-  RankedLaddersContract,
+  RegionLadderContract,
 } from '@brawltome/contracts'
-import type { Ladder } from '../src/components/stats/ladder'
+import type { Ladder, RegionLadder } from '../src/components/stats/ladder'
 import { regionLadderOf } from '../src/components/stats/ladder'
-import type { Ladders } from '../src/components/stats/stats-regions'
+import type { Ladders, RankedRegion } from '../src/components/stats/stats-regions'
 
 type Hours = NonNullable<BusiestHoursContract>
 type SeasonLegends = NonNullable<LegendPicksContract>
 
-const ladderSteps = 230
 const startsAt = '2026-12-16T14:00:00.000Z'
 
+type PlayersByRating = Record<number, number>
+
 // players by rating, ten games each and half of them won
-function stepsWith(playersByRating: Record<number, number>) {
-  const players = Array.from({ length: ladderSteps }, () => 0)
-
-  for (const [rating, count] of Object.entries(playersByRating)) {
-    players[(Number(rating) - 200) / 10] = count
-  }
-
-  return { players, games: players.map((count) => count * 10), wins: players.map((count) => count * 5) }
+export function stepsWith(playersByRating: PlayersByRating): RegionLadderContract['steps'] {
+  return Object.entries(playersByRating).map(([rating, players]) => ({
+    rating: Number(rating),
+    players,
+    games: players * 10,
+    wins: players * 5,
+    topPercent: 100,
+  }))
 }
 
 export function regionLadder(
-  mode: RankedLadderContract['mode'],
-  region: RankedLadderContract['region'],
-  playersByRating: Record<number, number>,
-): RankedLadderContract {
-  return { mode, region, ...stepsWith(playersByRating) }
+  mode: LadderModeContract,
+  region: RankedRegion,
+  playersByRating: PlayersByRating,
+): RegionLadder {
+  return regionLadderOf({ mode, region }, stepsWith(playersByRating))
 }
 
-export function ladderWith(playersByRating: Record<number, number>): Ladder {
-  const { players, tierGames, tierWins } = regionLadderOf(regionLadder('1v1', 'EU', playersByRating))
+export function ladderWith(playersByRating: PlayersByRating): Ladder {
+  const { players, tierGames, tierWins } = regionLadder('1v1', 'EU', playersByRating)
 
   return { players, tierGames, tierWins }
 }
 
+type RegionPlayers = Partial<Record<RankedRegion, PlayersByRating>>
+
 // what the api answers
-export function laddersAnswerOf(ladders: RankedLadderContract[]): NonNullable<RankedLaddersContract> {
-  return { season: 43, startsAt, lowestRating: 200, ratingStep: 10, ladders }
+export function ladderAnswerOf(mode: LadderModeContract, regions: RegionPlayers): LadderAnswerContract {
+  const ladders = Object.entries(regions).map(([region, playersByRating]) => {
+    const steps = stepsWith(playersByRating)
+
+    return { region, players: steps.reduce((total, { players }) => total + players, 0), steps }
+  })
+
+  return { season: 43, seasonStartedAt: startsAt, countedAt: '2026-12-21T12:00:00.000Z', mode, ladders }
 }
 
 // what the page gets
-export function laddersOf(ladders: RankedLadderContract[]): Ladders {
-  return { season: 43, startsAt, ladders: ladders.map(regionLadderOf) }
+export function laddersOf(ladders: RegionLadder[]): Ladders {
+  return { season: 43, startsAt, ladders }
 }
 
 export function legendOf(legendNameKey: string, changes: Partial<PickedLegendContract> = {}): PickedLegendContract {
