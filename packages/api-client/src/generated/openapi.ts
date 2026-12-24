@@ -1275,16 +1275,17 @@ export interface operations {
                             name: string;
                             /** @description The game's guild tier, up to 5, the purple one */
                             tier: number;
-                            memberCount: number;
+                            /** @description Null when we never saw its members */
+                            memberCount: number | null;
                             /** @description How many its tier has room for */
                             memberLimit: number;
                             /** @description Earned in all. Null when we never saw them */
                             guildPoints: number | null;
                             /** @description Earned in all, from before the guild rework too */
                             lifetimeXp: number;
-                            /** @description The game's own weekly ranking, of the last week that ended */
+                            /** @description The game's own weekly ranking of 2,000 guilds, for the last week that ended */
                             lastWeek: {
-                                /** @description Null outside the top 2,000. Tied guilds share one */
+                                /** @description Null for a guild not on it. Tied guilds share one */
                                 rank: number | null;
                                 /** @description The week before */
                                 previousRank: number | null;
@@ -1320,6 +1321,8 @@ export interface operations {
                             };
                             /** @description When we saw its points and XP. Null when that was before we kept the time */
                             seenAt: string | null;
+                            /** @description When we saw its members. Null when that was before we kept the time, or never */
+                            membersSeenAt: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** @description What the guild wrote about itself */
@@ -1336,7 +1339,7 @@ export interface operations {
                                 /** @description Null with fewer than 10 rated members */
                                 averageElo: number | null;
                             };
-                            /** @description Most XP first. Empty when we never saw them */
+                            /** @description Most XP first. Empty too when we never saw them */
                             members: {
                                 brawlhallaId: number;
                                 /** @description Null for a player we only know by id */
@@ -1349,8 +1352,6 @@ export interface operations {
                                 /** @description Earned for this guild */
                                 guildPoints: number | null;
                             }[];
-                            /** @description When we saw the members */
-                            membersSeenAt: string | null;
                         };
                     };
                 };
@@ -1509,16 +1510,17 @@ export interface operations {
                                 name: string;
                                 /** @description The game's guild tier, up to 5, the purple one */
                                 tier: number;
-                                memberCount: number;
+                                /** @description Null when we never saw its members */
+                                memberCount: number | null;
                                 /** @description How many its tier has room for */
                                 memberLimit: number;
                                 /** @description Earned in all. Null when we never saw them */
                                 guildPoints: number | null;
                                 /** @description Earned in all, from before the guild rework too */
                                 lifetimeXp: number;
-                                /** @description The game's own weekly ranking, of the last week that ended */
+                                /** @description The game's own weekly ranking of 2,000 guilds, for the last week that ended */
                                 lastWeek: {
-                                    /** @description Null outside the top 2,000. Tied guilds share one */
+                                    /** @description Null for a guild not on it. Tied guilds share one */
                                     rank: number | null;
                                     /** @description The week before */
                                     previousRank: number | null;
@@ -1554,6 +1556,8 @@ export interface operations {
                                 };
                                 /** @description When we saw its points and XP. Null when that was before we kept the time */
                                 seenAt: string | null;
+                                /** @description When we saw its members. Null when that was before we kept the time, or never */
+                                membersSeenAt: string | null;
                             };
                         }[];
                     };

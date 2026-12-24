@@ -64,7 +64,14 @@ const leader: SeedMember = {
   guildPoints: '80',
 }
 
-const member: SeedMember = { brawlhallaId: 2, name: null, rank: null, joinDate: null, xp: '5', guildPoints: null }
+const member: SeedMember = {
+  brawlhallaId: 2,
+  name: 'JÃ¶rmungandr',
+  rank: null,
+  joinDate: null,
+  xp: '5',
+  guildPoints: null,
+}
 
 // horns and rockwell have the same guild points, and rockwell too few rated members for the elo order
 const guilds: SeedClan[] = [
@@ -72,9 +79,9 @@ const guilds: SeedClan[] = [
     clanId: horns,
     profile: profile('Horns', {
       clanLifetimeXp: '30',
-      notice: '   INCREASE THE COMP \r',
+      notice: '   missÃµes semanais \r',
       tags: ['2v2'],
-      discordInviteCode: 'horns',
+      discordInviteCode: '/horns ',
       guildPoints: '500',
       isRecruiting: true,
     }),
@@ -89,7 +96,13 @@ const guilds: SeedClan[] = [
     rosterState: null,
     members: [],
   },
-  { clanId: quiet, profile: profile('Quiet'), profileState: neverSeen, rosterState: null, members: [] },
+  {
+    clanId: quiet,
+    profile: profile('Quiet'),
+    profileState: neverSeen,
+    rosterState: seen('v1-guild-members', membersSeenAt),
+    members: [],
+  },
   { clanId: neverFetched, profile: null, profileState: null, rosterState: null, members: [] },
 ]
 
@@ -123,7 +136,18 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
 
     await sql`
       INSERT INTO clans.leaderboard_ranks (collected_on, clan_id, rank, previous_rank)
-      VALUES ('2026-12-24', ${neverFetched}, 1, 1), ('2026-12-24', ${rockwell}, 2, null), ('2026-12-24', ${horns}, 4, 2)
+      VALUES (current_date, ${neverFetched}, 1, 1), (current_date, ${rockwell}, 2, null), (current_date, ${horns}, 4, 2)
+    `
+
+    // two weekly counts, which only count while they are recent
+    await sql`
+      INSERT INTO clans.weekly_snapshot_runs (week_starting, completed_at)
+      VALUES (current_date - 8, now()), (current_date - 1, now())
+    `
+
+    await sql`
+      INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points)
+      VALUES (current_date - 8, ${horns}, 460), (current_date - 1, ${horns}, 500)
     `
 
     await sql`
@@ -196,7 +220,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       memberLimit: 200,
       guildPoints: 500,
       lifetimeXp: 30,
-      lastWeek: { rank: 4, previousRank: 2, guildPoints: null },
+      lastWeek: { rank: 4, previousRank: 2, guildPoints: 40 },
       oneVsOne: {
         averageRating: 1700,
         ratedMembers: 10,
@@ -210,14 +234,14 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       },
       seenAt: pointsSeenAt,
       createdAt,
-      message: 'INCREASE THE COMP',
+      message: 'missões semanais',
       tags: ['2v2'],
       discordInvite: 'https://discord.gg/horns',
       isRecruiting: true,
       places: { allTime: 1, xp: 1, averageElo: 1 },
       members: [
         { brawlhallaId: 1, name: 'Ada Main', role: 'Leader', joinedAt, xp: 900, guildPoints: 80 },
-        { brawlhallaId: 2, name: null, role: null, joinedAt: null, xp: 5, guildPoints: null },
+        { brawlhallaId: 2, name: 'Jörmungandr', role: null, joinedAt: null, xp: 5, guildPoints: null },
       ],
       membersSeenAt,
     })
@@ -225,6 +249,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
 
   test('says null for what we never saw, and leaves out a best player who left', async () => {
     expect(await guildOf(rockwell)).toMatchObject({
+      memberCount: null,
       oneVsOne: { ratedMembers: 9, bestPlayer: null },
       seenAt: null,
       message: null,
@@ -241,6 +266,16 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       oneVsOne: { averageRating: null, ratedMembers: 0, bestPlayer: null },
       places: { allTime: null, xp: 3, averageElo: null },
     })
+  })
+
+  test('tells an unknown number of members from none in the list too', async () => {
+    const { standings } = await listOf('?order=xp')
+
+    expect(standings.map(({ guild }) => [guild.name, guild.memberCount, guild.membersSeenAt])).toEqual([
+      ['Horns', 2, membersSeenAt],
+      ['Rockwell', null, null],
+      ['Quiet', 0, membersSeenAt],
+    ])
   })
 
   test("ranks by last week unless told otherwise, with the game's own ranks", async () => {
@@ -282,7 +317,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
     ['?order=name', 400, 'INVALID_REQUEST', 'order has to be one of lastWeek, allTime, xp, averageElo'],
     ['?page=0', 400, 'INVALID_REQUEST', 'page has to be a whole number from 1 to 10000'],
     ['?perPage=101', 400, 'INVALID_REQUEST', 'perPage has to be a whole number from 1 to 100'],
-    ['/horns', 400, 'INVALID_REQUEST', 'id has to be a guild id: a whole number from 1'],
+    ['/horns', 400, 'INVALID_REQUEST', 'id has to be a guild id, like 1083041'],
     ['/999999', 404, 'GUILD_NOT_FOUND', 'We never saw a guild with this id'],
     [`/${neverFetched}`, 404, 'GUILD_NOT_FOUND', 'We never saw a guild with this id'],
   ])('says what %s got wrong', async (path, status, code, message) => {

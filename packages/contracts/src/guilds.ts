@@ -18,19 +18,19 @@ const guildSchema = z.object({
   id: z.int().positive(),
   name: z.string(),
   tier: z.int().min(1).max(5).describe("The game's guild tier, up to 5, the purple one"),
-  memberCount: countSchema,
+  memberCount: countSchema.nullable().describe('Null when we never saw its members'),
   memberLimit: countSchema.describe('How many its tier has room for'),
   guildPoints: pointsSchema.nullable().describe('Earned in all. Null when we never saw them'),
   lifetimeXp: pointsSchema.describe('Earned in all, from before the guild rework too'),
   lastWeek: z
     .object({
-      rank: placeSchema.nullable().describe('Null outside the top 2,000. Tied guilds share one'),
+      rank: placeSchema.nullable().describe('Null for a guild not on it. Tied guilds share one'),
       previousRank: placeSchema.nullable().describe('The week before'),
       guildPoints: pointsSchema
         .nullable()
         .describe('Earned that week. Null while we have no count from before and after'),
     })
-    .describe("The game's own weekly ranking, of the last week that ended"),
+    .describe("The game's own weekly ranking of 2,000 guilds, for the last week that ended"),
   oneVsOne: z
     .object({
       averageRating: z.int().nullable().describe('Null without rated members'),
@@ -50,6 +50,9 @@ const guildSchema = z.object({
     })
     .describe("Its members' 1v1 this season"),
   seenAt: timeSchema.nullable().describe('When we saw its points and XP. Null when that was before we kept the time'),
+  membersSeenAt: timeSchema
+    .nullable()
+    .describe('When we saw its members. Null when that was before we kept the time, or never'),
 })
 
 const guildMemberSchema = namedPlayerSchema.extend({
@@ -72,8 +75,7 @@ const guildDetailSchema = guildSchema.extend({
       averageElo: placeSchema.nullable().describe('Null with fewer than 10 rated members'),
     })
     .describe('Its place in the other orders of the guild list'),
-  members: z.array(guildMemberSchema).describe('Most XP first. Empty when we never saw them'),
-  membersSeenAt: timeSchema.nullable().describe('When we saw the members'),
+  members: z.array(guildMemberSchema).describe('Most XP first. Empty too when we never saw them'),
 })
 
 export const guildAnswerSchema = z.object({ guild: guildDetailSchema }).meta({ id: 'GuildAnswer' })

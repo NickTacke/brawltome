@@ -28,6 +28,7 @@ export type ClanBoardRow = {
   topRating: number | null
   topLegend: string | null
   seenAt: Date | null
+  membersSeenAt: Date | null
 }
 
 type Fragment = ReturnType<Queryable>
@@ -111,10 +112,12 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
       top_player.name AS "topPlayerName",
       rated.top_rating AS "topRating",
       rated.top_legend AS "topLegend",
-      state.last_success_at AS "seenAt"
+      state.last_success_at AS "seenAt",
+      roster.last_success_at AS "membersSeenAt"
     FROM picked
     JOIN clans.profiles AS clan USING (clan_id)
     LEFT JOIN clans.profile_state AS state USING (clan_id)
+    LEFT JOIN clans.roster_state AS roster USING (clan_id)
     LEFT JOIN week USING (clan_id)
     LEFT JOIN last_week USING (clan_id)
     LEFT JOIN clans.ratings AS rated USING (clan_id)

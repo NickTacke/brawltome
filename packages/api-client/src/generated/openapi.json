@@ -18,7 +18,7 @@
     {
       "name": "guilds",
       "x-displayName": "Guilds",
-      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `lastWeek`: the game's own ranking of the last week that ended, its top 2,000.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow within a day.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 12 hours, and at their members once a day. The others get a look once a\nweek, or when somebody opens them on BrawlTome. `seenAt` says when that was. Ratings are at most an hour behind the\nladder. For the Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
+      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `lastWeek`: the game's own ranking of the last week that ended, its best 2,000. A few are left out\n  until we have seen their profile.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow within a day.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 12 hours, and at their members once a day. For the others we get the\npoints and XP once a week, and the members only when somebody opens the guild on BrawlTome. `seenAt` and\n`membersSeenAt` say when that was. The ratings of the members we know are at most an hour behind the ladder. For\nthe Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
     },
     {
       "name": "legends",
@@ -2914,8 +2914,16 @@
                           "description": "The game's guild tier, up to 5, the purple one"
                         },
                         "memberCount": {
-                          "type": "integer",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null when we never saw its members"
                         },
                         "memberLimit": {
                           "type": "integer",
@@ -2952,7 +2960,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Null outside the top 2,000. Tied guilds share one"
+                              "description": "Null for a guild not on it. Tied guilds share one"
                             },
                             "previousRank": {
                               "anyOf": [
@@ -2984,7 +2992,7 @@
                             "previousRank",
                             "guildPoints"
                           ],
-                          "description": "The game's own weekly ranking, of the last week that ended"
+                          "description": "The game's own weekly ranking of 2,000 guilds, for the last week that ended"
                         },
                         "oneVsOne": {
                           "type": "object",
@@ -3120,6 +3128,18 @@
                             }
                           ],
                           "description": "When we saw its points and XP. Null when that was before we kept the time"
+                        },
+                        "membersSeenAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When we saw its members. Null when that was before we kept the time, or never"
                         },
                         "createdAt": {
                           "type": "string",
@@ -3279,19 +3299,7 @@
                               "guildPoints"
                             ]
                           },
-                          "description": "Most XP first. Empty when we never saw them"
-                        },
-                        "membersSeenAt": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "description": "When we saw the members"
+                          "description": "Most XP first. Empty too when we never saw them"
                         }
                       },
                       "required": [
@@ -3305,14 +3313,14 @@
                         "lastWeek",
                         "oneVsOne",
                         "seenAt",
+                        "membersSeenAt",
                         "createdAt",
                         "message",
                         "tags",
                         "discordInvite",
                         "isRecruiting",
                         "places",
-                        "members",
-                        "membersSeenAt"
+                        "members"
                       ]
                     }
                   },
@@ -3713,8 +3721,16 @@
                                 "description": "The game's guild tier, up to 5, the purple one"
                               },
                               "memberCount": {
-                                "type": "integer",
-                                "minimum": 0
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null when we never saw its members"
                               },
                               "memberLimit": {
                                 "type": "integer",
@@ -3751,7 +3767,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Null outside the top 2,000. Tied guilds share one"
+                                    "description": "Null for a guild not on it. Tied guilds share one"
                                   },
                                   "previousRank": {
                                     "anyOf": [
@@ -3783,7 +3799,7 @@
                                   "previousRank",
                                   "guildPoints"
                                 ],
-                                "description": "The game's own weekly ranking, of the last week that ended"
+                                "description": "The game's own weekly ranking of 2,000 guilds, for the last week that ended"
                               },
                               "oneVsOne": {
                                 "type": "object",
@@ -3919,6 +3935,18 @@
                                   }
                                 ],
                                 "description": "When we saw its points and XP. Null when that was before we kept the time"
+                              },
+                              "membersSeenAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "When we saw its members. Null when that was before we kept the time, or never"
                               }
                             },
                             "required": [
@@ -3931,7 +3959,8 @@
                               "lifetimeXp",
                               "lastWeek",
                               "oneVsOne",
-                              "seenAt"
+                              "seenAt",
+                              "membersSeenAt"
                             ]
                           }
                         },

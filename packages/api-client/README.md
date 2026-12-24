@@ -192,8 +192,8 @@ const { guild } = await brawltome.getGuild(1083041)
 console.log(guild.name, guild.members.length, guild.places.xp)
 ```
 
-`lastWeek` changes once a week, on Wednesday. The other orders follow each guild as BrawlTome sees it, from twice a day
-at the top to once a week, so an hour is often enough to ask again.
+`lastWeek` changes once a week, on Wednesday, and `averageElo` follows the ladder within the hour. Guild points and XP are
+read twice a day at the top and once a week for the others. `seenAt` says when, and `membersSeenAt` when the members were.
 
 ## API
 
