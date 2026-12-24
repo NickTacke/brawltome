@@ -110,6 +110,7 @@ const match = {
 | --- | --- |
 | `players[].tilePictureUrl` | the legend's picture in the player's tile, whose top is cut square. The corner and the KO line show it cut round for a player whose head the art doesn't have. With neither they are the player's colour |
 | `players[].portraitUrl` | a picture for the corner and the KO line instead of the player's head, cut round. The tile shows it too, unless it has a `tilePictureUrl` |
+| `players[].score` | the points the player ended a timed match with. The corner counts up to them during the match, where the stocks stand in any other |
 | `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
 | `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
 

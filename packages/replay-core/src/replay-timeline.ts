@@ -74,8 +74,19 @@ export type ReplaySidekick = {
   transform: Array<[number, number, number, number, number, number, number]>
 }
 
-// a ko names the player knocked out and who did it, null for nobody
-export type ReplayEvent = { step: number; type: string; player?: number; killer?: number | null }
+// a ko names the player knocked out and who did it, null for nobody. a hit names who landed it, on whom, with what and
+// for how much
+export type ReplayEvent = {
+  step: number
+  type: string
+  player?: number
+  killer?: number | null
+  attacker?: number
+  target?: number
+  move?: string | null
+  damage?: number
+  teamDamage?: boolean
+}
 
 // [x1, y1, x2, y2]
 type CollisionLine = [number, number, number, number]

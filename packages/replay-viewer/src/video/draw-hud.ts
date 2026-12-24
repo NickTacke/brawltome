@@ -54,10 +54,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: HudPlayer, face: Omit
   drawFace(ctx, { ...face, name: player.name, color: player.color, wanted: player.pictures })
   drawDamageArc(ctx, player.damage, em)
 
-  if (player.stocks !== undefined) {
+  const count = player.stocks ?? player.points
+
+  if (count !== undefined) {
     const place = { x: em * -0.08, y: em * 1.03, align: 'left', baseline: 'bottom' } as const
 
-    label({ copy: String(player.stocks), sizePx: em * 0.36, color: '#fff', ...place })
+    label({ copy: String(count), sizePx: em * 0.36, color: '#fff', ...place })
   }
 
   const place = { x: em * 1.16, y: em * 0.14, align: 'right', baseline: 'top' } as const
