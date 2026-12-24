@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { posix } from 'node:path'
+import { checkExactKeys, isRecord, sameValues } from '../rendered-topology'
 
 const expectedServices = ['migration', 'postgres', 'api', 'operations-worker', 'site'] as const
 const releaseCommitPattern = /^[0-9a-f]{40}$/
@@ -310,17 +311,6 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
   return violations
 }
 
-function checkExactKeys(
-  violations: string[],
-  subject: string,
-  value: Record<string, unknown>,
-  expected: string[],
-): void {
-  if (!sameValues(Object.keys(value), expected)) {
-    violations.push(`${subject} must be exactly: ${[...expected].sort().join(', ')}`)
-  }
-}
-
 // Postgres is built from the repository; every other service runs the image CI pushed for the release commit
 function checkImageSource(violations: string[], name: string, service: Record<string, unknown>): void {
   if (name === 'postgres') {
@@ -539,10 +529,6 @@ function hasUnapprovedTraefikLabels(value: unknown): boolean {
   )
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function readPath(value: Record<string, unknown>, ...path: string[]): unknown {
   let current: unknown = value
 
@@ -587,13 +573,6 @@ function sameLabels(actual: Record<string, unknown>, expected: Record<string, st
     sameValues(Object.keys(actual), Object.keys(expected)) &&
     Object.entries(expected).every(([key, value]) => actual[key] === value)
   )
-}
-
-function sameValues(left: string[], right: string[]): boolean {
-  const sortedLeft = [...left].sort()
-  const sortedRight = [...right].sort()
-
-  return sortedLeft.length === sortedRight.length && sortedLeft.every((value, index) => value === sortedRight[index])
 }
 
 if (import.meta.main) {
