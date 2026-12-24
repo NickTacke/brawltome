@@ -94,6 +94,7 @@ describe('Dokploy observability deployment wrapper', () => {
     expect(result.status).toBe(42)
     expect(existsSync(gateMarker)).toBe(true)
     expect(existsSync(deployMarker)).toBe(false)
+    expect(readFileSync(log, 'utf8')).toContain('compose.getConvertedCompose')
     expect(readFileSync(log, 'utf8')).not.toContain(env.DOKPLOY_TOKEN)
     expect(readFileSync(log, 'utf8')).not.toContain('compose.deploy')
   })
