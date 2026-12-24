@@ -59,7 +59,10 @@ test('a string says where they were free', () => {
     { ...at, at: 9, move: 'sair', isTrue: false, freeSteps: 5 },
   ]
 
-  const text = renderToStaticMarkup(<StringLine string={{ hits, damage: 28 }} />).replaceAll(/<[^>]+>/g, '')
+  const text = renderToStaticMarkup(<StringLine string={{ hits, damage: 28, totalDamage: 128 }} />).replaceAll(
+    /<[^>]+>/g,
+    '',
+  )
 
-  expect(text).toBe('dlight → sair (free for 5 frames)28 damage')
+  expect(text).toBe('dlight → sair (free for 5 frames)28 damage, now at 128%')
 })
