@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
-import { createPostgresRefreshOperations, interactiveRefreshMaxAttempts, reserveForAdmission } from '@brawltome/queue'
-import { proofTestContract } from '@brawltome/queue/testing'
+import { createPostgresRefreshOperations, interactiveRefreshMaxAttempts } from '@brawltome/queue'
+import { proofTestContract, reserveProofOperation } from '@brawltome/queue/testing'
 import {
   activateAdmittedInteractivePlayerRefresh,
   activateInteractivePlayerRefresh,
@@ -52,27 +52,6 @@ async function reservePlayer(key?: string, brawlhallaId?: number) {
 
   if (reserved.outcome !== 'reserved') {
     throw new Error('expected a player reservation')
-  }
-
-  return reserved
-}
-
-async function reserveOtherKind() {
-  const key = randomUUID()
-
-  const reserved = await reserveForAdmission(database, {
-    job: proofTestContract,
-    dedupeKey: `proof:${key}`,
-    operationKey: `proof:${key}`,
-    workClass: 'interactive',
-    payload: { value: 'proof' },
-    provenance: { source: 'integration-test' },
-    maxAttempts: 3,
-    reservationTtlSeconds: 30,
-  })
-
-  if (reserved.outcome !== 'reserved') {
-    throw new Error('expected a proof reservation')
   }
 
   return reserved
@@ -176,7 +155,7 @@ describe('player refresh reservations', () => {
   })
 
   test('leaves operations of other kinds alone', async () => {
-    const other = await reserveOtherKind()
+    const other = await reserveProofOperation(database)
 
     expect(await activateInteractivePlayerRefresh(database, other.operationId, other.reservationToken)).toBe(
       'lease-lost',
