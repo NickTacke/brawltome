@@ -61,3 +61,32 @@ test('on demand, a sheet something wanted to draw from loads once', async () => 
   expect(replay.isLoaded(backgroundPiece)).toBe(true)
   expect(sheetsAsked().filter((path) => path === backgroundSheetPath)).toHaveLength(1)
 })
+
+test('on demand, a sheet that failed loads at the next loadAnimations, and not each time it is drawn from', async () => {
+  const store = stubArtStore()
+  let isOffline = true
+
+  store.release()
+
+  const fetch = async (url: string) => {
+    const response = await store.fetch(url)
+
+    return isOffline && url.endsWith(backgroundSheetPath) ? new Response(null, { status: 503 }) : response
+  }
+
+  const replay = await loadReplay(manifestUrl, { baseUrl: artUrl, fetch, isOnDemand: true })
+  const wanted = [{ slot: '1', indexes: [restAnimation] }]
+  const timesAsked = () => store.urls.filter((url) => url.endsWith(backgroundSheetPath)).length
+
+  await expect(replay.loadAnimations(wanted)).rejects.toThrow()
+
+  const askedBefore = timesAsked()
+
+  replay.want(backgroundPiece)
+  await Bun.sleep(0)
+  expect(timesAsked()).toBe(askedBefore)
+
+  isOffline = false
+  await replay.loadAnimations(wanted)
+  expect(replay.isLoaded(backgroundPiece)).toBe(true)
+})

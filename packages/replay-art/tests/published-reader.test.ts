@@ -33,7 +33,7 @@ const changedSince: Record<string, string> = {
   'compose-sheet.ts': 'e79b401cbb35a05b',
   'draw.ts': 'ffb7d11cc773e8fe',
   'format.ts': 'eb39a302cbe40e40',
-  'load.ts': 'cf55b88b8977e52e',
+  'load.ts': '804b328fa8b409be',
   'placement.ts': '543d2b2d2f8fff84',
   'portraits.ts': 'acb79b25f80ed7bb',
   'read.ts': '3bf95a68cffc0198',

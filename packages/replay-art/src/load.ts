@@ -258,6 +258,9 @@ class Sheets {
   private readonly hooks: SheetsHooks
   private readonly isOnDemand: boolean
   private readonly jobs = new Map<string, Promise<void>>()
+  // sheets that failed the load they were asked for in. asking for one by name tries it again, wanting to draw from it
+  // doesn't, as that happens every frame
+  private readonly failedSources = new Set<string>()
   // composed sheets by compositionKeyOf, so groups in the same colours share one
   private readonly composed = new Map<string, Promise<ImageBitmap>>()
   private queue: string[] = []
@@ -295,7 +298,8 @@ class Sheets {
   }
 
   load(src: string): Promise<void> {
-    const job = this.jobs.get(src) ?? this.fetchSheet(src).catch((error: unknown) => this.failed(src, error))
+    const known = this.failedSources.delete(src) ? undefined : this.jobs.get(src)
+    const job = known ?? this.fetchSheet(src).catch((error: unknown) => this.failed(src, error))
 
     this.jobs.set(src, job)
 
@@ -442,6 +446,8 @@ class Sheets {
     this.store.throwIfAborted()
 
     if (!this.hooks.onFailed(src, error)) {
+      this.failedSources.add(src)
+
       throw error
     }
   }
