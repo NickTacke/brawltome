@@ -67,8 +67,8 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `reconcileClanLeaderboardSchedule`, `reconcileClanLeaderboardRefreshSchedule` and the
   `CreateClanLeaderboardSchedule` type, for the operations worker, and the two contracts, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
-- `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
-  refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
+- `planClanRefresh` and `requestInteractiveClanRefresh`, for the API's clan refresh. The API passes in how to verify and
+  charge the requester, since this module doesn't use request admission
 - the `ClanProvenance` type, for the API's test fixtures
 
 ## Depends on
