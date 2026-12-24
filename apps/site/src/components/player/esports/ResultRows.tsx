@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { pauseScrollAnchoring } from '../../scroll-anchoring'
 import { useFocusOnShow } from '../../use-focus-on-show'
 import type { EsportsResult } from './esports-format'
 import { bestFirst } from './finish-parts'
@@ -21,6 +22,7 @@ export function ResultRows({ results }: { results: EsportsResult[] }) {
   const shown = isShowingAll || isShort ? best : best.slice(0, firstShown)
 
   function toggleAll() {
+    pauseScrollAnchoring()
     flushSync(() => setIsShowingAll(!isShowingAll))
 
     // a long list that folds would leave the page somewhere below it
