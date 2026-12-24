@@ -197,7 +197,13 @@ describe('the tier breaks a tie', () => {
     }
   })
 
-  test('a finish below top 8 still scores 0', () => {
-    expect(importance(online(9, champsName, true))).toBe(0)
+  test('below top 8 the bigger event leads on the same place, and never beats a top 8', () => {
+    const worlds = importance({ ...online(9, 'Brawlhalla World Championship Expo 2026 - 1v1', true), isOnline: false })
+    const champs = importance(online(9, champsName, true))
+    const community = importance(online(9, communityName, false))
+
+    expect(worlds).toBeGreaterThan(champs)
+    expect(champs).toBeGreaterThan(community)
+    expect(worlds).toBeLessThan(importance(online(8, communityName, false)))
   })
 })

@@ -41,6 +41,12 @@ let isFlushEndless: boolean
 let isFlushing: boolean
 let isArtThere: boolean
 let encodedFrames: number
+// the bitrate of each encoder there was
+let bitrates: number[]
+// a frame's bytes for each bit a second it was given
+let bytesPerBit: number
+// or for the first, second or third time a video is made
+let bytesPerFrame: ((attempt: number) => number) | undefined
 let downloads: string[]
 let putPageBack: () => void
 
@@ -56,7 +62,7 @@ class FakeVideoFrame {
 
 type FakeOutput = (chunk: unknown, metadata: { decoderConfig: { description: Uint8Array } }) => void
 
-// hands every frame back as one byte
+// hands every frame back as one byte, or as many as the bitrate makes it
 class FakeVideoEncoder {
   static isConfigSupported = async () => ({ supported: isSupported })
 
@@ -73,7 +79,9 @@ class FakeVideoEncoder {
 
   addEventListener(): void {}
 
-  configure(): void {}
+  configure({ bitrate }: { bitrate: number }): void {
+    bitrates.push(bitrate)
+  }
 
   encode({ timestamp }: FakeVideoFrame, { keyFrame }: { keyFrame: boolean }): void {
     if (isBroken) {
@@ -82,7 +90,9 @@ class FakeVideoEncoder {
 
     encodedFrames += 1
 
-    const chunk = { byteLength: 1, timestamp, type: keyFrame ? 'key' : 'delta', copyTo: () => {} }
+    const fromBitrate = Math.round((bitrates.at(-1) ?? 0) * bytesPerBit)
+    const byteLength = bytesPerFrame?.(bitrates.length) ?? Math.max(1, fromBitrate)
+    const chunk = { byteLength, timestamp, type: keyFrame ? 'key' : 'delta', copyTo: () => {} }
 
     this.output(chunk, { decoderConfig: { description: new Uint8Array([1]) } })
   }
@@ -164,6 +174,9 @@ beforeEach(() => {
   isFlushing = false
   isArtThere = true
   encodedFrames = 0
+  bitrates = []
+  bytesPerBit = 0
+  bytesPerFrame = undefined
   downloads = []
 })
 
@@ -511,6 +524,58 @@ describe('saving a video', () => {
 
     expect(encodedFrames).toBeGreaterThanOrEqual(60)
     expect(encodedFrames).toBeLessThan(65)
+  })
+
+  test('makes a video that came out too big again with less', async () => {
+    const handle = await show()
+    const second = { fromStep: 0, toStep: 63 }
+
+    // twice what was asked for: 60 frames of a second that is 8 bits a byte
+    bytesPerBit = 2 / 8 / 60
+
+    const video = await handle.current?.makeVideo({ clip: second, maxBytes: 200_000 })
+
+    expect(bitrates).toHaveLength(2)
+    expect(bitrates[1]).toBeLessThan((bitrates[0] ?? 0) * 0.55)
+    expect(video?.size).toBeLessThanOrEqual(200_000)
+  })
+
+  test("rejects when a video can't be made as small as the page wants", async () => {
+    const handle = await show()
+
+    await expect(handle.current?.makeVideo({ clip: { fromStep: 0, toStep: 63 }, maxBytes: 50 })).rejects.toThrow(
+      "doesn't fit in 50 bytes",
+    )
+
+    expect(bitrates).toHaveLength(3)
+    await expect(handle.current?.makeVideo({ maxBytes: 0 })).rejects.toThrow('more than 0')
+  })
+
+  test('makes a saved clip fit in what Discord takes without Nitro', async () => {
+    const handle = await show({ timeline: { ...timeline, endStep: 6000 } })
+
+    // 1.2 times what was asked for
+    bytesPerBit = 1.2 / 8 / 60
+    await pickClip()
+    // 45 seconds
+    await act(async () => handle.current?.setClip({ fromStep: 0, toStep: 2813 }))
+    await press('Save')
+    await until(() => downloads.length > 0)
+
+    expect(bitrates.map((bitrate) => Math.round(bitrate / 100_000))).toEqual([32, 27])
+  })
+
+  test('keeps the smallest there was', async () => {
+    const handle = await show()
+
+    // each time bigger than the last, whatever the bitrate
+    bytesPerFrame = (attempt) => attempt * 1000
+
+    const clip = { fromStep: 0, toStep: 63 }
+    const failure = handle.current?.makeVideo({ clip, maxBytes: 50_000 })
+
+    await expect(failure).rejects.toThrow(/the smallest was 6\d{4}$/)
+    expect(bitrates).toHaveLength(3)
   })
 
   test("stops a page's video when the page says so, and when the viewer goes", async () => {

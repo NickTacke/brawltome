@@ -2,7 +2,7 @@ import type { OfficialSeries } from './event-names'
 import { officialSeries } from './event-names'
 
 // how deep the run went; the steps shrink further down because one set separates 5th from 7th but a whole bracket
-// separates 1st from 5th. below top 8 a finish never leads the cards, so it scores nothing
+// separates 1st from 5th. below top 8 a finish is no highlight and has no points
 const placementPoints: ReadonlyMap<number, number> = new Map([
   [1, 100],
   [2, 75],
@@ -26,7 +26,7 @@ const communityWeight = 0.8
 const inPersonWeight = 1.25
 
 // on an equal score the higher tier leads, so a community win sits below a champs top 4. the tier rides in the score
-// as a thousandth of its weight rather than in a field of its own: the site sorts the cards by importance alone, so
+// as a thousandth of its weight rather than in a field of its own: the site sorts equal places by importance alone, so
 // it breaks the tie exactly as the server does without knowing about tiers. two different scores are at least 2
 // apart and the tie-break adds at most 0.003, so it never reorders them
 const tierTieBreakShare = 1 / 1000
@@ -53,12 +53,14 @@ export function eventWeight(fullName: string, isOfficial: boolean): number {
 export function importance(finish: ScoredFinish): number {
   const points = placementPoints.get(finish.placement) ?? 0
 
-  if (points === 0) {
-    return 0
-  }
-
   const tierWeight = eventWeight(finish.fullName, finish.isOfficial)
   const venueWeight = finish.isOnline ? 1 : inPersonWeight
+
+  // stays under any top 8, and still puts the bigger event first among equal places
+  if (points === 0) {
+    return tierWeight * venueWeight * tierTieBreakShare
+  }
+
   const score = points * tierWeight * venueWeight
 
   return score + tierWeight * tierTieBreakShare

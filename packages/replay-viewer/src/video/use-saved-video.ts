@@ -17,6 +17,8 @@ export type SaveState =
 export type MakeVideoOptions = Partial<VideoProgress> & {
   // the whole match without one
   clip?: Stretch
+  // rejects when the video can't be made this small
+  maxBytes?: number
 }
 
 export type SavedVideo = {
@@ -123,6 +125,12 @@ function useClipReport(state: SaveState, onChange: SavedVideoOptions['onClipChan
   )
 }
 
+function checkMaxBytes(maxBytes: number | undefined): void {
+  if (maxBytes !== undefined && !(maxBytes > 0)) {
+    throw new RangeError(`make the video: maxBytes has to be more than 0, not ${maxBytes}`)
+  }
+}
+
 const goneError = () => new Error('make the video: the replay or its art is gone')
 
 // videos the page asked for, which end with the art or the match they are drawn from
@@ -141,12 +149,13 @@ function useOwnVideos(match: Match, art: ViewerArt | null, getSource: () => Vide
     }
   }, [art, match.source])
 
-  return async ({ clip, signal, onProgress }: MakeVideoOptions = {}): Promise<Blob> => {
+  return async ({ clip, maxBytes, signal, onProgress }: MakeVideoOptions = {}): Promise<Blob> => {
     const source = getSource()
     const job = new AbortController()
     const stop = () => job.abort(signal?.reason)
 
     signal?.throwIfAborted()
+    checkMaxBytes(maxBytes)
 
     // a page can keep the handle of a viewer it took away
     if (isGoneRef.current) {
@@ -170,7 +179,13 @@ function useOwnVideos(match: Match, art: ViewerArt | null, getSource: () => Vide
       const { timeline } = source.match
       const stretch = clip ? withinMatch(timeline, clip) : wholeMatchOf(timeline)
 
-      return await makeVideo(source, stretch, { signal: job.signal, onProgress })
+      const video = await makeVideo(source, { stretch, maxBytes }, { signal: job.signal, onProgress })
+
+      if (maxBytes !== undefined && video.size > maxBytes) {
+        throw new Error(`make the video: it doesn't fit in ${maxBytes} bytes, the smallest was ${video.size}`)
+      }
+
+      return video
     } finally {
       signal?.removeEventListener('abort', stop)
       jobsRef.current.delete(job)
@@ -227,7 +242,7 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     onProgress(0)
 
     try {
-      const video = await makeVideo(source, stretch, { signal: job.signal, onProgress })
+      const video = await makeVideo(source, { stretch }, { signal: job.signal, onProgress })
 
       if (!job.signal.aborted) {
         download(video, videoNameOf(source.match))

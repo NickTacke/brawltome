@@ -20,6 +20,10 @@ printf '%s\\n' "$*" >>"$FAKE_DIR/calls.log"
 case "$1" in
   ps)
     printf '%s\\n' production-postgres
+    # docker run on the postgres image copies its project and service labels, but not the one compose sets
+    if [[ $FAKE_OTHER_COPY_RUNNING == 1 && $* != *'label=com.docker.compose.oneoff=False'* ]]; then
+      printf '%s\\n' other-copy
+    fi
     ;;
   inspect)
     case "\${@: -1}" in
@@ -109,6 +113,7 @@ function fixture() {
     FAKE_LOCK_STATUS: '0',
     FAKE_DUMP_STATUS: '0',
     FAKE_LAG: '120',
+    FAKE_OTHER_COPY_RUNNING: '0',
     FAKE_PRODUCTION_ROWS: '1000',
     FAKE_REPLAYED_TO: String(restoredTo),
     FAKE_RESTORE_STATUS: '0',
@@ -198,6 +203,15 @@ describe('weekly restore test', () => {
     expect(calls().some((call) => call.includes('pg_promote'))).toBe(false)
     expect(calls().some((call) => call.includes('pg_dump') && call.includes('--format=custom'))).toBe(true)
     expectNothingLeftBehind(scratch, calls())
+  })
+
+  test('finds production while another copy runs on the same image', () => {
+    const { env, metrics } = fixture()
+
+    const result = run({ ...env, FAKE_OTHER_COPY_RUNNING: '1' })
+
+    expect(result.exitCode, result.stderr.toString() + result.stdout.toString()).toBe(0)
+    expect(metric(metrics, 'brawltome_postgres_restore_test_ok')).toBe(1)
   })
 
   test('cleans up and keeps the last pass when the restore fails', () => {
