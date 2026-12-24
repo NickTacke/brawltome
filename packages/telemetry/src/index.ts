@@ -294,6 +294,7 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
         'hourly-games',
         'ladder-days',
         'operation-retention',
+        'refresh-effects',
       ],
     },
     unknownAsOther: ['planner'],
