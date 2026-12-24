@@ -1,4 +1,4 @@
-import type { AttemptOutcome, JobContract, JobDefinition, QueueWorker } from './jobs/job-definition'
+import type { AttemptOutcome, JobContract, JobDefinition, Lease, QueueWorker } from './jobs/job-definition'
 import type { RunOneJobOptions } from './jobs/run-one-job'
 import { runClaimedJob } from './jobs/run-one-job'
 import type { AdmissionConfig, WorkClass } from './model'
@@ -6,7 +6,7 @@ import { workClasses } from './model'
 
 const testWorkerId = 'test-worker'
 
-const testAdmission: AdmissionConfig = {
+export const testAdmission: AdmissionConfig = {
   totalConcurrency: 12,
   interactiveReservation: 1,
   classConcurrency: {
@@ -52,6 +52,14 @@ export const proofTestContract: JobContract<TestJobPayload> = { ...createTestJob
 // a kind other modules own, for queue tests that can't import those modules and don't care about the payload
 export function createPassthroughJobContract(kind: string): JobContract<unknown> {
   return { kind, workClasses, parsePayload: (value) => value }
+}
+
+export function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
+
+  return lease
 }
 
 // claims the next operation of the job's kind and runs that job on it, in place of the worker's dispatch

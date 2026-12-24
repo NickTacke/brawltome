@@ -13,7 +13,7 @@ import {
   reconcileResourceSchedules,
   reserveForAdmission,
 } from '@brawltome/queue'
-import { createPassthroughJobContract, proofTestContract } from '@brawltome/queue/testing'
+import { createPassthroughJobContract, proofTestContract, requireLease, testAdmission } from '@brawltome/queue/testing'
 import { commitTestProofEffect, readTestProofEffects } from './test-proof-effects'
 import { testWatermark } from './test-watermark'
 
@@ -25,34 +25,6 @@ let deadLetters: DeadLetterOperations
 const queueOnlyJobs = [proofTestContract, createPassthroughJobContract('interactive-player-refresh')]
 
 const noHooks: DeadLetterHooks = { describeEffects: new Map() }
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 5,
-    leaderboard: 4,
-    'global-statistics': 3,
-    projection: 2,
-    maintenance: 1,
-  },
-} as const
-
-function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
-  if (!lease) {
-    throw new Error('Expected an operation lease')
-  }
-
-  return lease
-}
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'refresh_operations_dead_letters', modules: [queueModule] })
@@ -80,7 +52,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
   let lease: Lease<unknown>
 
   for (;;) {
-    const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, admission))
+    const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, testAdmission))
 
     if (candidate.operationId === accepted.operationId) {
       lease = candidate
@@ -169,7 +141,7 @@ describe('dead-letter operations', () => {
     expect(action).toMatchObject({ targetOperationId: operationId, disposition: terminal[0].disposition })
 
     if (terminal[0].outcome === 'replayed') {
-      const replay = requireLease(await operations.claim('replay-worker', 10_000, admission))
+      const replay = requireLease(await operations.claim('replay-worker', 10_000, testAdmission))
 
       expect(replay).toMatchObject({
         operationId: terminal[0].replayOperationId,
@@ -218,7 +190,7 @@ describe('dead-letter operations', () => {
     })
 
     await operations.materializeDueSchedules()
-    const scheduledLease = requireLease(await operations.claim('scheduled-worker', 10_000, admission))
+    const scheduledLease = requireLease(await operations.claim('scheduled-worker', 10_000, testAdmission))
 
     await operations.fail(
       scheduledLease,
@@ -250,7 +222,7 @@ describe('dead-letter operations', () => {
       origin_schedule_occurrence_id: expect.any(String),
     })
 
-    const scheduledReplay = requireLease(await operations.claim('scheduled-replay', 10_000, admission, 'proof'))
+    const scheduledReplay = requireLease(await operations.claim('scheduled-replay', 10_000, testAdmission, 'proof'))
 
     expect(scheduledReplay).toMatchObject({
       operationId: replayed.replayOperationId,
@@ -288,7 +260,7 @@ describe('dead-letter operations', () => {
     })
 
     const original = requireLease(
-      await operations.claim('interactive-original', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('interactive-original', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     if (original.kind !== 'interactive-player-refresh') {
@@ -307,7 +279,7 @@ describe('dead-letter operations', () => {
     expect(interactiveReplay.outcome).toBe('replayed')
 
     const successor = requireLease(
-      await operations.claim('interactive-replay', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('interactive-replay', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     if (successor.kind !== 'interactive-player-refresh') {
@@ -357,7 +329,7 @@ describe('dead-letter operations', () => {
     await operations.materializeDueSchedules()
 
     const monitoringLease = requireLease(
-      await operations.claim('monitoring-original', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('monitoring-original', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     await operations.fail(
@@ -377,7 +349,7 @@ describe('dead-letter operations', () => {
     }
 
     const monitoringSuccessor = requireLease(
-      await operations.claim('monitoring-replay', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('monitoring-replay', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     expect(monitoringSuccessor).toMatchObject({
