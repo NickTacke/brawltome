@@ -39,8 +39,9 @@ function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: num
 
   const launch = lastLaunchBefore(timeline, slot, step)
 
+  // by its strength, as a speed worked out from x and y again can come out a hair above 50
   if (launch?.step === lastRecorded) {
-    return [launchVelocity(launch)]
+    return launch.strength > TILT.minSpeed ? [launchVelocity(launch)] : []
   }
 
   const from = launch ? launch.step + 1 : lastRecorded
@@ -63,7 +64,7 @@ export function launchTiltAt(
     return undefined
   }
 
-  const flights = flightsSinceLaunch(timeline, slot, Math.floor(step))
+  const flights = flightsSinceLaunch(timeline, slot, step)
   const velocity = flights.at(-1)
 
   if (!velocity || !flights.every(isFast)) {

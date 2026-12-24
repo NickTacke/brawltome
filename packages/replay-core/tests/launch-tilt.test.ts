@@ -66,10 +66,10 @@ const hitAt = (step: number, strength: number, angle: number): ReplayLaunch => (
   angleBeforeDi: null,
 })
 
-type Combo = { launches: ReplayLaunch[]; vx: number[]; hitstun?: Array<[number, boolean]> }
+type Combo = { launches?: ReplayLaunch[]; vx: number[]; vy?: number[]; hitstun?: Array<[number, boolean]> }
 
 // a player facing left, hit to the right
-const comboOf = ({ launches, vx, hitstun = [[0, true]] }: Combo): Timeline => {
+const comboOf = ({ launches, vx, vy, hitstun = [[0, true]] }: Combo): Timeline => {
   const timeline = launched({ facingRight: false, vx: 0, vy: 0 })
   const still = vx.map(() => 0)
   const state = { ...timeline.state['1'], hitstun }
@@ -77,7 +77,7 @@ const comboOf = ({ launches, vx, hitstun = [[0, true]] }: Combo): Timeline => {
   return {
     ...timeline,
     launches,
-    motion: { '1': { from: 0, x: still, y: still, velocityX: vx, velocityY: still } },
+    motion: { '1': { from: 0, x: still, y: still, velocityX: vx, velocityY: vy ?? still } },
     state: { '1': state },
   }
 }
@@ -99,9 +99,32 @@ describe('the tilt of a player hit again', () => {
 
   test('goes by their own hits, not by those of others', () => {
     const other = { ...hitAt(1, 90, 90), victim: 2 }
-    const timeline = comboOf({ launches: [hitAt(0, 90, 0), other], vx: [0, 88, 86] })
+    const timeline = comboOf({ launches: [hitAt(0, 90, 0), other, hitAt(2, 90, 90)], vx: [0, 88, 0] })
 
-    expect(poseAt(timeline, '1', 1)?.tilt?.angle).toBeCloseTo(0)
+    expect(poseAt(timeline, '1', 2)?.tilt?.angle).toBeCloseTo(0)
+  })
+
+  test('is none at any angle for hits of 50, the speed at which it ends', () => {
+    // the length of (50 cos 19, 50 sin 19) comes out a hair above 50
+    const angles = [0, 19, 46, 60, 109, 200]
+    const launches = angles.map((angle, step) => hitAt(step, 50, angle))
+    const timeline = comboOf({ launches, vx: angles.map(() => 0) })
+    const tilts = angles.map((_, step) => poseAt(timeline, '1', step)?.tilt)
+
+    expect(tilts.filter((tilt) => tilt !== undefined)).toEqual([])
+  })
+
+  test('turns with their flight', () => {
+    const timeline = comboOf({ launches: [hitAt(0, 90, 0)], vx: [0, 88, 60], vy: [0, 0, 60] })
+
+    expect(poseAt(timeline, '1', 2)?.tilt?.angle).toBeCloseTo(Math.PI / 4)
+  })
+
+  test('goes by the speed at the step alone without launches', () => {
+    const timeline = comboOf({ vx: [0, 30, 88] })
+
+    expect(poseAt(timeline, '1', 1)?.tilt).toBeUndefined()
+    expect(poseAt(timeline, '1', 2)?.tilt).toBeDefined()
   })
 
   test('starts a step after the hit that sends them flying', () => {
