@@ -43,21 +43,23 @@ play. The same buttons after the same reset always play out the same.
 | `game.hold(slot, buttons)` | what a player holds from now on. The first player is slot 1, on the left. `{ isNeutralFirst: false }` turns off the game's "Prioritize neutral over side" |
 | `game.step()` | one step on, as a moment |
 | `game.about` | the patch, the players and the weapons each can start with |
-| `game.restart()` | for a game that crashed, which a reset doesn't help |
+| `game.restart()` | for a game that crashed, which a reset doesn't help. Reset it after |
+| `game.close()` | gives back its memory, about 1.4 GB, and whatever its files hold |
 
 A moment has the `step`, both `players` (place, weapon, move, damage, stunned, in the air and so on), the `events` of
 that step such as attacks and hits, and the `look`, which is everything the game said about the step.
 
-A match ends when a player has no stocks left (`moment.isOver`) or its three minutes are over. `step` throws soon after,
-and a reset starts it again. The last part of a match can stutter, so `game.about.steps` says how long to play at most.
+A match ends when a player has no stocks left (`moment.isOver`) or its three minutes are over. Soon after, `step` throws
+a `GameStopped` with `reason: 'over'`, and a reset starts it again. With `reason: 'crashed'` something went wrong inside
+the game, such as a piece of its memory that couldn't be loaded, and it takes a restart. The last part of a match can stutter, so `game.about.steps` says how long to play at most.
 
 ## On top of it
 
 | | |
 | --- | --- |
 | `play(game, { start, presses, steps })` | resets and plays a list of presses, a moment at a time. Stop whenever you like |
-| `createStringCounter()` | give it every moment, and it says what string the first player is on, how much it did, and whether each hit was true |
-| `buttonsOf(input)` | the buttons for `dlight`, `sair`, `jump` and so on, toward an opponent on the right |
+| `createStringCounter()` | give it every moment, and it says what string the first player is on, how much it did, and whether each hit was true. It starts anew with the next play |
+| `buttonsOf(input)` | the buttons for `dlight`, `sair`, `jump` and so on, toward an opponent on the right. `isInput(text)` says whether it is one of them |
 
 A hit is true when the other player had no step to dodge in: they were in hitstun, or out of it for at most two steps,
 as a dodge only protects from its second.
@@ -86,7 +88,7 @@ in, a little at a time.
 
 ## Inside
 
-- **Owns** the game's memory (`paged-memory.ts`, `pack.ts`), the calls into it (`module.ts`), and what they mean
+- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`), the calls into it (`module.ts`), and what they mean
   (`moment.ts`, `string-counter.ts`, `buttons.ts`).
 - **Exposes** `src/index.ts`, and `src/node/index.ts` for everything that needs Node.
 - **Depends on** `@brawltome/replay-core` for the shape of a step's look and the names of moves.

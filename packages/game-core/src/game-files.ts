@@ -17,4 +17,6 @@ export type GameFiles = {
   read: (file: GameFile) => Promise<ArrayBuffer>
   // a piece of the whole save, at once: the game asks for it halfway through a step and can't wait for a promise
   readPiece: (address: number, length: number) => Uint8Array
+  // lets go of what it took to read them
+  close?: () => void
 }

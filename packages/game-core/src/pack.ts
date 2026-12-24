@@ -27,10 +27,16 @@ export function readPack(file: ArrayBuffer): Pack {
   const emptyRunsAt = headerBytes + runCount * runBytes
   const bytesAt = emptyRunsAt + emptyRunCount * runBytes
 
-  return {
-    pages,
-    runs: runsIn(file, headerBytes, runCount),
-    emptyRuns: runsIn(file, emptyRunsAt, emptyRunCount),
-    bytes: new Uint8Array(file, bytesAt),
+  if (file.byteLength < bytesAt) {
+    throw new Error(`the saved game is cut off: ${file.byteLength} of at least ${bytesAt} bytes`)
   }
+
+  const runs = runsIn(file, headerBytes, runCount)
+  const wholeBytes = runs.reduce((total, [, length]) => total + length, bytesAt)
+
+  if (file.byteLength !== wholeBytes) {
+    throw new Error(`the saved game is cut off: ${file.byteLength} of ${wholeBytes} bytes`)
+  }
+
+  return { pages, runs, emptyRuns: runsIn(file, emptyRunsAt, emptyRunCount), bytes: new Uint8Array(file, bytesAt) }
 }

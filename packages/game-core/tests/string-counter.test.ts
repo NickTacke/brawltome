@@ -46,6 +46,16 @@ test('a new string starts once they were free for long', () => {
   expect(string?.damage).toBe(10)
 })
 
+test('another play starts with no string', () => {
+  const counter = createStringCounter()
+  const players = { '2': { hitstun: true, damage: 10 } }
+  const read = (events: GameEvent[]) => counter.read(momentOf(lookAt({ step: 20, events, players })))
+
+  read([hit(20, 'SwordDown')])
+
+  expect(read([hit(20, 'SwordAirSide')])?.hits.map(({ move }) => move)).toEqual(['sair'])
+})
+
 test('a moment says what each player is doing', () => {
   const { players, isOver } = momentOf(lookAt({ step: 9, players: { '2': { status: 'eliminated' } } }))
 

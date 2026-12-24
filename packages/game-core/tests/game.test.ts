@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 import type { Moment } from '../src'
 import { openGame, play } from '../src'
 import { ABOUT, STEPS, tinyFiles } from './support/tiny-game'
@@ -45,12 +45,47 @@ describe('a game', () => {
     }
 
     game.reset()
-    expect(playOn).toThrow('the game stopped: no more steps')
+    expect(playOn).toThrow(expect.objectContaining({ reason: 'over', message: 'the match is over: no more steps' }))
     expect(told(game.reset())).toContain('step 1,')
 
     expect(playOn).toThrow()
     await game.restart()
     expect(told(game.reset())).toContain('step 1,')
+  })
+
+  test('that crashed says so until a restart', async () => {
+    let isOffline = true
+
+    const readPiece = (_address: number, length: number) => {
+      if (isOffline) {
+        throw new Error('no connection')
+      }
+
+      return new Uint8Array(length).fill(48)
+    }
+
+    const game = await openGame(tinyFiles({ readPiece }).files)
+    const crashed = expect.objectContaining({ reason: 'crashed', message: 'the game crashed: no connection' })
+
+    expect(() => game.reset()).toThrow(crashed)
+    isOffline = false
+    expect(() => game.reset()).toThrow(crashed)
+    expect(() => game.hold(1, ['down'])).toThrow(crashed)
+
+    await game.restart()
+    expect(told(game.reset())).toContain('step 1,')
+  })
+
+  test('that is closed lets go of its files and does nothing more', async () => {
+    const { files } = tinyFiles()
+    const game = await openGame(files)
+    const closed = expect.objectContaining({ reason: 'closed' })
+
+    game.close()
+
+    expect(files.close).toHaveBeenCalledTimes(1)
+    expect(() => game.reset()).toThrow(closed)
+    await expect(game.restart()).rejects.toThrow('the game was closed')
   })
 
   test('has no weapon but the ones in its files', async () => {
@@ -70,14 +105,25 @@ describe('the rest of the save', () => {
   })
 
   test('comes later for a game opened early, which asks for what it needs until then', async () => {
-    const { files, asked } = tinyFiles({ hasRest: true })
+    const { files, asked } = tinyFiles({ hasRest: true, restComes: new Promise(() => {}) })
     const game = await openGame(files, { isEarly: true })
 
-    expect(told(game.reset())).toContain('read ')
+    expect(told(game.step())).toContain('read 9')
+    game.step()
+    expect(asked).toHaveLength(1)
+  })
+
+  test('is taken in between the steps of a game opened early', async () => {
+    const rest = Promise.withResolvers<void>()
+    const { files, asked } = tinyFiles({ hasRest: true, restComes: rest.promise })
+    const game = await openGame(files, { isEarly: true })
+
+    rest.resolve()
     await Bun.sleep(0)
     game.takeRest(1000)
-    expect(told(game.reset())).toContain('read 7')
-    expect(asked.length).toBeLessThanOrEqual(1)
+
+    expect(told(game.step())).toContain('read 7')
+    expect(asked).toEqual([])
   })
 })
 
@@ -87,6 +133,27 @@ describe('the files', () => {
   test('of another format say so', async () => {
     await expect(openWith({ ...ABOUT, format: 2 })).rejects.toThrow('these are newer game files (format 2)')
     await expect(openWith({ patch: '11.00' })).rejects.toThrow("these files don't say what game they are")
+  })
+
+  test('that are not there fail once, whichever of them is told of first', async () => {
+    const { files } = tinyFiles()
+    const unhandled = mock()
+
+    process.on('unhandledRejection', unhandled)
+
+    const gone = openGame({
+      ...files,
+      read: async (file) => {
+        await Bun.sleep(file === 'game.json' ? 0 : 5)
+        throw new Error(`no ${file}`)
+      },
+    })
+
+    await expect(gone).rejects.toThrow('no game.json')
+    await Bun.sleep(20)
+    process.off('unhandledRejection', unhandled)
+
+    expect(unhandled).not.toHaveBeenCalled()
   })
 })
 
@@ -104,4 +171,10 @@ test('a script holds each press for its steps and ends with them', async () => {
   // the last one is up with the bit that has it win over a side
   expect(held.map((line) => /one (.), two (.)/.exec(line)?.slice(1).join(''))).toEqual(['40', '60', '2Q', '20'])
   expect(held[0]).toContain('hurt 3')
+})
+
+test('a script ends when the time of the match is up', async () => {
+  const game = await openGame(tinyFiles().files)
+
+  expect([...play(game, { presses: [], steps: 100 })]).toHaveLength(STEPS - 1)
 })

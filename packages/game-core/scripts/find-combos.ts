@@ -1,7 +1,7 @@
 // finds what is true after a dlight: every follow-up at every timing, in the real game. an opponent who stands still
 // and doesn't steer is the easiest there is, so a true one here is a candidate and not yet a proof
 //   bun scripts/find-combos.ts <folder or address of a game's files> [weapon] [damage]
-import type { Press, StringSoFar } from '../src'
+import type { Input, Press, StringSoFar } from '../src'
 import { buttonsOf, createStringCounter, openGame, play } from '../src'
 import { folderFiles, urlFiles } from '../src/node'
 
@@ -20,7 +20,7 @@ const walk: Press = { buttons: ['right'], at: 6, until: 100 }
 const from = (first: number, last: number, by: number) =>
   Array.from({ length: Math.floor((last - first) / by) + 1 }, (_, index) => first + index * by)
 
-const onGround = ['nlight', 'slight', 'dlight'].flatMap((move): Candidate[] =>
+const onGround = (['nlight', 'slight', 'dlight'] satisfies Input[]).flatMap((move): Candidate[] =>
   from(20, 44, 2).map((at) => ({
     name: `dlight → ${move}`,
     move,
@@ -28,7 +28,7 @@ const onGround = ['nlight', 'slight', 'dlight'].flatMap((move): Candidate[] =>
   })),
 )
 
-const inAir = ['nair', 'sair', 'dair', 'rec', 'gp'].flatMap((move): Candidate[] =>
+const inAir = (['nair', 'sair', 'dair', 'rec', 'gp'] satisfies Input[]).flatMap((move): Candidate[] =>
   from(20, 40, 4).flatMap((jumpAt) =>
     from(3, 15, 6).map((later) => ({
       name: `dlight → jump ${move}`,

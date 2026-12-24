@@ -1,5 +1,6 @@
 // a game of a few hundred bytes with the real one's functions, written out as WebAssembly. it keeps its step as text in
 // its memory, and holding, damage and weapons each write one character of it, so a test can read back what it was told
+import { mock } from 'bun:test'
 import type { GameFiles } from '../../src/game-files'
 import { lookAt } from './look'
 
@@ -151,8 +152,19 @@ export const ABOUT = {
   ],
 }
 
-// hasRest is whether the second pack has the missing block, as it always has when it is in
-export function tinyFiles({ about = ABOUT, hasRest = false }: { about?: unknown; hasRest?: boolean } = {}) {
+type TinyOptions = {
+  about?: unknown
+  // whether the second pack has the missing block
+  hasRest?: boolean
+  // when the second pack comes in
+  restComes?: Promise<void>
+  readPiece?: GameFiles['readPiece']
+}
+
+const sameEverywhere = (_address: number, length: number) => new Uint8Array(length).fill(zero + 9)
+
+export function tinyFiles(options: TinyOptions = {}) {
+  const { about = ABOUT, hasRest = false, restComes = Promise.resolve(), readPiece = sameEverywhere } = options
   const asked: Array<[address: number, length: number]> = []
 
   const files: Record<string, ArrayBuffer> = {
@@ -165,15 +177,20 @@ export function tinyFiles({ about = ABOUT, hasRest = false }: { about?: unknown;
     'more.bin': packOf(hasRest ? [[MISSING_AT, new Array<number>(64).fill(zero + 7)]] : []),
   }
 
-  const source: GameFiles = {
+  const source = {
     name: 'tiny',
-    read: async (file) => files[file],
+    read: async (file) => {
+      await (file === 'more.bin' ? restComes : undefined)
+
+      return files[file]
+    },
     readPiece: (address, length) => {
       asked.push([address, length])
 
-      return new Uint8Array(length).fill(zero + 9)
+      return readPiece(address, length)
     },
-  }
+    close: mock(),
+  } satisfies GameFiles
 
-  return { files: source, asked, all: files }
+  return { files: source, asked }
 }

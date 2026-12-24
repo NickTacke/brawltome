@@ -4,6 +4,11 @@
   "version": "0.0.0",
   "description": "Runs the real Brawlhalla one step at a time in a browser's worker, Node or Bun: hold buttons, read what happened",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NickTacke/brawltome.git",
+    "directory": "packages/game-core"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

@@ -1,5 +1,6 @@
 import type { Button } from './buttons'
 import type { Game, Start } from './game'
+import { GameStopped } from './game-stopped'
 import type { Moment, Slot } from './moment'
 
 export type Press = {
@@ -23,6 +24,19 @@ function heldAt(presses: Press[], slot: Slot, step: number): Button[] {
     .flatMap(({ buttons }) => buttons)
 }
 
+// undefined once the match's time is up
+function nextIn(game: Game): Moment | undefined {
+  try {
+    return game.step()
+  } catch (error) {
+    if (error instanceof GameStopped && error.reason === 'over') {
+      return undefined
+    }
+
+    throw error
+  }
+}
+
 // starts over and plays what is written down, a step each time the next moment is asked for, until the steps or the
 // match are over
 export function* play(game: Game, { start, presses, steps }: Script): Generator<Moment, void> {
@@ -33,7 +47,11 @@ export function* play(game: Game, { start, presses, steps }: Script): Generator<
       game.hold(slot, heldAt(presses, slot, step))
     }
 
-    const moment = game.step()
+    const moment = nextIn(game)
+
+    if (!moment) {
+      return
+    }
 
     yield moment
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { PAGE_BYTES } from '../src/block-map'
 import { readPack } from '../src/pack'
-import { createPagedMemory, PAGE_BYTES } from '../src/paged-memory'
+import { createPagedMemory } from '../src/paged-memory'
 
 type Run = { address: number; bytes: number[] }
 
@@ -29,6 +30,13 @@ test('a pack is read as it was written', () => {
   expect(pack).toMatchObject({ pages, runs: [[128, 3]], emptyRuns: [[512, 64]] })
   expect([...pack.bytes]).toEqual([1, 2, 3])
   expect(() => readPack(new ArrayBuffer(4))).toThrow('the saved game is empty')
+})
+
+test('a pack that is cut off says so', () => {
+  const file = packFile([{ address: 128, bytes: [1, 2, 3] }], [[512, 64]])
+
+  expect(() => readPack(file.slice(0, -1))).toThrow(`cut off: ${file.byteLength - 1} of ${file.byteLength} bytes`)
+  expect(() => readPack(file.slice(0, 16))).toThrow('cut off: 16 of')
 })
 
 describe('paged memory', () => {

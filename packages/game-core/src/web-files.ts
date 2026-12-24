@@ -5,6 +5,8 @@ function withSlash(address: string): string {
   return address.endsWith('/') ? address : `${address}/`
 }
 
+const waitMs = 30_000
+
 // a game's files at an address, for a browser's worker. only a worker may wait for a piece without freezing the page
 export function webFiles(address: string): GameFiles {
   if (typeof XMLHttpRequest === 'undefined' || typeof document !== 'undefined') {
@@ -30,6 +32,7 @@ export function webFiles(address: string): GameFiles {
       request.open('GET', `${base}${GAME_FILES.whole}`, false)
       request.setRequestHeader('Range', `bytes=${from}-${from + length - 1}`)
       request.responseType = 'arraybuffer'
+      request.timeout = waitMs
       request.send()
 
       const piece: unknown = request.response

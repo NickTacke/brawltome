@@ -24,7 +24,8 @@ export const STRING_ENDS_AFTER_STEPS = 25
 const isOwnAttack = (event: GameEvent) => event.type === 'attack' && event.player === 1
 const isOwnHit = (event: GameEvent) => event.type === 'hit' && event.attacker === 1 && event.target === 2
 
-// works out the string the first player is on, from one step of the game at a time
+// works out the string the first player is on, from one step of the game at a time. a step that isn't after the last one
+// is of another play, which starts with no string
 export type StringCounter = {
   clear: () => void
   // the string so far, on a step with a hit
@@ -33,6 +34,7 @@ export type StringCounter = {
 
 export function createStringCounter(): StringCounter {
   let hits: Hit[] = []
+  let lastStep = Number.NEGATIVE_INFINITY
   let stunnedAt = Number.NEGATIVE_INFINITY
   let startDamage = 0
   let hasAttackedSinceHit = false
@@ -53,13 +55,21 @@ export function createStringCounter(): StringCounter {
     hasAttackedSinceHit = false
   }
 
+  const clear = () => {
+    hits = []
+    stunnedAt = Number.NEGATIVE_INFINITY
+    hasAttackedSinceHit = false
+  }
+
   return {
-    clear: () => {
-      hits = []
-      stunnedAt = Number.NEGATIVE_INFINITY
-      hasAttackedSinceHit = false
-    },
+    clear,
     read: ({ step, events, players }: Moment): StringSoFar | undefined => {
+      if (step <= lastStep) {
+        clear()
+      }
+
+      lastStep = step
+
       const them = players[2]
       const hit = events.findLast(isOwnHit)
 

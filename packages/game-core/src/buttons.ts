@@ -28,7 +28,7 @@ export function bitsOf(buttons: Iterable<Button>, isNeutralFirst: boolean): numb
 }
 
 // how an input is pressed, toward an opponent on the right
-const buttonsByInput: Record<string, readonly Button[]> = {
+const buttonsByInput = {
   nlight: ['light'],
   slight: ['right', 'light'],
   dlight: ['down', 'light'],
@@ -42,8 +42,12 @@ const buttonsByInput: Record<string, readonly Button[]> = {
   dsig: ['down', 'heavy'],
   jump: ['right', 'jump'],
   'chase dodge': ['right', 'dodge'],
-}
+} as const satisfies Record<string, readonly Button[]>
 
-export function buttonsOf(input: string): readonly Button[] {
-  return buttonsByInput[input] ?? []
+export type Input = keyof typeof buttonsByInput
+
+export const isInput = (name: string): name is Input => Object.hasOwn(buttonsByInput, name)
+
+export function buttonsOf(input: Input): readonly Button[] {
+  return buttonsByInput[input]
 }

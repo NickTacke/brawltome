@@ -30,14 +30,17 @@ test('a folder gives its files as they are or compressed, and any piece at once'
   expect(() => files.readPiece(99_999, 300)).toThrow('got 1')
 })
 
+type Ranges = 'whole pieces' | 'short pieces' | 'none'
+
 // the server is a program of its own: this thread stands still while it waits for a piece
-async function withServer(hasRanges: boolean, visit: (address: string) => Promise<void>): Promise<void> {
+async function withServer(ranges: Ranges, visit: (address: string) => Promise<void>): Promise<void> {
   const code = `
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
       const [, from, to] = /bytes=(\\d+)-(\\d+)/.exec(request.headers.get('range') ?? '') ?? []
       const file = Bun.file(process.argv[1] + new URL(request.url).pathname)
       const bytes = await file.bytes()
-      return from && ${hasRanges} ? new Response(bytes.slice(+from, +to + 1), { status: 206 }) : new Response(bytes)
+      const end = +to + (${ranges === 'short pieces'} ? 0 : 1)
+      return from && ${ranges !== 'none'} ? new Response(bytes.slice(+from, end), { status: 206 }) : new Response(bytes)
     } })
     console.log(server.url.href)
   `
@@ -54,16 +57,19 @@ async function withServer(hasRanges: boolean, visit: (address: string) => Promis
   }
 }
 
-test('an address gives the same, and says so when it has no ranges', async () => {
-  await withServer(true, async (address) => {
+test('an address gives the same, also after it was closed', async () => {
+  await withServer('whole pieces', async (address) => {
     const files = urlFiles(address)
 
     expect(textOf(await files.read('game.json'))).toBe('{"plain":true}')
     expect(files.readPiece(70_000, 300)).toEqual(whole.slice(70_000, 70_300))
+    files.close?.()
     expect(files.readPiece(5, 10)).toEqual(whole.slice(5, 15))
   })
+})
 
-  await withServer(false, async (address) => {
+test.each(['none', 'short pieces'] as const)('an address with %s for ranges fails', async (ranges) => {
+  await withServer(ranges, async (address) => {
     expect(() => urlFiles(address).readPiece(0, 10)).toThrow('load 10 bytes of')
   })
 })

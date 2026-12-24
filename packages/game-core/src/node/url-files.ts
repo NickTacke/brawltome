@@ -21,7 +21,13 @@ parentPort.on('message', async ({ url, from, state, bytes }) => {
       throw new Error(String(response.status))
     }
 
-    new Uint8Array(bytes).set(new Uint8Array(await response.arrayBuffer()))
+    const piece = new Uint8Array(await response.arrayBuffer())
+
+    if (piece.length !== bytes.byteLength) {
+      throw new Error('cut off')
+    }
+
+    new Uint8Array(bytes).set(piece)
     Atomics.store(done, 0, 1)
   } catch {
     Atomics.store(done, 0, ${failed})
@@ -69,6 +75,10 @@ export function urlFiles(address: string): GameFiles {
       }
 
       return new Uint8Array(bytes).slice()
+    },
+    close: () => {
+      void thread?.terminate()
+      thread = undefined
     },
   }
 }
