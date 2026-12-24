@@ -15,21 +15,7 @@ const appliedProofEffects = { commit: async () => 'applied' as const }
 
 describe('refresh operations worker source retry', () => {
   test('correlates attempts in logs while keeping IDs out of metric labels and isolating exporter failure', async () => {
-    const lease: Lease<TestJobPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'proof:telemetry',
-      kind: 'proof',
-      workClass: 'interactive',
-      payload: { value: 'proof' },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: null,
-    }
+    const lease = proofLeaseOf('proof:telemetry')
 
     const sink = createMemorySink()
     const telemetry = createTelemetry({ service: 'worker', operationKinds: telemetryKinds, sink, drainIntervalMs: 0 })
@@ -90,21 +76,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('reports lease_lost when the failure transition is fenced', async () => {
-    const lease: Lease<TestJobPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'proof:fenced-failure',
-      kind: 'proof',
-      workClass: 'interactive',
-      payload: { value: 'proof' },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: null,
-    }
+    const lease = proofLeaseOf('proof:fenced-failure')
 
     const telemetry = createTelemetry({ service: 'worker', operationKinds: telemetryKinds, drainIntervalMs: 0 })
 
@@ -137,21 +109,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('still reports the attempt as a retry when recording the failure rejects', async () => {
-    const lease: Lease<TestJobPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'proof:failure-write-rejected',
-      kind: 'proof',
-      workClass: 'interactive',
-      payload: { value: 'proof' },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: null,
-    }
+    const lease = proofLeaseOf('proof:failure-write-rejected')
 
     const telemetry = createTelemetry({ service: 'worker', operationKinds: telemetryKinds, drainIntervalMs: 0 })
 
@@ -187,21 +145,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('logs failed attempts with safe structured failure codes instead of free text', async () => {
-    const lease: Lease<TestJobPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'proof:diagnosable-failure',
-      kind: 'proof',
-      workClass: 'interactive',
-      payload: { value: 'proof' },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: null,
-    }
+    const lease = proofLeaseOf('proof:diagnosable-failure')
 
     const operations = {
       claim: async () => lease,
@@ -257,21 +201,7 @@ describe('refresh operations worker source retry', () => {
     const delays: number[] = []
 
     for (const attemptNumber of [1, 2, 3]) {
-      const lease: Lease<TestJobPayload> = {
-        operationId: crypto.randomUUID(),
-        effectOperationId: crypto.randomUUID(),
-        effectCreatedAt: new Date().toISOString(),
-        operationKey: `proof:backoff:${attemptNumber}`,
-        kind: 'proof',
-        workClass: 'interactive',
-        payload: { value: 'proof' },
-        provenance: { source: 'test' },
-        leaseOwner: 'worker',
-        leaseToken: 1,
-        attemptNumber,
-        maxAttempts: 4,
-        scheduleWindowAt: null,
-      }
+      const lease = { ...proofLeaseOf(`proof:backoff:${attemptNumber}`), attemptNumber, maxAttempts: 4 }
 
       await runOneWithJobs(
         {
