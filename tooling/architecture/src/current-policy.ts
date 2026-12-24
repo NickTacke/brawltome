@@ -45,7 +45,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     players: '@brawltome/player',
     queue: '@brawltome/queue',
     rankings: '@brawltome/ranking',
-    // the client tables of the replay api, a module of its own until it became part of replays
+    // only views on tables that moved to replays, until a later migration drops it
     replay_api: '@brawltome/replays',
     replays: '@brawltome/replays',
     request_admission: '@brawltome/request-admission',

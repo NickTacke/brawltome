@@ -110,22 +110,22 @@ BrawlTome match with no uploader, unless its sender keeps it private; anything e
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
-Who sent which file, and how many they may send, is in the `replay_api` schema, described in `db/clients/tables.ts`:
+Who sent which file, and how many they may send, is in three tables, described in `db/clients/tables.ts`:
 
 - `client_limits`: the daily limit of a client with one of its own (`daily_parse_limit`), and whether it is public
   (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public
   clients also share daily totals (`PUBLIC_DAILY_PARSE_TOTAL` and `PUBLIC_DAILY_ART_TOTAL` in
   `domain/client-limits.ts`), and their parses and art wait behind those of the invited sites.
-- `daily_files`: how many files a client sent each UTC day, for its account page. A client keeps its last 30 days, and
-  older ones go when it sends the next file. The daily limit is checked against `parses`.
-- `parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at` moved
+- `client_daily_files`: how many files a client sent each UTC day, for its account page. A client keeps its last 30 days, and
+  older ones go when it sends the next file. The daily limit is checked against `client_parses`.
+- `client_parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at` moved
   up. Where a parse stands is never copied here: `readExtract` answers by digest. `visibility` is whether this client
   lets BrawlTome show the match. A file sent again without one keeps what it had, so a plain re-upload never publishes
   a private replay. The file itself is private only while every client that sent it says so (`db/clients/visibility.ts`),
   which sets `replay_files.is_private` in the same transaction.
 
-`clients` is the old table of the keys, which moved to `api-keys`. Nothing reads it any more, and a later migration
-drops it.
+They were in a schema of their own, `replay_api`. Only views are left there, for the release before `replays/0017` and a
+rollback to it, and a later migration drops them.
 
 Deleting an account deletes its client in `api-keys`, and its limits and parses here with it. Its files stay, and so
 does whether BrawlTome shows them.

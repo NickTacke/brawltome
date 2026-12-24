@@ -18,7 +18,7 @@ export async function readParseCounts(
   const recent = await sql<Array<{ digest: string; isToday: boolean }>>`
     SELECT digest,
       requested_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS "isToday"
-    FROM replay_api.parses
+    FROM replays.client_parses
     WHERE client_id = ${clientId} AND digest <> ${digest}
       AND requested_at > now() - make_interval(days => ${PENDING_WINDOW_DAYS})
   `
@@ -30,7 +30,7 @@ export async function readParseCounts(
 
 export async function isSentToday(sql: Sql | TransactionSql, clientId: string, digest: string): Promise<boolean> {
   const [parse] = await sql`
-    SELECT 1 FROM replay_api.parses
+    SELECT 1 FROM replays.client_parses
     WHERE client_id = ${clientId} AND digest = ${digest}
       AND requested_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
@@ -41,8 +41,8 @@ export async function isSentToday(sql: Sql | TransactionSql, clientId: string, d
 // the files every public client sent today (UTC)
 export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise<number> {
   const [row] = await sql<Array<{ count: number }>>`
-    SELECT count(*)::int AS count FROM replay_api.parses AS parse
-    LEFT JOIN replay_api.client_limits AS limits USING (client_id)
+    SELECT count(*)::int AS count FROM replays.client_parses AS parse
+    LEFT JOIN replays.client_limits AS limits USING (client_id)
     WHERE coalesce(limits.is_public, true)
       AND parse.requested_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
@@ -64,7 +64,7 @@ export async function recordParse(
   }
 
   const [parse] = await transaction<Parse[]>`
-    INSERT INTO replay_api.parses AS parse (client_id, digest, visibility, requested_at)
+    INSERT INTO replays.client_parses AS parse (client_id, digest, visibility, requested_at)
     VALUES (${clientId}, ${digest}, coalesce(${visibility}, 'public'), now())
     ON CONFLICT (client_id, digest) DO UPDATE SET requested_at = EXCLUDED.requested_at,
       visibility = coalesce(${visibility}, parse.visibility)
@@ -81,7 +81,7 @@ export async function recordParse(
 // null when the client has no parse with this id
 export async function findParse(sql: Sql, clientId: string, parseId: string): Promise<Parse | null> {
   const [parse] = await sql<Parse[]>`
-    SELECT id, digest, visibility FROM replay_api.parses WHERE id = ${parseId} AND client_id = ${clientId}
+    SELECT id, digest, visibility FROM replays.client_parses WHERE id = ${parseId} AND client_id = ${clientId}
   `
 
   return parse ?? null

@@ -14,7 +14,7 @@ export async function settleFilePrivacy(transaction: TransactionSql, digest: str
   await lockReplayFile(transaction, digest)
 
   const [published] = await transaction`
-    SELECT 1 FROM replay_api.parses WHERE digest = ${digest} AND visibility = 'public' LIMIT 1
+    SELECT 1 FROM replays.client_parses WHERE digest = ${digest} AND visibility = 'public' LIMIT 1
   `
 
   await setFilePrivacy(transaction, digest, published === undefined)
@@ -32,7 +32,7 @@ export async function setParseVisibility(
     await lockApiClient(transaction, client)
 
     const [parse] = await transaction<Parse[]>`
-      UPDATE replay_api.parses SET visibility = ${visibility} WHERE id = ${parseId} AND client_id = ${client.id}
+      UPDATE replays.client_parses SET visibility = ${visibility} WHERE id = ${parseId} AND client_id = ${client.id}
       RETURNING id, digest, visibility
     `
 

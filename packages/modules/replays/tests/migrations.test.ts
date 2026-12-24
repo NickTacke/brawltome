@@ -4,6 +4,7 @@ import { checksumSql } from '@brawltome/foundation/migrations'
 import { replaysModule } from '../index'
 import { addExtracts } from '../migrations/0008-add-extracts'
 import { addListFields } from '../migrations/0011-add-list-fields'
+import { moveClientTables } from '../migrations/0017-move-client-tables'
 import { addClientRequestLimits } from '../migrations/replay-api/0003-add-client-request-limits'
 
 describe('replays migrations', () => {
@@ -18,6 +19,7 @@ describe('replays migrations', () => {
     ['extracts', addExtracts],
     ['list fields', addListFields],
     ['client request limits', addClientRequestLimits],
+    ['client tables move', moveClientTables],
   ])('the %s migration gives up its lock on a table in use after 5 seconds', (_name, migration) => {
     expect(migration.sql).toStartWith("SET LOCAL lock_timeout = '5s';")
   })

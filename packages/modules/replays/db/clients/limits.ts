@@ -16,7 +16,7 @@ const publicLimits: ReplayLimits = { dailyParseLimit: DEFAULT_PUBLIC_DAILY_PARSE
 export async function readClientLimits(sql: Sql | TransactionSql, clientId: string | null): Promise<ReplayLimits> {
   const [limits] = await sql<ReplayLimits[]>`
     SELECT daily_parse_limit AS "dailyParseLimit", is_public AS "isPublic"
-    FROM replay_api.client_limits WHERE client_id = ${clientId}
+    FROM replays.client_limits WHERE client_id = ${clientId}
   `
 
   return limits ?? publicLimits
@@ -28,7 +28,7 @@ export async function setClientLimits(
   { dailyParseLimit, isPublic }: ReplayLimits,
 ): Promise<void> {
   await transaction`
-    INSERT INTO replay_api.client_limits (client_id, daily_parse_limit, is_public)
+    INSERT INTO replays.client_limits (client_id, daily_parse_limit, is_public)
     VALUES (${clientId}, ${dailyParseLimit}, ${isPublic})
     ON CONFLICT (client_id) DO UPDATE
     SET daily_parse_limit = EXCLUDED.daily_parse_limit, is_public = EXCLUDED.is_public

@@ -129,7 +129,7 @@ describe.skipIf(!connectionString)('the api keys of an account over http', () =>
     const website = await makeKey(session, 'Website')
 
     await database.sql`
-      INSERT INTO replay_api.parses (client_id, digest)
+      INSERT INTO replays.client_parses (client_id, digest)
       SELECT client_id, 'sha256:' || number FROM api_keys.keys, generate_series(1, 99) AS number
       WHERE id = ${bot.api.keys[0]?.id ?? ''}
     `

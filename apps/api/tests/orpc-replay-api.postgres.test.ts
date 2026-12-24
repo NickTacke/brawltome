@@ -97,7 +97,7 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
 
     // the files stay: their rows are what a later test reads back, and every test sends bytes of its own
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
+      TRUNCATE replays.client_parses, replays.client_daily_files, replays.client_limits, api_keys.keys, api_keys.clients, replays.jobs, replays.extracts, replays.match_players,
         replays.matches CASCADE
     `
   })
@@ -118,7 +118,7 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     )
 
     await database.sql`
-      INSERT INTO replay_api.client_limits (client_id, daily_parse_limit, is_public)
+      INSERT INTO replays.client_limits (client_id, daily_parse_limit, is_public)
       VALUES (${clientId}, ${options.dailyParseLimit ?? 500}, ${options.isPublic ?? false})
     `
 
@@ -529,7 +529,7 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     const other = await clientWithKey({ isPublic: true })
 
     await database.sql`
-      INSERT INTO replay_api.parses (client_id, digest)
+      INSERT INTO replays.client_parses (client_id, digest)
       SELECT client_id, 'sha256:' || number FROM api_keys.keys, generate_series(1, 8000) AS number
       WHERE key_prefix = ${other.slice(0, 8)}
     `
@@ -571,7 +571,7 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     expect((await sent(invitedKey, bytes)).status).toBe('queued')
 
     await finishNext({ failure: 'game-error' })
-    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '1 day'`
+    await database.sql`UPDATE replays.client_parses SET requested_at = requested_at - interval '1 day'`
 
     expect((await sent(publicKey, bytes)).status).toBe('queued')
   })
@@ -704,13 +704,13 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     const key = await clientWithKey({ isPublic, dailyParseLimit: 1 })
     const parse = await expiredParse(key)
 
-    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '8 days'`
+    await database.sql`UPDATE replays.client_parses SET requested_at = requested_at - interval '8 days'`
 
     const other = await sent(key)
 
     expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'expired' })
 
-    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '1 day' WHERE id = ${other.id}`
+    await database.sql`UPDATE replays.client_parses SET requested_at = requested_at - interval '1 day' WHERE id = ${other.id}`
 
     expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'queued' })
     expect((await send(key)).status).toBe(429)
