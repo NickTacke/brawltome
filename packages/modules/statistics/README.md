@@ -84,7 +84,7 @@ now, and Valhallan comes from the boards of
 
 The boards of all legends are read together, at most every five minutes, which is how often the job stores new looks.
 
-`GET /legends/{legend}/players/find` is the search on our own leaderboard, by name, place or Elo. It isn't public.
+`GET /v1/legends/{legend}/players/find` is the search on our own leaderboard, by name, place or Elo. It isn't public.
 
 ## Layout
 
