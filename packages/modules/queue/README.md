@@ -49,6 +49,8 @@ Everything other packages may import is exported from `index.ts`:
   passes them on unread in `ownerEffects`, next to the queue's own `interactiveEffects`. The app decides how the CLI
   prints them, so a new field name also goes into the layout in `apps/api/src/dead-letter-hooks.ts`
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
+- `markAdmissionFailures` and `SourceAdmissionFailedError`: for a job that goes on when a source call fails, so it
+  doesn't take a failed admission for one
 - `createJobRegistry` and `runOneJob`: for the worker's dispatch
 - `runSections` and `waitForRenewal`: pieces a job can use to run
 - `decideSourceFailure`, `decideExecutionFailure`, `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what
