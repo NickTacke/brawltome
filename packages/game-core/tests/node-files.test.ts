@@ -30,13 +30,14 @@ test('a folder gives its files as they are or compressed, and any piece at once'
   expect(() => files.readPiece(99_999, 300)).toThrow('got 1')
 })
 
-type Ranges = 'whole pieces' | 'short pieces' | 'none'
+type Ranges = 'whole pieces' | 'short pieces' | 'none' | 'no answer'
 
 // the server is a program of its own: this thread stands still while it waits for a piece
 async function withServer(ranges: Ranges, visit: (address: string) => Promise<void>): Promise<void> {
   const code = `
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
       const [, from, to] = /bytes=(\\d+)-(\\d+)/.exec(request.headers.get('range') ?? '') ?? []
+      if (${ranges === 'no answer'}) await Bun.sleep(5000)
       const file = Bun.file(process.argv[1] + new URL(request.url).pathname)
       const bytes = await file.bytes()
       const end = +to + (${ranges === 'short pieces'} ? 0 : 1)
@@ -68,8 +69,8 @@ test('an address gives the same, also after it was closed', async () => {
   })
 })
 
-test.each(['none', 'short pieces'] as const)('an address with %s for ranges fails', async (ranges) => {
+test.each(['none', 'short pieces', 'no answer'] as const)('an address with %s for ranges fails', async (ranges) => {
   await withServer(ranges, async (address) => {
-    expect(() => urlFiles(address).readPiece(0, 10)).toThrow('load 10 bytes of')
+    expect(() => urlFiles(address, { waitMs: 500 }).readPiece(0, 10)).toThrow('load 10 bytes of')
   })
 })

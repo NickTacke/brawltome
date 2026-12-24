@@ -53,7 +53,7 @@ describe('paged memory', () => {
 
     paged.fill(true)
 
-    return { paged, asked, at: (address: number) => paged.bytes()[address] }
+    return { memory, paged, asked, at: (address: number) => paged.bytes()[address] }
   }
 
   const pieceAt = Math.ceil(runAt / pieceBytes) * pieceBytes
@@ -99,6 +99,17 @@ describe('paged memory', () => {
 
     expect([at(pieceAt), at(pieceAt + 64)]).toEqual([1, 9])
     expect(asked).toHaveLength(1)
+  })
+
+  test('starts over with nothing in the memory the game grew by', () => {
+    const { memory, paged, at } = open([])
+    const end = pages * PAGE_BYTES
+
+    memory.grow(1)
+    paged.bytes()[end + 5] = 7
+    paged.fill(false)
+
+    expect(at(end + 5)).toBe(0)
   })
 
   test('never asks for more than the save has', () => {

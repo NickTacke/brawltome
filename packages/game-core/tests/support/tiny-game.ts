@@ -159,19 +159,22 @@ type TinyOptions = {
   // when the second pack comes in
   restComes?: Promise<void>
   readPiece?: GameFiles['readPiece']
+  // what it says when it takes no more steps
+  stopsWith?: string
 }
 
 const sameEverywhere = (_address: number, length: number) => new Uint8Array(length).fill(zero + 9)
 
 export function tinyFiles(options: TinyOptions = {}) {
   const { about = ABOUT, hasRest = false, restComes = Promise.resolve(), readPiece = sameEverywhere } = options
+  const { stopsWith = 'no steps for 300 frames' } = options
   const asked: Array<[address: number, length: number]> = []
 
   const files: Record<string, ArrayBuffer> = {
     'game.json': new Uint8Array(new TextEncoder().encode(JSON.stringify(about))).buffer,
     'game.wasm': wasm.buffer,
     'save.bin': packOf([
-      [overAt, encoded('no more steps')],
+      [overAt, encoded(stopsWith)],
       [textAt, encoded(text)],
     ]),
     'more.bin': packOf(hasRest ? [[MISSING_AT, new Array<number>(64).fill(zero + 7)]] : []),

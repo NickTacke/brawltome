@@ -51,7 +51,8 @@ that step such as attacks and hits, and the `look`, which is everything the game
 
 A match ends when a player has no stocks left (`moment.isOver`) or its three minutes are over. Soon after, `step` throws
 a `GameStopped` with `reason: 'over'`, and a reset starts it again. With `reason: 'crashed'` something went wrong inside
-the game, such as a piece of its memory that couldn't be loaded, and it takes a restart. The last part of a match can stutter, so `game.about.steps` says how long to play at most.
+the game, such as a piece of its memory that couldn't be loaded, and it takes a restart. A game that was closed stays
+`closed`. The last part of a match can stutter, so `game.about.steps` says how long to play at most.
 
 ## On top of it
 

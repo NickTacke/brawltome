@@ -45,12 +45,25 @@ describe('a game', () => {
     }
 
     game.reset()
-    expect(playOn).toThrow(expect.objectContaining({ reason: 'over', message: 'the match is over: no more steps' }))
+    expect(playOn).toThrow(expect.objectContaining({ reason: 'over' }))
     expect(told(game.reset())).toContain('step 1,')
 
     expect(playOn).toThrow()
     await game.restart()
     expect(told(game.reset())).toContain('step 1,')
+  })
+
+  test('that stops for another reason than the end of its match has crashed', async () => {
+    const game = await openGame(tinyFiles({ stopsWith: 'TypeError: null' }).files)
+
+    const playOn = () => {
+      for (let step = 0; step <= STEPS; step++) {
+        game.step()
+      }
+    }
+
+    game.reset()
+    expect(playOn).toThrow(expect.objectContaining({ reason: 'crashed', message: 'the game crashed: TypeError: null' }))
   })
 
   test('that crashed says so until a restart', async () => {
@@ -100,6 +113,9 @@ describe('the rest of the save', () => {
     const { files, asked } = tinyFiles({ hasRest: true })
     const game = await openGame(files)
 
+    expect(told(game.reset())).toContain('read 7')
+
+    await game.restart()
     expect(told(game.reset())).toContain('read 7')
     expect(asked).toEqual([])
   })

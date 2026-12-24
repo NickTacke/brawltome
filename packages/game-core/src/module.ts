@@ -35,6 +35,7 @@ const functionNames = ['malloc', 'room_hold', 'room_step', 'room_damage', 'room_
 // what it grows by at a time
 const growBytes = 64 * 1_048_576
 const noSuchFile = -44
+const matchOverText = 'no steps for'
 
 function isGame(exports: WebAssembly.Exports): exports is WebAssembly.Exports & GameExports {
   return exports.memory instanceof WebAssembly.Memory && functionNames.every((name) => name in exports)
@@ -122,6 +123,17 @@ function textAt({ paged }: Running, address: number): string {
   return new TextDecoder().decode(memory.subarray(start, memory.indexOf(0, start)))
 }
 
+// the game takes no more steps once its match is over. whatever else it stops with is a crash
+function isMatchOver(running: Running): boolean {
+  const why = textAt(running, running.game.room_text())
+
+  if (!why.startsWith(matchOverText)) {
+    throw new Error(why)
+  }
+
+  return true
+}
+
 export async function startModule(
   module: WebAssembly.Module,
   save: Pack,
@@ -192,13 +204,10 @@ export async function startModule(
       })
     },
     step: () => {
-      const isOver = inGame(({ game }) => game.room_step(1)) !== 0
+      const isOver = inGame((running) => running.game.room_step(1) !== 0 && isMatchOver(running))
 
       if (isOver) {
-        throw new GameStopped(
-          'over',
-          `the match is over: ${inGame((running) => textAt(running, running.game.room_text()))}`,
-        )
+        throw new GameStopped('over', 'the match is over')
       }
 
       return inGame((running) => textAt(running, running.game.room_look()))

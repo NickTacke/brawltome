@@ -2,7 +2,6 @@ import { Worker } from 'node:worker_threads'
 import type { GameFiles } from '../game-files'
 import { GAME_FILES } from '../game-files'
 
-const waitMs = 30_000
 const failed = 2
 
 // runs in a thread of its own, so this one can stand still until the piece is there
@@ -46,8 +45,11 @@ function startThread(): Worker {
   return thread
 }
 
+// waitMs is how long a piece may take to come in
+type UrlOptions = { waitMs?: number }
+
 // a game's files at an address, for Node and Bun
-export function urlFiles(address: string): GameFiles {
+export function urlFiles(address: string, { waitMs = 30_000 }: UrlOptions = {}): GameFiles {
   const base = address.endsWith('/') ? address : `${address}/`
   let thread: Worker | undefined
 

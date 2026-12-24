@@ -6,5 +6,11 @@ export { GameStopped, type StopReason } from './game-stopped'
 export type { GameEvent, Look } from './look'
 export type { Moment, PlayerNow, Slot } from './moment'
 export { type Press, play, type Script } from './play'
-export { createStringCounter, type Hit, STRING_ENDS_AFTER_STEPS, type StringSoFar } from './string-counter'
+export {
+  createStringCounter,
+  type Hit,
+  STRING_ENDS_AFTER_STEPS,
+  type StringCounter,
+  type StringSoFar,
+} from './string-counter'
 export { webFiles } from './web-files'
