@@ -29,11 +29,12 @@ const publishedReader: Record<string, string> = {
 const changedSince: Record<string, string> = {
   'canvas.ts': '83addbde7a85a303',
   'compose-sheet.ts': 'e79b401cbb35a05b',
-  'draw.ts': 'bb99febc41e85abc',
+  'draw.ts': '899a383254369eae',
   'format.ts': '010ce06d18139ac4',
   'load.ts': '7d167a12aa7b35e9',
   'portraits.ts': 'acb79b25f80ed7bb',
-  'smaller-sheets.ts': '67c51813edbbcfb3',
+  'shelves.ts': '8c22de4979187be5',
+  'smaller-sheets.ts': '310bc950ca0c8f07',
 }
 
 const src = join(import.meta.dir, '..', 'src')

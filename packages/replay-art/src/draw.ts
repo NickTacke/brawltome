@@ -124,7 +124,7 @@ function drawFrame(
 
     ctx.setTransform(a, b, c, d, e, f)
     ctx.globalAlpha = alpha * opacity
-    drawPiece(ctx, sheet, piece, zoomOf([a, b, c, d, e, f]))
+    drawPiece(ctx, { sheet, pieces: group.json.pieces }, piece, zoomOf([a, b, c, d, e, f]))
   })
 
   if (!drawn) {
