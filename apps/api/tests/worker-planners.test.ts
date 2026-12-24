@@ -130,7 +130,7 @@ function createFakes(options: FakeOptions = {}) {
       },
       clanWeeklySnapshot: {
         scheduleKey: 'clans:weekly-snapshot:v1',
-        firstDueAt: '2026-11-19T10:30:00.000Z',
+        firstDueAt: '2026-12-30T10:30:00.000Z',
       } as never,
       clanLeaderboard: { scheduleKey: 'clans:leaderboard:v1' } as never,
       clanLeaderboardRefresh: { scheduleKey: 'clans:leaderboard-refresh:v1' } as never,
@@ -322,7 +322,7 @@ describe('worker planners', () => {
         { event: 'leaderboard.deep_crawl.scheduled', fields: { enabled: false, intervalMs: 3_600_000 } },
         {
           event: 'clan.weekly_snapshot.scheduled',
-          fields: { outcome: 'already-disabled', firstDueAt: '2026-11-19T10:30:00.000Z' },
+          fields: { outcome: 'already-disabled', firstDueAt: '2026-12-30T10:30:00.000Z' },
         },
         {
           event: 'clan.leaderboard.scheduled',

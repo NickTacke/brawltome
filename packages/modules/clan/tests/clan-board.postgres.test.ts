@@ -236,18 +236,34 @@ describe('readClanBoard', () => {
   })
 
   test('shows no points of last week while the snapshot of the ranked week is missing', async () => {
-    const tenDaysAfterSnapshot = daysAgo(-6).toISOString().slice(0, 10)
+    // the newest snapshot is of 4 days ago, and a week later the board ranks the next one
+    const weekAfterSnapshot = daysAgo(-3).toISOString().slice(0, 10)
 
     await saveLeaderboard(database, {
-      collectedOn: tenDaysAfterSnapshot,
+      collectedOn: weekAfterSnapshot,
       entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
     })
 
     const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
 
-    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${tenDaysAfterSnapshot}`
+    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${weekAfterSnapshot}`
 
     expect(entries).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: null }])
+  })
+
+  test('shows the points of last week until the day before the next week', async () => {
+    const sixDaysAfterSnapshot = daysAgo(-2).toISOString().slice(0, 10)
+
+    await saveLeaderboard(database, {
+      collectedOn: sixDaysAfterSnapshot,
+      entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
+    })
+
+    const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
+
+    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${sixDaysAfterSnapshot}`
+
+    expect(entries).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: '250' }])
   })
 
   test('cuts pages by row, and has no rows past the last page', async () => {
