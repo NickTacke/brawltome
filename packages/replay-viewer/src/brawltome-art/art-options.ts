@@ -15,4 +15,9 @@ export type BrawltomeArtOptions = {
   onProgress?: (progress: ArtProgress) => void
   // art that fails after the match has started playing, which the viewer's own onError never sees
   onError?: (error: Error) => void
+  // loads a sprite sheet when it's first drawn from, or loadAnimations asks for it, rather than all of them
+  isOnDemand?: boolean
 }
+
+// animations to have ready, by the manifest's numbers: a player's by slot, or the objects' where slot is left out
+export type WantedAnimations = { slot?: string; indexes: Iterable<number> }

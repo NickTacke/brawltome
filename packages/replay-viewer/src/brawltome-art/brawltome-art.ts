@@ -16,7 +16,7 @@ import type {
   SidekickDrawing,
   ViewerArt,
 } from '../art-adapter'
-import type { BrawltomeArtOptions } from './art-options'
+import type { BrawltomeArtOptions, WantedAnimations } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
 import { drawGroundShadow } from './ground-shadow'
 import type { LevelBackdrop } from './level-backdrop'
@@ -36,6 +36,9 @@ import {
   releaseStageArt,
 } from './stage-art'
 import { loadStageBackdrop } from './stage-backdrop'
+
+// loadAnimations resolves once every frame of these animations can be drawn. it needs preload to be done
+type OnDemandArt = { loadAnimations: (wanted: WantedAnimations[]) => Promise<void> }
 
 type LoadedArt = {
   replay: Replay
@@ -142,6 +145,7 @@ async function loadArt(
     baseUrl: options.baseUrl,
     signal,
     fetch: options.fetch,
+    isOnDemand: options.isOnDemand,
     onProgress: (progress) => {
       options.onProgress?.(progress)
       hooks.onChange()
@@ -337,7 +341,7 @@ async function animate(
 // brawltomeArt draws a match with the art BrawlTome drew for it, from the manifest the replay's answer names. until
 // the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
 // viewer passes to onError
-export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
+export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter & OnDemandArt {
   return artOver(undefined, options)
 }
 
@@ -347,7 +351,7 @@ export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptio
   return artOver(standIn, options)
 }
 
-function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ViewerArt {
+function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions): ViewerArt & OnDemandArt {
   const changes = redraws()
   const players = standIn ? playersOver(standIn, changes.notify) : undefined
   let art: LoadedArt | undefined
@@ -393,7 +397,8 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     return (pose: PlayerDrawing) => (loaded ? drawLegend(ctx, loaded, pose) : 'coming')
   }
 
-  const shared: ArtAdapter = {
+  const shared: ArtAdapter & OnDemandArt = {
+    loadAnimations: async (wanted) => art?.replay.loadAnimations(wanted),
     drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
     drawBackground: (ctx, drawing) => drawStageBackground(ctx, stage, drawing, backdrop.shown()),
