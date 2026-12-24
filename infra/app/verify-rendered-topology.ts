@@ -119,6 +119,36 @@ const expectedSiteLabels: Record<string, string> = {
   'traefik.http.services.brawltome-site.loadbalancer.server.port': '3000',
 }
 
+const expectedEnvironment: Record<string, Array<[variable: string, value: string, requirement: string]>> = {
+  'operations-worker': [
+    ['BRAWLHALLA_V1_REQUEST_LIMIT', '1800', 'must retain the V1 safety ceiling of 1800 requests per five minutes'],
+    ['LEADERBOARD_PAGE_DEPTH', '20', 'must retain adaptive leaderboard depth 20'],
+    ['LEADERBOARD_INTERVAL_MS', '900000', 'must retain 15-minute leaderboard cadence'],
+    ['OPERATIONS_TOTAL_CONCURRENCY', '6', 'must retain six total operation slots'],
+    ['OPERATIONS_INTERACTIVE_RESERVATION', '1', 'must retain one reserved interactive slot'],
+    ['OPERATIONS_INTERACTIVE_CONCURRENCY', '2', 'must retain two interactive operation slots'],
+    ['OPERATIONS_LEADERBOARD_CONCURRENCY', '4', 'must retain four leaderboard operation slots'],
+    ['SOURCE_BACKGROUND_HEADROOM', '30', 'must retain 30 source units of on-demand headroom'],
+    ['SOURCE_UNAVAILABLE_RETRY_MS', '60000', 'must retain the 60-second source outage deferral'],
+  ],
+  api: [
+    ['CORS_ORIGIN', 'https://brawltome.app', 'must allow only the final public web origin'],
+    [
+      'DISCORD_REDIRECT_URI',
+      'https://api.brawltome.app/auth/discord/callback',
+      'must use the public Discord OAuth callback',
+    ],
+    ['R2_BUCKET', 'brawltome-replays', 'must keep replays in the brawltome-replays bucket'],
+    ['ART_R2_BUCKET', 'brawltome-art', 'must keep match art in the brawltome-art bucket'],
+    ['ART_BASE_URL', 'https://art.brawltome.app', 'must point pages at art.brawltome.app for match art'],
+    ['PUBLIC_API_URL', 'https://api.brawltome.app', 'must point pages at its own public address for art packs'],
+    ['STEAM_RETURN_URL', 'https://api.brawltome.app/auth/steam/callback', 'must use the public Steam OpenID callback'],
+    ['STEAM_REALM', 'https://api.brawltome.app', 'must use the public Steam OpenID realm'],
+    ['WEB_ORIGIN', 'https://brawltome.app', 'must use the final public web origin'],
+  ],
+  site: [['INTERNAL_API_URL', 'http://api:3000', 'must use the internal API origin for server calls']],
+}
+
 export function verifyAppRenderedTopology(document: unknown): string[] {
   if (!isRecord(document)) {
     return ['rendered Compose must be an object']
@@ -180,58 +210,15 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
     checkImageSource(violations, name, service)
     checkRuntimeContract(violations, name, service)
     checkRuntimeHardening(violations, name, service)
+    checkEnvironment(violations, name, service)
     checkSecretEnvironment(violations, name, service.environment)
 
     checkSecretMountShadowing(violations, name, service, expectedServiceSecrets[name].map(secretTarget))
   }
 
-  const worker = services['operations-worker']
-
-  if (isRecord(worker)) {
-    if (readPath(worker, 'environment', 'BRAWLHALLA_V1_REQUEST_LIMIT') !== '1800') {
-      violations.push('operations-worker must retain the V1 safety ceiling of 1800 requests per five minutes')
-    }
-
-    if (readPath(worker, 'environment', 'LEADERBOARD_PAGE_DEPTH') !== '20') {
-      violations.push('operations-worker must retain adaptive leaderboard depth 20')
-    }
-
-    if (readPath(worker, 'environment', 'LEADERBOARD_INTERVAL_MS') !== '900000') {
-      violations.push('operations-worker must retain 15-minute leaderboard cadence')
-    }
-
-    if (readPath(worker, 'environment', 'OPERATIONS_TOTAL_CONCURRENCY') !== '6') {
-      violations.push('operations-worker must retain six total operation slots')
-    }
-
-    if (readPath(worker, 'environment', 'OPERATIONS_INTERACTIVE_RESERVATION') !== '1') {
-      violations.push('operations-worker must retain one reserved interactive slot')
-    }
-
-    if (readPath(worker, 'environment', 'OPERATIONS_INTERACTIVE_CONCURRENCY') !== '2') {
-      violations.push('operations-worker must retain two interactive operation slots')
-    }
-
-    if (readPath(worker, 'environment', 'OPERATIONS_LEADERBOARD_CONCURRENCY') !== '4') {
-      violations.push('operations-worker must retain four leaderboard operation slots')
-    }
-
-    if (readPath(worker, 'environment', 'SOURCE_BACKGROUND_HEADROOM') !== '30') {
-      violations.push('operations-worker must retain 30 source units of on-demand headroom')
-    }
-
-    if (readPath(worker, 'environment', 'SOURCE_UNAVAILABLE_RETRY_MS') !== '60000') {
-      violations.push('operations-worker must retain the 60-second source outage deferral')
-    }
-  }
-
   const api = services.api
 
   if (isRecord(api)) {
-    if (readPath(api, 'environment', 'CORS_ORIGIN') !== 'https://brawltome.app') {
-      violations.push('api must allow only the final public web origin')
-    }
-
     const minimumDesktopVersion = readPath(api, 'environment', 'DESKTOP_MINIMUM_VERSION')
 
     if (typeof minimumDesktopVersion !== 'string' || !desktopVersionPattern.test(minimumDesktopVersion)) {
@@ -244,50 +231,14 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
       violations.push('api must receive a Discord OAuth client ID')
     }
 
-    if (readPath(api, 'environment', 'DISCORD_REDIRECT_URI') !== 'https://api.brawltome.app/auth/discord/callback') {
-      violations.push('api must use the public Discord OAuth callback')
-    }
-
-    if (readPath(api, 'environment', 'R2_BUCKET') !== 'brawltome-replays') {
-      violations.push('api must keep replays in the brawltome-replays bucket')
-    }
-
     if (
       !/^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com$/.test(String(readPath(api, 'environment', 'R2_ENDPOINT')))
     ) {
       violations.push('api must reach R2 at the account endpoint')
     }
-
-    if (readPath(api, 'environment', 'ART_R2_BUCKET') !== 'brawltome-art') {
-      violations.push('api must keep match art in the brawltome-art bucket')
-    }
-
-    if (readPath(api, 'environment', 'ART_BASE_URL') !== 'https://art.brawltome.app') {
-      violations.push('api must point pages at art.brawltome.app for match art')
-    }
-
-    if (readPath(api, 'environment', 'PUBLIC_API_URL') !== 'https://api.brawltome.app') {
-      violations.push('api must point pages at its own public address for art packs')
-    }
-
-    if (readPath(api, 'environment', 'STEAM_RETURN_URL') !== 'https://api.brawltome.app/auth/steam/callback') {
-      violations.push('api must use the public Steam OpenID callback')
-    }
-
-    if (readPath(api, 'environment', 'STEAM_REALM') !== 'https://api.brawltome.app') {
-      violations.push('api must use the public Steam OpenID realm')
-    }
-
-    if (readPath(api, 'environment', 'WEB_ORIGIN') !== 'https://brawltome.app') {
-      violations.push('api must use the final public web origin')
-    }
   }
 
   const site = services.site
-
-  if (isRecord(site) && readPath(site, 'environment', 'INTERNAL_API_URL') !== 'http://api:3000') {
-    violations.push('site must use the internal API origin for server calls')
-  }
 
   if (
     isRecord(site) &&
@@ -440,6 +391,14 @@ function checkRuntimeHardening(violations: string[], name: string, service: Reco
 
   if (service.configs !== undefined && (!Array.isArray(service.configs) || service.configs.length > 0)) {
     violations.push(`${name} must not add configs`)
+  }
+}
+
+function checkEnvironment(violations: string[], name: string, service: Record<string, unknown>): void {
+  for (const [variable, value, requirement] of expectedEnvironment[name] ?? []) {
+    if (readPath(service, 'environment', variable) !== value) {
+      violations.push(`${name} ${requirement}`)
+    }
   }
 }
 
