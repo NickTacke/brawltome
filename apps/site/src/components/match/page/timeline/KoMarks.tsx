@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { memo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
@@ -24,7 +25,7 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
       type="button"
       tabIndex={isTabStop ? 0 : -1}
       aria-label={`${momentClock(ko.timeMs)}, KO: ${nameOf(ko.victim)} at ${formatDamage(ko.damage)}${byWhom}`}
-      className="group pointer-events-auto absolute inset-y-0 flex w-(--face-step) -translate-x-1/2 items-center justify-center outline-none enabled:cursor-pointer @max-[560px]:pointer-events-none"
+      className="group pointer-events-auto absolute top-1/2 flex h-[22px] w-(--face-step) @max-[760px]:h-[17px] -translate-1/2 items-center justify-center outline-none enabled:cursor-pointer @max-[560px]:pointer-events-none"
       style={{ left }}
       {...mark([clipOfKo(story, ko)])}
     >
@@ -32,7 +33,7 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className={`size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[560px]:size-3.5 @max-[560px]:rounded-sm @max-[560px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
+          className={`size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[760px]:size-3.5 @max-[760px]:rounded-sm @max-[760px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
           isDecorative
         />
       ) : null}
@@ -40,9 +41,11 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
   )
 }
 
-// the KOs on the seek line, each to look at and to play. a finger has no room between them on a small stage, where a
+// the KOs on the seek line, each to look at and to play, with the line free to press above and below them. a finger has no room between them on a small stage, where a
 // press only seeks
 export const KoMarks = memo(function KoMarks({ story }: { story: MatchStory }) {
+  // a line too short for all the faces has them closer together
+  const faceStep = { '--face-step': `min(var(--face-room), 100% / ${Math.max(story.kos.length, 1)})` } as CSSProperties
   const places = koPlacesOf(story.kos.map((ko) => shareOf(ko.timeMs, story.durationMs)))
 
   return (
@@ -52,7 +55,8 @@ export const KoMarks = memo(function KoMarks({ story }: { story: MatchStory }) {
       aria-label="KOs"
       data-mini-over
       onKeyDown={walkMarks}
-      className="pointer-events-none absolute inset-0 outline-none [--face-step:1.4375rem] @max-[560px]:[--face-step:1.125rem]"
+      className="pointer-events-none absolute inset-0 outline-none [--face-room:1.4375rem] @max-[760px]:[--face-room:1.125rem]"
+      style={faceStep}
     >
       {story.kos.map((ko, index) => (
         <KoMark key={`${ko.victim}-${ko.timeMs}`} ko={ko} left={places[index]} story={story} isTabStop={index === 0} />
