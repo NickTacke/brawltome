@@ -10,11 +10,11 @@ function rulesFor(repository: Parameters<typeof checkArchitecture>[0]) {
   return checkArchitecture(repository, policy).violations.map(({ rule }) => rule)
 }
 
-function withSql(source: string) {
+function withSql(source: string, path = 'packages/players/src/query.ts') {
   const fixture = structuredClone(validFixture)
   const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
 
-  players?.sourceFiles.push({ path: 'packages/players/src/query.ts', imports: [], source })
+  players?.sourceFiles.push({ path, imports: [], source })
 
   return fixture
 }
@@ -39,6 +39,20 @@ describe('dependency architecture', () => {
     const moduleSchemas = { ...policy.moduleSchemas, profiles: '@fixture/players' }
 
     expect(checkArchitecture(fixture, { ...policy, moduleSchemas }).violations).toEqual([])
+  })
+
+  it("needs a migration on a module's other schema to require one of its migrations", () => {
+    const moduleSchemas = { ...policy.moduleSchemas, player_names: '@fixture/players' }
+
+    const rulesOfMigration = (requires: string) => {
+      const source = `const migration = { identity: 'players/0002', requires: [${requires}], sql: 'DROP TABLE player_names.old' }`
+      const fixture = withSql(source, 'packages/players/migrations/0002.ts')
+
+      return checkArchitecture(fixture, { ...policy, moduleSchemas }).violations.map(({ rule }) => rule)
+    }
+
+    expect(rulesOfMigration('')).toEqual(['cross-module-sql'])
+    expect(rulesOfMigration("'player-names/0001'")).toEqual([])
   })
 
   it('rejects app-to-app imports', () => {
