@@ -12,8 +12,8 @@ how the backend code is split into modules and how those modules are loaded and 
 ## Modules
 
 The domain code lives in `packages/modules/<name>`, published inside the repo as `@brawltome/<name>`. Each module owns
-one Postgres schema and the migrations that create it, and exposes one `index.ts`. `replays` has two schemas: `replay_api`
-was another module's until the two were merged.
+one Postgres schema and the migrations that create it, and exposes one `index.ts`. `replays` has a
+second one, `replay_api`, with only views on tables that moved out of it; a later migration drops it.
 
 | Module | Schema | Owns |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ was another module's until the two were merged.
 | `player` | `players` | Profiles, career and ranked stats, standings and rating history, freshness, name verification, and the players in the public API ([reference](https://api.brawltome.app/docs/reference/players)) |
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
-| `replays` | `replays`, `replay_api` | Replay files, parse jobs, matches, the art the match page draws, and the replays in the public API ([reference](https://api.brawltome.app/docs/reference/replays)) with how many each client may send |
+| `replays` | `replays` | Replay files, parse jobs, matches, the art the match page draws, and the replays in the public API ([reference](https://api.brawltome.app/docs/reference/replays)) with how many each client may send |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
 | `statistics` | `statistics` | The season's legend picks and win rates, and what the old collector stored |
 
