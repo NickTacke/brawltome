@@ -29,24 +29,17 @@ const legend = {
   unarmed: { damage: '10', kos: 1 },
 } as unknown as CareerLegend
 
-type Item = { id: string; isOpenable: boolean }
+const items = [{ id: 'a' }, { id: 'b' }]
 
-const items: Item[] = [
-  { id: 'a', isOpenable: true },
-  { id: 'b', isOpenable: false },
-]
-
-function grid(props: { isCardHintShown?: boolean } = {}) {
+function grid() {
   return (
     <TileGrid
       items={items}
       keyOf={(item) => item.id}
       labelOf={(item) => `tile ${item.id}`}
-      canOpen={(item) => item.isOpenable}
       renderTile={(item) => <span>{item.id}</span>}
       renderCard={(item) => <span>card {item.id}</span>}
       renderDetail={(item) => <span>detail {item.id}</span>}
-      {...props}
     />
   )
 }
@@ -114,23 +107,6 @@ describe('tile grid', () => {
     await hover(tile('tile a'))
 
     expect(hoverCard()?.textContent).toContain('card a')
-  })
-
-  test('a tile that cannot open stays closed when clicked', async () => {
-    await mount(grid())
-
-    await act(async () => tile('tile b').click())
-
-    expect(container.querySelector('[data-tile-detail]') === null).toBe(true)
-    expect(tile('tile b').hasAttribute('aria-expanded')).toBe(false)
-  })
-
-  test('a grid can leave the card hint out', async () => {
-    await mount(grid({ isCardHintShown: false }))
-
-    await hover(tile('tile a'))
-
-    expect(hoverCard()?.textContent).not.toContain('Click for extended stats')
   })
 
   test('legend tiles still show the card hint', async () => {

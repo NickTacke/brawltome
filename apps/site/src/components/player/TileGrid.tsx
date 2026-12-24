@@ -1,17 +1,9 @@
 import { ChevronDown } from 'lucide-react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { readRootFontSizePx } from '../root-font-size'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
-import { hoverCard } from './player-styles'
-import { CardHint } from './StatCells'
+import { HoverCard, useHoverCard } from './HoverCard'
 
-// w-64 on the card
-const cardWidthRem = 16
-const cardGapRem = 0.5
-const cardShowDelayMs = 120
-const cardHideDelayMs = 80
-const roomNeededAboveTileRem = 13.125
 const detailCloseMs = 180
 
 type TileGridProps<Item> = {
@@ -25,12 +17,7 @@ type TileGridProps<Item> = {
   // without it a tile has no hover card, for tiles that say it all themselves
   renderCard?: (item: Item) => ReactNode
   renderDetail: (item: Item, close: () => void) => ReactNode
-  // a tile with nothing more to show only has its hover card
-  canOpen?: (item: Item) => boolean
-  isCardHintShown?: boolean
 }
-
-type OpenCard<Item> = { item: Item; left: number; top: number; isBelow: boolean }
 
 function useColumnCount() {
   const gridRef = useRef<HTMLDivElement>(null)
@@ -53,53 +40,6 @@ function useColumnCount() {
   }, [])
 
   return { gridRef, columns }
-}
-
-type CardPosition = { left: number; top: number; isBelow: boolean }
-
-function cardPosition(tile: DOMRect, container: DOMRect, rootFontSizePx: number): CardPosition {
-  const cardWidthPx = cardWidthRem * rootFontSizePx
-  const cardGapPx = cardGapRem * rootFontSizePx
-  const centred = tile.left - container.left + tile.width / 2 - cardWidthPx / 2
-  const left = Math.min(Math.max(centred, 0), Math.max(container.width - cardWidthPx, 0))
-  const isBelow = tile.top < roomNeededAboveTileRem * rootFontSizePx
-  const top = isBelow ? tile.bottom - container.top + cardGapPx : tile.top - container.top - cardGapPx
-
-  return { left, top, isBelow }
-}
-
-function useHoverCard<Item>(containerRef: RefObject<HTMLDivElement | null>) {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const [card, setCard] = useState<OpenCard<Item> | null>(null)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  function show(item: Item, tile: HTMLElement) {
-    clearTimeout(timer.current)
-
-    timer.current = setTimeout(() => {
-      if (!containerRef.current) {
-        return
-      }
-
-      const tileBox = tile.getBoundingClientRect()
-      const containerBox = containerRef.current.getBoundingClientRect()
-
-      setCard({ item, ...cardPosition(tileBox, containerBox, readRootFontSizePx()) })
-    }, cardShowDelayMs)
-  }
-
-  function hide() {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCard(null), cardHideDelayMs)
-  }
-
-  function dismiss() {
-    clearTimeout(timer.current)
-    setCard(null)
-  }
-
-  return { card, show, hide, dismiss }
 }
 
 function useTileSelection() {
@@ -136,10 +76,7 @@ function rowEndIndex(index: number, columns: number, itemCount: number): number 
   return Math.min(Math.ceil((index + 1) / columns) * columns - 1, itemCount - 1)
 }
 
-type TileRowsProps<Item> = Pick<
-  TileGridProps<Item>,
-  'items' | 'keyOf' | 'labelOf' | 'renderTile' | 'renderDetail' | 'canOpen'
-> & {
+type TileRowsProps<Item> = Pick<TileGridProps<Item>, 'items' | 'keyOf' | 'labelOf' | 'renderTile' | 'renderDetail'> & {
   columns: number
   minimumTileRem: number
   columnsClass?: string | undefined
@@ -176,7 +113,7 @@ function gridStyles(
 }
 
 function TileRows<Item>(props: TileRowsProps<Item>) {
-  const { items, keyOf, labelOf, renderTile, renderDetail, canOpen, columns, minimumTileRem, columnsClass } = props
+  const { items, keyOf, labelOf, renderTile, renderDetail, columns, minimumTileRem, columnsClass } = props
   const { selectedKey, closingKey, gridRef, clampRows, className = '', onToggle, onHover, onLeave, onClose } = props
   const selectedIndex = items.findIndex((item) => keyOf(item) === selectedKey)
   const closingIndex = items.findIndex((item) => keyOf(item) === closingKey)
@@ -216,7 +153,6 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
       {items.map((item, index) => {
         const key = keyOf(item)
         const isSelected = key === selectedKey
-        const isOpenable = canOpen?.(item) ?? true
 
         // an open tile's details are already on screen, its hover card would only cover them
         function showCard(tile: HTMLElement) {
@@ -230,14 +166,14 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
             key={key}
             type="button"
             data-tile
-            aria-expanded={isOpenable ? isSelected : undefined}
+            aria-expanded={isSelected}
             aria-label={labelOf(item)}
-            onClick={isOpenable ? () => onToggle(item) : undefined}
+            onClick={() => onToggle(item)}
             onMouseEnter={(event) => showCard(event.currentTarget)}
             onMouseLeave={onLeave}
             onFocus={(event) => showCard(event.currentTarget)}
             onBlur={onLeave}
-            className={`group block min-w-0 pb-2.5 text-left ${isOpenable ? 'cursor-pointer' : 'cursor-default'}`}
+            className="group block min-w-0 cursor-pointer pb-2.5 text-left"
           >
             {renderTile(item, isSelected)}
           </button>,
@@ -268,21 +204,6 @@ function ShowMoreButton({ isExpanded, onToggle }: { isExpanded: boolean; onToggl
   )
 }
 
-type HoverCardProps<Item> = { card: OpenCard<Item>; renderCard: (item: Item) => ReactNode; isHintShown: boolean }
-
-function HoverCard<Item>({ card, renderCard, isHintShown }: HoverCardProps<Item>) {
-  return (
-    <div
-      data-tile-card
-      className={`pointer-events-none absolute z-40 w-64 ${hoverCard}`}
-      style={{ left: card.left, top: card.top, transform: card.isBelow ? undefined : 'translateY(-100%)' }}
-    >
-      {renderCard(card.item)}
-      {isHintShown && <CardHint>Click for extended stats</CardHint>}
-    </div>
-  )
-}
-
 export function TileGrid<Item>({
   items,
   keyOf,
@@ -293,8 +214,6 @@ export function TileGrid<Item>({
   renderTile,
   renderCard,
   renderDetail,
-  canOpen,
-  isCardHintShown = true,
 }: TileGridProps<Item>) {
   const { gridRef, columns } = useColumnCount()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -328,7 +247,6 @@ export function TileGrid<Item>({
     labelOf,
     renderTile,
     renderDetail,
-    canOpen,
     columns: columns ?? 1,
     minimumTileRem,
     columnsClass,
@@ -363,7 +281,9 @@ export function TileGrid<Item>({
       )}
       {hasMore && <ShowMoreButton isExpanded={isExpanded} onToggle={toggleExpanded} />}
       {hoverCard.card && renderCard && (
-        <HoverCard card={hoverCard.card} renderCard={renderCard} isHintShown={isCardHintShown} />
+        <HoverCard position={hoverCard.card} hint="Click for extended stats">
+          {renderCard(hoverCard.card.item)}
+        </HoverCard>
       )}
     </div>
   )
