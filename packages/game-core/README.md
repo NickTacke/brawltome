@@ -6,13 +6,10 @@ browser's worker, Node and Bun.
 Not published yet. [`@brawltome/game-player`](../game-player) is the ready React player built on it.
 
 ```ts
-import { buttonsOf, createStringCounter, openGame, play } from '@brawltome/game-core'
-import { urlFiles } from '@brawltome/game-core/node'
+import { buttonsOf, createStringCounter, openGame, play, urlFiles } from '@brawltome/game-core'
 
 const game = await openGame(urlFiles('https://games.example.com/11.00/'))
 const strings = createStringCounter()
-
-await game.restIsIn
 
 const script = {
   start: { 1: { weapon: 'Hammer' }, 2: { damage: 50 } },
@@ -46,20 +43,19 @@ play. The same buttons after the same reset always play out the same.
 | `game.hold(slot, buttons)` | what a player holds from now on. The first player is slot 1, on the left. `{ isNeutralFirst: false }` turns off the game's "Prioritize neutral over side" |
 | `game.step()` | one step on, as a moment |
 | `game.about` | the patch, the players and the weapons each can start with |
-| `game.restIsIn` | a promise of whether `rest.bin` came in. Wait for it before a loop that waits for nothing else, or the game stops for each piece it lacks |
 | `game.restart()` | for a game that crashed, which a reset doesn't help. Reset it after |
-| `game.close()` | gives back its memory, about 1.4 GB, and whatever its files hold |
+| `game.close()` | gives back its memory |
 
 A moment has the `step`, both `players` (place, weapon, move, damage, stunned, in the air and so on), the `events` of
 that step such as attacks and hits, and the `look`, which is everything the game said about the step.
 
 A match ends when a player has no stocks left (`moment.isOver`) or its three minutes are over. Soon after, `step` throws
 a `GameStopped` with `reason: 'over'`, and a reset starts it again. With `reason: 'crashed'` something went wrong inside
-the game, such as a piece of its memory that couldn't be loaded, and it takes a restart. A game that was closed stays
+the game, and it takes a restart. A game that was closed stays
 `closed`.
 
-Two moments take seconds, so reset before them: 28 steps after `moment.isOver` the game writes its replay, and in the
-last 1000 of the `game.about.steps` a match has, its biggest table grows.
+Reset it within 28 steps after `moment.isOver`: then the game plays on to the end of the match in one step and writes its
+replay, which takes seconds.
 
 ## On top of it
 
@@ -74,27 +70,21 @@ as a dodge only protects from its second.
 
 ## Where the files come from
 
-The package holds no part of the game. It takes the files from
-
-- `webFiles(address)` in a browser. This only works in a worker, as the game can't wait for a promise halfway through a
-  step.
-- `urlFiles(address)` or `folderFiles(folder)` from `@brawltome/game-core/node` everywhere else.
+The package holds no part of the game. It takes the files from `urlFiles(address)`, or in Node and Bun also from
+`folderFiles(folder)` of `@brawltome/game-core/node`.
 
 | File | |
 | --- | --- |
 | `game.json` | what `game.about` gives, and the `format` of the files. Files of another format are refused |
 | `game.wasm` | the game as WebAssembly |
-| `save.bin` | the part of the started game's memory that every fight needs |
-| `more.bin` | the part that some do |
-| `rest.bin` | what hardly any fight needs, such as every name the game knows. It comes in while the game is on |
-| `whole/<piece>.bin` | all of that memory in pieces of 256 KB, for the odd one the others lack |
+| `save.bin` | the memory of the game, saved with a match about to start. It only goes with the `game.wasm` that made it |
 
-They compress well: the first four are about 11 MB together, `rest.bin` is another 15 MB, and a piece is about 30 KB. The
-memory is 1.4 GB, so nobody reads all pieces.
+They are about 21 MB together, compressed. In memory the game takes 512 MB, and what it starts over from another 230 MB.
+Opening and stepping keep a thread busy, so in a browser give the game a worker.
 
 ## Inside
 
-- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`, `pack-reader.ts`, `load-rest.ts`), the calls into it
-  (`module.ts`), and what they mean (`moment.ts`, `string-counter.ts`, `buttons.ts`).
+- **Owns** the game's memory (`saved-memory.ts`), the calls into it (`module.ts`), and what they mean
+  (`moment.ts`, `string-counter.ts`, `buttons.ts`).
 - **Exposes** `src/index.ts`, and `src/node/index.ts` for everything that needs Node.
 - **Depends on** `@brawltome/replay-core` for the shape of a step's look and the names of moves.

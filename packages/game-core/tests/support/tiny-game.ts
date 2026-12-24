@@ -1,23 +1,22 @@
 // a game of a few hundred bytes with the real one's functions, written out as WebAssembly. it keeps its step as text in
 // its memory, and holding, damage and weapons each write one character of it, so a test can read back what it was told
-import { mock } from 'bun:test'
 import type { GameFiles } from '../../src/game-files'
-import { PIECE_BYTES } from '../../src/game-files'
 import { lookAt } from './look'
 
-export const PAGES = 4200
-// a block of the save that is in no pack, so the first step has to ask for it
-export const MISSING_AT = 270_417_408 + 64
+export const PAGES = 3
 // the match is over after this many steps
 export const STEPS = 6
 
-const mapAt = 4_194_304
 const textAt = 1000
 const overAt = 900
+
+// the game refuses it
+export const FAILING_DAMAGE = 9
+
 const nameAt = 8192
 const zero = 48
 
-const marks = { step: 'step 0', held1: 'one 0', held2: 'two 0', damage: 'hurt 0', weapon: 'with S', piece: 'read 0' }
+const marks = { step: 'step 0', held1: 'one 0', held2: 'two 0', damage: 'hurt 0', weapon: 'with S', opened: 'opened 0' }
 const type = Object.values(marks).join(', ')
 const text = JSON.stringify(lookAt({ step: 0, events: [{ step: 0, type }] }))
 const placeOf = (mark: keyof typeof marks) => textAt + text.indexOf(marks[mark]) + marks[mark].length - 1
@@ -46,31 +45,16 @@ const nameBytes = (name: string) => sized([...new TextEncoder().encode(name)])
 const section = (id: number, items: number[][]) => [id, ...sized([...unsigned(items.length), ...items.flat()])]
 const code = (body: number[]) => sized([0, ...body, 0x0b])
 
-const step = [
-  ...constant(mapAt + MISSING_AT / 64),
-  ...load8,
-  4,
-  64,
-  ...constant(MISSING_AT),
-  ...constant(4),
-  16,
-  0,
-  11,
-  ...constant(placeOf('piece')),
-  ...constant(MISSING_AT),
-  ...load8,
-  ...store8,
-  ...constant(placeOf('step')),
-  ...constant(placeOf('step')),
+const countUp = (mark: keyof typeof marks) => [
+  ...constant(placeOf(mark)),
+  ...constant(placeOf(mark)),
   ...load8,
   ...constant(1),
   ...add,
   ...store8,
-  ...constant(placeOf('step')),
-  ...load8,
-  ...constant(zero + STEPS),
-  74,
 ]
+
+const step = [...countUp('step'), ...constant(placeOf('step')), ...load8, ...constant(zero + STEPS), 74]
 
 const hold = [
   ...constant(placeOf('held1')),
@@ -87,11 +71,22 @@ const hold = [
   ...constant(0),
 ]
 
-const damage = [...constant(placeOf('damage')), ...local(1), ...constant(zero), ...add, ...store8, ...constant(0)]
+const damage = [
+  ...constant(placeOf('damage')),
+  ...local(1),
+  ...constant(zero),
+  ...add,
+  ...store8,
+  ...local(1),
+  ...constant(FAILING_DAMAGE),
+  70,
+]
+
 const weapon = [...constant(placeOf('weapon')), ...local(1), ...load8, ...store8, ...constant(0)]
 
 const functions: Array<[name: string, type: number, body: number[]]> = [
   ['malloc', 1, constant(nameAt)],
+  ['room_open', 0, countUp('opened')],
   ['room_step', 1, step],
   ['room_hold', 2, hold],
   ['room_damage', 2, damage],
@@ -113,29 +108,25 @@ const wasm = new Uint8Array([
   0,
   0,
   ...section(1, [
-    [0x60, 2, i32, i32, 0],
+    [0x60, 0, 0],
     [0x60, 1, i32, 1, i32],
     [0x60, 2, i32, i32, 1, i32],
     [0x60, 0, 1, i32],
   ]),
-  ...section(2, [[...nameBytes('env'), ...nameBytes('miss'), 0, 0]]),
   ...section(
     3,
     functions.map(([, type]) => [type]),
   ),
   ...section(5, [[0, 1]]),
-  ...section(7, [
-    [...nameBytes('memory'), 2, 0],
-    ...functions.map(([name], index) => [...nameBytes(name), 0, index + 1]),
-  ]),
+  ...section(7, [[...nameBytes('memory'), 2, 0], ...functions.map(([name], index) => [...nameBytes(name), 0, index])]),
   ...section(
     10,
     functions.map(([, , body]) => code(body)),
   ),
 ])
 
-function packOf(runs: Array<[address: number, bytes: number[]]>): ArrayBuffer {
-  const header = [PAGES, runs.length, 0, ...runs.flatMap(([address, bytes]) => [address, bytes.length])]
+function saveOf(runs: Array<[address: number, bytes: number[]]>): ArrayBuffer {
+  const header = [PAGES, runs.length, ...runs.flatMap(([address, bytes]) => [address, bytes.length])]
 
   return new Uint8Array([...new Uint8Array(new Uint32Array(header).buffer), ...runs.flatMap(([, bytes]) => bytes)])
     .buffer
@@ -144,7 +135,7 @@ function packOf(runs: Array<[address: number, bytes: number[]]>): ArrayBuffer {
 const encoded = (value: string) => [...new TextEncoder().encode(`${value}\0`)]
 
 export const ABOUT = {
-  format: 2,
+  format: 3,
   patch: '11.00',
   steps: STEPS,
   players: [
@@ -155,45 +146,19 @@ export const ABOUT = {
 
 type TinyOptions = {
   about?: unknown
-  // the pack that has the missing block
-  pack?: 'more.bin' | 'rest.bin'
-  readPiece?: GameFiles['readPiece']
-  // what it says when it takes no more steps
+  // what it says when it takes no more steps, or when a weapon or damage fails
   stopsWith?: string
 }
 
-const sameEverywhere = () => new Uint8Array(PIECE_BYTES).fill(zero + 9)
-
-export function tinyFiles(options: TinyOptions = {}) {
-  const { about = ABOUT, pack, readPiece = sameEverywhere } = options
-  const { stopsWith = 'no steps for 300 frames' } = options
-  const asked: number[] = []
-
+export function tinyFiles({ about = ABOUT, stopsWith = 'no steps for 300 frames' }: TinyOptions = {}): GameFiles {
   const files: Record<string, ArrayBuffer> = {
     'game.json': new Uint8Array(new TextEncoder().encode(JSON.stringify(about))).buffer,
     'game.wasm': wasm.buffer,
-    'save.bin': packOf([
+    'save.bin': saveOf([
       [overAt, encoded(stopsWith)],
       [textAt, encoded(text)],
     ]),
-    'more.bin': packOf([]),
-    'rest.bin': packOf([]),
   }
 
-  if (pack) {
-    files[pack] = packOf([[MISSING_AT, new Array<number>(64).fill(zero + 7)]])
-  }
-
-  const source = {
-    name: 'tiny',
-    read: async (file) => files[file],
-    readPiece: (piece) => {
-      asked.push(piece)
-
-      return readPiece(piece)
-    },
-    close: mock(),
-  } satisfies GameFiles
-
-  return { files: source, asked }
+  return { name: 'tiny', read: async (file) => files[file] }
 }

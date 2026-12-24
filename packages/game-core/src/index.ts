@@ -1,6 +1,6 @@
 export { type AboutGame, type AboutPlayer, readAbout } from './about-game'
 export { type Button, buttonsOf, type Input, isInput } from './buttons'
-export { type Game, type HoldOptions, type OpenOptions, openGame, type PlayerStart, type Start } from './game'
+export { type Game, type HoldOptions, openGame, type PlayerStart, type Start } from './game'
 export type { GameFile, GameFiles } from './game-files'
 export { GameStopped, type StopReason } from './game-stopped'
 export type { GameEvent, Look } from './look'
@@ -13,4 +13,4 @@ export {
   type StringCounter,
   type StringSoFar,
 } from './string-counter'
-export { webFiles } from './web-files'
+export { urlFiles } from './url-files'

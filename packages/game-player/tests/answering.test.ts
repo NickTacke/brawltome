@@ -30,7 +30,6 @@ function fakeGame() {
 
   const game = {
     about: { format: 1, patch: '11.00', steps: 8700, players: [] },
-    restIsIn: Promise.resolve(true),
     reset: mock(() => {
       stopsWith = undefined
       step = 0

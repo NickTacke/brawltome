@@ -4,12 +4,11 @@ import type { Button } from './buttons'
 import { bitsOf } from './buttons'
 import type { GameFiles } from './game-files'
 import { GAME_FILES } from './game-files'
-import { loadRest } from './load-rest'
 import { readLook } from './look'
 import { startModule } from './module'
 import type { Moment, Slot } from './moment'
 import { momentOf } from './moment'
-import { readPack } from './pack'
+import { readSavedMemory } from './saved-memory'
 
 export type PlayerStart = { weapon?: string; damage?: number }
 export type Start = Partial<Record<Slot, PlayerStart>>
@@ -20,9 +19,6 @@ export type HoldOptions = {
 
 export type Game = {
   about: AboutGame
-  // whether the rest of its memory came in. a script that never waits for anything waits for this first, or it stops
-  // for each piece that is missing
-  restIsIn: Promise<boolean>
   // back to the saved moment, with both players standing there. the same buttons after it always play out the same
   reset: (start?: Start) => Moment
   // between steps, such as to a player who respawned, which leaves them with neither
@@ -34,7 +30,7 @@ export type Game = {
   step: () => Moment
   // for a game that crashed, which no reset helps. it still needs a reset after
   restart: () => Promise<void>
-  // gives its memory back, and whatever its files hold
+  // gives its memory back
   close: () => void
 }
 
@@ -46,32 +42,17 @@ function weaponOf(player: AboutPlayer, wanted: string): string {
   return wanted
 }
 
-export type OpenOptions = {
-  // how long after a failure the rest of the memory is tried again, each time
-  retryAfterMs?: number[]
-}
-
-export async function openGame(files: GameFiles, { retryAfterMs = [2000, 10_000] }: OpenOptions = {}): Promise<Game> {
+export async function openGame(files: GameFiles): Promise<Game> {
   const about = files.read(GAME_FILES.about).then((file) => readAbout(JSON.parse(new TextDecoder().decode(file))))
-  const parts = Promise.all([GAME_FILES.module, GAME_FILES.save, GAME_FILES.more].map((file) => files.read(file)))
+  const parts = Promise.all([files.read(GAME_FILES.module), files.read(GAME_FILES.save)])
 
   // nobody waits for them any more when the first one fails
   parts.catch(() => undefined)
 
   // files of another kind say so here, whatever else is wrong with them
   const known = await about
-  const [code, ...packs] = await parts
-  const module = await startModule(await WebAssembly.compile(code), packs.map(readPack), files.readPiece)
-
-  let isClosed = false
-
-  const restIsIn = loadRest(files, { retryAfterMs, isClosed: () => isClosed }).then((rest) => {
-    if (rest) {
-      module.useRest(rest)
-    }
-
-    return rest !== undefined
-  })
+  const [code, save] = await parts
+  const module = await startModule(await WebAssembly.compile(code), readSavedMemory(save))
 
   const step = () => momentOf(readLook(module.step()))
 
@@ -97,7 +78,6 @@ export async function openGame(files: GameFiles, { retryAfterMs = [2000, 10_000]
 
   return {
     about: known,
-    restIsIn,
     reset: (start = {}) => {
       module.restore()
 
@@ -119,10 +99,6 @@ export async function openGame(files: GameFiles, { retryAfterMs = [2000, 10_000]
     hold: (slot, buttons, { isNeutralFirst = true } = {}) => module.hold(slot, bitsOf(buttons, isNeutralFirst)),
     step,
     restart: module.restart,
-    close: () => {
-      isClosed = true
-      module.close()
-      files.close?.()
-    },
+    close: module.close,
   }
 }

@@ -1,10 +1,10 @@
-// the game's own thread. it steps when the page asks, and may wait for a missing piece without holding up the page
-import { openGame, webFiles } from '@brawltome/game-core'
+// the game's own thread, so a slow step never holds up the page
+import { openGame, urlFiles } from '@brawltome/game-core'
 import { createAnswering } from './answering'
 import type { Ask } from './messages'
 
 const answer = createAnswering({
-  open: (gameUrl) => openGame(webFiles(gameUrl)),
+  open: (gameUrl) => openGame(urlFiles(gameUrl)),
   say: (answered) => self.postMessage(answered),
 })
 
