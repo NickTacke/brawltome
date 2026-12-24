@@ -135,15 +135,11 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
 
 type PageInput = { order: ClanBoardOrder; page: number; pageSize: number }
 
-type BoardTotals = { totalRows: number; mostRatedMembers: number }
-
-// the totals and the page come from one snapshot
+// the total and the page come from one snapshot
 export async function readClanBoardPage(database: Database, { order, page, pageSize }: PageInput) {
   return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
-    const [totals = { totalRows: 0, mostRatedMembers: 0 }] = await transaction<BoardTotals[]>`
-      SELECT count(*)::integer AS "totalRows",
-             (SELECT COALESCE(max(rated_members), 0) FROM clans.ratings) AS "mostRatedMembers"
-      FROM (${placedClans(transaction, order)}) AS placed
+    const [total] = await transaction<Array<{ totalRows: number }>>`
+      SELECT count(*)::integer AS "totalRows" FROM (${placedClans(transaction, order)}) AS placed
     `
 
     const rows = await readRows(
@@ -154,7 +150,7 @@ export async function readClanBoardPage(database: Database, { order, page, pageS
       `,
     )
 
-    return { ...totals, rows: [...rows] }
+    return { totalRows: total?.totalRows ?? 0, rows: [...rows] }
   })
 }
 

@@ -99,16 +99,7 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router['api-keys'])).toEqual(['account', 'createKey', 'deleteKey'])
 
-    expect(Object.keys(router.clan).sort()).toEqual([
-      'board',
-      'byId',
-      'findOnBoard',
-      'guild',
-      'guilds',
-      'membershipByPlayerId',
-      'rankedList',
-      'standingById',
-    ])
+    expect(Object.keys(router.clan).sort()).toEqual(['byId', 'findOnBoard', 'guild', 'guilds', 'membershipByPlayerId'])
 
     expect(Object.keys(router.discovery)).toEqual(['search'])
     expect(Object.keys(router.esports)).toEqual(['byPlayerId'])

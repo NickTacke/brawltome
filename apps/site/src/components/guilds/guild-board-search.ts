@@ -19,6 +19,11 @@ export const lastGuildBoardPage = 10_000
 
 export const guildBoardPageSize = 30
 
+// the page with the guild at a position, which counts the rows of the whole board from 1
+export function guildBoardPageOf(position: number): number {
+  return Math.ceil(position / guildBoardPageSize)
+}
+
 // found is the id of a guild that was searched for
 export type GuildBoardSearch = { by?: GuildOrder; page?: number; found?: number }
 

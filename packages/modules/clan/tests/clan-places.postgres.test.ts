@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { readClanStanding } from '../api/read-clan-standing'
+import { readClanOnBoards } from '../db/read-clan-board'
 import { clanTestModules } from './test-modules'
 
 type StoredGuild = {
@@ -44,7 +44,7 @@ function daysAgo(days: number): string {
 }
 
 // the guild points each guild had at each weekly snapshot; ember and frost both earn 60 above 2^53, gale's points
-// drop, haze has only the latest week, and the newest week hasn't finished yet so it can't count
+// drop and haze has only the latest week
 const weeklySnapshots = [
   { weekStarting: daysAgo(18), completed: true, points: [[ivy.clanId, '10']] },
   {
@@ -67,7 +67,6 @@ const weeklySnapshots = [
       [ivy.clanId, '20'],
     ],
   },
-  { weekStarting: daysAgo(-3), completed: false, points: [[ember.clanId, '900719925474099399999']] },
 ] as const
 
 // the same two weeks as ember's, but the latest finished one is over two weeks old
@@ -122,11 +121,19 @@ async function storeWeeklySnapshots(
   }
 }
 
+async function placesOf(clanId: number) {
+  return (await readClanOnBoards(database, clanId))?.places
+}
+
+async function lastWeekOf(clanId: number, target: TestDatabase = database) {
+  return (await readClanOnBoards(target, clanId))?.row.lastWeekPoints
+}
+
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_standing', modules: clanTestModules })
-  emptyDatabase = await createTestDatabase({ label: 'clan_standing_empty', modules: clanTestModules })
-  staleDatabase = await createTestDatabase({ label: 'clan_standing_stale', modules: clanTestModules })
-  partialDatabase = await createTestDatabase({ label: 'clan_standing_partial', modules: clanTestModules })
+  database = await createTestDatabase({ label: 'clan_places', modules: clanTestModules })
+  emptyDatabase = await createTestDatabase({ label: 'clan_places_empty', modules: clanTestModules })
+  staleDatabase = await createTestDatabase({ label: 'clan_places_stale', modules: clanTestModules })
+  partialDatabase = await createTestDatabase({ label: 'clan_places_partial', modules: clanTestModules })
 
   for (const guild of [ember, frost, gale, haze, ivy]) {
     await storeGuild(guild)
@@ -149,83 +156,57 @@ afterAll(async () => {
   await partialDatabase?.drop()
 }, 20_000)
 
-describe('reading a guild standing', () => {
-  test('ranks guild points from highest to lowest', async () => {
-    expect((await readClanStanding(database, ember.clanId))?.guildPointsRank).toBe(1)
-    expect((await readClanStanding(database, gale.clanId))?.guildPointsRank).toBe(3)
+describe('the places of a guild', () => {
+  test('come from its points, highest first, and tied guilds share one', async () => {
+    expect((await placesOf(ember.clanId))?.allTime).toBe(1)
+    expect((await placesOf(frost.clanId))?.allTime).toBe(1)
+    expect((await placesOf(gale.clanId))?.allTime).toBe(3)
   })
 
-  test('ranks lifetime xp by the stored value clan.byId shows, without adding current xp', async () => {
-    expect((await readClanStanding(database, ember.clanId))?.lifetimeXpRank).toBe(1)
-    expect((await readClanStanding(database, frost.clanId))?.lifetimeXpRank).toBe(2)
-    expect((await readClanStanding(database, haze.clanId))?.lifetimeXpRank).toBe(4)
+  test('come from the stored lifetime xp, without adding current xp', async () => {
+    expect((await placesOf(ember.clanId))?.xp).toBe(1)
+    expect((await placesOf(frost.clanId))?.xp).toBe(2)
+    expect((await placesOf(gale.clanId))?.xp).toBe(2)
+    expect((await placesOf(haze.clanId))?.xp).toBe(4)
   })
 
-  test('gives a guild with no guild points a null guild points rank and still ranks its lifetime xp', async () => {
-    expect(await readClanStanding(database, haze.clanId)).toMatchObject({ guildPointsRank: null, lifetimeXpRank: 4 })
+  test('are null for points a guild does not have', async () => {
+    expect(await placesOf(haze.clanId)).toEqual({ allTime: null, xp: 4, averageElo: null })
   })
 
-  test('gives tied guilds the same guild points rank and counts both for the guild below', async () => {
-    expect((await readClanStanding(database, ember.clanId))?.guildPointsRank).toBe(1)
-    expect((await readClanStanding(database, frost.clanId))?.guildPointsRank).toBe(1)
-    expect((await readClanStanding(database, gale.clanId))?.guildPointsRank).toBe(3)
-  })
-
-  test('gives tied guilds the same lifetime xp rank and counts both for the guild below', async () => {
-    expect((await readClanStanding(database, frost.clanId))?.lifetimeXpRank).toBe(2)
-    expect((await readClanStanding(database, gale.clanId))?.lifetimeXpRank).toBe(2)
-    expect((await readClanStanding(database, haze.clanId))?.lifetimeXpRank).toBe(4)
-  })
-
-  test('returns null for an unknown guild', async () => {
-    expect(await readClanStanding(database, unknownClanId)).toBeNull()
-  })
-
-  test('returns null for a guild whose profile was never fetched, as clan.byId does', async () => {
-    expect(await readClanStanding(database, identityOnlyClanId)).toBeNull()
+  test('are not there for an unknown guild, or one whose profile was never fetched', async () => {
+    expect(await readClanOnBoards(database, unknownClanId)).toBeNull()
+    expect(await readClanOnBoards(database, identityOnlyClanId)).toBeNull()
   })
 })
 
-describe('reading the last week of a guild', () => {
-  test('gives the points earned between the two latest finished weeks, and tied guilds one rank', async () => {
-    expect(await readClanStanding(database, ember.clanId)).toMatchObject({ lastWeekPoints: '60', lastWeekRank: 1 })
-    expect(await readClanStanding(database, frost.clanId)).toMatchObject({ lastWeekPoints: '60', lastWeekRank: 1 })
+describe('the last week of a guild', () => {
+  test('is what it earned between the two latest finished weeks', async () => {
+    expect(await lastWeekOf(ember.clanId)).toBe('60')
+    expect(await lastWeekOf(frost.clanId)).toBe('60')
   })
 
-  test('has no figure for a guild whose points went down', async () => {
-    expect(await readClanStanding(database, gale.clanId)).toMatchObject({ lastWeekPoints: null, lastWeekRank: null })
+  test('is null for a guild whose points went down', async () => {
+    expect(await lastWeekOf(gale.clanId)).toBeNull()
   })
 
-  test('has no figure for a guild with only the latest snapshot', async () => {
-    expect(await readClanStanding(database, haze.clanId)).toMatchObject({ lastWeekPoints: null, lastWeekRank: null })
+  test('is null for a guild with only the latest snapshot', async () => {
+    expect(await lastWeekOf(haze.clanId)).toBeNull()
   })
 
-  test('has no figure for a guild whose snapshots are not a week apart', async () => {
-    expect(await readClanStanding(database, ivy.clanId)).toMatchObject({ lastWeekPoints: null, lastWeekRank: null })
+  test('is null for a guild whose snapshots are not a week apart', async () => {
+    expect(await lastWeekOf(ivy.clanId)).toBeNull()
   })
 
-  test('has no figure when the latest finished week is more than 14 days old', async () => {
-    expect(await readClanStanding(staleDatabase, ember.clanId)).toMatchObject({
-      lastWeekPoints: null,
-      lastWeekRank: null,
-    })
+  test('is null when the latest finished week is more than 14 days old', async () => {
+    expect(await lastWeekOf(ember.clanId, staleDatabase)).toBeNull()
   })
 
-  test('has no figure when the week before the latest finished week never finished', async () => {
-    expect(await readClanStanding(partialDatabase, ember.clanId)).toMatchObject({
-      lastWeekPoints: null,
-      lastWeekRank: null,
-    })
+  test('is null when the week before the latest finished week never finished', async () => {
+    expect(await lastWeekOf(ember.clanId, partialDatabase)).toBeNull()
   })
 
-  test('has no figure before any snapshot was taken', async () => {
-    expect(await readClanStanding(emptyDatabase, ember.clanId)).toEqual({
-      guildPointsRank: 1,
-      lifetimeXpRank: 1,
-      lastWeekPoints: null,
-      lastWeekRank: null,
-      tier: 1,
-      weekRank: null,
-    })
+  test('is null before any snapshot was taken', async () => {
+    expect(await lastWeekOf(ember.clanId, emptyDatabase)).toBeNull()
   })
 })

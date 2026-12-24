@@ -1,12 +1,14 @@
 import { clanIdSchema } from './clan'
-import { clanBoardOrderSchema } from './clan-board'
 import { legendReferenceSchema, namedPlayerSchema } from './players'
 import { z } from './zod'
 
-// what the public api says about guilds. like in players.ts a field is only ever added, so nothing is strict
+// what the public api says about guilds. like in players.ts a field is only ever added, so no answer is strict
+
+export const clanBoardOrderSchema = z.enum(['lastWeek', 'allTime', 'xp', 'averageElo'])
 
 export const maxGuildsPerPage = 100
 export const lastGuildsPage = 10_000
+export const maxFoundGuilds = 7
 
 const countSchema = z.int().nonnegative()
 const placeSchema = z.int().positive()
@@ -109,7 +111,34 @@ export const guildsInputSchema = z.object({
   perPage: z.int().min(1).max(maxGuildsPerPage).optional().describe('Up to 100, which it is when left out'),
 })
 
+// only our own site finds guilds by name, so this isn't in the docs
+export const guildFindInputSchema = z
+  .object({
+    order: clanBoardOrderSchema,
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      // postgres refuses the character in any text
+      .refine((text) => !text.includes('\0'), 'Must not contain a NUL character'),
+  })
+  .strict()
+
+export const foundGuildsSchema = z
+  .array(
+    z.object({
+      place: placeSchema,
+      // its row in the order, from 1. places have gaps and ties, so only this says which page it is on
+      position: placeSchema,
+      guild: guildSchema,
+    }),
+  )
+  .max(maxFoundGuilds)
+
+export type ClanBoardOrder = z.infer<typeof clanBoardOrderSchema>
 export type GuildContract = z.infer<typeof guildSchema>
 export type GuildAnswerContract = z.infer<typeof guildAnswerSchema>
 export type GuildDetailContract = GuildAnswerContract['guild']
+export type FoundGuildsContract = z.infer<typeof foundGuildsSchema>
 export type GuildsAnswerContract = z.infer<typeof guildsAnswerSchema>

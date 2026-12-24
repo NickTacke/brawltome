@@ -147,97 +147,17 @@ describe('clan.membershipByPlayerId over oRPC', () => {
   })
 })
 
-describe('clan.standingById over oRPC', () => {
-  test('returns the standing of a stored clan at /rpc and at GET /v1/clans/{id}/standing', async () => {
-    const client = createRpcClient()
-
-    const topStanding = {
-      guildPointsRank: 1,
-      lifetimeXpRank: 1,
-      lastWeekPoints: null,
-      lastWeekRank: null,
-      tier: 5,
-      weekRank: null,
-    }
-
-    expect(await client.clan.standingById({ id: completeClan.clan.clanId })).toEqual(topStanding)
-
-    expect(await fetchJson(`/v1/clans/${completeClan.clan.clanId}/standing`)).toEqual({
-      status: 200,
-      body: topStanding,
-    })
-  })
-
-  test('has no guild points rank for a clan with no guild points', async () => {
-    const client = createRpcClient()
-
-    expect(await client.clan.standingById({ id: legacyClan.clan.clanId })).toEqual({
-      guildPointsRank: null,
-      lifetimeXpRank: 4,
-      lastWeekPoints: null,
-      lastWeekRank: null,
-      tier: 1,
-      weekRank: null,
-    })
-  })
-
-  test('returns null where clan.byId returns null', async () => {
-    const client = createRpcClient()
-
-    for (const clanId of [...nullScenarios.map(({ clan }) => clan.clanId), unknownClanId]) {
-      expect(await client.clan.standingById({ id: clanId })).toBeNull()
-      expect(await fetchJson(`/v1/clans/${clanId}/standing`)).toEqual({ status: 200, body: null })
-    }
-  })
-
-  test('rejects an id the contract does not accept', async () => {
-    expect((await fetchJson('/v1/clans/0/standing')).status).toBe(400)
-  })
-})
-
-describe('clan.rankedList over oRPC', () => {
-  test('returns the first page at /rpc and at GET /v1/clans', async () => {
-    const client = createRpcClient()
-    const list = await client.clan.rankedList({ page: 1 })
-
-    expect(list.entries[0]).toMatchObject({ rank: 1, clanId: completeClan.clan.clanId })
-    expect(list.totalRows).toBe(storedScenarios.length)
-    expect(await fetchJson('/v1/clans?page=1')).toEqual({ status: 200, body: list })
-  })
-
-  test('returns no entries past the last page', async () => {
-    expect(await fetchJson('/v1/clans?page=2')).toMatchObject({
-      status: 200,
-      body: { page: 2, hasMore: false, entries: [] },
-    })
-  })
-
-  test('rejects a page the contract does not accept', async () => {
-    expect((await fetchJson('/v1/clans?page=0')).status).toBe(400)
-    expect((await fetchJson('/v1/clans')).status).toBe(400)
-  })
-})
-
-describe('the guild board over oRPC', () => {
-  test('returns the first page at /rpc and at GET /v1/clans/board', async () => {
-    const client = createRpcClient()
-    const board = await client.clan.board({ order: 'xp', page: 1 })
-
-    expect(board.entries[0]?.place).toBe(1)
-    expect(board.totalRows).toBe(storedScenarios.length)
-    expect(await fetchJson('/v1/clans/board?order=xp&page=1')).toEqual({ status: 200, body: board })
-  })
-
+describe('clan.findOnBoard over oRPC', () => {
   test('finds a guild by its place at /rpc and at GET /v1/clans/board/find', async () => {
     const client = createRpcClient()
     const found = await client.clan.findOnBoard({ order: 'xp', text: '#1' })
 
-    expect(found[0]?.place).toBe(1)
+    expect(found[0]).toMatchObject({ place: 1, position: 1 })
     expect(await fetchJson('/v1/clans/board/find?order=xp&text=%231')).toEqual({ status: 200, body: found })
   })
 
-  test('rejects an order the contract does not know', async () => {
-    expect((await fetchJson('/v1/clans/board?order=name&page=1')).status).toBe(400)
+  test('rejects an order the contract does not know, and no text', async () => {
+    expect((await fetchJson('/v1/clans/board/find?order=name&text=a')).status).toBe(400)
     expect((await fetchJson('/v1/clans/board/find?order=xp&text=')).status).toBe(400)
   })
 })
@@ -250,22 +170,17 @@ describe('the internal secret on the oRPC clan reads', () => {
 
       await expect(client.clan.byId({ id: completeClan.clan.clanId })).rejects.toMatchObject(forbidden)
       await expect(client.clan.membershipByPlayerId({ id: 30 })).rejects.toMatchObject(forbidden)
-      await expect(client.clan.standingById({ id: completeClan.clan.clanId })).rejects.toMatchObject(forbidden)
-      await expect(client.clan.rankedList({ page: 1 })).rejects.toMatchObject(forbidden)
-      await expect(client.clan.board({ order: 'xp', page: 1 })).rejects.toMatchObject(forbidden)
       await expect(client.clan.findOnBoard({ order: 'xp', text: 'a' })).rejects.toMatchObject(forbidden)
     })
 
     test(`refuses ${caller} over /v1 with 403`, async () => {
       const clan = await fetchJson(`/v1/clans/${completeClan.clan.clanId}`, headers)
       const membership = await fetchJson('/v1/players/30/clan', headers)
-      const standing = await fetchJson(`/v1/clans/${completeClan.clan.clanId}/standing`, headers)
-      const rankedList = await fetchJson('/v1/clans?page=1', headers)
+      const found = await fetchJson('/v1/clans/board/find?order=xp&text=a', headers)
 
       expect(clan).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
       expect(membership).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
-      expect(standing).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
-      expect(rankedList).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
+      expect(found).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
     })
   }
 
@@ -280,20 +195,16 @@ describe('the OpenAPI document with the clan module loaded', () => {
     const document = body as { paths: Record<string, Record<string, { operationId?: string }>> }
 
     expect(Object.keys(document.paths).sort()).toEqual([
-      '/clans',
-      '/clans/board',
       '/clans/board/find',
       '/clans/{id}',
-      '/clans/{id}/standing',
       '/guilds',
       '/guilds/{id}',
       '/players/{id}/clan',
       '/status',
     ])
 
-    expect(document.paths['/clans'].get.operationId).toBe('clan.rankedList')
     expect(document.paths['/clans/{id}'].get.operationId).toBe('clan.byId')
-    expect(document.paths['/clans/{id}/standing'].get.operationId).toBe('clan.standingById')
+    expect(document.paths['/clans/board/find'].get.operationId).toBe('clan.findOnBoard')
     expect(document.paths['/players/{id}/clan'].get.operationId).toBe('clan.membershipByPlayerId')
   })
 
@@ -311,9 +222,8 @@ describe('the OpenAPI document with the clan module loaded', () => {
       apiKey: { type: 'http', scheme: 'bearer' },
     })
 
-    expect(document.paths['/clans'].get.security).toEqual([{ internalSecret: [] }])
     expect(document.paths['/clans/{id}'].get.security).toEqual([{ internalSecret: [] }])
-    expect(document.paths['/clans/{id}/standing'].get.security).toEqual([{ internalSecret: [] }])
+    expect(document.paths['/clans/board/find'].get.security).toEqual([{ internalSecret: [] }])
     expect(document.paths['/players/{id}/clan'].get.security).toEqual([{ internalSecret: [] }])
     expect(document.paths['/status'].get.security).toBeUndefined()
   })

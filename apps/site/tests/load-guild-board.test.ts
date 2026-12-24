@@ -1,26 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { ClanBoardFindContract } from '@brawltome/contracts'
 import { loadGuildBoard, loadGuildFind } from '../src/server/load-guild-board'
 import { stubFetch, useApiSettings } from './api-stub'
-import { guildsAnswer } from './guild-fixtures'
-
-const found: ClanBoardFindContract[number] = {
-  place: 31,
-  page: 2,
-  clanId: 10,
-  clanName: 'MÃ¼ller',
-  tier: 5,
-  memberCount: 150,
-  memberLimit: 200,
-  weekRank: 4,
-  previousWeekRank: 5,
-  lastWeekPoints: null,
-  guildPoints: '34500000',
-  lifetimeXp: '123400000',
-  averageRating: 1654,
-  ranks: { valhallan: 1, diamond: 4, platinum: 10, gold: 20, silverOrLower: 5 },
-  topPlayer: null,
-}
+import { guildsAnswer, listedGuild } from './guild-fixtures'
 
 describe('loadGuildBoard', () => {
   useApiSettings()
@@ -60,24 +41,11 @@ describe('loadGuildFind', () => {
   useApiSettings()
 
   test('asks the shown order for the typed text', async () => {
-    const urls = stubFetch(() => ({ status: 200, body: [found] }))
+    const found = [{ place: 31, position: 33, guild: listedGuild(31) }]
+    const urls = stubFetch(() => ({ status: 200, body: found }))
 
-    await loadGuildFind('xp', '#7 & co')
-
+    expect(await loadGuildFind('xp', '#7 & co')).toEqual(found)
     expect(urls).toEqual(['/clans/board/find?order=xp&text=%237%20%26%20co'])
-  })
-
-  test.each([
-    ['lastWeek', null],
-    ['allTime', 34_500_000],
-    ['xp', 123_400_000],
-    ['averageElo', 1654],
-  ] as const)('gives the number the %s order ranks by', async (order, value) => {
-    stubFetch(() => ({ status: 200, body: [found] }))
-
-    expect(await loadGuildFind(order, 'muller')).toEqual([
-      { id: 10, name: 'Müller', tier: 5, place: 31, page: 2, value },
-    ])
   })
 
   test('a failed read says nothing about the api', async () => {

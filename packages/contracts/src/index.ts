@@ -41,29 +41,13 @@ export {
   type ClanProfileContract,
   type ClanRefreshInputContract,
   type ClanRefreshResponseContract,
-  type ClanStandingContract,
   clanByIdInputSchema,
   clanProfileSchema,
   clanRefreshInputSchema,
   clanRefreshResponseSchema,
-  clanStandingSchema,
   discordClanRefreshInputSchema,
   playerClanMembershipSchema,
-  type RankedClanListContract,
-  rankedClanListInputSchema,
-  rankedClanListSchema,
 } from './clan'
-export {
-  type ClanBoardContract,
-  type ClanBoardFindContract,
-  type ClanBoardOrder,
-  clanBoardFindCount,
-  clanBoardFindInputSchema,
-  clanBoardFindSchema,
-  clanBoardInputSchema,
-  clanBoardOrderSchema,
-  clanBoardSchema,
-} from './clan-board'
 export { type DayClimberContract, type DayClimbersContract, dayClimbersSchema } from './day-climbers'
 export {
   type DesktopRankedLookupContract,
@@ -90,15 +74,21 @@ export {
 } from './discovery'
 export { type PlayerEsportsContract, playerEsportsSchema } from './esports'
 export {
+  type ClanBoardOrder,
+  clanBoardOrderSchema,
+  type FoundGuildsContract,
+  foundGuildsSchema,
   type GuildAnswerContract,
   type GuildContract,
   type GuildDetailContract,
   type GuildsAnswerContract,
   guildAnswerSchema,
+  guildFindInputSchema,
   guildInputSchema,
   guildsAnswerSchema,
   guildsInputSchema,
   lastGuildsPage,
+  maxFoundGuilds,
   maxGuildsPerPage,
 } from './guilds'
 export {
