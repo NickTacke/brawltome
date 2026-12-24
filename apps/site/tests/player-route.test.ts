@@ -27,6 +27,7 @@ const recordPlayerView = mock(async () => undefined)
 await mock.module('../src/server/players', () => ({
   getPlayer,
   getIsUnarmedExcluded: async () => true,
+  getMorePlayerMatches: async () => page.matches,
   refreshPlayer,
   recordPlayerView,
 }))
