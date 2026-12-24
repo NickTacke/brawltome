@@ -1,22 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, MatchSummaryContract, MyReplayContract } from '@brawltome/contracts'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
 import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
 import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
 import { matchPlayer, matchSummary } from './match-summary'
+import { renderAtAddress } from './render-in-router'
 
-async function renderInRouter(element: ReactNode, address = '/matches'): Promise<string> {
-  const rootRoute = createRootRoute({ component: () => element })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: [address] }) })
-
-  await router.load()
-
-  return renderToStaticMarkup(<RouterProvider router={router} />)
-}
+const renderInRouter = (element: ReactNode, address = '/matches') => renderAtAddress(address, element)
 
 function upload(overrides: Partial<MyReplayContract>): MyReplayContract {
   return {
