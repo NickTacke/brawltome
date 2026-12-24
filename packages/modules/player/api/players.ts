@@ -20,14 +20,13 @@ import { createLadderReader } from '../db/ladder/read-ladder'
 import type { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { createPlayerStandingsReader } from '../db/standings/player-standings-reader'
 import { matchedOtherName } from '../domain/player-names'
-import { invalidRequestMessage } from './invalid-request'
+import { inputRules } from './input-rules'
 import { mapPlayer } from './map-player'
 import { mapPlayerHistory } from './map-player-history'
 import type { PlayerBoardPlaces, PlayerRuntime } from './runtime'
 
 const tags = ['players']
 
-const invalidRequest = { status: 400, message: 'The message names the field and what it takes' }
 const playerNotFound = { status: 404, message: 'We never saw a player with this id' }
 
 const nowhere: PlayerBoardPlaces = { globalRank: null, regionRank: null, valhallan: null }
@@ -79,18 +78,7 @@ export function createPublicProcedures(
     return players.length > 0
   }
 
-  // oRPC checks the input after the middlewares ahead of .input(), so its refusal comes after the key and passes here
-  const playerProcedure = createKeyedOrInternalProcedure(runtime)
-    .errors({ INVALID_REQUEST: invalidRequest })
-    .use(async ({ next, errors }) => {
-      try {
-        return await next()
-      } catch (error) {
-        const message = invalidRequestMessage(error)
-
-        throw message === null ? error : errors.INVALID_REQUEST({ message })
-      }
-    })
+  const playerProcedure = createKeyedOrInternalProcedure(runtime, inputRules)
 
   const byId = playerProcedure
     .route({

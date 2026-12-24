@@ -5,6 +5,7 @@ describe('docs icons', () => {
   test('gives every area its own icon', () => {
     expect(areaIconOf('replays')).toBe('filePlay')
     expect(areaIconOf('players')).toBe('users')
+    expect(areaIconOf('legends')).toBe('crown')
   })
 
   test('refuses an area without an icon, so a new area cannot ship without one', () => {

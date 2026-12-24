@@ -1,0 +1,63 @@
+{
+  "statistics.legendPlayers": {
+    "season": 43,
+    "seasonStartedAt": "2026-12-16T14:00:00.000Z",
+    "legend": {
+      "id": 14,
+      "name": "Ada"
+    },
+    "region": "EU",
+    "players": 3,
+    "page": 1,
+    "pages": 1,
+    "standings": [
+      {
+        "place": 1,
+        "player": {
+          "brawlhallaId": 6564181,
+          "name": "DJTigahXD",
+          "mainLegend": {
+            "id": 14,
+            "name": "Ada"
+          },
+          "guild": {
+            "id": 905700,
+            "name": "Sovrani"
+          }
+        },
+        "region": "EU",
+        "rating": 1969,
+        "peakRating": 1969,
+        "wins": 13,
+        "games": 18,
+        "oneVsOne": {
+          "rating": 2004,
+          "tier": "Diamond"
+        },
+        "seenAt": "2026-12-23T20:20:05.380Z"
+      },
+      {
+        "place": 2,
+        "player": {
+          "brawlhallaId": 34646821,
+          "name": "ここ",
+          "mainLegend": {
+            "id": 14,
+            "name": "Ada"
+          },
+          "guild": null
+        },
+        "region": "EU",
+        "rating": 1865,
+        "peakRating": 1936,
+        "wins": 17,
+        "games": 31,
+        "oneVsOne": {
+          "rating": 1904,
+          "tier": "Platinum 4"
+        },
+        "seenAt": "2026-12-24T12:45:27.476Z"
+      }
+    ]
+  }
+}

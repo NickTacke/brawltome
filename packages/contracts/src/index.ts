@@ -124,6 +124,14 @@ export {
 } from './leaderboard'
 export { type LegendPicksContract, legendPicksSchema, type PickedLegendContract } from './legend-picks'
 export {
+  type LegendPlayerContract,
+  type LegendPlayersContract,
+  lastLegendPlayersPage,
+  legendPlayersAnswerSchema,
+  legendPlayersInputSchema,
+  legendPlayersPageSize,
+} from './legend-players'
+export {
   type LevelArt,
   type LevelBounds,
   type LevelLayout,

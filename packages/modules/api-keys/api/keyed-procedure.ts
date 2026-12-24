@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { authenticateKey } from '../db/authentication'
 import type { ApiClient } from '../domain/clients'
 import { KeyRevokedError } from '../domain/clients'
+import type { InputRules } from './invalid-request'
+import { invalidRequestMessage } from './invalid-request'
 import type { ApiKeysRuntime } from './runtime'
 
 // for a procedure that names its own spec, which replaces the one below
@@ -19,6 +21,8 @@ const keyErrors = {
   KEY_REVOKED: { status: 401, message: 'This key was revoked' },
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
+
+const invalidRequest = { status: 400, message: 'The message names the field and what it takes' }
 
 type KeyErrors = ORPCErrorConstructorMap<typeof keyErrors>
 
@@ -65,9 +69,10 @@ export function createKeyedProcedure(runtime: ApiKeysRuntime) {
   })
 }
 
-// for a public endpoint our own site and bot call too. they send the internal secret, need no key and aren't counted
-export function createKeyedOrInternalProcedure(runtime: ApiKeysRuntime) {
-  return keyedRoute.use(async ({ context, next, errors }) => {
+// for a public endpoint our own site and bot call too. they send the internal secret, need no key and aren't counted.
+// a wrong input is answered with the rule of its field
+export function createKeyedOrInternalProcedure(runtime: ApiKeysRuntime, inputRules: InputRules) {
+  const admitted = keyedRoute.use(async ({ context, next, errors }) => {
     if (context.hasWrongInternalSecret) {
       throw errors.UNAUTHORIZED({ message: wrongSecretMessage })
     }
@@ -77,5 +82,16 @@ export function createKeyedOrInternalProcedure(runtime: ApiKeysRuntime) {
     }
 
     return next()
+  })
+
+  // oRPC checks the input after the middlewares ahead of .input(), so its refusal comes after the key and passes here
+  return admitted.errors({ INVALID_REQUEST: invalidRequest }).use(async ({ next, errors }) => {
+    try {
+      return await next()
+    } catch (error) {
+      const message = invalidRequestMessage(error, inputRules)
+
+      throw message === null ? error : errors.INVALID_REQUEST({ message })
+    }
   })
 }

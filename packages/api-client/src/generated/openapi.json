@@ -16,6 +16,11 @@
       "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours\nto show, longest in 2v2.\n\n## Standings\n\nPlayers and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier\nseason, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours\nbehind.\n\n`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.\n\n## History\n\nA point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every\nchange. Before that there are a few in 1v1 and hardly any in 2v2.\n\nWith `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.\n\n## Sessions\n\n1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before\n`startedAt`.\n\n## Ladders\n\nA ladder says how good a rating is. To place a player, take the ladder of their standing's region and in it the last\nstep at or under their rating: a `topPercent` of 10 puts them in the top 10%. Without such a step they are below\neveryone on it. Read a ladder once and use it for all your players.\n\nIt only has this season, so check that `season` is the one on their standing. On the day a season starts a ladder\nfills from the best players down. Until we notice the new season, which can take the rest of that day, it still has\nthe old number and players of both. Shares are right a day later."
     },
     {
+      "name": "legends",
+      "x-displayName": "Legends",
+      "description": "Who plays a legend best. In ranked 1v1 a player has an Elo on every legend they pick, next to their own Elo.\n\n## Boards\n\nA legend has a board of everybody with 1800 Elo or more and at least 10 games on it this season. We look at a player\nagain usually within a day of a game, later when many play near the end of a season. `seenAt` says when that was.\nBoth ratings are from that look, so `oneVsOne` can be behind their standing in [Players](/docs/reference/players).\n\nA new season starts with empty boards, and they take a few days to fill. Until we notice the new season, which can\ntake the rest of its first day, a board still has the old number and players of both."
+    },
+    {
       "name": "replays",
       "x-displayName": "Replays",
       "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Patches\n\nReplays from patch 8.03 on are read. A new patch follows once the parser plays it; until then its replays fail with\n`patch-not-supported`, like those from before 8.03. Older patches take longer, often half a minute to read and as\nlong again to draw.\n\nA replay from before patch 10.09 only names its players: every `brawlhallaId` is 0, and BrawlTome shows a ranked one\nin no match list and on no profile.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches`, `casts`, `shakes` and `sidekicks` are\nnull, and `playerLooks` and every `order` are empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA replay has art when it is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replays/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done replay is null;\nafter it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy or for an older patch |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | With null URLs, ask again after 00:00 UTC. Otherwise drawn again when BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a public BrawlTome match, unless it is `private` | 30 days after the last read, 90 days after the timeline or the art was read |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\nEvery public match has a page on BrawlTome, where its file can be downloaded. From patch 10.09 on it is also in the\nmatch list and on its players' profiles. Upload with `visibility` set to `private`, or change it later, and\nBrawlTome shows the match nowhere. Your own calls answer the same, the art too.\n\nIt covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when\nanother site sent it as `public`, or when an opponent uploads their own recording.\n\nReading a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its\npatch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The\nBrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays\n`expired` until they start over.\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| 100 requests per 15 min*, all your keys together | All endpoints | `RATE_LIMITED` |\n| 100 uploads per day*, all your keys together | `POST /replays`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending replays | `POST /replays` | `TOO_MANY_PENDING` |\n\n\\* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).\n\nRe-uploading a file on the same day returns the same replay and doesn't count toward the daily limit. A file\nthat fails to parse gets one try a day."
@@ -2736,6 +2741,569 @@
                         "message": {
                           "type": "string",
                           "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/legends/{legend}/players": {
+      "get": {
+        "operationId": "statistics.legendPlayers",
+        "summary": "Get a legend's best players",
+        "description": "The players with the highest Elo on a legend this season, 50 at a time.",
+        "tags": [
+          "legends"
+        ],
+        "parameters": [
+          {
+            "name": "legend",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "description": "The name of a legend, like `ada` or `Wu Shang`, or its id",
+              "examples": [
+                "ada"
+              ]
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "all",
+                "US-E",
+                "US-W",
+                "EU",
+                "SEA",
+                "AUS",
+                "BRZ",
+                "JPN",
+                "ME",
+                "SA"
+              ],
+              "type": "string",
+              "description": "One region. All of them together when left out",
+              "examples": [
+                "EU"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "description": "From 1, which it is when left out"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "description": "The season running now"
+                    },
+                    "seasonStartedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When that season started"
+                    },
+                    "legend": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Like `Wu Shang`"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    },
+                    "region": {
+                      "type": "string",
+                      "description": "The region you asked for, or `all`"
+                    },
+                    "players": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many are on this board"
+                    },
+                    "page": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "pages": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many pages this board has"
+                    },
+                    "standings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "place": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "description": "On this board, so in the region you asked for"
+                          },
+                          "player": {
+                            "type": "object",
+                            "properties": {
+                              "brawlhallaId": {
+                                "type": "integer",
+                                "maximum": 2147483647,
+                                "exclusiveMinimum": 0
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null for a player we only know by id"
+                              },
+                              "mainLegend": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "description": "Like `Wu Shang`"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The legend they play most in 1v1 this season"
+                              },
+                              "guild": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The guild they were in when we last looked"
+                              }
+                            },
+                            "required": [
+                              "brawlhallaId",
+                              "name",
+                              "mainLegend",
+                              "guild"
+                            ]
+                          },
+                          "region": {
+                            "type": "string",
+                            "description": "Where they play 1v1, like `EU` or `US-E`"
+                          },
+                          "rating": {
+                            "type": "integer",
+                            "description": "On this legend. It is almost never above their own"
+                          },
+                          "peakRating": {
+                            "type": "integer",
+                            "description": "Their highest rating on this legend this season"
+                          },
+                          "wins": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "On this legend this season"
+                          },
+                          "games": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "On this legend this season"
+                          },
+                          "oneVsOne": {
+                            "type": "object",
+                            "properties": {
+                              "rating": {
+                                "type": "integer",
+                                "description": "From the same look as the one on the legend"
+                              },
+                              "tier": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Their tier now, like `Valhallan`, `Diamond` or `Platinum 3`. Null when they are not on the ladder this season"
+                              }
+                            },
+                            "required": [
+                              "rating",
+                              "tier"
+                            ],
+                            "description": "Their own 1v1 standing, over all their legends"
+                          },
+                          "seenAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When we saw both ratings"
+                          }
+                        },
+                        "required": [
+                          "place",
+                          "player",
+                          "region",
+                          "rating",
+                          "peakRating",
+                          "wins",
+                          "games",
+                          "oneVsOne",
+                          "seenAt"
+                        ]
+                      },
+                      "description": "Best first, 50 to a page. Empty past the last page"
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "seasonStartedAt",
+                    "legend",
+                    "region",
+                    "players",
+                    "page",
+                    "pages",
+                    "standings"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "LEGEND_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "LEGEND_NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "No legend has this name or id"
                         },
                         "data": {}
                       },

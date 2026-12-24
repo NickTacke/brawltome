@@ -18,6 +18,13 @@ getLadder('1v1') // how many players stand at each rating, in every region
 getLadder('1v1', { region: 'EU' }) // one region, or `all` of them together
 ```
 
+## Legends
+
+```ts
+getLegendPlayers('ada') // the best players of a legend this season, by its name or id
+getLegendPlayers('ada', { region: 'EU', page: 2 }) // of one region, 50 players to a page
+```
+
 ## Upload
 
 ```ts

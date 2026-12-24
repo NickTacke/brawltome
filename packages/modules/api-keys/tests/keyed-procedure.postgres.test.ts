@@ -3,7 +3,7 @@ import type { RequestContext } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
-import type { ApiClientAdmission } from '../index'
+import type { ApiClientAdmission, ApiKeysRuntime } from '../index'
 import { createKeyedOrInternalProcedure, createSiteKey, revokeSiteKey } from '../index'
 import { apiKeysTestModules } from './test-modules'
 
@@ -33,7 +33,7 @@ describe.skipIf(!connectionString)('an endpoint for keys and our own site', () =
   })
 
   function answerTo(context: Partial<RequestContext>): Promise<string> {
-    const procedure = createKeyedOrInternalProcedure({
+    const runtime: ApiKeysRuntime = {
       database,
       logger: silentLogger,
       apiKeys: {
@@ -44,7 +44,9 @@ describe.skipIf(!connectionString)('an endpoint for keys and our own site', () =
         },
         usageReaders: [],
       },
-    }).handler(() => 'answer')
+    }
+
+    const procedure = createKeyedOrInternalProcedure(runtime, {}).handler(() => 'answer')
 
     return call(procedure, undefined, { context: { isInternalCaller: false, ...context } })
   }

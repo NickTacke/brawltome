@@ -109,7 +109,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/ranking': ['@brawltome/player', '@brawltome/queue'],
     '@brawltome/request-admission': [],
     '@brawltome/replays': ['@brawltome/accounts', '@brawltome/api-keys', '@brawltome/match-insights'],
-    '@brawltome/statistics': ['@brawltome/player', '@brawltome/queue'],
+    '@brawltome/statistics': ['@brawltome/api-keys', '@brawltome/player', '@brawltome/queue'],
   },
   contractsDependencies: ['@brawltome/game-data'],
   // esports and queue have a domain/ too, but it imports types from their source/ and jobs/

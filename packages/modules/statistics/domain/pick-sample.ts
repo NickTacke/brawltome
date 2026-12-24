@@ -1,5 +1,6 @@
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import type { LadderPlayer, SeasonPicks } from '@brawltome/player'
+import { newestLooks } from './newest-looks'
 
 // where diamond starts. last season's runs hardly reached platinum in the big regions, and platinum players pick other
 // legends, so there is nothing to compare theirs with
@@ -23,19 +24,8 @@ export function gamesOf({ legends }: Pick<SeasonPicks, 'legends'>): number {
   return legends.reduce((total, { games }) => total + games, 0)
 }
 
-// a player can come from several sources, and then only the newest counts
 export function countedPlayers(...sources: SeasonPicks[][]): SeasonPicks[] {
-  const newestById = new Map<number, SeasonPicks>()
-
-  for (const picks of sources.flat()) {
-    const known = newestById.get(picks.brawlhallaId)
-
-    if (!known || known.observedAt < picks.observedAt) {
-      newestById.set(picks.brawlhallaId, picks)
-    }
-  }
-
-  return [...newestById.values()].filter((picks) => gamesOf(picks) >= pickGamesFloor)
+  return newestLooks(...sources).filter((picks) => gamesOf(picks) >= pickGamesFloor)
 }
 
 // a player counts for the region they stand in now, wherever they were last seen

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   ladderAnswerSchema,
+  legendPlayersAnswerSchema,
   playerAnswerSchema,
   playerHistorySchema,
   playerSearchAnswerSchema,
@@ -26,6 +27,7 @@ const answerSchemas: Record<string, z.ZodType> = {
   'player.search': playerSearchAnswerSchema,
   'player.history': playerHistorySchema,
   'player.ladder': ladderAnswerSchema,
+  'statistics.legendPlayers': legendPlayersAnswerSchema,
   'replays.submit': replayParseSchema,
   'replays.byId': replayParseSchema,
   'replays.setVisibility': replayVisibilityAnswerSchema,

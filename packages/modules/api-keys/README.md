@@ -31,7 +31,8 @@ process passes in as `apiKeys.admitClient` on `ApiKeysRuntime`; the window is 15
 
 An endpoint our own site and bot call too is built on `createKeyedOrInternalProcedure` instead. It lets in a request with
 the right internal secret without a key and without counting it, and asks everyone else for a key, with the same errors.
-A wrong secret gets a 401 that says so, also next to a good key.
+A wrong secret gets a 401 that says so, also next to a good key. It also takes what each input field has to be, and
+answers a wrong input with `INVALID_REQUEST` and the rules of the fields that were wrong.
 
 An endpoint that records what a client used calls `lockApiClient` in its transaction, and a `KeyRevokedError` from
 there becomes the same 401.
@@ -54,6 +55,7 @@ What was used is counted by the part it belongs to. Each hands the API process a
 - `domain/clients.ts`: the types, limits and errors
 - `api/account-procedures.ts`: what the account page calls
 - `api/keyed-procedure.ts` and `api/runtime.ts`: the two bases of the endpoints that take a key
+- `api/invalid-request.ts`: what a request got wrong, in words
 - `db/authentication.ts`: whose key a request carries, and the lock for recording what it used
 - `db/account-keys.ts`: listing, making and deleting an account's keys
 - `db/site-keys.ts`: the same for invited sites

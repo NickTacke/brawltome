@@ -1,6 +1,7 @@
 # Statistics
 
-Reads what ranked players pick and serves how often each legend is picked and won with this season.
+Reads what ranked players pick, and serves how often each legend is picked and won with this season and who plays it
+best.
 
 ## What it owns
 
@@ -28,7 +29,7 @@ API, in this order:
 2. Players who failed before
 3. Players who have played since their last read, or whose picks are older than six days, longest ago first
 
-Nobody is read twice within a day. A legend's rating is never above the player's own, so with everybody from 1800 a
+Nobody is read twice within a day. A legend's rating is almost never above the player's own, so with everybody from 1800 a
 legend's best players with at least ten games are complete down to 1800. The job can read 11,520 players a day. That
 is enough for about 25,000 players from 1800, and with more of them the picks get days old. Somebody who drops below
 1800 is read once more a day later, and after that every six days: those who reach diamond next season can then be
@@ -40,8 +41,8 @@ V1 drops out for everybody at once, mostly for less than a minute, and answers 4
 tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a
 rate limit or after four minutes, the run stops and the next one goes on.
 
-A row keeps each legend's rating and peak rating too. Nothing shows them yet, and rows from before 2026-12-23 don't have
-them. Players from 1800 up with such a row are read again.
+A row keeps each legend's rating and peak rating too, for the legend boards below. Rows from before 2026-12-23 don't
+have them. Players from 1800 up with such a row are read again.
 
 A new season is only noticed some time after it started. Until then its first games come in under the old season: a read
 with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a
@@ -67,11 +68,28 @@ last season's runs hardly reached platinum in the big regions, and platinum play
 
 It answers no legends until 400 players were seen, and nothing at all before a season start was found.
 
+## Legend boards
+
+`GET /v1/legends/{legend}/players` has the players with the highest Elo on a legend this season, from 1800 Elo and ten
+games on it, 50 to a page. V1 leaves out some of a player's legends with fewer games, but in December 2026 none of the
+477 with ten or more that we could check. The endpoint is in the docs at `/docs`, and our own site calls the same one: a caller needs a key, or
+our internal secret, which isn't counted. Within v1 a field is only added, never removed or changed. The shape is in
+`packages/contracts/src/legend-players.ts`.
+
+A player counts by the newest look we had at them, from `season_picks` or from a profile refresh, which is often newer
+for players whose profile somebody opened. Their own 1v1 rating comes from the same look, so the two in a row belong
+together, and the main legend is the one they played most in it. Their name and tier are what the player module knows
+now, and Valhallan comes from the boards of
+`ranking`, which the API process hands in through `PlayerRuntime`.
+
+The boards of all legends are read together, at most every five minutes, which is how often the job stores new looks.
+
 ## Layout
 
 - `domain/`: the rules behind the season's legends
 - `db/`: the picks the job stores, and the read of what the old collector stored
-- `api/`: the oRPC procedures, and what they read
+- `api/`: the oRPC procedures, and what they read. `legend-players.ts` has the public one, and `reference.ts` its
+  text for the docs
 - `jobs/`: the `season-picks` job, its contract and its schedule
 - `source.ts`: checks a player's answer from the V1 API
 
@@ -86,6 +104,7 @@ The main groups in `index.ts`:
 ## What it depends on
 
 - `queue`: the job and its schedule
-- `player`: season starts, the refreshed players, and who is on each ladder
+- `api-keys`: the public endpoint takes a key
+- `player`: season starts, the refreshed players, who is on each ladder, and who a player is
 - `game-data`: legends, weapons and the ranked regions
 - `contracts` and `foundation`: the shared API types and database helpers

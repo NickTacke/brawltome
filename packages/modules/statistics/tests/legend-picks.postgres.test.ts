@@ -8,6 +8,7 @@ import { call } from '@orpc/server'
 import { createStatisticsProcedures } from '../api/procedures'
 import { readLegendPicks } from '../api/read-legend-picks'
 import { statisticsModule } from '../index'
+import { playerRuntime } from './player-runtime'
 import type { CollectedPlayer } from './season-legend-fixtures'
 import { insertCareer, insertCollectedRun, insertRefreshedPlayer, insertReset } from './season-legend-fixtures'
 
@@ -288,7 +289,7 @@ describe('readLegendPicks', () => {
 
 describe('statistics.legendPicks', () => {
   test('answers the site and keeps the answer for a while', async () => {
-    const { legendPicks } = createStatisticsProcedures({ database, logger: silentLogger })
+    const { legendPicks } = createStatisticsProcedures(playerRuntime(database))
 
     expect(await call(legendPicks, undefined, internalCaller)).toEqual(withStored)
 
@@ -298,7 +299,7 @@ describe('statistics.legendPicks', () => {
   })
 
   test('rejects callers from outside', async () => {
-    const { legendPicks } = createStatisticsProcedures({ database, logger: silentLogger })
+    const { legendPicks } = createStatisticsProcedures(playerRuntime(database))
 
     await expect(call(legendPicks, undefined, outsideCaller)).rejects.toThrow()
   })
@@ -306,7 +307,7 @@ describe('statistics.legendPicks', () => {
   test('does not keep an answer it cannot give', async () => {
     const loggedEvents: string[] = []
     const logger = { ...silentLogger, error: (event: string) => void loggedEvents.push(event) }
-    const { legendPicks } = createStatisticsProcedures({ database, logger })
+    const { legendPicks } = createStatisticsProcedures(playerRuntime(database, logger))
 
     await insertStandings(9001, 1)
 

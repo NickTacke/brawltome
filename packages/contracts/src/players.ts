@@ -17,9 +17,14 @@ const exampleId = 58_996_266
 const timeSchema = z.iso.datetime()
 const seasonSchema = z.int().positive()
 
-const namedPlayerSchema = z.object({
+export const namedPlayerSchema = z.object({
   brawlhallaId: brawlhallaIdSchema,
   name: z.string().nullable().describe('Null for a player we only know by id'),
+})
+
+export const legendReferenceSchema = z.object({
+  id: z.int().positive(),
+  name: z.string().describe('Like `Wu Shang`'),
 })
 
 const numbersSchema = z.object({
@@ -45,10 +50,7 @@ const rankSchema = z.object({
 
 export const playerSchema = namedPlayerSchema.extend({
   otherNames: z.array(z.string()).describe('Names they had before'),
-  mainLegend: z
-    .object({ id: z.int().positive(), name: z.string().describe('Like `Wu Shang`') })
-    .nullable()
-    .describe('The legend they play most, in ranked if we know it'),
+  mainLegend: legendReferenceSchema.nullable().describe('The legend they play most, in ranked if we know it'),
   ranked: z.object({
     oneVsOne: standingSchema
       .extend({
