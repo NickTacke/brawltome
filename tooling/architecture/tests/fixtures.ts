@@ -30,9 +30,6 @@ export const policy: ArchitecturePolicy = {
     '@fixture/replay-viewer': ['.'],
     '@fixture/database-migrations': [],
   },
-  testOnlyExports: {
-    '@fixture/game-data': ['./testing'],
-  },
   toolingOnlyExports: {
     '@fixture/game-data': ['./migrations'],
   },

@@ -175,7 +175,7 @@ function checkImports(
           importPath,
         }
 
-        if (isListedExport(importPath, dependency, policy.testOnlyExports) && !isTestFile(sourceFile.path)) {
+        if (isTestingExport(importPath, dependency) && !isTestFile(sourceFile.path)) {
           violations.push({
             rule: 'test-only-import',
             ...common,
@@ -593,6 +593,13 @@ function isExported(specifier: string, dependency: Workspace): boolean {
 
     return subpath.startsWith(prefix) && subpath.endsWith(suffix)
   })
+}
+
+// ./testing and anything below it, in every package, so no list can miss one
+function isTestingExport(specifier: string, dependency: Workspace): boolean {
+  const testing = `${dependency.name}/testing`
+
+  return specifier === testing || specifier.startsWith(`${testing}/`)
 }
 
 function isListedExport(specifier: string, dependency: Workspace, listedExports: Record<string, string[]>): boolean {

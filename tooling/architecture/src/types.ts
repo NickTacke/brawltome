@@ -48,8 +48,6 @@ export interface ArchitecturePolicy {
   // sql schema name -> the module package that owns it
   moduleSchemas: Record<string, string>
   allowedExports: Record<string, string[]>
-  // exports that only files under a tests directory or named *.test.* may import
-  testOnlyExports: Record<string, string[]>
   // exports that only tooling workspaces and test files may import
   toolingOnlyExports: Record<string, string[]>
   capabilityDependencies: Record<string, string[]>

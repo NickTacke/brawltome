@@ -209,6 +209,22 @@ describe('dependency architecture', () => {
     expect(rulesFor(testImport)).toEqual([])
   })
 
+  it.each(['./testing', './testing/seed'])(
+    'keeps %s out of production code without a list to add it to',
+    (exportPath) => {
+      const importPath = `@fixture/rankings${exportPath.slice(1)}`
+      const fixture = withImport('@fixture/api', importPath, { dependency: '@fixture/rankings' })
+      const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
+      const allowedExports = { ...policy.allowedExports, '@fixture/rankings': ['.', exportPath] }
+
+      rankings?.exports.push(exportPath)
+
+      expect(checkArchitecture(fixture, { ...policy, allowedExports }).violations).toEqual([
+        expect.objectContaining({ rule: 'test-only-import', importPath }),
+      ])
+    },
+  )
+
   it('applies the tooling-only rule to imports inside the same package', () => {
     const sourceImport = withImport('@fixture/game-data', '@fixture/game-data/migrations')
 
