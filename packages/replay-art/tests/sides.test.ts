@@ -298,15 +298,32 @@ describe('loading sides', () => {
     expect(piecesDrawn(replay, { animationIndex: LATE_EYES, facingRight: false })).toEqual([LATE_EYES_X])
   })
 
-  test.each([3, 4] as const)('draws both sides the same when the sides fail to load in format %p', async (format) => {
-    const store = stubStore(manifestOf(format), [sidesPath])
-    const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
+  describe.each([3, 4] as const)('that fail in format %p', (format) => {
+    test.each([sidesPath, sidesSheet, lateSidesSheet])('draws both sides the same without %p', async (lost) => {
+      const store = stubStore(manifestOf(format), [lost])
+      const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
-    await replay.loaded
+      store.release()
+      await replay.loaded
 
-    expect(playerIn(replay).missing).toBeUndefined()
-    expect(piecesDrawn(replay, { facingRight: true })).toEqual([EYES_X])
-    expect(piecesDrawn(replay, { facingRight: false })).toEqual([EYES_X])
+      expect(playerIn(replay).missing).toBeUndefined()
+
+      for (const animationIndex of [EYES, MIRRORED_EYES, LATE_EYES]) {
+        expect(current.isReady(replay, playerIn(replay), animationIndex)).toBe(true)
+        expect(piecesDrawn(replay, { animationIndex, facingRight: true })).toEqual([EYES_X])
+        expect(piecesDrawn(replay, { animationIndex, facingRight: false })).toEqual([EYES_X])
+      }
+    })
+  })
+
+  test('does not wait for the other art once a group a format 3 match needs has failed', async () => {
+    const store = stubStore(manifestOf(3), [ownPath])
+
+    const fetch = (url: string) => (url.endsWith(sidesPath) ? new Promise<Response>(() => {}) : store.fetch(url))
+
+    await expect(current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch })).rejects.toThrow(
+      `load replay file ${artUrl}${ownPath}: HTTP 404`,
+    )
   })
 
   test.each([null, sidesPath, { art: 3, bytes: {} }, { art: sidesPath }])(

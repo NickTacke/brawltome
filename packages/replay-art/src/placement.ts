@@ -252,13 +252,23 @@ export class ArtSet {
 // the ids of their sides where the player's two aren't the same
 export class Animations {
   readonly byIndex = new Map<number, { animation: PackedAnimation; ids: Int32Array; sides?: PackSides }>()
+  private hasSides = true
 
   add(pack: Pack, set: ArtSet) {
     const ids = Int32Array.from(pack.names, (name) => set.nameId(name))
-    const sides = packSidesOf(pack.names, (name) => set.nameId(name))
+    const sides = this.hasSides ? packSidesOf(pack.names, (name) => set.nameId(name)) : undefined
 
     for (const [index, animation] of pack.animations) {
       this.byIndex.set(index, { animation, ids, sides })
+    }
+  }
+
+  // dropSides goes back to one side for both facings, also in the packs added later
+  dropSides() {
+    this.hasSides = false
+
+    for (const entry of this.byIndex.values()) {
+      entry.sides = undefined
     }
   }
 
