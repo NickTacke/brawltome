@@ -19,6 +19,8 @@ export type BrawltomeModule<TRuntime extends ModuleRuntime = never> = {
   name: string
   dependsOn: readonly string[]
   migrations: readonly Migration[]
+  // owners of modules this one took over: their migrations have run under that prefix, so they keep it
+  formerOwners?: readonly string[]
   // runs once at startup; the API serves the procedures it returns under the module's name
   routes?: (runtime: TRuntime) => ModuleRouter
   publicApi?: PublicApiSection
@@ -47,36 +49,33 @@ export function checkModuleList(modules: readonly BrawltomeModule[]): void {
   checkMigrationOwners(modules)
 }
 
-// the migration plan chains predecessors per owner prefix, so a module's migrations need one prefix of their own
+// the migration plan chains predecessors per owner prefix, so no two modules can add to the same one
 function checkMigrationOwners(modules: readonly BrawltomeModule[]): void {
   const moduleNameByOwner = new Map<string, string>()
 
   for (const module of modules) {
-    const owner = singleMigrationOwner(module)
+    for (const owner of listMigrationOwners(module)) {
+      const otherModuleName = moduleNameByOwner.get(owner)
 
-    if (owner === undefined) {
-      continue
+      if (otherModuleName !== undefined) {
+        throw new Error(`modules ${otherModuleName} and ${module.name} both own migrations under ${owner}`)
+      }
+
+      moduleNameByOwner.set(owner, module.name)
     }
-
-    const otherModuleName = moduleNameByOwner.get(owner)
-
-    if (otherModuleName !== undefined) {
-      throw new Error(`modules ${otherModuleName} and ${module.name} both own migrations under ${owner}`)
-    }
-
-    moduleNameByOwner.set(owner, module.name)
   }
 }
 
-// undefined for a module without migrations
-function singleMigrationOwner(module: BrawltomeModule): string | undefined {
-  const owners = [...new Set(module.migrations.map(({ identity }) => identity.split('/')[0]))]
+// one prefix of the module's own, and those it says it took over
+function listMigrationOwners({ name, migrations, formerOwners = [] }: BrawltomeModule): string[] {
+  const owners = [...new Set(migrations.map(({ identity }) => identity.split('/')[0]))]
+  const currentOwners = owners.filter((owner) => !formerOwners.includes(owner))
 
-  if (owners.length > 1) {
-    throw new Error(`module ${module.name} has migrations under more than one owner: ${owners.join(', ')}`)
+  if (currentOwners.length > 1) {
+    throw new Error(`module ${name} has migrations under more than one owner: ${currentOwners.join(', ')}`)
   }
 
-  return owners[0]
+  return owners
 }
 
 function checkNoCycle(modules: readonly BrawltomeModule[]): void {
