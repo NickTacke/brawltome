@@ -68,7 +68,7 @@ import { reconcileSeasonPicksSchedule } from '@brawltome/statistics'
 import { instrumentHttpHandler, renderPrometheus } from '@brawltome/telemetry'
 import { serve } from 'bun'
 import { Hono } from 'hono'
-import { internalSecretValid } from './auth/internal-secret'
+import { secretsMatch } from './auth/secrets-match'
 import { createWorkerDatabases } from './database-pools'
 import { createHealthRoutes } from './health-routes'
 import { checkAdmissionReservingContracts, checkJobKinds, jobContracts } from './job-contracts'
@@ -355,7 +355,7 @@ const health = new Hono()
 health.route('/health', createHealthRoutes(lifecycle))
 
 health.get('/metrics', async (context) => {
-  if (!internalSecretValid(context.req.header('x-metrics-secret'), process.env.METRICS_SCRAPE_SECRET)) {
+  if (!secretsMatch(context.req.header('x-metrics-secret'), process.env.METRICS_SCRAPE_SECRET)) {
     return context.json({ error: 'unauthorized' }, 401)
   }
 
