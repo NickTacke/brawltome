@@ -107,6 +107,13 @@ function createFakes(options: FakeOptions = {}) {
         return 17
       },
     },
+    refreshEffects: {
+      tick: async () => {
+        calls.push(['refresh-effects'])
+
+        return 31
+      },
+    },
     schedules: {
       store: {
         leaderboard: scheduleStore('leaderboard-schedule'),
@@ -167,13 +174,14 @@ describe('worker planners', () => {
       'hourly-games',
       'ladder-days',
       'operation-retention',
+      'refresh-effects',
     ])
 
     // 2 activated + 7 monitoring + 19 discovery + 7 name verification + 11 freshness + 13 coverage
-    // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
+    // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned + 31 effects
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 8 + 23 + 29 + 17 + 31)
     // the schedules are already in place on the second tick
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 23 + 29 + 17)
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 23 + 29 + 17 + 31)
   })
 
   test('runs the planners in a fixed order', async () => {
@@ -199,6 +207,7 @@ describe('worker planners', () => {
       'hourly-games',
       'ladder-days',
       'operation-retention',
+      'refresh-effects',
     ])
   })
 
@@ -225,7 +234,7 @@ describe('worker planners', () => {
 
     // 19 discovery + 7 name verification + 11 freshness + 13 coverage + 8 schedules
     // + 17 pruned, without primary monitoring
-    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
+    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 7 + 11 + 13 + 8 + 23 + 29 + 17 + 31)
     expect(callNames(calls)).toContain('clan-weekly-snapshot-schedule')
     expect(errors).toEqual([{ event: 'worker.planner.failed', fields: { planner: 'primary-monitoring' } }])
 
