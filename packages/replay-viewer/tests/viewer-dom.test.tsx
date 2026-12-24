@@ -2768,6 +2768,38 @@ describe('the public viewer', () => {
     expect(container.querySelector('.btv-track')).toBeNull()
   })
 
+  test('a key the line of the page used leaves the replay alone, and any other does not', async () => {
+    answerWith(() => new Promise<Response>(() => {}))
+
+    const steps: number[] = []
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+
+    const usesArrows = (event: { key: string; preventDefault: () => void }) =>
+      event.key === 'ArrowRight' && event.preventDefault()
+
+    const track = <button id="page-mark" type="button" onKeyDown={usesArrows} />
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art },
+      track,
+      onStepChange: (step) => steps.push(step),
+    })
+
+    const mark = container.querySelector<HTMLElement>('#page-mark')
+
+    const pressOnMark = (key: string) =>
+      act(async () => {
+        mark?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      })
+
+    mark?.focus()
+    await pressOnMark('ArrowRight')
+    expect(steps).toEqual([])
+
+    await pressOnMark('.')
+    expect(steps).toHaveLength(1)
+  })
+
   test('nor when its art failed to load, which leaves the match playing', async () => {
     answerWith(() => new Response('', { status: 500 }))
 
