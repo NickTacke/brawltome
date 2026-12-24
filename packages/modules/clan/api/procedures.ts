@@ -1,3 +1,4 @@
+import type { ApiKeysRuntime } from '@brawltome/api-keys'
 import {
   clanBoardFindInputSchema,
   clanBoardFindSchema,
@@ -11,15 +12,15 @@ import {
   rankedClanListInputSchema,
   rankedClanListSchema,
 } from '@brawltome/contracts'
-import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
+import { createGuildProcedures } from './guilds'
 import { findClansOnBoard, readClanBoard } from './read-clan-board'
 import { readClanProfile } from './read-clan-profile'
 import { readClanStanding } from './read-clan-standing'
 import { readPlayerClanMembership } from './read-player-clan-membership'
 import { readRankedClans } from './read-ranked-clans'
 
-export function createClanProcedures(runtime: ModuleRuntime) {
+export function createClanProcedures(runtime: ApiKeysRuntime) {
   const { database } = runtime
 
   const byId = internalProcedure
@@ -88,5 +89,13 @@ export function createClanProcedures(runtime: ModuleRuntime) {
     .output(clanBoardFindSchema)
     .handler(({ input }) => findClansOnBoard(database, input))
 
-  return { byId, membershipByPlayerId, standingById, rankedList, board, findOnBoard }
+  return {
+    ...createGuildProcedures(runtime),
+    byId,
+    membershipByPlayerId,
+    standingById,
+    rankedList,
+    board,
+    findOnBoard,
+  }
 }

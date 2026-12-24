@@ -2,18 +2,19 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import { clanModule, createPostgresClans } from '../../index'
+import { createPostgresClans } from '../../index'
 import { createClanRefreshJob } from '../../jobs/clan-refresh-job'
 import { activateClanRefresh, reserveClanRefresh } from '../../jobs/clan-refresh-reservation'
+import { clanTestModules } from '../test-modules'
 
 const clanId = 990120
 
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_refresh_job', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_refresh_job', modules: clanTestModules })
 }, 20_000)
 
 afterAll(async () => {

@@ -1,4 +1,5 @@
 import type { Database } from '@brawltome/foundation'
+import { decodeGarbledText } from '@brawltome/game-data/garbled-text'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
 import type {
   CareerPlayerProfile,
@@ -7,7 +8,6 @@ import type {
   V0CareerSnapshot,
 } from '../../domain/career-profile'
 import { CAREER_FRESHNESS_SECONDS, careerFreshness } from '../../domain/career-profile'
-import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
 
 export type CanonicalCareerEffect = {
   operationId: string
@@ -339,9 +339,9 @@ export function createPostgresCareerPlayers(
           nameEvidence.add(previous.player_name)
         }
 
-        const candidate = decodeV0CareerNameCandidate(snapshot.name)
+        const candidate = decodeGarbledText(snapshot.name)
         const playerName = candidate && nameEvidence.has(candidate) ? candidate : snapshot.name
-        const previousCandidate = previous?.player_name ? decodeV0CareerNameCandidate(previous.player_name) : null
+        const previousCandidate = previous?.player_name ? decodeGarbledText(previous.player_name) : null
 
         const previousName =
           previousCandidate && nameEvidence.has(previousCandidate) ? previousCandidate : previous?.player_name

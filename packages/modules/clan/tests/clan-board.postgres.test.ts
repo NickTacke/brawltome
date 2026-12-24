@@ -3,13 +3,12 @@ import type { ClanBoardOrder } from '@brawltome/contracts'
 import { clanBoardFindSchema, clanBoardSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { findClansOnBoard, readClanBoard } from '../api/read-clan-board'
 import { saveClanRatings } from '../db/save-clan-ratings'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { MemberRating } from '../domain/clan-ratings'
 import { rateClan } from '../domain/clan-ratings'
-import { clanModule } from '../index'
+import { clanTestModules } from './test-modules'
 
 type Guild = {
   clanId: number
@@ -128,7 +127,7 @@ async function find(order: ClanBoardOrder, text: string) {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_board', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_board', modules: clanTestModules })
 
   for (const guild of guilds) {
     await storeGuild(guild)

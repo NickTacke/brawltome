@@ -90,6 +90,18 @@ export {
 } from './discovery'
 export { type PlayerEsportsContract, playerEsportsSchema } from './esports'
 export {
+  type GuildAnswerContract,
+  type GuildContract,
+  type GuildDetailContract,
+  type GuildsAnswerContract,
+  guildAnswerSchema,
+  guildInputSchema,
+  guildsAnswerSchema,
+  guildsInputSchema,
+  lastGuildsPage,
+  maxGuildsPerPage,
+} from './guilds'
+export {
   everyRegion,
   type LadderAnswerContract,
   type LadderModeContract,

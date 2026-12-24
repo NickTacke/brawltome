@@ -1,6 +1,6 @@
 # Clan
 
-Stores each clan's profile and roster, and serves them to the website and the bot. This is the first module on the
+Stores each clan's profile and roster, and serves them to the website, the bot and the public API. This is the first module on the
 new layout, so it is the example to copy for the others.
 
 ## What it owns
@@ -36,7 +36,8 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts`,
   `read-clan-standing.ts`, `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and
   turn the result into the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
-  already read.
+  already read. `guilds.ts` holds the public procedures, `map-guild.ts` their shape, `input-rules.ts` what they say about
+  a wrong input and `reference.ts` their part of the docs.
 - `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
   the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
   `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
@@ -70,6 +71,11 @@ Everything other packages may import is exported from `index.ts`, and only what 
   refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
 - the `ClanProvenance` type, for the API's test fixtures
 
+## Depends on
+
+- `api-keys`: the public procedures count each request against the key that made it
+- `queue`: its jobs run there, and a publish checks its lease there
+
 ## oRPC procedures
 
 | Procedure                   | HTTP                                      | Returns                                                |
@@ -80,9 +86,13 @@ Everything other packages may import is exported from `index.ts`, and only what 
 | `clan.rankedList`           | `GET /v1/clans?page=n`                    | 30 stored clans per page, ranked by guild points       |
 | `clan.board`                | `GET /v1/clans/board?order=o&page=n`      | 30 guilds per page of the guild leaderboard            |
 | `clan.findOnBoard`          | `GET /v1/clans/board/find?order=o&text=t` | up to 7 guilds of it, by place or name                 |
+| `clan.guild`                | `GET /v1/guilds/{id}`                     | a guild with its places and members, for anyone's key  |
+| `clan.guilds`               | `GET /v1/guilds?order=o&page=n&perPage=p` | up to 100 guilds of the leaderboard, for anyone's key  |
 
-All are also served at `/rpc/clan/*`. All use `internalProcedure` from `@brawltome/foundation`, so they
-need the internal secret.
+All are also served at `/rpc/clan/*`. The first six use `internalProcedure` from `@brawltome/foundation`, so they need the
+internal secret. `clan.guild` and `clan.guilds` are in the [public docs](https://api.brawltome.app/docs/reference/guilds):
+they take a key, or the internal secret without one. They read the same rows as `clan.board`, so a guild has the same
+place on both, and they never fetch or refresh anything.
 
 `clan.rankedList` takes its rank over every clan with a profile, and a clan with no guild points comes last with no
 rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`.

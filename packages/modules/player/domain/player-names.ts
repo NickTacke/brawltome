@@ -1,6 +1,6 @@
+import { decodeGarbledText } from '@brawltome/game-data/garbled-text'
 import type { CanonicalPlayerNameEvidence } from './canonical-name'
 import { isUsablePlayerName, selectCanonicalPlayerName } from './canonical-name'
-import { decodeV0CareerNameCandidate } from './name-encoding'
 
 // every name we have stored for one player
 export type StoredPlayerNames = {
@@ -21,7 +21,7 @@ export type PlayerNames = { name: string; aliases: string[] }
 export type KnownPlayer = { brawlhallaId: number; name: string | null }
 
 function isSpellingOf(name: string, candidate: string): boolean {
-  return candidate === name || decodeV0CareerNameCandidate(candidate) === name
+  return candidate === name || decodeGarbledText(candidate) === name
 }
 
 // the name a player is shown and found under, and the others we know them by. null when none of them can be shown
@@ -46,7 +46,7 @@ export function choosePlayerNames(brawlhallaId: number, stored: StoredPlayerName
 
 // the game's API encoded some names twice
 function repairedName(name: string): string {
-  return decodeV0CareerNameCandidate(name) ?? name
+  return decodeGarbledText(name) ?? name
 }
 
 // the aliases as a person reads them: repaired, and each spelling once

@@ -249,9 +249,10 @@ describe('docs pages', () => {
     expect(icon).toEqual({
       '/docs': renderIcon('compass'),
       '/docs/guides/replays': renderIcon('book'),
-      [playersPath]: renderIcon('users'),
-      '/docs/reference/legends': renderIcon('crown'),
-      [replaysPath]: renderIcon('filePlay'),
+      [playersPath]: renderIcon('user'),
+      '/docs/reference/legends': renderIcon('portrait'),
+      '/docs/reference/guilds': renderIcon('flag'),
+      [replaysPath]: renderIcon('play'),
       '/docs/api-client': renderIcon('box'),
       '/docs/replay-viewer': renderIcon('box'),
       '/docs/replay-core': renderIcon('box'),
@@ -273,7 +274,7 @@ describe('docs pages', () => {
       search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
 
     expect(markOf('/docs')).toBe(renderIcon('compass'))
-    expect(markOf(replaysPath)).toBe(renderIcon('filePlay'))
+    expect(markOf(replaysPath)).toBe(renderIcon('play'))
     expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
     expect(markOf(`${replaysPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
   })

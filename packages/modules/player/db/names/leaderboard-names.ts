@@ -1,6 +1,6 @@
 import type { Database, Queryable } from '@brawltome/foundation'
+import { decodeGarbledText } from '@brawltome/game-data/garbled-text'
 import { isUsablePlayerName } from '../../domain/canonical-name'
-import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
 
 export type LeaderboardPlayerName = { brawlhallaId: number; name: string }
 
@@ -63,7 +63,7 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
       const sortedNames = [...names].sort(([left], [right]) => left - right)
       const brawlhallaIds = sortedNames.map(([brawlhallaId]) => brawlhallaId)
       const playerNames = sortedNames.map(([, playerName]) => playerName)
-      const repairedNames = playerNames.map((name) => decodeV0CareerNameCandidate(name) ?? '')
+      const repairedNames = playerNames.map((name) => decodeGarbledText(name) ?? '')
 
       return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtext('players.leaderboard_name_observations'))`
@@ -170,7 +170,7 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
           (row): row is ChangedRow & { previous_name: string } =>
             !!row.previous_name &&
             row.previous_name !== row.player_name &&
-            decodeV0CareerNameCandidate(row.previous_name) !== row.player_name &&
+            decodeGarbledText(row.previous_name) !== row.player_name &&
             isUsablePlayerName(row.previous_name, row.brawlhalla_id),
         )
 

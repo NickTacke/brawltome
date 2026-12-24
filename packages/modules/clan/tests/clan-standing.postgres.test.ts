@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { readClanStanding } from '../api/read-clan-standing'
-import { clanModule } from '../index'
+import { clanTestModules } from './test-modules'
 
 type StoredGuild = {
   clanId: number
@@ -124,10 +123,10 @@ async function storeWeeklySnapshots(
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_standing', modules: [queueModule, clanModule] })
-  emptyDatabase = await createTestDatabase({ label: 'clan_standing_empty', modules: [queueModule, clanModule] })
-  staleDatabase = await createTestDatabase({ label: 'clan_standing_stale', modules: [queueModule, clanModule] })
-  partialDatabase = await createTestDatabase({ label: 'clan_standing_partial', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_standing', modules: clanTestModules })
+  emptyDatabase = await createTestDatabase({ label: 'clan_standing_empty', modules: clanTestModules })
+  staleDatabase = await createTestDatabase({ label: 'clan_standing_stale', modules: clanTestModules })
+  partialDatabase = await createTestDatabase({ label: 'clan_standing_partial', modules: clanTestModules })
 
   for (const guild of [ember, frost, gale, haze, ivy]) {
     await storeGuild(guild)

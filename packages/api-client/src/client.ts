@@ -1,3 +1,5 @@
+import type { GuildCalls } from './guild-calls'
+import { createGuildCalls } from './guild-calls'
 import type { LegendCalls } from './legend-calls'
 import { createLegendCalls } from './legend-calls'
 import type { PlayerCalls } from './player-calls'
@@ -17,7 +19,7 @@ export type ClientOptions = {
   fetch?: FetchFunction
 }
 
-export type BrawltomeClient = PlayerCalls & LegendCalls & ReplayCalls
+export type BrawltomeClient = PlayerCalls & LegendCalls & GuildCalls & ReplayCalls
 
 export function createClient(options: ClientOptions): BrawltomeClient {
   if (!options.key) {
@@ -26,5 +28,10 @@ export function createClient(options: ClientOptions): BrawltomeClient {
 
   const requestJson = createRequestJson(options, options.baseUrl ?? DEFAULT_BASE_URL)
 
-  return { ...createPlayerCalls(requestJson), ...createLegendCalls(requestJson), ...createReplayCalls(requestJson) }
+  return {
+    ...createPlayerCalls(requestJson),
+    ...createLegendCalls(requestJson),
+    ...createGuildCalls(requestJson),
+    ...createReplayCalls(requestJson),
+  }
 }
