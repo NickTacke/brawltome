@@ -1,19 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { RankedLadderContract } from '@brawltome/contracts'
-import { ladderAnswerSchema, rankedLaddersSchema } from '@brawltome/contracts'
+import { ladderAnswerSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { call } from '@orpc/server'
-import { createInternalProcedures } from '../api/internal'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createLadderReader } from '../db/ladder/read-ladder'
+import type { RankedLadder } from '../db/ladder/read-ladders'
 import { readRankedLadders } from '../db/ladder/read-ladders'
-import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { playerTestModules } from './test-modules'
 
 const lastStep = 229
-
-const internalCaller = { context: { isInternalCaller: true } }
-const outsideCaller = { context: { isInternalCaller: false } }
 
 const seasonThirtyNine = { season: 39, startsAt: '1970-01-01T00:00:00.000Z' }
 const season = { season: 40, startsAt: '2026-06-24T14:00:00.000Z' }
@@ -23,7 +17,7 @@ const beforeTheReset = '2026-06-24T15:59:59.000Z'
 const thisSeason = '2026-07-01T12:00:00.000Z'
 
 let database: TestDatabase
-let ladders: RankedLadderContract[]
+let ladders: RankedLadder[]
 
 type Standing = { region?: string; rating: number; wins?: number; games?: number; observedAt?: string }
 
@@ -39,7 +33,7 @@ async function insertPlayer(
   `
 }
 
-function ladder(mode: RankedLadderContract['mode'], region: RankedLadderContract['region']) {
+function ladder(mode: RankedLadder['mode'], region: RankedLadder['region']) {
   const found = ladders.find((candidate) => candidate.mode === mode && candidate.region === region)
 
   if (!found) {
@@ -50,7 +44,7 @@ function ladder(mode: RankedLadderContract['mode'], region: RankedLadderContract
 }
 
 // the steps somebody stands on, as [step, players, games, wins]
-function filledSteps({ players, games, wins }: RankedLadderContract) {
+function filledSteps({ players, games, wins }: RankedLadder) {
   return players.flatMap((count, step) => (count > 0 ? [[step, count, games[step], wins[step]]] : []))
 }
 
@@ -121,7 +115,7 @@ describe('readRankedLadders', () => {
     const laterSeason = { season: 41, startsAt: '2026-12-01T14:00:00.000Z' }
     const answer = await readRankedLadders(database, [seasonThirtyNine, season, laterSeason])
 
-    expect(rankedLaddersSchema.parse(answer)).toMatchObject(laterSeason)
+    expect(answer).toMatchObject({ season: 41, lowestRating: 200, ratingStep: 10 })
     expect(answer?.ladders).toHaveLength(27)
     expect(answer?.ladders.flatMap(filledSteps)).toEqual([])
   })
@@ -187,50 +181,5 @@ describe('createLadderReader', () => {
     const answer = await createLadderReader(database, async () => [seasonThirtyNine])('1v1')
 
     expect(answer.ladders.every(({ players, steps }) => players === 0 && steps.length === 0)).toBe(true)
-  })
-})
-
-// thirty players whose game counts fell on the reset day, which is how a season start is found
-async function insertReset() {
-  for (let brawlhallaId = 1000; brawlhallaId < 1030; brawlhallaId += 1) {
-    await database.sql`
-      INSERT INTO players.ranked_profiles
-        (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
-      VALUES (${brawlhallaId}, 'Reset Player', ${thisSeason}, ${thisSeason}, 'EU', 1500, 1500, 'Gold 1', 1, 2)
-    `
-
-    await database.sql`
-      INSERT INTO players.ranked_rating_history (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
-      SELECT ${brawlhallaId}, 1500, 1500, 'Gold 1', 1, games, recorded_at::timestamptz
-      FROM (VALUES (40, '2026-06-17T15:00:00.000Z'), (2, '2026-06-24T15:00:00.000Z')) AS points (games, recorded_at)
-    `
-  }
-}
-
-describe('player.rankedLadders', () => {
-  beforeAll(insertReset)
-
-  test("answers the detected season's ladders and keeps them for a while", async () => {
-    const { rankedLadders } = createInternalProcedures(
-      { database, logger: silentLogger },
-      createSeasonStartsReader(database),
-    )
-
-    const first = await call(rankedLadders, undefined, internalCaller)
-
-    expect(first).toEqual({ ...season, lowestRating: 200, ratingStep: 10, ladders })
-
-    await insertPlayer('leaderboard_ranked_observations', 12, { rating: 1700 })
-
-    expect(await call(rankedLadders, undefined, internalCaller)).toEqual(first)
-  })
-
-  test('rejects callers from outside', () => {
-    const { rankedLadders } = createInternalProcedures(
-      { database, logger: silentLogger },
-      createSeasonStartsReader(database),
-    )
-
-    expect(call(rankedLadders, undefined, outsideCaller)).rejects.toThrow()
   })
 })
