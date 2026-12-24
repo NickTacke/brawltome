@@ -1,7 +1,6 @@
 import type {
   AccountApiContract,
   PlayerRankedProfileContract,
-  PlayerReferenceContract,
   PrimaryPlayerVerificationStateContract,
   SeasonStartContract,
 } from '@brawltome/contracts'
@@ -78,7 +77,8 @@ export type AccountPage =
     }
 
 export type PlayerFacts = {
-  reference: PlayerReferenceContract | null
+  name: string | null
+  mainLegendKey: string | null
   ranked: PlayerRankedProfileContract | null
 }
 
@@ -110,8 +110,8 @@ export function toPinnedPlayerRow(
 
   return {
     brawlhallaId,
-    name: facts?.reference?.name ?? null,
-    legendNameKey: mainLegend ?? facts?.reference?.bestLegendNameKey ?? null,
+    name: facts?.name ?? null,
+    legendNameKey: mainLegend ?? facts?.mainLegendKey ?? null,
     region: oneVsOne?.region ?? null,
     tier: oneVsOne?.tier ?? null,
     rating: oneVsOne?.rating ?? null,

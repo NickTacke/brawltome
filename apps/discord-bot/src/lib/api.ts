@@ -5,7 +5,7 @@ import {
   discoverySearchOutputSchema,
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
-  nullablePlayerReferenceSchema,
+  playerAnswerSchema,
   playerRefreshResponseSchema,
 } from '@brawltome/contracts'
 import type { TelemetryFetch } from '@brawltome/telemetry'
@@ -14,6 +14,8 @@ import type { ZodType } from 'zod'
 import { discordTelemetry } from './telemetry'
 
 type CallOptions = { signal?: AbortSignal }
+
+export type NamedPlayer = { brawlhallaId: number; name: string }
 
 type ApiSettings = {
   apiUrl: string
@@ -72,6 +74,21 @@ export function createApiClient(settings: ApiSettings) {
     return parsedAnswer.data
   }
 
+  // null for a player we never saw or only know by id
+  async function readNamedPlayer(id: number, options: CallOptions): Promise<NamedPlayer | null> {
+    try {
+      const { player } = await call(`/players/${id}`, playerAnswerSchema, `load player ${id}`, options)
+
+      return player.name === null ? null : { brawlhallaId: player.brawlhallaId, name: player.name }
+    } catch (error) {
+      if (error instanceof ApiAnswerError && error.status === 404) {
+        return null
+      }
+
+      throw error
+    }
+  }
+
   return {
     discord: {
       ready: (options: CallOptions = {}) => call('/discord/ready', apiStatusSchema, 'check api access', options),
@@ -91,8 +108,7 @@ export function createApiClient(settings: ApiSettings) {
         call(`/search?query=${encodeURIComponent(query)}`, discoverySearchOutputSchema, 'search', options),
     },
     player: {
-      referenceById: ({ id }: { id: number }, options: CallOptions = {}) =>
-        call(`/players/${id}/reference`, nullablePlayerReferenceSchema, `load player ${id}`, options),
+      nameById: ({ id }: { id: number }, options: CallOptions = {}) => readNamedPlayer(id, options),
       rankedById: ({ id }: { id: number }, options: CallOptions = {}) =>
         call(
           `/players/${id}/ranked`,

@@ -1,13 +1,12 @@
-import type { ApiClient } from './api'
+import type { ApiClient, NamedPlayer } from './api'
 
 type Answer<Call extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnType<Call>>
 
-export type PlayerReferenceResponse = NonNullable<Answer<ApiClient['player']['referenceById']>>
 export type PlayerRankedResponse = Answer<ApiClient['player']['rankedById']>
 export type PlayerCareerResponse = Answer<ApiClient['player']['careerById']>
 export type PlayerRefreshResponse = Answer<ApiClient['discord']['refreshPlayer']>
 export type CanonicalPlayerResponse = {
-  reference: PlayerReferenceResponse
+  reference: NamedPlayer
   currentSeason: PlayerRankedResponse
   career: PlayerCareerResponse
 }

@@ -42,6 +42,21 @@ describe('bot api client', () => {
     expect(sent[0]?.init.redirect).toBe('error')
   })
 
+  test('names a player, and has nobody for one we never saw or only know by id', async () => {
+    const ranked = { oneVsOne: null, twoVsTwo: [], soloTwoVsTwo: null }
+    const player = { brawlhallaId: 42, name: 'Ada', otherNames: [], mainLegend: null, ranked }
+    const named = createHarness(() => Response.json({ season: 43, player }))
+    const nameless = createHarness(() => Response.json({ season: 43, player: { ...player, name: null } }))
+    const unknown = createHarness(() => Response.json({ code: 'PLAYER_NOT_FOUND' }, { status: 404 }))
+    const failing = createHarness(() => Response.json({}, { status: 503 }))
+
+    expect(await named.client.player.nameById({ id: 42 })).toEqual({ brawlhallaId: 42, name: 'Ada' })
+    expect(named.sent[0]?.url).toBe('http://api.test/v1/players/42')
+    expect(await nameless.client.player.nameById({ id: 42 })).toBeNull()
+    expect(await unknown.client.player.nameById({ id: 42 })).toBeNull()
+    await expect(failing.client.player.nameById({ id: 42 })).rejects.toThrow('load player 42: api answered 503')
+  })
+
   test('asks for a player refresh for the Discord user who ran the command', async () => {
     const { client, sent } = createHarness(() => Response.json({ player: null, refresh: notNeeded }))
 

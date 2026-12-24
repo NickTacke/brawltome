@@ -1,7 +1,16 @@
-import type { ClanProfileContract, PlayerRankedSummaryContract } from '@brawltome/contracts'
+import type { ClanProfileContract } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
 
 export type Member = ClanProfileContract['members'][number]
+// what we know of a member's 1v1, from the newest season we saw them play
+export type MemberSummary = {
+  brawlhallaId: number
+  rating: number | null
+  wins: number
+  games: number
+  seenAt: string | null
+  mainLegend: string | null
+}
 export type RoleGroup = 'leader' | 'officer' | 'member' | 'recruit'
 export type RoleFilter = RoleGroup | 'all'
 export type SortKey = 'xp' | 'elo' | 'name' | 'role' | 'joined'
@@ -50,7 +59,7 @@ function displayNameOf(member: Member): string {
 }
 
 // by XP placement, highest first
-export function rankMembers(members: Member[], summaries: PlayerRankedSummaryContract[]): RankedMember[] {
+export function rankMembers(members: Member[], summaries: MemberSummary[]): RankedMember[] {
   const summaryById = new Map(summaries.map((summary) => [summary.brawlhallaId, summary]))
   const byXp = [...members].sort((left, right) => compareDecimal(right.xp, left.xp))
 
