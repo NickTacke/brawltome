@@ -12,8 +12,10 @@ export type PlayerNow = {
   // the move in progress as players write it, such as `dlight`, or empty
   move: string
   damage: number
-  // `live`, or what else becomes of them, such as `ko` and `respawning`
+  // `live`, `held` while a move has hold of them, or `ko`, `respawning` and `eliminated`
   status: string
+  // false from a knockout until they have respawned
+  isInPlay: boolean
   isStunned: boolean
   isDodging: boolean
   isInAir: boolean
@@ -42,6 +44,7 @@ function playerIn(look: Look, slot: Slot): PlayerNow {
   const state = look.state[slot]
   const track = look.positions[String(slot)]
   const position = typeof track === 'object' ? track : undefined
+  const status = lastOf(state?.status) ?? ''
 
   return {
     x: position?.x.at(-1) ?? 0,
@@ -49,7 +52,8 @@ function playerIn(look: Look, slot: Slot): PlayerNow {
     weapon: lastOf(state?.weapon) ?? 'Unarmed',
     move: moveNotation(lastOf(state?.move) ?? ''),
     damage: lastOf(state?.damage) ?? 0,
-    status: lastOf(state?.status) ?? '',
+    status,
+    isInPlay: status === 'live' || status === 'held',
     isStunned: lastOf(state?.hitstun) ?? false,
     isDodging: lastOf(state?.dodging) ?? false,
     isInAir: lastOf(state?.inAir) ?? false,

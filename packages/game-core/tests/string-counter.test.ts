@@ -62,3 +62,9 @@ test('a moment says what each player is doing', () => {
   expect(players[1]).toMatchObject({ x: 3, y: 4, weapon: 'Sword', move: 'sair', status: 'live', isStunned: false })
   expect(isOver).toBe(true)
 })
+
+test('someone a move has hold of is still in play, and someone who respawns is not yet', () => {
+  const isInPlay = (status: string) => momentOf(lookAt({ step: 9, players: { '2': { status } } })).players[2].isInPlay
+
+  expect(['live', 'held', 'ko', 'respawning', 'eliminated'].filter(isInPlay)).toEqual(['live', 'held'])
+})
