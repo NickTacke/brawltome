@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { StageSegment, Timeline } from '../src/index.ts'
 import { shadowsAt } from '../src/index.ts'
+import { ITEM_HEIGHTS } from '../src/item-heights.ts'
 
 const line = (fromX: number, fromY: number, toX: number, toY: number, kind = 'HardCollision'): StageSegment => ({
   fromX,
@@ -162,6 +163,26 @@ test('a gadget casts one wherever it lies, each item as wide as it is and higher
   expect(shadows.map(({ lift }) => lift)).toEqual([9, 9, 9, 9])
 })
 
+test('every weapon and gadget the camera knows casts one, but the crate', () => {
+  const names = Object.keys(ITEM_HEIGHTS)
+
+  const casting = names.filter(
+    (name) => shadowsAt(timelineOf([floor], { x: 400, y: 0 }, [objectAt(name, 500)]), 0).length,
+  )
+
+  expect(casting).toEqual(names.filter((name) => name !== 'a__AnimationWeaponCrate'))
+})
+
+test('the items of other game modes cast one too', () => {
+  const objects = [objectAt('a__AnimationTreasure500', 300), objectAt('a__AnimationSnowball', 600)]
+  const shadows = shadowsAt(timelineOf([floor], { x: 400, y: 0 }, objects), 0)
+
+  expect(shadows.map(({ fromX, toX }) => toX - fromX)).toEqual([
+    expect.closeTo(120 * (1 - 1 / 350)),
+    expect.closeTo(70 * (1 - 1 / 350)),
+  ])
+})
+
 test('a companion casts one as wide as it is', () => {
   const objects = [objectAt('a__CompanionAnimationNix1', 200), objectAt('a__CompanionAnimationDonkey1', 600)]
   const shadows = shadowsAt(timelineOf([floor], { x: 400, y: 0 }, objects), 0)
@@ -171,4 +192,6 @@ test('a companion casts one as wide as it is', () => {
     expect.closeTo(65.4 * strength),
     expect.closeTo(90 * (1 - 1 / 350)),
   ])
+
+  expect(shadows.map(({ lift }) => lift)).toEqual([2, 2])
 })
