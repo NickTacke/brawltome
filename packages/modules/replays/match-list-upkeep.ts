@@ -1,10 +1,9 @@
 import type { Sql } from '@brawltome/foundation'
 import { tryBestStrings } from './best-strings'
-import { noteListQueues } from './list-queue'
 import type { ReplaysDeps } from './model'
 
-// fills in what the match lists need for matches stored without it: those from before the lists had it, those an
-// older release stored during a deploy, and those whose insights failed right after the parse
+// fills in the best strings of matches stored without them: those from before the lists had them, and those whose
+// insights failed right after the parse
 
 // even when every try runs into its timeout, a run is over before the next one is due
 const STRINGS_PER_RUN = 5
@@ -29,24 +28,9 @@ export async function fillMatchListsIfDue(deps: ReplaysDeps, now: Date): Promise
 }
 
 export async function fillMatchLists(deps: ReplaysDeps): Promise<void> {
-  await fillListQueues(deps.database.sql)
-
   for (const matchId of await takeMatchesWithoutStrings(deps.database.sql)) {
     await tryBestStrings(deps, matchId)
   }
-}
-
-async function fillListQueues(sql: Sql): Promise<void> {
-  const unsorted = await sql<Array<{ id: string }>>`SELECT id FROM replays.matches WHERE list_queue IS NULL`
-
-  if (unsorted.length === 0) {
-    return
-  }
-
-  await noteListQueues(
-    sql,
-    unsorted.map((match) => match.id),
-  )
 }
 
 // never tried first, then the longest ago, so a match that can't be read doesn't hold the others back. it is tried
