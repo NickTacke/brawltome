@@ -183,6 +183,21 @@ describe('the tilt of a player hit again', () => {
     }
   })
 
+  test('is that bounce for a player who drifts by less than a unit, but not for one who moves more', () => {
+    const drifting = comboOf({ ...held, x: [0, 0.4, 0.8, 1.2] })
+    const moving = comboOf({ ...held, x: [0, 2, 4, 6] })
+
+    expect(angleAt(drifting, 1)).toBeCloseTo(offWall)
+    expect(angleAt(moving, 1)).toBeCloseTo(intoWall)
+  })
+
+  test('is no bounce for a hit that hardly goes sideways', () => {
+    const timeline = comboOf({ ...held, launches: [hitAt(0, 90, -88), hitAt(1, 90, -84), hitAt(2, 90, -45)] })
+
+    expect(Math.cos(angleAt(timeline, 1) ?? 0)).toBeGreaterThan(0)
+    expect(Math.cos(angleAt(timeline, 2) ?? 0)).toBeLessThan(0)
+  })
+
   test('is no bounce for the one hit in a row away from the wall', () => {
     const launches = [hitAt(0, 90, -135), hitAt(1, 90, -45), hitAt(2, 90, -45)]
     const timeline = comboOf({ ...held, launches })
