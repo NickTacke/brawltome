@@ -78,19 +78,20 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     form.append('files[0]', new File([new Uint8Array(49 * 1024 * 1024)], 'huge.replay'))
 
     const response = await app.fetch(
-      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     expect(response.status).toBe(413)
   })
 
-  test('a multipart upload queues the file', async () => {
+  // the release before this one uploads at the old address during a deploy
+  test.each(['/me/replays', '/replays'])('a multipart upload to %s queues the file', async (path) => {
     const form = new FormData()
 
     form.append('files[0]', new File([replayBytes()], '[11.00] BigCrystalTemple.replay'))
 
     const response = await app.fetch(
-      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request(`http://api.test/v1${path}`, { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     const body = (await response.json()) as { outcomes: Array<{ status: string; fileName: string }> }
@@ -112,7 +113,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     }
 
     const response = await app.fetch(
-      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     const uploads = await database.sql<Array<{ playedAt: Date }>>`
@@ -140,7 +141,10 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     const form = new FormData()
 
     form.append('files[0]', new File([bytes], 'x.replay'))
-    await app.fetch(new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }))
+
+    await app.fetch(
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+    )
 
     const jobs = createReplayJobs({
       database,
@@ -177,7 +181,10 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     const form = new FormData()
 
     form.append('files[0]', new File([replayBytes()], 'y.replay'))
-    await app.fetch(new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }))
+
+    await app.fetch(
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+    )
 
     const jobs = createReplayJobs({
       database,
@@ -217,7 +224,6 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
 
     expect(Object.keys(document.paths)).toEqual(
       expect.arrayContaining([
-        '/replays',
         '/matches/{id}',
         '/players/{brawlhallaId}/matches',
         '/matches/{id}/replay',
