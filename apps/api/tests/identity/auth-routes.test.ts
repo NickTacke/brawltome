@@ -336,6 +336,21 @@ function steamCallbackUrl(state: string): URL {
   return callback
 }
 
+// sends a signed-in visitor to Steam and answers the state the callback has to bring back
+async function startSteamLink(app: ReturnType<typeof buildApp>): Promise<string> {
+  const start = await app.request('/auth/steam/link', {
+    headers: { cookie: 'brawltome_session=raw-session-token' },
+  })
+
+  const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
+
+  if (!state) {
+    throw new Error('Expected Steam state cookie')
+  }
+
+  return state
+}
+
 describe('GET /auth/steam/callback', () => {
   it('preserves an existing session cookie through authenticated admission and queues one privacy-safe attempt', async () => {
     const fakes = makeFakes()
@@ -349,16 +364,7 @@ describe('GET /auth/steam/callback', () => {
       return work()
     })
 
-    const start = await app.request('/auth/steam/link', {
-      headers: { cookie: 'brawltome_session=raw-session-token' },
-    })
-
-    const stateCookie = start.headers.get('set-cookie') ?? ''
-    const state = /brawltome_steam_state=([^;]+)/.exec(stateCookie)?.[1]
-
-    if (!state) {
-      throw new Error('Expected Steam state cookie')
-    }
+    const state = await startSteamLink(app)
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
@@ -409,15 +415,7 @@ describe('GET /auth/steam/callback', () => {
     fakes.setOperationOutcome('already-active')
     const app = buildApp(fakes)
 
-    const start = await app.request('/auth/steam/link', {
-      headers: { cookie: 'brawltome_session=raw-session-token' },
-    })
-
-    const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
-
-    if (!state) {
-      throw new Error('Expected Steam state cookie')
-    }
+    const state = await startSteamLink(app)
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
@@ -435,15 +433,7 @@ describe('GET /auth/steam/callback', () => {
     fakes.sessions.add('raw-session-token')
     const app = buildApp(fakes)
 
-    const start = await app.request('/auth/steam/link', {
-      headers: { cookie: 'brawltome_session=raw-session-token' },
-    })
-
-    const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
-
-    if (!state) {
-      throw new Error('Expected Steam state cookie')
-    }
+    const state = await startSteamLink(app)
 
     const replay = steamCallbackUrl(state)
 
@@ -466,15 +456,7 @@ describe('GET /auth/steam/callback', () => {
     fakes.setAdmissionOutcome('rate-limited')
     const app = buildApp(fakes)
 
-    const start = await app.request('/auth/steam/link', {
-      headers: { cookie: 'brawltome_session=raw-session-token' },
-    })
-
-    const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
-
-    if (!state) {
-      throw new Error('Expected Steam state cookie')
-    }
+    const state = await startSteamLink(app)
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
