@@ -146,3 +146,19 @@ test('a game that crashed says so and keeps its player', () => {
 
   expect(player.onFailed).not.toHaveBeenCalled()
 })
+
+test('a crash is told of when the player started over meanwhile', () => {
+  const { game, workers } = open()
+  const player = holder()
+  const session = game.take(player)
+
+  workers[0].answer({ kind: 'ready' })
+
+  const before = workers[0].turn()
+
+  session.reset()
+  workers[0].answer({ kind: 'crashed', error: 'the game crashed: unreachable', turn: before })
+
+  expect(player.onCrashed).toHaveBeenCalledTimes(1)
+  expect(session.isFree()).toBe(false)
+})

@@ -64,13 +64,14 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
   }
 
   const onPlayed = (played: Exclude<Answer, { kind: 'ready' | 'stopped' }>) => {
-    if (played.turn !== turn) {
-      return
-    }
-
+    // also when they started over meanwhile, or nobody would hear of it
     if (played.kind === 'crashed') {
       holder?.onCrashed(errorOf(played.error))
 
+      return
+    }
+
+    if (played.turn !== turn) {
       return
     }
 
