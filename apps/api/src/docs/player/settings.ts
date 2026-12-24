@@ -1,5 +1,5 @@
 import type { CameraMode, OverlayName, Overlays, PlayToOptions } from '@brawltome/replay-viewer'
-import { DEFAULT_OVERLAYS, OVERLAY_NAMES } from '@brawltome/replay-viewer'
+import { DEFAULT_OVERLAYS } from '@brawltome/replay-viewer'
 
 // what the reader has set next to the player
 export type Settings = { overlays: Overlays; camera: CameraMode; speed: number; moment: Moment | undefined }
@@ -17,11 +17,6 @@ export const moments: readonly Moment[] = [
   { label: 'A KO', step: 3591, options: { from: 3420, slowMs: 400 } },
   { label: 'Last stock', step: 10150, options: { from: 10000, slowMs: 400 } },
 ]
-
-// the example match was read before a replay had its screen shakes and sidekicks, so there is nothing to switch
-const notInExample = new Set<OverlayName>(['shake', 'sidekicks'])
-
-export const overlayChoices = OVERLAY_NAMES.filter((name) => !notInExample.has(name))
 
 export const overlayNotes: Record<OverlayName, string> = {
   hud: "Each player's damage and stocks, in the corner.",

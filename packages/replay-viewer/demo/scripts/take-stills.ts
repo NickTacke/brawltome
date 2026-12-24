@@ -53,7 +53,7 @@ const barCrop: Crop = { left: 0, top: 0.5, width: 0.5 }
 const stills: Record<string, Still> = {
   viewer: { step: 1910, hasControls: true },
   'viewer-air': { step: 2200, hasControls: true },
-  hud: { step: 3640, crop: { left: 0.4, top: 0, width: 0.6 } },
+  hud: { step: 3300, crop: { left: 0.4, top: 0, width: 0.6 } },
   names: { step: 4060, overlays: ['names'], crop: { left: 0.3, top: 0.28, width: 0.46 } },
   knockouts: { step: 3640, overlays: ['knockouts'], crop: { left: 0.2, top: 0, width: 0.6 } },
   inputs: { step: 6178, overlays: ['inputs'], crop: { left: 0, top: 0.24, width: 0.76 } },

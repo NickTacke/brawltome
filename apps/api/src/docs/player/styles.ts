@@ -37,6 +37,7 @@ main .player-note { margin: var(--space-8) 0 0; font-size: var(--text-small); li
 
 @media (min-width: 1440px) {
   .player { grid-template-columns: minmax(0, 1fr) 420px; }
+  .player-overlays { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .player > .code-block { grid-column: 1 / -1; }
 }
 

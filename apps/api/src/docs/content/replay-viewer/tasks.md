@@ -13,7 +13,7 @@ A step is 16 ms, and a match doesn't start at step 0. To go by time, use `seekTi
 
 ## Draw over the match
 
-There are ten overlays, each on or off. Try them in the player above.
+Each overlay is on or off. Try them in the player above.
 
 ```tsx page.tsx
 <ReplayViewer
