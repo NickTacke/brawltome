@@ -69,6 +69,21 @@ describe('the order of a run', () => {
     expect(runOf(sets, 3)).toEqual(['Kyna 0-3', 'Boomie 3-0', 'Sandstorm 2-3'])
   })
 
+  test('a team is the same opponent when its players swap places', () => {
+    const team = (names: string[]) => names.map((name) => ({ brawlhallaId: null, name }))
+
+    const sets = [
+      match({ matchId: '1', scores: [1, 3], opponent: team(['Blaze', 'acno?']) }),
+      match({ matchId: '2', scores: [3, 1], opponent: team(['Blaze', 'acno?']) }),
+      match({ matchId: '3', scores: [3, 2], opponent: team(['acno?', 'Blaze']) }),
+      match({ matchId: '4', scores: [3, 0], opponent: team(['Taya.', 'Ahmet_']) }),
+    ]
+
+    const order = inRunOrder(sets.toReversed(), 1).map(({ matchId }) => matchId)
+
+    expect(order).toEqual(['1', '4', '2', '3'])
+  })
+
   test('long ids count by their end, whatever way they came', () => {
     const sets = [
       set('fcc82355-f62d-4ec3-2633-08dd9ef0ba33', 'second', [3, 2]),

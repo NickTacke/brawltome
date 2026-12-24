@@ -6,15 +6,19 @@ function isWin({ scores }: RawMatch): boolean {
   return scores[0] > scores[1]
 }
 
+// a team's players can swap places between two sets
 function namesOf({ opponent }: RawMatch): string {
-  return opponent.map(({ name }) => name).join('\n')
+  return opponent
+    .map(({ name }) => name)
+    .sort()
+    .join('\n')
 }
 
 function isSameOpponent(left: RawMatch, right: RawMatch): boolean {
   return namesOf(left) === namesOf(right)
 }
 
-// these ids count up in their last two parts, the parts before those are random
+// these ids start random and count up in their last two parts, though only within sets that were made together
 function countedPart(matchId: string): string | null {
   const parts = uuid.exec(matchId)
 
