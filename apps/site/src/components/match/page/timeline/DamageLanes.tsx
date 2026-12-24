@@ -37,10 +37,19 @@ function LifeClimb({ life }: { life: Life }) {
   )
 }
 
+// however many there are, the lanes stay on the first screen with the replay, and a face no taller than its lane
+function laneHeight(laneCount: number): string {
+  if (laneCount > 4) {
+    return 'h-4 [--lane-face:1rem]'
+  }
+
+  return laneCount > 2 ? 'h-5 max-lg:h-4' : 'h-8 max-lg:h-6'
+}
+
 // the lanes one under another, a little apart between the teams. what stands in one is up to the caller, so that more
 // than one layer can lie over the same lanes
 export function LaneStack({ sides, children }: { sides: DamageLane[][]; children: (lane: DamageLane) => ReactNode }) {
-  const height = sides.flat().length > 2 ? 'h-5 max-lg:h-4' : 'h-8 max-lg:h-6'
+  const height = laneHeight(sides.flat().length)
 
   return (
     <span className="grid gap-2.5">
@@ -67,7 +76,7 @@ export const DamageLanes = memo(function DamageLanes({ sides }: { sides: DamageL
             <LegendMark
               player={player}
               slot={player.slot}
-              className="absolute top-1/2 right-full mr-2.5 size-5 -translate-y-1/2 rounded max-lg:size-4"
+              className="absolute top-1/2 right-full mr-2.5 size-(--lane-face,1.25rem) -translate-y-1/2 rounded max-lg:size-4"
               isDecorative
             />
             {lives.map((life) => (

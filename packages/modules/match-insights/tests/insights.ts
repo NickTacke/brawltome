@@ -22,7 +22,7 @@ export function fixtures(): Fixture[] {
     const insights = readMatchInsights(line, null)
 
     if (!insights) {
-      throw new Error(`read insights for fixture ${name}: the line was not read as a 1v1 or 2v2`)
+      throw new Error(`read insights for fixture ${name}: the line was not read as a stock match`)
     }
 
     const fixture = { name, line: asRawLine(line), insights }

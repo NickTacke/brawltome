@@ -1,5 +1,5 @@
 import type { Knockout, Lead, MatchInsights, PunishCause, Stock, SummaryPlayer } from '@brawltome/contracts'
-import { comparePlayers } from '../review/lane-players'
+import { placedSidesOf } from '../places'
 import { insightCode } from './replay/cast-code'
 import type { TeamHit } from './replay/team-hits'
 
@@ -56,7 +56,7 @@ export type StoryMoment = {
   lead: Lead | null
 }
 
-export type StorySide = { side: number; players: SummaryPlayer[]; isWinner: boolean }
+export type StorySide = { side: number; place: number; players: SummaryPlayer[]; isWinner: boolean }
 
 export type MatchStory = {
   durationMs: number
@@ -182,26 +182,23 @@ function readMoments(insights: Insights, openings: StoryOpening[], kos: StoryKo[
   return moments.toSorted((left, right) => left.startMs - right.startMs).map((moment, index) => ({ ...moment, index }))
 }
 
-function readSides(players: SummaryPlayer[]): StorySide[] {
-  const sides = [...new Set(players.map((player) => player.side))]
-
-  return sides.map((side) => {
-    const ofSide = players.filter((player) => player.side === side)
-
-    return { side, players: ofSide, isWinner: ofSide.some((player) => player.isWinner) }
-  })
+function readSides(summary: MatchInsights['summary']): StorySide[] {
+  return placedSidesOf(summary).map((placed) => ({
+    ...placed,
+    isWinner: placed.players.some((player) => player.isWinner),
+  }))
 }
 
-// winners first, as everywhere on the match page. the team hits come with the replay, a little after the rest
+// the sides by place, as everywhere on the match page. the team hits come with the replay, a little after the rest
 export function readMatchStory(insights: MatchInsights, teamHits: TeamHit[] = []): MatchStory {
-  const players = [...insights.summary.players].sort(comparePlayers)
+  const sides = readSides(insights.summary)
   const openings = readOpenings(insights.insights)
   const kos = readKos(insights.insights, openings, teamHits)
 
   return {
     durationMs: insights.summary.durationMs,
-    players,
-    sides: readSides(players),
+    players: sides.flatMap(({ players }) => players),
+    sides,
     openings,
     kos,
     stocks: insights.insights.players.flatMap(({ stocks }) => stocks),

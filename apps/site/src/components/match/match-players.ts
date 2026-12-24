@@ -1,5 +1,5 @@
 import type { MatchInsights, PlayerExtras, PlayerInsight, SummaryPlayer } from '@brawltome/contracts'
-import { comparePlayers } from './review/lane-players'
+import { playersInOrder } from './places'
 
 export type MatchPlayer = { slot: number; player: SummaryPlayer; extras: PlayerExtras; insight: PlayerInsight }
 
@@ -14,11 +14,9 @@ function readMatchPlayer(insights: MatchInsights, player: SummaryPlayer): MatchP
   return { slot: player.slot, player, extras, insight }
 }
 
-// winners first, then by side and slot, the same order as the timeline
+// the same order as the timeline
 export function matchPlayersOf(insights: MatchInsights): MatchPlayer[] {
-  const ordered = [...insights.summary.players].sort(comparePlayers)
-
-  return ordered.map((player) => readMatchPlayer(insights, player))
+  return playersInOrder(insights.summary).map((player) => readMatchPlayer(insights, player))
 }
 
 export function startsNewSide(players: MatchPlayer[], index: number): boolean {

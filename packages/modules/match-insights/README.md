@@ -18,7 +18,7 @@ import { INSIGHTS_VERSION, isInsightMatch, readMatchInsights } from '@brawltome/
 const insights = readMatchInsights(line, layout) // layout: LevelLayout | null
 ```
 
-- `isInsightMatch(line)` is true for a format 1 line of a stock 1v1 or 2v2 that has a timeline.
+- `isInsightMatch(line)` is true for a format 1 line of a stock or timed match with two sides or more that has a timeline.
 - `readMatchInsights(line, layout)` returns null for any other line, and throws when the line says it is one but its
   timeline isn't the shape format 1 promises. Without a layout the stage box is traced from where players stood and no
   platforms are drawn.

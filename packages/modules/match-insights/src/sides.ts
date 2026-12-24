@@ -1,22 +1,36 @@
 import type { MatchRecord } from './record'
 import { sideOf, statsOf } from './record'
 
-// who won: the side that fell least, as the game's own score is missing from ranked replays
+// who won: the side that fell least, as the game's own score is missing from stock matches. a timed match goes to the
+// side that scored most
 
-export type SideResult = { fallsBySide: Map<number, number>; fewestFalls: number }
-
-export function readSideResult(record: MatchRecord): SideResult {
-  const fallsBySide = new Map<number, number>()
-
-  for (const player of record.players) {
-    const side = sideOf(record, player.slot)
-
-    fallsBySide.set(side, (fallsBySide.get(side) ?? 0) + statsOf(record, player.slot).Deaths)
-  }
-
-  return { fallsBySide, fewestFalls: Math.min(...fallsBySide.values()) }
+function isScored(record: MatchRecord): boolean {
+  return record.players.every((player) => statsOf(record, player.slot).Score !== undefined)
 }
 
-export function isWinningSide(result: SideResult, side: number): boolean {
-  return result.fallsBySide.get(side) === result.fewestFalls
+function totalBySide(record: MatchRecord, valueOf: (slot: number) => number): Map<number, number> {
+  const totals = new Map<number, number>()
+
+  for (const { slot } of record.players) {
+    const side = sideOf(record, slot)
+
+    totals.set(side, (totals.get(side) ?? 0) + valueOf(slot))
+  }
+
+  return totals
+}
+
+// a tie leaves more than one side winning
+export function winningSides(record: MatchRecord): Set<number> {
+  const isTimed = isScored(record)
+
+  const totals = totalBySide(record, (slot) => {
+    const { Score, Deaths } = statsOf(record, slot)
+
+    return isTimed ? (Score ?? 0) : -Deaths
+  })
+
+  const best = Math.max(...totals.values())
+
+  return new Set([...totals].filter(([, total]) => total === best).map(([side]) => side))
 }

@@ -36,14 +36,15 @@ export function TeamHits({ name, team, most, story, className = '' }: TeamHitsPr
       type="button"
       disabled={clips.length === 0}
       aria-label={`${name}, team damage: ${formatDamage(damage)}${taken.length > 0 ? ', took a stock' : ''}`}
-      className={`-my-1 flex min-w-0 items-center gap-2 justify-self-start py-1 transition-[filter] duration-100 enabled:hover:brightness-125 disabled:cursor-default ${cardPress} ${className}`}
+      className={`-my-1 flex max-w-full min-w-0 items-center gap-2 justify-self-start py-1 transition-[filter] duration-100 enabled:hover:brightness-125 disabled:cursor-default ${cardPress} ${className}`}
       {...mark(clips)}
     >
       <span className="flex items-baseline gap-1.5 whitespace-nowrap">
         <span className="text-lg leading-none font-bold text-strong tabular-nums">{formatDamage(damage)}</span>
         <span className="text-sm text-soft">team damage</span>
       </span>
-      <span className="flex gap-0.5">
+      {/* a teammate hit a lot has its pieces drawn closer, never over the next player */}
+      <span className="flex min-w-0 gap-0.5">
         {pieces.map((piece) => (
           <span
             key={piece.key}

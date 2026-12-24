@@ -31,7 +31,7 @@ function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className="size-5 rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
+          className="size-(--lane-face,1.25rem) rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
           isDecorative
         />
       ) : null}

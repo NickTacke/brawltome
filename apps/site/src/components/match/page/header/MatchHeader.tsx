@@ -6,7 +6,7 @@ import { WipBadge } from '../../../page-stage'
 import { LegendMark } from '../../LegendMark'
 import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
-import { scoreOf } from './score'
+import { figureOf, scoreOf } from './score'
 
 type ReplayFile = NonNullable<ReplayViewerProps['replayFile']>
 
@@ -19,14 +19,19 @@ type MatchHeaderProps = {
 
 type SideProps = { side: StorySide; isLeft: boolean }
 
+// three names a side only fit beside where it was played when each is cut
+const crowdedSide = 3
+
 // the picture stands on the score's side, so both teams face it. a player without an id has no profile to link to
-function PlayerName({ player, isLeft }: { player: SummaryPlayer; isLeft: boolean }) {
+type PlayerNameProps = { player: SummaryPlayer; isLeft: boolean; isCut: boolean }
+
+function PlayerName({ player, isLeft, isCut }: PlayerNameProps) {
   const look = `flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''}`
 
   const content = (
     <>
       <LegendMark player={player} slot={player.slot} className="size-9 rounded-md max-lg:size-8" isDecorative />
-      <span className="min-w-0 leading-tight">
+      <span className={`min-w-0 leading-tight ${isCut ? 'lg:max-w-20' : ''}`}>
         <span className="block truncate font-bold text-strong group-hover:underline">{player.name}</span>
         <span className="block truncate text-[0.8125rem] text-soft">{player.legendName}</span>
       </span>
@@ -45,12 +50,14 @@ function PlayerName({ player, isLeft }: { player: SummaryPlayer; isLeft: boolean
 }
 
 function Side({ side, isLeft }: SideProps) {
+  const isCrowded = side.players.length >= crowdedSide
+
   return (
     <div
-      className={`flex min-w-0 items-center gap-6 max-lg:flex-col max-lg:gap-1.5 @max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end @max-[64rem]:items-end' : 'max-lg:items-start @max-[64rem]:items-start'}`}
+      className={`flex min-w-0 items-center ${isCrowded ? 'gap-4' : 'gap-6'} max-lg:flex-col max-lg:gap-1.5 @max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end @max-[64rem]:items-end' : 'max-lg:items-start @max-[64rem]:items-start'}`}
     >
       {side.players.map((player) => (
-        <PlayerName key={player.slot} player={player} isLeft={isLeft} />
+        <PlayerName key={player.slot} player={player} isLeft={isLeft} isCut={isCrowded} />
       ))}
     </div>
   )
@@ -70,6 +77,37 @@ function Score({ story }: { story: MatchStory }) {
       <span className="h-6 w-px bg-line max-lg:h-5" aria-hidden="true" />
       <span className="text-soft">{score.lost}</span>
     </h1>
+  )
+}
+
+// two sides face each other over their score
+function Versus({ story }: { story: MatchStory }) {
+  const [winners, losers] = story.sides
+
+  return (
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center max-lg:col-span-2 max-lg:pr-10">
+      {winners ? <Side side={winners} isLeft /> : null}
+      <Score story={story} />
+      {losers ? <Side side={losers} isLeft={false} /> : null}
+    </div>
+  )
+}
+
+// more than two sides stand in a row from the first place down
+function Standings({ story }: { story: MatchStory }) {
+  return (
+    <ol className="flex min-w-0 items-center justify-center gap-x-8 gap-y-2.5 max-lg:col-span-2 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:pr-10">
+      {story.sides.map((side) => (
+        <li key={side.side} className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={`shrink-0 text-[1.75rem] leading-none font-bold tracking-tight tabular-nums max-lg:min-w-5 max-lg:text-xl ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
+          >
+            {figureOf(story, side)}
+          </span>
+          <Side side={side} isLeft={false} />
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -99,19 +137,13 @@ function DownloadLink({ file }: { file: ReplayFile }) {
 
 // who won and who played, round the score over the middle of the replay, with where it was on the left
 export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
-  const [winners, losers] = story.sides
-
   return (
     <header className="lg:@container">
       <div className="grid min-h-16 items-center gap-x-6 gap-y-3 px-6 py-2 max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:px-4 max-lg:pt-0 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="min-w-0 max-lg:row-start-2">
           <Place insights={insights} />
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center max-lg:col-span-2 max-lg:pr-10">
-          {winners ? <Side side={winners} isLeft /> : null}
-          <Score story={story} />
-          {losers ? <Side side={losers} isLeft={false} /> : null}
-        </div>
+        {story.sides.length > 2 ? <Standings story={story} /> : <Versus story={story} />}
         <div className="flex items-center justify-end gap-3">
           <WipBadge isBesideButton />
           {replayFile ? <DownloadLink file={replayFile} /> : null}
