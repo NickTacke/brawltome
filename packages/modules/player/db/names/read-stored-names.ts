@@ -14,12 +14,8 @@ type NameRow = {
 
 type AliasRow = { brawlhalla_id: number; display_alias: string }
 
-function onlyAsked(sql: Queryable, brawlhallaIds: readonly number[] | undefined) {
-  return brawlhallaIds ? sql`brawlhalla_id = ANY(${[...brawlhallaIds]}::integer[])` : sql`true`
-}
-
-function readNameRows(sql: Queryable, brawlhallaIds?: readonly number[]) {
-  const asked = onlyAsked(sql, brawlhallaIds)
+function readNameRows(sql: Queryable, brawlhallaIds: readonly number[]) {
+  const asked = sql`brawlhalla_id = ANY(${[...brawlhallaIds]}::integer[])`
 
   return sql<NameRow[]>`
     SELECT brawlhalla_id, 'ranked' AS source, player_name, last_success_at AS seen_at, false AS is_legacy
@@ -45,8 +41,8 @@ function readNameRows(sql: Queryable, brawlhallaIds?: readonly number[]) {
 }
 
 // newest first, the V2 import's after our own
-function readAliasRows(sql: Queryable, brawlhallaIds?: readonly number[]) {
-  const asked = onlyAsked(sql, brawlhallaIds)
+function readAliasRows(sql: Queryable, brawlhallaIds: readonly number[]) {
+  const asked = sql`brawlhalla_id = ANY(${[...brawlhallaIds]}::integer[])`
 
   return sql<AliasRow[]>`
     SELECT brawlhalla_id, display_alias
@@ -81,10 +77,10 @@ function storedNames(names: readonly NameRow[], aliases: readonly AliasRow[]): S
   }
 }
 
-// only players with a name somewhere, and all of those when no ids are given
+// only players with a name somewhere
 export async function readStoredNames(
   sql: Queryable,
-  brawlhallaIds?: readonly number[],
+  brawlhallaIds: readonly number[],
 ): Promise<Map<number, StoredPlayerNames>> {
   const [nameRows, aliasRows] = await Promise.all([readNameRows(sql, brawlhallaIds), readAliasRows(sql, brawlhallaIds)])
   const namesById = Map.groupBy(nameRows, ({ brawlhalla_id }) => brawlhalla_id)

@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
-import type { PlayerDiscoveryFact } from '../index'
 import { createPostgresPlayerDiscoverySource } from '../index'
+import { readPlayerFacts } from './fixtures/player-facts'
 import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
@@ -40,7 +40,7 @@ const legacyIds = [1_000, ...range(3, 2_600, 7).filter((id) => id !== 1_000)]
 const profileLegacyIds = [1_000, ...range(5_000, 5_300)]
 
 describe('Player discovery snapshot stream', () => {
-  test('streams every id once, in order, across pages, with the same facts as the full snapshot', async () => {
+  test('streams every id once, in order, across pages, with the facts of every table', async () => {
     const control = postgres(connectionString, { max: 1 })
     const source = createPostgresPlayerDiscoverySource(database)
     const archiveChecksum = 'a'.repeat(64)
@@ -85,24 +85,19 @@ describe('Player discovery snapshot stream', () => {
         ...new Set([...rankedIds, ...careerIds, ...leaderboardIds, ...legacyIds, ...profileLegacyIds]),
       ].sort((left, right) => left - right)
 
-      const full = await source.snapshot()
-
-      if (!source.withSnapshot) {
-        throw new Error('Expected streaming Player snapshot')
-      }
-
-      const streamed = await source.withSnapshot(async (snapshot) => {
-        const facts: PlayerDiscoveryFact[] = []
-
-        for await (const fact of snapshot.facts()) {
-          facts.push(fact)
-        }
-
-        return facts
-      })
+      const streamed = await readPlayerFacts(source)
 
       expect(streamed.map((fact) => fact.brawlhallaId)).toEqual(expectedIds)
-      expect(streamed).toEqual(full.facts)
+
+      const namesById = new Map(streamed.map((fact) => [fact.brawlhallaId, fact.name]))
+
+      // one player of each table, from different pages
+      expect([1, 2_200, 2_599, 5_300].map((id) => namesById.get(id))).toEqual([
+        'Ranked 1',
+        'Career 2200',
+        'Leaderboard 2599',
+        'Profile 5300',
+      ])
     } finally {
       await control.end()
     }
