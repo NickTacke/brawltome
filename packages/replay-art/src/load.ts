@@ -125,7 +125,7 @@ class Store {
   private loadedBytes = 0
   // the files counted in so far: a sheet loaded again, after a lost GPU context, isn't counted twice
   private readonly counted = new Set<string>()
-  // the sizes of the files a manifest's bytes don't list: a set's sheets, which its file gives
+  // the sizes of the files a manifest's bytes don't list: a player's sides, and a set's sheets, which its file gives
   private readonly expected = new Map<string, number>()
 
   constructor(manifest: AnyManifest, options: LoadOptions) {
@@ -135,6 +135,12 @@ class Store {
     this.signal = options.signal
     this.onProgress = options.onProgress
     this.totalBytes = Object.values(manifest.bytes).reduce((total, bytes) => total + bytes, 0)
+
+    for (const { sides } of Object.values(manifest.players)) {
+      for (const [path, bytes] of Object.entries(sides?.bytes ?? {})) {
+        this.expect(path, bytes)
+      }
+    }
   }
 
   // a path of another shape, or one that resolves outside the store, is refused: a tampered manifest mustn't make the
@@ -528,13 +534,18 @@ class Sheets {
   }
 }
 
+// groupPathsOf is a player's or the objects' art groups, a player's sides last: their bones have names of their own, so
+// the order doesn't matter
+const groupPathsOf = (art: ManifestArt | ManifestPlayer): string[] =>
+  'sides' in art && art.sides ? [...art.art, art.sides.art] : art.art
+
 type GroupFiles = { jsons: Map<string, AnyArtGroup>; failed: Map<string, unknown> }
 
 // loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need. in
 // format 4 a player's group may fail without failing the replay: that player is missing
 async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFiles> {
   const arts = [...Object.values(manifest.players), ...(manifest.objects ? [manifest.objects] : [])]
-  const urls = [...new Set(arts.flatMap((art) => art.art))]
+  const urls = [...new Set(arts.flatMap(groupPathsOf))]
 
   if (manifest.format !== SET_FORMAT) {
     const jsons = await Promise.all(urls.map((url) => store.artGroup(url)))
@@ -576,7 +587,7 @@ function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, un
 
   for (const [slot, info] of Object.entries(manifest.players)) {
     const set = new ArtSet(
-      info.art.map((url) => groups.indexOf(url)),
+      groupPathsOf(info).map((url) => groups.indexOf(url)),
       groups.jsonOf,
     )
 
@@ -618,11 +629,13 @@ function playerByLooks(
   }
 
   const names = new Map<string, number>()
+  // drawn in each look's colours already
+  const sides = info.sides ? [groups.indexOf(info.sides.art)] : []
 
   const lookSets = info.looks.map((look) => {
     const lookGroups = look.art.map((art) => groups.indexOf(info.art[art], look.swaps))
 
-    return new ArtSet(lookGroups, groups.jsonOf, names)
+    return new ArtSet([...lookGroups, ...sides], groups.jsonOf, names)
   })
 
   return playerOf(slot, info, lookSets[0], new Map(lookSets.map((set, index) => [String(index), set])))
@@ -634,17 +647,15 @@ function missingReasonOf(slot: string, info: ManifestPlayerFormat4, failed: Map<
     return new Error(`load replay: player ${slot} has no looks`)
   }
 
-  for (const look of info.looks) {
-    for (const art of look.art) {
-      const reason = failed.get(info.art[art])
+  const paths = info.looks.flatMap((look) => look.art.map((art) => info.art[art]))
 
-      if (reason !== undefined) {
-        return errorOf(reason)
-      }
-    }
+  if (info.sides) {
+    paths.push(info.sides.art)
   }
 
-  return undefined
+  const failedPath = paths.find((path) => failed.has(path))
+
+  return failedPath === undefined ? undefined : errorOf(failed.get(failedPath))
 }
 
 const errorOf = (reason: unknown) => (reason instanceof Error ? reason : new Error(String(reason)))
@@ -681,8 +692,8 @@ function addPack(drawable: Drawable, pack: Pack) {
 
 const setsOf = (drawable: Drawable) => [...new Set(drawable.sets.values())]
 
-// startFramesOf is every frame a player (in each of their looks) or the objects (by look) show in the first seconds,
-// with the set it's drawn with
+// startFramesOf is every frame a player (in each of their looks, facing either way) or the objects (by look) show in the
+// first seconds, with the set it's drawn with
 function startFramesOf(art: ManifestArt, drawable: Drawable): Array<[ArtSet, Frame]> {
   const starts: Array<[ArtSet | undefined, number[]]> = art.startByLook
     ? Object.entries(art.startByLook).map(([look, indexes]) => [drawable.sets.get(look), indexes])
@@ -702,7 +713,7 @@ function startFramesOf(art: ManifestArt, drawable: Drawable): Array<[ArtSet, Fra
 function framesOf(animations: Animations, index: number): Frame[] {
   const frameNumbers = [...(animations.byIndex.get(index)?.animation.frames.keys() ?? [])]
 
-  return frameNumbers.flatMap((frameNumber) => animations.frame(index, frameNumber) ?? [])
+  return frameNumbers.flatMap((frameNumber) => animations.bothFacings(index, frameNumber))
 }
 
 // sheetsDrawn collects the sheets a frame of a set draws, the first candidate of each piece
