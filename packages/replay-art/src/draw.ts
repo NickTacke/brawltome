@@ -110,6 +110,9 @@ function drawFrame(
   place: Matrix,
   alpha: number,
 ): boolean {
+  // on a small canvas the browser's own setting skips pixels and leaves the outlines jagged
+  ctx.imageSmoothingQuality = 'medium'
+
   const drawn = eachDraw(set, weapon, frame, place, replay.isLoaded, (ref, a, b, c, d, e, f, opacity) => {
     const group = replay.groups[groupOf(ref)]
     const piece = group?.json.pieces[pieceOf(ref)]
