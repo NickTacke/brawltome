@@ -1,5 +1,6 @@
 // one step of the game as a match the drawing takes
 
+import type { Look } from '@brawltome/game-core'
 import type { Match, PlayerInfo } from '@brawltome/match-drawing'
 import { prepareMatch, withPlayers } from '@brawltome/match-drawing'
 import type {
@@ -9,7 +10,6 @@ import type {
   ReplayPlayerState,
   ReplayTimelineInput,
 } from '@brawltome/replay-core'
-import type { Look } from '../game/look'
 import { STEP_MS } from '../game/pace'
 import type { ArtNames } from './about-game'
 

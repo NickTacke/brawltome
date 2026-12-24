@@ -1,9 +1,7 @@
 // how a try at a combo went, from the strings the game's thread reports
+import type { Hit, Moment, StringSoFar } from '@brawltome/game-core'
+import { STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core'
 import { moveNotation } from '@brawltome/replay-core'
-import type { Look } from '../game/look'
-import { lastOf } from '../game/look'
-import type { Hit, StringSoFar } from './string-counter'
-import { STRING_ENDS_AFTER_STEPS } from './string-counter'
 
 export type Verdict = { kind: 'landed' | 'late' | 'dropped'; text: string }
 
@@ -62,12 +60,12 @@ export function createAttempt(moves: string[]) {
       isSettled = false
     },
     // the verdict, once: on the step it is settled
-    read: (look: Look, strings: StringSoFar[]): Verdict | undefined => {
+    read: ({ step, events, players }: Moment, strings: StringSoFar[]): Verdict | undefined => {
       if (isSettled || moves.length === 0) {
         return undefined
       }
 
-      const attack = look.events.findLast((event) => event.type === 'attack' && event.player === 1)
+      const attack = events.findLast((event) => event.type === 'attack' && event.player === 1)
 
       string = strings.at(-1) ?? string
 
@@ -80,11 +78,11 @@ export function createAttempt(moves: string[]) {
         lastTried = moveNotation(attack.move ?? '')
       }
 
-      if (strings.length > 0 || lastOf(look.state['2']?.hitstun)) {
-        stunnedAt = look.endStep
+      if (strings.length > 0 || players[2].isStunned) {
+        stunnedAt = step
       }
 
-      const verdict = judge(look.endStep - stunnedAt > STRING_ENDS_AFTER_STEPS + 1)
+      const verdict = judge(step - stunnedAt > STRING_ENDS_AFTER_STEPS + 1)
 
       isSettled = verdict !== undefined
 

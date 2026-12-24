@@ -1,53 +1,55 @@
 import { describe, expect, test } from 'bun:test'
-import type { Look } from '../src/game/look'
+import type { Button, Moment, Start } from '@brawltome/game-core'
 import type { Setup } from '../src/game/messages'
 import { createPractice } from '../src/game/practice'
-import { BUTTON_BITS } from '../src/input/buttons'
-import { lookAt } from './support/look'
+import { momentAt } from './support/look'
 
-type Change = (look: Look, step: number) => Look
+type Change = (moment: Moment, step: number) => Moment
+
+const about = { format: 1, patch: '11.00', steps: 8700, players: [] }
 
 // a game that stands still, but for what a test changes in it
-function fakeGame(change: Change = (look) => look) {
-  const calls: string[] = []
-  const held: Record<number, number> = {}
-  let step = 0
+function fakeGame(change: Change = (moment) => moment) {
+  const starts: Start[] = []
+  const held: Record<number, Button[]> = {}
+  let played = 0
+
+  const step = () => {
+    played++
+
+    return change(momentAt(played), played)
+  }
 
   return {
-    calls,
+    about,
+    starts,
     held,
-    restore: () => {
-      calls.push('restore')
-      step = 0
-    },
-    hold: (slot: number, buttons: number) => {
-      held[slot] = buttons
-    },
-    setDamage: (slot: number, damage: number) => {
-      calls.push(`damage ${slot} ${damage}`)
-    },
-    setWeapon: (slot: number, weapon: string) => {
-      calls.push(`weapon ${slot} ${weapon}`)
-    },
-    step: () => {
-      step++
+    reset: (start: Start = {}) => {
+      starts.push(start)
+      played = 0
 
-      return change(lookAt({ step }), step)
+      return step()
     },
+    hold: (slot: number, buttons: Iterable<Button>) => {
+      held[slot] = [...buttons]
+    },
+    step,
   }
 }
 
+const holding = (...buttons: Button[]) => ({ buttons, isNeutralFirst: true })
+
 const setup: Setup = { weapon: 'Hammer', damage: 60, opponent: 'stands' }
 
-function stepsUntilRestore(game: ReturnType<typeof fakeGame>, held: number, most: number): number {
+function stepsUntilReset(game: ReturnType<typeof fakeGame>, held: Button[], most: number): number {
   const practice = createPractice(game)
 
-  game.calls.length = 0
+  game.starts.length = 0
 
   for (let step = 1; step <= most; step++) {
-    practice.step(held)
+    practice.step(holding(...held))
 
-    if (game.calls.includes('restore')) {
+    if (game.starts.length > 0) {
       return step
     }
   }
@@ -63,40 +65,36 @@ describe('practice', () => {
     practice.change(setup)
     practice.reset()
 
-    const once = ['restore', 'weapon 1 Hammer', 'damage 2 60']
+    const start = { 1: { weapon: 'Hammer' }, 2: { damage: 60 } }
 
-    expect(game.calls).toEqual(['restore', ...once, ...once])
+    expect(game.starts).toEqual([{}, start, start])
   })
 
   test('starts over soon after a knockout', () => {
-    const game = fakeGame((look, step) => (step >= 10 ? lookAt({ step, players: { '2': { status: 'ko' } } }) : look))
+    const game = fakeGame((moment, step) => (step >= 10 ? momentAt(step, { status: 'ko' }) : moment))
 
-    expect(stepsUntilRestore(game, 0, 200)).toBeWithin(45, 55)
+    expect(stepsUntilReset(game, [], 200)).toBeWithin(45, 55)
   })
 
   test('starts over before the saved match ends, sooner when nothing goes on', () => {
-    expect(stepsUntilRestore(fakeGame(), 0, 9000)).toBe(6001)
-    expect(stepsUntilRestore(fakeGame(), BUTTON_BITS.left, 9000)).toBe(8701)
+    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(6001)
+    expect(stepsUntilReset(fakeGame(), ['left'], 9000)).toBe(8701)
   })
 
   test('holds what the player holds, and the opponent does as asked', () => {
-    const game = fakeGame((look, step) => ({
-      ...look,
-      state: { ...look.state, '2': { ...look.state['2'], hitstun: [[step, true]], lastHit: [[step, step]] } },
-    }))
-
+    const game = fakeGame((_moment, step) => momentAt(step, { isStunned: true, lastHitAt: step }))
     const practice = createPractice(game, () => 0.99)
-    const held: number[] = []
+    const held: boolean[] = []
 
     practice.change({ ...setup, opponent: 'dodges out' })
 
     for (let step = 0; step < 4; step++) {
-      practice.step(BUTTON_BITS.light)
-      held.push(game.held[2])
+      practice.step(holding('light'))
+      held.push(game.held[2].includes('dodge'))
     }
 
-    expect(game.held[1]).toBe(BUTTON_BITS.light)
+    expect(game.held[1]).toEqual(['light'])
     // the first step comes before a way out was picked again, and dodge is pressed every other step
-    expect(held.map((buttons) => (buttons & BUTTON_BITS.dodge) !== 0)).toEqual([true, false, true, false])
+    expect(held).toEqual([true, false, true, false])
   })
 })

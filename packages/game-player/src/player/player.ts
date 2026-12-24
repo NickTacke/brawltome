@@ -1,9 +1,9 @@
 // one player on a page. it loops a combo's recording until someone clicks it, and then the page's game goes on from the
 // same start. out of view it does nothing
+import type { StringSoFar } from '@brawltome/game-core'
 import type { Verdict } from '../combo/attempt'
 import type { Combo } from '../combo/combo'
 import { loadCombo } from '../combo/combo'
-import type { StringSoFar } from '../combo/string-counter'
 import type { Opponent } from '../game/opponent'
 import { sharedGameAt } from '../game/shared-game'
 import type { InputSettings } from '../input/held-buttons'

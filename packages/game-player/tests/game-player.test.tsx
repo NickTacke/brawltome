@@ -5,7 +5,7 @@ import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { GamePlayer } from '../src/GamePlayer'
-import { DEFAULT_KEYS, NEUTRAL_FIRST_BIT } from '../src/input/buttons'
+import { DEFAULT_KEYS } from '../src/input/buttons'
 import { listenToButtons } from '../src/input/held-buttons'
 
 type Answering = (url: string) => Promise<Response>
@@ -158,7 +158,7 @@ test('a game that is not there says so and can be tried again', async () => {
   expect(stateNow()).toBe('loading')
 })
 
-test('the keys held become the bits of the game', () => {
+test('the keys held become the buttons of the game', () => {
   const press = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent(type, { code, cancelable: true, ...init })
 
@@ -175,20 +175,21 @@ test('the keys held become the bits of the game', () => {
   // a tap between two pictures counts for one
   press('keydown', 'KeyJ')
   press('keyup', 'KeyJ')
-  expect([buttons.take(), buttons.take()]).toEqual([128, 0])
+  expect(buttons.take()).toEqual({ buttons: ['light'], isNeutralFirst: true })
+  expect(buttons.take().buttons).toEqual([])
 
   press('keydown', 'KeyW')
   press('keydown', 'ArrowRight')
-  expect(buttons.take()).toBe(1 + 8 + NEUTRAL_FIRST_BIT)
+  expect(new Set(buttons.take().buttons)).toEqual(new Set(['up', 'right']))
 
   settings.isNeutralFirst = false
-  expect(buttons.take()).toBe(1 + 8)
+  expect(buttons.take().isNeutralFirst).toBe(false)
 
   // a key keeps the button it was pressed for when the keys change under it
   settings.keys = { ...DEFAULT_KEYS, up: 'KeyT' }
   press('keyup', 'KeyW')
   press('keyup', 'ArrowRight')
-  expect(buttons.take()).toBe(0)
+  expect(buttons.take().buttons).toEqual([])
 
   // the browser keeps its own shortcuts
   expect(press('keydown', 'KeyD', { metaKey: true }).defaultPrevented).toBe(false)
@@ -196,9 +197,9 @@ test('the keys held become the bits of the game', () => {
 
   window.dispatchEvent(new Event('blur'))
   buttons.take()
-  expect(buttons.take()).toBe(0)
+  expect(buttons.take().buttons).toEqual([])
 
   buttons.stop()
   press('keydown', 'KeyJ')
-  expect(buttons.take()).toBe(0)
+  expect(buttons.take().buttons).toEqual([])
 })

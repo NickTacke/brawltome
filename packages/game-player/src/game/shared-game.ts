@@ -1,11 +1,11 @@
 // the one game of a page, which any number of players take turns with. a game takes hundreds of megabytes, so it loads
 // when the first of them wants it and there is never a second
-import type { Answer, Ask, Setup, Stepped } from './messages'
+import type { Answer, Ask, Held, Setup, Stepped } from './messages'
 import { startWorker } from './start-worker'
 
 export type Session = {
   // asks for the steps due at this picture, with what is held
-  picture: (at: number, held: number, speed: number) => void
+  picture: (at: number, held: Held, speed: number) => void
   change: (setup: Setup) => void
   reset: () => void
   leave: () => void

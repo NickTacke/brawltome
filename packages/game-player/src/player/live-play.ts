@@ -1,8 +1,8 @@
 // the page's own player in the game: what is held goes in, and what to draw comes out
+import type { StringSoFar } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
 import type { Verdict } from '../combo/attempt'
 import { createAttempt } from '../combo/attempt'
-import type { StringSoFar } from '../combo/string-counter'
 import type { Setup, Stepped } from '../game/messages'
 import type { Session, SharedGame } from '../game/shared-game'
 import type { InputSettings } from '../input/held-buttons'
@@ -40,15 +40,15 @@ export function startLivePlay(options: LivePlayOptions) {
   let startOverAt: number | null = null
   let usedAt: number | null = null
 
-  const onStep = ({ look, strings, at, owed }: Stepped) => {
-    last = reader.matchOf(look, last)
+  const onStep = ({ moment, strings, at, owed }: Stepped) => {
+    last = reader.matchOf(moment.look, last)
     between.add(last, { askedAt: at, arrivedAt: performance.now(), owed })
 
     for (const string of strings) {
       options.onString(string)
     }
 
-    const verdict = attempt.read(look, strings)
+    const verdict = attempt.read(moment, strings)
 
     if (verdict) {
       startOverAt = performance.now() + verdictMs
@@ -97,7 +97,7 @@ export function startLivePlay(options: LivePlayOptions) {
     picture: (nowMs: number, speed: number): Moment | undefined => {
       const held = buttons.take()
 
-      if (held !== 0) {
+      if (held.buttons.length > 0) {
         usedAt = nowMs
       }
 

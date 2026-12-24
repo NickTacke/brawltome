@@ -1,6 +1,8 @@
-// what the player holds on a keyboard or a controller, as the game's own bits
-import type { Button, Keys } from './buttons'
-import { BUTTON_BITS, BUTTONS, NEUTRAL_FIRST_BIT } from './buttons'
+// what the player holds on a keyboard or a controller
+import type { Button } from '@brawltome/game-core'
+import type { Held } from '../game/messages'
+import type { Keys } from './buttons'
+import { BUTTONS } from './buttons'
 
 export type InputSettings = { keys: Keys; isNeutralFirst: boolean }
 
@@ -46,17 +48,6 @@ function pressedOn(pad: Gamepad): Button[] {
   return pressed
 }
 
-function bitsOf(held: Set<Button>, isNeutralFirst: boolean): number {
-  const isNeutralWanted = isNeutralFirst && held.has('up')
-  let bits = isNeutralWanted ? NEUTRAL_FIRST_BIT : 0
-
-  for (const button of held) {
-    bits += BUTTON_BITS[button]
-  }
-
-  return bits
-}
-
 export function listenToButtons(settings: () => InputSettings) {
   // the button a key was pressed for, so changing the keys never leaves one held
   const heldKeys = new Map<string, Button>()
@@ -90,13 +81,13 @@ export function listenToButtons(settings: () => InputSettings) {
 
   return {
     // called once a picture. a key pressed and let go since the last one counts too
-    take: (): number => {
+    take: (): Held => {
       const pad = navigator.getGamepads().find((one) => one?.connected)
       const held = new Set([...tapped, ...heldKeys.values(), ...(pad ? pressedOn(pad) : [])])
 
       tapped.clear()
 
-      return bitsOf(held, settings().isNeutralFirst)
+      return { buttons: [...held], isNeutralFirst: settings().isNeutralFirst }
     },
     stop: () => {
       window.removeEventListener('keydown', onKey)

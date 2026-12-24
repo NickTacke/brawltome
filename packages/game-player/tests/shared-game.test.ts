@@ -2,7 +2,7 @@ import { expect, mock, test } from 'bun:test'
 import type { Answer, Ask, Setup } from '../src/game/messages'
 import type { Holder } from '../src/game/shared-game'
 import { createSharedGame } from '../src/game/shared-game'
-import { lookAt } from './support/look'
+import { momentAt } from './support/look'
 
 const setup: Setup = { weapon: 'Sword', damage: 0, opponent: 'stands' }
 
@@ -41,7 +41,7 @@ const holder = () => ({ setup, onReady: mock(), onStep: mock(), onLeft: mock(), 
 
 const stepped = (turn: number): Answer => ({
   kind: 'stepped',
-  look: lookAt({ step: 1 }),
+  moment: momentAt(1),
   strings: [],
   turn,
   at: 0,
@@ -64,7 +64,7 @@ test('two players take turns with one game', () => {
   // what the first one asked for, or still asks for, is nobody's any more
   const askedBefore = workers[0].asked.length
 
-  firstSession.picture(0, 0, 1)
+  firstSession.picture(0, { buttons: [], isNeutralFirst: true }, 1)
   firstSession.leave()
   workers[0].answer(stepped(1))
   workers[0].answer(stepped(2))
@@ -80,7 +80,7 @@ test('a game that is still loading starts with the last setup asked for', () => 
   const session = game.take(holder())
 
   session.change({ ...setup, damage: 60 })
-  session.picture(0, 0, 1)
+  session.picture(0, { buttons: [], isNeutralFirst: true }, 1)
   workers[0].answer({ kind: 'ready' })
 
   expect(workers[0].asked.map(({ kind }) => kind)).toEqual(['open', 'setup'])

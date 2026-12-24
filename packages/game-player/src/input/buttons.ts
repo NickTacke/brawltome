@@ -1,24 +1,12 @@
-export type Button = 'up' | 'down' | 'left' | 'right' | 'jump' | 'light' | 'heavy' | 'dodge'
+import type { Button } from '@brawltome/game-core'
 
-export const BUTTONS: readonly Button[] = ['up', 'left', 'down', 'right', 'jump', 'light', 'heavy', 'dodge']
+// the buttons with a key of their own, in the order a page asks for them
+export const BUTTONS = ['up', 'left', 'down', 'right', 'jump', 'light', 'heavy', 'dodge'] as const satisfies Button[]
 
-// the game's own bits for what is held
-export const BUTTON_BITS: Record<Button, number> = {
-  up: 1,
-  down: 2,
-  left: 4,
-  right: 8,
-  jump: 16,
-  heavy: 64,
-  light: 128,
-  dodge: 256,
-}
-
-// the game's "Prioritize neutral over side": with it up, right and light is a neutral light, without it a side light
-export const NEUTRAL_FIRST_BIT = 32
+export type KeyButton = (typeof BUTTONS)[number]
 
 // a key for each button, as KeyboardEvent.code names them
-export type Keys = Record<Button, string>
+export type Keys = Record<KeyButton, string>
 
 export const DEFAULT_KEYS: Keys = {
   up: 'KeyW',
@@ -43,23 +31,4 @@ export function keyLabel(code: string): string {
   return arrows[code] ?? name
 }
 
-// how an input of a combo is pressed, toward an opponent on the right
-const buttonsByInput: Record<string, Button[]> = {
-  nlight: ['light'],
-  slight: ['right', 'light'],
-  dlight: ['down', 'light'],
-  nair: ['light'],
-  sair: ['right', 'light'],
-  dair: ['down', 'light'],
-  rec: ['heavy'],
-  gp: ['down', 'heavy'],
-  nsig: ['heavy'],
-  ssig: ['right', 'heavy'],
-  dsig: ['down', 'heavy'],
-  jump: ['right', 'jump'],
-  'chase dodge': ['right', 'dodge'],
-}
-
-export function buttonsOfInput(input: string): Button[] {
-  return buttonsByInput[input] ?? []
-}
+export const hasKey = (button: Button): button is KeyButton => button !== 'throw'

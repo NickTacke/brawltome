@@ -1,6 +1,7 @@
+import { buttonsOf } from '@brawltome/game-core'
 import type { Ref } from 'react'
 import type { Keys } from '../input/buttons'
-import { buttonsOfInput, keyLabel } from '../input/buttons'
+import { hasKey, keyLabel } from '../input/buttons'
 
 type InputsProps = { inputs: string[]; keys: Keys; listRef: Ref<HTMLDivElement> }
 
@@ -12,9 +13,11 @@ export function Inputs({ inputs, keys, listRef }: InputsProps) {
     <div ref={listRef} className="btg-inputs">
       {numbered.map(({ input, id }) => (
         <span key={id} className="btg-input">
-          {buttonsOfInput(input).map((button) => (
-            <kbd key={button}>{keyLabel(keys[button])}</kbd>
-          ))}
+          {buttonsOf(input)
+            .filter(hasKey)
+            .map((button) => (
+              <kbd key={button}>{keyLabel(keys[button])}</kbd>
+            ))}
           <span>{input}</span>
         </span>
       ))}

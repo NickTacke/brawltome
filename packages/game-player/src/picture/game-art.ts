@@ -5,13 +5,11 @@ import type { ArtAdapter, Match, OnDemandArt } from '@brawltome/match-drawing'
 import { brawltomeArt } from '@brawltome/match-drawing'
 import type { ReplayPlayerState } from '@brawltome/replay-core'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'
-import type { AboutGame } from './about-game'
 import { loadAbout, loadArtNames } from './about-game'
 import type { LookReader } from './match-of-look'
 import { createLookReader } from './match-of-look'
 
 export type GameArt = {
-  about: AboutGame
   art: ArtAdapter & OnDemandArt
   reader: LookReader
   // everything these matches show
@@ -52,7 +50,6 @@ async function loadGameArt(gameUrl: string): Promise<GameArt> {
     names.animations.flatMap(([animationClass], index) => (animationClass === wanted ? [index] : []))
 
   return {
-    about,
     art,
     reader,
     loadMatches: async (matches) => {
@@ -73,7 +70,7 @@ async function loadGameArt(gameUrl: string): Promise<GameArt> {
       ])
     },
     loadWeapon: async (weapon) => {
-      const weaponClass = about.weapons[weapon]
+      const weaponClass = about.players.find(({ slot }) => slot === 1)?.weapons[weapon]
 
       if (!weaponClass) {
         throw new Error(`the game of ${gameUrl} has no ${weapon}`)

@@ -1,5 +1,6 @@
-import type { GameEvent, Look, StepState } from '../../src/game/look'
+import type { GameEvent, Look, Moment, PlayerNow } from '@brawltome/game-core'
 
+type StepState = Look['state'][string]
 type Player = { hitstun?: boolean; damage?: number; status?: string; animation?: StepState['animation']; x?: number }
 
 type LookParts = {
@@ -46,3 +47,29 @@ export const hit = (step: number, move: string): GameEvent => ({
   move,
   damage: 10,
 })
+
+const standing: PlayerNow = {
+  x: 0,
+  y: 0,
+  weapon: 'Sword',
+  move: '',
+  damage: 0,
+  status: 'live',
+  isStunned: false,
+  isDodging: false,
+  isInAir: false,
+  isFacingRight: true,
+  airJumpsUsed: 0,
+  lastHitAt: undefined,
+}
+
+// the same as the game's core gives it
+export function momentAt(step: number, them: Partial<PlayerNow> = {}, events: GameEvent[] = []): Moment {
+  return {
+    step,
+    events,
+    players: { 1: standing, 2: { ...standing, ...them } },
+    isOver: false,
+    look: lookAt({ step, events }),
+  }
+}

@@ -1,91 +1,80 @@
-// two players in the saved game: the page's own player, and one that does as asked
-import type { StringSoFar } from '../combo/string-counter'
-import { createStringCounter } from '../combo/string-counter'
-import type { Look } from './look'
-import { lastOf } from './look'
-import type { Setup } from './messages'
+// two players in the game: the page's own player, and one that does as asked
+import type { Game, Moment, Start, StringSoFar } from '@brawltome/game-core'
+import { createStringCounter } from '@brawltome/game-core'
+import type { Held, Setup } from './messages'
 import { createOpponent } from './opponent'
-import type { StartedGame } from './started-game'
 
-// what the saved game starts with
-const savedWeapon = 'Sword'
 const afterKnockoutSteps = 40
 const justHitSteps = 70
 
-// the saved match lasts three minutes and the game grows its biggest table near the end, which holds up ten steps at
-// once. so it starts over before that, in a quiet moment when there is one
-const quietAfterSteps = 6000
+// the game grows its biggest table near the end of the saved match, which holds up ten steps at once. so it starts over
+// before that, in a quiet moment when there is one
+const quietBeforeEndSteps = 2700
 const quietSteps = 90
-const lastStep = 8700
 
-type PracticeGame = Pick<StartedGame, 'restore' | 'hold' | 'setDamage' | 'setWeapon' | 'step'>
+type PracticeGame = Pick<Game, 'about' | 'reset' | 'hold' | 'step'>
 
-const isOut = (look: Look) => ['1', '2'].some((slot) => lastOf(look.state[slot]?.status) !== 'live')
+const isOut = ({ players }: Moment) => players[1].status !== 'live' || players[2].status !== 'live'
 
-const stepsSinceHit = (look: Look) => look.endStep - (lastOf(look.state['2']?.lastHit) ?? Number.NEGATIVE_INFINITY)
+const stepsSinceHit = ({ step, players }: Moment) => step - (players[2].lastHitAt ?? Number.NEGATIVE_INFINITY)
 
 export function createPractice(game: PracticeGame, random?: () => number) {
   const counter = createStringCounter()
   const opponent = createOpponent(random)
-  let setup: Setup = { weapon: savedWeapon, damage: 0, opponent: 'stands' }
+  const lastStep = game.about.steps
+  let start: Start = {}
+  let opponentDoes: Setup['opponent'] = 'stands'
   let playedSteps = 0
   let startOverAt = Number.POSITIVE_INFINITY
 
   const reset = () => {
-    game.restore()
     counter.clear()
     playedSteps = 0
     startOverAt = Number.POSITIVE_INFINITY
 
-    if (setup.weapon !== savedWeapon) {
-      game.setWeapon(1, setup.weapon)
-    }
-
-    if (setup.damage > 0) {
-      game.setDamage(2, setup.damage)
-    }
-
-    return game.step()
+    return game.reset(start)
   }
 
-  let look = reset()
+  let moment = reset()
 
-  const isTimeToStartOver = (held: number) => {
-    const isQuiet = held === 0 && stepsSinceHit(look) > quietSteps
+  const isTimeToStartOver = ({ buttons }: Held) => {
+    const isQuiet = buttons.length === 0 && stepsSinceHit(moment) > quietSteps
+    const isNearEnd = playedSteps > lastStep - quietBeforeEndSteps
 
-    return playedSteps > startOverAt || playedSteps > lastStep || (playedSteps > quietAfterSteps && isQuiet)
+    return playedSteps > startOverAt || playedSteps > lastStep || (isNearEnd && isQuiet)
   }
 
   return {
-    look: () => look,
+    moment: () => moment,
     reset: () => {
-      look = reset()
+      moment = reset()
     },
-    change: (next: Setup) => {
-      setup = next
-      look = reset()
+    change: ({ weapon, damage, opponent: next }: Setup) => {
+      start = { 1: { weapon }, 2: { damage } }
+      opponentDoes = next
+      moment = reset()
     },
     // one step on with these buttons held. the string so far when it had a hit
-    step: (held: number): StringSoFar | undefined => {
-      const wasJustHit = stepsSinceHit(look) < justHitSteps
+    step: (held: Held): StringSoFar | undefined => {
+      const wasJustHit = stepsSinceHit(moment) < justHitSteps
 
-      game.hold(1, held)
-      game.hold(2, opponent.held(setup.opponent, { step: playedSteps, wasJustHit }))
-      look = game.step()
+      game.hold(1, held.buttons, held)
+      game.hold(2, opponent.held(opponentDoes, { step: playedSteps, wasJustHit }))
+      moment = game.step()
       playedSteps++
 
-      if (!lastOf(look.state['2']?.hitstun)) {
+      if (!moment.players[2].isStunned) {
         opponent.turn()
       }
 
-      const string = counter.read(look)
+      const string = counter.read(moment)
 
-      if (isOut(look) && startOverAt === Number.POSITIVE_INFINITY) {
+      if (isOut(moment) && startOverAt === Number.POSITIVE_INFINITY) {
         startOverAt = playedSteps + afterKnockoutSteps
       }
 
       if (isTimeToStartOver(held)) {
-        look = reset()
+        moment = reset()
       }
 
       return string

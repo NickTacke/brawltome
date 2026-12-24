@@ -1,6 +1,6 @@
+import type { Look } from '@brawltome/game-core'
 import { fetchJson } from '../fetch-json'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'
-import type { Look } from '../game/look'
 
 export type Press = {
   // the steps it is held from and until

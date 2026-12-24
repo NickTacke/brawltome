@@ -41,29 +41,22 @@ kilobytes. A player that is scrolled out of view does nothing.
 
 The package holds no part of the game. Everything of it comes from `gameUrl`:
 
-| File | |
-| --- | --- |
-| `game.json` | the patch, the two players' names, and the animation class of each weapon |
-| `game.wasm` | the game as WebAssembly |
-| `save.bin` | the part of the started game's memory that play begins with |
-| `more.bin` | the part that comes in during play |
-| `whole.bin` | all of that memory. The odd piece the other two lack is taken from it, with a `Range` request |
-| `art/` | the art of both players and the map, with its `manifest.json` |
-| `combos/list.json`, `combos/<id>.json` | the combos, and `combos/standing.json` for free play before it starts |
+- the files of [`@brawltome/game-core`](../game-core#where-the-files-come-from)
+- `art/`, the art of both players and the map, with its `manifest.json`
+- `combos/list.json` and `combos/<id>.json`, with `combos/standing.json` for free play before it starts
 
-The files need `Access-Control-Allow-Origin` for the site. The first four compress well, and `whole.bin` must stay
-uncompressed for its ranges. A site with a content security policy allows `worker-src blob:` and
-`script-src 'wasm-unsafe-eval'`.
+The files need `Access-Control-Allow-Origin` for the site. A site with a content security policy allows
+`worker-src blob:` and `script-src 'wasm-unsafe-eval'`.
 
 ## Inside
 
-- `src/game/` is the game's own thread: the saved memory, the steps, the opponent, and the one game a page shares.
-- `src/combo/` works out strings, whether they were true, and how a try went.
+- `src/game/` is the game's own thread: how many steps a picture takes, the opponent, and the one game a page shares.
+- `src/combo/` loads the combos and says how a try went.
 - `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
   between two steps.
 - `src/player/` ties those together on a canvas, and `src/GamePlayer.tsx` is the component around it.
-- **Depends on** `@brawltome/replay-core`, and on `@brawltome/match-drawing`, which the build bundles in with the
-  worker's code.
+- **Depends on** `@brawltome/game-core` for the game, `@brawltome/replay-core`, and `@brawltome/match-drawing`, which the
+  build bundles in with the worker's code.
 
 `bun run demo` shows every combo at <http://127.0.0.1:3310>, and free play at `/?free`. It takes the files from
 `bun demo/scripts/serve-files.ts <folder>`.
