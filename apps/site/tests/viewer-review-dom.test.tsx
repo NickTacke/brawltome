@@ -38,6 +38,7 @@ const viewer: ReplayViewerHandle = {
   getCanvas: () => null,
   drawStill: () => false,
   setClip: () => null,
+  makeVideo: async () => new Blob(),
 }
 
 function keepReview(next: ViewerReviewMode): void {

@@ -24,6 +24,7 @@ const viewer: ReplayViewerHandle = {
   getStep: () => 0,
   getCanvas: () => null,
   drawStill: () => false,
+  makeVideo: async () => new Blob(),
   setClip: (next) => {
     // the viewer keeps an end a second from the other
     const kept = { ...next, fromStep: Math.min(next.fromStep, next.toStep - 63) }
