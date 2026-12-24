@@ -72,6 +72,8 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
   have. `drawPlayer` picks by the pose's `facingRight`. The loader fetches the sides whole before `loadReplay` resolves:
   they're small, up to about 250 kB. An export from before the sides has none, and such a player is drawn as if both
   were the same, as they are when any of the sides' files fails to load.
+- A sidekick with a torso for both sides, which only R2D2 has, has the other one in its own art group, named by the way
+  it's seen. `drawObject` picks by the pose's matrix: one that mirrors the object faces left.
 - `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows,
   facing either way.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a
