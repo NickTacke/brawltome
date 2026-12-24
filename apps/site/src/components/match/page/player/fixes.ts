@@ -1,5 +1,6 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
 import { ADVANTAGE_STOCK_DAMAGE, EARLY_KO_DAMAGE } from '@brawltome/contracts/match-insights-rules'
+import { isTimed } from '../../places'
 import { weaponMoveCode } from '../../review/move-notation'
 import type { MatchStory, StoryHit, StoryKo, StoryMoment } from '../match-story'
 import type { CountedMove, Finding } from './finding'
@@ -99,13 +100,21 @@ function isEarly({ damage, isByTeammate }: StoryKo): boolean {
   return damage < EARLY_KO_DAMAGE && !isByTeammate
 }
 
+function earlyTitle(story: MatchStory, { killer, victim }: StoryKo): string {
+  if (killer === null || killer === victim) {
+    return 'Fell out early'
+  }
+
+  return isTimed(story) ? 'KO’d early' : 'Stock lost early'
+}
+
 // a stock that went early costs the damage it still had in it
 function earlyStockFixes(story: MatchStory, slot: number): Finding[] {
   const early = story.kos.filter((ko) => ko.victim === slot && isEarly(ko))
 
   return early.map((ko) => ({
     key: `early-${ko.timeMs}`,
-    title: ko.killer === null || ko.killer === slot ? 'Fell out early' : 'Stock lost early',
+    title: earlyTitle(story, ko),
     count: 1,
     damage: ADVANTAGE_STOCK_DAMAGE - ko.damage,
     note: null,

@@ -47,7 +47,7 @@ const matchPlayerSummarySchema = z
     damageDealt: z.number(),
     // null for a stock match, which the game doesn't score
     score: z.number().int().nullable(),
-    // the side that fell least wins a stock match, the side that scored most a timed one; a tie has two winners
+    // the side with the most stocks left wins a stock match, the side that scored most a timed one; a tie has two winners
     isWinner: z.boolean(),
   })
   .strict()

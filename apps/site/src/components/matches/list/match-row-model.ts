@@ -45,7 +45,7 @@ function total(side: RowPlayer[], pick: (player: RowPlayer) => number): number {
   return side.reduce((sum, player) => sum + pick(player), 0)
 }
 
-// the winners first, then a timed match by score and a stock match by who fell least. the summary doesn't say when
+// the winners first, then a timed match by score and a stock match by who has the most stocks left. the summary doesn't say when
 // a stocked-out player went out, so two who lost every stock are told apart by their KOs; that orders the portraits,
 // but isn't a place anyone can be told they finished in
 function placeOrder(left: RowPlayer, right: RowPlayer): number {
@@ -82,6 +82,24 @@ function fallsOf(player: RowPlayer): number {
   return player.deaths
 }
 
+// a timed match's points, or the stocks each side took. uneven sides don't have as many to take, so theirs are the
+// stocks they have left
+function scoresOf(match: RowMatch, first: RowPlayer[], second: RowPlayer[]): [number, number] {
+  if (isTimed(match)) {
+    return [total(first, scoreOf), total(second, scoreOf)]
+  }
+
+  const { stocks } = match
+
+  if (stocks !== null && first.length !== second.length) {
+    const leftOf = (side: RowPlayer[]) => side.length * stocks - total(side, fallsOf)
+
+    return [leftOf(first), leftOf(second)]
+  }
+
+  return [total(second, fallsOf), total(first, fallsOf)]
+}
+
 // the visitor's side first in a match they played, the winners first otherwise
 export function rowViewOf(match: RowMatch, yourId: number | null): RowView {
   const sides = sidesOf(match)
@@ -97,24 +115,9 @@ export function rowViewOf(match: RowMatch, yourId: number | null): RowView {
   const firstSide = first ?? []
   const secondSide = second ?? []
 
-  // the same count that decides the winner: a timed match's score, or in a stock match the stocks the other side lost
-  if (isTimed(match)) {
-    return {
-      kind: 'versus',
-      first: firstSide,
-      second: secondSide,
-      firstScore: total(firstSide, scoreOf),
-      secondScore: total(secondSide, scoreOf),
-    }
-  }
+  const [firstScore, secondScore] = scoresOf(match, firstSide, secondSide)
 
-  return {
-    kind: 'versus',
-    first: firstSide,
-    second: secondSide,
-    firstScore: total(secondSide, fallsOf),
-    secondScore: total(firstSide, fallsOf),
-  }
+  return { kind: 'versus', first: firstSide, second: secondSide, firstScore, secondScore }
 }
 
 export function resultFor(match: RowMatch, yourId: number | null): RowResult | null {

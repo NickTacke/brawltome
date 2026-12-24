@@ -8,11 +8,16 @@ function stocksLostBy(story: MatchStory, side: StorySide): number {
   return story.kos.filter((ko) => side.players.some((player) => player.slot === ko.victim)).length
 }
 
+function stocksLeftOf({ players }: StorySide): number {
+  return players.reduce((total, { stocksLeft }) => total + stocksLeft, 0)
+}
+
 function pointsOf({ players }: StorySide): number {
   return players.reduce((total, { score }) => total + (score ?? 0), 0)
 }
 
-// the stocks each of two sides took, or a timed match's points, the winners' first. null when the replay
+// the stocks each of two sides took, or a timed match's points, the winners' first. uneven sides don't have as many
+// stocks to take, so theirs are the ones they have left. null when the replay
 // doesn't say who won
 export function scoreOf(story: MatchStory): Score | null {
   const [winners, losers] = story.sides
@@ -25,6 +30,10 @@ export function scoreOf(story: MatchStory): Score | null {
 
   if (isTimed(story)) {
     return { won: pointsOf(winners), lost: pointsOf(losers), isDraw }
+  }
+
+  if (winners.players.length !== losers.players.length) {
+    return { won: stocksLeftOf(winners), lost: stocksLeftOf(losers), isDraw }
   }
 
   return { won: stocksLostBy(story, losers), lost: stocksLostBy(story, winners), isDraw }

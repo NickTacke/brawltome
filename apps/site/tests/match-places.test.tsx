@@ -145,6 +145,17 @@ describe('the result of a match', () => {
     expect(scoreOf(readMatchStory(teams))).toEqual({ won: 35, lost: 22, isDraw: false })
   })
 
+  test('of an uneven one is the stocks each side has left', () => {
+    const uneven = matchOf([
+      { side: 1, stocksLeft: 0 },
+      { side: 2, stocksLeft: 0, isWinner: true },
+      { side: 2, stocksLeft: 1, isWinner: true },
+      { side: 2, stocksLeft: 0, isWinner: true },
+    ])
+
+    expect(scoreOf(readMatchStory(uneven))).toEqual({ won: 1, lost: 0, isDraw: false })
+  })
+
   test('of a draw names no winner', async () => {
     const draw = matchOf([
       { score: 4, isWinner: true },

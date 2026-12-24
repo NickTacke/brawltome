@@ -1,7 +1,7 @@
 import type { InsightSummary, SummaryPlayer } from '@brawltome/contracts'
 
-// how a side did: a timed match goes by score, a stock match by the stocks lost and, once out, by when that was
-type Standing = { side: number; isWinner: boolean; score: number; falls: number; outMs: number }
+// how a side did: a timed match goes by score, a stock match by the stocks left and, once out, by when that was
+type Standing = { side: number; isWinner: boolean; score: number; stocksLeft: number; outMs: number }
 
 export type PlacedSide = { side: number; place: number; players: SummaryPlayer[] }
 
@@ -24,7 +24,7 @@ function standingOf(summary: InsightSummary, side: number, players: SummaryPlaye
     side,
     isWinner: players.some(({ isWinner }) => isWinner),
     score: totalOf(({ score }) => score ?? 0),
-    falls: totalOf(({ falls }) => falls),
+    stocksLeft: totalOf(({ stocksLeft }) => stocksLeft),
     outMs: outMsOf(summary, players),
   }
 }
@@ -47,7 +47,7 @@ function compareStandings(left: Standing, right: Standing, isScored: boolean): n
     return left.outMs > right.outMs ? -1 : 1
   }
 
-  return Number.isFinite(left.outMs) ? 0 : left.falls - right.falls
+  return Number.isFinite(left.outMs) ? 0 : right.stocksLeft - left.stocksLeft
 }
 
 // the sides of a match from the first place down. teammates share theirs, and so do sides that are even
