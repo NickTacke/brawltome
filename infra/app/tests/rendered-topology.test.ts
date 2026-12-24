@@ -248,6 +248,7 @@ describe('rendered application topology', () => {
     site.depends_on = {}
     site.stop_grace_period = '1s'
     environment.INTERNAL_API_URL = 'https://api.brawltome.app'
+    environment.GAME_FILES_URL = 'https://game.brawltome.app'
     site.image = `ghcr.io/nicktacke/brawltome-api:${'0'.repeat(40)}`
     site.deploy = { replicas: 2 }
 
@@ -261,6 +262,7 @@ describe('rendered application topology', () => {
         'site dependencies must match the approved topology',
         'site must retain stop grace period 20s',
         'site must use the internal API origin for server calls',
+        "site must get the Learn page's game from a patch at game.brawltome.app",
         'site must use image ghcr.io/nicktacke/brawltome-site tagged with the release commit',
         'site must have exactly one replica',
         'site must retain bounded memory and PID resources',

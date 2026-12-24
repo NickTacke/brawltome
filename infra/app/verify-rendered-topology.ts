@@ -288,6 +288,13 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
     violations.push('site must use the internal API origin for server calls')
   }
 
+  if (
+    isRecord(site) &&
+    !/^https:\/\/game\.brawltome\.app\/[\d.]+$/.test(String(readPath(site, 'environment', 'GAME_FILES_URL')))
+  ) {
+    violations.push("site must get the Learn page's game from a patch at game.brawltome.app")
+  }
+
   for (const [key, file] of Object.entries(expectedSecretFiles)) {
     const secret = secrets[key]
 

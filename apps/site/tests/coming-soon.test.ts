@@ -16,7 +16,7 @@ describe('coming soon pages', () => {
     const soonPaths = railItems.filter(({ stage }) => stage === 'soon').map(({ to }) => to)
     const comingSoonPaths = Object.keys(comingSoonFeatures).map((slug) => `/${slug}`)
 
-    expect(soonPaths).toEqual(['/learn', '/tournaments'])
+    expect(soonPaths).toEqual(['/tournaments'])
     expect(comingSoonPaths).toEqual(expect.arrayContaining(soonPaths))
   })
 

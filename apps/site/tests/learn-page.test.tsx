@@ -10,7 +10,10 @@ const combos = [
   { id: 'sword-two', weapon: 'Sword', inputs: ['dlight', 'dair'], trueAt: [0] },
 ]
 
-async function withFiles<Result>(answer: () => Response, load: (address: string) => Promise<Result>): Promise<Result> {
+async function withFiles<Result>(
+  answer: () => Response | Promise<Response>,
+  load: (address: string) => Promise<Result>,
+): Promise<Result> {
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: answer })
 
   try {
@@ -40,6 +43,15 @@ describe('the learn page', () => {
     )
 
     expect(failed).toBeNull()
+  })
+
+  test('does not wait long for an address that never answers', async () => {
+    const silent = await withFiles(
+      () => new Promise<Response>(() => {}),
+      (gameUrl) => createLearnLoader(gameUrl, 20)(),
+    )
+
+    expect(silent).toBeNull()
   })
 
   test('shows a section for each weapon, and one to train in', () => {
