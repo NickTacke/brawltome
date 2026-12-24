@@ -114,13 +114,13 @@ const hitAt = (step: number, strength: number, angle: number): ReplayLaunch => (
 })
 
 type Runs = Array<[number, boolean]>
-type Combo = { launches?: ReplayLaunch[]; vx: number[]; vy?: number[]; hitstun?: Runs; inAir?: Runs }
+type Combo = { launches?: ReplayLaunch[]; vx: number[]; vy?: number[]; hitstun?: Runs; inAir?: Runs; onWall?: Runs }
 
 // a player facing left, hit to the right
-const comboOf = ({ launches, vx, vy, hitstun = [[0, true]], inAir = [[0, true]] }: Combo): Timeline => {
+const comboOf = ({ launches, vx, vy, hitstun = [[0, true]], inAir = [[0, true]], onWall }: Combo): Timeline => {
   const timeline = launched({ facingRight: false, vx: 0, vy: 0 })
   const still = vx.map(() => 0)
-  const state = { ...timeline.state['1'], hitstun, inAir }
+  const state = { ...timeline.state['1'], hitstun, inAir, onWall }
 
   return {
     ...timeline,
@@ -146,6 +146,33 @@ describe('the tilt of a player hit again', () => {
 
     expect(poseAt(timeline, '1', 1)?.tilt?.angle).toBeCloseTo(Math.atan2(1.44, 90))
     expect(poseAt(timeline, '1', 2)?.tilt?.angle).toBeCloseTo(-Math.PI / 2)
+  })
+
+  // a player hit into a wall on their right at every step, and thrown off it to the left after the last
+  const heldToWall = {
+    launches: [hitAt(0, 90, 0), hitAt(1, 90, 0), hitAt(2, 90, 0)],
+    vx: [0, 0, 0, -72],
+    onWall: [
+      [0, true],
+      [1, false],
+    ] satisfies Runs,
+  }
+
+  test('is the bounce off the wall that hits in a row hold them to', () => {
+    const angles = [1, 2, 3].map((step) => poseAt(comboOf(heldToWall), '1', step)?.tilt?.angle)
+
+    expect(angles[0]).toBeCloseTo(Math.atan2(1.44, -72))
+    expect(angles[1]).toBeCloseTo(Math.atan2(1.44, -72))
+    expect(angles[2]).toBeCloseTo(Math.PI)
+  })
+
+  test('is no bounce for hits in a row away from the wall, or that only reach one at the end', () => {
+    const away = comboOf({ ...heldToWall, vx: [0, 0, 0, 88] })
+    const reachesWall = comboOf({ ...heldToWall, onWall: [[0, false]] })
+
+    for (const timeline of [away, reachesWall]) {
+      expect(poseAt(timeline, '1', 1)?.tilt?.angle).toBeCloseTo(Math.atan2(1.44, 90))
+    }
   })
 
   test('goes by their own hits, not by those of others', () => {

@@ -15,6 +15,8 @@ const TILT = {
   back: 25,
   // how much faster a player falls in their first step after a launch
   firstFall: 1.44,
+  // how much of their speed towards a wall a player keeps when they bounce off it
+  wallBounce: 0.8,
 }
 
 // angle is in radians, clockwise. x and y go from the player's feet to where their art's origin is drawn
@@ -26,6 +28,37 @@ function launchVelocity({ strength, angle }: ReplayLaunch): Velocity {
   const direction = launchDirection(angle)
 
   return { x: direction.x * strength, y: direction.y * strength }
+}
+
+// hitsInARow lists a player's launches around this one that come a step apart, as from a move that hits at every step
+function hitsInARow(timeline: Timeline, launch: ReplayLaunch): ReplayLaunch[] {
+  const hits = timeline.launches?.filter(({ victim }) => victim === launch.victim) ?? []
+  // the same for all hits that come a step apart
+  const startOfRow = (hit: ReplayLaunch) => hit.step - hits.indexOf(hit)
+
+  return hits.filter((hit) => startOfRow(hit) === startOfRow(launch))
+}
+
+// bouncesOffWall says whether hits in a row hold a player against a wall. only the flight after the last of them is
+// recorded turned around, but the game has them bounce at each
+function bouncesOffWall(timeline: Timeline, launch: ReplayLaunch): boolean {
+  const hits = hitsInARow(timeline, launch)
+  const [first, last] = [hits[0], hits.at(-1)]
+
+  if (!first || !last || !valueAt(timeline.state[String(launch.victim)]?.onWall, first.step)) {
+    return false
+  }
+
+  const after = velocityAt(timeline, launch.victim, last.step + 1)
+
+  return after !== undefined && after.x * launchVelocity(last).x < 0
+}
+
+// flightOf is how a launch sends a player off before the next hit
+function flightOf(timeline: Timeline, launch: ReplayLaunch): Velocity {
+  const { x, y } = launchVelocity(launch)
+
+  return bouncesOffWall(timeline, launch) ? { x: -x * TILT.wallBounce, y } : { x, y }
 }
 
 // movedOn is a flight a step further, going faster or slower as it did in the step before
@@ -52,7 +85,7 @@ function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: num
     velocityAt(timeline, slot, from + index),
   )
 
-  const last = flights.at(-1) ?? (launch && launchVelocity(launch))
+  const last = flights.at(-1) ?? (launch && flightOf(timeline, launch))
 
   if (!isHit || !last) {
     return flights
