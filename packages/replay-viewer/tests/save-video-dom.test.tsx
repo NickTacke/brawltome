@@ -608,6 +608,66 @@ describe('saving a video', () => {
     expect(saveLine()).toBeNull()
   })
 
+  test('leaves Escape to a field, a dialog and another viewer, and keeps it from a dialog it sits in', async () => {
+    const pressed: string[] = []
+
+    await show({ children: <input aria-label="Note" /> })
+    await pickClip()
+
+    const others = document.createElement('div')
+
+    others.innerHTML = '<div role="dialog"><button></button></div><div class="btv"><button></button></div>'
+    container.append(others)
+
+    const pressEscape = (target: HTMLElement | null) =>
+      act(async () => {
+        target?.focus()
+        target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      })
+
+    await pressEscape(container.querySelector('input'))
+
+    for (const each of others.querySelectorAll('button')) {
+      await pressEscape(each)
+    }
+
+    expect(saveLine()).not.toBeNull()
+
+    const listen = () => pressed.push('page')
+
+    document.addEventListener('keydown', listen)
+    await pressEscape(document.body)
+    document.removeEventListener('keydown', listen)
+
+    expect(saveLine()).toBeNull()
+    expect(pressed).toEqual([])
+  })
+
+  test('closes an open menu before it lets go of a video that failed', async () => {
+    isBroken = true
+    await show({ onError: () => {} })
+    await press('Save')
+    await press('Match')
+    await until(() => saveLine()?.startsWith("Couldn't") ?? false)
+
+    const speed = container.querySelector<HTMLElement>('.btv-speed button')
+
+    await act(async () => speed?.click())
+    expect(speed?.getAttribute('aria-expanded')).toBe('true')
+
+    const pressEscape = () =>
+      act(async () => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      })
+
+    await pressEscape()
+    expect(speed?.getAttribute('aria-expanded')).toBe('false')
+    expect(saveLine()).toStartWith("Couldn't save")
+
+    await pressEscape()
+    expect(saveLine()).toBeNull()
+  })
+
   test('keeps the keyboard in the viewer as its buttons come and go', async () => {
     await show()
     await pickClip()

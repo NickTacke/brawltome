@@ -29,6 +29,8 @@ function useDismiss(isOpen: boolean, menuRef: RefObject<HTMLElement | null>, clo
       }
 
       close()
+      // a clip that is picked is let go of by the next one
+      event.preventDefault()
 
       if (menu.contains(document.activeElement)) {
         event.stopPropagation()
