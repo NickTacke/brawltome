@@ -31,7 +31,7 @@ export type ClanBoardRow = {
 type Fragment = ReturnType<Queryable>
 
 // a guild with fewer players on the ladder would lead the board with one good player
-const averageEloMinimumMembers = 20
+const averageEloMinimumMembers = 10
 
 // a snapshot over 7 days older than the newest board counted an earlier week than the one the board ranks, which happens
 // once a weekly snapshot was missed. nobody has points then, since they would contradict the ranks beside them
