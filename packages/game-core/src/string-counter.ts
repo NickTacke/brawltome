@@ -13,7 +13,12 @@ export type Hit = {
   freeSteps: number
 }
 
-export type StringSoFar = { hits: Hit[]; damage: number }
+export type StringSoFar = {
+  hits: Hit[]
+  // what the string did, and what they are at now
+  damage: number
+  totalDamage: number
+}
 
 // a dodge protects from its second step, so a hit that soon after hitstun still can't be dodged
 const dodgeStartsAfterSteps = 2
@@ -94,7 +99,7 @@ export function createStringCounter(): StringCounter {
 
       const damage = Math.round(them.damage - startDamage)
 
-      return { hits: hits.map((one) => ({ ...one })), damage }
+      return { hits: hits.map((one) => ({ ...one })), damage, totalDamage: Math.round(them.damage) }
     },
   }
 }

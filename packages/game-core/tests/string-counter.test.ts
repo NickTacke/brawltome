@@ -43,7 +43,7 @@ test('a new string starts once they were free for long', () => {
   const string = stringAfter([...downLight, ...sideAir(90)], 100)
 
   expect(string?.hits.map(({ move }) => move)).toEqual(['sair'])
-  expect(string?.damage).toBe(10)
+  expect(string).toMatchObject({ damage: 10, totalDamage: 30 })
 })
 
 test('another play starts with no string', () => {
