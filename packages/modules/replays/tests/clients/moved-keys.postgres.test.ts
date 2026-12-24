@@ -5,8 +5,10 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { readClientLimits } from '../../db/clients/limits'
 import { findParse } from '../../db/clients/parses'
+import { moveClientTables } from '../../migrations/0017-move-client-tables'
 import { handOverParses } from '../../migrations/replay-api/0006-hand-over-parses'
 import { moveKeys } from '../../migrations/replay-api/0007-move-keys'
+import { addDailyFiles } from '../../migrations/replay-api/0008-add-daily-files'
 import { modulesBefore } from './modules-before'
 
 type OldKey = { id: string; key: string }
@@ -109,7 +111,7 @@ describe.skipIf(!connectionString)('replay api keys from before', () => {
     const open = await makeOldKey('site-b', { dailyParseLimit: 100, isPublic: true })
     const parse = await sendWith(invited, 'sha256:aa')
 
-    await migrate(moveKeys.sql)
+    await migrate(moveKeys.sql + addDailyFiles.sql + moveClientTables.sql)
 
     expect(await authenticateKey(database.sql, invited.key)).toMatchObject({
       status: 'active',
@@ -134,7 +136,7 @@ describe.skipIf(!connectionString)('replay api keys from before', () => {
     const last = await makeOldKey('site-b', { status: 'revoked' })
     const parse = await sendWith(last, 'sha256:aa')
 
-    await migrate(moveKeys.sql)
+    await migrate(moveKeys.sql + addDailyFiles.sql + moveClientTables.sql)
 
     expect(await authenticateKey(database.sql, replaced.key)).toEqual({ status: 'revoked' })
     expect(await authenticateKey(database.sql, live.key)).toMatchObject({ status: 'active', client: { id: live.id } })

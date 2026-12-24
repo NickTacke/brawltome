@@ -87,7 +87,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
   beforeEach(async () => {
     await database.sql`
-      TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients, replays.art_jobs, replays.jobs, replays.extracts,
+      TRUNCATE replays.client_parses, replays.client_daily_files, replays.client_limits, api_keys.keys, api_keys.clients, replays.art_jobs, replays.jobs, replays.extracts,
         replays.match_uploads, replays.uploads, replays.match_players, replays.matches
     `
   })
@@ -98,7 +98,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     )
 
     await database.sql`
-      INSERT INTO replay_api.client_limits (client_id, daily_parse_limit, is_public) VALUES (${clientId}, 500, false)
+      INSERT INTO replays.client_limits (client_id, daily_parse_limit, is_public) VALUES (${clientId}, 500, false)
     `
 
     return key
@@ -250,7 +250,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
   test('an unknown visibility is refused, and nothing is sent', async () => {
     const response = await sendForm(await clientKey(), replayBytes(), 'hidden')
-    const parses = await database.sql`SELECT 1 FROM replay_api.parses`
+    const parses = await database.sql`SELECT 1 FROM replays.client_parses`
 
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ code: 'INVALID_VISIBILITY', defined: true })
@@ -267,7 +267,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     })
 
     const response = await sendForm(key, replayBytes())
-    const parses = await database.sql`SELECT 1 FROM replay_api.parses`
+    const parses = await database.sql`SELECT 1 FROM replays.client_parses`
 
     put.mockRestore()
 

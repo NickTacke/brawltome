@@ -29,7 +29,7 @@ describe.skipIf(!connectionString)('replay api keys of invited sites', () => {
   }, 20_000)
 
   beforeEach(async () => {
-    await database.sql`TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients`
+    await database.sql`TRUNCATE replays.client_parses, replays.client_daily_files, replays.client_limits, api_keys.keys, api_keys.clients`
     keyFolder = await mkdtemp(join(tmpdir(), 'replay-api-keys-'))
     printed = []
   })

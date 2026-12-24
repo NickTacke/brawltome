@@ -18,6 +18,7 @@ import { addKeptUntil } from './migrations/0013-add-kept-until'
 import { addListedAt } from './migrations/0014-add-listed-at'
 import { addIsPrivate } from './migrations/0015-add-is-private'
 import { indexFileArrivals } from './migrations/0016-index-file-arrivals'
+import { moveClientTables } from './migrations/0017-move-client-tables'
 import { createReplayApi } from './migrations/replay-api/0001-create-replay-api'
 import { addParses } from './migrations/replay-api/0002-add-parses'
 import { addClientRequestLimits } from './migrations/replay-api/0003-add-client-request-limits'
@@ -84,6 +85,7 @@ const migrations = [
   handOverParses,
   moveKeys,
   addDailyFiles,
+  moveClientTables,
 ] as const
 
 export const replaysModule = {

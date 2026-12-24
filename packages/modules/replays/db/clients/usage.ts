@@ -7,13 +7,13 @@ import { readClientLimits } from './limits'
 
 export async function countFileToday(transaction: TransactionSql, clientId: string): Promise<void> {
   await transaction`
-    INSERT INTO replay_api.daily_files AS daily (client_id, day, files)
+    INSERT INTO replays.client_daily_files AS daily (client_id, day, files)
     VALUES (${clientId}, (now() AT TIME ZONE 'UTC')::date, 1)
     ON CONFLICT (client_id, day) DO UPDATE SET files = daily.files + 1
   `
 
   await transaction`
-    DELETE FROM replay_api.daily_files
+    DELETE FROM replays.client_daily_files
     WHERE client_id = ${clientId}
       AND day <= (now() AT TIME ZONE 'UTC')::date - ${API_USAGE_DAYS}::integer
   `
@@ -27,7 +27,7 @@ export async function readReplayUsage(sql: Sql, clientId: string | null): Promis
     SELECT to_char(today.day - back.days, 'YYYY-MM-DD') AS day, coalesce(daily.files, 0) AS used
     FROM (SELECT (now() AT TIME ZONE 'UTC')::date AS day) AS today
     CROSS JOIN generate_series(0, ${API_USAGE_DAYS - 1}::integer) AS back(days)
-    LEFT JOIN replay_api.daily_files AS daily
+    LEFT JOIN replays.client_daily_files AS daily
       ON daily.client_id = ${clientId}::uuid AND daily.day = today.day - back.days
     ORDER BY back.days DESC
   `

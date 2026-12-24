@@ -23,7 +23,7 @@ describe.skipIf(!connectionString)('replay api parses', () => {
   }, 20_000)
 
   beforeEach(async () => {
-    await database.sql`TRUNCATE replay_api.parses, replay_api.daily_files, replay_api.client_limits, api_keys.keys, api_keys.clients`
+    await database.sql`TRUNCATE replays.client_parses, replays.client_daily_files, replays.client_limits, api_keys.keys, api_keys.clients`
 
     siteA = await makeClient('site-a')
     siteB = await makeClient('site-b')
@@ -46,7 +46,7 @@ describe.skipIf(!connectionString)('replay api parses', () => {
 
   async function sentAgo(digest: string, interval: string): Promise<void> {
     await database.sql`
-      UPDATE replay_api.parses SET requested_at = clock_timestamp() - ${interval}::interval WHERE digest = ${digest}
+      UPDATE replays.client_parses SET requested_at = clock_timestamp() - ${interval}::interval WHERE digest = ${digest}
     `
   }
 

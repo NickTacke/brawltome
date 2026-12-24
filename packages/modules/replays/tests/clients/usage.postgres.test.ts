@@ -5,6 +5,7 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import { setClientLimits } from '../../db/clients/limits'
 import { recordParse } from '../../db/clients/parses'
 import { readReplayUsage } from '../../db/clients/usage'
+import { moveClientTables } from '../../migrations/0017-move-client-tables'
 import { addDailyFiles } from '../../migrations/replay-api/0008-add-daily-files'
 import { replaysTestModules } from '../testing'
 import { modulesBefore } from './modules-before'
@@ -32,8 +33,8 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
 
   // moves everything sent so far back
   async function daysPass(days: number): Promise<void> {
-    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - make_interval(days => ${days})`
-    await database.sql`UPDATE replay_api.daily_files SET day = day - ${days}::integer`
+    await database.sql`UPDATE replays.client_parses SET requested_at = requested_at - make_interval(days => ${days})`
+    await database.sql`UPDATE replays.client_daily_files SET day = day - ${days}::integer`
   }
 
   async function readUsed(clientId: string): Promise<number[]> {
@@ -69,7 +70,7 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
     await send(client, 'sha256:today')
 
     expect(await readUsed(client)).toEqual([1, ...Array.from({ length: 28 }, () => 0), 1])
-    expect(await database.sql`SELECT day FROM replay_api.daily_files`).toHaveLength(2)
+    expect(await database.sql`SELECT day FROM replays.client_daily_files`).toHaveLength(2)
   })
 
   test("has the client's own daily limit", async () => {
@@ -94,9 +95,9 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
       SELECT ${client}, 'sha256:' || back, now() - make_interval(days => back) FROM unnest(ARRAY[0, 29, 30, 31]) AS back
     `
 
-    await database.sql.begin((transaction) => transaction.unsafe(addDailyFiles.sql))
+    await database.sql.begin((transaction) => transaction.unsafe(addDailyFiles.sql + moveClientTables.sql))
 
     expect(await readUsed(client)).toEqual([1, ...Array.from({ length: 28 }, () => 0), 1])
-    expect(await database.sql`SELECT day FROM replay_api.daily_files`).toHaveLength(2)
+    expect(await database.sql`SELECT day FROM replays.client_daily_files`).toHaveLength(2)
   })
 })
