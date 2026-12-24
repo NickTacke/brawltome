@@ -6,4 +6,6 @@ type WithConnection = Navigator & { connection?: { saveData?: boolean } }
 // a phone has no keys to play with, so there it is only to watch
 export const canPlay = () => !matchMedia('(pointer: coarse)').matches
 
-export const wantsLessData = () => (navigator as WithConnection).connection?.saveData === true
+const wantsLessData = () => (navigator as WithConnection).connection?.saveData === true
+
+export const mayPreload = () => canPlay() && !wantsLessData()

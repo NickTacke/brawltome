@@ -36,7 +36,7 @@ export type PlayerOptions = {
   // free play without one
   comboId: string | undefined
   // whether the game's files come in before a click
-  isPreloaded: boolean
+  isPreloaded: () => boolean
   settings: () => PlayerSettings
   events: PlayerEvents
 }
@@ -196,7 +196,7 @@ export class Player {
     await art.loadMatches(this.shown.recording.matches)
     this.reel.start()
 
-    if (this.options.isPreloaded) {
+    if (!this.isStopped && this.options.isPreloaded()) {
       this.page.preload()
     }
 
@@ -229,14 +229,20 @@ export class Player {
   }
 
   private async begin(): Promise<void> {
-    // both load at once
-    const [shown] = await Promise.all([this.load(), this.loadGame()])
+    // both load at once, and one that fails says so without waiting for the other
+    const loadingGame = this.loadGame()
+
+    loadingGame.catch(() => undefined)
+
+    const shown = await this.load()
 
     if (!shown) {
       this.giveUp()
 
       return
     }
+
+    await loadingGame
 
     const setup = this.setupOf(shown)
 

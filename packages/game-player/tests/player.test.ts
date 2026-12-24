@@ -93,7 +93,7 @@ function open(comboId?: string, preloading?: Promise<void>) {
   const player = new Player(document.createElement('canvas'), {
     page,
     comboId,
-    isPreloaded: preloading !== undefined,
+    isPreloaded: () => preloading !== undefined,
     settings: () => settings,
     events,
   })
@@ -133,6 +133,33 @@ test('a click waits for the files that are already on their way, unless they lef
   player.play()
   await Bun.sleep(1)
   expect(worker.kinds()).toEqual(['open'])
+})
+
+test('a combo that fails says so at once, and leaves the next click alone', async () => {
+  const files = Promise.withResolvers<void>()
+  const { player } = open('gone', files.promise)
+
+  serve(async () => new Response(null, { status: 503 }))
+  player.play()
+  await Bun.sleep(1)
+  expect(lastState()).toBe('failed')
+
+  serve(async (id) => Response.json(comboOf(id)))
+  player.play()
+  await Bun.sleep(1)
+  files.resolve()
+  await Bun.sleep(1)
+  expect(lastState()).toBe('loading')
+  expect(worker.kinds()).toEqual(['open'])
+})
+
+test('a player that is gone preloads nothing', async () => {
+  const { player, preload } = open(undefined, Promise.resolve())
+
+  player.play()
+  player.stop()
+  await Bun.sleep(1)
+  expect(preload).not.toHaveBeenCalled()
 })
 
 test("a weapon whose art doesn't load is told of, and the game goes on", async () => {
