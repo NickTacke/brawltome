@@ -409,17 +409,26 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }
   .btv-note { left: 8px; top: 6px; font-size: 11px; }
-  /* a small stage has no room for the names, which stand over the players too */
-  .btv-hud { font-size: 20px; }
-  /* its number starts at the face's edge instead of ending there, or three digits would cover it */
-  .btv-hud-players { gap: 0.9em; padding-right: 0.7em; }
-  .btv-hud-damage { right: auto; left: 68%; top: 0; }
-  .btv-hud-name { display: none; }
-  .btv-ko { font-size: 1.2em; }
+  /* a small stage has room for one row: the names stand over the players too, and the arc's colour tells the damage */
+  .btv-hud { font-size: 18px; padding: 5px 6px; }
+  .btv-hud-rows { flex-direction: row; gap: 12px; }
+  .btv-hud-players { gap: 7px; }
+  .btv-hud-players + .btv-hud-players { margin-right: 0; }
+  .btv-hud-name, .btv-hud-damage { display: none; }
+  .btv-hud-arc-edge { stroke-width: 26; }
+  .btv-hud-arc-fill { stroke-width: 17; }
+  .btv-hud-stocks { left: -22%; bottom: -12%; }
+  .btv-ko { font-size: 24px; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
+  /* the page's own line is the stage's bottom edge, as the bar has no room for one. picking a clip needs a row */
+  .btv-controls:has(.btv-seek-page) { position: relative; }
+  .btv-controls:has(.btv-seek-page) .btv-bar-end { margin-left: auto; }
+  .btv-controls:not(:has(.btv-save-line[data-status='picking'])) .btv-seek-page {
+    position: absolute; left: 0; right: 0; top: -14px; z-index: 1;
+  }
   .btv-view-speed { display: flex; }
   .btv-view-speed .btv-choices { flex-wrap: wrap; justify-content: flex-end; }
   .btv-view-speed .btv-choice { padding: 0 6px; }
