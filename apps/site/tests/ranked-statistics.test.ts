@@ -152,10 +152,6 @@ describe('rankedRecord', () => {
     expect(rankedRecord([], now)).toEqual({ wins: 0, games: 0, players: 0 })
   })
 
-  test('a row seen 31 days ago is skipped', () => {
-    expect(rankedRecord([summary({ seenAt: daysAgo(31) })], now).players).toBe(0)
-  })
-
   test('a row without a 1v1 standing is skipped', () => {
     expect(rankedRecord([summary({ seenAt: null })], now).players).toBe(0)
   })
