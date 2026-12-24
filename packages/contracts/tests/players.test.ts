@@ -52,7 +52,7 @@ describe('the other questions about players', () => {
 })
 
 describe('the answers', () => {
-  const nobody = { brawlhallaId: 1, name: null, otherNames: [] }
+  const nobody = { brawlhallaId: 1, name: null, otherNames: [], mainLegend: null }
 
   test('take a player without a name or a standing', () => {
     const answer = { season: 43, player: { ...nobody, ranked: { oneVsOne: null, twoVsTwo: [], soloTwoVsTwo: null } } }
