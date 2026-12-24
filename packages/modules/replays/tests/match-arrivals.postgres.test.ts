@@ -67,22 +67,24 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
     return id
   }
 
-  async function upload(matchId: string): Promise<void> {
+  async function upload(matchId: string, status = 'done'): Promise<void> {
     const accountId = randomUUID()
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
 
     await database.sql`
       INSERT INTO replays.uploads (account_id, digest, byte_size, status)
-      SELECT ${accountId}, digest, 64, 'done' FROM replays.matches WHERE id = ${matchId}
+      SELECT ${accountId}, digest, 64, ${status} FROM replays.matches WHERE id = ${matchId}
     `
   }
 
-  async function arrivalsOf(player: number, limit = 20) {
+  // from every page of their list
+  async function arrivalsOf(player: number, limit = 20, cursor?: string): Promise<Array<string | null | undefined>> {
     const deps = { sql: database.sql, mapPictures: async () => new Map<string, string>() }
-    const { matches } = await listPlayerMatches(deps, player, { limit })
+    const { matches, nextCursor } = await listPlayerMatches(deps, player, { limit, cursor })
+    const arrivals = matches.map((match) => match.arrivedAt)
 
-    return matches.map((match) => match.arrivedAt)
+    return nextCursor ? [...arrivals, ...(await arrivalsOf(player, limit, nextCursor))] : arrivals
   }
 
   test('is told for matches that came in one after the other as they were played', async () => {
@@ -99,7 +101,7 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
     await sent({ arrived: 20, opponent: third })
 
     expect(await arrivalsOf(you)).toEqual([null, null, null])
-    expect(await arrivalsOf(you, 1)).toEqual([null])
+    expect(await arrivalsOf(you, 1)).toEqual([null, null, null])
 
     for (const opponent of [first, second, third]) {
       expect(await arrivalsOf(opponent)).toEqual([null])
@@ -125,9 +127,10 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
 
   test('is not told for a match with a time of its own, or one somebody uploaded', async () => {
     await sent({ arrived: 1000, playedAt: at(900) })
-    await upload(await sent({ arrived: 0 }))
+    await upload(await sent({ arrived: 500 }))
+    await upload(await sent({ arrived: 0 }), 'rejected')
 
-    expect(await arrivalsOf(you)).toEqual([null, null])
+    expect(await arrivalsOf(you)).toEqual([null, null, null])
   })
 
   test('is not told for a match from an ended patch, nor for one sent along with it', async () => {

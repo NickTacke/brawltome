@@ -71,8 +71,9 @@ the end of the patch's period, or when the match was read if that came first (`m
 
 A replay the replay API was sent carries no such time. Most come in as their match ends, so the lists also say when one
 arrived, apart from `played_at` (`match-arrivals.ts`). They don't for a match somebody uploaded, one that came in after
-its patch had ended, or one that came in sooner after another match of the same player than it took to play: those were
-sent in one go, maybe days later. An old replay sent on its own can't be told apart, and counts as played that day.
+its patch had ended, or two of the same player that came in closer together than the later one took to play: those were
+likely sent in one go, maybe days later. An old replay that came in without another match of its players can't be told
+apart, and counts as played that day.
 
 `patch_releases` says when a patch came out, as the first and last day it can have been. The past ones, from 8.00 on,
 are exact and came from https://brawlhalla.wiki.gg/wiki/Patches with the migration. A new one gets its days from its

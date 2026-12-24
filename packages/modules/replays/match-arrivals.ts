@@ -28,8 +28,8 @@ export async function readArrivals(sql: Sql, matchIds: string[]): Promise<Map<st
 }
 
 // the matches one of its players can't have played before or after `match`, as the two came in closer together than the
-// later one took. they were sent in one go, maybe days after. a second recording of the same match is no such sign.
-// counted, as with EXISTS postgres reads every match, or all of a player's, instead of the few files nearby
+// later one took. they were likely sent in one go, maybe days after. a second recording of the same match, by its key, is
+// no such sign. counted, as with EXISTS postgres reads the players of every match, or all matches of a player
 function countSentAlong(sql: Sql) {
   return sql`
     SELECT count(*)
