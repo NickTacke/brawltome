@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test'
-import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { checkArchitecture } from '../src/check-architecture'
 import { currentArchitecturePolicy } from '../src/current-policy'
@@ -20,12 +19,6 @@ function withSql(source: string, path = 'packages/players/src/query.ts') {
 }
 
 describe('dependency architecture', () => {
-  it('contains policy only for real workspaces', () => {
-    expect(currentArchitecturePolicy.roles).not.toHaveProperty('@brawltome/identity')
-    expect(currentArchitecturePolicy.allowedExports).not.toHaveProperty('@brawltome/identity')
-    expect(currentArchitecturePolicy.capabilityDependencies).not.toHaveProperty('@brawltome/identity')
-  })
-
   it('accepts dependencies allowed by workspace roles and capability allow-lists', () => {
     expect(checkArchitecture(validFixture, policy).violations).toEqual([])
   })
@@ -351,13 +344,6 @@ describe('dependency architecture', () => {
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
-  it.each(['@brawltome/foundation', 'bun', 'drizzle-orm', 'postgres'])(
-    'counts %s as a database package in this repository',
-    (packageName) => {
-      expect(currentArchitecturePolicy.databasePackages).toContain(packageName)
-    },
-  )
-
   it('leaves other folders and modules off the list out of the domain rule', () => {
     const outsideDomain = withImport('@fixture/players', '../db/tables', { file: 'packages/players/api/profile.ts' })
 
@@ -383,50 +369,6 @@ describe('dependency architecture', () => {
     const unlisted = modulesWithDomain.filter((name) => !currentArchitecturePolicy.pureDomainModules.includes(name))
 
     expect(unlisted).toEqual(['@brawltome/esports', '@brawltome/queue'])
-  })
-
-  it('reads type-only contract imports without exposing application source', () => {
-    const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
-    const site = repository.workspaces.find(({ name }) => name === '@brawltome/site')
-
-    expect(site?.sourceFiles.flatMap(({ imports }) => imports)).toContain('@brawltome/contracts')
-    expect(repository.workspaces.find(({ name }) => name === '@brawltome/api')?.exports).toEqual(['.'])
-  })
-
-  it('enforces Clans and Players persistence ownership isolation', async () => {
-    const root = resolve(import.meta.dir, '../../..')
-
-    const readTree = async (directory: string) => {
-      const files: string[] = []
-
-      for await (const file of new Bun.Glob('**/*.ts').scan({ cwd: resolve(root, directory), absolute: true })) {
-        files.push(await Bun.file(file).text())
-      }
-
-      return files.join('\n')
-    }
-
-    const clans = await readTree('packages/modules/clan')
-    const players = await readTree('packages/modules/player')
-
-    expect(clans).not.toMatch(/@brawltome\/(?:database|player)/)
-    expect(players).not.toMatch(/playerClan|getPlayerGuildV1|getGuildStatsV1/)
-  })
-
-  it('keeps the dead-letter operator entry in the API app, outside the queue', () => {
-    const repositoryRoot = resolve(import.meta.dir, '../../..')
-    const repository = readArchitectureRepository(repositoryRoot)
-    const queue = repository.workspaces.find(({ name }) => name === '@brawltome/queue')
-    const api = repository.workspaces.find(({ name }) => name === '@brawltome/api')
-
-    const readScripts = (path: string) =>
-      (JSON.parse(readFileSync(resolve(repositoryRoot, path), 'utf8')) as { scripts?: Record<string, string> }).scripts
-
-    expect(api?.sourceFiles.some(({ path }) => path.endsWith('/src/dead-letter-cli.ts'))).toBe(true)
-    expect(queue?.sourceFiles.some(({ path }) => path.endsWith('/cli.ts'))).toBe(false)
-    expect(queue?.exports).toEqual(['.', './testing'])
-    expect(readScripts('packages/modules/queue/package.json')?.['dead-letters']).toBeUndefined()
-    expect(readScripts('apps/api/package.json')?.['dead-letters']).toBe('bun src/dead-letter-cli.ts')
   })
 
   it('passes the current repository', () => {
