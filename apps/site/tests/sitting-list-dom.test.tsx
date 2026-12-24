@@ -78,7 +78,7 @@ async function show(element: ReactNode): Promise<void> {
   await act(async () => root.render(<RouterContextProvider router={router}>{element}</RouterContextProvider>))
 }
 
-const lines = () => container.querySelectorAll('li').length
+const lines = () => container.querySelectorAll('li[data-match]').length
 const noteText = () => container.querySelector('h2 > span > span:last-child > span:last-child')?.textContent
 const foldButton = () => container.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
@@ -120,6 +120,51 @@ describe('a sitting in everyone’s matches', () => {
 
     expect(await noteOf(matchOf(0))).toBe('now')
     expect(await noteOf({ ...matchOf(0), playedAt: null, arrivedAt: null })).toBe('Patch 11.02')
+  })
+
+  test('of seven shows them all, of eight the newest five and how many there are', async () => {
+    await show(<SittingList matches={matchesOf(1, 7)} now={now} isCut={false} showMoreCount={0} />)
+    expect(lines()).toBe(7)
+    expect(foldButton()).toBeNull()
+
+    await show(<SittingList matches={matchesOf(1, 8)} now={now} isCut={false} showMoreCount={0} />)
+    expect(lines()).toBe(5)
+    expect(foldButton()?.textContent).toBe('All 8matches')
+    expect(foldButton()?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  test('that may go on behind Show more doesn’t say it is all of them', async () => {
+    await show(<SittingList matches={matchesOf(1, 8)} now={now} isCut showMoreCount={0} />)
+
+    expect(foldButton()?.textContent).toBe('8+matches')
+    expect(foldButton()?.getAttribute('aria-label')).toBe('8 or more matches')
+  })
+
+  test('its last line opens it and folds it again, and stays where it is in the window while it folds', async () => {
+    const scrolled: ScrollToOptions[] = []
+    const lineHeightPx = 64
+
+    window.scrollBy = ((options: ScrollToOptions) => scrolled.push(options)) as typeof window.scrollBy
+
+    await show(<SittingList matches={matchesOf(1, 20)} now={now} isCut={false} showMoreCount={0} />)
+
+    const button = foldButton()
+
+    if (!button) {
+      throw new Error('a long sitting has a line that opens it')
+    }
+
+    button.getBoundingClientRect = () => ({ top: lines() * lineHeightPx }) as DOMRect
+
+    await act(async () => button.click())
+    expect(lines()).toBe(20)
+    expect(button.textContent).toBe('Less')
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(scrolled).toEqual([])
+
+    await act(async () => button.click())
+    expect(lines()).toBe(5)
+    expect(scrolled).toEqual([{ top: -15 * lineHeightPx, behavior: 'instant' }])
   })
 
   test('stays open, and the same element, when newer matches come in and older ones are loaded', async () => {

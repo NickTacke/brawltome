@@ -22,6 +22,7 @@ replays from old patches, and uploading.
   its end. A match nobody knows the time of shows its patch instead.
   A list says when it was once, in its head: a session its day, with its hours once Show more can't add to it, and a
   sitting how long ago its newest match was. In a search of their own matches each line says it.
+  A sitting of eight or more shows its newest five, and its last line (`FoldLine.tsx`) opens the rest.
   `use-match-pages.ts` holds the pages opened with Show more. When the first page or the visitor's record changes, it
   reads them again, far enough to keep the matches in the window where they are. At the top of the page new matches
   just show up.
