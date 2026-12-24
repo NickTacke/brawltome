@@ -28,8 +28,8 @@ const pickPlayersFloor = 400
 
 // picks can be six days old, so the ladder says who is in diamond now, and in which region
 async function readCurrentPlayers(database: Database, startsAt: string, ladder: LadderPlayer[]) {
-  const season = { from: startsAt, to: new Date().toISOString() }
   const playerIds = ladder.map(({ brawlhallaId }) => brawlhallaId)
+  const season = { from: startsAt, to: new Date().toISOString(), playerIds }
 
   const [stored, collected, refreshed] = await Promise.all([
     readStoredPicks(database, season),
@@ -42,12 +42,13 @@ async function readCurrentPlayers(database: Database, startsAt: string, ladder: 
 
 // the player tables only hold a player's newest season, so last season comes from what was collected. any rating counts,
 // because these are the same players as now
-async function readLastPlayers(database: Database, last: SeasonStart, endsAt: string) {
+async function readLastPlayers(database: Database, last: SeasonStart, endsAt: string, ladder: LadderPlayer[]) {
   if (last.season < firstDetectedSeason) {
     return []
   }
 
-  const season = { from: last.startsAt, to: endsAt }
+  const playerIds = ladder.map(({ brawlhallaId }) => brawlhallaId)
+  const season = { from: last.startsAt, to: endsAt, playerIds }
   const sources = await Promise.all([readStoredPicks(database, season), readCollectedPicks(database, season)])
 
   return countedPlayers(...sources)
@@ -113,7 +114,7 @@ export async function readLegendPicks(database: Database): Promise<LegendPicksCo
 
   const [players, lastPlayers] = await Promise.all([
     readCurrentPlayers(database, current.startsAt, ladder),
-    readLastPlayers(database, last, current.startsAt),
+    readLastPlayers(database, last, current.startsAt, ladder),
   ])
 
   const ladderPlayers = countByRegion(ladder)

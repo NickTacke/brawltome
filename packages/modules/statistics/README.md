@@ -20,21 +20,28 @@ failed ones, but don't replay them: no job runs their kinds anymore, so a replay
 
 ## Season picks
 
-The old runs took at most 750 players of a region, so they never saw all of diamond. The `season-picks` job does. Every
-five minutes it reads the 1v1 season of 25 players from the V1 API, in this order:
+The old runs took at most 750 players of a region, so they never saw all of diamond. The `season-picks` job reads
+everybody from 1800 elo with at least ten games. Every five minutes it reads the 1v1 season of 40 players from the V1
+API, in this order:
 
-1. Diamond players it hasn't seen this season
-2. Platinum players it hasn't seen, from a fixed sample of about 4,000. They aren't shown anywhere: those who reach
-   diamond next season can then be compared with this one
-3. Players who failed before
-4. Anybody whose picks are older than six days, also when they have dropped since
+1. Diamond players it hasn't seen this season, and then the rest from 1800
+2. Players who failed before
+3. Players who have played since their last read, or whose picks are older than six days, longest ago first
+
+Nobody is read twice within a day. A legend's rating is never above the player's own, so with everybody from 1800 a
+legend's best players with at least ten games are complete down to 1800. The job can read 11,520 players a day. That
+is enough for about 25,000 players from 1800, and with more of them the picks get days old. Somebody who drops below
+1800 is read once more a day later, and after that every six days: those who reach diamond next season can then be
+compared with this one.
+
+While all jobs together made more than 1,300 calls to V1 in the last five minutes, a run reads nobody.
 
 V1 drops out for everybody at once, mostly for less than a minute, and answers 404 or 500 meanwhile. So a failed read is
 tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a
 rate limit or after four minutes, the run stops and the next one goes on.
 
 A row keeps each legend's rating and peak rating too. Nothing shows them yet, and rows from before 2026-12-23 don't have
-them until the player is read again.
+them. Players from 1800 up with such a row are read again.
 
 A new season is only noticed some time after it started. Until then its first games come in under the old season: a read
 with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a

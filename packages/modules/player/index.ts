@@ -59,10 +59,10 @@ export {
   type LeaderboardTeamStanding,
   type PostgresLeaderboardRanked,
 } from './db/ladder/leaderboard-ranked'
-export { type LadderPlayer, readLadderPlayers, sampleLadderPlayers } from './db/ladder/read-players'
+export { type LadderPlayer, type LadderStanding, readLadderPlayers } from './db/ladder/read-players'
 export { readSeasonStarts } from './db/ladder/read-season-starts'
 export { createSeasonRatingsReader } from './db/ladder/season-ratings-reader'
-export { countSeasonPlayers, readSeasonPicks, type SeasonPicks } from './db/legends/read-season-picks'
+export { readSeasonPicks, type SeasonPicks } from './db/legends/read-season-picks'
 export { findPlayersNamed } from './db/names/find-players-named'
 export {
   createPostgresLeaderboardPlayerNames,

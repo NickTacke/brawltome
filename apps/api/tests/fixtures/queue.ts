@@ -87,6 +87,7 @@ export const idlePlayerDependencies: WorkerPlayerDependencies = {
 
 const idleSeasonPicks: WorkerStatisticsDependencies['seasonPicks'] = {
   database: {} as Database,
+  countV1Calls: async () => 0,
   wait: async () => {},
   now: () => new Date(),
   logger: idleTelemetry.logger,

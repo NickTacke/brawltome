@@ -147,7 +147,7 @@ const rankedPlayers = createPostgresRankedPlayers(databases.main, {
 
 const executePlayerNameVerification = createPlayerNameVerificationExecutor({
   config: playerConfig.nameVerification,
-  readSourceUsage: readV0SourceUsage,
+  readSourceUsage: () => readSourceUsage('brawlhalla-v0'),
   verifications: playerNameVerifications,
   rankedPlayers,
   rankedSource: (admitSourceCall) => {
@@ -240,6 +240,7 @@ const workerJobs = createWorkerJobs({
     createBrawlhallaClient: createWorkerBhApiClient,
     seasonPicks: {
       database: databases.main,
+      countV1Calls: async () => (await readSourceUsage('brawlhalla-v1')).used,
       wait: waitForRenewal,
       now: () => new Date(),
       logger: telemetry.logger,
@@ -417,20 +418,20 @@ const rankingRetentionSchedule = rankingRetentionScheduleDefinition(rankingConfi
 const deepCrawlSchedules = leaderboardDeepCrawlScheduleDefinitions(rankingConfig.deepCrawl)
 
 // the same rolling-window usage request admission enforces and source_quota_used reports
-async function readV0SourceUsage() {
-  const usage = await requestAdmission.inspectCurrentUsage()
-  const v0 = usage.domains.find(({ domain }) => domain === 'brawlhalla-v0')
+async function readSourceUsage(domain: 'brawlhalla-v0' | 'brawlhalla-v1') {
+  const { domains } = await requestAdmission.inspectCurrentUsage()
+  const usage = domains.find((source) => source.domain === domain)
 
-  if (!v0) {
-    throw new Error('brawlhalla-v0 source admission is not configured')
+  if (!usage) {
+    throw new Error(`${domain} source admission is not configured`)
   }
 
-  return v0
+  return usage
 }
 
 const nameVerificationPlanner = createPlayerNameVerificationPlanner({
   config: playerConfig.nameVerification,
-  readSourceUsage: readV0SourceUsage,
+  readSourceUsage: () => readSourceUsage('brawlhalla-v0'),
   readDemandIds: accounts.demand.readPlayerIds,
   verifications: playerNameVerifications,
   operations,
@@ -439,7 +440,7 @@ const nameVerificationPlanner = createPlayerNameVerificationPlanner({
 
 const freshnessPlanner = createFreshnessPlanner({
   config: playerConfig.freshness,
-  readSourceUsage: readV0SourceUsage,
+  readSourceUsage: () => readSourceUsage('brawlhalla-v0'),
   operations: createRecentlyViewedRefreshes(databases.main),
   profileViews,
   freshness: playerFreshness,
@@ -448,7 +449,7 @@ const freshnessPlanner = createFreshnessPlanner({
 
 const rankedCoveragePlanner = createRankedCoveragePlanner({
   config: playerConfig.rankedCoverage,
-  readSourceUsage: readV0SourceUsage,
+  readSourceUsage: () => readSourceUsage('brawlhalla-v0'),
   readSourcePausedUntil: () => requestAdmission.sourcePausedUntil('brawlhalla-v0'),
   coverage: createPostgresRankedCoverage(databases.main),
   operations: createRankedCoverageRefreshes(databases.main),
