@@ -6,7 +6,9 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js'
+import { MEMBERS_PER_PAGE } from './embeds'
 import { findEmoji } from './emojis'
+import { truncate } from './text'
 
 interface PlayerOption {
   brawlhallaId: number
@@ -95,8 +97,7 @@ export function buildClanPaginationButtons(
   currentPage: number,
   totalMembers: number,
 ): ActionRowBuilder<ButtonBuilder> {
-  const ITEMS_PER_PAGE = 5
-  const totalPages = Math.ceil(totalMembers / ITEMS_PER_PAGE)
+  const totalPages = Math.ceil(totalMembers / MEMBERS_PER_PAGE)
 
   const prevButton = new ButtonBuilder()
     .setCustomId(`clan_page:${interactionId}:${currentPage - 1}`)
@@ -111,12 +112,4 @@ export function buildClanPaginationButtons(
     .setDisabled(currentPage >= totalPages - 1)
 
   return new ActionRowBuilder<ButtonBuilder>().addComponents(prevButton, nextButton)
-}
-
-function truncate(str: string, maxLength: number): string {
-  if (str.length <= maxLength) {
-    return str
-  }
-
-  return `${str.slice(0, maxLength - 3)}...`
 }

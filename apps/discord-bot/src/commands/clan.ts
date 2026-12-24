@@ -16,7 +16,7 @@ import { ApiAnswerError, api } from '../lib/api'
 import { discordTelemetry } from '../lib/telemetry'
 import type { ClanRefreshResponse, ClanResponse, SearchResponse } from '../lib/types'
 import { buildClanPaginationButtons, buildClanSelectMenu } from '../utils/components'
-import { buildClanEmbed, buildErrorEmbed } from '../utils/embeds'
+import { buildClanEmbed, buildErrorEmbed, MEMBERS_PER_PAGE } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
 
@@ -231,7 +231,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         const components: ClanReplyRow[] = []
 
-        if (clan.roster?.lastSuccessAt && clan.members.length > 5) {
+        if (clan.roster?.lastSuccessAt && clan.members.length > MEMBERS_PER_PAGE) {
           components.push(buildClanPaginationButtons(interaction.id, 0, clan.members.length))
         }
 
@@ -326,7 +326,7 @@ export function createClanSelectHandler(dependencies: ClanCommandDependencies = 
 
       const responseComponents: ClanReplyRow[] = []
 
-      if (clan.roster?.lastSuccessAt && clan.members.length > 5 && interactionId) {
+      if (clan.roster?.lastSuccessAt && clan.members.length > MEMBERS_PER_PAGE && interactionId) {
         responseComponents.push(buildClanPaginationButtons(interactionId, 0, clan.members.length))
       }
 
