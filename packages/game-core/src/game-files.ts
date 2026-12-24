@@ -2,12 +2,15 @@
 export const GAME_FILES = {
   about: 'game.json',
   module: 'game.wasm',
-  // the part of the saved memory play starts with, the part it needs later, and all of it to take the odd missing piece
-  // from
+  // the part of the saved memory play starts with, and the part it needs later
   save: 'save.bin',
   more: 'more.bin',
-  whole: 'whole.bin',
 } as const
+
+// all of the saved memory is there too, cut in pieces, for the odd one the other two lack. a piece is small enough to
+// come in within a few pictures
+export const PIECE_BYTES = 262_144
+export const pieceFile = (piece: number) => `whole/${piece}.bin`
 
 export type GameFile = (typeof GAME_FILES)[keyof typeof GAME_FILES]
 
@@ -15,8 +18,8 @@ export type GameFiles = {
   // for messages: an address or a folder
   name: string
   read: (file: GameFile) => Promise<ArrayBuffer>
-  // a piece of the whole save, at once: the game asks for it halfway through a step and can't wait for a promise
-  readPiece: (address: number, length: number) => Uint8Array
+  // at once: the game asks for a piece halfway through a step and can't wait for a promise
+  readPiece: (piece: number) => Uint8Array
   // lets go of what it took to read them
   close?: () => void
 }

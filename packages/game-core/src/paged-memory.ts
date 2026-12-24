@@ -2,27 +2,36 @@
 // turns out missing is fetched at the moment the game needs it, so play is always exact
 import type { BlockMap } from './block-map'
 import { BLOCK_BYTES, createBlockMap, PAGE_BYTES } from './block-map'
+import { PIECE_BYTES } from './game-files'
 import type { Pack } from './pack'
 
-// how much comes in at a miss
-const pieceBytes = 16_384
+export type FetchPiece = (piece: number) => Uint8Array
 
-export type FetchPiece = (address: number, length: number) => Uint8Array
-
-type Block = { address: number; bytes: Uint8Array }
+type Placed = { address: number; bytes: Uint8Array }
 type Coming = { pack: Pack; run: number; bytesFrom: number }
 
+// where the next block starts, from an offset, that is missing or that isn't
+function nextOffset(map: BlockMap, address: number, own: Uint8Array, from: number, isMissing: boolean): number {
+  let offset = from
+
+  while (offset < own.length && map.isMissing(address + offset) !== isMissing) {
+    offset += BLOCK_BYTES
+  }
+
+  return Math.min(offset, own.length)
+}
+
 // a block that is there may have changed since, so only the missing ones are written
-function placeMissing(map: BlockMap, address: number, own: Uint8Array, onPlaced?: (block: Block) => void): void {
-  const all = map.bytes()
+function placeMissing(map: BlockMap, address: number, own: Uint8Array, onPlaced?: (placed: Placed) => void): void {
+  let from = nextOffset(map, address, own, 0, true)
 
-  for (let offset = 0; offset < own.length; offset += BLOCK_BYTES) {
-    if (map.isMissing(address + offset)) {
-      const block = { address: address + offset, bytes: own.subarray(offset, offset + BLOCK_BYTES) }
+  while (from < own.length) {
+    const to = nextOffset(map, address, own, from, false)
+    const placed = { address: address + from, bytes: own.subarray(from, to) }
 
-      all.set(block.bytes, block.address)
-      onPlaced?.(block)
-    }
+    map.bytes().set(placed.bytes, placed.address)
+    onPlaced?.(placed)
+    from = nextOffset(map, address, own, to, true)
   }
 
   map.markPresent(address, own.length)
@@ -76,18 +85,31 @@ export function createPagedMemory(memory: WebAssembly.Memory, first: Pack, fetch
   const map = createBlockMap(memory, sizeBytes)
   // what is in, which a start over puts back
   const packs = [first]
-  const fetched: Block[] = []
+  const fetched: Placed[] = []
   let coming: Coming | undefined
+
+  const takePiece = (piece: number) => {
+    const address = piece * PIECE_BYTES
+    const bytes = fetchPiece(piece)
+    const wanted = Math.min(PIECE_BYTES, sizeBytes - address)
+
+    if (bytes.length !== wanted) {
+      throw new Error(`piece ${piece} of the saved game is ${bytes.length} of ${wanted} bytes`)
+    }
+
+    placeMissing(map, address, bytes, (placed) => fetched.push(placed))
+  }
 
   return {
     bytes: map.bytes,
     // called by the game, from within a step
     miss: (address: number, length: number) => {
       const start = address >>> 0
-      const from = Math.floor(start / pieceBytes) * pieceBytes
-      const to = Math.min(Math.ceil((start + (length >>> 0)) / pieceBytes) * pieceBytes, sizeBytes)
+      const end = Math.min(start + Math.max(length >>> 0, 1), sizeBytes)
 
-      placeMissing(map, from, fetchPiece(from, to - from), (block) => fetched.push(block))
+      for (let piece = Math.floor(start / PIECE_BYTES); piece * PIECE_BYTES < end; piece++) {
+        takePiece(piece)
+      }
     },
     // the rest of the saved game, which addSome then takes in between steps, for as long as there is time
     add: (pack: Pack) => {

@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads'
 import type { GameFiles } from '../game-files'
-import { GAME_FILES } from '../game-files'
+import { PIECE_BYTES, pieceFile } from '../game-files'
 
 const failed = 2
 
@@ -8,25 +8,21 @@ const failed = 2
 const threadCode = `
 const { parentPort } = require('node:worker_threads')
 
-parentPort.on('message', async ({ url, from, state, bytes }) => {
+parentPort.on('message', async ({ url, state, bytes }) => {
   const done = new Int32Array(state)
 
   try {
-    const range = 'bytes=' + from + '-' + (from + bytes.byteLength - 1)
-    const response = await fetch(url, { headers: { range } })
+    const response = await fetch(url)
 
-    // a server that doesn't do ranges would answer the whole 1.4 GB
-    if (response.status !== 206) {
+    if (!response.ok) {
       throw new Error(String(response.status))
     }
 
     const piece = new Uint8Array(await response.arrayBuffer())
 
-    if (piece.length !== bytes.byteLength) {
-      throw new Error('cut off')
-    }
-
+    // a file that is too long fails here
     new Uint8Array(bytes).set(piece)
+    done[1] = piece.length
     Atomics.store(done, 0, 1)
   } catch {
     Atomics.store(done, 0, ${failed})
@@ -64,19 +60,21 @@ export function urlFiles(address: string, { waitMs = 30_000 }: UrlOptions = {}):
 
       return response.arrayBuffer()
     },
-    readPiece: (from, length) => {
-      const state = new Int32Array(new SharedArrayBuffer(4))
-      const bytes = new SharedArrayBuffer(length)
+    readPiece: (piece) => {
+      const url = `${base}${pieceFile(piece)}`
+      // whether it is done, and how long the piece is
+      const state = new Int32Array(new SharedArrayBuffer(8))
+      const bytes = new SharedArrayBuffer(PIECE_BYTES)
 
       thread ??= startThread()
-      thread.postMessage({ url: `${base}${GAME_FILES.whole}`, from, state: state.buffer, bytes })
+      thread.postMessage({ url, state: state.buffer, bytes })
       Atomics.wait(state, 0, 0, waitMs)
 
       if (Atomics.load(state, 0) !== 1) {
-        throw new Error(`load ${length} bytes of ${base}${GAME_FILES.whole} at ${from}`)
+        throw new Error(`load ${url}`)
       }
 
-      return new Uint8Array(bytes).slice()
+      return new Uint8Array(bytes).slice(0, state[1])
     },
     close: () => {
       void thread?.terminate()

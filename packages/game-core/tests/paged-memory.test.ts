@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { PAGE_BYTES } from '../src/block-map'
+import { PIECE_BYTES } from '../src/game-files'
 import { readPack } from '../src/pack'
 import { createPagedMemory } from '../src/paged-memory'
 
@@ -7,7 +8,6 @@ type Run = { address: number; bytes: number[] }
 
 const pages = 4200
 const runAt = 270_417_408
-const pieceBytes = 16_384
 const block = (value: number, length = 64) => new Array<number>(length).fill(value)
 
 function packFile(runs: Run[], emptyRuns: Array<[number, number]> = []): ArrayBuffer {
@@ -41,14 +41,14 @@ test('a pack that is cut off says so', () => {
 
 describe('paged memory', () => {
   // the whole save holds 9 everywhere but where the packs say
-  function open(runs: Run[]) {
+  function open(runs: Run[], pieceLength = PIECE_BYTES) {
     const memory = new WebAssembly.Memory({ initial: pages })
-    const asked: Array<[number, number]> = []
+    const asked: number[] = []
 
-    const paged = createPagedMemory(memory, readPack(packFile(runs)), (address, length) => {
-      asked.push([address, length])
+    const paged = createPagedMemory(memory, readPack(packFile(runs)), (piece) => {
+      asked.push(piece)
 
-      return new Uint8Array(length).fill(9)
+      return new Uint8Array(pieceLength).fill(9)
     })
 
     paged.fill(true)
@@ -56,7 +56,7 @@ describe('paged memory', () => {
     return { memory, paged, asked, at: (address: number) => paged.bytes()[address] }
   }
 
-  const pieceAt = Math.ceil(runAt / pieceBytes) * pieceBytes
+  const pieceAt = Math.ceil(runAt / PIECE_BYTES) * PIECE_BYTES
 
   test('fetches the piece around a miss and leaves the blocks that are there', () => {
     const { paged, asked, at } = open([{ address: pieceAt, bytes: block(1) }])
@@ -64,9 +64,22 @@ describe('paged memory', () => {
     paged.bytes()[pieceAt] = 5
     paged.miss(pieceAt + 100, 4)
 
-    expect(asked).toEqual([[pieceAt, pieceBytes]])
+    expect(asked).toEqual([pieceAt / PIECE_BYTES])
     expect(at(pieceAt)).toBe(5)
     expect(at(pieceAt + 64)).toBe(9)
+  })
+
+  test('fetches every piece of a read across two', () => {
+    const { paged, asked } = open([])
+
+    paged.miss(pieceAt + PIECE_BYTES - 2, 4)
+    expect(asked).toEqual([pieceAt / PIECE_BYTES, pieceAt / PIECE_BYTES + 1])
+  })
+
+  test('takes no piece that is cut off', () => {
+    const { paged } = open([], 5)
+
+    expect(() => paged.miss(pieceAt, 4)).toThrow(`is 5 of ${PIECE_BYTES} bytes`)
   })
 
   test('takes the second pack in without touching what play has changed', () => {
@@ -79,7 +92,7 @@ describe('paged memory', () => {
       readPack(
         packFile([
           { address: pieceAt + 64, bytes: block(2) },
-          { address: pieceAt + pieceBytes, bytes: block(3) },
+          { address: pieceAt + PIECE_BYTES, bytes: block(3) },
         ]),
       ),
     )
@@ -87,7 +100,7 @@ describe('paged memory', () => {
     paged.addSome(1000)
 
     expect(at(pieceAt + 64)).toBe(6)
-    expect(at(pieceAt + pieceBytes)).toBe(3)
+    expect(at(pieceAt + PIECE_BYTES)).toBe(3)
   })
 
   test('starts over from the save, with everything that came in since', () => {
@@ -118,6 +131,6 @@ describe('paged memory', () => {
 
     paged.miss(end - 64, 64)
 
-    expect(asked).toEqual([[end - pieceBytes, pieceBytes]])
+    expect(asked).toEqual([end / PIECE_BYTES - 1])
   })
 })

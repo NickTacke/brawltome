@@ -80,10 +80,10 @@ The package holds no part of the game. It takes the files from
 | `game.wasm` | the game as WebAssembly |
 | `save.bin` | the part of the started game's memory that play begins with |
 | `more.bin` | the part it needs later |
-| `whole.bin` | all of that memory. The odd piece the other two lack is taken from it, with a `Range` request |
+| `whole/<piece>.bin` | all of that memory in pieces of 256 KB, for the odd one the other two lack |
 
-The first four compress well: about 10 MB together. `whole.bin` is 1.4 GB, is never read whole, and must stay
-uncompressed for its ranges.
+They compress well: the first four are about 11 MB together, and a piece is about 30 KB. The memory is 1.4 GB, so nobody
+reads all pieces.
 
 `openGame(files, { isEarly: true })` opens before `more.bin` is there. Call `game.takeRest(ms)` between steps to take it
 in, a little at a time.

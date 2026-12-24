@@ -2,6 +2,7 @@
 // its memory, and holding, damage and weapons each write one character of it, so a test can read back what it was told
 import { mock } from 'bun:test'
 import type { GameFiles } from '../../src/game-files'
+import { PIECE_BYTES } from '../../src/game-files'
 import { lookAt } from './look'
 
 export const PAGES = 4200
@@ -143,7 +144,7 @@ function packOf(runs: Array<[address: number, bytes: number[]]>): ArrayBuffer {
 const encoded = (value: string) => [...new TextEncoder().encode(`${value}\0`)]
 
 export const ABOUT = {
-  format: 1,
+  format: 2,
   patch: '11.00',
   steps: STEPS,
   players: [
@@ -163,12 +164,12 @@ type TinyOptions = {
   stopsWith?: string
 }
 
-const sameEverywhere = (_address: number, length: number) => new Uint8Array(length).fill(zero + 9)
+const sameEverywhere = () => new Uint8Array(PIECE_BYTES).fill(zero + 9)
 
 export function tinyFiles(options: TinyOptions = {}) {
   const { about = ABOUT, hasRest = false, restComes = Promise.resolve(), readPiece = sameEverywhere } = options
   const { stopsWith = 'no steps for 300 frames' } = options
-  const asked: Array<[address: number, length: number]> = []
+  const asked: number[] = []
 
   const files: Record<string, ArrayBuffer> = {
     'game.json': new Uint8Array(new TextEncoder().encode(JSON.stringify(about))).buffer,
@@ -187,10 +188,10 @@ export function tinyFiles(options: TinyOptions = {}) {
 
       return files[file]
     },
-    readPiece: (address, length) => {
-      asked.push([address, length])
+    readPiece: (piece) => {
+      asked.push(piece)
 
-      return readPiece(address, length)
+      return readPiece(piece)
     },
     close: mock(),
   } satisfies GameFiles

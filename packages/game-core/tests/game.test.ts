@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import type { Moment } from '../src'
 import { openGame, play } from '../src'
+import { PIECE_BYTES } from '../src/game-files'
 import { ABOUT, STEPS, tinyFiles } from './support/tiny-game'
 
 const told = (moment: Moment) => moment.events[0].type
@@ -85,12 +86,12 @@ describe('a game', () => {
   test('that crashed says so until a restart', async () => {
     let isOffline = true
 
-    const readPiece = (_address: number, length: number) => {
+    const readPiece = () => {
       if (isOffline) {
         throw new Error('no connection')
       }
 
-      return new Uint8Array(length).fill(48)
+      return new Uint8Array(PIECE_BYTES).fill(48)
     }
 
     const game = await openGame(tinyFiles({ readPiece }).files)
@@ -163,7 +164,7 @@ describe('the files', () => {
   const openWith = (about: unknown) => openGame(tinyFiles({ about }).files)
 
   test('of another format say so', async () => {
-    await expect(openWith({ ...ABOUT, format: 2 })).rejects.toThrow('these are newer game files (format 2)')
+    await expect(openWith({ ...ABOUT, format: 3 })).rejects.toThrow('these are newer game files (format 3)')
     await expect(openWith({ patch: '11.00' })).rejects.toThrow("these files don't say what game they are")
   })
 

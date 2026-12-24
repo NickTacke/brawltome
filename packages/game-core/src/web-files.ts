@@ -1,5 +1,5 @@
 import type { GameFiles } from './game-files'
-import { GAME_FILES } from './game-files'
+import { pieceFile } from './game-files'
 
 function withSlash(address: string): string {
   return address.endsWith('/') ? address : `${address}/`
@@ -26,23 +26,22 @@ export function webFiles(address: string): GameFiles {
 
       return response.arrayBuffer()
     },
-    readPiece: (from, length) => {
+    readPiece: (piece) => {
+      const url = `${base}${pieceFile(piece)}`
       const request = new XMLHttpRequest()
 
-      request.open('GET', `${base}${GAME_FILES.whole}`, false)
-      request.setRequestHeader('Range', `bytes=${from}-${from + length - 1}`)
+      request.open('GET', url, false)
       request.responseType = 'arraybuffer'
       request.timeout = waitMs
       request.send()
 
-      const piece: unknown = request.response
+      const bytes: unknown = request.response
 
-      // a server that doesn't do ranges would answer the whole 1.4 GB
-      if (request.status !== 206 || !(piece instanceof ArrayBuffer) || piece.byteLength !== length) {
-        throw new Error(`load ${length} bytes of ${base}${GAME_FILES.whole} at ${from}: ${request.status}`)
+      if (request.status !== 200 || !(bytes instanceof ArrayBuffer)) {
+        throw new Error(`load ${url}: ${request.status}`)
       }
 
-      return new Uint8Array(piece)
+      return new Uint8Array(bytes)
     },
   }
 }

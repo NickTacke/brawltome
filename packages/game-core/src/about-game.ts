@@ -1,7 +1,7 @@
 import type { Slot } from './moment'
 
 // raised when files of an older or newer kind can't be read by the same code
-const FILES_FORMAT = 1
+const FILES_FORMAT = 2
 
 export type AboutPlayer = {
   slot: Slot
