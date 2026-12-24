@@ -53,7 +53,8 @@ export function SittingTitle({ sitting: { players, matches }, now }: SittingTitl
           />
         ))}
       </span>
-      <span className="flex min-w-0 items-baseline gap-x-3 max-xl:flex-col max-xl:items-stretch max-xl:leading-tight">
+      {/* the names need their room first, so beside two long ones the note goes under them */}
+      <span className="flex min-w-0 items-baseline gap-x-3 leading-tight max-xl:flex-col max-xl:items-stretch xl:flex-wrap">
         <span className={`flex min-w-0 ${players.length > 1 ? stacked : ''}`}>
           {players.map((player, index) => (
             <Fragment key={player.slot}>

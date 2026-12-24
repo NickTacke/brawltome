@@ -1,7 +1,7 @@
 import type { ListMatch } from '../matches-model'
 import { playedAtOf } from './played-at'
 
-// `to` is null for a single match, whose length stands on its line
+// `to` is null when only one match has a time
 export type SessionHours = { from: Date; to: Date | null }
 
 // from the start of the first match to the end of the last, of those somebody knows the time of
@@ -22,7 +22,7 @@ export function sessionHoursOf(matches: ListMatch[]): SessionHours | null {
     return null
   }
 
-  return { from: new Date(Math.min(...startsMs)), to: matches.length > 1 ? new Date(Math.max(...endsMs)) : null }
+  return { from: new Date(Math.min(...startsMs)), to: startsMs.length > 1 ? new Date(Math.max(...endsMs)) : null }
 }
 
 type HourStyle = { isTwelveHour: boolean; timeZone?: string }

@@ -165,6 +165,10 @@ describe('the hours of a session', () => {
     expect(hoursOf([ownMatch('a', 543, true)])).toBe('21:00')
   })
 
+  test('are the start alone when only one has a time', () => {
+    expect(hoursOf([ownMatch('b', 600, true, { playedAt: null }), ownMatch('a', 543, true)])).toBe('21:00')
+  })
+
   test('hold for a list out of order', () => {
     expect(hoursOf(evening.toReversed())).toBe('21:00 – 22:00')
   })

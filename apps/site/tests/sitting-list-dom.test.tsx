@@ -79,6 +79,7 @@ async function show(element: ReactNode): Promise<void> {
 }
 
 const lines = () => container.querySelectorAll('li').length
+const noteText = () => container.querySelector('h2 > span > span:last-child > span:last-child')?.textContent
 const foldButton = () => container.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
 describe('a sitting in everyone’s matches', () => {
@@ -93,21 +94,21 @@ describe('a sitting in everyone’s matches', () => {
     const unknown = { ...matchOf(1), playedAt: null, arrivedAt: null }
 
     await show(<SittingList matches={[unknown, ...matchesOf(7, 14)]} now={now} isCut showMoreCount={0} />)
-    expect(container.querySelector('h2')?.textContent).toBe('player 107m ago')
+    expect(noteText()).toBe('7m ago')
 
     await act(async () => foldButton()?.click())
-    expect(container.querySelector('h2')?.textContent).toBe('player 107m ago')
+    expect(noteText()).toBe('7m ago')
   })
 
   test('its head says now for one just played, and the patch when nobody knows', async () => {
-    const headOf = async (match: ListMatch) => {
+    const noteOf = async (match: ListMatch) => {
       await show(<SittingList matches={[match]} now={now} isCut={false} showMoreCount={0} />)
 
-      return container.querySelector('h2')?.textContent
+      return noteText()
     }
 
-    expect(await headOf(matchOf(0))).toBe('player 10now')
-    expect(await headOf({ ...matchOf(0), playedAt: null, arrivedAt: null })).toBe('player 10Patch 11.02')
+    expect(await noteOf(matchOf(0))).toBe('now')
+    expect(await noteOf({ ...matchOf(0), playedAt: null, arrivedAt: null })).toBe('Patch 11.02')
   })
 
   test('stays open, and the same element, when newer matches come in and older ones are loaded', async () => {
