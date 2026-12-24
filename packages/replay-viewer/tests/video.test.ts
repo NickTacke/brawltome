@@ -6,7 +6,15 @@ import { drawHud } from '../src/video/draw-hud'
 import { drawInputs } from '../src/video/draw-inputs'
 import type { Mp4Frame } from '../src/video/mp4'
 import { writeMp4 } from '../src/video/mp4'
-import { bitsPerSecFor, clampedTo, clipAt, megabytesOf, videoMsOf, wholeMatchOf } from '../src/video/stretch'
+import {
+  bitsPerSecFor,
+  clampedTo,
+  clipAt,
+  megabytesOf,
+  mostBytesFor,
+  videoMsOf,
+  wholeMatchOf,
+} from '../src/video/stretch'
 import { videoNameOf } from '../src/video/use-saved-video'
 
 const { timeline } = prepareMatch(viewerTimeline())
@@ -122,10 +130,16 @@ describe('the stretch of a video', () => {
     expect(videoMsOf(timeline, wholeMatchOf(timeline))).toBe(12_000)
   })
 
-  test('never gets too big for Discord to play', () => {
-    expect(megabytesOf(10_000)).toBe(5)
-    expect(megabytesOf(600_000)).toBeCloseTo(95)
-    expect(bitsPerSecFor(600_000)).toBeLessThan(bitsPerSecFor(10_000))
+  test('fits in what Discord takes without Nitro for as long as the picture stays good', () => {
+    expect([10_000, 36_000, 45_000, 57_600].map(megabytesOf)).toEqual([5, 18, 18, 18])
+    expect([10_000, 57_600, 57_700].map(mostBytesFor)).toEqual([20_000_000, 20_000_000, 100_000_000])
+    expect(bitsPerSecFor(57_600, mostBytesFor(57_600))).toBe(2_500_000)
+  })
+
+  test('gets the best picture again once it is too long for that, up to what Discord plays', () => {
+    expect(bitsPerSecFor(60_000, mostBytesFor(60_000))).toBe(4_000_000)
+    expect(megabytesOf(60_000)).toBe(30)
+    expect(megabytesOf(600_000)).toBeCloseTo(90)
   })
 })
 
