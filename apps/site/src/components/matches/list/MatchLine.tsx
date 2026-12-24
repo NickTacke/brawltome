@@ -57,8 +57,10 @@ export function DamageCell({ leadDamage, otherDamage }: Pick<Line, 'leadDamage' 
   )
 }
 
-export const lineLook =
-  'group -mx-2 h-16 rounded-md px-2 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07] focus-visible:-outline-offset-2'
+export const lineHover =
+  'group -mx-2 rounded-md px-2 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07] focus-visible:-outline-offset-2'
+
+export const lineLook = `${lineHover} h-16`
 
 // still read out. sr-only would take it out of the flow, and the browser then lets go of the visitor's place whenever
 // a line above theirs comes or goes

@@ -1,4 +1,5 @@
 import type { ListMatch } from '../matches-model'
+import { FoldLine } from './FoldLine'
 import { ListSection } from './ListSection'
 import { lineOf } from './line-of'
 import { MatchLine } from './MatchLine'
@@ -6,15 +7,13 @@ import { SittingTitle } from './SittingTitle'
 import { recordOf } from './sessions'
 import type { Sitting } from './sittings'
 import { sittingsOf } from './sittings'
-import { useFold } from './use-fold'
+import { foldedTo, useFold } from './use-fold'
 import { useKeptKeys } from './use-kept-keys'
-
-const foldedTo = 5
 
 type SittingSectionProps = { id: string; sitting: Sitting; now: Date; showMoreCount: number }
 
 function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps) {
-  const { isOpen, toggle } = useFold(sitting.matches, showMoreCount)
+  const { isLong, isOpen, toggle } = useFold(sitting.matches, showMoreCount)
   const { matches, players, isWhole } = sitting
   const lead = players[0]
 
@@ -24,7 +23,7 @@ function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps
 
   // one match has its result on its own line
   const record = isWhole && matches.length > 1 ? recordOf(matches, lead.brawlhallaId) : null
-  const shown = isOpen ? matches : matches.slice(0, foldedTo)
+  const shown = isLong && !isOpen ? matches.slice(0, foldedTo) : matches
 
   return (
     <ListSection id={id} title={<SittingTitle sitting={sitting} now={now} />} record={record}>
@@ -32,17 +31,8 @@ function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps
         {shown.map((match) => (
           <MatchLine key={match.id} line={lineOf(match, lead.brawlhallaId)} playerId={lead.brawlhallaId} />
         ))}
+        {isLong ? <FoldLine matchCount={matches.length} isWhole={isWhole} isOpen={isOpen} toggle={toggle} /> : null}
       </ul>
-      {matches.length > foldedTo ? (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={toggle}
-          className="-mx-2 mt-1 h-10 px-2 text-sm font-semibold text-soft transition-colors hover:text-strong"
-        >
-          {isOpen ? 'Fewer' : `${matches.length - foldedTo} more`}
-        </button>
-      ) : null}
     </ListSection>
   )
 }
