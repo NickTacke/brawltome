@@ -97,6 +97,7 @@ async function collect(
   at = thisSeason,
   admission = sourceAdmission,
   waitsTakeTime = false,
+  v1Calls = 0,
 ) {
   const readIds: number[] = []
   const waitsMs: number[] = []
@@ -135,6 +136,7 @@ async function collect(
         return answer === 'missing' ? null : profile(brawlhallaId, answer)
       },
     }),
+    countV1Calls: async () => v1Calls,
     wait: async (delayMs) => void waitsMs.push(delayMs),
     now: () => {
       const waitedMs = waitsMs.reduce((total, waitMs) => total + waitMs, 0)
@@ -228,10 +230,10 @@ describe('season picks job', () => {
     ])
   })
 
-  test('reads diamond first, then platinum, and nobody else', async () => {
-    await insertStandings([1, 2], { rating: 1680 })
+  test('reads diamond first, then the rest from 1800, and nobody else', async () => {
+    await insertStandings([1, 2], { rating: 1800 })
     await insertStandings([3, 4], { rating: 2000 })
-    await insertStandings([5], { rating: 1679 })
+    await insertStandings([5], { rating: 1799 })
     await insertStandings([6], { games: 9 })
     await insertStandings([7], { observedAt: '2026-06-20T12:00:00.000Z' })
 
@@ -262,26 +264,6 @@ describe('season picks job', () => {
     expect(second.readIds).toHaveLength(5)
     expect(third.readIds).toEqual([])
     expect(new Set([...first.readIds, ...second.readIds]).size).toBe(seasonPicksPlayersPerRun + 5)
-  })
-
-  test('takes no more platinum players than the sample holds', async () => {
-    await insertStandings(idRange(1, 410), { rating: 1700, region: 'JPN' })
-    await insertStandings(idRange(1001, 9590), { rating: 1700, region: 'EU' })
-
-    await database.sql`
-      INSERT INTO statistics.season_picks (season_starts_at, brawlhalla_id, region, checked_at)
-      SELECT ${seasonStart}, brawlhalla_id, region, ${thisSeason}
-      FROM (
-        SELECT brawlhalla_id, region, row_number() OVER (PARTITION BY region ORDER BY md5(brawlhalla_id::text)) AS place
-        FROM players.leaderboard_ranked_observations
-      ) AS shuffled
-      WHERE place <= CASE region WHEN 'JPN' THEN 399 ELSE 2397 END
-    `
-
-    const { readIds } = await collect()
-
-    expect(readIds.filter((id) => id <= 410)).toHaveLength(1)
-    expect(readIds.filter((id) => id > 1000)).toHaveLength(1)
   })
 
   test('replaces an old read with a newer one of the same season', async () => {
@@ -333,12 +315,44 @@ describe('season picks job', () => {
     expect((await collect(undefined, after(7))).readIds).toEqual([1])
   })
 
-  test('reads a player again who has dropped below platinum', async () => {
+  test('reads a player again a day later when they have played, and not when they have not', async () => {
+    await insertStandings([1, 2])
+    await collect()
+
+    await database.sql`
+      UPDATE players.leaderboard_ranked_observations SET games = 11, observed_at = ${after(0.5)} WHERE brawlhalla_id = 1
+    `
+
+    expect((await collect(undefined, after(0.9))).readIds).toEqual([])
+    expect((await collect(undefined, after(1))).readIds).toEqual([1])
+  })
+
+  test('reads a player again who has dropped below 1800', async () => {
     await insertStandings([1])
     await collect()
     await database.sql`UPDATE players.leaderboard_ranked_observations SET rating = 1500`
 
-    expect((await collect(undefined, after(6))).readIds).toEqual([1])
+    expect((await collect(undefined, after(1))).readIds).toEqual([1])
+  })
+
+  test('reads a player again whose legend ratings were not kept', async () => {
+    await insertStandings([1, 2])
+    await collect((id) => (id === 1 ? [legend(3, 20)] : []))
+
+    await database.sql`
+      UPDATE statistics.season_picks SET legends = '[{"legendId": 3, "games": 20, "wins": 10}]' WHERE brawlhalla_id = 1
+    `
+
+    expect((await collect(undefined, after(1))).readIds).toEqual([1])
+  })
+
+  test('leaves V1 to the others while it is busy', async () => {
+    await insertStandings([1])
+
+    const busy = await collect(undefined, thisSeason, sourceAdmission, false, 1301)
+
+    expect(busy).toMatchObject({ readIds: [], events: ['statistics.season_picks.skipped'], outcome: 'succeeded' })
+    expect((await collect()).readIds).toEqual([1])
   })
 
   test('stops after three failures in a row, and the next run goes past them', async () => {

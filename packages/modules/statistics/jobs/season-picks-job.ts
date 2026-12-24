@@ -1,25 +1,19 @@
 import type { Database } from '@brawltome/foundation'
-import type { LadderPlayer } from '@brawltome/player'
-import {
-  countSeasonPlayers,
-  firstDetectedSeason,
-  readLadderPlayers,
-  readSeasonStarts,
-  sampleLadderPlayers,
-} from '@brawltome/player'
+import type { LadderPlayer, LadderStanding } from '@brawltome/player'
+import { firstDetectedSeason, readLadderPlayers, readSeasonStarts } from '@brawltome/player'
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
 import { defineJob, SourceAdmissionLimitedError, sourceRetryAfterMs } from '@brawltome/queue'
 import { postponePicks, readCheckedPlayers, savePicks } from '../db/season-picks'
 import { pickGamesFloor, pickRatingFloor } from '../domain/pick-sample'
-import { platinumRatingFloor, platinumSampleSizes, playersDue } from '../domain/season-picks-plan'
+import { isV1Busy, legendRatingFloor, playersDue } from '../domain/season-picks-plan'
 import type { RankedEvidence } from '../source'
 import { decodeRankedEvidence } from '../source'
 import type { SeasonPicksPayload } from './season-picks-contract'
 import { seasonPicksContract } from './season-picks-contract'
 
-// 300 players an hour, so all of diamond is seen within a day of a season and 11,000 players fit in the six days
-// between two reads of the same one. it takes under 2% of the calls V1 allows
-export const seasonPicksPlayersPerRun = 25
+// 11,520 players a day. on 2026-12-24 about 5,800 of the 14,000 players from 1800 up had played within a day, and last
+// season ended with 42,000 of them. it takes about 2% of the calls V1 allows
+export const seasonPicksPlayersPerRun = 40
 export const seasonPicksIntervalMs = 5 * 60 * 1000
 
 const playerDelayMs = 500
@@ -46,6 +40,8 @@ export type SeasonPicksJobDependencies = {
   database: Database
   // the Brawlhalla client, with every call going through this attempt's admission
   createAdmittedSource: (admitSource: SourceAdmitter) => SeasonPicksSource
+  // by the whole worker, in the last five minutes
+  countV1Calls: () => Promise<number>
   wait: (delayMs: number, signal: AbortSignal) => Promise<void>
   now: () => Date
   logger: {
@@ -80,22 +76,19 @@ function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitter {
   }
 }
 
-async function listPlayers(database: Database, startsAt: string): Promise<LadderPlayer[]> {
-  const diamond = { startsAt, ratingFloor: pickRatingFloor, gamesFloor: pickGamesFloor }
-  const platinum = { ...diamond, ratingFloor: platinumRatingFloor }
+function isDiamond({ rating }: LadderStanding): boolean {
+  return rating >= pickRatingFloor
+}
 
-  const [diamondPlayers, ladder] = await Promise.all([
-    readLadderPlayers(database, diamond),
-    countSeasonPlayers(database, platinum),
-  ])
-
-  const platinumPlayers = await sampleLadderPlayers(database, {
-    ...platinum,
-    ratingCeiling: pickRatingFloor,
-    playersByRegion: platinumSampleSizes(ladder),
+// diamond first, because the season's legends are about them
+async function listStandings(database: Database, startsAt: string): Promise<LadderStanding[]> {
+  const standings = await readLadderPlayers(database, {
+    startsAt,
+    ratingFloor: legendRatingFloor,
+    gamesFloor: pickGamesFloor,
   })
 
-  return [...diamondPlayers, ...platinumPlayers]
+  return [...standings.filter(isDiamond), ...standings.filter((standing) => !isDiamond(standing))]
 }
 
 async function readPlayerOnce(source: SeasonPicksSource, brawlhallaId: number): Promise<PlayerRead> {
@@ -190,30 +183,44 @@ async function collectPlayers(run: PicksRun, players: LadderPlayer[]) {
   return { stored, failed }
 }
 
+async function collectSeason(
+  { dependencies, startsAt, season }: { dependencies: SeasonPicksJobDependencies; startsAt: string; season: number },
+  lease: Lease<SeasonPicksPayload>,
+  tools: JobTools,
+): Promise<void> {
+  const { database, logger, now } = dependencies
+  const v1Calls = await dependencies.countV1Calls()
+
+  if (isV1Busy(v1Calls)) {
+    logger.info('statistics.season_picks.skipped', { season, v1Calls })
+
+    return
+  }
+
+  const [standings, checkedPlayers] = await Promise.all([
+    listStandings(database, startsAt),
+    readCheckedPlayers(database, startsAt),
+  ])
+
+  const due = playersDue(standings, checkedPlayers, now())
+  const admitSource = markAdmissionFailures(tools.createSourceAdmitter(`season-picks:${lease.leaseToken}`))
+  const source = dependencies.createAdmittedSource(admitSource)
+  const run = { startsAt, source, signal: tools.signal, dependencies }
+  const progress = await collectPlayers(run, due.slice(0, seasonPicksPlayersPerRun))
+
+  logger.info('statistics.season_picks.run', { season, due: due.length, ...progress })
+}
+
 // writes aren't fenced by the lease: a read counts just as much from a worker that has lost it
 async function runSeasonPicks(
   dependencies: SeasonPicksJobDependencies,
   lease: Lease<SeasonPicksPayload>,
   tools: JobTools,
 ): Promise<AttemptOutcome> {
-  const { database, logger, now } = dependencies
-  const current = (await readSeasonStarts(database)).at(-1)
+  const current = (await readSeasonStarts(dependencies.database)).at(-1)
 
   if (current && current.season >= firstDetectedSeason) {
-    const { startsAt } = current
-
-    const [players, checkedPlayers] = await Promise.all([
-      listPlayers(database, startsAt),
-      readCheckedPlayers(database, startsAt),
-    ])
-
-    const due = playersDue(players, checkedPlayers, now())
-    const admitSource = markAdmissionFailures(tools.createSourceAdmitter(`season-picks:${lease.leaseToken}`))
-    const source = dependencies.createAdmittedSource(admitSource)
-    const run = { startsAt, source, signal: tools.signal, dependencies }
-    const progress = await collectPlayers(run, due.slice(0, seasonPicksPlayersPerRun))
-
-    logger.info('statistics.season_picks.run', { season: current.season, due: due.length, ...progress })
+    await collectSeason({ dependencies, startsAt: current.startsAt, season: current.season }, lease, tools)
   }
 
   return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'

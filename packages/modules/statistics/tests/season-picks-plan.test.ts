@@ -1,24 +1,42 @@
 import { describe, expect, test } from 'bun:test'
-import type { RankedRegion } from '@brawltome/game-data/ranked'
+import type { LadderStanding } from '@brawltome/player'
 import type { CheckedPlayer } from '../domain/season-picks-plan'
-import { platinumSampleSizes, playersDue } from '../domain/season-picks-plan'
+import { isV1Busy, playersDue } from '../domain/season-picks-plan'
 
 const now = new Date('2026-07-10T12:00:00.000Z')
 const hourMs = 60 * 60 * 1000
 
-function players(...ids: number[]) {
-  return ids.map((brawlhallaId) => ({ brawlhallaId, region: 'EU' as const }))
+function at(hoursAgo: number): Date {
+  return new Date(now.getTime() - hoursAgo * hourMs)
 }
 
-function checked(brawlhallaId: number, { hoursAgo, seenHoursAgo }: { hoursAgo: number; seenHoursAgo?: number }) {
-  const at = (hours: number) => new Date(now.getTime() - hours * hourMs)
-  const observedAt = seenHoursAgo === undefined ? null : at(seenHoursAgo)
-
-  return { brawlhallaId, region: 'EU', checkedAt: at(hoursAgo), observedAt } satisfies CheckedPlayer
+function standing(brawlhallaId: number, { playedHoursAgo = 1000, region = 'EU' as const } = {}): LadderStanding {
+  return { brawlhallaId, region, rating: 1800, changedAt: at(playedHoursAgo) }
 }
 
+type Read = { hoursAgo: number; seenHoursAgo?: number; rating?: number; hasLegendRatings?: boolean }
+
+function checked(
+  brawlhallaId: number,
+  { hoursAgo, seenHoursAgo, rating = 1800, hasLegendRatings = true }: Read,
+): CheckedPlayer {
+  const player = { brawlhallaId, region: 'EU' as const, checkedAt: at(hoursAgo), hasLegendRatings }
+
+  return seenHoursAgo === undefined
+    ? { ...player, observedAt: null, rating: null }
+    : { ...player, observedAt: at(seenHoursAgo), rating }
+}
+
+function idsOf(standings: LadderStanding[], checkedPlayers: CheckedPlayer[]) {
+  return playersDue(standings, checkedPlayers, now).map(({ brawlhallaId }) => brawlhallaId)
+}
+
+// nobody has played since they were read
 function idsDue(ids: number[], checkedPlayers: CheckedPlayer[]) {
-  return playersDue(players(...ids), checkedPlayers, now).map(({ brawlhallaId }) => brawlhallaId)
+  return idsOf(
+    ids.map((id) => standing(id)),
+    checkedPlayers,
+  )
 }
 
 describe('playersDue', () => {
@@ -33,6 +51,30 @@ describe('playersDue', () => {
     expect(idsDue([2], [sixDays, almost])).toEqual([1])
   })
 
+  test('reads a player again a day after the last read once they have played', () => {
+    const played = standing(1, { playedHoursAgo: 2 })
+    const playedToday = standing(2, { playedHoursAgo: 2 })
+    const idle = standing(3, { playedHoursAgo: 25 })
+    const dayAgo = { hoursAgo: 24, seenHoursAgo: 24 }
+
+    const reads = [checked(1, dayAgo), checked(2, { hoursAgo: 23, seenHoursAgo: 23 }), checked(3, dayAgo)]
+
+    expect(idsOf([played, playedToday, idle], reads)).toEqual([1])
+  })
+
+  test('reads a player again who dropped below the floor, but not one who was already below it', () => {
+    const dropped = checked(1, { hoursAgo: 24, seenHoursAgo: 24, rating: 1800 })
+    const below = checked(2, { hoursAgo: 24, seenHoursAgo: 24, rating: 1799 })
+
+    expect(idsDue([], [dropped, below])).toEqual([1])
+  })
+
+  test('reads a player on the ladder again whose legend ratings were not kept', () => {
+    const read = { hoursAgo: 24, seenHoursAgo: 24, rating: 1799, hasLegendRatings: false }
+
+    expect(idsDue([1], [checked(1, read), checked(2, read)])).toEqual([1])
+  })
+
   test('tries a player who failed again after a day, also when an earlier read worked', () => {
     const never = checked(1, { hoursAgo: 24 })
     const earlier = checked(2, { hoursAgo: 24, seenHoursAgo: 168 })
@@ -44,7 +86,7 @@ describe('playersDue', () => {
   test('takes the region from the ladder, and the last known one of a player who left it', () => {
     const moved = checked(1, { hoursAgo: 200, seenHoursAgo: 200 })
     const gone = checked(2, { hoursAgo: 150, seenHoursAgo: 150 })
-    const due = playersDue([{ brawlhallaId: 1, region: 'US-E' }], [moved, gone], now)
+    const due = playersDue([{ ...standing(1), region: 'US-E' }], [moved, gone], now)
 
     expect(due.map(({ brawlhallaId, region }) => [brawlhallaId, region])).toEqual([
       [1, 'US-E'],
@@ -61,22 +103,7 @@ describe('playersDue', () => {
   })
 })
 
-describe('platinumSampleSizes', () => {
-  test('takes 400 of every region, and more from the big ones by their ladder', () => {
-    const ladder = new Map<RankedRegion, number>([
-      ['US-E', 6000],
-      ['EU', 3000],
-      ['JPN', 1000],
-    ])
-
-    expect([...platinumSampleSizes(ladder)]).toEqual([
-      ['US-E', 1500],
-      ['EU', 750],
-      ['JPN', 400],
-    ])
-  })
-
-  test('has nothing to take from an empty ladder', () => {
-    expect(platinumSampleSizes(new Map()).size).toBe(0)
-  })
+test('V1 is busy above 1,300 calls', () => {
+  expect(isV1Busy(1300)).toBe(false)
+  expect(isV1Busy(1301)).toBe(true)
 })
