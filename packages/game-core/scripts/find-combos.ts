@@ -45,6 +45,9 @@ const inAir = (['nair', 'sair', 'dair', 'rec', 'gp'] satisfies Input[]).flatMap(
 )
 
 const game = await openGame(URL.canParse(source) ? urlFiles(source) : folderFiles(source))
+
+await game.restIsIn
+
 const start = { 1: { weapon }, 2: { damage: Number(damage) } }
 
 function stringOf(presses: Press[]): StringSoFar | undefined {

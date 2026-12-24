@@ -12,6 +12,8 @@ import { urlFiles } from '@brawltome/game-core/node'
 const game = await openGame(urlFiles('https://games.example.com/11.00/'))
 const strings = createStringCounter()
 
+await game.restIsIn
+
 const script = {
   start: { 1: { weapon: 'Hammer' }, 2: { damage: 50 } },
   presses: [
@@ -44,6 +46,7 @@ play. The same buttons after the same reset always play out the same.
 | `game.hold(slot, buttons)` | what a player holds from now on. The first player is slot 1, on the left. `{ isNeutralFirst: false }` turns off the game's "Prioritize neutral over side" |
 | `game.step()` | one step on, as a moment |
 | `game.about` | the patch, the players and the weapons each can start with |
+| `game.restIsIn` | a promise of whether `rest.bin` came in. Wait for it before a loop that waits for nothing else, or the game stops for each piece it lacks |
 | `game.restart()` | for a game that crashed, which a reset doesn't help. Reset it after |
 | `game.close()` | gives back its memory, about 1.4 GB, and whatever its files hold |
 
@@ -91,7 +94,7 @@ memory is 1.4 GB, so nobody reads all pieces.
 
 ## Inside
 
-- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`, `pack-reader.ts`), the calls into it
+- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`, `pack-reader.ts`, `load-rest.ts`), the calls into it
   (`module.ts`), and what they mean (`moment.ts`, `string-counter.ts`, `buttons.ts`).
 - **Exposes** `src/index.ts`, and `src/node/index.ts` for everything that needs Node.
 - **Depends on** `@brawltome/replay-core` for the shape of a step's look and the names of moves.

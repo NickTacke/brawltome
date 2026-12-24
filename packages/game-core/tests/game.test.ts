@@ -137,22 +137,23 @@ describe('the saved memory', () => {
     expect(asked).toEqual([])
   })
 
-  test('hardly any fight needs comes in while the game is on', async () => {
+  function openWithRest(readRest: (own: Promise<ArrayBuffer>) => Promise<ArrayBuffer>) {
     const { files, asked } = tinyFiles({ pack: 'rest.bin' })
-    const rest = Promise.withResolvers<void>()
+    const read: typeof files.read = (file) => (file === 'rest.bin' ? readRest(files.read(file)) : files.read(file))
 
-    const game = await openGame({
-      ...files,
-      read: async (file) => {
-        await (file === 'rest.bin' ? rest.promise : undefined)
+    return { opened: openGame({ ...files, read }, { retryAfterMs: [1] }), asked }
+  }
 
-        return files.read(file)
-      },
-    })
+  const noConnection = () => Promise.reject(new Error('no connection'))
 
-    rest.resolve()
-    await Bun.sleep(1)
+  test('hardly any fight needs comes in while the game is on', async () => {
+    const arrives = Promise.withResolvers<void>()
+    const { opened, asked } = openWithRest((own) => arrives.promise.then(() => own))
+    const game = await opened
 
+    arrives.resolve()
+
+    expect(await game.restIsIn).toBe(true)
     expect(told(game.reset())).toContain('read 7')
 
     await game.restart()
@@ -160,22 +161,51 @@ describe('the saved memory', () => {
     expect(asked).toEqual([])
   })
 
-  test('that never comes in is asked for in pieces', async () => {
-    const { files, asked } = tinyFiles({ pack: 'rest.bin' })
+  test('that comes in during a restart is used after it', async () => {
+    const arrives = Promise.withResolvers<void>()
+    const { opened, asked } = openWithRest((own) => arrives.promise.then(() => own))
+    const game = await opened
+    const restarted = game.restart()
 
-    const game = await openGame({
-      ...files,
-      read: async (file) => {
-        if (file === 'rest.bin') {
-          throw new Error('no connection')
-        }
+    arrives.resolve()
+    await Promise.all([restarted, game.restIsIn])
 
-        return files.read(file)
-      },
-    })
+    expect(told(game.reset())).toContain('read 7')
+    expect(asked).toEqual([])
+  })
 
-    expect(told(game.reset())).toContain('read 9')
-    expect(asked).toHaveLength(1)
+  test('that failed is tried again', async () => {
+    const readRest = mock((own: Promise<ArrayBuffer>) => own)
+
+    readRest.mockImplementationOnce(noConnection)
+
+    const { opened, asked } = openWithRest(readRest)
+    const game = await opened
+
+    expect(await game.restIsIn).toBe(true)
+    expect(told(game.reset())).toContain('read 7')
+    expect(asked).toEqual([])
+  })
+
+  test('that never comes in, or only in part, is asked for in pieces', async () => {
+    for (const readRest of [noConnection, async (own: Promise<ArrayBuffer>) => (await own).slice(0, -1)]) {
+      const { opened, asked } = openWithRest(readRest)
+      const game = await opened
+
+      expect(await game.restIsIn).toBe(false)
+      expect(told(game.reset())).toContain('read 9')
+      expect(asked).toHaveLength(1)
+    }
+  })
+
+  test('is not tried again for a game that is closed', async () => {
+    const readRest = mock(noConnection)
+    const game = await openWithRest(readRest).opened
+
+    game.close()
+
+    expect(await game.restIsIn).toBe(false)
+    expect(readRest).toHaveBeenCalledTimes(1)
   })
 })
 

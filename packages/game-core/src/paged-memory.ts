@@ -1,5 +1,6 @@
-// a started game's memory is 1.4 GB, but play reads only a small part of it. that part comes in first, and a piece that
-// turns out missing is fetched at the moment the game needs it, so play is always exact
+// a started game's memory is 1.4 GB, but play reads only a small part of it. that part comes in first, and what
+// turns out missing is taken from the rest of the save, or fetched as a piece, at the moment the game needs it. so play
+// is always exact
 import type { BlockMap } from './block-map'
 import { BLOCK_BYTES, createBlockMap, PAGE_BYTES } from './block-map'
 import { PIECE_BYTES } from './game-files'

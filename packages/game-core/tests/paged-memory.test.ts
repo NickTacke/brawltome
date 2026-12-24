@@ -112,9 +112,9 @@ describe('paged memory', () => {
     expect(at(pieceAt + 192)).toBe(9)
     expect(asked).toEqual([pieceAt / PIECE_BYTES])
 
-    paged.bytes()[pieceAt + 64] = 6
+    paged.bytes().fill(6, pieceAt + 64, pieceAt + 192)
     paged.fill(false)
-    expect(at(pieceAt + 64)).toBe(3)
+    expect([at(pieceAt + 64), at(pieceAt + 128)]).toEqual([3, 0])
   })
 
   test('starts over from the save, with everything that came in since', () => {

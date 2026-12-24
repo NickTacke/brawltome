@@ -186,7 +186,9 @@ export async function startModule(
       held.clear()
     },
     useRest: (reader) => {
-      rest = reader
+      const isClosed = current instanceof GameStopped && current.reason === 'closed'
+
+      rest = isClosed ? undefined : reader
 
       if (!(current instanceof GameStopped)) {
         current.paged.useRest(reader)
@@ -222,6 +224,7 @@ export async function startModule(
       return inGame((running) => textAt(running, running.game.room_look()))
     },
     close: () => {
+      rest = undefined
       current = new GameStopped('closed', 'the game was closed')
     },
   }
