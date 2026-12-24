@@ -1,6 +1,7 @@
 import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
 
-export const now = Date.parse('2026-11-09T12:00:00.000Z')
+const now = Date.parse('2026-11-09T12:00:00.000Z')
+
 export const freshAt = new Date(now - 60_000)
 const staleAt = new Date(now - 2 * 24 * 60 * 60 * 1_000)
 

@@ -1,99 +1,36 @@
 import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
-import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
 import { requestWithVerifiedClientIp } from '../src/client-ip'
 import { createOrpcRouter } from '../src/orpc/router'
 import type { VisitorRefreshDependencies } from '../src/orpc/visitor-refresh'
 import { createVisitorRefreshProcedures } from '../src/orpc/visitor-refresh'
 import { createRouterApp } from './fixtures/router-app'
+import type { RefreshFakeOptions } from './fixtures/visitor-refreshes'
+import { createRefreshFakes, freshAt } from './fixtures/visitor-refreshes'
 
 const internalSecret = 'visitor-refresh-test-internal-secret-0123'
 const refreshTrustSecret = 'visitor-refresh-test-trust-secret-0123456789'
-const now = Date.parse('2026-11-09T12:00:00.000Z')
-const freshAt = new Date(now - 60_000)
-const staleAt = new Date(now - 2 * 24 * 60 * 60 * 1_000)
 const siteAddress = '172.18.0.9'
 const visitorAddress = '198.51.100.20'
 const siteHeaders = { 'x-internal-secret': internalSecret, 'x-visitor-real-ip': visitorAddress }
 
-type HarnessOptions = {
-  lastSuccessAt?: Date
-  actor?: ActorAdmissionResult
-  verification?: 'valid' | 'invalid' | 'unavailable'
-}
+type HarnessOptions = RefreshFakeOptions & { verification?: 'valid' | 'invalid' | 'unavailable' }
 
-function section(lastSuccessAt: Date) {
-  return { checkedAt: lastSuccessAt, lastSuccessAt, checkProvenance: { source: 'v1-guild-stats', outcome: 'success' } }
-}
+function createHarness({ verification = 'valid', ...options }: HarnessOptions = {}) {
+  const { dependencies, admitted } = createRefreshFakes(options)
+  const challengedIps: string[] = []
 
-function storedClan(lastSuccessAt: Date) {
-  return {
-    clanId: 77,
-    clanName: 'Valhalla',
-    clanCreateDate: new Date('2026-01-01T00:00:00.000Z'),
-    clanXp: '10',
-    clanLifetimeXp: '10',
-    notice: null,
-    tags: null,
-    discordInviteCode: null,
-    guildPoints: null,
-    isRecruiting: null,
-    profile: section(lastSuccessAt),
-    roster: section(lastSuccessAt),
-    members: [],
-  }
-}
-
-function reservations() {
-  const reserved = { outcome: 'reserved', operationId: crypto.randomUUID(), reservationToken: crypto.randomUUID() }
-
-  return {
-    takeOverPlayerRefresh: async () => ({ outcome: 'none' as const }),
-    findActiveInteractivePlayerRefresh: async () => null,
-    reserveInteractivePlayerRefresh: async () => reserved,
-    activateInteractivePlayerRefresh: async () => 'transitioned',
-    rejectInteractivePlayerRefresh: async () => 'transitioned',
-    findActiveClanRefresh: async () => null,
-    reserveClanRefresh: async () => reserved,
-    activateClanRefresh: async () => 'transitioned',
-    rejectClanRefresh: async () => 'transitioned',
-  }
-}
-
-function createDependencies(options: HarnessOptions, admitted: AdmissionActor[], challengedIps: string[]) {
-  const lastSuccessAt = options.lastSuccessAt ?? staleAt
-  const sharedReservations = reservations()
-
-  return {
-    playerReferenceQueries: { byId: async () => ({ brawlhallaId: 7, name: 'Seven', aliases: [] }) },
-    rankedPlayerQueries: { byId: async () => ({ lastSuccessAt }) },
-    careerPlayerQueries: { byId: async () => ({ lastSuccessAt, snapshotSource: 'v0-player-snapshot' }) },
-    playerRefreshReservations: sharedReservations,
-    clanRepo: { getById: async () => storedClan(lastSuccessAt) },
-    clanRefreshReservations: sharedReservations,
-    requestAdmission: {
-      admitActor: async (actor: AdmissionActor) => {
-        admitted.push(actor)
-
-        return options.actor ?? { outcome: 'admitted' }
-      },
-      hasActorReservation: async () => false,
-    },
+  const refresh = createVisitorRefreshProcedures({
+    ...dependencies,
     verifyRefreshChallenge: async (_token: string, ip: string) => {
       challengedIps.push(ip)
 
-      return options.verification ?? 'valid'
+      return verification
     },
     refreshTrustSecret,
-    now: () => now,
-  } as unknown as VisitorRefreshDependencies
-}
+  } as unknown as VisitorRefreshDependencies)
 
-function createHarness(options: HarnessOptions = {}) {
-  const admitted: AdmissionActor[] = []
-  const challengedIps: string[] = []
-  const refresh = createVisitorRefreshProcedures(createDependencies(options, admitted, challengedIps))
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { refresh })
   const app = createRouterApp({ internalSecret, router })
 
