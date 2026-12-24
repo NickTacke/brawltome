@@ -21,7 +21,7 @@ type OldKeyOptions = {
 const connectionString = process.env.DATABASE_URL
 
 // both migrations ran on live keys, so each runs here on rows as the release before it left them
-describe.skipIf(!connectionString)('replay-api keys from before', () => {
+describe.skipIf(!connectionString)('replay api keys from before', () => {
   let database: TestDatabase
 
   afterEach(async () => {

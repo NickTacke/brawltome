@@ -91,7 +91,7 @@ describe.skipIf(!connectionString)('the api keys of an account over http', () =>
     const headers = { authorization: `Bearer ${key}` }
 
     return Promise.resolve(
-      app.fetch(new Request('http://api.test/v1/replay-api/parses', { method: 'POST', headers, body: form })),
+      app.fetch(new Request('http://api.test/v1/replays', { method: 'POST', headers, body: form })),
     )
   }
 

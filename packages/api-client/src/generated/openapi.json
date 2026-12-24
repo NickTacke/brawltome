@@ -16,9 +16,9 @@
       "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours\nto show, longest in 2v2.\n\n## Standings\n\nPlayers and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier\nseason, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours\nbehind.\n\n`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.\n\n## History\n\nA point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every\nchange. Before that there are a few in 1v1 and hardly any in 2v2.\n\nWith `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.\n\n## Sessions\n\n1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before\n`startedAt`."
     },
     {
-      "name": "replay-api",
+      "name": "replays",
       "x-displayName": "Replays",
-      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Patches\n\nReplays from patch 8.03 on are read. A new patch follows once the parser plays it; until then its replays fail with\n`patch-not-supported`, like those from before 8.03. Older patches take longer, often half a minute to read and as\nlong again to draw.\n\nA replay from before patch 10.09 only names its players: every `brawlhallaId` is 0, and BrawlTome shows a ranked one\nin no match list and on no profile.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replay-api/parses/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done parse\nis null; after it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy or for an older patch |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | With null URLs, ask again after 00:00 UTC. Otherwise drawn again when BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a public BrawlTome match, unless it is `private` | 30 days after the last read, 90 days after the timeline or the art was read |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\nEvery public match has a page on BrawlTome, where its file can be downloaded. From patch 10.09 on it is also in the\nmatch list and on its players' profiles. Upload with `visibility` set to `private`, or change it later, and\nBrawlTome shows the match nowhere. Your own calls answer the same, the art too.\n\nIt covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when\nanother site sent it as `public`, or when an opponent uploads their own recording.\n\nAsking for the parse of a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its\npatch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The\nBrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays\n`expired` until they start over.\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| 100 requests per 15 min*, all your keys together | All endpoints | `RATE_LIMITED` |\n| 100 uploads per day*, all your keys together | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\n\\* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).\n\nRe-uploading a file on the same day returns its existing parse and doesn't count toward the daily limit. A file\nthat fails to parse gets one try a day."
+      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Patches\n\nReplays from patch 8.03 on are read. A new patch follows once the parser plays it; until then its replays fail with\n`patch-not-supported`, like those from before 8.03. Older patches take longer, often half a minute to read and as\nlong again to draw.\n\nA replay from before patch 10.09 only names its players: every `brawlhallaId` is 0, and BrawlTome shows a ranked one\nin no match list and on no profile.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA replay has art when it is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replays/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done replay is null;\nafter it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy or for an older patch |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | With null URLs, ask again after 00:00 UTC. Otherwise drawn again when BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a public BrawlTome match, unless it is `private` | 30 days after the last read, 90 days after the timeline or the art was read |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\nEvery public match has a page on BrawlTome, where its file can be downloaded. From patch 10.09 on it is also in the\nmatch list and on its players' profiles. Upload with `visibility` set to `private`, or change it later, and\nBrawlTome shows the match nowhere. Your own calls answer the same, the art too.\n\nIt covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when\nanother site sent it as `public`, or when an opponent uploads their own recording.\n\nReading a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its\npatch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The\nBrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays\n`expired` until they start over.\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| 100 requests per 15 min*, all your keys together | All endpoints | `RATE_LIMITED` |\n| 100 uploads per day*, all your keys together | `POST /replays`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending replays | `POST /replays` | `TOO_MANY_PENDING` |\n\n\\* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).\n\nRe-uploading a file on the same day returns the same replay and doesn't count toward the daily limit. A file\nthat fails to parse gets one try a day."
     }
   ],
   "components": {
@@ -2476,13 +2476,13 @@
         ]
       }
     },
-    "/replay-api/parses": {
+    "/replays": {
       "post": {
-        "operationId": "replayApi.submit",
+        "operationId": "replays.submit",
         "summary": "Upload a replay",
-        "description": "Multipart form, field `file`, at most 2 MiB. Answers with the parse, usually `queued`.",
+        "description": "Multipart form, field `file`, at most 2 MiB. Answers with the replay, usually `queued`.",
         "tags": [
-          "replay-api"
+          "replays"
         ],
         "requestBody": {
           "required": true,
@@ -3015,7 +3015,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "Too many of your files wait on their parse; send more once some are done"
+                          "default": "Too many of your replays are still being read; send more once some are done"
                         },
                         "data": {}
                       },
@@ -3063,13 +3063,13 @@
         ]
       }
     },
-    "/replay-api/parses/{id}": {
+    "/replays/{id}": {
       "get": {
-        "operationId": "replayApi.parse",
-        "summary": "Get a parse",
+        "operationId": "replays.byId",
+        "summary": "Get a replay",
         "description": "Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file again.",
         "tags": [
-          "replay-api"
+          "replays"
         ],
         "parameters": [
           {
@@ -3246,7 +3246,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This isn't a parse id; a parse id is a UUID"
+                          "default": "This isn't a replay id; a replay id is a UUID"
                         },
                         "data": {}
                       },
@@ -3391,7 +3391,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "You have no parse with this id"
+                          "default": "You have no replay with this id"
                         },
                         "data": {}
                       },
@@ -3511,11 +3511,11 @@
         ]
       },
       "patch": {
-        "operationId": "replayApi.setVisibility",
+        "operationId": "replays.setVisibility",
         "summary": "Hide or show a replay",
         "description": "`private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever sent, and doesn't count as an upload.",
         "tags": [
-          "replay-api"
+          "replays"
         ],
         "parameters": [
           {
@@ -3602,7 +3602,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This isn't a parse id; a parse id is a UUID"
+                          "default": "This isn't a replay id; a replay id is a UUID"
                         },
                         "data": {}
                       },
@@ -3772,7 +3772,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "You have no parse with this id"
+                          "default": "You have no replay with this id"
                         },
                         "data": {}
                       },
@@ -3892,13 +3892,13 @@
         ]
       }
     },
-    "/replay-api/parses/{id}/data": {
+    "/replays/{id}/data": {
       "get": {
-        "operationId": "replayApi.data",
-        "summary": "Get the parsed replay",
+        "operationId": "replays.data",
+        "summary": "Get the match data",
         "description": "The match, its result and each player's stats. Gzipped with `Accept-Encoding: gzip`: about 50 KB for a 1v1, 100 KB for a 2v2. Version 1 only adds fields; ignore ones you don't know.",
         "tags": [
-          "replay-api"
+          "replays"
         ],
         "parameters": [
           {
@@ -4817,7 +4817,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This isn't a parse id; a parse id is a UUID"
+                          "default": "This isn't a replay id; a replay id is a UUID"
                         },
                         "data": {}
                       },
@@ -4962,7 +4962,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "You have no parse with this id"
+                          "default": "You have no replay with this id"
                         },
                         "data": {}
                       },
@@ -5022,7 +5022,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This parse is not done; ask again once its status is done"
+                          "default": "This replay is not done; ask again once its status is done"
                         },
                         "data": {}
                       },
@@ -5142,13 +5142,13 @@
         ]
       }
     },
-    "/replay-api/parses/{id}/timeline": {
+    "/replays/{id}/timeline": {
       "get": {
-        "operationId": "replayApi.timeline",
+        "operationId": "replays.timeline",
         "summary": "Get the full timeline",
         "description": "Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.",
         "tags": [
-          "replay-api"
+          "replays"
         ],
         "parameters": [
           {
@@ -6786,7 +6786,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This isn't a parse id; a parse id is a UUID"
+                          "default": "This isn't a replay id; a replay id is a UUID"
                         },
                         "data": {}
                       },
@@ -6931,7 +6931,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "You have no parse with this id"
+                          "default": "You have no replay with this id"
                         },
                         "data": {}
                       },
@@ -7016,7 +7016,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This parse is not done; ask again once its status is done"
+                          "default": "This replay is not done; ask again once its status is done"
                         },
                         "data": {}
                       },
@@ -7136,13 +7136,13 @@
         ]
       }
     },
-    "/replay-api/parses/{id}/art": {
+    "/replays/{id}/art": {
       "get": {
-        "operationId": "replayApi.art",
-        "summary": "Get the art of a parse",
+        "operationId": "replays.art",
+        "summary": "Get the art",
         "description": "The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.",
         "tags": [
-          "replay-api"
+          "replays"
         ],
         "parameters": [
           {
@@ -7227,7 +7227,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This isn't a parse id; a parse id is a UUID"
+                          "default": "This isn't a replay id; a replay id is a UUID"
                         },
                         "data": {}
                       },
@@ -7372,7 +7372,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "You have no parse with this id"
+                          "default": "You have no replay with this id"
                         },
                         "data": {}
                       },
@@ -7432,7 +7432,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This parse is not done; ask again once its status is done"
+                          "default": "This replay is not done; ask again once its status is done"
                         },
                         "data": {}
                       },

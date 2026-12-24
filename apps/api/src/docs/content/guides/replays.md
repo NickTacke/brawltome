@@ -17,7 +17,7 @@ npm i @brawltome/api-client @brawltome/replay-viewer
 
 ## Add two routes to your server
 
-One takes the file, one answers the viewer. Store the `id` of the parse `uploadReplay` returns.
+One takes the file, one answers the viewer. Store the `id` that `uploadReplay` returns.
 
 ```ts server.ts
 import { createClient } from '@brawltome/api-client'
@@ -108,19 +108,19 @@ await brawltome.setVisibility(parse.id, 'public')
 The same calls in plain HTTP.
 
 `/data` has the match and each player's stats, `/timeline` every step for your own replay player, and `/art` where
-the match art is served, drawn once you ask for it. The [Replays reference](/docs/reference/replay-api) lists
+the match art is served, drawn once you ask for it. The [Replays reference](/docs/reference/replays) lists
 every field.
 
 ```sh curl
-curl https://api.brawltome.app/v1/replay-api/parses \
+curl https://api.brawltome.app/v1/replays \
   -H "Authorization: Bearer $BRAWLTOME_KEY" \
   -F file=@match.replay
 # {"id":"…","status":"queued",…}
 
-curl https://api.brawltome.app/v1/replay-api/parses/$ID \
+curl https://api.brawltome.app/v1/replays/$ID \
   -H "Authorization: Bearer $BRAWLTOME_KEY"
 # poll every 10 s until status is done, failed or expired
 
-curl https://api.brawltome.app/v1/replay-api/parses/$ID/data \
+curl https://api.brawltome.app/v1/replays/$ID/data \
   -H "Authorization: Bearer $BRAWLTOME_KEY" --compressed
 ```

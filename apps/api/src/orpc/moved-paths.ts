@@ -2,8 +2,8 @@ export type MovedPath = { from: string; to: string }
 
 // addresses under /v1 that moved, with everything below them. the old one keeps answering
 export const movedPaths: readonly MovedPath[] = [
-  // the site of the release before this one uploads here
-  { from: '/replays', to: '/me/replays' },
+  // sites with a key and older versions of the npm client still call these
+  { from: '/replay-api/parses', to: '/replays' },
 ]
 
 function isAtOrBelow(path: string, parent: string): boolean {

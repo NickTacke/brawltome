@@ -1,7 +1,7 @@
 import type { PublicApiSection } from '@brawltome/foundation'
 
 export const replaysSection: PublicApiSection = {
-  name: 'replay-api',
+  name: 'replays',
   title: 'Replays',
   description: [
     'Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the',
@@ -26,9 +26,9 @@ export const replaysSection: PublicApiSection = {
     '',
     '## Art',
     '',
-    'A parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts with the first',
-    '`GET /replay-api/parses/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done parse',
-    'is null; after it, both carry the same art.',
+    'A replay has art when it is a BrawlTome match, as every ranked game is. Drawing starts with the first',
+    '`GET /replays/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done replay is null;',
+    'after it, both carry the same art.',
     '',
     '| State | What to do |',
     '| --- | --- |',
@@ -54,7 +54,7 @@ export const replaysSection: PublicApiSection = {
     'It covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when',
     'another site sent it as `public`, or when an opponent uploads their own recording.',
     '',
-    'Asking for the parse of a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its',
+    'Reading a ranked replay once its data is gone has the file parsed again, while BrawlTome runs its',
     'patch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The',
     'BrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays',
     '`expired` until they start over.',
@@ -64,12 +64,12 @@ export const replaysSection: PublicApiSection = {
     '| Limit | Scope | Error |',
     '| --- | --- | --- |',
     '| 100 requests per 15 min*, all your keys together | All endpoints | `RATE_LIMITED` |',
-    '| 100 uploads per day*, all your keys together | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |',
-    '| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |',
+    '| 100 uploads per day*, all your keys together | `POST /replays`, resets 00:00 UTC | `DAILY_LIMIT` |',
+    '| 50 pending replays | `POST /replays` | `TOO_MANY_PENDING` |',
     '',
     String.raw`\* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).`,
     '',
-    "Re-uploading a file on the same day returns its existing parse and doesn't count toward the daily limit. A file",
+    "Re-uploading a file on the same day returns the same replay and doesn't count toward the daily limit. A file",
     'that fails to parse gets one try a day.',
   ].join('\n'),
 }

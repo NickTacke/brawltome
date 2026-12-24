@@ -17,7 +17,7 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   shows a match to a visitor reads it with `findShownMatchRow` or leaves out `isHidden`.
 - `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
   itself, is queued again when the player sends the file again, and counts as sent then. Any other refusal stays.
-- `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay-api parse, `reparse` for a match
+- `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match
   on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
   waiting for.
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
@@ -134,23 +134,23 @@ All six procedures are built on api-keys' `createKeyedProcedure`: they take the 
 against its client's request limit. The five that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID,
 after the key is checked.
 
-- `POST /v1/replay-api/parses` with one `file` and maybe a `visibility`: checks the file, then the daily limits (files
+- `POST /v1/replays` with one `file` and maybe a `visibility`: checks the file, then the daily limits (files
   sent per UTC day, by this client and, for a public one, by all of them) and the pending cap (50 files waiting on
   their parse). The limits are checked again under api-keys' lock on the client, in the transaction that records the
   parse and queues the file with `queueExtract`.
-- `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a ranked parse
+- `GET /v1/replays/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a ranked parse
   whose match gave up its data has the file parsed again, so it is `queued`. That counts as a file sent today, and past
   the client's limits it stays `expired`. A done parse carries its `art` too, from `peekParseArt`: null while nobody has
   asked for the art of a match that can have some. `getReplay` in `@brawltome/api-client` answers a null by reading the
   art, which queues it, so the parse must never say `none` there: the client takes that for a match without art.
-- `PATCH /v1/replay-api/parses/{id}` with a `visibility`: hides or shows the match on BrawlTome. It parses and counts
+- `PATCH /v1/replays/{id}` with a `visibility`: hides or shows the match on BrawlTome. It parses and counts
   nothing, so a site can go through every replay it ever sent, and it doesn't answer with the parse, since reading one
   can have its file parsed again.
-- `GET /v1/replay-api/parses/{id}/data`: the trimmed result (`replayDataSchema`) from `readReplayData`, gzip-encoded
+- `GET /v1/replays/{id}/data`: the trimmed result (`replayDataSchema`) from `readReplayData`, gzip-encoded
   when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with `Vary: Accept-Encoding`.
-- `GET /v1/replay-api/parses/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
+- `GET /v1/replays/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
   served like the data. A custom room has none (`NO_TIMELINE`).
-- `GET /v1/replay-api/parses/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
+- `GET /v1/replays/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
   is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked game is; a
   file that is no match answers `none` with no addresses. The first read of a match's art queues its export. Sending a
   file again queues no new export.

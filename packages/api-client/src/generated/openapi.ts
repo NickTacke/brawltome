@@ -81,7 +81,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/replay-api/parses": {
+    "/replays": {
         parameters: {
             query?: never;
             header?: never;
@@ -92,16 +92,16 @@ export interface paths {
         put?: never;
         /**
          * Upload a replay
-         * @description Multipart form, field `file`, at most 2 MiB. Answers with the parse, usually `queued`.
+         * @description Multipart form, field `file`, at most 2 MiB. Answers with the replay, usually `queued`.
          */
-        post: operations["replayApi.submit"];
+        post: operations["replays.submit"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/replay-api/parses/{id}": {
+    "/replays/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -109,10 +109,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a parse
+         * Get a replay
          * @description Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file again.
          */
-        get: operations["replayApi.parse"];
+        get: operations["replays.byId"];
         put?: never;
         post?: never;
         delete?: never;
@@ -122,10 +122,10 @@ export interface paths {
          * Hide or show a replay
          * @description `private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever sent, and doesn't count as an upload.
          */
-        patch: operations["replayApi.setVisibility"];
+        patch: operations["replays.setVisibility"];
         trace?: never;
     };
-    "/replay-api/parses/{id}/data": {
+    "/replays/{id}/data": {
         parameters: {
             query?: never;
             header?: never;
@@ -133,10 +133,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the parsed replay
+         * Get the match data
          * @description The match, its result and each player's stats. Gzipped with `Accept-Encoding: gzip`: about 50 KB for a 1v1, 100 KB for a 2v2. Version 1 only adds fields; ignore ones you don't know.
          */
-        get: operations["replayApi.data"];
+        get: operations["replays.data"];
         put?: never;
         post?: never;
         delete?: never;
@@ -145,7 +145,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/replay-api/parses/{id}/timeline": {
+    "/replays/{id}/timeline": {
         parameters: {
             query?: never;
             header?: never;
@@ -156,7 +156,7 @@ export interface paths {
          * Get the full timeline
          * @description Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
          */
-        get: operations["replayApi.timeline"];
+        get: operations["replays.timeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -165,7 +165,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/replay-api/parses/{id}/art": {
+    "/replays/{id}/art": {
         parameters: {
             query?: never;
             header?: never;
@@ -173,10 +173,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the art of a parse
+         * Get the art
          * @description The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.
          */
-        get: operations["replayApi.art"];
+        get: operations["replays.art"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1024,7 +1024,7 @@ export interface operations {
             };
         };
     };
-    "replayApi.submit": {
+    "replays.submit": {
         parameters: {
             query?: never;
             header?: never;
@@ -1238,7 +1238,7 @@ export interface operations {
                         code: "TOO_MANY_PENDING";
                         /** @constant */
                         status: 429;
-                        /** @default Too many of your files wait on their parse; send more once some are done */
+                        /** @default Too many of your replays are still being read; send more once some are done */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1253,7 +1253,7 @@ export interface operations {
             };
         };
     };
-    "replayApi.parse": {
+    "replays.byId": {
         parameters: {
             query?: never;
             header?: never;
@@ -1316,7 +1316,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This isn't a parse id; a parse id is a UUID */
+                        /** @default This isn't a replay id; a replay id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1378,7 +1378,7 @@ export interface operations {
                         code: "NOT_FOUND";
                         /** @constant */
                         status: 404;
-                        /** @default You have no parse with this id */
+                        /** @default You have no replay with this id */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1421,7 +1421,7 @@ export interface operations {
             };
         };
     };
-    "replayApi.setVisibility": {
+    "replays.setVisibility": {
         parameters: {
             query?: never;
             header?: never;
@@ -1474,7 +1474,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This isn't a parse id; a parse id is a UUID */
+                        /** @default This isn't a replay id; a replay id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1546,7 +1546,7 @@ export interface operations {
                         code: "NOT_FOUND";
                         /** @constant */
                         status: 404;
-                        /** @default You have no parse with this id */
+                        /** @default You have no replay with this id */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1589,7 +1589,7 @@ export interface operations {
             };
         };
     };
-    "replayApi.data": {
+    "replays.data": {
         parameters: {
             query?: never;
             header?: never;
@@ -1847,7 +1847,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This isn't a parse id; a parse id is a UUID */
+                        /** @default This isn't a replay id; a replay id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1909,7 +1909,7 @@ export interface operations {
                         code: "NOT_FOUND";
                         /** @constant */
                         status: 404;
-                        /** @default You have no parse with this id */
+                        /** @default You have no replay with this id */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1935,7 +1935,7 @@ export interface operations {
                         code: "NOT_DONE";
                         /** @constant */
                         status: 409;
-                        /** @default This parse is not done; ask again once its status is done */
+                        /** @default This replay is not done; ask again once its status is done */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1978,7 +1978,7 @@ export interface operations {
             };
         };
     };
-    "replayApi.timeline": {
+    "replays.timeline": {
         parameters: {
             query?: never;
             header?: never;
@@ -2422,7 +2422,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This isn't a parse id; a parse id is a UUID */
+                        /** @default This isn't a replay id; a replay id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -2484,7 +2484,7 @@ export interface operations {
                         code: "NOT_FOUND";
                         /** @constant */
                         status: 404;
-                        /** @default You have no parse with this id */
+                        /** @default You have no replay with this id */
                         message: string;
                         data?: unknown;
                     } | {
@@ -2520,7 +2520,7 @@ export interface operations {
                         code: "NOT_DONE";
                         /** @constant */
                         status: 409;
-                        /** @default This parse is not done; ask again once its status is done */
+                        /** @default This replay is not done; ask again once its status is done */
                         message: string;
                         data?: unknown;
                     } | {
@@ -2563,7 +2563,7 @@ export interface operations {
             };
         };
     };
-    "replayApi.art": {
+    "replays.art": {
         parameters: {
             query?: never;
             header?: never;
@@ -2606,7 +2606,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This isn't a parse id; a parse id is a UUID */
+                        /** @default This isn't a replay id; a replay id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -2668,7 +2668,7 @@ export interface operations {
                         code: "NOT_FOUND";
                         /** @constant */
                         status: 404;
-                        /** @default You have no parse with this id */
+                        /** @default You have no replay with this id */
                         message: string;
                         data?: unknown;
                     } | {
@@ -2694,7 +2694,7 @@ export interface operations {
                         code: "NOT_DONE";
                         /** @constant */
                         status: 409;
-                        /** @default This parse is not done; ask again once its status is done */
+                        /** @default This replay is not done; ask again once its status is done */
                         message: string;
                         data?: unknown;
                     } | {

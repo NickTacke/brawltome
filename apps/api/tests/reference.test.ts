@@ -29,16 +29,16 @@ describe('public API reference', () => {
       '/players/search',
       '/players/{id}',
       '/players/{id}/history',
-      '/replay-api/parses',
-      '/replay-api/parses/{id}',
-      '/replay-api/parses/{id}/art',
-      '/replay-api/parses/{id}/data',
-      '/replay-api/parses/{id}/timeline',
+      '/replays',
+      '/replays/{id}',
+      '/replays/{id}/art',
+      '/replays/{id}/data',
+      '/replays/{id}/timeline',
     ])
 
     expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([
       ['players', 'Players'],
-      ['replay-api', 'Replays'],
+      ['replays', 'Replays'],
     ])
 
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])
@@ -68,7 +68,7 @@ describe('public API reference', () => {
   test('reads well: form upload, no safe-integer bounds, error codes as descriptions', async () => {
     const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
     const text = await response.text()
-    const upload = (JSON.parse(text) as UploadDocument).paths['/replay-api/parses'].post
+    const upload = (JSON.parse(text) as UploadDocument).paths['/replays'].post
 
     expect(text).not.toContain(String(Number.MAX_SAFE_INTEGER))
     expect(Object.keys(upload.requestBody.content)).toEqual(['multipart/form-data'])

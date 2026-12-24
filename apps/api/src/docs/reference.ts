@@ -19,12 +19,12 @@ export const clientCalls: Record<string, string> = {
   'player.byIds': 'const { players } = await brawltome.getPlayers([58996266, 2752696])',
   'player.search': "const { players } = await brawltome.findPlayers('spung')",
   'player.history': "const { ladders } = await brawltome.getHistory(58996266, { since: '2026-12-23T20:15:00Z' })",
-  'replayApi.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
-  'replayApi.parse': 'const parse = await brawltome.getParse(id)',
-  'replayApi.setVisibility': "await brawltome.setVisibility(id, 'private')",
-  'replayApi.data': 'const data = await brawltome.getData(id)',
-  'replayApi.timeline': 'const timeline = await brawltome.getTimeline(id)',
-  'replayApi.art': 'const art = await brawltome.getArt(id)',
+  'replays.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
+  'replays.byId': 'const parse = await brawltome.getParse(id)',
+  'replays.setVisibility': "await brawltome.setVisibility(id, 'private')",
+  'replays.data': 'const data = await brawltome.getData(id)',
+  'replays.timeline': 'const timeline = await brawltome.getTimeline(id)',
+  'replays.art': 'const art = await brawltome.getArt(id)',
 }
 
 function listErrorCodes(responses: Record<string, Response>): ErrorCode[] {

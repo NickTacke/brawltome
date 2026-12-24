@@ -1,4 +1,4 @@
-// the replay api's timeline (GET /v1/replay-api/parses/{id}/timeline, version 1) and its conversion to the line shape
+// the replay api's timeline (GET /v1/replays/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
 import { hurtboxTracksOf } from './hurtboxes.ts'

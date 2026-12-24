@@ -146,7 +146,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
     headers.set('authorization', `Bearer ${key}`)
 
-    return app.fetch(new Request(`http://api.test/v1/replay-api/parses${path}`, { ...init, headers }))
+    return app.fetch(new Request(`http://api.test/v1/replays${path}`, { ...init, headers }))
   }
 
   async function uploadOnSite(bytes: Uint8Array<ArrayBuffer>): Promise<void> {

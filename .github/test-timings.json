@@ -469,7 +469,7 @@
     "packages/contracts/tests/legend-weapons.test.ts": 0,
     "packages/contracts/tests/meta-legends.test.ts": 0,
     "packages/contracts/tests/player-reference.test.ts": 0,
-    "packages/contracts/tests/replay-api.test.ts": 0,
+    "packages/contracts/tests/replay-parses.test.ts": 0,
     "packages/contracts/tests/site-event.test.ts": 0,
     "packages/contracts/tests/site-visit.test.ts": 0,
     "packages/contracts/tests/visitor-refresh.test.ts": 0,

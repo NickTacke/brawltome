@@ -158,7 +158,7 @@ rejects with a `TimeoutError` after `timeoutMs`, or with the signal's reason whe
 
 `ReplayArt` has a `state` of `queued`, `ready`, `none` or `failed`. Only `queued` is worth polling, every 5 s or
 so: drawing takes 10 to 20 seconds, longer when busy. The
-[reference](https://api.brawltome.app/docs/reference/replay-api#art) says what each state means.
+[reference](https://api.brawltome.app/docs/reference/replays#art) says what each state means.
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
 only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer` and

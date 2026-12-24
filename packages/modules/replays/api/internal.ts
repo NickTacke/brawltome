@@ -29,7 +29,8 @@ import { getMatch, getReplayFile, listMyReplays } from '../reads'
 import { uploadReplays } from '../upload'
 import type { ReplaysRuntime } from './runtime'
 
-const tags = ['replays']
+// not `replays`, which is the public api's area
+const tags = ['matches']
 
 const buildSchema = z.string().min(1).max(64)
 
@@ -265,7 +266,7 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
     .route({
       method: 'GET',
       path: '/matches/{id}/timeline/{build}/{version}',
-      operationId: 'replays.timeline',
+      operationId: 'replays.matchTimeline',
       summary: 'Match timeline',
       tags,
       outputStructure: 'detailed',

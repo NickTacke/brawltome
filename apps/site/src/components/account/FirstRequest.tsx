@@ -1,4 +1,4 @@
-const address = 'https://api.brawltome.app/v1/replay-api/parses'
+const address = 'https://api.brawltome.app/v1/replays'
 const placeholderKey = 'bt_…'
 
 // the call as one text, for the clipboard

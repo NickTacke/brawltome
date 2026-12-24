@@ -23,11 +23,11 @@ describe('docs rows', () => {
   })
 
   test('gives an embed a row of its own, with its headings', () => {
-    const embeds = { areas: { html: '<b>areas</b>', headings: [{ id: 'replay-api', text: 'Replays' }] } }
+    const embeds = { areas: { html: '<b>areas</b>', headings: [{ id: 'replays', text: 'Replays' }] } }
     const { html, headings } = renderRows(['Text', `${fence}embed areas`, fence].join('\n'), markdown, embeds)
 
     expect(html).toContain('<div class="row"><b>areas</b></div>')
-    expect(headings).toEqual([{ id: 'replay-api', text: 'Replays' }])
+    expect(headings).toEqual([{ id: 'replays', text: 'Replays' }])
   })
 
   test('gives a table a row of its own', () => {

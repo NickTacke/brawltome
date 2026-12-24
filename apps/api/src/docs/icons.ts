@@ -44,7 +44,7 @@ export type IconName = keyof typeof icons
 // an area's icon says what it is about, so the list stays easy to scan as areas are added
 const areaIcons: Record<string, IconName> = {
   players: 'users',
-  'replay-api': 'filePlay',
+  replays: 'filePlay',
 }
 
 export function areaIconOf(areaName: string): IconName {

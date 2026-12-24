@@ -124,7 +124,7 @@ describe('oRPC router built from a module list', () => {
       'mine',
       'myOlderMatches',
       'submit',
-      'parse',
+      'byId',
       'setVisibility',
       'data',
       'timeline',

@@ -168,7 +168,7 @@ describe('signed in', () => {
   test('shows the call that sends a replay while there is no key', async () => {
     const html = await renderSignedIn({ status: 'unverified' })
 
-    expect(html).toContain('/v1/replay-api/parses')
+    expect(html).toContain('/v1/replays')
     expect(html).toContain('Authorization: Bearer')
     expect(html).toContain('file=@match.replay')
   })

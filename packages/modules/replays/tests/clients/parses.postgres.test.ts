@@ -9,7 +9,7 @@ import { replaysTestModules } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 
-describe.skipIf(!connectionString)('replay-api parses', () => {
+describe.skipIf(!connectionString)('replay api parses', () => {
   let database: TestDatabase
   let siteA: string
   let siteB: string

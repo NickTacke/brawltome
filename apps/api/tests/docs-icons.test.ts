@@ -3,7 +3,7 @@ import { areaIconOf, renderIcon } from '../src/docs/icons'
 
 describe('docs icons', () => {
   test('gives every area its own icon', () => {
-    expect(areaIconOf('replay-api')).toBe('filePlay')
+    expect(areaIconOf('replays')).toBe('filePlay')
     expect(areaIconOf('players')).toBe('users')
   })
 

@@ -7,7 +7,7 @@ import type { ObjectStore } from './object-store'
 import type { ReplayFile } from './replay-files'
 import { trackReplayFile } from './replay-files'
 
-// a replay-api client's parse. the file is stored like an upload and played by the same worker. a ranked game
+// a replay api client's parse. the file is stored like an upload and played by the same worker. a ranked game
 // becomes a BrawlTome match, and so does any game a player uploads too; the rest is kept as an extract, which
 // nobody but a holder of the file can ask for, for 7 days after the last request
 
@@ -127,7 +127,7 @@ export async function readExtract(sql: Sql | TransactionSql, digest: string): Pr
   return { status: 'gone' }
 }
 
-// whether a replay-api client waits on this file's line; read inside the completing job's transaction
+// whether a replay api client waits on this file's line; read inside the completing job's transaction
 export async function isExtractPending(transaction: TransactionSql, digest: string): Promise<boolean> {
   const [extract] = await transaction`
     SELECT 1 FROM replays.extracts WHERE digest = ${digest} AND completed_at IS NULL
@@ -151,7 +151,7 @@ export async function storeExtract(
   `
 }
 
-// a file that became a match answers its replay-api parses from the match
+// a file that became a match answers its replay api parses from the match
 export async function dropPendingExtract(transaction: TransactionSql, digest: string): Promise<void> {
   await transaction`DELETE FROM replays.extracts WHERE digest = ${digest} AND completed_at IS NULL`
 }
