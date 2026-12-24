@@ -127,14 +127,13 @@ describe('the result of a match', () => {
     )
   })
 
-  test('of a timed one is everybody’s points', async () => {
+  test('of a timed one is everybody’s place, as the replay’s corner has the points', async () => {
     const text = (await headerOf(timed)).replaceAll(/<[^>]+>/g, '|')
 
-    expect([...text.matchAll(/\|(\d+)\|/g)].map(([, points]) => points)).toEqual(['106', '89', '89', '41'])
-    expect(text).toContain('|Points|')
+    expect([...text.matchAll(/\|(\d+)\|/g)].map(([, place]) => place)).toEqual(['1', '2', '2', '4'])
   })
 
-  test('of a timed one between two sides is their points together', () => {
+  test('of a timed one between two sides is their places too', async () => {
     const teams = matchOf([
       { side: 1, score: 10 },
       { side: 2, score: 30, isWinner: true },
@@ -142,7 +141,10 @@ describe('the result of a match', () => {
       { side: 2, score: 5, isWinner: true },
     ])
 
-    expect(scoreOf(readMatchStory(teams))).toEqual({ won: 35, lost: 22, isDraw: false })
+    const text = (await headerOf(teams)).replaceAll(/<[^>]+>/g, '|')
+
+    expect(scoreOf(readMatchStory(teams))).toBeNull()
+    expect([...text.matchAll(/\|(\d+)\|/g)].map(([, place]) => place)).toEqual(['1', '2'])
   })
 
   test('of an uneven one is the stocks each side has left', () => {
@@ -158,13 +160,13 @@ describe('the result of a match', () => {
 
   test('of a draw names no winner', async () => {
     const draw = matchOf([
-      { score: 4, isWinner: true },
-      { score: 4, isWinner: true },
+      { stocksLeft: 0, isWinner: true },
+      { stocksLeft: 0, isWinner: true },
     ])
 
     const header = await headerOf(draw)
 
-    expect(scoreOf(readMatchStory(draw))).toEqual({ won: 4, lost: 4, isDraw: true })
+    expect(scoreOf(readMatchStory(draw))).toEqual({ won: 3, lost: 3, isDraw: true })
     expect(header).toContain('>Draw<')
     expect(header).not.toContain('>Won<')
     expect(header).not.toContain('text-record-win')
