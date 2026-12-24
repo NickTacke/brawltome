@@ -261,6 +261,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-icon { width: 1.35em; height: 1.35em; display: block; }
 /* as wide as its longest speed, so the track beside it keeps its length */
 .btv-speed .btv-menu-button { min-width: 4.1em; padding: 0 0.6em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btv-save .btv-menu-button { padding: 0 0.6em; font-weight: 600; }
 .btv-time { font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 8px; }
 .btv-time-total { color: var(--btv-muted); }
 .btv-track {
@@ -312,7 +313,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-stretch-end[data-end='toStep']::after { left: 0; }
 .btv-stretch-end:focus-visible { outline: 2px solid var(--btv-focus); outline-offset: 1px; border-radius: 2px; }
 .btv-save .btv-menu-panel { min-width: 15em; }
-.btv-save-choice { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.btv-save-choice { display: flex; align-items: center; justify-content: space-between; gap: 20px; text-decoration: none; }
 .btv-save-about { color: var(--btv-muted); font-weight: 400; }
 .btv-save-line { flex: none; font-variant-numeric: tabular-nums; }
 .btv-menu { position: relative; }
@@ -425,7 +426,7 @@ export const VIEWER_CSS = withFallbacks(`
     box-sizing: border-box;
   }
   .btv:fullscreen .btv-view .btv-menu-panel { bottom: calc(100% - 48px); }
-  /* two short rows, which fit right over their button */
+  /* a few short rows, which fit right over their button */
   .btv-save { position: relative; }
 }
 /* too narrow for the line in one row: it takes two instead of being cut, and the time makes room for a button */

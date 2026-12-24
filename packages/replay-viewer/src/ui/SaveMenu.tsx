@@ -6,8 +6,10 @@ import { clipAt, megabytesOf, videoMsOf, wholeMatchOf } from '../video/stretch'
 import type { SavedVideo, SaveState } from '../video/use-saved-video'
 import { BarMenu } from './BarMenu'
 import { formatDuration } from './format'
-import { VideoIcon } from './icons'
 import { pressKeepingFocus } from './StageNote'
+
+// the match's own .replay file, on the page's server
+export type ReplayFile = { href: string; fileName: string }
 
 type SaveProps = { timeline: Timeline; video: SavedVideo }
 
@@ -32,32 +34,65 @@ function SaveChoice({ label, timeline, stretch, onChoose }: ChoiceProps) {
   )
 }
 
-export function SaveMenu({ timeline, video, step }: SaveProps & { step: number }) {
+type MenuPartProps = { done: () => void }
+
+function VideoChoices({ timeline, video, step, done }: SaveProps & MenuPartProps & { step: number }) {
   const clip = clipAt(timeline, step)
   const whole = wholeMatchOf(timeline)
 
   return (
-    <BarMenu name="Save video" face={<VideoIcon />} className="btv-save">
+    <>
+      <SaveChoice
+        label="Clip"
+        timeline={timeline}
+        stretch={clip}
+        onChoose={() => {
+          video.pick(clip)
+          done()
+        }}
+      />
+      <SaveChoice
+        label="Whole match"
+        timeline={timeline}
+        stretch={whole}
+        onChoose={() => {
+          video.save(whole)
+          done()
+        }}
+      />
+    </>
+  )
+}
+
+function FileChoice({ file, done }: MenuPartProps & { file: ReplayFile }) {
+  return (
+    <a href={file.href} download={file.fileName} className="btv-choice btv-save-choice" onClick={done}>
+      <span>Replay file</span>
+      <span className="btv-save-about">opens in Brawlhalla</span>
+    </a>
+  )
+}
+
+type SaveMenuProps = {
+  timeline: Timeline
+  step: number
+  // none where the browser can't make a video, or before the match's art is there
+  video: SavedVideo | undefined
+  file: ReplayFile | undefined
+}
+
+// everything there is to save of the match; nothing to save is no menu
+export function SaveMenu({ timeline, step, video, file }: SaveMenuProps) {
+  if (!video && !file) {
+    return null
+  }
+
+  return (
+    <BarMenu name="Save" face="Save" className="btv-save">
       {(done) => (
         <>
-          <SaveChoice
-            label="Clip"
-            timeline={timeline}
-            stretch={clip}
-            onChoose={() => {
-              video.pick(clip)
-              done()
-            }}
-          />
-          <SaveChoice
-            label="Whole match"
-            timeline={timeline}
-            stretch={whole}
-            onChoose={() => {
-              video.save(whole)
-              done()
-            }}
-          />
+          {video ? <VideoChoices timeline={timeline} video={video} step={step} done={done} /> : null}
+          {file ? <FileChoice file={file} done={done} /> : null}
         </>
       )}
     </BarMenu>

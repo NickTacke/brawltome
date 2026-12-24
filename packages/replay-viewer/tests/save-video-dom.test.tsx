@@ -216,7 +216,7 @@ async function press(name: string): Promise<void> {
 }
 
 async function pickClip(): Promise<void> {
-  await press('Save video')
+  await press('Save')
   await press('Clip')
 }
 
@@ -240,12 +240,12 @@ describe('saving a video', () => {
     isSupported = false
     await show()
 
-    expect(button('Save video')).toBeUndefined()
+    expect(button('Save')).toBeUndefined()
   })
 
   test('says how long and how big a clip and the whole match are', async () => {
     await show({ defaultStep: 400 })
-    await press('Save video')
+    await press('Save')
 
     const choices = buttons().flatMap((element) =>
       element.classList.contains('btv-save-choice') ? [element.textContent] : [],
@@ -255,9 +255,30 @@ describe('saving a video', () => {
     expect(choices).toEqual(['Clip0:12, 6 MB', 'Whole match0:12, 6 MB'])
   })
 
+  test("offers the match's own file beside the videos, and by itself where there are none", async () => {
+    const replayFile = { href: '/match/1/replay', fileName: 'alpha.replay' }
+    const rows = () => [...container.querySelectorAll('.btv-save-choice')].map((row) => row.firstChild?.textContent)
+
+    await show({ replayFile })
+    await press('Save')
+    expect(rows()).toEqual(['Clip', 'Whole match', 'Replay file'])
+
+    const link = container.querySelector<HTMLAnchorElement>('a.btv-save-choice')
+
+    expect(link?.getAttribute('href')).toBe('/match/1/replay')
+    expect(link?.download).toBe('alpha.replay')
+
+    act(() => root.unmount())
+    container.remove()
+    isSupported = false
+    await show({ replayFile })
+    await press('Save')
+    expect(rows()).toEqual(['Replay file'])
+  })
+
   test('downloads the whole match under the names of who played', async () => {
     await show()
-    await press('Save video')
+    await press('Save')
     await press('Whole match')
     await until(() => downloads.length > 0)
 
@@ -354,7 +375,7 @@ describe('saving a video', () => {
   test('gives the keyboard back when it finishes by itself', async () => {
     isArtThere = false
     await show()
-    await press('Save video')
+    await press('Save')
     await press('Whole match')
     button('Cancel')?.focus()
 
@@ -393,7 +414,7 @@ describe('saving a video', () => {
 
     const handle = await show()
 
-    await press('Save video')
+    await press('Save')
     await press('Whole match')
 
     await act(async () => {
@@ -430,7 +451,7 @@ describe('saving a video', () => {
 
     isBroken = true
     await show({ onError: (error) => errors.push(error.message) })
-    await press('Save video')
+    await press('Save')
     await press('Whole match')
     await until(() => errors.length > 0)
 
@@ -534,7 +555,7 @@ describe('saving a video', () => {
     // waits for the art before its first frame
     isArtThere = false
     await show()
-    await press('Save video')
+    await press('Save')
     await press('Whole match')
     expect(saveLine()).toStartWith('Saving')
 
