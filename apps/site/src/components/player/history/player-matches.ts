@@ -2,6 +2,7 @@ import type { MatchSummaryContract, PlayerHistoryContract } from '@brawltome/con
 import type { Line } from '../../matches/list/line-of'
 import { lineOf } from '../../matches/list/line-of'
 import { playedAtOf } from '../../matches/list/played-at'
+import { believedArrivals } from './believed-arrivals'
 import type { ChartMode, LadderPartner } from './chart-lines'
 import type { ChartPart } from './chart-parts'
 
@@ -9,7 +10,7 @@ export type PlayerMatch = {
   line: Line
   // the other player of a side of two
   partner: LadderPartner | null
-  // null when no upload says when it was played
+  // by its upload, or by when another site sent it; null when neither tells
   playedAt: number | null
 }
 
@@ -35,11 +36,14 @@ export function playerMatches(
   playerId: number,
   onLadder: LadderPartner[],
 ): PlayerMatch[] {
+  const arrivals = believedArrivals(matches)
+
   return matches.map((match) => {
     const line = lineOf(match, playerId)
-    const playedAt = playedAtOf(match)
+    const uploadedTime = playedAtOf(match)
+    const playedAt = uploadedTime === null ? (arrivals.get(match.id) ?? null) : Date.parse(uploadedTime)
 
-    return { line, partner: partnerIn(line, onLadder), playedAt: playedAt === null ? null : Date.parse(playedAt) }
+    return { line, partner: partnerIn(line, onLadder), playedAt }
   })
 }
 
