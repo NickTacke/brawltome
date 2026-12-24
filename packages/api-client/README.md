@@ -139,7 +139,7 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 | Call | Returns |
 | --- | --- |
 | `createClient({ key, baseUrl?, fetch? })` | the client |
-| `getPlayer(id)` | `{ season, player }`: their names and their ranked standing in every mode |
+| `getPlayer(id)` | `{ season, player }`: their names, their main legend and their ranked standing in every mode |
 | `getPlayers(ids)` | `{ season, players }` for 1 to 100 ids, in their order and as one request. Ids BrawlTome never saw are left out |
 | `findPlayers(query)` | `{ season, players }`: up to 20 players by name, old name or id, best match first. `matchedName` is the old name that matched |
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
@@ -214,13 +214,13 @@ try {
 | `INVALID_REQUEST` | 400 | a player call got a value it doesn't take; `message` says which and what it takes |
 | `PLAYER_NOT_FOUND` | 404 | BrawlTome never saw a player with this id |
 | `DAILY_LIMIT` | 429 | no uploads left today; has `retryAfterSeconds` |
-| `TOO_MANY_PENDING` | 429 | 50 of your files wait on their parse |
+| `TOO_MANY_PENDING` | 429 | 50 of your replays are still being read |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
 | `NOT_A_REPLAY` | 422 | the file isn't a Brawlhalla replay |
-| `INVALID_ID` | 400 | the id isn't a parse id (a UUID) |
+| `INVALID_ID` | 400 | the id isn't a replay id (a UUID) |
 | `INVALID_VISIBILITY` | 400 | the visibility isn't `public` or `private` |
-| `NOT_FOUND` | 404 | you have no parse with this id |
-| `NOT_DONE` | 409 | the parse isn't done yet |
+| `NOT_FOUND` | 404 | you have no replay with this id |
+| `NOT_DONE` | 409 | the replay isn't done yet |
 | `NO_TIMELINE` | 404 | a custom room records no timeline |
 | `UNEXPECTED_RESPONSE` | any | an answer the API doesn't document, like a proxy's error page |
 
@@ -229,8 +229,8 @@ try {
 ## Limits
 
 - 100 requests per 15 minutes\* and 100 uploads a day\*, all your keys together. Uploads reset at 00:00 UTC.
-- At most 50 parses pending at once, and 2 MiB a file.
-- Uploading a file again on the same day returns its existing parse and doesn't count toward the daily limit.
+- At most 50 replays pending at once, and 2 MiB a file.
+- Uploading a file again on the same day returns the same replay and doesn't count toward the daily limit.
 - Ranked replays are kept 30 days after the last read, and 90 days after somebody watched them. After that,
   `getParse`, `waitForParse`, `getReplay` and `waitForReplay` have the file parsed again, which counts as an upload.
   `getData`, `getTimeline` and `getArt` throw `NOT_DONE` until it is. Once BrawlTome no longer runs their patch, or while
