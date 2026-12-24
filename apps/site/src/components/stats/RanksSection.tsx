@@ -6,6 +6,8 @@ import type { LadderMode, LadderTier } from './ladder'
 import {
   chartStartRating,
   countsFromTop,
+  fewestForChart,
+  fewestGames,
   hasTopPlace,
   ladderBars,
   ladderOf,
@@ -25,9 +27,6 @@ import type { Ladders, RegionChoice } from './stats-regions'
 
 const startRating = 1600
 const fewestForWinRate = 20
-const fewestForChart = 100
-// the ladder only lists those past their first games
-const fewestGames = 10
 
 const modeOptions = [
   { value: '1v1', label: '1v1' },

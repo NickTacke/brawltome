@@ -1,6 +1,6 @@
 import { formatGrouped } from '../player/player-format'
 import type { LadderBar } from './ladder'
-import { chartStartRating, ratingPerBar, tierAt, topPlace } from './ladder'
+import { chartPosition, tierAt, topPlace } from './ladder'
 
 const labelFlipsAt = 0.7
 // share of the width a label needs to its right
@@ -121,7 +121,7 @@ export function LadderChart({
 
   const ownBar = bars.findLast((bar) => bar.rating <= rating) ?? bars[0]
 
-  const positionOf = (elo: number) => Math.min(Math.max((elo - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
+  const positionOf = (elo: number) => chartPosition(elo, bars)
 
   return (
     <div

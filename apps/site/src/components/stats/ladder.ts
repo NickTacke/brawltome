@@ -20,10 +20,14 @@ const highestTypedRating = 3000
 // the players below count in every share, but in 1v1 they would only draw an empty stretch
 export const chartStartRating = 700
 
+export const fewestForChart = 100
+// the ladder only lists those past their first games
+export const fewestGames = 10
+
 export const ratingStep = 10
 const stepsPerBar = 2
 
-export const ratingPerBar = ratingStep * stepsPerBar
+const ratingPerBar = ratingStep * stepsPerBar
 
 export type LadderBar = { rating: number; players: number; colour: string }
 export type LadderTier = { name: string; colour: string; players: number; winRate: number; from: number; to: number }
@@ -50,7 +54,7 @@ export function tierAt(rating: number): (typeof ratingBands)[number] {
   return ratingBands.find((band) => rating >= band.rating) ?? { name: 'Tin', rating: 0, colour: '#4f9d69' }
 }
 
-export function ladderBars({ players }: Ladder): LadderBar[] {
+export function ladderBars({ players }: Pick<Ladder, 'players'>): LadderBar[] {
   const firstShown = stepOf(chartStartRating)
 
   return Array.from({ length: Math.ceil((players.length - firstShown) / stepsPerBar) }, (_, bar) => {
@@ -65,11 +69,16 @@ export function ladderBars({ players }: Ladder): LadderBar[] {
   })
 }
 
+// how far along the chart a rating stands, from 0 to 1
+export function chartPosition(rating: number, bars: LadderBar[]): number {
+  return Math.min(Math.max((rating - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
+}
+
 function stepOf(rating: number): number {
   return Math.max(0, Math.floor((rating - lowestRating) / ratingStep))
 }
 
-export function playersFrom({ players }: Ladder, rating: number): number {
+export function playersFrom({ players }: Pick<Ladder, 'players'>, rating: number): number {
   // the last step holds everyone above it too
   return sum(players.slice(Math.min(stepOf(rating), players.length - 1)))
 }
@@ -146,6 +155,12 @@ export function hasTopPlace(total: number): boolean {
 }
 
 // "top 86%" would sound like praise, so the lower half counts who is behind instead
+export function shareText(shareFromHere: number): string {
+  return countsFromTop(shareFromHere)
+    ? `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
+    : `Better than ${roundedShare(Math.max(1 - shareFromHere, finestShare))}`
+}
+
 export function placeText(playersFromHere: number, total: number, noun: 'players' | 'teams'): string {
   const shareFromHere = playersFromHere / total
   const shareBehind = 1 - shareFromHere
@@ -162,13 +177,7 @@ export function placeText(playersFromHere: number, total: number, noun: 'players
     return `Bottom ${roundedShare(finestShare)}`
   }
 
-  if (!countsFromTop(shareFromHere)) {
-    return `Better than ${roundedShare(shareBehind)}`
-  }
-
-  return playersFromHere <= topPlace && hasTopPlace(total)
-    ? `Top ${playersFromHere} ${noun}`
-    : `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
+  return playersFromHere <= topPlace && hasTopPlace(total) ? `Top ${playersFromHere} ${noun}` : shareText(shareFromHere)
 }
 
 export function typedRating(value: string): { draft: string; rating: number | null } {

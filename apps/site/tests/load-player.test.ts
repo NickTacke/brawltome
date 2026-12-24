@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { loadPlayer } from '../src/server/load-player'
+import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
+import { loadPlayer as loadPlayerWith } from '../src/server/load-player'
 import { siteTelemetry } from '../src/server/telemetry'
 import { publicPlayer, rankedWith } from './player-answer'
+import { laddersOf, regionLadder } from './stats-fixtures'
 
 const apiUrl = 'http://api.test'
 const observedAt = '2026-11-01T12:00:00.000Z'
@@ -116,6 +117,17 @@ function failing(path: string): Answers {
   return { ...healthyAnswers(), [path]: { status: 503, body: { secret: 'upstream detail' } } }
 }
 
+const euLadder = regionLadder('1v1', 'EU', { 1500: 40, 1700: 10 })
+
+const currentLadders = laddersOf([
+  regionLadder('2v2', 'EU', { 1500: 7 }),
+  regionLadder('1v1', 'BRZ', { 1500: 9 }),
+  euLadder,
+])
+
+// the page keeps its copy of the ladders between visits, which would leak from one test into the next
+const loadPlayer = (playerId: number) => loadPlayerWith(playerId, async () => currentLadders)
+
 describe('loadPlayer', () => {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
@@ -202,6 +214,42 @@ describe('loadPlayer', () => {
     })
   })
 
+  test("returns the 1v1 ladder of the player's region", async () => {
+    stubApi(healthyAnswers())
+
+    expect((await loadPlayer(7))?.homeLadder).toEqual({ region: 'EU', players: euLadder.players })
+  })
+
+  test.each([
+    ['whose last standing is from an earlier season', rankedWith({ season: 42 })],
+    ['who was never on the ladder', rankedWith(null)],
+    ['from a region without a ladder', rankedWith({ region: 'SEA' })],
+  ])('returns no ladder for a player %s', async (_who, ranked) => {
+    stubApi({ ...healthyAnswers(), '/players/7': playerAnswer({ ranked }) })
+
+    expect((await loadPlayer(7))?.homeLadder).toBeNull()
+  })
+
+  test('returns no ladder on the first day of a season, while it still fills', async () => {
+    stubApi(healthyAnswers())
+
+    try {
+      setSystemTime(new Date('2026-12-17T13:59:00.000Z'))
+      expect((await loadPlayer(7))?.homeLadder).toBeNull()
+
+      setSystemTime(new Date('2026-12-17T14:01:00.000Z'))
+      expect((await loadPlayer(7))?.homeLadder).not.toBeNull()
+    } finally {
+      setSystemTime()
+    }
+  })
+
+  test('loads the page without a ladder when they could not be read', async () => {
+    stubApi(healthyAnswers())
+
+    expect(await loadPlayerWith(7, async () => null)).toMatchObject({ player: { name: 'Seven' }, homeLadder: null })
+  })
+
   test('a player who is on no board has no ranks', async () => {
     stubApi(healthyAnswers())
 
@@ -283,6 +331,18 @@ describe('loadPlayer', () => {
 
     expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, matches: { matches: [], nextCursor: null } })
   })
+
+  test('ladders without an answer hold the page up for 3 s at most', async () => {
+    stubApiSilentAt('/ladders')
+
+    const startedAt = performance.now()
+    const page = await loadPlayerWith(7)
+    const waitedMs = performance.now() - startedAt
+
+    expect(page).toMatchObject({ player: { name: 'Seven' }, homeLadder: null })
+    expect(waitedMs).toBeGreaterThan(2_500)
+    expect(waitedMs).toBeLessThan(4_000)
+  }, 6_000)
 
   test.each([esportsPath, historyPath])(
     'a %s without an answer holds the page up for 3 s at most',

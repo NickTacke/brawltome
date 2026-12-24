@@ -1,9 +1,9 @@
 import type { BusiestHoursContract, DayClimbersContract, LegendPicksContract } from '@brawltome/contracts'
-import { busiestHoursSchema, dayClimbersSchema, legendPicksSchema, rankedLaddersSchema } from '@brawltome/contracts'
-import { lowestRating, ratingStep, regionLadderOf } from '../components/stats/ladder'
+import { busiestHoursSchema, dayClimbersSchema, legendPicksSchema } from '@brawltome/contracts'
 import type { Ladders } from '../components/stats/stats-regions'
 import { readApi } from './api'
 import { cachedRead } from './cached-read'
+import { createLaddersLoader, statsCacheTimes } from './ladders'
 import { optionalRead } from './optional-read'
 
 export type StatsPageData = {
@@ -14,41 +14,22 @@ export type StatsPageData = {
   climbers: DayClimbersContract | null
 }
 
-// the api keeps its answers for longer, so a short copy here only saves the trip. the retry counts from the start of a
-// read, so it has to outlast the longest one
-const cacheTimes = { freshMs: 60_000, retryMs: 30_000 }
-
-// the page counts in these steps, and any other would shift every number on it
-async function readLadders(): Promise<Ladders | null> {
-  const answer = await readApi('/ladders', rankedLaddersSchema, 'load the ladders')
-
-  if (!answer) {
-    return null
-  }
-
-  if (answer.lowestRating !== lowestRating || answer.ratingStep !== ratingStep) {
-    throw new Error('load the ladders: other rating steps than the page counts in')
-  }
-
-  return { season: answer.season, startsAt: answer.startsAt, ladders: answer.ladders.map(regionLadderOf) }
-}
-
 export function createStatsLoader(): () => Promise<StatsPageData> {
-  const loadLadders = cachedRead(readLadders, cacheTimes)
+  const loadLadders = createLaddersLoader()
 
   const loadLegends = cachedRead(
     () => readApi('/legends/picks', legendPicksSchema, 'load the legend picks', optionalRead),
-    cacheTimes,
+    statsCacheTimes,
   )
 
   const loadHours = cachedRead(
     () => readApi('/busiest-hours', busiestHoursSchema, 'load the busiest hours', optionalRead),
-    cacheTimes,
+    statsCacheTimes,
   )
 
   const loadClimbers = cachedRead(
     () => readApi('/climbers', dayClimbersSchema, 'load the climbers', optionalRead),
-    cacheTimes,
+    statsCacheTimes,
   )
 
   return async () => {
