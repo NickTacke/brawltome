@@ -37,6 +37,7 @@ after a player's third knockout, or after about two minutes, as the match under 
 `onError` also tells of what the player gets over by itself, such as a game that crashed and started again.
 
 The component is for the browser. A server can render it, and call `loadCombos` and the rest itself.
+`loadCombos` takes a signal, for a time limit.
 
 ## Colours
 

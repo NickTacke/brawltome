@@ -48,9 +48,9 @@ export async function loadCombo(gameUrl: string, id: string): Promise<Combo> {
 }
 
 // every combo a game's address has, without what they look like
-export async function loadCombos(gameUrl: string): Promise<ComboSummary[]> {
+export async function loadCombos(gameUrl: string, signal?: AbortSignal): Promise<ComboSummary[]> {
   const url = gameFileUrl(gameUrl, `${GAME_FILES.combos}list.json`)
-  const combos = await fetchJson(url)
+  const combos = await fetchJson(url, signal)
 
   if (!Array.isArray(combos) || !combos.every(isSummary)) {
     throw new Error(`${url} holds no list of combos`)
