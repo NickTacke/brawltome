@@ -1,4 +1,4 @@
-import { ART_PACK_FILE, MATCH_ART_FOLDER } from './keys'
+import { ART_PACK_FILE, MATCH_ART_FOLDER } from '../keys'
 
 // where a match's art is loaded from. a manifest stored by itself is read from the art bucket's own host, like every
 // file it names. a pack is served by the api, which hands out the files in it and redirects to the art host for the

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { ArtPack } from '../art-pack'
-import { openArtPack, readArtPack } from '../art-pack'
-import { MAX_ART_FILE_BYTES, MAX_ART_PACK_FILES } from '../limits'
+import type { ArtPack } from '../domain/art/art-pack'
+import { openArtPack, readArtPack } from '../domain/art/art-pack'
+import { MAX_ART_FILE_BYTES, MAX_ART_PACK_FILES } from '../domain/limits'
 import { fakePackedExport, packOf, rawPackOf } from './fixtures/art'
 
 const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))

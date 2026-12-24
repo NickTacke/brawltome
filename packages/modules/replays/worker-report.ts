@@ -1,7 +1,7 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstPatchArt } from './art-queue'
+import { comparePatchesNewestFirst } from './domain/patches'
 import type { ReplaysDeps, WorkerReport } from './model'
-import { comparePatchesNewestFirst } from './patches'
 
 // a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a new
 // patch queues its warm and predraw jobs and a new art format re-exports the matches drawn in another

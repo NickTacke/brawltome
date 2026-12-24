@@ -1,8 +1,8 @@
-import type { ArtPack } from './art-pack'
-import { isPackedPath, PACK_MANIFEST, readArtPack } from './art-pack'
-import { parseArtPath } from './art-paths'
-import { ART_PACK_FILE, MATCH_ART_FOLDER } from './keys'
-import type { ObjectStore } from './object-store'
+import type { ArtPack } from './domain/art/art-pack'
+import { isPackedPath, PACK_MANIFEST, readArtPack } from './domain/art/art-pack'
+import { parseArtPath } from './domain/art/art-paths'
+import { ART_PACK_FILE, MATCH_ART_FOLDER } from './domain/keys'
+import type { ObjectStore } from './domain/object-store'
 
 // serves the files of a match's art pack. a page asks for some forty of them within a second or two, so the packs read
 // last stay in memory and the bucket is asked once
