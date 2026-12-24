@@ -3,11 +3,10 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { rankingModule } from '@brawltome/ranking'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
 import { publishBoards } from './fixtures/boards'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-ranking-test-secret'
 const internalHeaders = { 'x-internal-secret': secret }
@@ -43,10 +42,8 @@ beforeAll(async () => {
   })
 
   const router = createOrpcRouter([rankingModule], { database, logger: silentLogger }, {})
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
-  app = new Hono()
-  app.route('/', createOrpcRoutes({ telemetry, router, internalSecret: secret }))
+  app = createRouterApp({ router, internalSecret: secret })
 }, 30_000)
 
 afterAll(async () => {

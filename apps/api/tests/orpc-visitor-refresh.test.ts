@@ -2,13 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
 import { requestWithVerifiedClientIp } from '../src/client-ip'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import { createOrpcRouter } from '../src/orpc/router'
 import type { VisitorRefreshDependencies } from '../src/orpc/visitor-refresh'
 import { createVisitorRefreshProcedures } from '../src/orpc/visitor-refresh'
+import { createRouterApp } from './fixtures/router-app'
 
 const internalSecret = 'visitor-refresh-test-internal-secret-0123'
 const refreshTrustSecret = 'visitor-refresh-test-trust-secret-0123456789'
@@ -95,12 +93,9 @@ function createDependencies(options: HarnessOptions, admitted: AdmissionActor[],
 function createHarness(options: HarnessOptions = {}) {
   const admitted: AdmissionActor[] = []
   const challengedIps: string[] = []
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
   const refresh = createVisitorRefreshProcedures(createDependencies(options, admitted, challengedIps))
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { refresh })
-  const app = new Hono()
-
-  app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
+  const app = createRouterApp({ internalSecret, router })
 
   // goes through the same address check serve.ts runs before any route
   async function post(path: string, body: unknown, headers: Record<string, string> = siteHeaders) {

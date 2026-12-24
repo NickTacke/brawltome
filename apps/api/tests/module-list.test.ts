@@ -7,11 +7,8 @@ import { checkModuleList } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { replaysModule } from '@brawltome/replays'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
 import type { ApiRuntime } from '../src/modules'
 import { apiModules } from '../src/modules'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
 import { createOrpcRouter } from '../src/orpc/router'
 import type { VisitorRefreshDependencies } from '../src/orpc/visitor-refresh'
@@ -19,6 +16,7 @@ import { createVisitorRefreshProcedures } from '../src/orpc/visitor-refresh'
 import type { VisitorViewDependencies } from '../src/orpc/visitor-views'
 import { createVisitorViewProcedures } from '../src/orpc/visitor-views'
 import { workerModules } from '../src/worker-modules'
+import { createRouterApp } from './fixtures/router-app'
 
 function without<TModule extends BrawltomeModule>(modules: readonly TModule[], left: BrawltomeModule): TModule[] {
   return modules.filter((module) => module !== left)
@@ -191,10 +189,7 @@ describe('oRPC router built from a module list', () => {
 
   test('has no clan key without the clan module, and still answers /v1/status', async () => {
     const router = createOrpcRouter(without(apiModules, clanModule), runtime, {})
-    const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-    const app = new Hono()
-
-    app.route('/', createOrpcRoutes({ telemetry, internalSecret: undefined, router }))
+    const app = createRouterApp({ internalSecret: undefined, router })
 
     const response = await app.fetch(new Request('http://api.test/v1/status'))
 

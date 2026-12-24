@@ -3,11 +3,10 @@ import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
 import { createTelemetry, renderPrometheus } from '@brawltome/telemetry'
-import { Hono } from 'hono'
 import type { DiscordBotDependencies } from '../src/orpc/discord-bot'
 import { createDiscordBotProcedures } from '../src/orpc/discord-bot'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import { createOrpcRouter } from '../src/orpc/router'
+import { createRouterApp } from './fixtures/router-app'
 
 const internalSecret = 'discord-bot-test-internal-secret-0123456789'
 const discordInternalSecret = 'discord-bot-test-discord-secret-0123456789'
@@ -95,9 +94,7 @@ function createHarness(options: HarnessOptions = {}) {
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
   const discord = createDiscordBotProcedures(createDependencies(options, admitted, reserved))
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { discord })
-  const app = new Hono()
-
-  app.route('/', createOrpcRoutes({ telemetry, internalSecret, discordInternalSecret, router }))
+  const app = createRouterApp({ telemetry, internalSecret, discordInternalSecret, router })
 
   async function call(
     method: 'GET' | 'POST',
@@ -153,9 +150,7 @@ describe('Discord bot procedures', () => {
     const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
     const discord = createDiscordBotProcedures(createDependencies({}, [], []))
     const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { discord })
-    const app = new Hono()
-
-    app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
+    const app = createRouterApp({ telemetry, internalSecret, router })
 
     const response = await app.fetch(new Request('http://api.test/v1/discord/ready', { headers: botHeaders }))
 

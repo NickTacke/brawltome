@@ -6,10 +6,9 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { createReplayJobs } from '@brawltome/replays'
 import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-replays-test-secret'
 const connectionString = process.env.DATABASE_URL
@@ -43,16 +42,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
 
     const router = createOrpcRouter(replaysTestModules, runtime, {})
 
-    app = new Hono()
-
-    app.route(
-      '/',
-      createOrpcRoutes({
-        telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
-        router,
-        internalSecret: secret,
-      }),
-    )
+    app = createRouterApp({ router, internalSecret: secret })
   }, 30_000)
 
   afterAll(async () => {
