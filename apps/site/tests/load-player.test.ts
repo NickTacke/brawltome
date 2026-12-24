@@ -36,7 +36,7 @@ const ranked = {
   freshForSeconds: 3600,
   sparsePulse: null,
   snapshot: {
-    oneVsOne: { ...standing, region: 'EU', globalRank: null, regionRank: null },
+    oneVsOne: { ...standing, region: 'EU', globalRank: 900, regionRank: 50 },
     rankedLegends: [],
     mainLegend: null,
     fixedTeams: [],
