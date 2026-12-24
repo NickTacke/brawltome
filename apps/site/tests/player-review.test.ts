@@ -21,8 +21,8 @@ function leadOf(kind: Lead['kind'], action: string | null = null, wasInAir = fal
 }
 
 const weapons = [{ weapon: 'RocketLance', label: 'Rocket Lance', isWeapon: true, heldMs: 1, damage: 1 }]
-const ann = { slot: 1, side: 1, weapons, dodges: 7 } as unknown as SummaryPlayer
-const bob = { slot: 2, side: 2, weapons: [] } as unknown as SummaryPlayer
+const ann = { slot: 1, side: 1, weapons, dodges: 7, score: null } as unknown as SummaryPlayer
+const bob = { slot: 2, side: 2, weapons: [], score: null } as unknown as SummaryPlayer
 
 type Told = { attacker: number; damage: number; lead: Lead; damageFrom?: number; code?: string }
 
@@ -230,6 +230,15 @@ describe('what worked', () => {
     )
 
     expect(readWins(story, 1).map(({ key }) => key)).toEqual(['won-ground'])
+  })
+
+  test('calls them KOs in a timed match, which has no stocks', () => {
+    const story = readMatchStory(readInsights('doubles-b'))
+    const [player] = story.players.filter(({ kos }) => kos > 1)
+    const timed = { ...story, players: story.players.map((other) => ({ ...other, score: 10 })) }
+
+    expect(readWins(story, player?.slot ?? 0).at(-1)?.title).toBe('Stocks taken')
+    expect(readWins(timed, player?.slot ?? 0).at(-1)?.title).toBe('KOs')
   })
 
   test('counts every stock the player took, as the match does', () => {

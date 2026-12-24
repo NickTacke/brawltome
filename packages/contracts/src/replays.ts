@@ -47,7 +47,7 @@ const matchPlayerSummarySchema = z
     damageDealt: z.number(),
     // null for a stock match, which the game doesn't score
     score: z.number().int().nullable(),
-    // the side that fell least wins a stock match, the side that scored most a timed one; a tie has two winners
+    // the side with the most stocks left wins a stock match, the side that scored most a timed one; a tie has two winners
     isWinner: z.boolean(),
   })
   .strict()
@@ -132,7 +132,7 @@ export const matchDetailSchema = matchSummarySchema
     failedChecks: z.array(z.string()),
     players: z.array(matchPlayerSchema),
     replay: z.object({ available: z.boolean(), patch: z.string(), fileName: z.string() }).strict(),
-    // null for a match the page isn't designed for: anything but a stock 1v1 or 2v2 with a timeline
+    // null for a match the page isn't designed for: anything but a stock or timed match with a timeline
     insights: matchInsightsSchema.nullable(),
     art: matchArtSchema,
     // the map's own file in the art bucket, which draws the level before the match's art is there; null for a map

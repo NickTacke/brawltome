@@ -60,7 +60,7 @@ export function summaryOf(
   players: SummaryPlayer[],
   mapPictureUrl: string | null,
 ): MatchSummaryContract {
-  const winners = winningSlots(players, row.hasTeams)
+  const winners = winningSlots(players, row.hasTeams, row.stocks)
 
   return {
     id: row.id,

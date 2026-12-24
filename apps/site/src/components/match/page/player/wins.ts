@@ -1,3 +1,4 @@
+import { isTimed } from '../../places'
 import type { MatchStory, StoryKo, StoryMoment } from '../match-story'
 import { killingHitsOf } from '../match-story'
 import type { Finding } from './finding'
@@ -51,6 +52,15 @@ function isTakenBy({ killer, victim, isByTeammate }: StoryKo, slot: number): boo
   return killer === slot && victim !== slot && !isByTeammate
 }
 
+// a timed match has no stocks
+function takenTitle(story: MatchStory, count: number): string {
+  if (isTimed(story)) {
+    return count > 1 ? 'KOs' : 'KO'
+  }
+
+  return count > 1 ? 'Stocks taken' : 'Stock taken'
+}
+
 // every stock they took, also one that went too long after the last hit for an opening to be credited with it, beside
 // how many chances there were
 function koWins(story: MatchStory, slot: number): Finding[] {
@@ -63,7 +73,7 @@ function koWins(story: MatchStory, slot: number): Finding[] {
 
   const win: Finding = {
     key: 'kos',
-    title: taken.length > 1 ? 'Stocks taken' : 'Stock taken',
+    title: takenTitle(story, taken.length),
     count: taken.length,
     damage: damageOf(taken),
     note: chances > 0 ? `${countOpenings(chances)} on an enemy in the red` : null,

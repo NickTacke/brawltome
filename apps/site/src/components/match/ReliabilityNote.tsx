@@ -1,10 +1,11 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
+import { hasReliableNumbers } from '@brawltome/contracts'
 
 type ReliabilityNoteProps = { match: MatchDetailContract; insights: MatchInsights }
 
 export function ReliabilityNote({ match, insights }: ReliabilityNoteProps) {
   // the match and its stored insights each keep the checks of the line they were read from, which may be older
-  const isReliable = match.isReliable && insights.extras.isReliable
+  const isReliable = hasReliableNumbers(match) && insights.extras.isReliable
 
   if (isReliable) {
     return null

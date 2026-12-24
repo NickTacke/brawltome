@@ -57,6 +57,20 @@ describe('a match row', () => {
     expect(view.kind === 'versus' && view.first.map((player) => player.brawlhallaId)).toEqual([22])
   })
 
+  test('has the stocks left between uneven sides, as the bigger one has more to lose', () => {
+    const uneven = matchOf(
+      [
+        { slot: 1, id: 11, team: 1, deaths: 3, isWinner: false },
+        { slot: 2, id: 22, team: 2, deaths: 3, isWinner: true },
+        { slot: 3, id: 33, team: 2, deaths: 3, isWinner: true },
+        { slot: 4, id: 44, team: 2, deaths: 2, isWinner: true },
+      ],
+      { hasTeams: true },
+    )
+
+    expect(rowViewOf(uneven, null)).toMatchObject({ kind: 'versus', firstScore: 1, secondScore: 0 })
+  })
+
   test('puts the visitor’s side first in a match they played, win or lose', () => {
     const view = rowViewOf(oneVsOne, 11)
 

@@ -9,7 +9,7 @@ const story = readMatchStory(readInsights('duel-a'))
 
 describe('the score', () => {
   test("is the stocks each side took, the winners' first", () => {
-    expect(scoreOf(story)).toEqual({ won: 3, lost: 1 })
+    expect(scoreOf(story)).toEqual({ won: 3, lost: 1, isDraw: false })
   })
 
   test('counts a team together', () => {

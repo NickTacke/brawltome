@@ -18,12 +18,13 @@ import { INSIGHTS_VERSION, isInsightMatch, readMatchInsights } from '@brawltome/
 const insights = readMatchInsights(line, layout) // layout: LevelLayout | null
 ```
 
-- `isInsightMatch(line)` is true for a format 1 line of a stock 1v1 or 2v2 that has a timeline.
+- `isInsightMatch(line)` is true for a format 1 line of a stock or timed match with two sides or more that has a timeline.
 - `readMatchInsights(line, layout)` returns null for any other line, and throws when the line says it is one but its
   timeline isn't the shape format 1 promises. Without a layout the stage box is traced from where players stood and no
   platforms are drawn.
 - `legendIdsNamed(text)` finds legends by the name the site shows them with, for a search.
-- `INSIGHTS_VERSION` goes up whenever a figure is worked out differently, so stored insights can be worked out again.
+- `INSIGHTS_VERSION` goes up whenever a figure is worked out differently or more matches get insights, so stored ones
+  are worked out again. The contract's own `version` is their shape, and a new shape takes two releases.
 
 ## Layout
 

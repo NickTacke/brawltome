@@ -1,4 +1,5 @@
 import type { InsightExtras, PlayerExtras } from '@brawltome/contracts'
+import { hasReliableNumbers } from '@brawltome/contracts'
 import { countPresses } from './inputs'
 import type { LinePlayer } from './line'
 import type { MatchRecord } from './record'
@@ -79,6 +80,13 @@ function readPlayerExtras(record: MatchRecord, player: LinePlayer): PlayerExtras
   }
 }
 
+function isReliable({ line }: MatchRecord): boolean {
+  const { checks, isReliable: hasPassed } = line.reliability
+  const failedChecks = checks.filter((check) => !check.passed).map((check) => check.name)
+
+  return hasReliableNumbers({ isReliable: hasPassed, failedChecks })
+}
+
 export function readExtras(record: MatchRecord): InsightExtras {
   const { rules } = record.line.match
 
@@ -86,7 +94,7 @@ export function readExtras(record: MatchRecord): InsightExtras {
     queue: rules.queue ?? null,
     isRanked: rules.isRanked,
     stocks: rules.stocks ?? null,
-    isReliable: record.line.reliability.isReliable,
+    isReliable: isReliable(record),
     players: record.players.map((player) => readPlayerExtras(record, player)),
   }
 }

@@ -1,4 +1,5 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
+import { hasReliableNumbers } from '@brawltome/contracts/match-insights-rules'
 import { Link } from '@tanstack/react-router'
 import { formatDay } from '../../lib'
 import { formatDuration } from './matches-model'
@@ -57,7 +58,7 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
           </div>
         )}
       </header>
-      {!match.isReliable && (
+      {!hasReliableNumbers(match) && (
         <p role="note" className="mt-4 text-sm text-soft">
           Some numbers in this match may be off: they didn&rsquo;t all check out against the game&rsquo;s own counters.
         </p>

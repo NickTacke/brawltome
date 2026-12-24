@@ -202,7 +202,13 @@ describe('an upload', () => {
   })
 
   test('isn’t ended by a player’s link on a plain match page', async () => {
-    const match = { players: [{ slot: 1, brawlhallaId: 7, legendName: 'Kor' }], replay: {}, parsedAt: '2026-12-22' }
+    const match = {
+      players: [{ slot: 1, brawlhallaId: 7, legendName: 'Kor' }],
+      isReliable: true,
+      replay: {},
+      parsedAt: '2026-12-22',
+    }
+
     const router = createRouter({ routeTree, history: createMemoryHistory() })
 
     await act(async () =>

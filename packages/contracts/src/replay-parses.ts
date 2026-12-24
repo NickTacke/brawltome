@@ -35,7 +35,7 @@ const replayResultSchema = z.object({
     .enum(replayEndings)
     .describe(
       '`stocks`: only one side has stocks left. `time`: a timed match, won on score. `cut-short`: a stock match ended early (a player left or time ran ' +
-        "out); the side that lost the fewest stocks wins, which can differ from the game's result when a player left",
+        "out); the side with the most stocks left wins, which can differ from the game's result when a player left",
     ),
 })
 

@@ -1,4 +1,4 @@
-// the fixed numbers the match insights are worked out with. kept apart from the schemas, so the browser can read them
+// the fixed numbers and rules the match insights are worked out with. kept apart from the schemas, so the browser can read them
 // without loading zod
 
 // the lead is sampled this often, from the start of the match
@@ -25,3 +25,13 @@ export const LEAD_LANDING_STEPS = 8
 export const LEAD_TRADE_MS = LEAD_TRADE_STEPS * LINE_STEP_MS
 export const LEAD_DODGE_MS = LEAD_DODGE_STEPS * LINE_STEP_MS
 export const LEAD_LANDING_MS = LEAD_LANDING_STEPS * LINE_STEP_MS
+
+// bh-native fails every mode it hasn't been proven on yet, which says nothing about a match's own numbers
+const modeCheck = 'mode'
+
+// whether every number of a match checks out against the game's own counters
+export function hasReliableNumbers(checked: { isReliable: boolean; failedChecks: string[] }): boolean {
+  const { isReliable, failedChecks } = checked
+
+  return isReliable || (failedChecks.length > 0 && failedChecks.every((check) => check === modeCheck))
+}

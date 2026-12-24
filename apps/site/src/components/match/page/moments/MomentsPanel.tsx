@@ -27,7 +27,21 @@ type MomentsPanelProps = {
 
 export type ReplayPlay = 'live' | 'coming' | 'none'
 
-const choice = 'flex h-7 cursor-pointer items-center rounded-md px-2 text-[0.8125rem] font-semibold transition-colors'
+const choice =
+  'flex h-7 shrink-0 cursor-pointer items-center rounded-md text-[0.8125rem] font-semibold transition-colors'
+
+// more players than a 2v2 has leave the title no room beside the page's narrow side list, and more than a 3v3 has
+// none anywhere
+const mostBesideTitle = 4
+const mostWithTitle = 6
+
+function titleRoom(playerCount: number): string {
+  if (playerCount <= mostBesideTitle) {
+    return ''
+  }
+
+  return playerCount > mostWithTitle ? 'sr-only' : 'lg:max-xl:sr-only'
+}
 
 function choiceLook(isOn: boolean): string {
   return isOn ? 'bg-raised text-strong' : 'text-soft hover:text-strong'
@@ -36,12 +50,14 @@ function choiceLook(isOn: boolean): string {
 type FilterProps = { players: SummaryPlayer[]; filter: MomentFilter; onFilter: (filter: MomentFilter) => void }
 
 function Filters({ players, filter, onFilter }: FilterProps) {
+  const room = players.length > mostBesideTitle ? 'px-1' : 'px-2'
+
   return (
     <div className="flex items-center gap-0.5">
       <button
         type="button"
         aria-pressed={filter.slot === null}
-        className={`${choice} ${choiceLook(filter.slot === null)}`}
+        className={`${choice} px-2 ${choiceLook(filter.slot === null)}`}
         onClick={() => onFilter({ ...filter, slot: null })}
       >
         All
@@ -53,7 +69,7 @@ function Filters({ players, filter, onFilter }: FilterProps) {
           aria-pressed={filter.slot === player.slot}
           aria-label={`Hits by ${player.name}`}
           title={player.name}
-          className={`${choice} ${choiceLook(filter.slot === player.slot)}`}
+          className={`${choice} ${room} ${choiceLook(filter.slot === player.slot)}`}
           onClick={() => onFilter({ ...filter, slot: filter.slot === player.slot ? null : player.slot })}
         >
           <LegendMark player={player} slot={player.slot} className="size-5 rounded" isDecorative />
@@ -62,7 +78,7 @@ function Filters({ players, filter, onFilter }: FilterProps) {
       <button
         type="button"
         aria-pressed={filter.isKosOnly}
-        className={`${choice} ${choiceLook(filter.isKosOnly)}`}
+        className={`${choice} px-2 ${choiceLook(filter.isKosOnly)}`}
         onClick={() => onFilter({ ...filter, isKosOnly: !filter.isKosOnly })}
       >
         KOs
@@ -85,7 +101,7 @@ export function MomentsPanel({ story, replay, drive, time, isStrip, play }: Mome
   return (
     <section aria-label="Openings" ref={panelRef} className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 pr-3 pl-4 max-lg:h-11">
-        <h2 className="text-[0.9375rem] font-bold text-strong">Openings</h2>
+        <h2 className={`text-[0.9375rem] font-bold text-strong ${titleRoom(story.players.length)}`}>Openings</h2>
         <Filters players={story.players} filter={filter} onFilter={drive.setFilter} />
       </div>
       <div

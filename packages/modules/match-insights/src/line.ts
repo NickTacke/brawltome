@@ -133,7 +133,10 @@ export const lineSchema = z.object({
   format: z.literal(1),
   stats: z.object({ GameDuration: z.number().int().nonnegative() }).catchall(z.unknown()),
   match: matchSchema,
-  reliability: z.object({ isReliable: z.boolean() }),
+  reliability: z.object({
+    isReliable: z.boolean(),
+    checks: z.array(z.object({ name: z.string(), passed: z.boolean() })).default([]),
+  }),
   timeline: timelineSchema,
 })
 
