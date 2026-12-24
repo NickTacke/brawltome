@@ -18,8 +18,12 @@ import {
 import type { z } from 'zod'
 import type { MatchList } from '../components/matches/matches-model'
 import { drawnPart } from '../components/player/history/chart-lines'
+import type { RegionLadder } from '../components/stats/ladder'
+import type { Ladders } from '../components/stats/stats-regions'
 import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
+import type { LaddersLoader } from './ladders'
+import { createLaddersLoader } from './ladders'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
 import { readPlayer } from './read-players'
@@ -42,8 +46,13 @@ export type PlayerData = {
   esports: EsportsProfile | null
 }
 
+// everyone on the 1v1 ladder of the player's region, in the steps of the stats page
+export type HomeLadder = Pick<RegionLadder, 'region' | 'players'>
+
 export type PlayerPage = {
   player: PlayerData
+  // null when the player isn't on it this season, or it couldn't be read
+  homeLadder: HomeLadder | null
   seasonStarts: SeasonStartContract[]
   // their 2v2 teams and solo queue, a season each
   ladderSeasons: PlayerHistoryContract[]
@@ -134,16 +143,35 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
   return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
 }
 
-export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
+// a standing from an earlier season says nothing about this season's ladder
+function homeLadderOf({ ranked }: PlayerContract, ladders: Ladders | null): HomeLadder | null {
+  const standing = ranked.oneVsOne
+
+  if (!ladders || standing?.season !== ladders.season) {
+    return null
+  }
+
+  const ladder = ladders.ladders.find(({ mode, region }) => mode === '1v1' && region === standing.region)
+
+  return ladder ? { region: ladder.region, players: ladder.players } : null
+}
+
+const loadLadders = createLaddersLoader(optionalRead)
+
+export async function loadPlayer(
+  playerId: number,
+  loadCurrentLadders: LaddersLoader = loadLadders,
+): Promise<PlayerPage | null> {
   const startsRead = readSeasonStarts()
 
-  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches] = await Promise.all([
+  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches, ladders] = await Promise.all([
     readRequiredParts(playerId),
     readClan(playerId),
     startsRead,
     readEsports(playerId),
     readLadderSeasons(playerId, startsRead),
     readMatches(playerId),
+    loadCurrentLadders(),
   ])
 
   // some players we only know by id, from a leaderboard or a teammate
@@ -162,5 +190,7 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     esports,
   }
 
-  return { player, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
+  const homeLadder = homeLadderOf(known, ladders)
+
+  return { player, homeLadder, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
 }

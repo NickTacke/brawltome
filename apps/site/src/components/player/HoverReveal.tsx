@@ -1,15 +1,25 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+// a panel beside its trigger opens to the right, and below the row around the trigger where the screen has no room there
+const sides = {
+  below: { root: 'relative', panel: 'top-full left-0 pt-1' },
+  beside: {
+    root: 'xl:relative',
+    panel: 'top-full right-0 pt-1 xl:top-1/2 xl:right-auto xl:left-full xl:-translate-y-1/2 xl:pt-0 xl:pl-2',
+  },
+}
+
 type HoverRevealProps = {
   label: string
   triggerClassName?: string
   trigger: ReactNode
+  side?: keyof typeof sides
   children: ReactNode
 }
 
 // touch screens have no hover, so a tap opens the panel and a second tap or a tap elsewhere closes it
-export function HoverReveal({ label, triggerClassName = '', trigger, children }: HoverRevealProps) {
+export function HoverReveal({ label, triggerClassName = '', trigger, side = 'below', children }: HoverRevealProps) {
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement>(null)
 
@@ -34,7 +44,7 @@ export function HoverReveal({ label, triggerClassName = '', trigger, children }:
   const openStyle = isOpen ? 'visible opacity-100' : 'invisible opacity-0'
 
   return (
-    <span ref={rootRef} data-reveal-trigger className="group/reveal relative inline-flex">
+    <span ref={rootRef} data-reveal-trigger className={`group/reveal inline-flex ${sides[side].root}`}>
       <button
         type="button"
         aria-expanded={isOpen}
@@ -48,7 +58,7 @@ export function HoverReveal({ label, triggerClassName = '', trigger, children }:
       {/* padding instead of a margin, so the pointer can reach the panel without leaving it */}
       <div
         data-reveal
-        className={`absolute top-full left-0 z-50 pt-1 transition-opacity duration-100 group-hover/reveal:visible group-hover/reveal:opacity-100 group-has-[:focus-visible]/reveal:visible group-has-[:focus-visible]/reveal:opacity-100 ${openStyle}`}
+        className={`absolute z-50 ${sides[side].panel} transition-opacity duration-100 group-hover/reveal:visible group-hover/reveal:opacity-100 group-has-[:focus-visible]/reveal:visible group-has-[:focus-visible]/reveal:opacity-100 ${openStyle}`}
       >
         <div className="rounded-control border border-line bg-ink p-1 shadow-xl">{children}</div>
       </div>

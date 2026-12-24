@@ -23,8 +23,9 @@ const columns =
 const sideLayout =
   'flex min-w-0 flex-col md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:[&>*:first-child]:col-span-2 md:max-xl:[&>[data-twos]]:col-span-2 md:max-xl:[&>[data-career]]:pr-6 md:max-xl:[&>[data-ranked]]:border-l md:max-xl:[&>[data-ranked]]:border-line/50 md:max-xl:[&>[data-ranked]]:pl-6 md:max-xl:[&:not(:has([data-twos]))>[data-career]]:border-b-0 divide-y divide-line/50 self-start'
 
+// above the other column, for the cards that open over it
 const sideSticky =
-  'xl:[@media(min-height:710px)]:sticky xl:top-3 xl:[@media(min-height:740px)]:top-10 xl:[@media(min-height:740px)]:has-[[data-twos]]:min-h-[min(calc(100vh-5rem),65rem)] ultrawide:[@media(min-height:740px)]:has-[[data-twos]]:min-h-[min(calc(100vh-5rem),75rem)]'
+  'xl:z-10 xl:[@media(min-height:710px)]:sticky xl:top-3 xl:[@media(min-height:740px)]:top-10 xl:[@media(min-height:740px)]:has-[[data-twos]]:min-h-[min(calc(100vh-5rem),65rem)] ultrawide:[@media(min-height:740px)]:has-[[data-twos]]:min-h-[min(calc(100vh-5rem),75rem)]'
 
 const sideSpacing =
   'max-xl:border-b max-xl:border-line/50 max-xl:pb-4 [&>section]:flex [&>section]:flex-auto [&>section]:flex-col [&>section]:justify-center md:max-xl:[&>section]:justify-start [&>*]:py-3.5 max-xl:[&>*]:py-4 xl:[@media(max-height:880px)]:[&>*]:py-2 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&_[data-winbar]]:h-1 [&_[data-winbar]]:opacity-75'
@@ -33,7 +34,7 @@ const stackedSections =
   'divide-y divide-line/50 [&>*]:py-6 max-xl:[&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
 
 export function PlayerPage(props: PlayerPageProps) {
-  const { player, seasonStarts, ladderSeasons, matches, loadedAt, isUnarmedExcluded, refresh } = props
+  const { player, homeLadder, seasonStarts, ladderSeasons, matches, loadedAt, isUnarmedExcluded, refresh } = props
   const standing = rankedStanding(player.currentSeason) ?? undefined
   const snapshot = player.currentSeason?.snapshot
   const legends = player.career?.snapshot?.legends ?? []
@@ -44,7 +45,7 @@ export function PlayerPage(props: PlayerPageProps) {
       <aside className={`${sideLayout} ${sideSticky} ${sideSpacing}`}>
         <Identity player={player} loadedAt={loadedAt} refresh={refresh} />
         <Career snapshot={player.career?.snapshot ?? null} />
-        <Ranked standing={standing} />
+        <Ranked standing={standing} homeLadder={homeLadder} />
         <TwoVsTwo
           teams={snapshot?.fixedTeams ?? []}
           soloQueue={snapshot?.soloQueue ?? []}
