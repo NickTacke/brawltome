@@ -1289,14 +1289,14 @@ export interface operations {
                                 rank: number | null;
                                 /** @description The week before */
                                 previousRank: number | null;
-                                /** @description Earned that week. Null while we have no count from before and after */
+                                /** @description Earned that week. Null on Wednesday until we have counted it, and without a count from before and after */
                                 guildPoints: number | null;
                             };
                             /** @description Its members' 1v1 this season */
                             oneVsOne: {
                                 /** @description Null without rated members */
                                 averageRating: number | null;
-                                /** @description How many are on this season's ladder, which takes 10 games */
+                                /** @description How many of the members we know are on this season's ladder, which takes 10 games */
                                 ratedMembers: number;
                                 /** @description How many of them stand in each tier */
                                 tiers: {
@@ -1524,14 +1524,14 @@ export interface operations {
                                     rank: number | null;
                                     /** @description The week before */
                                     previousRank: number | null;
-                                    /** @description Earned that week. Null while we have no count from before and after */
+                                    /** @description Earned that week. Null on Wednesday until we have counted it, and without a count from before and after */
                                     guildPoints: number | null;
                                 };
                                 /** @description Its members' 1v1 this season */
                                 oneVsOne: {
                                     /** @description Null without rated members */
                                     averageRating: number | null;
-                                    /** @description How many are on this season's ladder, which takes 10 games */
+                                    /** @description How many of the members we know are on this season's ladder, which takes 10 games */
                                     ratedMembers: number;
                                     /** @description How many of them stand in each tier */
                                     tiers: {

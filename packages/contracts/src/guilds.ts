@@ -28,13 +28,17 @@ const guildSchema = z.object({
       previousRank: placeSchema.nullable().describe('The week before'),
       guildPoints: pointsSchema
         .nullable()
-        .describe('Earned that week. Null while we have no count from before and after'),
+        .describe(
+          'Earned that week. Null on Wednesday until we have counted it, and without a count from before and after',
+        ),
     })
     .describe("The game's own weekly ranking of 2,000 guilds, for the last week that ended"),
   oneVsOne: z
     .object({
       averageRating: z.int().nullable().describe('Null without rated members'),
-      ratedMembers: countSchema.describe("How many are on this season's ladder, which takes 10 games"),
+      ratedMembers: countSchema.describe(
+        "How many of the members we know are on this season's ladder, which takes 10 games",
+      ),
       tiers: z
         .object({
           valhallan: countSchema,

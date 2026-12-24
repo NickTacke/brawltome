@@ -15,7 +15,7 @@ export const guildsSection: PublicApiSection = {
     "- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.",
     '',
     'A guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a',
-    "guild's points of that week follow within a day.",
+    "guild's points of that week follow within a day. Until then they are null.",
     '',
     '## How fresh it is',
     '',

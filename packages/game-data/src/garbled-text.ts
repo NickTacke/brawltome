@@ -18,3 +18,25 @@ export function decodeGarbledText(value: string): string | null {
     return null
   }
 }
+
+const everyByte = Uint8Array.from({ length: 256 }, (_, byte) => byte)
+
+const byteOfWindows1252 = new Map(
+  [...new TextDecoder('windows-1252').decode(everyByte)].map((character, byte) => [character, byte]),
+)
+
+// guild texts and their members' names come as utf-8 bytes read as windows-1252 as often, which has its own characters
+// for 80 to 9f. a text that isn't garbled, or can't be read back, stays as it is
+export function repairGarbledText(text: string): string {
+  const bytes = [...text].map((character) => byteOfWindows1252.get(character) ?? character.codePointAt(0) ?? 0)
+
+  if (bytes.every((byte) => byte < 0x80) || bytes.some((byte) => byte > 0xff)) {
+    return text
+  }
+
+  try {
+    return UTF8_DECODER.decode(Uint8Array.from(bytes))
+  } catch {
+    return text
+  }
+}

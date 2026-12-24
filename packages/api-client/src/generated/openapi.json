@@ -18,7 +18,7 @@
     {
       "name": "guilds",
       "x-displayName": "Guilds",
-      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `lastWeek`: the game's own ranking of the last week that ended, its best 2,000. A few are left out\n  until we have seen their profile.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow within a day.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 12 hours, and at their members once a day. For the others we get the\npoints and XP once a week, and the members only when somebody opens the guild on BrawlTome. `seenAt` and\n`membersSeenAt` say when that was. The ratings of the members we know are at most an hour behind the ladder. For\nthe Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
+      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `lastWeek`: the game's own ranking of the last week that ended, its best 2,000. A few are left out\n  until we have seen their profile.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow within a day. Until then they are null.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 12 hours, and at their members once a day. For the others we get the\npoints and XP once a week, and the members only when somebody opens the guild on BrawlTome. `seenAt` and\n`membersSeenAt` say when that was. The ratings of the members we know are at most an hour behind the ladder. For\nthe Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
     },
     {
       "name": "legends",
@@ -2984,7 +2984,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Earned that week. Null while we have no count from before and after"
+                              "description": "Earned that week. Null on Wednesday until we have counted it, and without a count from before and after"
                             }
                           },
                           "required": [
@@ -3011,7 +3011,7 @@
                             "ratedMembers": {
                               "type": "integer",
                               "minimum": 0,
-                              "description": "How many are on this season's ladder, which takes 10 games"
+                              "description": "How many of the members we know are on this season's ladder, which takes 10 games"
                             },
                             "tiers": {
                               "type": "object",
@@ -3791,7 +3791,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Earned that week. Null while we have no count from before and after"
+                                    "description": "Earned that week. Null on Wednesday until we have counted it, and without a count from before and after"
                                   }
                                 },
                                 "required": [
@@ -3818,7 +3818,7 @@
                                   "ratedMembers": {
                                     "type": "integer",
                                     "minimum": 0,
-                                    "description": "How many are on this season's ladder, which takes 10 games"
+                                    "description": "How many of the members we know are on this season's ladder, which takes 10 games"
                                   },
                                   "tiers": {
                                     "type": "object",

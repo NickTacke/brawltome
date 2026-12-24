@@ -1,5 +1,5 @@
 import type { GuildContract, GuildDetailContract } from '@brawltome/contracts'
-import { decodeGarbledText } from '@brawltome/game-data/garbled-text'
+import { repairGarbledText } from '@brawltome/game-data/garbled-text'
 import { legends } from '@brawltome/game-data/legends'
 import { legendSlug, readableLegendName } from '@brawltome/game-data/reference-data'
 import type { ClanBoardRow, ClanPlaces } from '../db/read-clan-board'
@@ -27,13 +27,9 @@ function toNumber(points: string | null): number | null {
   return points === null ? null : Number(points)
 }
 
-// stored as the game sent it
-function readable(text: string): string {
-  return decodeGarbledText(text) ?? text
-}
-
+// names and messages are stored as the game sent them
 function readableName(name: string | null): string | null {
-  return name === null ? null : readable(name)
+  return name === null ? null : repairGarbledText(name)
 }
 
 // without members and without a time we saw them, the guild isn't empty but unknown
@@ -59,7 +55,7 @@ export function mapGuild(row: ClanBoardRow): GuildContract {
 
   return {
     id: row.clanId,
-    name: readable(row.clanName),
+    name: repairGarbledText(row.clanName),
     ...tierOfClan(row.clanXp),
     memberCount: knownMemberCount(row.memberCount, row.membersSeenAt),
     guildPoints: toNumber(row.guildPoints),
@@ -101,7 +97,7 @@ export function mapGuildDetail(row: ClanBoardRow, places: ClanPlaces, profile: C
     membersSeenAt: membersSeenAt?.toISOString() ?? null,
     createdAt: profile.clanCreateDate.toISOString(),
     // the game pads messages with spaces and line ends
-    message: readable(notice ?? '').trim() || null,
+    message: repairGarbledText(notice ?? '').trim() || null,
     tags: tags ?? [],
     discordInvite: discordInviteUrl(discordInviteCode),
     isRecruiting,
