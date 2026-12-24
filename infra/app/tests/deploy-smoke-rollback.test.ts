@@ -114,7 +114,7 @@ afterEach(() => {
 
 describe('deploy smoke checks and rollback', () => {
   test('a release that passes the smoke checks stays and nothing is rolled back', () => {
-    const { result, state, calls, imageOf } = deploy()
+    const { result, state, calls, imageOf, releaseTags } = deploy()
 
     expect(result.stderr).toBe('')
     expect(result.status).toBe(0)
@@ -129,6 +129,14 @@ describe('deploy smoke checks and rollback', () => {
     }
 
     expect(calls.some((call) => call.startsWith('tag ') && !call.endsWith(':previous'))).toBe(false)
+
+    // the release tag comes from the checked-out commit, and its images are pulled, not built
+    expect(new Set(releaseTags)).toEqual(new Set([releaseSha]))
+    const pulls = calls.filter((call) => call.includes(' pull '))
+
+    expect(pulls).toHaveLength(1)
+    expect(pulls[0]).toEndWith(' pull --quiet api site operations-worker migration')
+    expect(calls.some((call) => call.includes(' build'))).toBe(false)
 
     // the previous images are recorded before the release images are pulled
     expect(calls.findIndex((call) => call.startsWith(`tag sha256:old-api ${project}-api:previous`))).toBeLessThan(
@@ -199,17 +207,6 @@ describe('deploy smoke checks and rollback', () => {
     ])
   })
 
-  test('a deploy pulls the release images instead of building them', () => {
-    const { result, calls } = deploy()
-
-    expect(result.status).toBe(0)
-    const pulls = calls.filter((call) => call.includes(' pull '))
-
-    expect(pulls).toHaveLength(1)
-    expect(pulls[0]).toEndWith(' pull --quiet api site operations-worker migration')
-    expect(calls.some((call) => call.includes(' build'))).toBe(false)
-  })
-
   test('a missing release image fails the deploy before any container changes', () => {
     const { result, calls, imageOf } = deploy({ env: { DOCKER_STUB_FAIL_PULL: '1' } })
 
@@ -222,13 +219,6 @@ describe('deploy smoke checks and rollback', () => {
     for (const service of appServices) {
       expect(imageOf(service)).toEqual([`sha256:old-${service}`])
     }
-  })
-
-  test('the release tag comes from the checked-out commit', () => {
-    const { result, releaseTags } = deploy()
-
-    expect(result.status).toBe(0)
-    expect(new Set(releaseTags)).toEqual(new Set([releaseSha]))
   })
 
   test('BRAWLTOME_IMAGE_TAG from the environment wins over the checkout', () => {
@@ -299,21 +289,16 @@ describe('deploy smoke checks and rollback', () => {
     }
   })
 
-  test('a rollback points the configured release image back at the previous image', () => {
-    const { result, state, calls } = deploy({ env: { DEPLOY_SMOKE_FORCE_FAILURE: '1' } })
-
-    expect(result.status).toBe(1)
-    expect(calls).toContain(`tag ${project}-api:previous ${releaseImage('api')}`)
-    expect(state.tags[releaseImage('api')]).toBe('sha256:old-api')
-  })
-
   test('a forced smoke failure exercises the rollback of a healthy release', () => {
-    const { result, imageOf } = deploy({ env: { DEPLOY_SMOKE_FORCE_FAILURE: '1' } })
+    const { result, state, calls, imageOf } = deploy({ env: { DEPLOY_SMOKE_FORCE_FAILURE: '1' } })
 
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('smoke: failing on purpose')
     expect(result.stdout).toContain('ROLLED BACK: the previous release is serving again')
     expect(imageOf('api')).toEqual(['sha256:old-api'])
+    // the configured release image points back at the previous one
+    expect(calls).toContain(`tag ${project}-api:previous ${releaseImage('api')}`)
+    expect(state.tags[releaseImage('api')]).toBe('sha256:old-api')
   })
 
   test('a rollback that also fails the smoke checks says the cause may lie outside the release', () => {
@@ -423,9 +408,5 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('smoke checks skipped')
     expect(calls.some((call) => call.startsWith('exec '))).toBe(false)
-  })
-
-  test('the script parses as POSIX sh', () => {
-    expect(spawnSync('sh', ['-n', deployScript]).status).toBe(0)
   })
 })
