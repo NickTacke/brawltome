@@ -38,6 +38,30 @@ describe('which matches get insights', () => {
     expect(players.filter(({ isWinner }) => isWinner).map(({ slot }) => slot)).toEqual([3])
   })
 
+  test('an uneven stock match goes to the side with stocks left, however often it fell', () => {
+    const line = editableFixture()
+
+    const fallsBySlot = new Map([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+      [4, 2],
+    ])
+
+    line.match.players.forEach((player) => {
+      player.team = player.slot === 1 ? 1 : 2
+
+      line.stats[`Player${player.slot}`] = {
+        ...line.stats[`Player${player.slot}`],
+        Deaths: fallsBySlot.get(player.slot),
+      }
+    })
+
+    const players = readMatchInsights(line, null)?.summary.players ?? []
+
+    expect(players.filter(({ isWinner }) => isWinner).map(({ slot }) => slot)).toEqual([2, 3, 4])
+  })
+
   test('a free for all does, with every player on their own side', () => {
     const line = editableFixture()
 

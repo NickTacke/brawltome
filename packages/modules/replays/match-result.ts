@@ -1,7 +1,8 @@
 import type { ReplayDataContract, ReplayEnding } from '@brawltome/contracts'
 
-// who won a stored match, from the players' own lines. a stock match goes to the side that fell least, the rule the
-// match page's insights use; a timed match to the side that scored most, since every timed line has its score
+// who won a stored match, from the players' own lines. a stock match goes to the side with the most
+// stocks left, the rule the match page's insights use; a timed match to the side that scored most, since every timed
+// line has its score
 
 export type ResultLine = { slot: number; team: number; deaths: number; score: number | null }
 
@@ -15,20 +16,18 @@ function isTimed(lines: ResultLine[]): boolean {
 }
 
 // a tie leaves more than one side winning
-export function winningSlots(lines: ResultLine[], hasTeams: boolean): Set<number> {
+export function winningSlots(lines: ResultLine[], hasTeams: boolean, stocks: number | null): Set<number> {
   const isTimedMatch = isTimed(lines)
   const totals = new Map<number, number>()
 
   for (const line of lines) {
     const side = sideOf(line, hasTeams)
-    const amount = isTimedMatch ? (line.score ?? 0) : line.deaths
+    const amount = isTimedMatch ? (line.score ?? 0) : (stocks ?? 0) - line.deaths
 
     totals.set(side, (totals.get(side) ?? 0) + amount)
   }
 
-  const values = [...totals.values()]
-  const best = isTimedMatch ? Math.max(...values) : Math.min(...values)
-
+  const best = Math.max(...totals.values())
   const winners = lines.filter((line) => totals.get(sideOf(line, hasTeams)) === best)
 
   return new Set(winners.map((line) => line.slot))
@@ -64,7 +63,7 @@ export function resultOf(
   hasTeams: boolean,
   stocks: number | null,
 ): ReplayDataContract['match']['result'] {
-  const winnerSlots = winningSlots(lines, hasTeams)
+  const winnerSlots = winningSlots(lines, hasTeams, stocks)
   const winners = lines.filter((line) => winnerSlots.has(line.slot))
   const winningSides = [...new Set(winners.map((line) => sideOf(line, hasTeams)))]
   const endedBy = endingOf(lines, hasTeams, stocks)

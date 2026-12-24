@@ -89,7 +89,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   // the replay viewer plays any match with a timeline, insights or not
   const timelinePath = row.timelineKey && row.hasTimeline ? matchTimelinePathOf(row) : null
 
-  const winners = winningSlots(players, row.hasTeams)
+  const winners = winningSlots(players, row.hasTeams, row.stocks)
   const pictures = await deps.mapPictures([row])
 
   return {
