@@ -15,8 +15,8 @@ type Picture = ImageBitmap | Canvas
 // made when first drawn, and gone with the picture they were made from
 const halves = new WeakMap<Picture, Picture>()
 
-// halfOf blends each four pixels of a picture into one
-function halfOf(picture: Picture): Picture {
+// halfOf blends each four pixels of a picture into one, or is undefined where the browser gives no canvas for it
+function halfOf(picture: Picture): Picture | undefined {
   const known = halves.get(picture)
 
   if (known) {
@@ -28,7 +28,7 @@ function halfOf(picture: Picture): Picture {
   const context = canvas.getContext('2d')
 
   if (!context) {
-    throw new Error('draw replay: no 2D canvas for a smaller sheet')
+    return undefined
   }
 
   context.drawImage(picture, 0, 0, width / 2, height / 2)
@@ -47,7 +47,13 @@ function sizedFor(sheet: ImageBitmap, scale: number): SizedSheet {
   let share = 1
 
   while (scale / share < SMALL && share > SMALLEST_SHARE) {
-    picture = halfOf(picture)
+    const half = halfOf(picture)
+
+    if (!half) {
+      break
+    }
+
+    picture = half
     share /= 2
   }
 

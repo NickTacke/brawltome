@@ -41,6 +41,12 @@ class CopyCanvas extends EventTarget {
   }
 }
 
+class NoContextCanvas {
+  getContext() {
+    return null
+  }
+}
+
 const sheetOf = (width: number, height: number) => ({ width, height }) as ImageBitmap
 
 // a piece of 40 by 20 pixels, a level unit to the pixel
@@ -111,6 +117,14 @@ test('goes by the size of the level on the canvas', () => {
   expect(drawnAt(1)).toBe(100)
   expect(drawnAt(0.4)).toBe(50)
   expect(drawnAt(0.2)).toBe(25)
+})
+
+test('is cut from the sheet itself where the browser gives no canvas', () => {
+  Object.assign(globalThis, { OffscreenCanvas: NoContextCanvas })
+
+  const sheet = sheetOf(100, 60)
+
+  expect(drawn(sheet, piece, 0.4)).toEqual({ picture: sheet, rects: [8, 4, 40, 20, -20, -10, 40, 20] })
 })
 
 test('is cut on whole pixels, and drawn as much larger as the cut is', () => {
