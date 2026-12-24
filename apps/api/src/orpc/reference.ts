@@ -25,7 +25,7 @@ const introduction = [
   '',
   `\`${PUBLIC_BASE_URL}\``,
   '',
-  'v1 only gets additions: new fields and values can appear, nothing goes away.',
+  'v1 only gets additions: new fields and values can appear, existing ones stay.',
   '',
   '## Authentication',
   '',
