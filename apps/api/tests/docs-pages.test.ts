@@ -249,9 +249,9 @@ describe('docs pages', () => {
     expect(icon).toEqual({
       '/docs': renderIcon('compass'),
       '/docs/guides/replays': renderIcon('book'),
-      [playersPath]: renderIcon('users'),
-      '/docs/reference/legends': renderIcon('crown'),
-      '/docs/reference/guilds': renderIcon('shield'),
+      [playersPath]: renderIcon('user'),
+      '/docs/reference/legends': renderIcon('grid'),
+      '/docs/reference/guilds': renderIcon('users'),
       [replaysPath]: renderIcon('filePlay'),
       '/docs/api-client': renderIcon('box'),
       '/docs/replay-viewer': renderIcon('box'),
