@@ -1,0 +1,88 @@
+import type { GuildContract, GuildDetailContract } from '@brawltome/contracts'
+import { legends } from '@brawltome/game-data/legends'
+import { legendSlug, readableLegendName } from '@brawltome/game-data/reference-data'
+import type { ClanBoardRow, ClanPlaces } from '../db/read-clan-board'
+import type { ClanMember, ClanProfile } from '../domain/clan-profile'
+import { tierOfClan } from '../domain/clan-tier'
+
+type BestPlayer = GuildContract['oneVsOne']['bestPlayer']
+type LegendReference = NonNullable<NonNullable<BestPlayer>['mainLegend']>
+
+const legendByNameKey = new Map<string, LegendReference>(
+  legends.map(({ heroId, displayName }) => [
+    legendSlug(heroId, displayName),
+    { id: heroId, name: readableLegendName(displayName) },
+  ]),
+)
+
+// null too for a legend newer than our game data
+function mainLegendOf(nameKey: string | null): LegendReference | null {
+  return nameKey === null ? null : (legendByNameKey.get(nameKey) ?? null)
+}
+
+// points and xp are stored as exact decimals of any length. real ones are far below what a json number holds
+function toNumber(points: string | null): number | null {
+  return points === null ? null : Number(points)
+}
+
+function mapBestPlayer({ topPlayerId, topPlayerName, topRating, topLegend }: ClanBoardRow): BestPlayer {
+  if (topPlayerId === null || topRating === null) {
+    return null
+  }
+
+  return { brawlhallaId: topPlayerId, name: topPlayerName, mainLegend: mainLegendOf(topLegend), rating: topRating }
+}
+
+export function mapGuild(row: ClanBoardRow): GuildContract {
+  const { valhallan, diamond, platinum, gold, silverOrLower } = row
+
+  return {
+    id: row.clanId,
+    name: row.clanName,
+    ...tierOfClan(row.clanXp),
+    memberCount: row.memberCount,
+    guildPoints: toNumber(row.guildPoints),
+    lifetimeXp: Number(row.lifetimeXp),
+    lastWeek: {
+      rank: row.weekRank,
+      previousRank: row.previousWeekRank,
+      guildPoints: toNumber(row.lastWeekPoints),
+    },
+    oneVsOne: {
+      averageRating: row.averageRating,
+      ratedMembers: row.ratedMembers,
+      tiers: { valhallan, diamond, platinum, gold, silverOrLower },
+      bestPlayer: mapBestPlayer(row),
+    },
+    seenAt: row.seenAt?.toISOString() ?? null,
+  }
+}
+
+function mapMember(member: ClanMember): GuildDetailContract['members'][number] {
+  return {
+    brawlhallaId: member.brawlhallaId,
+    name: member.name,
+    role: member.rank,
+    joinedAt: member.joinDate?.toISOString() ?? null,
+    xp: Number(member.xp),
+    guildPoints: toNumber(member.guildPoints),
+  }
+}
+
+export function mapGuildDetail(row: ClanBoardRow, places: ClanPlaces, profile: ClanProfile): GuildDetailContract {
+  const { notice, tags, discordInviteCode, isRecruiting, members, roster } = profile
+
+  return {
+    ...mapGuild(row),
+    memberCount: members.length,
+    createdAt: profile.clanCreateDate.toISOString(),
+    // the game pads messages with spaces and line ends
+    message: notice?.trim() || null,
+    tags: tags ?? [],
+    discordInvite: discordInviteCode ? `https://discord.gg/${discordInviteCode}` : null,
+    isRecruiting,
+    places,
+    members: members.map(mapMember),
+    membersSeenAt: roster?.lastSuccessAt?.toISOString() ?? null,
+  }
+}

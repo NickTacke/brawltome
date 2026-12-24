@@ -6,10 +6,11 @@ describe('docs icons', () => {
     expect(areaIconOf('replays')).toBe('filePlay')
     expect(areaIconOf('players')).toBe('users')
     expect(areaIconOf('legends')).toBe('crown')
+    expect(areaIconOf('guilds')).toBe('shield')
   })
 
   test('refuses an area without an icon, so a new area cannot ship without one', () => {
-    expect(() => areaIconOf('guilds')).toThrow('the area "guilds" has no icon')
+    expect(() => areaIconOf('tournaments')).toThrow('the area "tournaments" has no icon')
   })
 
   test('draws an icon hidden from screen readers, in the text colour', () => {

@@ -103,6 +103,8 @@ describe('oRPC router built from a module list', () => {
       'board',
       'byId',
       'findOnBoard',
+      'guild',
+      'guilds',
       'membershipByPlayerId',
       'rankedList',
       'standingById',
@@ -191,7 +193,7 @@ describe('oRPC router built from a module list', () => {
     // @ts-expect-error replays' procedures need runtime.replays
     expect(() => createOrpcRouter([replaysModule], sharedRuntime, {})).toThrow()
 
-    const router = createOrpcRouter([clanModule], sharedRuntime, {})
+    const router = createOrpcRouter([clanModule], { ...sharedRuntime, apiKeys: runtime.apiKeys }, {})
 
     expect(Object.keys(router).sort()).toEqual(['clan', 'status'])
   })

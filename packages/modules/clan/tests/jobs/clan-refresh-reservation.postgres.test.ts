@@ -2,14 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import {
-  createPostgresRefreshOperations,
-  interactiveRefreshMaxAttempts,
-  queueModule,
-  reserveForAdmission,
-} from '@brawltome/queue'
+import { createPostgresRefreshOperations, interactiveRefreshMaxAttempts, reserveForAdmission } from '@brawltome/queue'
 import { proofTestContract } from '@brawltome/queue/testing'
-import { clanModule } from '../../index'
 import { clanRefreshContract } from '../../jobs/clan-refresh-contract'
 import {
   activateClanRefresh,
@@ -17,6 +11,7 @@ import {
   rejectClanRefresh,
   reserveClanRefresh,
 } from '../../jobs/clan-refresh-reservation'
+import { clanTestModules } from '../test-modules'
 
 let database: TestDatabase
 let queue: ReturnType<typeof createPostgresRefreshOperations>
@@ -24,7 +19,7 @@ let queue: ReturnType<typeof createPostgresRefreshOperations>
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'clan_refresh_reservation',
-    modules: [queueModule, clanModule],
+    modules: clanTestModules,
   })
 
   queue = createPostgresRefreshOperations(

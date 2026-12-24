@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
-import { clanModule, createPostgresClans } from '../index'
+import { createPostgresClans } from '../index'
 import { processRefreshClan, processRefreshClanSection } from '../jobs/refresh-clan'
+import { clanTestModules } from './test-modules'
 
 let database: TestDatabase
 let clans: ReturnType<typeof createPostgresClans>
@@ -34,7 +34,7 @@ const alpha = {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_refresh', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_refresh', modules: clanTestModules })
   clans = createPostgresClans(database)
 })
 

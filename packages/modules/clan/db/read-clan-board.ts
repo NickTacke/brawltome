@@ -17,6 +17,7 @@ export type ClanBoardRow = {
   guildPoints: string | null
   lifetimeXp: string
   averageRating: number | null
+  ratedMembers: number
   valhallan: number
   diamond: number
   platinum: number
@@ -26,6 +27,7 @@ export type ClanBoardRow = {
   topPlayerName: string | null
   topRating: number | null
   topLegend: string | null
+  seenAt: Date | null
 }
 
 type Fragment = ReturnType<Queryable>
@@ -99,6 +101,7 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
       clan.guild_points::text AS "guildPoints",
       clan.clan_lifetime_xp::text AS "lifetimeXp",
       rated.average_rating AS "averageRating",
+      COALESCE(rated.rated_members, 0) AS "ratedMembers",
       COALESCE(rated.valhallan, 0) AS valhallan,
       COALESCE(rated.diamond, 0) AS diamond,
       COALESCE(rated.platinum, 0) AS platinum,
@@ -107,9 +110,11 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
       top_player.brawlhalla_id AS "topPlayerId",
       top_player.name AS "topPlayerName",
       rated.top_rating AS "topRating",
-      rated.top_legend AS "topLegend"
+      rated.top_legend AS "topLegend",
+      state.last_success_at AS "seenAt"
     FROM picked
     JOIN clans.profiles AS clan USING (clan_id)
+    LEFT JOIN clans.profile_state AS state USING (clan_id)
     LEFT JOIN week USING (clan_id)
     LEFT JOIN last_week USING (clan_id)
     LEFT JOIN clans.ratings AS rated USING (clan_id)
@@ -141,6 +146,36 @@ export async function readClanBoardPage(database: Database, { order, page, pageS
     )
 
     return { ...totals, rows: [...rows] }
+  })
+}
+
+export type ClanPlaces = { allTime: number | null; xp: number | null; averageElo: number | null }
+
+// one guild as its row on a board shows it, with its place in the orders of our own. null when its profile was never
+// fetched
+export async function readClanOnBoards(
+  database: Database,
+  clanId: number,
+): Promise<{ row: ClanBoardRow; places: ClanPlaces } | null> {
+  return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
+    const [row] = await readRows(
+      transaction,
+      transaction`SELECT ${clanId}::integer AS clan_id, 0 AS place, 0 AS position, 0 AS listing`,
+    )
+
+    if (!row) {
+      return null
+    }
+
+    const placeIn = (order: ClanBoardOrder) => transaction`
+      (SELECT place::integer FROM (${rankedClans(transaction, order)}) AS ranked WHERE clan_id = ${clanId})
+    `
+
+    const [places = { allTime: null, xp: null, averageElo: null }] = await transaction<ClanPlaces[]>`
+      SELECT ${placeIn('allTime')} AS "allTime", ${placeIn('xp')} AS xp, ${placeIn('averageElo')} AS "averageElo"
+    `
+
+    return { row, places }
   })
 }
 

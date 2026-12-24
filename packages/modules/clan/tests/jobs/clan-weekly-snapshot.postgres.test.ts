@@ -2,11 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { PostgresRefreshOperations } from '@brawltome/queue'
-import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresDeadLetterOperations, createPostgresRefreshOperations } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createPostgresWeeklySnapshots } from '../../db/postgres-weekly-snapshots'
-import { clanModule } from '../../index'
 import {
   clanWeeklySnapshotOutageGuilds,
   clanWeeklySnapshotSliceLimitMs,
@@ -14,6 +13,7 @@ import {
 } from '../../jobs/clan-weekly-snapshot-job'
 import type { CreateClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
 import { reconcileClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
+import { clanTestModules } from '../test-modules'
 
 const weekMs = 7 * 24 * 60 * 60 * 1000
 
@@ -285,7 +285,7 @@ async function makeOperationDue(): Promise<void> {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_weekly_snapshot', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_weekly_snapshot', modules: clanTestModules })
 }, 20_000)
 
 afterAll(async () => {

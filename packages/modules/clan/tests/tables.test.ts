@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { is } from 'drizzle-orm'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import * as clanTables from '../db/tables'
-import { clanModule } from '../index'
+import { clanTestModules } from './test-modules'
 
 // the v2 import evidence stays in the database for audits, but no clan code reads or writes it
 const unmodelledTables = new Set([
@@ -21,7 +20,7 @@ const tables = Object.values(clanTables).flatMap((value) => (is(value, PgTable) 
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_tables', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_tables', modules: clanTestModules })
 }, 20_000)
 
 afterAll(async () => {

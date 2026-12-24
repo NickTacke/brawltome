@@ -251,6 +251,7 @@ describe('docs pages', () => {
       '/docs/guides/replays': renderIcon('book'),
       [playersPath]: renderIcon('users'),
       '/docs/reference/legends': renderIcon('crown'),
+      '/docs/reference/guilds': renderIcon('shield'),
       [replaysPath]: renderIcon('filePlay'),
       '/docs/api-client': renderIcon('box'),
       '/docs/replay-viewer': renderIcon('box'),

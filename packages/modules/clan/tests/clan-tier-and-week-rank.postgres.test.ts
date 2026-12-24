@@ -1,12 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { readClanStanding } from '../api/read-clan-standing'
 import { readPlayerClanMembership } from '../api/read-player-clan-membership'
 import { readRankedClans } from '../api/read-ranked-clans'
 import { saveLeaderboard } from '../db/save-leaderboard'
-import { clanModule } from '../index'
+import { clanTestModules } from './test-modules'
 
 // the legacy xp in the lifetime figure is no part of a tier, so blue stays under purple's 3,020,000
 const purple = { clanId: 9001, clanXp: '3020000', clanLifetimeXp: '3020000', guildPoints: '300', playerId: 1 }
@@ -27,7 +26,7 @@ async function storeGuild({ clanId, clanXp, clanLifetimeXp, guildPoints, playerI
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_tier_and_week_rank', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_tier_and_week_rank', modules: clanTestModules })
 
   for (const guild of [purple, blue, offBoard]) {
     await storeGuild(guild)

@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { clanModule, createPostgresClans } from '../index'
+import { createPostgresClans } from '../index'
+import { clanTestModules } from './test-modules'
 
 const clanId = 990090
 const snapshotClanId = 990091
@@ -20,7 +20,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'clan_read_during_refresh',
-    modules: [queueModule, clanModule],
+    modules: clanTestModules,
   })
 }, 20_000)
 

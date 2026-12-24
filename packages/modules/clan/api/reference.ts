@@ -1,0 +1,25 @@
+import type { PublicApiSection } from '@brawltome/foundation'
+
+export const guildsSection: PublicApiSection = {
+  name: 'guilds',
+  title: 'Guilds',
+  description: [
+    'The guild rankings, and every guild in them with its members.',
+    '',
+    '## Orders',
+    '',
+    "- `lastWeek`: the game's own ranking of the last week that ended, its top 2,000.",
+    '- `allTime`: guild points earned in all.',
+    '- `xp`: lifetime XP.',
+    "- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.",
+    '',
+    'A guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a',
+    "guild's points of that week follow within a day.",
+    '',
+    '## How fresh it is',
+    '',
+    'We look at the guilds at the top about every 12 hours, and at their members once a day. The others get a look once a',
+    'week, or when somebody opens them on BrawlTome. `seenAt` says when that was. Ratings are at most an hour behind the',
+    'ladder. For the Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time.',
+  ].join('\n'),
+}

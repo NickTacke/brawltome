@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import { clanModule } from '@brawltome/clan'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/fetch'
@@ -47,13 +47,22 @@ let database: TestDatabase
 let app: Hono
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'orpc_clan', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'orpc_clan', modules: [...apiKeysTestModules, clanModule] })
 
   for (const scenario of scenarios) {
     await seedClan(database, scenario.clan)
   }
 
-  const router = createOrpcRouter([clanModule], { database, logger: silentLogger }, {})
+  const router = createOrpcRouter(
+    [clanModule],
+    {
+      database,
+      logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' as const }), usageReaders: [] },
+    },
+    {},
+  )
+
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()
@@ -276,6 +285,8 @@ describe('the OpenAPI document with the clan module loaded', () => {
       '/clans/board/find',
       '/clans/{id}',
       '/clans/{id}/standing',
+      '/guilds',
+      '/guilds/{id}',
       '/players/{id}/clan',
       '/status',
     ])

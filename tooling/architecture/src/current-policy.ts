@@ -107,7 +107,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/accounts': ['@brawltome/queue'],
     '@brawltome/analytics': [],
     '@brawltome/api-keys': ['@brawltome/accounts'],
-    '@brawltome/clan': ['@brawltome/queue'],
+    '@brawltome/clan': ['@brawltome/api-keys', '@brawltome/queue'],
     '@brawltome/discovery': ['@brawltome/queue'],
     '@brawltome/esports': ['@brawltome/player', '@brawltome/queue'],
     '@brawltome/match-insights': [],

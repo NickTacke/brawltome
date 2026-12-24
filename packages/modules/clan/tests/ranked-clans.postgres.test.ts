@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { readClanStanding } from '../api/read-clan-standing'
 import { readRankedClans } from '../api/read-ranked-clans'
-import { clanModule } from '../index'
+import { clanTestModules } from './test-modules'
 
 type StoredGuild = { clanId: number; guildPoints: string | null; clanLifetimeXp: string; memberCount: number }
 
@@ -59,8 +58,8 @@ async function storeGuild(guild: StoredGuild): Promise<void> {
 }
 
 beforeAll(async () => {
-  emptyDatabase = await createTestDatabase({ label: 'ranked_clans_empty', modules: [queueModule, clanModule] })
-  database = await createTestDatabase({ label: 'ranked_clans', modules: [queueModule, clanModule] })
+  emptyDatabase = await createTestDatabase({ label: 'ranked_clans_empty', modules: clanTestModules })
+  database = await createTestDatabase({ label: 'ranked_clans', modules: clanTestModules })
 
   for (const guild of storedGuilds) {
     await storeGuild(guild)
