@@ -35,6 +35,8 @@ export type PlayerOptions = {
   page: GameOnPage
   // free play without one
   comboId: string | undefined
+  // whether the game's files come in before a click
+  isPreloaded: boolean
   settings: () => PlayerSettings
   events: PlayerEvents
 }
@@ -194,6 +196,10 @@ export class Player {
     await art.loadMatches(this.shown.recording.matches)
     this.reel.start()
 
+    if (this.options.isPreloaded) {
+      this.page.preload()
+    }
+
     return this.shown
   }
 
@@ -224,9 +230,7 @@ export class Player {
 
   private async begin(): Promise<void> {
     // both load at once
-    this.page.game.load()
-
-    const shown = await this.load()
+    const [shown] = await Promise.all([this.load(), this.loadGame()])
 
     if (!shown) {
       this.giveUp()
@@ -249,6 +253,14 @@ export class Player {
     // the settings may have changed while the art came in
     if (!isSameSetup(setup, this.setupOf(shown))) {
       this.applySettings()
+    }
+  }
+
+  private async loadGame(): Promise<void> {
+    await this.page.finishPreload()
+
+    if (this.isWanted) {
+      this.page.game.load()
     }
   }
 

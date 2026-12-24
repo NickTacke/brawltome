@@ -41,6 +41,35 @@ test('one address is one game, however it is written', () => {
   expect(opened).toEqual(['http://site.test/games/11.00/'])
 })
 
+test('the files of the game come in once, and one that fails is left to the game', async () => {
+  const { games } = openPage()
+  const asked: string[] = []
+  const nativeFetch = globalThis.fetch
+
+  Object.assign(globalThis, {
+    fetch: async (url: string) => {
+      asked.push(url)
+
+      return new Response(null, { status: url.endsWith('.wasm') ? 503 : 200 })
+    },
+  })
+
+  // nor after somebody wanted to play
+  const early = games.join('/11.01')
+
+  await early.finishPreload()
+  early.preload()
+
+  const [first, second] = [games.join('/11.00'), games.join('/11.00')]
+
+  first.preload()
+  second.preload()
+  await second.finishPreload()
+  globalThis.fetch = nativeFetch
+
+  expect(asked).toEqual(['http://site.test/11.00/game.json', 'http://site.test/11.00/game.wasm'])
+})
+
 test('art still on its way stops with the game', async () => {
   const { games, signals } = openPage()
   const page = games.join('/11.00')

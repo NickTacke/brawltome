@@ -6,9 +6,7 @@ import type { GamePlayerProps } from './ui/props'
 import { statusText, trueText } from './ui/status-text'
 import { PLAYER_CSS } from './ui/styles'
 import { usePlayer } from './ui/use-player'
-
-// a phone has no keys to play with, so there it is only to watch
-const canPlay = () => !matchMedia('(pointer: coarse)').matches
+import { canPlay } from './ui/visitor'
 
 export function GamePlayer(props: GamePlayerProps) {
   const { combo, state, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } = usePlayer(props)

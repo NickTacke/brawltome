@@ -74,24 +74,33 @@ afterEach(() => {
   }
 })
 
-function open(comboId?: string) {
+function open(comboId?: string, preloading?: Promise<void>) {
   const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
   const reader = createLookReader(names, [])
   const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest }
   const leave = mock()
+  const preload = mock()
 
   const page = {
     address: 'http://game.test/',
     game: createSharedGame('http://game.test/', () => worker),
     art: () => Promise.resolve(art),
+    preload,
+    finishPreload: () => preloading ?? Promise.resolve(),
     leave,
   }
 
-  const player = new Player(document.createElement('canvas'), { page, comboId, settings: () => settings, events })
+  const player = new Player(document.createElement('canvas'), {
+    page,
+    comboId,
+    isPreloaded: preloading !== undefined,
+    settings: () => settings,
+    events,
+  })
 
   players.push(player)
 
-  return { player, leave }
+  return { player, leave, preload }
 }
 
 const lastState = () => events.onState.mock.lastCall?.[0]
@@ -106,6 +115,25 @@ async function openPlaying() {
 
   return player
 }
+
+test('a click waits for the files that are already on their way, unless they left again', async () => {
+  const files = Promise.withResolvers<void>()
+  const { player, preload } = open(undefined, files.promise)
+
+  player.play()
+  await Bun.sleep(1)
+  expect(preload).toHaveBeenCalledTimes(1)
+  expect(worker.asked).toEqual([])
+
+  player.leave()
+  files.resolve()
+  await Bun.sleep(1)
+  expect(worker.asked).toEqual([])
+
+  player.play()
+  await Bun.sleep(1)
+  expect(worker.kinds()).toEqual(['open'])
+})
 
 test("a weapon whose art doesn't load is told of, and the game goes on", async () => {
   const player = await openPlaying()

@@ -8,6 +8,7 @@ import { Player } from '../player/player'
 import type { GamePlayerProps } from './props'
 import type { Score } from './status-text'
 import { useLatest } from './use-latest'
+import { canPlay, wantsLessData } from './visitor'
 
 type Shown = { combo: Combo | null; state: PlayerState; verdict: Verdict | null; score: Score }
 
@@ -36,7 +37,7 @@ function lightInput(inputs: HTMLElement | null, pressed: number): void {
 
 // the player of a canvas, and what it says
 export function usePlayer(props: GamePlayerProps) {
-  const { gameUrl, combo: comboId } = props
+  const { gameUrl, combo: comboId, isPreloaded = false } = props
   const settings = settingsOf(props)
   const { weapon, damage, opponent } = settings
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -73,7 +74,14 @@ export function usePlayer(props: GamePlayerProps) {
     }
 
     const page = gamesOnPage.join(gameUrl)
-    const player = new Player(canvasRef.current, { page, comboId, settings: () => latestSettings.current, events })
+
+    const player = new Player(canvasRef.current, {
+      page,
+      comboId,
+      isPreloaded: isPreloaded && canPlay() && !wantsLessData(),
+      settings: () => latestSettings.current,
+      events,
+    })
 
     playerRef.current = player
 
@@ -82,7 +90,7 @@ export function usePlayer(props: GamePlayerProps) {
       playerRef.current = null
       setShown(nothingYet)
     }
-  }, [gameUrl, comboId, latest, latestSettings, onVerdict])
+  }, [gameUrl, comboId, isPreloaded, latest, latestSettings, onVerdict])
 
   useEffect(() => {
     playerRef.current?.applySettings()

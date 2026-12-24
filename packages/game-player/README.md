@@ -27,6 +27,7 @@ after a player's third knockout, or after about two minutes, as the match under 
 | --- | --- |
 | `gameUrl` | the address of the game's files, one for each patch |
 | `combo` | the id of a combo that address has; `loadCombos(gameUrl)` lists them. Without one it is free play |
+| `isPreloaded` | loads the game's files, about 21 MB, once the player shows something, so the first click starts sooner. Off by default, and never on a phone or for who asked their browser to save data |
 | `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X, C and V, and a controller, always work too |
 | `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |
 | `speed` | 1 is the game's own speed |
@@ -53,7 +54,7 @@ Set these on the player or any parent.
 
 ## One game for the whole page
 
-A game takes about 900 MB of memory while someone plays, so a page has one, however many players it shows. It loads at
+A game takes about 900 MB of memory while someone plays, so a page has one, however many players it shows. It starts at
 the first click, and each click after that hands it to another player. The rest loop a recording of a few hundred
 kilobytes. A player that is scrolled out of view does nothing. The game goes ten seconds after the last player did.
 

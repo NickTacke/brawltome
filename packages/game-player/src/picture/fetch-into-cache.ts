@@ -8,6 +8,7 @@ export async function fetchIntoCache(urls: string[], signal: AbortSignal): Promi
       throw new Error(`load ${url}: ${response.status}`)
     }
 
-    await response.arrayBuffer()
+    // the game's memory unpacks to 200 MB, which nobody wants to hold here
+    await response.body?.pipeTo(new WritableStream(), { signal })
   }
 }
