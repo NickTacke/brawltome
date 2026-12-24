@@ -1,6 +1,6 @@
-// keeps both players in the picture, with room about them
+// keeps both players in the picture, with room about them. one who was knocked out isn't followed until they respawn
 import type { Rect } from '@brawltome/replay-core'
-import { positionAt } from '@brawltome/replay-core'
+import { positionAt, valueAt } from '@brawltome/replay-core'
 import type { Moment } from './between-steps'
 
 export type Room = { leastWidth: number; around: number }
@@ -10,6 +10,7 @@ const shape = 16 / 9
 const easeMs = 170
 // where the players stand in the picture, from its top
 const playersAt = 0.62
+const outStatuses = new Set(['ko', 'eliminated'])
 
 const spanOf = (values: number[]) => Math.max(...values) - Math.min(...values)
 const middleOf = (values: number[]) => (Math.max(...values) + Math.min(...values)) / 2
@@ -17,7 +18,8 @@ const clamp = (value: number, least: number, most: number) => Math.min(Math.max(
 
 export function viewOf({ match, step }: Moment, { leastWidth, around }: Room): Rect {
   const { bounds, timeline, slots } = match
-  const places = slots.flatMap((slot) => positionAt(timeline, slot, step) ?? [])
+  const inPlay = slots.filter((slot) => !outStatuses.has(valueAt(timeline.state[String(slot)]?.status, step) ?? ''))
+  const places = inPlay.flatMap((slot) => positionAt(timeline, slot, step) ?? [])
 
   if (places.length === 0) {
     return bounds

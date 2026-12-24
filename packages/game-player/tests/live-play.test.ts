@@ -32,14 +32,31 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const answerWith = (at: number | null, strings: StringSoFar[] = []): Answer => ({
+const answerWith = (at: number | null, strings: StringSoFar[] = [], moment = momentAt(9)): Answer => ({
   kind: 'stepped',
-  moment: momentAt(9),
+  moment,
   strings,
   turn: worker.turn(),
   at,
   owed: 0,
 })
+
+function begin(moves: string[]): LivePlay {
+  const begun = startLivePlay({
+    game: createSharedGame('http://game.test/', () => worker),
+    reader,
+    setup: { weapon: 'Sword', damage: 0, opponent: 'stands' },
+    moves,
+    input: () => ({ keys: DEFAULT_KEYS, isNeutralFirst: true }),
+    ...events,
+    ...errors,
+  })
+
+  worker.answer({ kind: 'ready' })
+  worker.answer(answerWith(null))
+
+  return begun
+}
 
 beforeEach(() => {
   for (const event of Object.values({ ...events, ...errors })) {
@@ -48,18 +65,7 @@ beforeEach(() => {
 
   worker = new FakeWorker()
 
-  live = startLivePlay({
-    game: createSharedGame('http://game.test/', () => worker),
-    reader,
-    setup: { weapon: 'Sword', damage: 0, opponent: 'stands' },
-    moves: ['dlight'],
-    input: () => ({ keys: DEFAULT_KEYS, isNeutralFirst: true }),
-    ...events,
-    ...errors,
-  })
-
-  worker.answer({ kind: 'ready' })
-  worker.answer(answerWith(null))
+  live = begin(['dlight'])
 })
 
 afterEach(() => live.leave())
@@ -95,6 +101,29 @@ test('what was hit before a start over is no part of the next try', () => {
   live.picture(116, 1)
   worker.answer(answerWith(116, [landed]))
   expect(events.onVerdict).toHaveBeenCalledWith({ kind: 'landed', text: 'Landed' })
+})
+
+test('a knockout ends a try at a combo, but not free play', () => {
+  const knockOut = (play: LivePlay) => {
+    const now = performance.now()
+
+    play.picture(now, 1)
+    worker.answer(answerWith(now, [], momentAt(10, { status: 'ko' })))
+    play.picture(now + 5000, 1)
+  }
+
+  knockOut(live)
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  expect(worker.kinds().at(-1)).toBe('reset')
+
+  live.leave()
+  worker = new FakeWorker()
+  live = begin([])
+  events.onStartOver.mockClear()
+
+  knockOut(live)
+  expect(events.onStartOver).not.toHaveBeenCalled()
+  expect(worker.kinds().at(-1)).toBe('picture')
 })
 
 test('a crash is told of, and the try starts over', () => {

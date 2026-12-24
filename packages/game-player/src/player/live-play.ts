@@ -1,5 +1,5 @@
 // the page's own player in the game: what is held goes in, and what to draw comes out
-import type { StringSoFar } from '@brawltome/game-core'
+import type { Moment as GameMoment, StringSoFar } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
 import type { Verdict } from '../combo/attempt'
 import { createAttempt } from '../combo/attempt'
@@ -11,9 +11,11 @@ import type { Moment } from '../picture/between-steps'
 import { createBetweenSteps } from '../picture/between-steps'
 import type { LookReader } from '../picture/match-of-look'
 
-// how long a verdict stays before the combo starts over, and how long nothing pressed takes to
+// how long a verdict or a knockout stays before the combo starts over, and how long nothing pressed takes to
 const verdictMs = 900
 const idleMs = 2500
+
+const isAnyoneOut = ({ players }: GameMoment) => players[1].status !== 'live' || players[2].status !== 'live'
 
 export type LivePlayOptions = {
   game: SharedGame
@@ -53,8 +55,12 @@ export function startLivePlay(options: LivePlayOptions) {
     const verdict = attempt.read(moment, strings)
 
     if (verdict) {
-      startOverAt = performance.now() + verdictMs
       options.onVerdict(verdict)
+    }
+
+    // a try is over with a knockout, but free play goes on once they respawn
+    if (verdict || (!isFreePlay && isAnyoneOut(moment))) {
+      startOverAt ??= performance.now() + verdictMs
     }
   }
 

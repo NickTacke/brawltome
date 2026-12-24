@@ -31,6 +31,7 @@ function fakeGame() {
 
       return next()
     }),
+    give: mock(),
     hold: (slot, buttons) => {
       if (slot === 1) {
         held.push([...buttons])

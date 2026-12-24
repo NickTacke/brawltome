@@ -16,6 +16,9 @@ It loops the combo until someone clicks it. Then the game goes on from the same 
 landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back to the page, and R
 starts over. On a phone it only shows the combo.
 
+In the training room a knocked out player respawns like in the game, with the weapon and damage they had at the start.
+It starts over by itself after a player's third knockout, or after about two minutes, as the match under it ends.
+
 ## Props
 
 | Prop | |

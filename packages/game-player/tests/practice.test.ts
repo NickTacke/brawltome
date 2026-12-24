@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Button, Moment, Start } from '@brawltome/game-core'
+import type { Button, Moment, PlayerStart, Slot, Start } from '@brawltome/game-core'
 import type { Setup } from '../src/game/messages'
 import { createPractice } from '../src/game/practice'
 import { momentAt } from './support/look'
@@ -12,6 +12,7 @@ const about = { format: 1, patch: '11.00', steps: 8700, players: [] }
 function fakeGame(change: Change = (moment) => moment) {
   const starts: Start[] = []
   const held: Record<number, Button[]> = {}
+  const given: Array<[step: number, slot: Slot, what: PlayerStart]> = []
   let played = 0
 
   const step = () => {
@@ -24,6 +25,10 @@ function fakeGame(change: Change = (moment) => moment) {
     about,
     starts,
     held,
+    given,
+    give: (slot: Slot, what: PlayerStart) => {
+      given.push([played, slot, what])
+    },
     reset: (start: Start = {}) => {
       starts.push(start)
       played = 0
@@ -70,15 +75,48 @@ describe('practice', () => {
     expect(game.starts).toEqual([{}, start, start])
   })
 
-  test('starts over soon after a knockout', () => {
-    const game = fakeGame((moment, step) => (step >= 10 ? momentAt(step, { status: 'ko' }) : moment))
+  test('goes on after a knockout, and gives back what the game took', () => {
+    const game = fakeGame((moment, step) => {
+      if (step < 10 || step >= 300) {
+        return moment
+      }
 
-    expect(stepsUntilReset(game, [], 200)).toBeWithin(45, 55)
+      return momentAt(step, { status: step < 260 ? 'ko' : 'respawning' })
+    })
+
+    const practice = createPractice(game)
+
+    practice.change(setup)
+    game.starts.length = 0
+
+    for (let step = 0; step < 2000; step++) {
+      practice.step(holding())
+    }
+
+    expect(game.starts).toEqual([])
+    expect(game.given).toEqual([[300, 2, { damage: 60 }]])
   })
 
-  test('starts over before the saved match ends, sooner when nothing goes on', () => {
-    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(6001)
+  test('starts over before the saved match ends, sooner at a moment nobody minds', () => {
+    const isOutAt = (from: number) => (moment: Moment, step: number) =>
+      step >= from ? momentAt(step, { status: 'ko' }) : moment
+
+    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(7451)
+    expect(stepsUntilReset(fakeGame(isOutAt(8000)), ['left'], 9000)).toBe(7999)
     expect(stepsUntilReset(fakeGame(), ['left'], 9000)).toBe(8701)
+  })
+
+  test('letting go of the buttons for a moment is no reason to start over', () => {
+    const game = fakeGame()
+    const practice = createPractice(game)
+
+    game.starts.length = 0
+
+    for (let step = 0; step < 8600; step++) {
+      practice.step(step % 100 === 0 ? holding('light') : holding())
+    }
+
+    expect(game.starts).toEqual([])
   })
 
   test('holds what the player holds, and the opponent does as asked', () => {
