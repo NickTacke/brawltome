@@ -2,7 +2,7 @@ import { clanIdSchema } from './clan'
 import { legendReferenceSchema, namedPlayerSchema } from './players'
 import { z } from './zod'
 
-// what the public api says about guilds. like in players.ts a field is only ever added, so nothing is strict
+// what the public api says about guilds. like in players.ts a field is only ever added, so no answer is strict
 
 export const clanBoardOrderSchema = z.enum(['lastWeek', 'allTime', 'xp', 'averageElo'])
 

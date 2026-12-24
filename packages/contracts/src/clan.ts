@@ -56,16 +56,16 @@ export const clanProfileSchema = z.object(clanProfileShape).strict().meta({ id: 
 
 export const nullableClanProfileSchema = clanProfileSchema.nullable()
 
-// optional while a release that doesn't send them yet can still answer
-const clanBadgeShape = {
-  // the game's guild tier, from 1 up to the purple 5
-  tier: clanTierSchema.optional(),
-  // the game's own rank of last week, null for a guild outside its top 2,000
-  weekRank: z.int().positive().nullable().optional(),
-}
-
 export const playerClanMembershipSchema = z
-  .object({ clanId: clanIdSchema, clanName: z.string().min(1).max(256), ...clanBadgeShape })
+  .object({
+    clanId: clanIdSchema,
+    clanName: z.string().min(1).max(256),
+    // both optional while a release that doesn't send them yet can still answer
+    // the game's guild tier, from 1 up to the purple 5
+    tier: clanTierSchema.optional(),
+    // the game's own rank of last week, null for a guild outside its top 2,000
+    weekRank: z.int().positive().nullable().optional(),
+  })
   .strict()
 
 export const clanByIdInputSchema = z.object({ id: clanIdSchema }).strict()
