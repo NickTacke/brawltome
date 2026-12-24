@@ -125,6 +125,18 @@ describe('the history of a player', () => {
     expect(container.textContent).toContain('Best team, with Eight')
   })
 
+  test('names solo queue when they have no other mode', async () => {
+    const ladder = soloQueue([
+      ladderPoint('2026-12-21T18:00:00.000Z', 13, 1400),
+      ladderPoint('2026-12-22T18:00:00.000Z', 20, 1430),
+    ])
+
+    await show({ ladderSeasons: [ladderSeason(43, [ladder])] })
+
+    expect(container.querySelector('fieldset')).toBeNull()
+    expect(container.textContent).toContain('Solo queue')
+  })
+
   test('opens on the mode that has a graph', async () => {
     const seenOnce = soloQueue([ladderPoint('2026-12-22T18:00:00.000Z', 13, 1400)])
 

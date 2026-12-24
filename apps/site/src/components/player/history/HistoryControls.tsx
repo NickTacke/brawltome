@@ -1,5 +1,5 @@
 import type { ChartMode, LadderPartner } from './chart-lines'
-import { partnerName } from './chart-lines'
+import { modeNames, partnerName } from './chart-lines'
 import { ModeChoices } from './ModeChoices'
 
 type HistoryControlsProps = {
@@ -11,9 +11,13 @@ type HistoryControlsProps = {
 }
 
 export function HistoryControls({ modes, mode, team, onChange }: HistoryControlsProps) {
+  // without a switch nothing else says that the graph isn't 1v1
+  const isOnlyMode = modes.length === 1 && mode !== '1v1'
+
   return (
     <div className="flex min-w-0 items-center gap-4">
       {team && <span className="truncate text-sm text-soft max-sm:hidden">Best team, with {partnerName(team)}</span>}
+      {isOnlyMode && <span className={`text-sm text-soft ${team ? 'sm:hidden' : ''}`}>{modeNames[mode]}</span>}
       <ModeChoices modes={modes} current={mode} onChange={onChange} />
     </div>
   )
