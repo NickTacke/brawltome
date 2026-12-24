@@ -12,7 +12,8 @@ how the backend code is split into modules and how those modules are loaded and 
 ## Modules
 
 The domain code lives in `packages/modules/<name>`, published inside the repo as `@brawltome/<name>`. Each module owns
-one Postgres schema and the migrations that create it, and exposes one `index.ts`.
+one Postgres schema and the migrations that create it, and exposes one `index.ts`. `replays` has two schemas: `replay_api`
+was another module's until the two were merged.
 
 | Module | Schema | Owns |
 | --- | --- | --- |
@@ -25,8 +26,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `player` | `players` | Profiles, career and ranked stats, standings and rating history, freshness, name verification, and the players in the public API ([reference](https://api.brawltome.app/docs/reference/players)) |
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
-| `replay-api` | `replay_api` | The files sent to the replay API, and how many each client may send ([reference](https://api.brawltome.app/docs/reference/replay-api)) |
-| `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
+| `replays` | `replays`, `replay_api` | Replay files, parse jobs, matches, the art the match page draws, and the replays in the public API ([reference](https://api.brawltome.app/docs/reference/replay-api)) with how many each client may send |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
 | `statistics` | `statistics` | The season's legend picks and win rates, and what the old collector stored |
 
@@ -84,11 +84,12 @@ Each process has a list of the modules it needs:
 | Operations worker | `apps/api/src/worker-modules.ts` (`workerModules`) |
 | `bun run db:migrate` | `tooling/database-migrations/src/modules.ts` (`migrationModules`) |
 
-The worker leaves out `replays`, `replay-api` and `analytics`; the other two lists have every module.
+The worker leaves out `replays` and `analytics`; the other two lists have every module.
 `migrationModules` also keeps the migrations of two retired modules, `legacy-v2` and `replay-analysis`, in
 `tooling/database-migrations/src/`, because production has applied them. At start-up `serve.ts` and
 `operations-worker.ts` call `checkModuleList` on their list, which fails on a duplicate name, a missing dependency, a
-dependency cycle, migrations under more than one owner name in a module, or one owner name shared by two modules.
+dependency cycle, migrations under more than one owner name in a module, or one owner name shared by two modules. A
+module that took over another one's migrations names it in `formerOwners`, because their identities can't change.
 They then build the module factories by
 hand from one shared database client and pass the modules' migrations to the readiness check, so a process reports
 unready until the schema has what it expects.
@@ -201,14 +202,13 @@ the literal the router type would accept any key.
 
 A module that needs more from the process than `ModuleRuntime` has, such as a config value or a function the app wires
 in, exports a runtime type of its own: `ModuleRuntime` plus one field named after the module. replays'
-`ReplaysRuntime` adds `replays`: its file and art buckets (null where the process has none), the operator accounts,
+`ReplaysRuntime` has `replays`: its file and art buckets (null where the process has none), the operator accounts,
 and whether replays are open. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
 searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys`: `admitClient`, which counts a
-request against its client's limit, and a reader for each part of the API that counts what is used. replay-api needs
-both the buckets and `apiKeys`, so its `ReplayApiRuntime` is `ReplaysRuntime` and `ApiKeysRuntime` together. player's
-`PlayerRuntime` is `ApiKeysRuntime` plus `player`: the places on the boards, which are ranking's, and the search, which
-is discovery's. ranking depends on player, so player can't import it and gets both from the API process.
+request against its client's limit, and a reader for each part of the API that counts what is used. replays and player
+both have public procedures that take a key, so `ReplaysRuntime` and `PlayerRuntime` are `ApiKeysRuntime` plus a field
+of their own. player's holds the places on the boards, which are ranking's, and the search, which is discovery's. ranking depends on player, so player can't import it and gets both from the API process.
 `createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
