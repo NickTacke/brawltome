@@ -1,7 +1,7 @@
 // two players in the game: the page's own player, and one that does as asked
 import type { Game, Moment, Start, StringSoFar } from '@brawltome/game-core'
 import { createStringCounter } from '@brawltome/game-core'
-import type { Held, Setup } from './messages'
+import type { Hold, Setup } from './messages'
 import { createOpponent } from './opponent'
 
 const afterKnockoutSteps = 40
@@ -37,7 +37,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
 
   let moment = reset()
 
-  const isTimeToStartOver = ({ buttons }: Held) => {
+  const isTimeToStartOver = ({ buttons }: Hold) => {
     const isQuiet = buttons.length === 0 && stepsSinceHit(moment) > quietSteps
     const isNearEnd = playedSteps > lastStep - quietBeforeEndSteps
 
@@ -55,7 +55,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
       moment = reset()
     },
     // one step on with these buttons held. the string so far when it had a hit
-    step: (held: Held): StringSoFar | undefined => {
+    step: (held: Hold): StringSoFar | undefined => {
       const wasJustHit = stepsSinceHit(moment) < justHitSteps
 
       game.hold(1, held.buttons, held)

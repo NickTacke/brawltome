@@ -164,3 +164,12 @@ test('a player that stopped leaves the page and says nothing of what comes in la
   expect(events.onError).not.toHaveBeenCalled()
   expect(lastState()).toBe('watching')
 })
+
+test('a crash of the game is told of, and it goes on', async () => {
+  await openPlaying()
+
+  worker.answer({ kind: 'crashed', error: 'the game crashed: unreachable', turn: worker.turn() })
+
+  expect(events.onError).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('playing')
+})

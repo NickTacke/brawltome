@@ -3,7 +3,7 @@ import { isTextField, isTyped } from '../input/text-fields'
 import type { Player } from '../player/player'
 
 type ListenOptions = {
-  player: Player
+  player: Pick<Player, 'leave' | 'startOver'>
   keys: () => Keys
   // whether a click was on the player or on the page's own controls for it
   isOwn: (event: Event) => boolean

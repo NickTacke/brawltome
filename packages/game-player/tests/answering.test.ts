@@ -66,7 +66,7 @@ async function opened() {
   await answer({ kind: 'setup', setup, turn: 1 })
 
   const picture = (at: number, ...buttons: Button[]) =>
-    answer({ kind: 'picture', at, held: { buttons, isNeutralFirst: true }, speed: 1, turn: 1 })
+    answer({ kind: 'picture', at, held: { buttons, tapped: [], isNeutralFirst: true }, speed: 1, turn: 1 })
 
   return { ...fake, answer, picture, said }
 }

@@ -6,7 +6,7 @@ import { FakeWorker } from './support/fake-worker'
 import { momentAt } from './support/look'
 
 const setup: Setup = { weapon: 'Sword', damage: 0, opponent: 'stands' }
-const nothingHeld = { buttons: [], isNeutralFirst: true }
+const nothingHeld = { buttons: [], tapped: [], isNeutralFirst: true }
 
 function open() {
   const workers: FakeWorker[] = []

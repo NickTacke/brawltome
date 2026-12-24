@@ -27,7 +27,7 @@ starts over. On a phone it only shows the combo.
 | `speed` | 1 is the game's own speed |
 | `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
 | `onString`, `onVerdict`, `onError` | every hit with the string it is part of, how a try at the combo went, and what failed |
-| `children` | a page's own controls for the player. A click on them keeps the game going, and what is typed in them isn't for the game |
+| `children` | a page's own controls for the player. A click on them keeps the game going, and what is typed in a text field isn't for the game. A list is for the mouse, as the game has the keys |
 
 `onError` also tells of what the player gets over by itself, such as a game that crashed and started again.
 

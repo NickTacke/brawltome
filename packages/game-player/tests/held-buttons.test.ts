@@ -31,10 +31,7 @@ function press(type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit 
   return event
 }
 
-// what is held, without the taps of before
-function heldNow(): string[] {
-  buttons.take()
-
+function heldNow(): readonly string[] {
   return buttons.take().buttons
 }
 
@@ -42,8 +39,8 @@ test('a tap between two pictures counts for one', () => {
   press('keydown', 'KeyJ')
   press('keyup', 'KeyJ')
 
-  expect(buttons.take()).toEqual({ buttons: ['light'], isNeutralFirst: true })
-  expect(buttons.take().buttons).toEqual([])
+  expect(buttons.take()).toEqual({ buttons: [], tapped: ['light'], isNeutralFirst: true })
+  expect(buttons.take().tapped).toEqual([])
 })
 
 test('a key keeps the button it was pressed for when the keys change under it', () => {
@@ -74,7 +71,7 @@ test('what is typed in a field is not for the game', () => {
       ?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', bubbles: true, composed: true }))
 
   pressOn('#field')
-  expect(buttons.take().buttons).toEqual([])
+  expect(buttons.take()).toMatchObject({ buttons: [], tapped: [] })
 
   pressOn('#volume')
   expect(buttons.take().buttons).toEqual(['right'])
@@ -108,5 +105,5 @@ test('nothing is held once the page is left or the player stops', () => {
 
   buttons.stop()
   press('keydown', 'KeyJ')
-  expect(buttons.take().buttons).toEqual([])
+  expect(buttons.take()).toMatchObject({ buttons: [], tapped: [] })
 })

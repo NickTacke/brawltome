@@ -5,7 +5,10 @@ import type { Opponent } from './opponent'
 // how a practice starts: the first player's weapon, the second one's damage and what they do
 export type Setup = { weapon: string; damage: number; opponent: Opponent }
 
-export type Held = { buttons: Button[]; isNeutralFirst: boolean }
+export type Hold = { buttons: readonly Button[]; isNeutralFirst: boolean }
+
+// tapped is what was pressed since the last picture that was asked for, let go again or not
+export type Held = Hold & { tapped: Button[] }
 
 // at is when the picture is due, which says how many steps it takes. every start over is a turn of its own, so what is
 // left over from before it isn't taken for a part of it

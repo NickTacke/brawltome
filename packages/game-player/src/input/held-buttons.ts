@@ -105,14 +105,15 @@ export function listenToButtons(settings: () => InputSettings) {
   window.addEventListener('blur', release)
 
   return {
-    // called once a picture. a key pressed and let go since the last one counts too
+    // called for each picture the game is asked for
     take: (): Held => {
       const pad = navigator.getGamepads().find((one) => one?.connected)
-      const held = new Set([...tapped, ...heldKeys.values(), ...(pad ? pressedOn(pad) : [])])
+      const buttons = new Set([...heldKeys.values(), ...(pad ? pressedOn(pad) : [])])
+      const held = { buttons: [...buttons], tapped: [...tapped], isNeutralFirst: settings().isNeutralFirst }
 
       tapped.clear()
 
-      return { buttons: [...held], isNeutralFirst: settings().isNeutralFirst }
+      return held
     },
     stop: () => {
       window.removeEventListener('keydown', onKeyDown)

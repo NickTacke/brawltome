@@ -107,7 +107,7 @@ export function startLivePlay(options: LivePlayOptions) {
   const ask = (nowMs: number, speed: number) => {
     const held = buttons.take()
 
-    if (held.buttons.length > 0) {
+    if (held.buttons.length > 0 || held.tapped.length > 0) {
       usedAt = nowMs
     }
 

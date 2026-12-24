@@ -79,7 +79,7 @@ test('a game that is slow gets one picture at a time, with everything pressed me
 
   worker.answer(answerWith(100))
   live.picture(148, 1)
-  expect(worker.asked.at(-1)).toMatchObject({ at: 148, held: { buttons: ['light', 'jump'] } })
+  expect(worker.asked.at(-1)).toMatchObject({ at: 148, held: { buttons: [], tapped: ['light', 'jump'] } })
 })
 
 test('what was hit before a start over is no part of the next try', () => {
