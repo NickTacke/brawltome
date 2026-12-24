@@ -12,12 +12,14 @@ import { leaderboardCollectionContract } from '@brawltome/ranking'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import { reconcileInteractiveAdmissions } from '../src/worker/interactive-admissions'
+import { queuePlayerRefresh } from './fixtures/player-refreshes'
 import {
   createLeaderboardTestJob,
   createProofJob,
   createScriptedPlayerRefreshJob,
   createTestDeadLetters,
   createTestQueue,
+  expireLease,
   runOneWithJobs,
 } from './fixtures/queue'
 
@@ -674,22 +676,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 180, 'brawlhalla-v1': 180 },
     })
 
-    const key = `multi-call:${randomUUID()}`
-
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: key,
-      operationKey: key,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    const operationId = await queuePlayerRefresh(database, 42, ['ranked'])
 
     expect(
       await runOneWithJobs(operations, 'multi-call-worker', {
@@ -707,7 +694,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     ).toBe(true)
 
     expect((await admission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v1': 2 })
-    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
+    expect((await operations.inspect(operationId)).operation.status).toBe('succeeded')
   })
 
   test('dispatches proof, interactive, and leaderboard kinds through one fair claimant', async () => {
@@ -727,20 +714,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       provenance: { source: 'integration-test' },
     })
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `dispatch-interactive:${randomUUID()}`,
-      operationKey: `dispatch-interactive:${randomUUID()}`,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    const interactiveId = await queuePlayerRefresh(database, 42, ['ranked'])
 
     const leaderboard = await operations.accept({
       job: leaderboardCollectionContract('leaderboard-1v1'),
@@ -809,7 +783,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(await runOneWithJobs(operations, 'dispatch-worker', options)).toBe(true)
     expect(await runOneWithJobs(operations, 'dispatch-worker', options)).toBe(true)
     expect((await operations.inspect(proof.operationId)).operation.status).toBe('succeeded')
-    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
+    expect((await operations.inspect(interactiveId)).operation.status).toBe('succeeded')
     expect((await operations.inspect(leaderboard.operationId)).operation.status).toBe('succeeded')
   })
 
@@ -822,20 +796,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 180 },
     })
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `renew-interactive:${randomUUID()}`,
-      operationKey: `renew-interactive:${randomUUID()}`,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    const operationId = await queuePlayerRefresh(database, 42, ['ranked'])
     let sectionStarted: (() => void) | undefined
 
     const started = new Promise<void>((resolve) => {
@@ -866,7 +827,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     ).toBeNull()
 
     expect(await executing).toBe(true)
-    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
+    expect((await operations.inspect(operationId)).operation.status).toBe('succeeded')
   })
 
   test('charges every repeated upstream attempt after lease loss', async () => {
@@ -877,22 +838,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 180 },
     })
 
-    const key = `source-retry:${randomUUID()}`
-
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: key,
-      operationKey: key,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    await queuePlayerRefresh(database, 42, ['ranked'])
     const first = await operations.claim('source-worker-a', 1_000, testAdmission, 'interactive-player-refresh')
 
     if (first?.kind !== 'interactive-player-refresh') {
@@ -907,17 +853,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toMatchObject({ outcome: 'admitted', deduplicated: false })
 
-    const control = postgres(connectionString, { max: 1 })
-
-    try {
-      await control`
-        UPDATE queue.operations
-        SET lease_expires_at = clock_timestamp() - interval '1 second'
-        WHERE id = ${first.operationId}
-      `
-    } finally {
-      await control.end()
-    }
+    await expireLease(database, first.operationId)
 
     const retry = await operations.claim('source-worker-b', 1_000, testAdmission, 'interactive-player-refresh')
 
@@ -944,22 +880,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v1': 180 },
     })
 
-    const key = `source-replay:${randomUUID()}`
-
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: key,
-      operationKey: key,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    await queuePlayerRefresh(database, 42, ['ranked'])
 
     const original = await operations.claim(
       'source-replay-original',

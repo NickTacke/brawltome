@@ -1,25 +1,21 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
 import { createDatabase } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import {
-  createPlayerRefreshReservations,
   createPostgresRankedPlayers,
   playerNameVerificationContract,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
-import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
+import type { PostgresRefreshOperations } from '@brawltome/queue'
 import { testAdmission } from '@brawltome/queue/testing'
-import postgres from 'postgres'
-import { createTestQueue } from './fixtures/queue'
+import { queuePlayerRefresh, sectionEffect } from './fixtures/player-refreshes'
+import { createTestQueue, expireLease } from './fixtures/queue'
 
 let database: TestDatabase
 let connectionString = ''
-
-const playerRefreshes = (client: Database = database) => createPlayerRefreshReservations(client)
 
 const snapshot = {
   name: 'Canonical Player',
@@ -59,23 +55,10 @@ afterAll(async () => {
 })
 
 async function claimRankedOperation(operations: PostgresRefreshOperations, brawlhallaId: number) {
-  const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-    dedupeKey: `ranked:${randomUUID()}`,
-    operationKey: `ranked:${randomUUID()}`,
-    brawlhallaId,
-    staleSections: ['ranked'],
-    provenance: { source: 'integration-test' },
-    reservationTtlSeconds: 30,
-  })
-
-  if (reserved.outcome !== 'reserved') {
-    throw new Error('Expected a reserved operation')
-  }
-
-  await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+  const operationId = await queuePlayerRefresh(database, brawlhallaId, ['ranked'])
   const lease = await operations.claim('ranked-test-worker', 10_000, testAdmission, 'interactive-player-refresh')
 
-  if (lease?.kind !== 'interactive-player-refresh' || lease.operationId !== reserved.operationId) {
+  if (lease?.kind !== 'interactive-player-refresh' || lease.operationId !== operationId) {
     throw new Error('Expected an interactive lease')
   }
 
@@ -102,31 +85,6 @@ async function claimNameVerification(operations: PostgresRefreshOperations, braw
   return lease
 }
 
-async function expireLease(operationId: string) {
-  const control = postgres(connectionString, { max: 1 })
-
-  try {
-    await control`
-      UPDATE queue.operations
-      SET lease_expires_at = clock_timestamp() - interval '1 second'
-      WHERE id = ${operationId}
-    `
-  } finally {
-    await control.end()
-  }
-}
-
-function effectFor(lease: Lease<unknown>) {
-  return {
-    operationId: lease.operationId,
-    effectOperationId: lease.effectOperationId,
-    leaseOwner: lease.leaseOwner,
-    leaseToken: lease.leaseToken,
-    effectCreatedAt: lease.effectCreatedAt,
-    section: 'ranked' as const,
-  }
-}
-
 const source = (payload: unknown) => ({
   getRanked: async (_id: number, options: { onAttempt(): void }) => {
     options.onAttempt()
@@ -143,7 +101,14 @@ describe('Players-owned canonical ranked state', () => {
 
     expect(await operations.beginInteractiveSection(lease, 'ranked')).toBe('execute')
 
-    await refreshCanonicalRankedPlayer(players, source(snapshot), 91913839, { caller: 'on-demand' }, effectFor(lease))
+    await refreshCanonicalRankedPlayer(
+      players,
+      source(snapshot),
+      91913839,
+      { caller: 'on-demand' },
+      sectionEffect(lease, 'ranked'),
+    )
+
     expect(await operations.commitInteractiveSection(lease, 'ranked')).toBe('transitioned')
     expect(await operations.complete(lease)).toBe('transitioned')
 
@@ -181,7 +146,7 @@ describe('Players-owned canonical ranked state', () => {
       source(refreshed),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(lease),
+      sectionEffect(lease, 'ranked'),
     )
 
     // one connection: a career lookup made inside the profile's transaction would wait for it forever
@@ -216,7 +181,7 @@ describe('Players-owned canonical ranked state', () => {
         source({ ...snapshot, brawlhalla_id: brawlhallaId, name: '', rating: 1700, '2v2': [] }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(lease),
+        sectionEffect(lease, 'ranked'),
       ),
     ).toBe('applied')
 
@@ -231,35 +196,30 @@ describe('Players-owned canonical ranked state', () => {
 
   test('preserves an imported identity when V0 ranked omits the player name', async () => {
     const brawlhallaId = 91913849
-    const control = postgres(connectionString, { max: 1 })
     const players = createPostgresRankedPlayers(database)
     const operations = createTestQueue({ database })
 
-    try {
-      await control`
-        INSERT INTO players.legacy_discovery_profiles
-          (brawlhalla_id, player_name, view_count, observed_at, archive_checksum)
-        VALUES (${brawlhallaId}, 'Imported Identity', 0, clock_timestamp(), ${'a'.repeat(64)})
-      `
+    await database.sql`
+      INSERT INTO players.legacy_discovery_profiles
+        (brawlhalla_id, player_name, view_count, observed_at, archive_checksum)
+      VALUES (${brawlhallaId}, 'Imported Identity', 0, clock_timestamp(), ${'a'.repeat(64)})
+    `
 
-      const lease = await claimRankedOperation(operations, brawlhallaId)
+    const lease = await claimRankedOperation(operations, brawlhallaId)
 
-      expect(await operations.beginInteractiveSection(lease, 'ranked')).toBe('execute')
+    expect(await operations.beginInteractiveSection(lease, 'ranked')).toBe('execute')
 
-      await refreshCanonicalRankedPlayer(
-        players,
-        source({ ...snapshot, brawlhalla_id: brawlhallaId, name: '', '2v2': [] }),
-        brawlhallaId,
-        { caller: 'on-demand' },
-        effectFor(lease),
-      )
+    await refreshCanonicalRankedPlayer(
+      players,
+      source({ ...snapshot, brawlhalla_id: brawlhallaId, name: '', '2v2': [] }),
+      brawlhallaId,
+      { caller: 'on-demand' },
+      sectionEffect(lease, 'ranked'),
+    )
 
-      expect(await operations.commitInteractiveSection(lease, 'ranked')).toBe('transitioned')
-      expect(await operations.complete(lease)).toBe('transitioned')
-      expect(await players.referenceById(brawlhallaId)).toMatchObject({ name: 'Imported Identity' })
-    } finally {
-      await control.end()
-    }
+    expect(await operations.commitInteractiveSection(lease, 'ranked')).toBe('transitioned')
+    expect(await operations.complete(lease)).toBe('transitioned')
+    expect(await players.referenceById(brawlhallaId)).toMatchObject({ name: 'Imported Identity' })
   })
 
   test('reconciles a crash after the atomic ranked effect without dead-lettering or reapplying', async () => {
@@ -273,12 +233,12 @@ describe('Players-owned canonical ranked state', () => {
       source({ ...snapshot, brawlhalla_id: brawlhallaId, '2v2': [] }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(lease),
+      sectionEffect(lease, 'ranked'),
     )
 
     expect(await operations.beginInteractiveSection(lease, 'ranked')).toBe('already-applied')
 
-    await expireLease(lease.operationId)
+    await expireLease(database, lease.operationId)
     expect(await operations.claim('recovery-worker', 10_000, testAdmission)).toBeNull()
     expect((await operations.inspect(lease.operationId)).operation.status).toBe('succeeded')
 
@@ -339,7 +299,7 @@ describe('Players-owned canonical ranked state', () => {
       source(populated),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(firstLease),
+      sectionEffect(firstLease, 'ranked'),
     )
 
     await operations.commitInteractiveSection(firstLease, 'ranked')
@@ -359,7 +319,7 @@ describe('Players-owned canonical ranked state', () => {
         source({ ...populated, legends: undefined }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(retryLease),
+        sectionEffect(retryLease, 'ranked'),
       ),
     ).rejects.toThrow('ranked.legends must be an array')
 
@@ -381,7 +341,7 @@ describe('Players-owned canonical ranked state', () => {
       }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(retryLease),
+      sectionEffect(retryLease, 'ranked'),
     )
 
     await operations.commitInteractiveSection(retryLease, 'ranked')
@@ -471,7 +431,7 @@ describe('Players-owned canonical ranked state', () => {
       }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(canonicalLease),
+      sectionEffect(canonicalLease, 'ranked'),
     )
 
     await operations.commitInteractiveSection(canonicalLease, 'ranked')
@@ -551,7 +511,7 @@ describe('Players-owned canonical ranked state', () => {
       }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(newerCanonicalLease),
+      sectionEffect(newerCanonicalLease, 'ranked'),
     )
 
     await operations.commitInteractiveSection(newerCanonicalLease, 'ranked')
@@ -608,7 +568,7 @@ describe('Players-owned canonical ranked state', () => {
       },
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(older),
+      sectionEffect(older, 'ranked'),
     )
 
     await olderStarted
@@ -626,7 +586,7 @@ describe('Players-owned canonical ranked state', () => {
         }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(newer),
+        sectionEffect(newer, 'ranked'),
       ),
     ).toBe('applied')
 
@@ -644,7 +604,7 @@ describe('Players-owned canonical ranked state', () => {
           source({ ...snapshot, brawlhalla_id: brawlhallaId, rating: 999, games: 99, '2v2': [] }),
           brawlhallaId,
           { caller: 'on-demand' },
-          effectFor(newer),
+          sectionEffect(newer, 'ranked'),
         ),
       ).toBe('already-applied')
 
@@ -665,27 +625,9 @@ describe('Players-owned canonical ranked state', () => {
     const players = createPostgresRankedPlayers(database)
     const operations = createTestQueue({ database })
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `ranked:${randomUUID()}`,
-      operationKey: `ranked:${randomUUID()}`,
-      brawlhallaId,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
+    const lease = await claimRankedOperation(operations, brawlhallaId)
 
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected a reserved operation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-    const lease = await operations.claim('expired-ranked-worker', 10_000, testAdmission)
-
-    if (lease?.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected an interactive lease')
-    }
-
-    await expireLease(lease.operationId)
+    await expireLease(database, lease.operationId)
 
     await expect(
       refreshCanonicalRankedPlayer(
@@ -693,7 +635,7 @@ describe('Players-owned canonical ranked state', () => {
         source({ ...snapshot, brawlhalla_id: brawlhallaId, '2v2': [] }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(lease),
+        sectionEffect(lease, 'ranked'),
       ),
     ).rejects.toThrow('lease lost')
 
