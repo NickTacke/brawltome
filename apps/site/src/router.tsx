@@ -6,7 +6,8 @@ export function getRouter() {
   return createRouter({
     routeTree,
     scrollRestoration: true,
-    defaultPreload: 'intent',
+    // a hover is no sign that someone wants the page, and loading one is several reads
+    defaultPreload: false,
     defaultNotFoundComponent: NotFound,
   })
 }
