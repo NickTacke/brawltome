@@ -5,14 +5,9 @@ import { desktopPlayerRefreshKey, mapPlayerRankedProfile, requestInteractivePlay
 import type { ActorAdmission } from '@brawltome/request-admission'
 import { Hono } from 'hono'
 import { readClientIp } from '../client-ip'
-import { admittableRequester } from '../refresh-requester'
+import { admittableRequester, temporarilyUnavailable } from '../refresh-requester'
 
 const maxConcurrentDesktopLookups = 32
-
-const temporarilyUnavailable = {
-  outcome: 'temporarilyUnavailable' as const,
-  retry: { kind: 'after' as const, afterSeconds: 30 },
-}
 
 interface DesktopRankedRouteDependencies {
   playerReferences: Pick<PlayerReferenceQueries, 'byId'>

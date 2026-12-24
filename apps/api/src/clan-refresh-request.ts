@@ -1,20 +1,16 @@
-import type { ClanQueries, ClanRefreshReservations, ClanRequesterResolution } from '@brawltome/clan'
+import type { ClanQueries, ClanRefreshReservations } from '@brawltome/clan'
 import { planClanRefresh, requestInteractiveClanRefresh, toClanProfileContract } from '@brawltome/clan'
 import type { ClanRefreshInputContract, ClanRefreshResponseContract } from '@brawltome/contracts'
-import type { PlayerRefreshContext } from './player-refresh-request'
-import { admittableRequester } from './refresh-requester'
+import type { Telemetry } from '@brawltome/telemetry'
+import type { RefreshVisitor } from './refresh-requester'
+import { resolveRequester } from './refresh-requester'
 
-export type ClanRefreshContext = Pick<
-  PlayerRefreshContext,
-  'telemetry' | 'requestAdmission' | 'refreshTrust' | 'verifyRefreshChallenge' | 'clientIp'
-> & {
+export type ClanRefreshContext = RefreshVisitor & {
+  telemetry: Telemetry
   // the refresh still reads through the old closure until the refresh queue is replaced
   clanRepo: ClanQueries
   clanRefreshReservations: ClanRefreshReservations
 }
-
-const unavailable = { outcome: 'temporarilyUnavailable' as const, retry: { kind: 'after' as const, afterSeconds: 30 } }
-const verificationRequired = { outcome: 'verificationRequired' as const, retry: { kind: 'verify' as const } }
 
 export async function requestClanRefresh(
   ctx: ClanRefreshContext,
@@ -31,36 +27,6 @@ export async function requestClanRefresh(
   })
 
   return response
-}
-
-async function resolveRequester(
-  ctx: ClanRefreshContext,
-  input: ClanRefreshInputContract,
-  discordUserId?: string,
-): Promise<ClanRequesterResolution> {
-  if (discordUserId) {
-    return admittableRequester(ctx.requestAdmission, { kind: 'discord', discordUserId })
-  }
-
-  if (!ctx.refreshTrust.trusted) {
-    if (!input.turnstileToken) {
-      return { refusal: verificationRequired }
-    }
-
-    const verification = await ctx.verifyRefreshChallenge(input.turnstileToken, ctx.clientIp)
-
-    if (verification === 'unavailable') {
-      return { refusal: unavailable }
-    }
-
-    if (verification === 'invalid') {
-      return { refusal: verificationRequired }
-    }
-
-    ctx.refreshTrust.grant()
-  }
-
-  return admittableRequester(ctx.requestAdmission, { kind: 'verified-anonymous', ip: ctx.clientIp })
 }
 
 async function resolveClanRefresh(
@@ -85,7 +51,7 @@ async function resolveClanRefresh(
     provenance: { source: discordUserId ? 'discord' : 'interactive-api', requestedBy: discordUserId },
     reservations: ctx.clanRefreshReservations,
     hasAdmission: (reservationKey) => ctx.requestAdmission.hasActorReservation(reservationKey),
-    resolveRequester: () => resolveRequester(ctx, input, discordUserId),
+    resolveRequester: () => resolveRequester(ctx, input.turnstileToken, discordUserId),
     onError: (error) => ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'clan-refresh' }),
   })
 
