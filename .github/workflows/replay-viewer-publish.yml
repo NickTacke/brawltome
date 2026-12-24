@@ -46,7 +46,7 @@ jobs:
       - name: Check the bundle asks for no private package
         working-directory: packages/replay-viewer
         run: |
-          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/replay-(drawing|art)" dist/index.js dist/index.d.ts; then
+          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/(match-drawing|replay-art)" dist/index.js dist/index.d.ts; then
             echo "the bundle imports a package that is not published"
             exit 1
           fi
