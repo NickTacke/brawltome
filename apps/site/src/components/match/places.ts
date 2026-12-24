@@ -30,7 +30,7 @@ function standingOf(summary: InsightSummary, side: number, players: SummaryPlaye
 }
 
 export function isTimed({ players }: Pick<InsightSummary, 'players'>): boolean {
-  return players.every(({ score }) => score !== null)
+  return players.length > 0 && players.every(({ score }) => score !== null)
 }
 
 // below zero when the left side did better, zero when they share a place

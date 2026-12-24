@@ -1,5 +1,5 @@
 import type { MatchInsights } from '@brawltome/contracts'
-import { placedSidesOf } from './places'
+import { isTimed, placedSidesOf } from './places'
 
 // `2v2`, `1v3`, or `FFA` with more than two sides
 function sizeOf({ summary }: MatchInsights): string {
@@ -18,7 +18,7 @@ function queueWord({ extras }: MatchInsights): string {
 
 // as players say it: `Ranked 2v2`, `Custom FFA`, `Unranked timed FFA`
 export function queueName(insights: MatchInsights): string {
-  const mode = insights.summary.modeName === 'Timed' ? 'timed ' : ''
+  const mode = isTimed(insights.summary) ? 'timed ' : ''
 
   return `${queueWord(insights)} ${mode}${sizeOf(insights)}`
 }
