@@ -269,5 +269,40 @@
         ]
       }
     ]
+  },
+  "player.ladder": {
+    "season": 43,
+    "seasonStartedAt": "2026-12-16T14:00:00.000Z",
+    "countedAt": "2026-12-24T11:20:00.000Z",
+    "mode": "1v1",
+    "ladders": [
+      {
+        "region": "EU",
+        "players": 60489,
+        "steps": [
+          {
+            "rating": 1740,
+            "players": 404,
+            "games": 13343,
+            "wins": 7196,
+            "topPercent": 10.16
+          },
+          {
+            "rating": 1750,
+            "players": 419,
+            "games": 16244,
+            "wins": 8697,
+            "topPercent": 9.489
+          },
+          {
+            "rating": 1760,
+            "players": 368,
+            "games": 13697,
+            "wins": 7469,
+            "topPercent": 8.797
+          }
+        ]
+      }
+    ]
   }
 }

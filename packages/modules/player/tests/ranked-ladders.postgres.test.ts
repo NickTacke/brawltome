@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { RankedLadderContract } from '@brawltome/contracts'
-import { rankedLaddersSchema } from '@brawltome/contracts'
+import { ladderAnswerSchema, rankedLaddersSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
+import { createLadderReader } from '../db/ladder/read-ladder'
 import { readRankedLadders } from '../db/ladder/read-ladders'
 import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { playerTestModules } from './test-modules'
@@ -73,10 +74,11 @@ beforeAll(async () => {
   await insertPlayer('leaderboard_ranked_observations', 7, { rating: 2490, region: 'AUS' })
   await insertPlayer('leaderboard_ranked_observations', 8, { rating: 2806, region: 'AUS' })
 
-  // last season's standing, a player without games, and a region the site doesn't know
+  // last season's standing, a player without games, a region the site doesn't know, and a broken rating
   await insertPlayer('leaderboard_ranked_observations', 9, { rating: 2000, observedAt: beforeTheReset })
   await insertPlayer('leaderboard_ranked_observations', 10, { rating: 2000, wins: 0, games: 0 })
   await insertPlayer('leaderboard_ranked_observations', 11, { rating: 2000, region: 'MOON' })
+  await insertPlayer('leaderboard_ranked_observations', 13, { rating: 2_000_000_000, region: 'SEA' })
 
   await insertPlayer('leaderboard_solo_queue_observations', 1, { rating: 1200, wins: 3, games: 15 })
 
@@ -126,6 +128,65 @@ describe('readRankedLadders', () => {
 
   test('is null before any season start has been seen, since any standing could be from an old season', async () => {
     expect(await readRankedLadders(database, [seasonThirtyNine])).toBeNull()
+  })
+})
+
+describe('createLadderReader', () => {
+  const seasons = async () => [seasonThirtyNine, season]
+
+  async function regionOf(name: string) {
+    const { ladders: regions } = await createLadderReader(database, seasons)('1v1')
+
+    return regions.find(({ region }) => region === name)
+  }
+
+  test('answers every region and all of them together', async () => {
+    const answer = await createLadderReader(database, seasons)('1v1')
+
+    expect(ladderAnswerSchema.parse(answer)).toEqual(answer)
+    expect(answer).toMatchObject({ season: 40, seasonStartedAt: season.startsAt, mode: '1v1' })
+    expect(answer.ladders).toHaveLength(10)
+  })
+
+  test('adds up the players of every region at a rating', async () => {
+    const all = await regionOf('all')
+
+    expect(all?.players).toBe(8)
+
+    expect(all?.steps.find(({ rating }) => rating === 1600)).toEqual({
+      rating: 1600,
+      players: 3,
+      games: 52,
+      wins: 34,
+      topPercent: 75,
+    })
+  })
+
+  test('keeps the ratings past the ends of the other ladders apart', async () => {
+    const australia = await regionOf('AUS')
+    const held = australia?.steps.filter(({ players }) => players > 0)
+
+    expect(held?.map(({ rating, topPercent }) => [rating, topPercent])).toEqual([
+      [150, 100],
+      [200, 75],
+      [2490, 50],
+      [2800, 25],
+    ])
+  })
+
+  test('counts once for callers close together', async () => {
+    const read = createLadderReader(database, seasons)
+    const [first, second] = await Promise.all([read('1v1'), read('1v1')])
+
+    // the same object, so nothing was counted again
+    expect(second).toBe(first)
+    expect(await read('1v1')).toBe(first)
+  })
+
+  test('is empty before any season start has been seen', async () => {
+    const answer = await createLadderReader(database, async () => [seasonThirtyNine])('1v1')
+
+    expect(answer.ladders.every(({ players, steps }) => players === 0 && steps.length === 0)).toBe(true)
   })
 })
 

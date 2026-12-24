@@ -1,9 +1,11 @@
 import type {
+  ladderInputSchema,
   playerHistoryInputSchema,
   playerInputSchema,
   playerSearchInputSchema,
   playersInputSchema,
 } from '@brawltome/contracts'
+import { rankedRegions } from '@brawltome/game-data/ranked'
 import { ORPCError, ValidationError } from '@orpc/server'
 import type { z } from 'zod'
 
@@ -12,6 +14,7 @@ type InputSchemas =
   | typeof playersInputSchema
   | typeof playerSearchInputSchema
   | typeof playerHistoryInputSchema
+  | typeof ladderInputSchema
 
 type KeysOfEach<Input> = Input extends unknown ? keyof Input : never
 type InputField = KeysOfEach<z.input<InputSchemas>>
@@ -23,6 +26,7 @@ const inputRules: Record<InputField, string> = {
   season: 'season has to be a whole number, 40 or later',
   since: 'since has to be an ISO time, like 2026-12-23T20:15:00Z',
   mode: 'mode has to be 1v1, 2v2 or solo2v2',
+  region: `region has to be all or one of ${rankedRegions.join(', ')}`,
 }
 
 function isInputField(field: unknown): field is InputField {

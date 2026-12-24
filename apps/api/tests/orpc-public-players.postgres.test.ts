@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { ApiClientAdmission } from '@brawltome/api-keys'
 import { createSiteKey, revokeSiteKey } from '@brawltome/api-keys'
-import type { PlayerContract, PlayerHistoryContract } from '@brawltome/contracts'
+import type { LadderAnswerContract, PlayerContract, PlayerHistoryContract } from '@brawltome/contracts'
 import {
+  ladderAnswerSchema,
   playerAnswerSchema,
   playerHistorySchema,
   playerSearchAnswerSchema,
@@ -54,6 +55,7 @@ const endpoints = [
   { name: 'many players', path: `/players?ids=${anna},${bram}`, schema: playersAnswerSchema },
   { name: 'the search', path: '/players/search?query=anna', schema: playerSearchAnswerSchema },
   { name: 'the history', path: `/players/${anna}/history`, schema: playerHistorySchema },
+  { name: 'a ladder', path: '/ladders/1v1', schema: ladderAnswerSchema },
 ]
 
 describe.skipIf(!connectionString)('the public player endpoints over /v1', () => {
@@ -261,6 +263,8 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
   const sinceMessage = 'since has to be an ISO time, like 2026-12-23T20:15:00Z'
   const modeMessage = 'mode has to be 1v1, 2v2 or solo2v2'
 
+  const regionMessage = 'region has to be all or one of US-E, US-W, EU, SEA, AUS, BRZ, JPN, ME, SA'
+
   test.each([
     ['/players/jakeyy', idMessage],
     ['/players/0', idMessage],
@@ -282,6 +286,8 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
     [`/players/${anna}/history?since=yesterday`, sinceMessage],
     [`/players/${anna}/history?since=2026-12-23`, sinceMessage],
     [`/players/${anna}/history?mode=3v3`, modeMessage],
+    ['/ladders/3v3', modeMessage],
+    ['/ladders/1v1?region=eu', regionMessage],
     [`/players/${anna}/history?season=1&mode=3v3`, `${seasonMessage}. ${modeMessage}`],
   ])('says what %s got wrong', async (path, message) => {
     expect(await errorOf(path)).toEqual({ status: 400, code: 'INVALID_REQUEST', message })
@@ -296,6 +302,35 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
 
     expect(await errorOf(`/players/${unknown}`)).toEqual(notFound)
     expect(await errorOf(`/players/${unknown}/history`)).toEqual(notFound)
+  })
+
+  describe('a ladder', () => {
+    const ladderOf = (path: string) => answerOf<LadderAnswerContract>(`/ladders/${path}`)
+
+    const filled = ({ ladders }: LadderAnswerContract) =>
+      ladders.filter(({ players }) => players > 0).map(({ region, players }) => [region, players])
+
+    test("counts this season's standings, each region on its own", async () => {
+      const ladder = await ladderOf('1v1')
+
+      expect(ladder).toMatchObject({ season: 41, mode: '1v1' })
+      expect(ladder.ladders).toHaveLength(9)
+      expect(filled(ladder)).toEqual([['EU', 2]])
+    })
+
+    test('has one region, or all of them together', async () => {
+      const [eu] = (await ladderOf('1v1?region=EU')).ladders
+      const all = await ladderOf('1v1?region=all')
+
+      expect(eu?.steps[0]).toMatchObject({ rating: 1500, players: 1, topPercent: 100 })
+      expect(eu?.steps.at(-1)).toMatchObject({ rating: 2530, players: 1, games: 46, wins: 34, topPercent: 50 })
+      expect(all.ladders).toEqual([{ ...eu, region: 'all' }] as never)
+    })
+
+    test('counts teams in 2v2, and players who queue alone apart', async () => {
+      expect(filled(await ladderOf('2v2'))).toEqual([['EU', 2]])
+      expect(filled(await ladderOf('solo2v2'))).toEqual([['EU', 1]])
+    })
   })
 
   test('has the standing of every mode, with Valhallan from the boards', async () => {

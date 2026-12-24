@@ -1,6 +1,9 @@
 import { createKeyedOrInternalProcedure } from '@brawltome/api-keys'
 import type { PlayerContract } from '@brawltome/contracts'
 import {
+  everyRegion,
+  ladderAnswerSchema,
+  ladderInputSchema,
   MAX_FOUND_PLAYERS,
   playerAnswerSchema,
   playerHistoryInputSchema,
@@ -13,6 +16,7 @@ import {
 } from '@brawltome/contracts'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { createLadderReader } from '../db/ladder/read-ladder'
 import type { createSeasonStartsReader } from '../db/ladder/read-season-starts'
 import { createPlayerStandingsReader } from '../db/standings/player-standings-reader'
 import { matchedOtherName } from '../domain/player-names'
@@ -50,6 +54,7 @@ export function createPublicProcedures(
 ) {
   const { database, player: others } = runtime
   const standings = createPlayerStandingsReader(database, cachedSeasonStarts)
+  const readLadder = createLadderReader(database, cachedSeasonStarts)
 
   async function readPlayers(ids: readonly number[]): Promise<{ season: number; players: PlayerContract[] }> {
     const { season, players } = await standings.standingsOf(ids)
@@ -182,5 +187,25 @@ export function createPublicProcedures(
       return mapPlayerHistory(seen)
     })
 
-  return { byId, byIds, search, history }
+  const ladder = playerProcedure
+    .route({
+      method: 'GET',
+      path: '/ladders/{mode}',
+      operationId: 'player.ladder',
+      summary: 'Get a ladder',
+      description: 'How many players stand at each rating this season, and how high up the ladder that is.',
+      tags,
+    })
+    .input(ladderInputSchema)
+    .output(ladderAnswerSchema)
+    .handler(async ({ input }) => {
+      const { ladders, ...counted } = await readLadder(input.mode)
+
+      return {
+        ...counted,
+        ladders: ladders.filter(({ region }) => (input.region ? region === input.region : region !== everyRegion)),
+      }
+    })
+
+  return { byId, byIds, search, history, ladder }
 }

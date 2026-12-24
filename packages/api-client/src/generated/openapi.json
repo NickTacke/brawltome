@@ -13,7 +13,7 @@
     {
       "name": "players",
       "x-displayName": "Players",
-      "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours\nto show, longest in 2v2.\n\n## Standings\n\nPlayers and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier\nseason, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours\nbehind.\n\n`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.\n\n## History\n\nA point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every\nchange. Before that there are a few in 1v1 and hardly any in 2v2.\n\nWith `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.\n\n## Sessions\n\n1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before\n`startedAt`."
+      "description": "Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours\nto show, longest in 2v2.\n\n## Standings\n\nPlayers and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier\nseason, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours\nbehind.\n\n`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.\n\n## History\n\nA point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every\nchange. Before that there are a few in 1v1 and hardly any in 2v2.\n\nWith `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.\n\n## Sessions\n\n1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before\n`startedAt`.\n\n## Ladders\n\nA ladder says how good a rating is. To place a player, take the ladder of their standing's region and in it the last\nstep at or under their rating: a `topPercent` of 10 puts them in the top 10%. Without such a step they are below\neveryone on it. Read a ladder once and use it for all your players.\n\nIt only has this season, so check that `season` is the one on their standing. On the day a season starts a ladder\nfills from the best players down. Until we notice the new season, which can take the rest of that day, it still has\nthe old number and players of both. Shares are right a day later."
     },
     {
       "name": "replays",
@@ -2357,6 +2357,385 @@
                         "message": {
                           "type": "string",
                           "default": "We never saw a player with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/ladders/{mode}": {
+      "get": {
+        "operationId": "player.ladder",
+        "summary": "Get a ladder",
+        "description": "How many players stand at each rating this season, and how high up the ladder that is.",
+        "tags": [
+          "players"
+        ],
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "1v1",
+                "2v2",
+                "solo2v2"
+              ],
+              "type": "string",
+              "description": "`solo2v2` is 2v2 queued alone",
+              "examples": [
+                "1v1"
+              ]
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "US-E",
+                "US-W",
+                "EU",
+                "SEA",
+                "AUS",
+                "BRZ",
+                "JPN",
+                "ME",
+                "SA",
+                "all"
+              ],
+              "type": "string",
+              "description": "One region, or `all` for every region together. Each region on its own when left out",
+              "examples": [
+                "EU"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "description": "The season running now"
+                    },
+                    "seasonStartedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When that season started"
+                    },
+                    "countedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When we counted, which is at most every 15 minutes"
+                    },
+                    "mode": {
+                      "enum": [
+                        "1v1",
+                        "2v2",
+                        "solo2v2"
+                      ],
+                      "type": "string"
+                    },
+                    "ladders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "region": {
+                            "type": "string",
+                            "description": "Like `EU` or `US-E`, or `all`"
+                          },
+                          "players": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Everyone on the ladder. Teams in `2v2`"
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "rating": {
+                                  "type": "integer",
+                                  "description": "The lowest rating of this step. A step is 10 Elo"
+                                },
+                                "players": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "How many stand on it. Teams in `2v2`"
+                                },
+                                "games": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Their games this season"
+                                },
+                                "wins": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "topPercent": {
+                                  "type": "number",
+                                  "description": "The share of the ladder at this rating or higher, so `10` is the top 10%"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "players",
+                                "games",
+                                "wins",
+                                "topPercent"
+                              ]
+                            },
+                            "description": "From the lowest rating somebody has to the highest, without gaps. Empty while nobody is on it"
+                          }
+                        },
+                        "required": [
+                          "region",
+                          "players",
+                          "steps"
+                        ]
+                      },
+                      "description": "One for each region, or only the one you asked for"
+                    }
+                  },
+                  "required": [
+                    "season",
+                    "seasonStartedAt",
+                    "countedAt",
+                    "mode",
+                    "ladders"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The message names the field and what it takes"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
                         },
                         "data": {}
                       },

@@ -1,5 +1,13 @@
 import type { RequestJson } from './request'
-import type { FoundPlayersAnswer, PlayerAnswer, PlayerHistory, PlayersAnswer, RankedMode } from './types'
+import type {
+  FoundPlayersAnswer,
+  LadderAnswer,
+  LadderRegion,
+  PlayerAnswer,
+  PlayerHistory,
+  PlayersAnswer,
+  RankedMode,
+} from './types'
 
 export type HistoryOptions = {
   /** the season running now when left out */
@@ -8,6 +16,11 @@ export type HistoryOptions = {
   since?: string | Date
   /** every mode when left out */
   mode?: RankedMode
+}
+
+export type LadderOptions = {
+  /** like `EU`, or `all` for every region together; each region on its own when left out */
+  region?: LadderRegion | (string & {})
 }
 
 export type PlayerCalls = {
@@ -19,6 +32,8 @@ export type PlayerCalls = {
   findPlayers(query: string): Promise<FoundPlayersAnswer>
   /** one season of rating changes on every ladder they played, and when they played 1v1 */
   getHistory(id: number, options?: HistoryOptions): Promise<PlayerHistory>
+  /** how many players stand at each rating this season */
+  getLadder(mode: RankedMode, options?: LadderOptions): Promise<LadderAnswer>
 }
 
 function withQuery(path: string, values: Record<string, string | number | undefined>): string {
@@ -48,5 +63,7 @@ export function createPlayerCalls(requestJson: RequestJson): PlayerCalls {
 
       return requestJson<PlayerHistory>(withQuery(`${playerPath(id)}/history`, { season, since: sinceTime, mode }))
     },
+    getLadder: (mode, { region } = {}) =>
+      requestJson<LadderAnswer>(withQuery(`/ladders/${encodeURIComponent(mode)}`, { region })),
   }
 }

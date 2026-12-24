@@ -14,6 +14,8 @@ getPlayers([id, otherId]) // up to 100 players in one request
 findPlayers('spung') // by name, old name or id, best match first
 getHistory(id) // this season's rating changes, on every ladder
 getHistory(id, { season, since, mode }) // another season, from a time on, or one mode
+getLadder('1v1') // how many players stand at each rating, in every region
+getLadder('1v1', { region: 'EU' }) // one region, or `all` of them together
 ```
 
 ## Upload

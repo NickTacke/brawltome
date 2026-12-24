@@ -85,6 +85,7 @@ describe('player.careerById over oRPC', () => {
 
     expect(Object.keys(document.paths).sort()).toEqual([
       '/ladders',
+      '/ladders/{mode}',
       '/legends/meta',
       '/legends/most-played',
       '/players',

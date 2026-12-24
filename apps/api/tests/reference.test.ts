@@ -25,6 +25,7 @@ describe('public API reference', () => {
     expect(response.status).toBe(200)
 
     expect(Object.keys(document.paths).sort()).toEqual([
+      '/ladders/{mode}',
       '/players',
       '/players/search',
       '/players/{id}',

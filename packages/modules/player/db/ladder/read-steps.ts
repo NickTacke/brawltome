@@ -2,14 +2,15 @@ import type { LadderModeContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import type { RatingStep } from '../../domain/ladder-shares'
 import { ladderResetBy } from '../../domain/season-starts'
 
-// ten elo a step, so the last one starts at 2490
-export const ladderLowestRating = 200
 export const ladderRatingStep = 10
-export const ladderStepCount = 230
 
-export type LadderStep = { region: RankedRegion; step: number; players: number; games: number; wins: number }
+// far above anyone, so one broken rating can't stretch a ladder over millions of steps
+const impossibleRating = 10_000
+
+export type LadderStep = RatingStep & { region: RankedRegion }
 
 const observationTables = {
   '1v1': 'players.leaderboard_ranked_observations',
@@ -23,14 +24,14 @@ export function readLadderSteps(database: Database, mode: LadderModeContract, st
 
   return sql<LadderStep[]>`
     SELECT region,
-           least(greatest((rating - ${ladderLowestRating}::int) / ${ladderRatingStep}::int, 0), ${ladderStepCount - 1}::int)
-             AS step,
+           rating / ${ladderRatingStep}::int * ${ladderRatingStep}::int AS rating,
            count(*)::int AS players,
            sum(games)::int AS games,
            sum(wins)::int AS wins
     FROM ${sql(observationTables[mode])}
     WHERE observed_at >= ${ladderResetBy(startsAt)}
       AND games > 0
+      AND rating < ${impossibleRating}
       AND region = ANY(${[...rankedRegions]}::text[])
     GROUP BY 1, 2
   `

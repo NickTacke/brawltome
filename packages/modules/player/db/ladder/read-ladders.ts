@@ -10,7 +10,17 @@ import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import { firstDetectedSeason } from '../../domain/season-starts'
 import type { LadderStep } from './read-steps'
-import { ladderLowestRating, ladderRatingStep, ladderStepCount, readLadderSteps } from './read-steps'
+import { ladderRatingStep, readLadderSteps } from './read-steps'
+
+// these ladders always have as many steps, so the last one, 2490, has everyone above it too
+const ladderLowestRating = 200
+const ladderStepCount = 230
+
+function stepOf(rating: number): number {
+  const step = (rating - ladderLowestRating) / ladderRatingStep
+
+  return Math.min(Math.max(step, 0), ladderStepCount - 1)
+}
 
 function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderStep[]): RankedLadderContract {
   const ladder = {
@@ -21,10 +31,12 @@ function ladderOf(mode: LadderModeContract, region: RankedRegion, steps: LadderS
     wins: Array.from({ length: ladderStepCount }, () => 0),
   }
 
-  for (const { step, players, games, wins } of steps) {
-    ladder.players[step] = players
-    ladder.games[step] = games
-    ladder.wins[step] = wins
+  for (const { rating, players, games, wins } of steps) {
+    const step = stepOf(rating)
+
+    ladder.players[step] += players
+    ladder.games[step] += games
+    ladder.wins[step] += wins
   }
 
   return ladder

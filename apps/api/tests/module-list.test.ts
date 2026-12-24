@@ -136,6 +136,7 @@ describe('oRPC router built from a module list', () => {
       'byIds',
       'search',
       'history',
+      'ladder',
       'careerById',
       'seasonStarts',
       'mostPlayedLegends',
