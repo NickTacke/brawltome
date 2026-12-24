@@ -10,7 +10,14 @@ import { Player } from '../src/player/player'
 import { FakeWorker } from './support/fake-worker'
 import { lookAt } from './support/look'
 
-const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [], bytes: {} }
+const names = {
+  cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
+  animations: [],
+  objectAnimations: [],
+  objectLooks: [],
+  bytes: {},
+}
+
 const nativeFetch = globalThis.fetch
 let worker: FakeWorker
 let settings: PlayerSettings

@@ -7,6 +7,7 @@ const names = {
   cameraBounds: { x: -5000, y: -5000, width: 16000, height: 9000 },
   animations: [],
   objectAnimations: [],
+  objectLooks: [],
   bytes: {},
 }
 

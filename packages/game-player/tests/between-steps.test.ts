@@ -12,6 +12,7 @@ const names = {
     ['a__Sword', 'Ready'],
   ] satisfies Look['animations'],
   objectAnimations: [],
+  objectLooks: [],
   bytes: {},
 }
 

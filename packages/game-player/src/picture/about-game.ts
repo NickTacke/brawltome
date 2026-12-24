@@ -1,4 +1,4 @@
-import type { AboutGame } from '@brawltome/game-core'
+import type { AboutGame, Look } from '@brawltome/game-core'
 import { readAbout } from '@brawltome/game-core'
 import type { Rect } from '@brawltome/replay-core'
 import { fetchJson } from '../fetch-json'
@@ -9,6 +9,8 @@ export type ArtNames = {
   cameraBounds: Rect
   animations: Array<[string, string]>
   objectAnimations: Array<[string, string]>
+  // the ways an object is drawn, in the order the art numbers them
+  objectLooks: NonNullable<Look['objectLooks']>
   // the size of every file of the art, by its path
   bytes: Record<string, number>
 }
@@ -17,7 +19,7 @@ function isArtNames(value: unknown): value is ArtNames {
   return (
     typeof value === 'object' &&
     value !== null &&
-    ['cameraBounds', 'objectAnimations', 'bytes'].every((key) => key in value)
+    ['cameraBounds', 'objectAnimations', 'objectLooks', 'bytes'].every((key) => key in value)
   )
 }
 
