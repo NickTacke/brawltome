@@ -60,7 +60,7 @@ describe('a try at a combo', () => {
     const dlight = { at: 20, lastAt: 30, move: 'dlight', isTrue: true, freeSteps: 0 }
     const events = [attack(18, 'SwordDown'), hit(20, 'SwordDown'), attack(22, 'SwordAirSide')]
 
-    attempt.read(momentAt(24), { strings: [{ hits: [dlight], damage: 10 }], events })
+    attempt.read(momentAt(24), { strings: [{ hits: [dlight], damage: 10, totalDamage: 10 }], events })
 
     expect(attempt.read(momentAt(80), { strings: [], events: [] })?.text).toBe('Sair missed')
   })

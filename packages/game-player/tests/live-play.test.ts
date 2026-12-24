@@ -17,7 +17,8 @@ const reader = createLookReader(names, [
   { slot: 2, name: 'Two' },
 ])
 
-const landed: StringSoFar = { hits: [{ at: 9, lastAt: 9, move: 'dlight', isTrue: true, freeSteps: 0 }], damage: 9 }
+const dlight = { at: 9, lastAt: 9, move: 'dlight', isTrue: true, freeSteps: 0 }
+const landed: StringSoFar = { hits: [dlight], damage: 9, totalDamage: 9 }
 let worker: FakeWorker
 let live: LivePlay
 const events = { onReady: mock(), onString: mock(), onVerdict: mock(), onStartOver: mock(), onLeft: mock() }

@@ -3,7 +3,7 @@ import type { Button, Moment, PlayerStart, Slot, Start } from '@brawltome/game-c
 import type { Setup } from '../src/game/messages'
 import type { Practice } from '../src/game/practice'
 import { createPractice } from '../src/game/practice'
-import { knockedOut, momentAt } from './support/look'
+import { attack, knockedOut, momentAt } from './support/look'
 
 type Change = (moment: Moment, step: number) => Moment
 
@@ -101,13 +101,15 @@ describe('practice', () => {
     expect(game.given).toEqual([[300, 1, { weapon: 'Hammer' }]])
   })
 
-  test('puts the damage back once a string is over, not in it', () => {
+  test('puts the damage back after a pause, not while the player attacks', () => {
     let damage = 60
 
     const game = fakeGame((_moment, step) => {
       damage = step === 10 ? 75 : damage
 
-      return momentAt(step, { damage, isStunned: step >= 10 && step < 40, lastHitAt: step >= 10 ? 10 : undefined })
+      const them = { damage, isStunned: step >= 10 && step < 40, lastHitAt: step >= 10 ? 10 : undefined }
+
+      return momentAt(step, them, step === 100 ? [attack(step, 'SwordSide')] : [])
     })
 
     const practice = createPractice(game)
@@ -121,12 +123,13 @@ describe('practice', () => {
       give(slot, what)
     }
 
-    playSteps(practice, 200)
-    expect(game.given).toEqual([[65, 2, { damage: 60 }]])
+    playSteps(practice, 300)
+    // the last attack was at step 100
+    expect(game.given).toEqual([[226, 2, { damage: 60 }]])
 
     practice.change({ ...setup, damage: 120 })
     playSteps(practice, 5)
-    expect(game.given.slice(1)).toEqual([[202, 2, { damage: 120 }]])
+    expect(game.given.slice(1)).toEqual([[302, 2, { damage: 120 }]])
     expect(game.starts).toHaveLength(2)
   })
 

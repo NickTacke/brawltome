@@ -16,8 +16,8 @@ It loops the combo until someone clicks it. Then the game goes on from the same 
 landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back to the page, and R
 starts over. On a phone it only shows the combo.
 
-In the training room the opponent comes back to the stage by themselves, and every string starts at the damage that was
-chosen. Another damage or opponent goes on from where they are, another weapon starts over. Whoever is knocked out
+In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
+back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where they are, another weapon starts over. Whoever is knocked out
 respawns like in the game. It only starts over by itself after a player's third knockout, or after about two minutes, as
 the match under it ends.
 

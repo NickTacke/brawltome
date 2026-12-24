@@ -11,6 +11,8 @@ const justHitSteps = 70
 // before that, when nobody minds: while someone is out, or with both standing there for two seconds
 const nearEndSteps = 1250
 const quietSteps = 125
+// how long nobody attacks before the damage goes back to what was asked for
+const pauseSteps = 125
 
 type PracticeGame = Pick<Game, 'about' | 'reset' | 'give' | 'hold' | 'step'>
 
@@ -31,12 +33,15 @@ export function createPractice(game: PracticeGame, random?: () => number) {
   let quietFor = 0
   // how long the opponent could have done something
   let freeFor = 0
+  // how long the player has left them alone
+  let pausedFor = 0
 
   const reset = () => {
     counter.clear()
     playedSteps = 0
     quietFor = 0
     freeFor = 0
+    pausedFor = 0
 
     return game.reset(start)
   }
@@ -66,14 +71,16 @@ export function createPractice(game: PracticeGame, random?: () => number) {
   const count = ({ buttons }: Hold) => {
     const { status, isStunned } = moment.players[2]
     const isFree = status === 'live' && !isStunned && stepsSinceHit(moment) > 0
+    const isAttacking = moment.events.some(({ type, player }) => type === 'attack' && player === 1)
     const isQuiet = buttons.length === 0 && !isAnyoneInAir(moment)
 
     playedSteps++
     freeFor = isFree ? freeFor + 1 : 0
+    pausedFor = isFree && !isAttacking ? pausedFor + 1 : 0
     quietFor = isQuiet ? quietFor + 1 : 0
   }
 
-  // the game brings a player back without their weapon, and every string starts at the damage asked for
+  // the game brings a player back without their weapon, and after a pause the opponent is as they were asked for
   const giveBack = (before: Moment) => {
     const damage = start[2]?.damage ?? 0
 
@@ -81,7 +88,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
       game.give(1, start[1] ?? {})
     }
 
-    if (isStringOver() && Math.round(moment.players[2].damage) !== damage) {
+    if (pausedFor > pauseSteps && Math.round(moment.players[2].damage) !== damage) {
       game.give(2, { damage })
     }
   }
@@ -96,7 +103,7 @@ export function createPractice(game: PracticeGame, random?: () => number) {
       opponentDoes = setup.opponent
       moment = reset()
     },
-    // goes on where they are. the damage comes with the next string, and a weapon only with the next start
+    // goes on where they are. the damage comes with the next pause, and a weapon only with the next start
     change: (setup: Setup) => {
       start = startOf(setup)
       opponentDoes = setup.opponent
