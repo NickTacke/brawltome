@@ -348,7 +348,7 @@ export function createPlayerSelectHandler({
       }
 
       if (!searchResults) {
-        searchResults = getPlayersFromMessage(interaction.message, playerId)
+        searchResults = getPlayersFromMessage(interaction.message)
         if (interactionId && searchResults.length > 0) {
           searchCache.set(interactionId, { players: searchResults, timestamp: now() })
           cleanupCache()
@@ -379,70 +379,53 @@ export function createPlayerSelectHandler({
 
 export const handlePlayerSelect = createPlayerSelectHandler()
 
-function getPlayersFromMessage(
-  message: Message<boolean> | InteractionResponse<boolean>,
-  selectedId: number,
-): SearchResponse['players'] {
-  try {
-    if (!('components' in message)) {
-      return []
-    }
-
-    const row = message.components[0]
-
-    if (!row || !('components' in row)) {
-      return []
-    }
-
-    const select = row.components[0]
-
-    if (select?.type !== ComponentType.StringSelect) {
-      return []
-    }
-
-    interface SelectOption {
-      label: string
-      value: string
-      description?: string
-      emoji?: { name?: string }
-    }
-
-    const options: SelectOption[] = 'data' in select ? (select.data as { options?: SelectOption[] }).options || [] : []
-
-    return options.map((opt) => {
-      const desc = opt.description || ''
-      const ratingValue = Number.parseInt(desc.split(' • ')[0], 10)
-      const rating = Number.isNaN(ratingValue) ? null : ratingValue
-
-      let bestLegendNameKey: string | null = null
-
-      if (opt.emoji?.name?.startsWith('avatar_')) {
-        bestLegendNameKey = opt.emoji.name.replace('avatar_', '')
-      }
-
-      return {
-        brawlhallaId: Number.parseInt(opt.value, 10),
-        name: opt.label,
-        region: '',
-        rating,
-        viewCount: 0,
-        bestLegendNameKey,
-        matchedAlias: null,
-      }
-    }) as SearchResponse['players']
-  } catch {
-    return [
-      {
-        brawlhallaId: selectedId,
-        name: 'Unknown',
-        region: '',
-        rating: null,
-        viewCount: 0,
-        bestLegendNameKey: null,
-        matchedAlias: null,
-      },
-    ] as SearchResponse['players']
+function getPlayersFromMessage(message: Message<boolean> | InteractionResponse<boolean>): SearchResponse['players'] {
+  if (!('components' in message)) {
+    return []
   }
+
+  const row = message.components[0]
+
+  if (!row || !('components' in row)) {
+    return []
+  }
+
+  const select = row.components[0]
+
+  if (select?.type !== ComponentType.StringSelect) {
+    return []
+  }
+
+  interface SelectOption {
+    label: string
+    value: string
+    description?: string
+    emoji?: { name?: string }
+  }
+
+  const options: SelectOption[] = 'data' in select ? (select.data as { options?: SelectOption[] }).options || [] : []
+
+  return options.map((opt) => {
+    const desc = opt.description || ''
+    const ratingValue = Number.parseInt(desc.split(' • ')[0], 10)
+    const rating = Number.isNaN(ratingValue) ? null : ratingValue
+
+    let bestLegendNameKey: string | null = null
+
+    if (opt.emoji?.name?.startsWith('avatar_')) {
+      bestLegendNameKey = opt.emoji.name.replace('avatar_', '')
+    }
+
+    return {
+      brawlhallaId: Number.parseInt(opt.value, 10),
+      name: opt.label,
+      region: '',
+      rating,
+      viewCount: 0,
+      bestLegendNameKey,
+      matchedAlias: null,
+    }
+  }) as SearchResponse['players']
 }
 
 function cleanupCache() {

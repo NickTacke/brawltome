@@ -415,30 +415,26 @@ function cleanupCache() {
 function getClansFromMessage(
   message: Message<boolean> | InteractionResponse<boolean>,
 ): Array<{ clanId: number; clanName: string; memberCount: number | null }> {
-  try {
-    if (!('components' in message)) {
-      return []
-    }
-
-    // toJSON reads the same from a sent message's rows and from the builders a reply was made with
-    const rows = message.components.map((row) => row.toJSON())
-    const rowComponents = rows.flatMap((row) => (row.type === ComponentType.ActionRow ? row.components : []))
-    const select = rowComponents.find((component) => component.type === ComponentType.StringSelect)
-
-    if (select?.type !== ComponentType.StringSelect) {
-      return []
-    }
-
-    return select.options.map((option) => {
-      const memberCount = Number.parseInt(option.description?.split(' ')[0] ?? '', 10)
-
-      return {
-        clanId: Number.parseInt(option.value, 10),
-        clanName: option.label,
-        memberCount: Number.isFinite(memberCount) ? memberCount : null,
-      }
-    })
-  } catch {
+  if (!('components' in message)) {
     return []
   }
+
+  // toJSON reads the same from a sent message's rows and from the builders a reply was made with
+  const rows = message.components.map((row) => row.toJSON())
+  const rowComponents = rows.flatMap((row) => (row.type === ComponentType.ActionRow ? row.components : []))
+  const select = rowComponents.find((component) => component.type === ComponentType.StringSelect)
+
+  if (select?.type !== ComponentType.StringSelect) {
+    return []
+  }
+
+  return select.options.map((option) => {
+    const memberCount = Number.parseInt(option.description?.split(' ')[0] ?? '', 10)
+
+    return {
+      clanId: Number.parseInt(option.value, 10),
+      clanName: option.label,
+      memberCount: Number.isFinite(memberCount) ? memberCount : null,
+    }
+  })
 }
