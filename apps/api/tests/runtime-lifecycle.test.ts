@@ -26,6 +26,13 @@ const testAdmission = {
   },
 } as const
 
+const workerConfig = { leaseMs: 30, pollMs: 1, retryDelayMs: 1, scheduleBatchSize: 1, admission: testAdmission }
+
+const idleOperations = {
+  configureAdmission: async () => undefined,
+  materializeDueSchedules: async () => ({ occurrencesCreated: 0 }),
+} as never
+
 describe('runtime lifecycle', () => {
   test('separates process liveness from dependency and lifecycle readiness', async () => {
     let databaseAvailable = false
@@ -190,19 +197,10 @@ describe('runtime lifecycle', () => {
     })
 
     const worker = runOperationsWorker({
-      operations: {
-        configureAdmission: async () => undefined,
-        materializeDueSchedules: async () => ({ occurrencesCreated: 0 }),
-      } as never,
+      operations: idleOperations,
       lifecycle,
       workerId: 'test-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        admission: testAdmission,
-      },
+      config: workerConfig,
       runOne: async () => {
         claims++
         await activeClaim
@@ -238,19 +236,10 @@ describe('runtime lifecycle', () => {
     })
 
     const worker = runOperationsWorker({
-      operations: {
-        configureAdmission: async () => undefined,
-        materializeDueSchedules: async () => ({ occurrencesCreated: 0 }),
-      } as never,
+      operations: idleOperations,
       lifecycle,
       workerId: 'reconciliation-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        admission: testAdmission,
-      },
+      config: workerConfig,
       reconcile: async () => {
         reconciliations++
         startReconciliation?.()
@@ -287,20 +276,10 @@ describe('runtime lifecycle', () => {
     const stalls: number[] = []
 
     void runOperationsWorker({
-      operations: {
-        configureAdmission: async () => undefined,
-        materializeDueSchedules: async () => ({ occurrencesCreated: 0 }),
-      } as never,
+      operations: idleOperations,
       lifecycle,
       workerId: 'stalled-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        stallTimeoutMs: 30,
-        admission: testAdmission,
-      },
+      config: { ...workerConfig, stallTimeoutMs: 30 },
       reconcile: () => hung,
       runOne: () => hung,
       onStall: (stalledForMs) => stalls.push(stalledForMs),
@@ -329,20 +308,10 @@ describe('runtime lifecycle', () => {
     const stalls: number[] = []
 
     const worker = runOperationsWorker({
-      operations: {
-        configureAdmission: async () => undefined,
-        materializeDueSchedules: async () => ({ occurrencesCreated: 0 }),
-      } as never,
+      operations: idleOperations,
       lifecycle,
       workerId: 'polling-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        stallTimeoutMs: 30,
-        admission: testAdmission,
-      },
+      config: { ...workerConfig, stallTimeoutMs: 30 },
       runOne: async () => false,
       onStall: (stalledForMs) => stalls.push(stalledForMs),
     })
@@ -370,20 +339,10 @@ describe('runtime lifecycle', () => {
     let runs = 0
 
     const worker = runOperationsWorker({
-      operations: {
-        configureAdmission: async () => undefined,
-        materializeDueSchedules: async () => ({ occurrencesCreated: 0 }),
-      } as never,
+      operations: idleOperations,
       lifecycle,
       workerId: 'busy-pool-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        stallTimeoutMs: 60,
-        admission: testAdmission,
-      },
+      config: { ...workerConfig, stallTimeoutMs: 60 },
       runOne: async () => {
         runs++
 
@@ -419,13 +378,7 @@ describe('runtime lifecycle', () => {
       } as never,
       lifecycle,
       workerId: 'failing-materialization-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        admission: testAdmission,
-      },
+      config: workerConfig,
       logger: { error: () => undefined },
       runOne: async () => false,
       telemetry,
@@ -455,13 +408,7 @@ describe('runtime lifecycle', () => {
       } as never,
       lifecycle,
       workerId: 'polling-worker',
-      config: {
-        leaseMs: 30,
-        pollMs: 1,
-        retryDelayMs: 1,
-        scheduleBatchSize: 1,
-        admission: testAdmission,
-      },
+      config: workerConfig,
       ensureListener: async () => {
         listenerAttempts++
         throw new Error('listener unavailable')

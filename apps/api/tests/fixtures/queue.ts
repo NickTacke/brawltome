@@ -52,7 +52,7 @@ const idleProofEffects: ProofEffects = {
   },
 }
 
-const idleAccounts: WorkerAccountsDependencies = {
+export const idleAccounts: WorkerAccountsDependencies = {
   accounts: { resolvePrimaryPlayerVerification: async () => ({}) as never },
   createEvidenceResolver: () => ({ resolve: async () => null }),
   primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
