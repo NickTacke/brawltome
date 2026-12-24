@@ -1,3 +1,4 @@
+import { boardFindTextSchema } from './board-find'
 import { clanIdSchema, clanTierSchema, decimalLifetimeXpSchema, decimalXpSchema } from './clan'
 import { brawlhallaIdSchema } from './player-reference'
 import { z } from './zod'
@@ -68,13 +69,7 @@ export const clanBoardFindCount = 7
 export const clanBoardFindInputSchema = z
   .object({
     order: clanBoardOrderSchema,
-    text: z
-      .string()
-      .trim()
-      .min(1)
-      .max(100)
-      // postgres refuses the character in any text
-      .refine((text) => !text.includes('\0'), 'Must not contain a NUL character'),
+    text: boardFindTextSchema,
   })
   .strict()
 
