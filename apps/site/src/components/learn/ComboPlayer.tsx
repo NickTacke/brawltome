@@ -7,5 +7,5 @@ const siteColours =
 
 export function ComboPlayer(props: Omit<GamePlayerProps, 'className' | 'onError'>) {
   // counted with the other errors of the tab, as a game that crashes starts over and shows nothing of it
-  return <GamePlayer {...props} className={siteColours} onError={(error) => reportError(error)} />
+  return <GamePlayer {...props} isPreloaded className={siteColours} onError={(error) => reportError(error)} />
 }
