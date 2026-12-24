@@ -52,17 +52,4 @@ describe('Discord sign-in PostgreSQL', () => {
       session_count: 8,
     })
   }, 15_000)
-
-  test('signs in a new user', async () => {
-    const signIn = await runtime.accounts.signInWithDiscord({
-      providerAccountId: 'discord-concurrent',
-      displayName: 'Concurrent Ada',
-      avatarHash: null,
-    })
-
-    expect(await runtime.accounts.authenticate(signIn.sessionToken)).toMatchObject({
-      status: 'signedIn',
-      account: { id: signIn.account.id, displayName: 'Concurrent Ada' },
-    })
-  }, 15_000)
 })

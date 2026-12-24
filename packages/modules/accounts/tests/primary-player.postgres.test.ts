@@ -158,4 +158,33 @@ describe('Primary Player PostgreSQL', () => {
     expect(immutableError).toBeInstanceOf(Error)
     expect((immutableError as Error).message).toContain('immutable')
   }, 10_000)
+
+  test('a failed attempt stays failed when a later run finds the player', async () => {
+    const { account } = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-failed',
+      displayName: 'Ada',
+      avatarHash: null,
+    })
+
+    const attempt = await runtime.accounts.beginPrimaryPlayerVerification({
+      accountId: account.id,
+      steamId: 'steam-failed',
+      idempotencyKey: 'nonce-failed',
+    })
+
+    const failed = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: async () => null })
+
+    const replayed = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, {
+      resolve: async () => ({
+        brawlhallaId: 4242,
+        name: 'Ada',
+        checkedAt: new Date('2026-08-10T10:01:00.000Z'),
+        source: 'brawlhalla-v0-steam-search',
+      }),
+    })
+
+    expect(failed.status).toBe('failed')
+    expect(replayed).toEqual(failed)
+    expect((await runtime.accounts.getPrimaryPlayerVerificationState(account.id)).primaryPlayer).toBeNull()
+  })
 })
