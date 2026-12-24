@@ -56,6 +56,11 @@ const lookSchema = z.object({
     .describe("A colour takes its first swap of the piece's art type, else its first of type 0"),
 })
 
+const drawOrderSchema = seriesOf(z.number().int().nonnegative()).describe(
+  'Where it is drawn among the players and the objects, in one set of numbers for all of them. Of two at a step, the ' +
+    'higher is drawn over the lower. Empty when not recorded',
+)
+
 const buttonsSchema = z
   .array(z.string())
   .describe(
@@ -84,8 +89,23 @@ const timelineStateSchema = z
     input: seriesOf(buttonsSchema),
     animation: animationRunsOf('animations'),
     look: seriesOf(z.number().int().nonnegative()).describe('Index into `playerLooks`'),
+    order: drawOrderSchema,
   })
   .describe('`[step, value]` pairs, one per change. Empty when not recorded')
+
+const transformSchema = z
+  .array(z.tuple([step, z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]))
+  .describe(
+    "`[step, a, b, c, d, tx, ty]` keys, to level units: `x' = a*x + c*y + tx`, `y' = b*x + d*y + ty`. Linear " +
+      'between keys',
+  )
+
+const levelTintSchema = z
+  .tuple([z.number().int(), z.number().int(), z.number()])
+  .describe(
+    "`[multiplier, offset, fraction]`: the level's two colours, 0xRRGGBB, and how much of them the art takes on. Each " +
+      'channel is `in * (1 + (multiplier / 255 - 1) * fraction) + floor(offset * fraction)`',
+  )
 
 const objectSchema = z.object({
   from: step.describe('First step drawn'),
@@ -95,15 +115,36 @@ const objectSchema = z.object({
   file: z.string().describe('SWF file'),
   class: z.string().describe('Animation class'),
   look: z.number().int().nonnegative().nullable().describe('Index into `objectLooks`'),
-  behind: z.boolean().describe('Drawn under the players'),
+  behind: z.boolean().describe('Drawn under every player. In a replay without `order`, under the first one'),
+  order: drawOrderSchema,
   animation: animationRunsOf('objectAnimations'),
-  transform: z
-    .array(z.tuple([step, z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]))
-    .describe(
-      "`[step, a, b, c, d, tx, ty]` keys, to level units: `x' = a*x + c*y + tx`, `y' = b*x + d*y + ty`. Linear " +
-        'between keys',
-    ),
+  transform: transformSchema,
   alpha: seriesOf(z.number()).describe('0 to 1. 1 when empty'),
+  tint: levelTintSchema.nullable().describe("The level's colour on a companion, null for any other object"),
+})
+
+const sidekickStateSchema = z.enum(['waiting', 'coming', 'carrying', 'dropping', 'passing', 'hidden', 'gone'])
+
+const sidekickSchema = z.object({
+  slot,
+  file: z.string().describe('SWF file'),
+  class: z.string().describe('Animation class'),
+  look: z.number().int().nonnegative().nullable().describe('Index into `objectLooks`'),
+  tint: levelTintSchema
+    .nullable()
+    .describe("The level's colour on it while it waits and comes, 0.01 more of it each step after it lets go"),
+  area: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .describe('`[x, y, width, height]` it flies about in while it waits'),
+  states: seriesOf(sidekickStateSchema).describe(
+    '`waiting`, `coming` for its player after a KO, `carrying` them in, `dropping` them, `passing` over for the ' +
+      'Sidekick Summoner, `hidden` in a taunt, or `gone` with a player who is out',
+  ),
+  animation: animationRunsOf('objectAnimations'),
+  transform: transformSchema.describe(
+    'As on `objects`, while it carries, drops or passes. The game picks where it waits at random and draws it by the ' +
+      "camera, so a replay doesn't have that",
+  ),
 })
 
 // the same events as ReplayData's
@@ -316,6 +357,17 @@ export const replayTimelineSchema = z
         'Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs ' +
           'as moves',
       ),
+    shakes: seriesOf(z.number().nonnegative())
+      .nullable()
+      .describe(
+        '`[step, strength]` pairs, in step order: the game shakes the screen from `step` for `strength` steps, not ' +
+          'always a whole number. At step `s` the level moves `step + strength - s + 1` 1920ths of the screen width ' +
+          'in a random direction. One that would end no later than the shake still going is left out',
+      ),
+    sidekicks: z
+      .array(sidekickSchema)
+      .nullable()
+      .describe('Per player, the sidekick that carries them back in after a KO'),
   })
   .meta({ id: 'ReplayTimeline' })
 

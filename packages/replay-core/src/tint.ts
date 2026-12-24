@@ -44,6 +44,23 @@ export function tintOf(multiply: number, add: number): Tint {
   return { multiply: [m[0] / 255, m[1] / 255, m[2] / 255], add: channels(add) }
 }
 
+// [multiplier, offset, fraction]: two colours of the level's and how much of them its sidekicks and companions take on
+export type LevelTint = [number, number, number]
+
+// levelTintOf is the colour transform of a level's colour on a sidekick or a companion, or of a share of it (0 to 1)
+export function levelTintOf([multiplier, offset, fraction]: LevelTint, share = 1): Tint {
+  const part = fraction * share
+  const m = channels(multiplier)
+  const o = channels(offset)
+  const multiplyBy = (channel: number) => 1 + (channel / 255 - 1) * part
+  const addOf = (channel: number) => Math.floor(channel * part)
+
+  return {
+    multiply: [multiplyBy(m[0]), multiplyBy(m[1]), multiplyBy(m[2])],
+    add: [addOf(o[0]), addOf(o[1]), addOf(o[2])],
+  }
+}
+
 const WHITE = 0xffffff
 const RESPAWN = tintOf(WHITE, 0x666666)
 const INVULNERABLE = tintOf(WHITE, 0x333333)

@@ -43,6 +43,15 @@ export function launchesAt(timeline: Pick<Timeline, 'launches' | 'stepMs'>, step
   return found
 }
 
+// lastLaunchBefore is the last launch that sent a player flying before a step
+export function lastLaunchBefore(
+  timeline: Pick<Timeline, 'launches'>,
+  slot: string | number,
+  step: number,
+): ReplayLaunch | undefined {
+  return timeline.launches?.filter((launch) => launch.step < step && String(launch.victim) === String(slot)).at(-1)
+}
+
 // launchDirection is the unit vector an angle sends a player along, in level units: the angle counts up from the
 // right, against the level's y, which points down
 export function launchDirection(angle: number): { x: number; y: number } {

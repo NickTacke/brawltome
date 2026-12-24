@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { CameraOptions, CameraTimeline } from '../src/camera.ts'
 import { CAMERA, cameraInputs, framedItems, GameCamera } from '../src/camera.ts'
 import type { Rect, Timeline } from '../src/index.ts'
 import { cameraAt, cameraTrack } from '../src/index.ts'
@@ -46,6 +47,451 @@ test('cameraAt stays inside the camera bounds', () => {
     expect(view.x + view.width).toBeLessThanOrEqual(bounds.x + bounds.width + epsilon)
     expect(view.y + view.height).toBeLessThanOrEqual(bounds.y + bounds.height + epsilon)
   }
+})
+
+describe('the players the camera frames', () => {
+  const still = {
+    from: 0,
+    x: [0, 0, 0, 0, 0, 0],
+    y: [600, 600, 600, 600, 600, 600],
+  }
+
+  // one player over 20 steps, sampled every 4, who is where given at each step
+  const onePlayer = (status: Array<[number, string]>, x: number[]): CameraTimeline => ({
+    endStep: 20,
+    state: { '1': { status } },
+    positions: { every: 4, '1': still },
+    motion: {
+      '1': { from: 0, x, y: x.map(() => 600), velocityX: [], velocityY: [] },
+    },
+  })
+
+  const stepsUpTo = (length: number, xAt: (step: number) => number) => Array.from({ length }, (_, step) => xAt(step))
+
+  test('where they are at each step, also between two samples', () => {
+    const playersAt = cameraInputs(
+      onePlayer(
+        [[0, 'live']],
+        stepsUpTo(21, (step) => (step === 6 ? 40 : 0)),
+      ),
+    )
+
+    expect(playersAt(5).players).toEqual([{ x: 0, y: 600, onSpawnBot: false }])
+    expect(playersAt(6).players).toEqual([{ x: 40, y: 600, onSpawnBot: false }])
+  })
+
+  test('between the samples for a match without the place at each step', () => {
+    const { motion: _, ...sampled } = onePlayer([[0, 'live']], [])
+    const samples = { from: 0, x: [0, 40], y: [600, 600] }
+
+    expect(cameraInputs({ ...sampled, positions: { every: 4, '1': samples } })(1).players).toEqual([
+      { x: 10, y: 600, onSpawnBot: false },
+    ])
+  })
+
+  test('a knocked out one as riding back from the step before they first move', () => {
+    // knocked out and moving again between two samples
+    const isRidingAt = (step: number) =>
+      cameraInputs(
+        onePlayer(
+          [
+            [0, 'live'],
+            [5, 'ko'],
+            [15, 'respawning'],
+            [18, 'live'],
+          ],
+          stepsUpTo(21, (at) => (at < 7 ? 0 : (at - 6) * 30)),
+        ),
+      )(step).players[0]?.onSpawnBot
+
+    expect(isRidingAt(5)).toBe(false)
+    expect(isRidingAt(6)).toBe(true)
+    expect(isRidingAt(17)).toBe(true)
+    expect(isRidingAt(18)).toBe(false)
+  })
+
+  test('a knocked out one as riding back once they move, from samples alone', () => {
+    // knocked out between two samples, still flying at the first, and back from the sample at 16
+    const samples = { from: 0, x: [0, 40, 80, 80, 80, 200, 320], y: [600, 600, 600, 600, 600, 600, 600] }
+
+    const status: Array<[number, string]> = [
+      [0, 'live'],
+      [6, 'ko'],
+    ]
+
+    const isRidingAt = (step: number) =>
+      cameraInputs({ endStep: 24, state: { '1': { status } }, positions: { every: 4, '1': samples } })(step).players[0]
+        ?.onSpawnBot
+
+    expect(isRidingAt(7)).toBe(false)
+    expect(isRidingAt(15)).toBe(false)
+    expect(isRidingAt(16)).toBe(true)
+  })
+
+  test('a knocked out one as riding back from the first move after a sample they were knocked out at', () => {
+    const samples = { from: 0, x: [0, 40, 160, 280], y: [600, 600, 600, 600] }
+
+    const status: Array<[number, string]> = [
+      [0, 'live'],
+      [4, 'ko'],
+    ]
+
+    const inputs = cameraInputs({ endStep: 12, state: { '1': { status } }, positions: { every: 4, '1': samples } })
+
+    expect(inputs(4).players[0]?.onSpawnBot).toBe(true)
+  })
+
+  test('one out of the match for 94 steps more', () => {
+    const { players: framed } = cameraInputs(onePlayer([[3, 'eliminated']], []))(3 + 93)
+    const { players: gone } = cameraInputs(onePlayer([[3, 'eliminated']], []))(3 + 94)
+
+    expect(framed).toHaveLength(1)
+    expect(gone).toEqual([])
+  })
+})
+
+// an item that lies still, 300 above the players' feet
+const itemOf = (item: { class: string; owner: number | null; from: number; to: number }): FramedObject => ({
+  ...item,
+  transform: [[item.from, 1, 0, 0, 1, 0, 300]],
+})
+
+type FramedObject = NonNullable<CameraTimeline['objects']>[number]
+
+describe('the items the camera frames', () => {
+  const objectAnimations: Array<[string, string]> = [
+    ['a__AnimationSpikeBall', 'Ready'],
+    ['a__AnimationSpikeBall', 'Danger'],
+  ]
+
+  const framedAt = (object: FramedObject, slots = 2, options: CameraOptions = {}) => {
+    const timeline = twoPlayerTimeline()
+
+    for (let slot = 3; slot <= slots; slot++) {
+      timeline.state[String(slot)] = { animation: [], status: [[0, 'live']] }
+    }
+
+    const inputs = cameraInputs({ ...timeline, objects: [object], objectAnimations }, options)
+
+    return (step: number) => inputs(step).items
+  }
+
+  test('a crate from when it falls until 5 seconds after it was made', () => {
+    // its art is drawn 38 steps after it was made, and it falls 35 later
+    const itemsAt = framedAt(itemOf({ class: 'a__AnimationWeaponCrate', owner: null, from: 100, to: 900 }))
+
+    expect(itemsAt(134)).toEqual([])
+    expect(itemsAt(135)).toEqual([{ x: 0, y: 300 - 75 / 2, hard: false }])
+    expect(itemsAt(374)).toHaveLength(1)
+    expect(itemsAt(375)).toEqual([])
+  })
+
+  test('a gadget from when it falls, which is when its art is drawn', () => {
+    const itemsAt = framedAt(itemOf({ class: 'a__AnimationBoomerang', owner: null, from: 100, to: 900 }))
+
+    expect(itemsAt(99)).toEqual([])
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 80 / 2, hard: false }])
+    expect(itemsAt(339)).toHaveLength(1)
+    expect(itemsAt(340)).toEqual([])
+  })
+
+  test('a gadget from the sky that falls onto the stage', () => {
+    const object = itemOf({ class: 'a__AnimationBoomerang', owner: null, from: 100, to: 900 })
+
+    object.transform.push([120, 1, 0, 0, 1, 0, 700])
+
+    expect(framedAt(object)(120)).toEqual([{ x: 0, y: 700 - 80 / 2, hard: false }])
+  })
+
+  test('nothing from the sky once it is picked up', () => {
+    for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
+      const itemsAt = framedAt(itemOf({ class: name, owner: null, from: 100, to: 200 }))
+
+      expect(itemsAt(199)).toHaveLength(1)
+      expect(itemsAt(200)).toEqual([])
+    }
+  })
+
+  test('a thrown weapon that fades, in its last steps and in any match', () => {
+    const fading = (owner: number | null): FramedObject => ({
+      ...itemOf({ class: 'a__AnimationWeaponAxe', owner, from: 100, to: 200 }),
+      transform: [
+        [100, 1, 0, 0, 1, 0, 300],
+        [120, 1, 0, 0, 1, 600, 300],
+        [140, 1, 0, 0, 1, 0, 300],
+        [160, 1, 0, 0, 1, 0, 300],
+      ],
+      alpha: [[183, 0.97]],
+    })
+
+    for (const slots of [2, 3]) {
+      const itemsAt = framedAt(fading(1), slots)
+
+      expect(itemsAt(189)).toEqual([])
+      expect(itemsAt(190)).toEqual([{ x: 0, y: 300 - 160 / 2, hard: false }])
+      expect(itemsAt(199)).toHaveLength(1)
+      expect(itemsAt(200)).toEqual([])
+    }
+
+    // out of a knocked out player's hands
+    expect(framedAt(fading(null))(195)).toEqual([])
+  })
+
+  // its art plays Ready on the step it's thrown and Danger from the next, then the runs given
+  const thrownGadget = (...runs: Array<[number, number]>): FramedObject => ({
+    ...itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 900 }),
+    animation: [[100, 0], [101, 1], ...runs],
+  })
+
+  test('a thrown gadget while it is a danger, from the step it is thrown', () => {
+    const itemsAt = framedAt(thrownGadget([150, 0]))
+
+    expect(itemsAt(99)).toEqual([])
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 125 / 2, hard: true }])
+    expect(itemsAt(149)).toHaveLength(1)
+    expect(itemsAt(150)).toEqual([])
+  })
+
+  test('a thrown gadget to its end, when it never comes to rest', () => {
+    const itemsAt = framedAt(thrownGadget([150, 1]))
+
+    expect(itemsAt(899)).toHaveLength(1)
+    expect(itemsAt(900)).toEqual([])
+  })
+
+  test('a gadget from the sky as one, whoever it belongs to', () => {
+    const itemsAt = framedAt(itemOf({ class: 'a__AnimationSpikeBall', owner: 1, from: 100, to: 900 }))
+
+    expect(itemsAt(100)).toEqual([{ x: 0, y: 300 - 125 / 2, hard: false }])
+    expect(itemsAt(340)).toEqual([])
+  })
+
+  test('no gadget or weapon knocked out of a player’s hands', () => {
+    for (const name of ['a__AnimationSpikeBall', 'a__AnimationWeaponAxe']) {
+      const object = itemOf({ class: name, owner: null, from: 100, to: 900 })
+
+      object.transform.push([103, 1, 0, 0, 1, -23, 270])
+
+      expect(framedAt(object)(101)).toEqual([])
+    }
+  })
+
+  describe('a thrown weapon', () => {
+    // a weapon at each place given, one a step from 100
+    const thrown = (places: Array<[number, number]>): FramedObject => ({
+      ...itemOf({ class: 'a__AnimationWeaponAxe', owner: 1, from: 100, to: 100 + places.length }),
+      transform: places.map(([x, y], step) => [100 + step, 1, 0, 0, 1, x, y]),
+    })
+
+    // the places of one that moves by each speed given, for so many steps
+    const moving = (...speeds: Array<{ steps: number; x: number; y: number }>) => {
+      const places: Array<[number, number]> = [[0, 300]]
+
+      for (const { steps, x, y } of speeds) {
+        for (let step = 0; step < steps; step++) {
+          const [lastX, lastY] = places.at(-1) ?? [0, 300]
+
+          places.push([lastX + x, lastY + y])
+        }
+      }
+
+      return places
+    }
+
+    const lastFramedStep = (object: FramedObject) => {
+      const itemsAt = framedAt(object)
+      const steps = Array.from({ length: object.to - object.from + 5 }, (_, index) => object.from + index)
+
+      return steps.filter((step) => itemsAt(step).length > 0).at(-1)
+    }
+
+    test('whole, from the step it is thrown', () => {
+      const object = thrown(moving({ steps: 20, x: 30, y: 0 }))
+
+      expect(framedAt(object)(99)).toEqual([])
+      expect(framedAt(object)(100)).toEqual([{ x: 0, y: 300 - 160 / 2, hard: true }])
+    })
+
+    test('until it comes down on the ground and is slow', () => {
+      const object = thrown(moving({ steps: 10, x: 5, y: 30 }, { steps: 20, x: 5, y: -10 }))
+
+      expect(lastFramedStep(object)).toBe(110)
+    })
+
+    test('until its last step, when it comes down fast and skids on', () => {
+      const object = thrown(moving({ steps: 10, x: 20, y: 30 }, { steps: 20, x: 20, y: -7 }))
+
+      expect(lastFramedStep(object)).toBe(129)
+    })
+
+    // its art lands within a step, and makes up for what it lost of it in the next
+    test('by its speed two steps after it comes down', () => {
+      const fast = moving(
+        { steps: 10, x: 21, y: 25 },
+        { steps: 1, x: 5, y: 8 },
+        { steps: 1, x: 41, y: -6 },
+        { steps: 8, x: 20, y: -7 },
+      )
+
+      const slow = moving(
+        { steps: 10, x: 10, y: 30 },
+        { steps: 1, x: 2, y: 15 },
+        { steps: 1, x: 30, y: -5 },
+        { steps: 8, x: 10, y: -6 },
+      )
+
+      expect(lastFramedStep(thrown(fast))).toBe(119)
+      expect(lastFramedStep(thrown(slow))).toBe(110)
+    })
+
+    test('while it falls faster and faster', () => {
+      const fall = moving(...Array.from({ length: 20 }, (_, step) => ({ steps: 1, x: 0, y: step * 2 })))
+
+      expect(lastFramedStep(thrown(fall))).toBe(119)
+    })
+
+    test('whatever its art does as it leaves the hand', () => {
+      const object = thrown(moving({ steps: 1, x: 0, y: 12 }, { steps: 20, x: 5, y: 0 }))
+
+      expect(lastFramedStep(object)).toBe(120)
+    })
+
+    test('until it lands, also right after it is thrown', () => {
+      const object = thrown(moving({ steps: 2, x: 5, y: 30 }, { steps: 20, x: 5, y: -10 }))
+
+      expect(lastFramedStep(object)).toBe(102)
+    })
+
+    test('until a later landing, once it has slowed down', () => {
+      const skid = moving(
+        { steps: 10, x: 20, y: 30 },
+        { steps: 6, x: 20, y: -7 },
+        { steps: 6, x: 17, y: 7 },
+        { steps: 9, x: 17, y: -2 },
+      )
+
+      expect(lastFramedStep(thrown(skid))).toBe(122)
+    })
+
+    test('past a wall it bounces off', () => {
+      const object = thrown(moving({ steps: 10, x: 15, y: 0 }, { steps: 20, x: -15, y: 0 }))
+
+      expect(lastFramedStep(object)).toBe(129)
+    })
+
+    test('until it hits a player, where it hangs still, however slow it was', () => {
+      const object = thrown(moving({ steps: 10, x: 1, y: -2 }, { steps: 7, x: 0, y: 0 }, { steps: 10, x: 0, y: 4 }))
+
+      expect(lastFramedStep(object)).toBe(109)
+    })
+
+    test('until it hits a player, also right after it is thrown', () => {
+      const object = thrown(moving({ steps: 2, x: 30, y: 0 }, { steps: 7, x: 0, y: 0 }, { steps: 10, x: 0, y: 4 }))
+
+      expect(lastFramedStep(object)).toBe(101)
+    })
+
+    test('past the top of its arc, where it all but stands still', () => {
+      const arc = moving({ steps: 8, x: 0, y: -1 }, { steps: 3, x: 0, y: 0 }, { steps: 8, x: 0, y: 1 })
+
+      expect(lastFramedStep(thrown(arc))).toBe(118)
+    })
+  })
+
+  test('an item at the height the options give its class', () => {
+    const object = itemOf({ class: 'a__AnimationBoomerang', owner: null, from: 100, to: 900 })
+
+    expect(framedAt(object, 2, { itemHeights: { a__AnimationBoomerang: 40 } })(100)).toEqual([
+      { x: 0, y: 300 - 40 / 2, hard: false },
+    ])
+  })
+
+  describe('a crate a sidekick carries across the stage', () => {
+    // let go at 160, a little lower and to the side, from where it falls
+    const carried: FramedObject = {
+      ...itemOf({ class: 'a__AnimationWeaponCrate', owner: null, from: 100, to: 900 }),
+      transform: [
+        [100, 1, 0, 0, 1, 3000, 300],
+        [159, 1, 0, 0, 1, 640, 300],
+        [160, 1, 0, 0, 1, 700, 350],
+        [180, 1, 0, 0, 1, 700, 600],
+      ],
+    }
+
+    test('until it lets go, in any match', () => {
+      const itemsAt = framedAt(carried, 4)
+
+      expect(itemsAt(98)).toEqual([])
+      expect(itemsAt(99)).toEqual([{ x: 3000, y: 300 - 75 / 2, hard: false }])
+      expect(itemsAt(159)).toEqual([{ x: 640, y: 300 - 75 / 2, hard: false }])
+      expect(itemsAt(160)).toEqual([])
+    })
+
+    test('until it lets go further on and lower', () => {
+      const [start, end] = carried.transform
+      const itemsAt = framedAt({ ...carried, transform: [start, end, [160, 1, 0, 0, 1, 600, 350]] }, 4)
+
+      expect(itemsAt(159)).toHaveLength(1)
+      expect(itemsAt(160)).toEqual([])
+    })
+
+    test('and no crate that goes the other way', () => {
+      const [start, end] = carried.transform
+      const right = { ...carried, transform: [start, [159, 1, 0, 0, 1, 3600, 300]] as typeof carried.transform }
+
+      expect(end[5]).toBeLessThan(start[5])
+      expect(framedAt(right, 4)(120)).toEqual([])
+    })
+
+    test('and no gadget that moves the same way', () => {
+      expect(framedAt({ ...carried, class: 'a__AnimationBoomerang' }, 4)(120)).toEqual([])
+    })
+
+    test('until someone takes it from the sidekick', () => {
+      const itemsAt = framedAt({ ...carried, to: 182, transform: carried.transform.slice(0, 2) }, 4)
+
+      expect(itemsAt(159)).toHaveLength(1)
+      expect(itemsAt(160)).toEqual([])
+    })
+
+    test('for 5 seconds with two players, as every item from the sky', () => {
+      const itemsAt = framedAt(carried)
+
+      expect(itemsAt(98)).toEqual([])
+      expect(itemsAt(99)).toHaveLength(1)
+      expect(itemsAt(180)).toEqual([{ x: 700, y: 600 - 75 / 2, hard: false }])
+      expect(itemsAt(411)).toHaveLength(1)
+      expect(itemsAt(412)).toEqual([])
+    })
+
+    test('no longer than it is there, with two players', () => {
+      expect(framedAt({ ...carried, to: 182 })(181)).toHaveLength(1)
+      expect(framedAt({ ...carried, to: 182 })(182)).toEqual([])
+    })
+
+    test('for as long as it is carried, with two players', () => {
+      const slowly = {
+        ...carried,
+        transform: [carried.transform[0], [600, 1, 0, 0, 1, 640, 300]] as typeof carried.transform,
+      }
+
+      expect(framedAt(slowly)(600)).toHaveLength(1)
+      expect(framedAt(slowly)(601)).toEqual([])
+    })
+  })
+
+  test('no item with more than two players', () => {
+    for (const name of ['a__AnimationWeaponCrate', 'a__AnimationBoomerang']) {
+      expect(framedAt(itemOf({ class: name, owner: null, from: 100, to: 900 }), 3)(200)).toEqual([])
+    }
+
+    expect(framedAt(itemOf({ class: 'a__AnimationWeaponAxe', owner: 1, from: 100, to: 900 }), 3)(200)).toEqual([])
+    expect(framedAt(thrownGadget(), 3)(200)).toEqual([])
+  })
+
+  test('nothing that is no item', () => {
+    expect(framedAt(itemOf({ class: 'a_JumpDust01', owner: null, from: 100, to: 900 }))(200)).toEqual([])
+  })
 })
 
 // two players over 3000 steps, sampled every 4, in whole numbers only so the track is the same on every machine: one

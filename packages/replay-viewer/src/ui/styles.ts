@@ -21,7 +21,16 @@ function isThemeName(name: string): name is ThemeName {
 }
 
 // set by the viewer itself on its own elements, so they need no default
-const ownProperties = new Set(['reserved', 'player'])
+const ownProperties = new Set([
+  'reserved',
+  'player',
+  'switches',
+  'menu-room',
+  'menu-rows',
+  'menu-whole',
+  'menu-cut',
+  'menu-height',
+])
 
 function withFallbacks(css: string): string {
   return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
@@ -105,7 +114,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-state-picture { position: absolute; inset: 0; background: left top / cover no-repeat; }
 .btv-state-picture[data-dimmed='true'] { opacity: 0.45; }
 .btv-state > :not(.btv-state-picture) { position: relative; }
-/* over the map, so its words are outlined as the damage over a player is */
+/* over the map, so its words are outlined */
 .btv-state-line, .btv-lineup-about, .btv-lineup-name, .btv-lineup-legend {
   color: rgba(255, 255, 255, 0.95); paint-order: stroke fill; -webkit-text-stroke: 3px rgba(8, 9, 11, 0.9);
 }
@@ -136,7 +145,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-lineup-legend { font-size: 12px; margin-top: -6px; }
 /* a replay that never plays needs no room for a match */
 .btv-stage[data-compact='true'] { min-height: 196px; }
-/* over the level's art, so it is outlined as the damage over a player is */
+/* over the level's art, so it is outlined */
 .btv-note {
   position: absolute; left: 12px; top: 10px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap;
   align-items: center; gap: 2px 10px; color: rgba(255, 255, 255, 0.92); font-size: 13px; font-weight: 600;
@@ -144,6 +153,71 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-note-share { font-variant-numeric: tabular-nums; }
 .btv-note .btv-button { -webkit-text-stroke: 0; pointer-events: auto; }
+/* for screen readers alone */
+.btv-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the game's HUD. one em is a portrait, which follows the stage's width */
+.btv-hud {
+  position: absolute; inset: 0 0 auto; padding: 0.2em 0.4em; box-sizing: border-box; pointer-events: none;
+  font-size: max(24px, 3.67cqw); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+  /* the KO in the middle, or left of it where the players leave no room */
+  display: grid; grid-template-columns: minmax(0, 1fr) fit-content(100%) minmax(max-content, 1fr); column-gap: 0.4em;
+}
+.btv-hud-rows { grid-area: 1 / 3; justify-self: end; display: flex; flex-direction: column; align-items: end; gap: 0.12em; }
+.btv-hud-players { display: flex; gap: 0.3em; margin: 0; padding: 0; list-style: none; }
+/* the second row stands half a portrait to the left, as the second team in the game */
+.btv-hud-players + .btv-hud-players { margin-right: 0.6em; }
+/* every name and number lies over every head, however wide its hat */
+.btv-hud-rows, .btv-ko { isolation: isolate; }
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage, .btv-hud-loss, .btv-ko-word { z-index: 1; }
+.btv-hud-player { display: flex; flex-direction: column; align-items: center; gap: 0.07em; }
+.btv-hud-face { position: relative; display: block; width: 1em; height: 1em; }
+.btv-hud-portrait {
+  display: block; width: 1em; height: 1em; box-sizing: border-box; overflow: hidden;
+  border: 0.05em solid var(--btv-player); border-radius: 50%;
+  background: color-mix(in srgb, var(--btv-player) 45%, #17191d);
+}
+.btv-hud-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+/* a head from the match's art stands out over its disc, and the ring stays behind it */
+.btv-hud-portrait[data-head] {
+  position: relative; overflow: visible; border: 0; box-shadow: inset 0 0 0 0.05em var(--btv-player);
+}
+.btv-hud-portrait[data-head] img { position: absolute; max-width: none; object-fit: fill; }
+.btv-hud-arc {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round;
+}
+.btv-hud-arc-edge { stroke: rgba(8, 9, 11, 0.9); stroke-width: 17; }
+.btv-hud-arc-fill { stroke-width: 11; }
+.btv-hud-name, .btv-hud-stocks, .btv-hud-damage {
+  color: #fff; paint-order: stroke fill; -webkit-text-stroke: 0.22em rgba(8, 9, 11, 0.9);
+}
+/* white in the thin teal the name over the player has */
+.btv-hud-name {
+  position: relative; color: #ecfefe; font-size: max(9px, 0.27em); font-weight: 700;
+  letter-spacing: 0.04em; -webkit-text-stroke: 0.2em #20707f;
+}
+.btv-hud-stocks { position: absolute; left: -8%; bottom: -3%; font-size: max(10px, 0.36em); font-style: italic; }
+.btv-hud-damage { position: absolute; right: -16%; top: 14%; font-size: max(10px, 0.34em); font-style: italic; }
+.btv-hud-loss {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.72em;
+}
+.btv-hud-loss, .btv-ko-word {
+  color: #f0141e; font-style: italic; paint-order: stroke fill; -webkit-text-stroke: 0.14em rgba(70, 0, 6, 0.95);
+}
+/* larger than the corner, as in the game */
+.btv-ko {
+  grid-area: 1 / 2; align-self: start; display: flex; align-items: end; gap: 0.16em; font-size: 1.25em;
+}
+/* the game sets a head a little lower here than in the corner */
+.btv-ko .btv-hud-portrait[data-head] img { transform: translate(-0.023em, 0.063em); }
+/* its slant leans it to the right, so it stands a little to the left to sit in the middle */
+.btv-ko-word { flex: none; margin: 0 0.06em 0.5em -0.06em; font-size: 0.5em; transform: rotate(-8deg); }
+/* the one knocked out stands back, in the ring of their own colour */
+.btv-ko [data-face='ko'] img { filter: grayscale(1) brightness(0.85); }
+/* its coming and going is set from the step, so someone who asked for less motion gets none here */
+@media (prefers-reduced-motion: reduce) {
+  .btv-ko { opacity: 1 !important; }
+  .btv-ko-word { scale: 1 !important; }
+}
 .btv-start {
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
@@ -222,10 +296,24 @@ export const VIEWER_CSS = withFallbacks(`
   flex-direction: column; background: var(--btv-control); border: 1px solid var(--btv-line);
   border-radius: var(--btv-radius); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
 }
-.btv-view .btv-menu-panel { min-width: 17em; }
+.btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + var(--btv-switches)); min-width: 17em; }
+/* where a menu has only so much room it scrolls. one that doesn't fit ends halfway a row, so what is left to scroll to
+   shows. a row is 2.3em, unless its label wraps */
+.btv-menu-panel { --btv-menu-height: var(--btv-menu-room); }
+@supports (height: round(down, 1px, 1px)) {
+  .btv-view .btv-menu-panel {
+    --btv-menu-whole: calc(var(--btv-menu-rows) * 2.3em + 19px);
+    --btv-menu-cut: calc(round(down, var(--btv-menu-room) - 1.15em - 15px, 2.3em) + 1.15em + 15px);
+    --btv-menu-height: max(
+      var(--btv-menu-cut),
+      var(--btv-menu-room) - 1000 * max(0px, var(--btv-menu-whole) - var(--btv-menu-room))
+    );
+  }
+}
 /* up to the top of the screen, from the bar's top edge */
 .btv:fullscreen .btv-menu-panel {
-  max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; box-sizing: border-box;
+  --btv-menu-room: calc(100vh - var(--btv-reserved) + 40px);
+  max-height: var(--btv-menu-height); overflow-y: auto; box-sizing: border-box;
 }
 .btv-menu-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 8px;
@@ -259,9 +347,11 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-toggle input:checked ~ .btv-check { opacity: 1; }
 /* in two columns before the stage gets too low for all of them under each other */
 @container (max-width: 680px) {
-  .btv-view .btv-menu-panel { min-width: 28em; }
+  .btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + round(up, var(--btv-switches) / 2, 1)); min-width: 28em; }
   .btv-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
-  .btv-toggle { white-space: normal; }
+  /* the tick goes before its label, as after it it's as close to the one beside it */
+  .btv-toggle { white-space: normal; justify-content: flex-start; gap: 8px; }
+  .btv-check { order: -1; }
 }
 @container (max-width: 560px) {
   .btv-bar-note { gap: 6px; }
@@ -279,6 +369,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }
   .btv-note { left: 8px; top: 6px; font-size: 11px; }
+  .btv-ko { font-size: 1em; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
@@ -292,7 +383,9 @@ export const VIEWER_CSS = withFallbacks(`
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
   .btv-menu { position: static; }
   .btv-view .btv-menu-panel {
-    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: calc(100% - 64px); overflow-y: auto;
+    --btv-menu-rows: calc(2 + round(up, var(--btv-switches) / 2, 1)); --btv-menu-room: calc(100% - 64px);
+    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: var(--btv-menu-height); overflow-y: auto;
+    box-sizing: border-box;
   }
   .btv:fullscreen .btv-menu-panel { bottom: calc(100% - 48px); }
 }

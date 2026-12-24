@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
-import { damageColor, stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
+import { namePointOf, nameScaleOf, stackNames } from '../src/draw/draw-names'
 import { hitboxPartsAt } from '../src/hitbox-runs'
 import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
@@ -15,7 +15,7 @@ import { availableOverlays } from '../src/ui/Controls'
 import { formatClock, formatDuration } from '../src/ui/format'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
 import { trackKeyStep } from '../src/ui/Track'
-import { viewerTimeline } from './fixture'
+import { timelineWithSidekick, viewerTimeline } from './fixture'
 
 const timeline = timelineFromReplay(viewerTimeline())
 
@@ -71,6 +71,9 @@ describe('prepareMatch', () => {
 
   test('offers the overlays the timeline has data for', () => {
     expect(match.has).toEqual({
+      knockouts: false,
+      shakes: false,
+      sidekicks: false,
       inputs: true,
       hitboxes: false,
       stage: false,
@@ -79,7 +82,38 @@ describe('prepareMatch', () => {
       stun: true,
     })
 
-    expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
+    expect(availableOverlays(match)).toEqual(['hud', 'names', 'inputs', 'trail', 'path', 'stun'])
+  })
+
+  test('offers the KO line for a match that says who knocked out whom', () => {
+    const offersWith = (killer: number | null) => {
+      const events = [{ step: 400, type: 'ko', player: 1, killer }]
+
+      return availableOverlays(prepareMatch({ ...viewerTimeline(), events })).includes('knockouts')
+    }
+
+    expect(offersWith(2)).toBe(true)
+    // they fell out alone
+    expect(offersWith(1)).toBe(false)
+    expect(offersWith(null)).toBe(false)
+  })
+
+  test("offers the screen shake for the api's shakes", () => {
+    const withShakes = prepareMatch({ ...viewerTimeline(), shakes: [[300, 9]] })
+
+    expect(availableOverlays(withShakes)).toContain('shake')
+    expect(availableOverlays(prepareMatch({ ...viewerTimeline(), shakes: [] }))).not.toContain('shake')
+  })
+
+  test('offers the sidekicks only with art that can draw them', () => {
+    const withSidekick = prepareMatch(timelineWithSidekick())
+    const art = { drawPlayer: () => {} }
+    const drawSidekick = () => {}
+
+    expect(availableOverlays(withSidekick, { ...art, drawSidekick })).toContain('sidekicks')
+    expect(availableOverlays(match, { ...art, drawSidekick })).not.toContain('sidekicks')
+    expect(availableOverlays(withSidekick, art)).not.toContain('sidekicks')
+    expect(availableOverlays(withSidekick, undefined)).not.toContain('sidekicks')
   })
 
   test("offers the hurtbox, launch and stun overlays for the api's hurtboxes and launches", () => {
@@ -91,7 +125,17 @@ describe('prepareMatch', () => {
     const withBoth = prepareMatch({ ...source, state: withoutHitstun, hurtboxes, launches })
 
     expect(withBoth.has).toMatchObject({ hurtboxes: true, launches: true, stun: false })
-    expect(availableOverlays(withBoth)).toEqual(['hud', 'inputs', 'trail', 'path', 'hurtboxes', 'launches', 'stun'])
+
+    expect(availableOverlays(withBoth)).toEqual([
+      'hud',
+      'names',
+      'inputs',
+      'trail',
+      'path',
+      'hurtboxes',
+      'launches',
+      'stun',
+    ])
   })
 
   test("offers the hitbox overlay for the api's hitboxes, and finds each part out at a step", () => {
@@ -267,9 +311,13 @@ test('the game camera plays at the playback speed, built once per speed', () => 
 })
 
 test('the theme properties are read with their defaults, never declared, so a parent can set them', () => {
-  expect(VIEWER_CSS).not.toMatch(/--btv-[a-z-]+\s*:/)
-  // all but the stage's shape, the room under it and a player's colour, which the viewer sets on its own elements
-  expect(VIEWER_CSS).not.toMatch(/var\(--btv-(?!(aspect|reserved|player)\))[a-z-]+\)/)
+  const declared = [...VIEWER_CSS.matchAll(/--btv-([a-z-]+)\s*:/g)].map(([, name]) => name)
+  // the stage's shape, the room under it, a player's colour and how tall a menu may be are the viewer's own
+  const isOwn = /^(aspect|reserved|player|switches|menu-(room|rows|whole|cut|height))$/
+  const withoutDefault = [...VIEWER_CSS.matchAll(/var\(--btv-([a-z-]+)\)/g)].map(([, name]) => name)
+
+  expect(declared.filter((name = '') => name in THEME_DEFAULTS)).toEqual([])
+  expect(withoutDefault.filter((name = '') => !isOwn.test(name))).toEqual([])
   expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
 })
 
@@ -376,25 +424,9 @@ describe('knockouts', () => {
   })
 })
 
-describe('damage tags', () => {
-  test('damage runs from white through orange to dark red, as in the game', () => {
-    expect(damageColor(0)).toBe('rgb(255, 255, 255)')
-    expect(damageColor(100)).toBe('rgb(255, 157, 58)')
-    expect(damageColor(125)).toBe('rgb(248, 115, 57)')
-    expect(damageColor(400)).toBe('rgb(178, 24, 42)')
-  })
-
-  test('shrink with the stage, faster below a tablet, down to 0.62 on a phone', () => {
-    expect(tagSizeFor(1920)).toBe(1)
-    expect(tagSizeFor(1120)).toBe(0.875)
-    expect(tagSizeFor(960)).toBe(0.75)
-    expect(tagSizeFor(660)).toBeCloseTo(0.685)
-    expect(tagSizeFor(358)).toBe(0.62)
-  })
-
+describe('the names over players', () => {
   const pose = { animationIndex: 0, frame: 0, facingRight: true, x: 100, y: 1000, weapon: 'Unarmed' }
-  const identity: Matrix = [1, 0, 0, 1, 0, 0]
-  const place = { levelToCanvas: identity, pixelRatio: 2, size: 1 }
+  const place = { levelToCanvas: [0.5, 0, 0, 0.5, 10, 20] as Matrix, scale: 0.5 }
 
   const bubbleAt = (y: number) => ({
     slot: '1',
@@ -407,42 +439,88 @@ describe('damage tags', () => {
     zoom: 1,
   })
 
-  test('sit over the head, clear of a raised weapon', () => {
-    expect(tagPointOf(pose, undefined, place)).toEqual({
-      x: 100,
-      y: 1000 - 215 - 20,
-    })
+  test('grow and shrink with the camera, down to letters of 11 px', () => {
+    const scaleAt = (scale: number, pixelRatio: number) => nameScaleOf([scale, 0, 0, scale, 0, 0], pixelRatio)
+
+    expect(scaleAt(1.2, 2)).toBe(1.2)
+    expect(scaleAt(0.4, 1)).toBe(0.4)
+    expect(scaleAt(0.1, 1)).toBeCloseTo(11 / 47)
+    expect(scaleAt(0.1, 2)).toBeCloseTo(22 / 47)
   })
 
-  test('keep a smaller gap over the head when they shrink', () => {
-    expect(tagPointOf(pose, undefined, { ...place, size: 0.62 })).toEqual({ x: 100, y: 1000 - 215 - 10 * 2 * 0.62 })
+  test("sit over the head as high as the game's", () => {
+    expect(namePointOf(pose, undefined, place)).toEqual({ x: 60, y: (1000 - 216) / 2 + 20 })
   })
 
-  test('go under a bubble at the top edge, and never run off the top', () => {
-    const tagHeight = (13 + 18 + 2) * 2
+  test('go over a bubble, and under one at the top edge', () => {
+    const height = 38 / 2
 
-    expect(tagPointOf(pose, bubbleAt(60), place)).toEqual({ x: 100, y: 110 + 20 + tagHeight })
-    expect(tagPointOf({ ...pose, y: 230 }, undefined, place)).toEqual({ x: 100, y: tagHeight })
+    const over = { x: 60, y: (600 - 50 - 10) / 2 + 20, isUnderBubble: false }
+    const under = { x: 60, y: (20 + 50 + 10) / 2 + 20 + height, isUnderBubble: true }
+
+    expect(namePointOf(pose, bubbleAt(600), place)).toEqual(over)
+    expect(namePointOf(pose, bubbleAt(20), place)).toEqual(under)
+  })
+
+  test('leave the picture with a player at the top edge', () => {
+    expect(namePointOf({ ...pose, y: 150 }, undefined, place)).toEqual({ x: 60, y: (150 - 216) / 2 + 20 })
   })
 })
 
-test('tags of players standing together stack, the lower one staying put', () => {
+test('names of players standing together stack, the lower one staying put', () => {
   const together = [
     { x: 100, y: 300, width: 80 },
     { x: 130, y: 310, width: 80 },
     { x: 400, y: 300, width: 80 },
   ]
 
-  expect(stackTags(together, 40, 2).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
+  expect(stackNames(together, 40, 2).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
 })
 
-test('tags held at the top edge stack downwards instead of off the stage', () => {
-  const atTop = [
-    { x: 100, y: 40, width: 80 },
-    { x: 120, y: 40, width: 80 },
+test('names leave the top of the picture together, neither pushed back onto the players', () => {
+  const leaving = [
+    { x: 100, y: -4, width: 80 },
+    { x: 120, y: -10, width: 80 },
   ]
 
-  expect(stackTags(atTop, 40, 2).map((box) => box.y)).toEqual([40, 40 + 40 + 2])
+  expect(stackNames(leaving, 40, 2).map((box) => box.y)).toEqual([-4, -4 - 40 - 2])
+})
+
+test('a name passes every name in its way', () => {
+  const pile = [
+    { x: 100, y: 280, width: 80 },
+    { x: 110, y: 300, width: 80 },
+    { x: 120, y: 290, width: 80 },
+  ]
+
+  expect(stackNames(pile, 40, 2).map((box) => box.y)).toEqual([300 - 2 * 42, 300, 300 - 42])
+})
+
+test('a name under a bubble goes up past the name of a player in the level, not down onto their head', () => {
+  const names = [
+    { x: 100, y: 90, width: 80, isUnderBubble: true },
+    { x: 120, y: 100, width: 80 },
+  ]
+
+  expect(stackNames(names, 40, 2).map((box) => box.y)).toEqual([100 - 42, 100])
+
+  // also when the first in its way is under a bubble
+  const pile = [
+    { x: 100, y: 90, width: 80, isUnderBubble: true },
+    { x: 110, y: 88, width: 80, isUnderBubble: true },
+    { x: 120, y: 130, width: 80 },
+  ]
+
+  expect(stackNames(pile, 40, 2).map((box) => box.y)).toEqual([90, 90 - 42, 130])
+})
+
+test('names under bubbles at the top edge stack downwards, off the bubbles', () => {
+  const underBubbles = [
+    { x: 100, y: 90, width: 80, isUnderBubble: true },
+    { x: 120, y: 90, width: 80, isUnderBubble: true },
+  ]
+
+  expect(stackNames(underBubbles, 40, 2).map((box) => box.y)).toEqual([90, 90 + 40 + 2])
 })
 
 describe('keys', () => {

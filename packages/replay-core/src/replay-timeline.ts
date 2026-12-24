@@ -1,9 +1,13 @@
 // the replay api's timeline (GET /v1/replays/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
+import { keepTurning } from './falling-items.ts'
 import { hurtboxTracksOf } from './hurtboxes.ts'
+import { motionTracksOf } from './motion.ts'
+import type { Sidekick, SidekickState } from './sidekicks.ts'
 import { stageFromReplay } from './stage.ts'
 import type { LineObject, Timeline } from './timeline.ts'
+import type { LevelTint } from './tint.ts'
 
 type Series<Value> = Array<[number, Value]>
 
@@ -36,6 +40,7 @@ export type ReplayPlayerState = {
   lastHit?: Series<number>
   input?: Series<string[]>
   look?: Series<number>
+  order?: Series<number>
 }
 
 export type ReplayObject = {
@@ -47,12 +52,30 @@ export type ReplayObject = {
   class: string
   look?: number | null
   behind?: boolean
+  order?: Series<number>
   animation: AnimationRun[]
   transform: Array<[number, number, number, number, number, number, number]>
   alpha?: Series<number>
+  // the level's colour on a companion, null for any other object
+  tint?: LevelTint | null
 }
 
-export type ReplayEvent = { step: number; type: string }
+// the sidekick a player has. area is [x, y, width, height], where it flies while it waits; transform is there only
+// while it carries, drops or passes, since the game draws it by the camera the rest of the time
+export type ReplaySidekick = {
+  slot: number
+  file: string
+  class: string
+  look: number | null
+  tint: LevelTint | null
+  area: [number, number, number, number]
+  states: Series<SidekickState>
+  animation: AnimationRun[]
+  transform: Array<[number, number, number, number, number, number, number]>
+}
+
+// a ko names the player knocked out and who did it, null for nobody
+export type ReplayEvent = { step: number; type: string; player?: number; killer?: number | null }
 
 // [x1, y1, x2, y2]
 type CollisionLine = [number, number, number, number]
@@ -165,26 +188,29 @@ export type ReplayTimelineInput = {
   objectLooks?: ReplayLook[]
   // null from older parser versions, whose camera bounds cameraBoundsOf guesses from the players
   stage?: ReplayStage | null
-  // null from older parser versions. hurtboxes and launches are read into the Timeline; motion and hitboxes are read
-  // from here as they are
+  // null from older parser versions. motion, hurtboxes and launches are read into the Timeline; hitboxes are read from
+  // here as they are
   motion?: ReplayMotion[] | null
   hitboxes?: ReplayHitboxRun[] | null
   hurtboxes?: ReplayHurtbox[] | null
   launches?: ReplayLaunch[] | null
   // null from older parser versions. not read into the Timeline
   casts?: ReplayCast[] | null
+  // null from older parser versions
+  shakes?: Series<number> | null
+  sidekicks?: ReplaySidekick[] | null
 }
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
 
-function objectOf(object: ReplayObject): LineObject {
+function objectOf(object: ReplayObject, animations: AnimationName[]): LineObject {
   const line: LineObject = {
     from: object.from,
     to: object.to,
     owner: object.owner,
     file: object.file,
     class: object.class,
-    animation: object.animation,
+    animation: keepTurning(object.animation, object.to, (index) => animations[index]?.name),
     transform: object.transform,
   }
 
@@ -196,11 +222,23 @@ function objectOf(object: ReplayObject): LineObject {
     line.behind = true
   }
 
+  if (object.order && object.order.length > 0) {
+    line.order = object.order
+  }
+
   if (object.alpha && object.alpha.length > 0) {
     line.alpha = object.alpha
   }
 
+  if (object.tint) {
+    line.tint = object.tint
+  }
+
   return line
+}
+
+function sidekickOf({ look, tint, area: [x, y, width, height], ...sidekick }: ReplaySidekick): Sidekick {
+  return { ...sidekick, area: { x, y, width, height }, look: look ?? undefined, tint: tint ?? undefined }
 }
 
 function stateOf(players: ReplayPlayerState[]): Timeline['state'] {
@@ -226,6 +264,8 @@ function positionsOf(positions: ReplayTimelineInput['positions']): Timeline['pos
 // timelineFromReplay reads a replay api timeline into the shape poseAt, objectsAt, cameraTrack and the rest take. the
 // arrays are shared with the input, not copied
 export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
+  const objectAnimations = replay.objectAnimations ?? []
+
   const timeline: Timeline = {
     stepMs: replay.stepMs,
     startStep: replay.startStep,
@@ -233,12 +273,16 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
     animations: replay.animations.map(nameOf),
     state: stateOf(replay.state),
     positions: positionsOf(replay.positions),
-    objectAnimations: (replay.objectAnimations ?? []).map(nameOf),
-    objects: (replay.objects ?? []).map(objectOf),
+    objectAnimations: objectAnimations.map(nameOf),
+    objects: (replay.objects ?? []).map((object) => objectOf(object, objectAnimations)),
   }
 
   if (replay.stage) {
     timeline.stage = stageFromReplay(replay.stage)
+  }
+
+  if (replay.motion && replay.motion.length > 0) {
+    timeline.motion = motionTracksOf(replay.motion)
   }
 
   if (replay.hurtboxes && replay.hurtboxes.length > 0) {
@@ -247,6 +291,14 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
 
   if (replay.launches && replay.launches.length > 0) {
     timeline.launches = replay.launches
+  }
+
+  if (replay.shakes && replay.shakes.length > 0) {
+    timeline.shakes = replay.shakes
+  }
+
+  if (replay.sidekicks && replay.sidekicks.length > 0) {
+    timeline.sidekicks = replay.sidekicks.map(sidekickOf)
   }
 
   // tints are worked out only when the clock is known at all (src/tint.ts)

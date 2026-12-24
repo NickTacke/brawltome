@@ -4,9 +4,8 @@ import type { KeyAction } from './keyboard'
 import { keyActionOf } from './keyboard'
 import { isHandledByPage } from './page-keys'
 import { useLatest } from './use-latest'
+import { hasKeys, isInViewer } from './viewer-focus'
 
-// the keys belong to the viewer while focus is inside it, or while nothing has focus and the viewer was the last thing
-// clicked, so two viewers on a page never both take a key
 export function useViewerKeys(
   rootRef: RefObject<HTMLElement | null>,
   isEnabled: boolean,
@@ -22,10 +21,7 @@ export function useViewerKeys(
     let wasClickedLast = false
 
     const onPointerDown = (event: PointerEvent) => {
-      const root = rootRef.current
-
-      // a viewer that failed has no root, which must not match a click outside every viewer
-      wasClickedLast = root !== null && event.target instanceof Element && event.target.closest('.btv') === root
+      wasClickedLast = isInViewer(rootRef.current, event.target)
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -34,12 +30,7 @@ export function useViewerKeys(
         return
       }
 
-      const root = rootRef.current
-      const focused = document.activeElement
-      // only the innermost viewer takes the key when one sits inside another's children
-      const hasFocus = root !== null && focused?.closest('.btv') === root
-      const isIdle = (focused === null || focused === document.body) && wasClickedLast
-      const action = hasFocus || isIdle ? keyActionOf(event) : undefined
+      const action = hasKeys(rootRef.current, wasClickedLast) ? keyActionOf(event) : undefined
 
       if (!action) {
         return

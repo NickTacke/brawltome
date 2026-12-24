@@ -3,14 +3,14 @@
 // without it, or once that context is lost, a 2D canvas does the same sum over its pixels (src/compose.ts). browser
 // only
 
+import type { Canvas } from './canvas.ts'
+import { canvasOf } from './canvas.ts'
 import type { PieceRect, SheetPixels } from './compose.ts'
 import { composePiece, MAX_WEIGHT_SHEETS, MAX_WEIGHTS } from './compose.ts'
 
 // ColoredPiece is a piece of a weighted sheet with the colours its weights take in a look, in the order of its
 // weights; a piece with none keeps the base's colours
 export type ColoredPiece = PieceRect & { colors: number[] }
-
-type Canvas = OffscreenCanvas | HTMLCanvasElement
 
 // decodeWeighted decodes a weighted sheet's base or weight sheet as it was stored: plain colours, as the sum needs
 // them, and no colour space conversion, so a weight stays the number it was drawn as
@@ -71,14 +71,6 @@ export async function decodeImages(base: Blob, weights: Blob[]): Promise<Weighte
 
 export async function composeSheet(images: WeightedImages, pieces: ColoredPiece[]): Promise<ImageBitmap> {
   return (await composeOnGpu(images, pieces)) ?? composeOnCanvas(images, pieces)
-}
-
-function canvasOf(width: number, height: number): Canvas {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    return new OffscreenCanvas(width, height)
-  }
-
-  return Object.assign(document.createElement('canvas'), { width, height })
 }
 
 function bitmapOf(canvas: Canvas): Promise<ImageBitmap> {

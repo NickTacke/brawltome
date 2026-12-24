@@ -3,10 +3,13 @@ import type { ReplayTimelineInput } from '../src/index.ts'
 import {
   cameraBoundsOf,
   cameraTrack,
+  drawOrderAt,
   hurtboxesAt,
   launchesAt,
   objectsAt,
   poseAt,
+  shakeAt,
+  sidekickTrack,
   timelineFromReplay,
 } from '../src/index.ts'
 import {
@@ -14,7 +17,7 @@ import {
   replayHitboxes,
   replayHurtboxes,
   replayLaunches,
-  replayMotion,
+  replaySidekick,
   replayStage,
   replayTimeline,
 } from './replay-timeline-fixture.ts'
@@ -40,7 +43,7 @@ describe('timelineFromReplay', () => {
     expect(timeline.objectAnimations).toEqual([['a_DashForward', 'Ready']])
   })
 
-  test('drops what a line leaves out: a null look, an empty alpha, a null clock', () => {
+  test('drops what a line leaves out: a null look, an empty alpha or order, a null clock', () => {
     const input = replayTimeline()
     const timeline = timelineFromReplay(input)
 
@@ -51,6 +54,10 @@ describe('timelineFromReplay', () => {
       file: 'SFX_1.swf',
       class: 'a_DashForward',
       behind: true,
+      order: [
+        [20, 0],
+        [30, 2],
+      ],
       animation: [[20, 0, 0, 1]],
       transform: [
         [20, 1, 0, 0, 1, 0, 0],
@@ -58,8 +65,11 @@ describe('timelineFromReplay', () => {
       ],
     })
 
+    const older = { ...input, stepZeroTime: null, objects: [{ ...input.objects[0], order: [] }] }
+
     expect(timeline.stepZeroTime).toBe(2000)
-    expect('stepZeroTime' in timelineFromReplay({ ...input, stepZeroTime: null })).toBe(false)
+    expect('stepZeroTime' in timelineFromReplay(older)).toBe(false)
+    expect('order' in (timelineFromReplay(older).objects?.[0] ?? {})).toBe(false)
   })
 
   test('plays back like a line: poses, objects and the camera', () => {
@@ -73,6 +83,16 @@ describe('timelineFromReplay', () => {
     const track = cameraTrack(timeline, { x: -2000, y: -1500, width: 6000, height: 3000 })
 
     expect(track.at(50)).toBeDefined()
+  })
+
+  test("reads the api's order, so drawOrderAt finds it", () => {
+    const timeline = timelineFromReplay(replayTimeline())
+
+    const drawnAt = (step: number) =>
+      drawOrderAt(timeline, step, objectsAt(timeline, step)).map(({ slot }) => slot ?? 'the object')
+
+    expect(drawnAt(29)).toEqual(['the object', 1, 2])
+    expect(drawnAt(30)).toEqual([1, 'the object', 2])
   })
 
   test('leaves the stage out when the timeline carries none', () => {
@@ -96,10 +116,33 @@ describe('timelineFromReplay', () => {
     expect('hurtboxes' in timeline || 'launches' in timeline).toBe(false)
   })
 
-  test("leaves the api's motion and hitboxes out of the timeline", () => {
-    const timeline = timelineFromReplay({ ...replayTimeline(), motion: replayMotion(), hitboxes: replayHitboxes() })
+  test("reads the api's shakes, so shakeAt finds them", () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), shakes: [[40, 6]] })
 
-    expect('motion' in timeline || 'hitboxes' in timeline).toBe(false)
+    expect(shakeAt(timeline, 40)).toBeDefined()
+    expect('shakes' in timelineFromReplay({ ...replayTimeline(), shakes: [] })).toBe(false)
+  })
+
+  test("reads the api's sidekicks, so sidekickTrack shows them", () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), sidekicks: [replaySidekick()] })
+    const view = { x: 0, y: 0, width: 100, height: 100 }
+
+    expect(timeline.sidekicks?.[0]).toMatchObject({ area: { x: -40, y: -30, width: 80, height: 20 }, look: undefined })
+    expect(sidekickTrack(timeline, () => view).at(20, view)).toMatchObject([{ slot: 1, state: 'carrying' }])
+    expect('sidekicks' in timelineFromReplay({ ...replayTimeline(), sidekicks: null })).toBe(false)
+  })
+
+  test('colours a companion as the level does, and no other object', () => {
+    const input = replayTimeline()
+    const [object] = input.objects
+    const tinted = { ...input, objects: [{ ...object, tint: [0, 0x543544, 0.24] as [number, number, number] }] }
+
+    expect(objectsAt(timelineFromReplay(tinted), 25)[0]?.tint?.add).toEqual([20, 12, 16])
+    expect(objectsAt(timelineFromReplay(input), 25)[0]?.tint).toBeUndefined()
+  })
+
+  test("leaves the api's hitboxes out of the timeline", () => {
+    expect('hitboxes' in timelineFromReplay({ ...replayTimeline(), hitboxes: replayHitboxes() })).toBe(false)
   })
 
   test("takes the api's casts and leaves them out of the timeline", () => {

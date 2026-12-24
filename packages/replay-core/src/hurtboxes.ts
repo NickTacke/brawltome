@@ -1,5 +1,6 @@
 // the replay api's hurtboxes (ReplayHurtbox) read into a capsule per step, and the capsules at a step. no Node APIs
 import type { ReplayHurtbox } from './replay-timeline.ts'
+import { runningSums } from './running-sums.ts'
 import type { Timeline } from './timeline.ts'
 
 // every point within radius of the line between the two ends, in level units, y down
@@ -12,21 +13,6 @@ export type Hurtbox = Capsule & { slot: number }
 
 // the api's lists count tenths of a level unit
 const perUnit = 10
-
-// each number is the change since the last step that had one, the first from 0
-function runningSums(changes: Array<number | null>): Array<number | null> {
-  let sum = 0
-
-  return changes.map((change) => {
-    if (change === null) {
-      return null
-    }
-
-    sum += change
-
-    return sum
-  })
-}
 
 function trackOf(hurtbox: ReplayHurtbox): HurtboxTrack {
   const x = runningSums(hurtbox.x)

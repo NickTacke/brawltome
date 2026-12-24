@@ -1,6 +1,5 @@
 import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
-import type { ArtAdapter } from './art-adapter'
 import type { ArtFetch, ArtProgress } from './brawltome-art/art-options'
 import { askingOnce } from './brawltome-art/ask-once'
 import { brawltomeArtOver } from './brawltome-art/brawltome-art'
@@ -10,14 +9,17 @@ import { lateErrors } from './late-errors'
 import type { PlayerInfo } from './match'
 import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
 import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
+import type { Head } from './portraits'
 import type { PageColors } from './slot-colors'
 import { matchColors } from './slot-colors'
 import { frameMessageOf, isOnItsWay } from './source/frame-message'
 import type { Playable } from './source/playable'
 import { LOAD_FAILED_NOTE, LOADING_MAP_NOTE, playableOf } from './source/playable'
 import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/replay-answer'
+import { tilePictureOf } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
 import { useWait, waitingIdOf } from './source/wait'
+import type { StandInArt } from './stand-in-art/stand-in-art'
 import { standInArt } from './stand-in-art/stand-in-art'
 import { FrameState } from './ui/FrameState'
 import { IdleBar } from './ui/IdleBar'
@@ -41,7 +43,11 @@ export type ReplayViewerProps = ViewOptions & {
 // art that arrives within this never follows a flash of the players' portraits
 const standInAfterMs = 1200
 
-function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined): PlayerInfo[] {
+type Heads = ReadonlyMap<number, Head>
+
+const noHeads: Heads = new Map()
+
+function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined, heads: Heads): PlayerInfo[] {
   const colors = matchColors(match.players, match.hasTeams, pageColors)
 
   return match.players.map((player) => ({
@@ -49,6 +55,9 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined):
     name: player.name,
     color: colors.get(player.slot),
     side: player.side,
+    portraitUrl: player.portraitUrl,
+    tilePictureUrl: player.tilePictureUrl,
+    head: heads.get(player.slot),
   }))
 }
 
@@ -59,7 +68,7 @@ type ReplayArtOptions = {
   load: string
   get: ArtFetch
   // draws the players the art has nothing for
-  standIn: ArtAdapter
+  standIn: StandInArt
   onError: ((error: Error) => void) | undefined
 }
 
@@ -80,6 +89,8 @@ const nothingTold = { progress: null, stoodIn: [], isWaiting: false, hasStoppedS
 
 function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
   const [told, setTold] = useState<Told>({ load, ...nothingTold })
+  // kept by the art's address and not by the load, so trying again leaves the heads where they are
+  const [found, setFound] = useState<{ manifestUrl: string | undefined; heads: Heads }>()
   const manifestUrl = art?.manifestUrl
   const baseUrl = art?.baseUrl
   // the page may pass a new onError each render, which must not load the art again
@@ -105,23 +116,25 @@ function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
     const onWaitingChange = (isWaiting: boolean) => tell((before) => ({ ...before, isWaiting }))
     const onStoppedShort = () => tell((before) => ({ ...before, hasStoppedShort: true }))
     const onProgress = (progress: ArtProgress) => tell((before) => ({ ...before, progress }))
+    const onHeads = (heads: Heads) => setFound({ manifestUrl, heads })
     const options = { manifestUrl, baseUrl, fetch: get, onProgress, onError: errors.report }
 
-    return brawltomeArtOver({ art: standIn, onStoodIn, onWaitingChange, onStoppedShort }, options)
+    return brawltomeArtOver({ art: standIn, onStoodIn, onWaitingChange, onStoppedShort, onHeads }, options)
   }, [manifestUrl, baseUrl, load, get, standIn, errors])
 
   const current = told.load === load ? told : { load, ...nothingTold }
   const { progress } = current
   const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
+  const heads = found && found.manifestUrl === manifestUrl ? found.heads : noHeads
 
-  return { adapter, loaded, told: current }
+  return { adapter, loaded, told: current, heads }
 }
 
 // what stands in for the art, made again only for another match or when one of its pictures moves. the art it is
 // first made with names the map for a match whose answer doesn't; art that arrives later finds the level already there
-function useStandIn(id: string, match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): ArtAdapter {
+function useStandIn(id: string, match: ReplayMatchInput, art: ReplayArtInput | null, get: ArtFetch): StandInArt {
   const pictures = {
-    players: match.players.map((player) => ({ slot: player.slot, portraitUrl: player.portraitUrl })),
+    players: match.players.map((player) => ({ slot: player.slot, pictureUrl: tilePictureOf(player) })),
     map: match.map,
     pictureUrl: match.mapPictureUrl,
     weaponPictures: match.weaponPictureUrls,
@@ -185,10 +198,10 @@ function Player(props: PlayerProps) {
   const standIn = useStandIn(playable.id, playable.match, playable.art, get)
   const load = `${artAttempt} ${playable.id}`
   const art = useReplayArt({ art: playable.art, load, get, standIn, onError: props.onError })
-  const { adapter, loaded } = art
+  const { adapter, loaded, heads } = art
   const timeline = useHeld(playable.id, playable.timeline)
   // the match player keys its players by content, so a new object with the same colours changes nothing
-  const players = useMemo(() => playersOf(playable.match, pageColors), [playable.match, pageColors])
+  const players = useMemo(() => playersOf(playable.match, pageColors, heads), [playable.match, pageColors, heads])
 
   const noteFor = (artState: PreloadState): StageNoteContent | undefined => {
     if (!adapter) {

@@ -8,15 +8,34 @@ import type { Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
+import type {
+  ArtAdapter,
+  BubbleDrawing,
+  ObjectDrawing,
+  PlayerDrawing,
+  SidekickDrawing,
+  ViewerArt,
+} from '../art-adapter'
 import type { BrawltomeArtOptions } from './art-options'
 import { drawBubbleRing } from './bubble-ring'
+import { drawGroundShadow } from './ground-shadow'
+import type { LevelBackdrop } from './level-backdrop'
+import { backdropAfter } from './level-backdrop'
 import type { ArtStandIn, Drawn } from './over-stand-in'
 import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
+import { drawSidekick, hasSidekickArt } from './sidekick'
 import type { StageArt, StageSource } from './stage-art'
-import { drawStageArt, isStageDrawn, loadStageArt, noStageArt, releaseStageArt } from './stage-art'
+import {
+  drawStageBackground,
+  drawStagePieces,
+  isStageDrawn,
+  loadStageArt,
+  noStageArt,
+  releaseStageArt,
+} from './stage-art'
+import { loadStageBackdrop } from './stage-backdrop'
 
 type LoadedArt = {
   replay: Replay
@@ -27,8 +46,9 @@ type LoadedArt = {
   rest: 'loading' | 'whole' | 'broken'
 }
 
-// what a load tells while it runs: that the frame is worth drawing again, and that the rest of the art stopped short
-type LoadHooks = { onChange: () => void; onStoppedShort?: () => void }
+// what a load tells while it runs: that the frame is worth drawing again, that the rest of the art stopped short, and
+// the players' heads
+type LoadHooks = { onChange: () => void } & Pick<ArtStandIn, 'onStoppedShort' | 'onHeads'>
 
 // leaving a match aborts what it still loads, which is nothing to report
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
@@ -126,6 +146,11 @@ async function loadArt(
       options.onProgress?.(progress)
       hooks.onChange()
     },
+    onPortraits: (portraits) => {
+      if (!signal.aborted) {
+        hooks.onHeads?.(new Map([...portraits].map(([slot, portrait]) => [Number(slot), portrait])))
+      }
+    },
     // a player whose art fails is left out from then on, and the replay still loads, so this is the only word of it
     onMissing: (slot, error) => {
       if (!signal.aborted && !isAbort(error)) {
@@ -217,6 +242,15 @@ function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefine
   return isDrawn || art.rest !== 'loading'
 }
 
+// one whose art never arrives is left out, as an object is, and so is every one of a match drawn without them
+function drawSidekickOrWait(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: SidekickDrawing) {
+  if (!art?.replay.objects || !hasSidekickArt(art.objectAnimations, drawing)) {
+    return true
+  }
+
+  return drawSidekick(ctx, art.replay, art.objectAnimations, drawing, levelToCanvas(ctx)) || art.rest !== 'loading'
+}
+
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the
 // bubble's art over it. bubbleArtOf is that art's animation while it can be drawn whole; an export made before the
 // art existed has none, and until its sheet arrives a ring is drawn under the player instead
@@ -280,6 +314,26 @@ async function loadStage(
   }
 }
 
+// the level stays still until its backdrop is there, and when that is broken or fails to load
+async function animate(
+  backdrop: LevelBackdrop,
+  stage: StageArt,
+  timeline: ReplayTimelineInput,
+  options: BrawltomeArtOptions,
+  signal: AbortSignal,
+): Promise<void> {
+  const playerCount = timeline.positions.slots.length
+  const get = options.fetch ?? fetch
+
+  try {
+    await backdrop.follow((until) => loadStageBackdrop(stage, { playerCount, get, signal: until }), signal)
+  } catch (error) {
+    if (!signal.aborted && !isAbort(error)) {
+      options.onError?.(new Error(`load the animated background of ${options.manifestUrl}`, { cause: error }))
+    }
+  }
+}
+
 // brawltomeArt draws a match with the art BrawlTome drew for it, from the manifest the replay's answer names. until
 // the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
 // viewer passes to onError
@@ -298,6 +352,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
   const players = standIn ? playersOver(standIn, changes.notify) : undefined
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
+  const backdrop = backdropAfter(standIn?.art.backdrop)
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
     // a second match starts from nothing, so one whose art fails is never drawn in the last match's art
@@ -308,6 +363,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     art = await loadArt(options, timeline, signal, {
       onChange: changes.notify,
       onStoppedShort: standIn?.onStoppedShort,
+      onHeads: standIn?.onHeads,
     })
 
     changes.notify()
@@ -327,6 +383,8 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
         stage = noStageArt
       }
     })
+
+    void animate(backdrop, loaded, timeline, options, signal).then(changes.notify)
   }
 
   const legendOf = (ctx: CanvasRenderingContext2D) => {
@@ -338,21 +396,26 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
   const shared: ArtAdapter = {
     drawPlayer: (ctx, drawing) => drawLegendOrWait(ctx, art, drawing),
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
-    drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
+    drawBackground: (ctx, drawing) => drawStageBackground(ctx, stage, drawing, backdrop.shown()),
+    drawStage: (ctx, drawing) => drawStagePieces(ctx, stage, drawing, backdrop.shown()),
+    drawShadow: (ctx, drawing) => (isStageDrawn(stage) ? drawGroundShadow(ctx, drawing) : undefined),
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
+    drawSidekick: (ctx, drawing) => drawSidekickOrWait(ctx, art, drawing),
     drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,
   }
 
+  const level = { hasStage: () => isStageDrawn(stage), arePicturesComing: backdrop.isComing }
+
   if (!standIn || !players) {
-    return { ...shared, preload, hasStage: () => isStageDrawn(stage) }
+    return { ...shared, ...level, preload }
   }
 
   return {
     ...shared,
+    ...level,
     preload,
-    hasStage: () => isStageDrawn(stage),
     drawPlayer: (ctx, drawing) => {
       players.draw(ctx, drawing, legendOf(ctx))
 
@@ -361,6 +424,11 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     // an object whose art is on its way is left out for now: the match never waits for it
     drawObject: (ctx, drawing) => {
       drawGameObject(ctx, art, drawing)
+
+      return true
+    },
+    drawSidekick: (ctx, drawing) => {
+      drawSidekickOrWait(ctx, art, drawing)
 
       return true
     },

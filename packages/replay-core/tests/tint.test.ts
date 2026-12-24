@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Timeline } from '../src/index.ts'
-import { tintAt } from '../src/index.ts'
+import { levelTintOf, tintAt } from '../src/index.ts'
 import { tintKey } from '../src/tint.ts'
 
 type PlayerState = Timeline['state'][string]
@@ -61,4 +61,9 @@ test('tintAt follows the hit flash and respawn blink rules', () => {
 
   // a line that doesn't record the clock has no tints
   expect(tintAt(lineWith({ airJumpsUsed: [[0, 2]] }, { hasClock: false }), 1, 50)).toBeUndefined()
+})
+
+test("levelTintOf takes on a share of the level's colour", () => {
+  expect(levelTintOf([0, 0x543544, 0.24])).toEqual({ multiply: [0.76, 0.76, 0.76], add: [20, 12, 16] })
+  expect(levelTintOf([0, 0x543544, 0.24], 0)).toEqual({ multiply: [1, 1, 1], add: [0, 0, 0] })
 })

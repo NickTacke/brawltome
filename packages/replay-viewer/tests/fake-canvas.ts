@@ -1,9 +1,20 @@
 type Matrix = [number, number, number, number, number, number]
 
-// one drawImage call: the image, the destination box it was given, and the transform in force at the time
-export type Drawn = { image: unknown; box: number[]; transform: Matrix }
+// one drawImage call: the image, the destination box it was given, and the transform and the opacity in force at the
+// time
+export type Drawn = { image: unknown; box: number[]; transform: Matrix; alpha: number }
 
 export type Written = { text: string; x: number; y: number; color: string }
+
+// a fillText() or strokeText() call: its colour, font and line width, and the transform in force at the time
+export type Lettering = {
+  kind: 'fill' | 'stroke'
+  text: string
+  color: string
+  font: string
+  lineWidth: number
+  transform: Matrix
+}
 
 // a roundRect() or strokeRect() call: its box, and the fill or stroke colour that drew it
 export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color: string }
@@ -11,15 +22,20 @@ export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color:
 // a fill() or stroke() call: the colour it used and how see-through it was
 export type Painted = { color: string; alpha: number }
 
+// an ellipse() call: its middle on the canvas, and its radii as given
+export type Ellipse = { x: number; y: number; radiusX: number; radiusY: number }
+
 type Counter = {
   depth: number
   moves: Array<[number, number]>
   lines: Array<[number, number]>
   arcs: Array<[number, number]>
+  ellipses: Ellipse[]
   transform: Matrix
-  stack: Matrix[]
+  stack: Array<{ transform: Matrix; alpha: unknown }>
   images: Drawn[]
   texts: Written[]
+  letterings: Lettering[]
   rects: Outlined[]
   fills: Painted[]
   strokes: Painted[]
@@ -46,10 +62,12 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     moves: [],
     lines: [],
     arcs: [],
+    ellipses: [],
     transform: IDENTITY,
     stack: [],
     images: [],
     texts: [],
+    letterings: [],
     rects: [],
     fills: [],
     strokes: [],
@@ -59,11 +77,18 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     canvas,
     save: () => {
       counter.depth++
-      counter.stack.push(counter.transform)
+      counter.stack.push({ transform: counter.transform, alpha: state.globalAlpha })
     },
     restore: () => {
       counter.depth--
-      counter.transform = counter.stack.pop() ?? IDENTITY
+
+      const saved = counter.stack.pop()
+
+      // without a save to go back to, a canvas stays as it is
+      if (saved) {
+        counter.transform = saved.transform
+        state.globalAlpha = saved.alpha
+      }
     },
     moveTo: (x: number, y: number) => {
       counter.moves.push([x, y])
@@ -73,6 +98,11 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     arc: (x: number, y: number) => {
       counter.arcs.push([x, y])
+    },
+    ellipse: (x: number, y: number, radiusX: number, radiusY: number) => {
+      const [, , , , middleX, middleY] = composed(counter.transform, [1, 0, 0, 1, x, y])
+
+      counter.ellipses.push({ x: middleX, y: middleY, radiusX, radiusY })
     },
     setTransform: (...matrix: Matrix) => {
       counter.transform = matrix
@@ -98,7 +128,7 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
       counter.transform = composed(counter.transform, [cos, sin, -sin, cos, 0, 0])
     },
     drawImage: (image: unknown, ...box: number[]) => {
-      counter.images.push({ image, box, transform: counter.transform })
+      counter.images.push({ image, box, transform: counter.transform, alpha: Number(state.globalAlpha ?? 1) })
     },
     // every letter 6 px wide, so text has a width to centre by
     measureText: (text: string) => ({ width: text.length * 6 }),
@@ -116,8 +146,21 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     fillText: (text: string, x: number, y: number) => {
       counter.texts.push({ text, x, y, color: String(state.fillStyle) })
+      counter.letterings.push(letteringOf('fill', text))
+    },
+    strokeText: (text: string) => {
+      counter.letterings.push(letteringOf('stroke', text))
     },
   }
+
+  const letteringOf = (kind: Lettering['kind'], text: string): Lettering => ({
+    kind,
+    text,
+    color: String(kind === 'fill' ? state.fillStyle : state.strokeStyle),
+    font: String(state.font),
+    lineWidth: Number(state.lineWidth),
+    transform: counter.transform,
+  })
 
   const noop = () => undefined
 
@@ -155,6 +198,11 @@ export function arcsOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
   return counters.get(ctx)?.arcs ?? []
 }
 
+// every ellipse() call, in order
+export function ellipsesOf(ctx: CanvasRenderingContext2D): Ellipse[] {
+  return counters.get(ctx)?.ellipses ?? []
+}
+
 // every drawImage() call, in order
 export function imagesOf(ctx: CanvasRenderingContext2D): Drawn[] {
   return counters.get(ctx)?.images ?? []
@@ -180,6 +228,11 @@ export function cornerOf(drawn: Drawn, alongX: number, alongY: number): [number,
 // every fillText() call, in order, with the fill it was drawn in
 export function textsOf(ctx: CanvasRenderingContext2D): Written[] {
   return counters.get(ctx)?.texts ?? []
+}
+
+// every fillText() and strokeText() call, in order, with how it was lettered
+export function letteringsOf(ctx: CanvasRenderingContext2D): Lettering[] {
+  return counters.get(ctx)?.letterings ?? []
 }
 
 // every roundRect() and strokeRect() call, in order

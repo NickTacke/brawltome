@@ -1,4 +1,5 @@
 import type { ReplayTimeline } from '@brawltome/api-client'
+import type { ReplayStage } from '@brawltome/replay-core'
 
 const noSeries = {
   move: [],
@@ -12,10 +13,11 @@ const noSeries = {
   lastHit: [],
   input: [],
   look: [],
+  order: [],
 }
 
 // two players for steps 0 to 625 (10 s): player 1 walks right holding a sword, player 2 stands still facing left. a
-// thrown hammer flies from step 100 to 200, drawn behind the players
+// thrown hammer flies from step 100 to 200, drawn under the players
 export function viewerTimeline(): ReplayTimeline {
   return {
     version: 1,
@@ -88,12 +90,14 @@ export function viewerTimeline(): ReplayTimeline {
         class: 'a__AnimationWeaponHammer',
         look: null,
         behind: true,
+        order: [],
         animation: [[100, 0, 0, 1]],
         transform: [
           [100, 1, 0, 0, 1, 0, -100],
           [200, 1, 0, 0, 1, 500, -100],
         ],
         alpha: [],
+        tint: null,
       },
     ],
     objectAnimations: [{ class: 'a__AnimationWeaponHammer', name: 'Thrown' }],
@@ -104,5 +108,56 @@ export function viewerTimeline(): ReplayTimeline {
     hurtboxes: null,
     launches: null,
     casts: null,
+    shakes: null,
+    sidekicks: null,
   }
+}
+
+// player 1's sidekick: it waits over the stage, comes for them when they are knocked out at 400, and carries them back
+// in from 425 until 450. as in a replay, its last place is on the step before it lets go, here far from the middle
+export function viewerSidekick(): NonNullable<ReplayTimeline['sidekicks']>[number] {
+  return {
+    slot: 1,
+    file: 'Animation_Robot.swf',
+    class: 'a__AnimationRobot',
+    look: null,
+    tint: [0, 0x543544, 0.48],
+    area: [0, -500, 400, 100],
+    states: [
+      [0, 'waiting'],
+      [400, 'coming'],
+      [425, 'carrying'],
+      [450, 'waiting'],
+    ],
+    animation: [[0, 1, 0, 0]],
+    transform: [
+      [425, 1, 0, 0, 1, 500, -300],
+      [449, 1, 0, 0, 1, 1800, -700],
+    ],
+  }
+}
+
+export function timelineWithSidekick(): ReplayTimeline {
+  const timeline = viewerTimeline()
+  const objectAnimations = [...timeline.objectAnimations, { class: 'a__AnimationRobot', name: 'Ready' }]
+
+  return { ...timeline, objectAnimations, sidekicks: [viewerSidekick()] }
+}
+
+export const stageWithBlastZones: ReplayStage = {
+  step: 0,
+  collisionTypes: [],
+  collisions: [],
+  respawns: [],
+  cameraBounds: [-1000, -800, 3000, 1600],
+  blastZones: {
+    left: -4000,
+    top: -3000,
+    right: 4000,
+    bottom: 3000,
+    extra: 0,
+    hardLeft: true,
+    hardRight: true,
+    softTop: true,
+  },
 }

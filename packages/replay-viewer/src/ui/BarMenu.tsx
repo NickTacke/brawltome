@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 // closes when a press or the focus lands outside it, on Escape, and when a turned phone hides its button. focus inside
@@ -59,12 +59,13 @@ type BarMenuProps = {
   // what stands on the button
   face: ReactNode
   className?: string
+  style?: CSSProperties
   // done closes the menu, for one with a single choice to make
   children: ReactNode | ((done: () => void) => ReactNode)
 }
 
 // a button in the bar with a panel over it
-export function BarMenu({ name, value, face, className = '', children }: BarMenuProps) {
+export function BarMenu({ name, value, face, className = '', style, children }: BarMenuProps) {
   const [isOpen, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const buttonId = useId()
@@ -80,7 +81,7 @@ export function BarMenu({ name, value, face, className = '', children }: BarMenu
   }
 
   return (
-    <div ref={menuRef} className={`btv-menu ${className}`}>
+    <div ref={menuRef} className={`btv-menu ${className}`} style={style}>
       <button
         id={buttonId}
         type="button"

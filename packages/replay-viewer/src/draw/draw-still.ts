@@ -1,7 +1,7 @@
 import type { Rect } from '@brawltome/replay-core'
 import { overlaysWith } from '../overlays'
-import type { FrameInput } from './draw-frame'
 import { drawFrame } from './draw-frame'
+import type { FrameInput } from './frame'
 
 // a picture of the match on a canvas of the page's own, which the page has sized
 export type StillOptions = {

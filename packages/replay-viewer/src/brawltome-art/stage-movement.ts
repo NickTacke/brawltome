@@ -1,15 +1,13 @@
 // how a moving platform of the level moves, as the map file has it: one round of the platform's origin and turn, which
 // repeats for the whole match
 
+import { isNumber, isRecord } from './shape'
+
 // [step, x, y, rotation], in level units and degrees, straight from one key to the next
 type MovementKey = [number, number, number, number]
 
 // the first key is at step 0 and the last at periodSteps
 export type Movement = { periodSteps: number; keys: MovementKey[] }
-
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 const isKey = (value: unknown): value is MovementKey =>
   Array.isArray(value) && value.length === 4 && value.every(isNumber)

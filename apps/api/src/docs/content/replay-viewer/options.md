@@ -41,10 +41,10 @@ viewer.current?.toggle() // the other of the two
 viewer.current?.seek(3592) // go to a step
 viewer.current?.seekTime(83_000) // go to a time, here 1:23
 viewer.current?.stepBy(-1) // one step back, and pause
-viewer.current?.playTo(3592) // play up to a step and stop on it
+viewer.current?.playTo(3591) // play up to a step and stop on it
 viewer.current?.getStep() // the step shown
 viewer.current?.getCanvas() // the canvas it draws on
-viewer.current?.drawStill(canvas, { step: 3592 }) // a picture of a step, on your canvas
+viewer.current?.drawStill(canvas, { step: 3591 }) // a picture of a step, on your canvas
 ```
 
 ---
@@ -57,6 +57,7 @@ viewer.current?.drawStill(canvas, { step: 3592 }) // a picture of a step, on you
   defaultOverlays={{ stun: true }} // what is drawn over the match
   trailSteps={60} // how far back the trail goes
   drawOverlay={(ctx, frame) => {}} // draw something of your own
+  overlaySwitch={{ label: 'My lines' }} // a switch for it in the View menu, off at first
   playerColors={{ 1: '#3987e5' }} // a colour per player slot
   aspectRatio={16 / 9} // the shape of the stage
 />

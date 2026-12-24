@@ -53,6 +53,7 @@ const timeline: ReplayTimelineContract = {
       input: [[375, ['right', 'jump']]],
       animation: [[375, 0, 0, 0.384]],
       look: [[375, 0]],
+      order: [[375, 0]],
     },
   ],
   animations: [{ class: 'a__KickAnimation', name: 'Ready' }],
@@ -67,9 +68,11 @@ const timeline: ReplayTimelineContract = {
       class: 'a_DashForward',
       look: null,
       behind: false,
+      order: [[380, 1]],
       animation: [[380, 0, 0.384, 0.384]],
       transform: [[380, 0.8, 0, 0, 0.8, -375, 369]],
       alpha: [],
+      tint: null,
     },
   ],
   objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
@@ -152,6 +155,27 @@ const timeline: ReplayTimelineContract = {
     { step: 654, player: 2, move: 'LanceNeutralCombo', powerId: 73, flags: 2147484296, exhausted: false, parent: 0 },
     { step: 1888, player: 1, move: 'PistolAirUpHeavyExhaust', powerId: 176, flags: 0, exhausted: true, parent: null },
   ],
+  shakes: [
+    [40, 6],
+    [50, 4.5],
+  ],
+  sidekicks: [
+    {
+      slot: 1,
+      file: 'Animation_Robot.swf',
+      class: 'a__AnimationRobot',
+      look: 0,
+      tint: [0, 7563118, 0.44],
+      area: [-1000, -450, 2000, 1050],
+      states: [
+        [0, 'waiting'],
+        [16, 'coming'],
+        [142, 'carrying'],
+      ],
+      animation: [[0, 0, 0, 0.5]],
+      transform: [[142, 1, 0, 0, 1, -2608, -1667]],
+    },
+  ],
 }
 
 describe('replay timeline contract', () => {
@@ -159,8 +183,8 @@ describe('replay timeline contract', () => {
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
   })
 
-  test('reads a timeline from an older parser, without the stage, motion, boxes, launches or casts', () => {
-    const empty = { hitboxes: null, hurtboxes: null, launches: null, casts: null }
+  test('reads a timeline from an older parser, without what later ones record', () => {
+    const empty = { hitboxes: null, hurtboxes: null, launches: null, casts: null, shakes: null, sidekicks: null }
     const older = { ...timeline, stage: null, motion: null, ...empty }
 
     expect(replayTimelineSchema.parse(older)).toEqual(older)

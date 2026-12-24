@@ -4,7 +4,7 @@ import type { ArtAdapter } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import { cropTo, drawStill } from '../src/draw/draw-still'
 import { prepareMatch } from '../src/match'
-import { fakeContext, saveDepthOf } from './fake-canvas'
+import { fakeContext, saveDepthOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 const cameraView = { x: -1000, y: -700, width: 2400, height: 1350 }
@@ -91,6 +91,14 @@ describe('cropTo', () => {
 describe('drawStill', () => {
   test('draws the stage at its step, and its players', () => {
     expect(drawWith({})).toEqual({ isWhole: true, drawn: { tinted: [false, false], stageSteps: [150] } })
+  })
+
+  test('has no names over its players', () => {
+    const { source, canvas, context } = stillOf(() => {})
+
+    drawStill(canvas, source, { step: 150 })
+
+    expect(textsOf(context)).toEqual([])
   })
 
   test('leaves the players to an overlay that asks for that', () => {

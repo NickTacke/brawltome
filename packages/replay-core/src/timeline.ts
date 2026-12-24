@@ -1,12 +1,20 @@
 // reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-art's src/draw.ts,
 // a viewer's art adapter). no Node APIs
 
+import type { AnimationRun, FrameCount, TransformKey } from './animation.ts'
+import { keyAt, shownFrameAt } from './animation.ts'
 import type { HurtboxTrack } from './hurtboxes.ts'
+import { isGoneAt } from './knockout.ts'
+import type { LaunchTilt } from './launch-tilt.ts'
+import { launchTiltAt } from './launch-tilt.ts'
+import type { MotionTrack } from './motion.ts'
+import { positionAt } from './motion.ts'
 import type { ReplayLaunch } from './replay-timeline.ts'
+import type { Sidekick } from './sidekicks.ts'
 import type { StageGeometry } from './stage.ts'
 import { lastAt, valueAt } from './steps.ts'
-import type { Tint } from './tint.ts'
-import { tintAt } from './tint.ts'
+import type { LevelTint, Tint } from './tint.ts'
+import { levelTintOf, tintAt } from './tint.ts'
 
 export type Timeline = {
   stepMs?: number
@@ -21,6 +29,8 @@ export type Timeline = {
       weapon?: Array<[number, string]>
       // the index into the line's playerLooks the player is drawn in, in lines that record them
       look?: Array<[number, number]>
+      // where the game draws the player among the objects and the others (src/draw-order.ts), in lines that record it
+      order?: Array<[number, number]>
       status?: Array<[number, string]>
       // what the game's drawing tints a player by (src/tint.ts), in lines that record it
       damage?: Array<[number, number]>
@@ -41,6 +51,8 @@ export type Timeline = {
   // the game's clock at step 0, in ms, in lines that record the tint's state
   stepZeroTime?: number
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
+  // where each player is at every step, keyed by slot, from the timeline's motion (src/motion.ts)
+  motion?: Record<string, MotionTrack>
   // the objects, in lines from bh-native that record them
   objectAnimations?: Array<[string, string]>
   objectLooks?: Array<{
@@ -54,6 +66,10 @@ export type Timeline = {
   hurtboxes?: Record<string, HurtboxTrack>
   // in step order, from the timeline's launches (src/launches.ts)
   launches?: ReplayLaunch[]
+  // [step, strength] in step order, each ending later than the ones before, from the timeline's shakes (src/shakes.ts)
+  shakes?: Array<[number, number]>
+  // the one each player has, from the timeline's sidekicks (src/sidekicks.ts)
+  sidekicks?: Sidekick[]
 }
 
 export type LineObject = {
@@ -64,9 +80,13 @@ export type LineObject = {
   class: string
   look?: number
   behind?: boolean
-  animation: Array<[number, number | null, number, number]>
-  transform: Array<[number, number, number, number, number, number, number]>
+  // where it is drawn, in the same numbers as the players' order
+  order?: Array<[number, number]>
+  animation: AnimationRun[]
+  transform: TransformKey[]
   alpha?: Array<[number, number]>
+  // the level's colour on it, on a companion only
+  tint?: LevelTint
 }
 
 export type ObjectPose = {
@@ -76,7 +96,9 @@ export type ObjectPose = {
   frame: number
   matrix: [number, number, number, number, number, number] // the object's units to level units
   alpha: number
-  behind: boolean // drawn under the players
+  tint?: Tint // the level's colour on it, on a companion only
+  behind: boolean // drawn under every player
+  order?: number // where it is drawn among the players and the other objects, for drawOrderAt
   owner: number | null
 }
 
@@ -89,27 +111,7 @@ export type PlayerPose = {
   weapon: string // the weapon held ("Scythe", "Unarmed", an item's name)
   look?: number // the index into the line's playerLooks the player is drawn in, in lines that record them
   tint?: Tint // the colour the game draws the player with on top of their art (src/tint.ts), when there's one
-}
-
-// positionAt is where a player's feet are at a step, between the samples taken every few steps. steps may be
-// fractional, for drawing between steps
-export function positionAt(
-  timeline: Timeline,
-  slot: string | number,
-  step: number,
-): { x: number; y: number } | undefined {
-  const samples = timeline.positions[String(slot)]
-
-  if (!samples || typeof samples === 'number' || samples.x.length === 0) {
-    return undefined
-  }
-
-  const at = Math.max(0, Math.min(samples.x.length - 1, (step - samples.from) / timeline.positions.every))
-  const i = Math.floor(at)
-  const j = Math.min(samples.x.length - 1, i + 1)
-  const t = at - i
-
-  return { x: samples.x[i] + (samples.x[j] - samples.x[i]) * t, y: samples.y[i] + (samples.y[j] - samples.y[i]) * t }
+  tilt?: LaunchTilt // how the game turns a player flying from a hard hit (src/launch-tilt.ts)
 }
 
 // poseAt is a player's pose at a step, or undefined when they show no animation (not spawned, knocked out). the frame
@@ -130,7 +132,7 @@ export function poseAt(
   const whole = Math.floor(step)
   const run = state.animation[lastAt(state.animation, whole)]
 
-  if (!run || run[1] === null) {
+  if (!run || run[1] === null || isGoneAt(state.status, whole, timeline.animations[run[1]]?.[1])) {
     return undefined
   }
 
@@ -148,35 +150,19 @@ export function poseAt(
     return undefined
   }
 
+  const facingRight = valueAt(state.facingRight, whole) ?? true
+
   return {
     animationIndex,
     frame: Math.max(0, frame),
-    facingRight: valueAt(state.facingRight, whole) ?? true,
+    facingRight,
     x: position.x,
     y: position.y,
     weapon: valueAt(state.weapon, whole) ?? 'Unarmed',
     look: valueAt(state.look, whole),
     tint: tintAt(timeline, slot, whole),
+    tilt: launchTiltAt(timeline, slot, whole, { index: animationIndex, facingRight }),
   }
-}
-
-// keyAt interpolates [step, ...values] keys in a straight line between the two around a step (steps may be
-// fractional); before the first and after the last it holds
-function keyAt(keys: ReadonlyArray<readonly [number, ...number[]]>, step: number, into: number[]): boolean {
-  if (keys.length === 0) {
-    return false
-  }
-
-  const i = lastAt(keys, step)
-  const a = keys[Math.max(0, i)]
-  const b = keys[Math.min(keys.length - 1, i + 1)]
-  const t = i < 0 || b[0] === a[0] ? 0 : Math.min(1, (step - a[0]) / (b[0] - a[0]))
-
-  for (let v = 1; v < a.length; v++) {
-    into[v - 1] = a[v] + (b[v] - a[v]) * t
-  }
-
-  return true
 }
 
 // objectPoseAt is an object's pose at a step, or undefined while it shows no animation. matrix is filled with its
@@ -186,47 +172,32 @@ function objectPoseAt(
   index: number,
   step: number,
   matrix: number[],
-  frameCount?: (animationIndex: number, look: string) => number,
+  frameCount?: FrameCount,
 ): ObjectPose | undefined {
   const whole = Math.floor(step)
-  const run = object.animation[lastAt(object.animation, whole)]
-
-  if (!run || run[1] === null) {
-    return undefined
-  }
-
-  const [start, animationIndex, first, perStep] = run
   const look = object.look === undefined ? '-' : String(object.look)
-  let frame = Math.max(0, Math.floor(first + perStep * (whole - start) + 1e-9))
-  const count = frameCount?.(animationIndex, look)
+  const shown = shownFrameAt(object.animation, whole, look, frameCount)
 
-  if (count !== undefined && count > 0 && frame >= count) {
-    frame = count - 1
-  }
-
-  if (!keyAt(object.transform, step, matrix)) {
+  if (!shown || !keyAt(object.transform, step, matrix)) {
     return undefined
   }
 
   return {
     index,
-    animationIndex,
+    ...shown,
     look,
-    frame,
     matrix: [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]],
     alpha: valueAt(object.alpha, whole) ?? 1,
+    tint: object.tint && levelTintOf(object.tint),
     behind: object.behind ?? false,
+    order: valueAt(object.order, whole),
     owner: object.owner,
   }
 }
 
 // objectsAt lists the objects drawn at a step, in the order the line has them (the order they appeared). frameCount,
 // when given, keeps a frame on its animation's last
-export function objectsAt(
-  timeline: Timeline,
-  step: number,
-  frameCount?: (animationIndex: number, look: string) => number,
-): ObjectPose[] {
+export function objectsAt(timeline: Timeline, step: number, frameCount?: FrameCount): ObjectPose[] {
   const poses: ObjectPose[] = []
   const whole = Math.floor(step)
   const objects = timeline.objects ?? []

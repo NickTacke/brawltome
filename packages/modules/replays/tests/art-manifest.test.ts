@@ -78,4 +78,30 @@ describe('readManifestPaths', () => {
 
     expect(readManifestPaths(manifest)).toHaveProperty('reason')
   })
+
+  describe("with the players' heads", () => {
+    const place = { x: 0.2, y: -0.1, width: 0.6, height: 0.9 }
+    const idle = { asset: 'sheets/aaaaaaaaaaaaaaaa.webp', ...place }
+    const ko = { asset: 'sheets/bbbbbbbbbbbbbbbb.webp', ...place }
+    const victory = { asset: 'sheets/cccccccccccccccc.webp', ...place }
+
+    test('lists each head and its other faces, so a match is stored only with all of them there', () => {
+      const read = readManifestPaths({ ...fakeManifest(), portraits: { '1': { ...idle, ko, victory }, '2': idle } })
+      const heads = [idle.asset, ko.asset, victory.asset]
+
+      expect('paths' in read && read.paths.filter((path) => heads.includes(path)).sort()).toEqual(heads)
+    })
+
+    test.each([
+      ['a head outside the art layout', { '1': { ...idle, asset: '../secrets.webp' } }, 'portraits.1.asset'],
+      ['a head that is not a sheet', { '1': { ...idle, asset: `maps/${'4'.repeat(32)}.json` } }, 'portraits.1.asset'],
+      ['a face without a file', { '1': { ...idle, ko: place } }, 'portraits.1.ko.asset'],
+      ['a head that is not an object', { '1': idle.asset }, 'portraits.1.asset'],
+      ['heads that are not listed by slot', [idle], 'portraits'],
+    ])('refuses %s', (_, portraits, where) => {
+      expect(readManifestPaths({ ...fakeManifest(), portraits })).toEqual({
+        reason: `the manifest's ${where} is not a sheet file path`,
+      })
+    })
+  })
 })

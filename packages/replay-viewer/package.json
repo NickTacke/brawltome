@@ -1,6 +1,6 @@
 {
   "name": "@brawltome/replay-viewer",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "React component that plays back a Brawlhalla match from the BrawlTome replay API, in the game's own art",
   "license": "MIT",
   "type": "module",

@@ -10,6 +10,7 @@ slotsOf(timeline) // the players' slots, in order
 ```ts
 poseAt(timeline, slot, step) // the frame to draw, and where
 positionAt(timeline, slot, step) // only their feet
+velocityAt(timeline, slot, step) // how fast they move, from the timeline's motion
 playerStateAt(timeline, slot, step) // damage, stocks, weapon, move, buttons
 tintAt(timeline, slot, step) // the colour the game draws them in
 pathBetween(timeline, slot, from, to) // where they went
@@ -19,6 +20,7 @@ pathBetween(timeline, slot, from, to) // where they went
 
 ```ts
 objectsAt(timeline, step) // weapons, items and effects to draw
+drawOrderAt(timeline, step, objects) // players and objects, last on top
 ```
 
 ## Time
@@ -47,6 +49,8 @@ cameraTrack(timeline, bounds, options) // the game's camera, for the whole match
 cameraAt(track, step) // what it shows, the same as `track.at(step)`
 cameraBoundsOf(timeline) // the edges the camera stays inside
 viewToCanvas(rect, width, height) // the matrix that fits it on a canvas
+shakeAt(timeline, step) // how far a hard hit or a KO shakes the level
+sidekickTrack(timeline, viewAt) // the sidekicks that carry players back in
 ```
 
 ## Camera options
@@ -64,6 +68,7 @@ const options = {
 ```ts
 segmentAt(segment, step) // where a platform is
 collisionBoundsOf(stage) // the box around every platform
+shadowsAt(timeline, step) // the shadows under players and items
 stageFromReplay(stage) // only the stage, without a timeline
 ```
 
