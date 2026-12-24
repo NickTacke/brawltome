@@ -44,15 +44,17 @@ function weaponOf(player: AboutPlayer, wanted: string): string {
 
 export async function openGame(files: GameFiles): Promise<Game> {
   const about = files.read(GAME_FILES.about).then((file) => readAbout(JSON.parse(new TextDecoder().decode(file))))
-  const parts = Promise.all([files.read(GAME_FILES.module), files.read(GAME_FILES.save)])
+  // the code compiles while the much bigger memory is still coming in
+  const code = files.read(GAME_FILES.module).then((file) => WebAssembly.compile(file))
+  const parts = Promise.all([code, files.read(GAME_FILES.save)])
 
   // nobody waits for them any more when the first one fails
   parts.catch(() => undefined)
 
   // files of another kind say so here, whatever else is wrong with them
   const known = await about
-  const [code, save] = await parts
-  const module = await startModule(await WebAssembly.compile(code), readSavedMemory(save))
+  const [compiled, save] = await parts
+  const module = await startModule(compiled, readSavedMemory(save))
 
   const step = () => momentOf(readLook(module.step()))
 
