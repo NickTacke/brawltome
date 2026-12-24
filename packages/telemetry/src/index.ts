@@ -528,6 +528,13 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
 const forbiddenAttribute =
   /(?:authorization|cookie|token|secret|password|api[_-]?key|payload|body|headers?|url|ip|useragent|user_agent)/i
 
+// 'skipped' only holds 'ip' by accident; any other name that matches stays dropped, which is the safe side
+function isForbiddenAttribute(name: string): boolean {
+  const remainder = name.replaceAll(/[A-Z]?[a-z]+/g, (word) => (word.toLowerCase() === 'skipped' ? '_' : word))
+
+  return forbiddenAttribute.test(remainder)
+}
+
 const secretValue = /(?:bearer\s+\S+|(?:token|secret|password|api[_-]?key)\s*[=:]\s*\S+)/gi
 
 function randomHex(bytes: number): string {
@@ -561,7 +568,7 @@ function normalizeAttributes(attributes?: TelemetryAttributes): Readonly<Record<
       break
     }
 
-    if (forbiddenAttribute.test(key)) {
+    if (isForbiddenAttribute(key)) {
       continue
     }
 

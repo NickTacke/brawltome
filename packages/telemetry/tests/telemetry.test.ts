@@ -111,6 +111,111 @@ describe('telemetry foundation', () => {
     })
   })
 
+  async function isLogged(name: string): Promise<boolean> {
+    const sink = createMemorySink()
+    const telemetry = createTelemetry({ service: 'test', sink, drainIntervalMs: 0 })
+
+    telemetry.logger.info('attribute', { [name]: 1 })
+    await telemetry.flush(50)
+
+    return sink.records[0]?.attributes?.[name] === 1
+  }
+
+  test.each([
+    'skippedGuilds',
+    'pagesSkipped',
+    'skipped',
+    'pages_skipped',
+    'storedGuilds',
+    'pagesRead',
+    'remainingCalls',
+    'durationMs',
+    'operationId',
+    'timelineKey',
+    'viewport',
+  ])('logs the harmless attribute %s', async (name) => {
+    expect(await isLogged(name)).toBe(true)
+  })
+
+  test.each([
+    'ip',
+    'IP',
+    'ips',
+    'ipv4',
+    'ipAddress',
+    'iPAddress',
+    'IPAddress',
+    'clientIp',
+    'clientIP',
+    'clientIPs',
+    'clientip',
+    'clientipaddress',
+    'client_ip',
+    'client-ip',
+    'client.ip',
+    'remote_ip',
+    'remoteIp',
+    'taskIp',
+    'taskip',
+    'hashIp',
+    'x-real-ip',
+    'cf-connecting-ip',
+    'CF_CONNECTING_IP',
+    'skippedIp',
+    'skipped_ip',
+    'skippedip',
+    'ipSkipped',
+    'ipskipped',
+    'participantsIp',
+    'participantsip',
+    'token',
+    'tokens',
+    'accessToken',
+    'accesstoken',
+    'access_token',
+    'refreshTokens',
+    'ACCESS_TOKEN',
+    'skippedToken',
+    'url',
+    'URL',
+    'urls',
+    'callbackUrl',
+    'callbackURL',
+    'callbackurl',
+    'callback_url',
+    'hourlyUrl',
+    'hourlyurl',
+    'body',
+    'requestBody',
+    'request_body',
+    'responsebody',
+    'payload',
+    'header',
+    'requestHeaders',
+    'authorization',
+    'proxyAuthorization',
+    'cookie',
+    'setCookie',
+    'set-cookie',
+    'sessionCookies',
+    'secret',
+    'clientSecret',
+    'internal_secret',
+    'password',
+    'userPassword',
+    'apiKey',
+    'APIKey',
+    'apikey',
+    'api_key',
+    'api-key',
+    'x-api-key',
+    'userAgent',
+    'useragent',
+    'user_agent',
+  ])('never logs the private attribute %s', async (name) => {
+    expect(await isLogged(name)).toBe(false)
+  })
+
   test('keeps redacted messages but exposes allow-listed error codes and HTTP statuses', async () => {
     const sink = createMemorySink()
     const telemetry = createTelemetry({ service: 'test', sink, drainIntervalMs: 0 })
