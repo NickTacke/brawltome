@@ -218,7 +218,10 @@ export function drawPlayer(
   return drawn
 }
 
-// drawObject draws one object's pose (from objectsAt or a sidekickTrack), like drawPlayer
+const mirrors = ([a, b, c, d]: Matrix) => a * d - b * c < 0
+
+// drawObject draws one object's pose (from objectsAt or a sidekickTrack), like drawPlayer. its own matrix mirrors one
+// that faces left
 export function drawObject(
   ctx: CanvasRenderingContext2D,
   replay: Replay,
@@ -227,7 +230,7 @@ export function drawObject(
 ): boolean {
   const objects = replay.objects
   const set = objects?.sets.get(pose.look)
-  const frame = objects?.animations.frame(pose.animationIndex, pose.frame)
+  const frame = objects?.animations.frame(pose.animationIndex, pose.frame, !mirrors(pose.matrix))
 
   if (!set || !frame) {
     return false
