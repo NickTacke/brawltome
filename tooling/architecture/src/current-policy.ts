@@ -64,7 +64,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/s3': ['.'],
     '@brawltome/database-migrations': [],
     '@brawltome/foundation': ['.', './migrations', './testing'],
-    '@brawltome/game-data': ['.', './legends', './ranked', './reference-data'],
+    '@brawltome/game-data': ['.', './garbled-text', './legends', './ranked', './reference-data'],
     '@brawltome/replay-art': ['.'],
     '@brawltome/match-drawing': ['.', './testing'],
     '@brawltome/api-client': ['.'],

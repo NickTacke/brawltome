@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
+import { decodeGarbledText } from '@brawltome/game-data/garbled-text'
 import type { CanonicalPlayerNameEvidence, PlayerReference, PlayerReferenceQueries } from '../../domain/canonical-name'
 import { isUsablePlayerName, selectCanonicalPlayerName } from '../../domain/canonical-name'
-import { decodeV0CareerNameCandidate } from '../../domain/name-encoding'
 import { createPostgresCareerPlayers } from '../career/postgres-career-players'
 import { createPostgresRankedPlayers } from '../ranked/postgres-ranked-players'
 import { createPostgresLeaderboardPlayerNames } from './leaderboard-names'
@@ -78,7 +78,7 @@ function usableAliases(aliases: string[], name: string, brawlhallaId: number): s
   const usable = aliases.filter(
     (alias) =>
       alias.toLowerCase() !== name.toLowerCase() &&
-      decodeV0CareerNameCandidate(alias) !== name &&
+      decodeGarbledText(alias) !== name &&
       isUsablePlayerName(alias, brawlhallaId),
   )
 

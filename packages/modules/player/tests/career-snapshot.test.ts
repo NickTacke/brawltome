@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { decodeV0CareerNameCandidate } from '../domain/name-encoding'
+import { decodeGarbledText } from '@brawltome/game-data/garbled-text'
 import { decodeV0CareerSnapshot } from '../source/career-snapshot'
 
 const completeSnapshot = {
@@ -124,7 +124,7 @@ describe('V0 career snapshot source contract', () => {
     ['MÃ(ller', null],
     ['MÃ\u0083Â¼ller', null],
   ])('derives the one-level candidate for %p as %p', (name, expected) => {
-    expect(decodeV0CareerNameCandidate(name)).toBe(expected)
+    expect(decodeGarbledText(name)).toBe(expected)
   })
 
   test('accepts an authoritative empty legend collection', () => {
