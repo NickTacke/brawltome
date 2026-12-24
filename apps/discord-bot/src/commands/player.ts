@@ -261,37 +261,18 @@ export function createPlayerCommand({
 
         discordTelemetry.logger.error('discord.player_command.failed', error)
 
-        if (error instanceof ApiAnswerError) {
-          if (error.status === 404) {
-            await runInteractionResponse(
-              () =>
-                interaction.editReply({
-                  embeds: [
-                    buildErrorEmbed(
-                      'Player Not Found',
-                      `Could not find a player with that ID. Make sure you're using a valid Brawlhalla ID.`,
-                    ),
-                  ],
-                }),
-              'discord.player_error_response.expired',
-            )
+        if (error instanceof ApiAnswerError && error.status === 429) {
+          await runInteractionResponse(
+            () =>
+              interaction.editReply({
+                embeds: [
+                  buildErrorEmbed('Rate Limited', 'The API is currently busy. Please try again in a few minutes.'),
+                ],
+              }),
+            'discord.player_error_response.expired',
+          )
 
-            return
-          }
-
-          if (error.status === 429) {
-            await runInteractionResponse(
-              () =>
-                interaction.editReply({
-                  embeds: [
-                    buildErrorEmbed('Rate Limited', 'The API is currently busy. Please try again in a few minutes.'),
-                  ],
-                }),
-              'discord.player_error_response.expired',
-            )
-
-            return
-          }
+          return
         }
 
         await runInteractionResponse(
