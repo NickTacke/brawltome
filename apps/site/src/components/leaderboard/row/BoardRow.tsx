@@ -1,8 +1,8 @@
-import type { LeaderboardEntry } from '@brawltome/contracts'
 import { useState } from 'react'
 import { entryPlayers } from '../../home/entry-players'
 import { winPercent } from '../../player/player-format'
 import { columnsStyle, guildColumnStyle, rowHeightStyle } from '../board-columns'
+import type { BoardEntry } from '../board-row'
 import { rowElementId, rowKey } from '../board-row'
 import { DayElo } from './DayElo'
 import { DayMove } from './DayMove'
@@ -14,7 +14,7 @@ import { Rating } from './Rating'
 import { RowPlayers } from './RowPlayers'
 
 export type BoardRowProps = {
-  entry: LeaderboardEntry
+  entry: BoardEntry
   // how many games fill the bar, the same on every page of a board
   fullBarGames: number
   isRegionShown: boolean
@@ -44,7 +44,11 @@ export function BoardRow({ entry, fullBarGames, isRegionShown, isFound }: BoardR
         <PhoneElo entry={entry} isDayShown={isDayShown} onDayShown={setIsDayShown} />
       </td>
       <td className="flex justify-end max-md:hidden">
-        <DayElo entry={entry} />
+        {entry.ownRating === undefined ? (
+          <DayElo entry={entry} />
+        ) : (
+          <span className="numeric text-sm text-soft">{entry.ownRating}</span>
+        )}
       </td>
       <td className={`truncate text-sm text-soft ${guildColumnStyle}`}>
         <GuildLinks entry={entry} />

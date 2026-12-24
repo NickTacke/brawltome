@@ -6,13 +6,13 @@ const getLeaderboardPage = mock(async (_query: { data: unknown }) => ({ region: 
 
 await mock.module('../src/server/leaderboard', () => ({ getLeaderboardPage }))
 
-type Search = { mode?: string; region?: string; page?: number; found?: number | string }
+type Search = { mode?: string; region?: string; page?: number; found?: number | string; legend?: string }
 
 type RouteOptions = {
   validateSearch: (search: Record<string, unknown>) => Search
   loaderDeps: (context: { search: Search }) => Search
   loader: (context: { deps: Search }) => Promise<{ board: unknown }>
-  head: () => { meta: Array<{ title: string }> }
+  head: (context: { match: { search: Search } }) => { meta: Array<{ title: string }> }
 }
 
 let options: RouteOptions
@@ -35,7 +35,11 @@ afterEach(() => {
 
 describe('leaderboard route', () => {
   test('titles the page', () => {
-    expect(options.head().meta[0]?.title).toBe('Player rankings | BrawlTome')
+    expect(options.head({ match: { search: {} } }).meta[0]?.title).toBe('Player rankings | BrawlTome')
+
+    expect(options.head({ match: { search: { legend: 'wu shang' } } }).meta[0]?.title).toBe(
+      'Best Wu Shang players | BrawlTome',
+    )
   })
 
   test('keeps a known bracket, region and page from the address', () => {
@@ -44,6 +48,15 @@ describe('leaderboard route', () => {
       region: 'BRZ',
       page: 4,
     })
+  })
+
+  test('keeps a legend we know, and only in 1v1', () => {
+    expect(options.validateSearch({ legend: 'wu shang' }).legend).toBe('wu shang')
+    expect(options.validateSearch({ mode: '1v1', legend: 'ada' }).legend).toBe('ada')
+
+    for (const search of [{ legend: 'goku' }, { legend: 14 }, { mode: '2v2', legend: 'ada' }]) {
+      expect(options.validateSearch(search).legend).toBeUndefined()
+    }
   })
 
   test('leaves the defaults out of the address', () => {

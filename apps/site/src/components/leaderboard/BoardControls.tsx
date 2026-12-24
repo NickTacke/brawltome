@@ -34,18 +34,21 @@ function Brackets({ mode, onMode }: BracketsProps) {
 type BoardControlsProps = BracketsProps & {
   region: BoardRegion
   onRegion: (region: string) => void
+  // null for a bracket without boards per legend
+  legendPicker: ReactNode
   find: ReactNode
   range: ReactNode
 }
 
 // below a desktop the search takes a row of its own above the rest
-export function BoardControls({ mode, region, onMode, onRegion, find, range }: BoardControlsProps) {
+export function BoardControls({ mode, region, onMode, onRegion, legendPicker, find, range }: BoardControlsProps) {
   return (
     <div className="mt-6 mb-4 flex flex-wrap items-center gap-3 max-sm:mt-4">
       <div className="max-xl:w-full xl:order-3 xl:ml-auto">{find}</div>
       <Brackets mode={mode} onMode={onMode} />
       <FilterSelect label="Region" isLabelHidden isBoxed value={region} options={regionOptions} onChange={onRegion} />
-      <div className="ml-auto empty:hidden xl:order-4 xl:ml-0">{range}</div>
+      {legendPicker}
+      <div className="ml-auto max-sm:grow empty:hidden xl:order-4 xl:ml-0">{range}</div>
     </div>
   )
 }
