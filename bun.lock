@@ -168,6 +168,18 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/game-core": {
+      "name": "@brawltome/game-core",
+      "version": "0.0.0",
+      "dependencies": {
+        "@brawltome/replay-core": "workspace:^",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "tsdown": "0.23.11",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/game-data": {
       "name": "@brawltome/game-data",
       "devDependencies": {
@@ -620,6 +632,8 @@
     "@brawltome/esports": ["@brawltome/esports@workspace:packages/modules/esports"],
 
     "@brawltome/foundation": ["@brawltome/foundation@workspace:packages/foundation"],
+
+    "@brawltome/game-core": ["@brawltome/game-core@workspace:packages/game-core"],
 
     "@brawltome/game-data": ["@brawltome/game-data@workspace:packages/game-data"],
 

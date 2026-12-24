@@ -1,0 +1,35 @@
+{
+  "name": "@brawltome/game-core",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Runs the real Brawlhalla one step at a time in a browser's worker, Node or Bun: hold buttons, read what happened",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "bun test",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@brawltome/replay-core": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "tsdown": "0.23.11",
+    "typescript": "^5.7.0"
+  }
+}
