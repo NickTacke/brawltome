@@ -8,7 +8,7 @@ import { createLookReader } from '../src/picture/match-of-look'
 import type { LivePlay } from '../src/player/live-play'
 import { startLivePlay } from '../src/player/live-play'
 import { FakeWorker } from './support/fake-worker'
-import { momentAt } from './support/look'
+import { knockedOut, momentAt } from './support/look'
 
 const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [] }
 
@@ -36,6 +36,7 @@ const answerWith = (at: number | null, strings: StringSoFar[] = [], moment = mom
   kind: 'stepped',
   moment,
   strings,
+  events: [],
   turn: worker.turn(),
   at,
   owed: 0,
@@ -108,7 +109,7 @@ test('a knockout ends a try at a combo, but not free play', () => {
     const now = performance.now()
 
     play.picture(now, 1)
-    worker.answer(answerWith(now, [], momentAt(10, { status: 'ko' })))
+    worker.answer(answerWith(now, [], momentAt(10, knockedOut)))
     play.picture(now + 5000, 1)
   }
 
@@ -124,6 +125,30 @@ test('a knockout ends a try at a combo, but not free play', () => {
   knockOut(live)
   expect(events.onStartOver).not.toHaveBeenCalled()
   expect(worker.kinds().at(-1)).toBe('picture')
+})
+
+test('another weapon starts over, and another damage or opponent does not', () => {
+  live.change({ weapon: 'Sword', damage: 50, opponent: 'dodges out' })
+  expect(worker.asked.at(-1)).toMatchObject({ kind: 'change', setup: { damage: 50, opponent: 'dodges out' } })
+  expect(events.onStartOver).not.toHaveBeenCalled()
+
+  live.picture(100, 1)
+  worker.answer(answerWith(100, [landed]))
+  expect(events.onString).toHaveBeenCalledTimes(1)
+
+  live.change({ weapon: 'Hammer', damage: 50, opponent: 'dodges out' })
+  expect(worker.asked.at(-1)).toMatchObject({ kind: 'setup', setup: { weapon: 'Hammer' } })
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+})
+
+test('a move that has hold of someone is no knockout', () => {
+  const now = performance.now()
+
+  live.picture(now, 1)
+  worker.answer(answerWith(now, [], momentAt(10, { status: 'held' })))
+  live.picture(now + 5000, 1)
+
+  expect(events.onStartOver).not.toHaveBeenCalled()
 })
 
 test('a crash is told of, and the try starts over', () => {

@@ -55,6 +55,7 @@ const standing: PlayerNow = {
   move: '',
   damage: 0,
   status: 'live',
+  isInPlay: true,
   isStunned: false,
   isDodging: false,
   isInAir: false,
@@ -62,6 +63,8 @@ const standing: PlayerNow = {
   airJumpsUsed: 0,
   lastHitAt: undefined,
 }
+
+export const knockedOut = { status: 'ko', isInPlay: false }
 
 // the same as the game's core gives it
 export function momentAt(step: number, them: Partial<PlayerNow> = {}, events: GameEvent[] = []): Moment {

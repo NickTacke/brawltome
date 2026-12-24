@@ -93,6 +93,18 @@ test('every picture is answered, also one no step is due at', async () => {
   ])
 })
 
+test('another damage goes on where they are, without an answer', async () => {
+  const { answer, game, picture, said } = await opened()
+
+  game.reset.mockClear()
+  await answer({ kind: 'change', setup: { ...setup, damage: 120 }, turn: 1 })
+  expect(said).toHaveLength(2)
+
+  await picture(1000)
+  expect(said.at(-1)).toMatchObject({ kind: 'stepped', moment: { step: 2 } })
+  expect(game.reset).not.toHaveBeenCalled()
+})
+
 test('a press between two steps is held for one', async () => {
   const { picture, held } = await opened()
 

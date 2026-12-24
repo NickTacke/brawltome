@@ -15,7 +15,7 @@ import type { LookReader } from '../picture/match-of-look'
 const verdictMs = 900
 const idleMs = 2500
 
-const isAnyoneOut = ({ players }: GameMoment) => players[1].status !== 'live' || players[2].status !== 'live'
+const isAnyoneOut = ({ players }: GameMoment) => !players[1].isInPlay || !players[2].isInPlay
 
 export type LivePlayOptions = {
   game: SharedGame
@@ -44,7 +44,7 @@ export function startLivePlay(options: LivePlayOptions) {
   let startOverAt: number | null = null
   let usedAt: number | null = null
 
-  const onStep = ({ moment, strings, at, owed }: Stepped) => {
+  const onStep = ({ moment, strings, events, at, owed }: Stepped) => {
     last = reader.matchOf(moment.look, last)
     between.add(last, { askedAt: at, arrivedAt: performance.now(), owed })
 
@@ -52,7 +52,7 @@ export function startLivePlay(options: LivePlayOptions) {
       options.onString(string)
     }
 
-    const verdict = attempt.read(moment, strings)
+    const verdict = attempt.read(moment, { strings, events })
 
     if (verdict) {
       options.onVerdict(verdict)
@@ -127,8 +127,9 @@ export function startLivePlay(options: LivePlayOptions) {
   return {
     startOver,
     change: (setup: Setup) => {
-      session.change(setup)
-      beginAgain()
+      if (session.change(setup)) {
+        beginAgain()
+      }
     },
     leave: session.leave,
     // asks the game for the steps due and says what to draw meanwhile: a slow step is one late picture, never a wait

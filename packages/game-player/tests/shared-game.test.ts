@@ -29,6 +29,7 @@ const stepped = (turn: number, at: number | null = 0): Answer => ({
   kind: 'stepped',
   moment: momentAt(1),
   strings: [],
+  events: [],
   turn,
   at,
   owed: 0,

@@ -1,10 +1,13 @@
 // how a try at a combo went, from the strings the game's thread reports
-import type { Hit, Moment, StringSoFar } from '@brawltome/game-core'
+import type { GameEvent, Hit, Moment, StringSoFar } from '@brawltome/game-core'
 import { STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core'
 import { moveNotation } from '@brawltome/replay-core'
 
+// what happened since the moment before, which can be several steps ago
+export type Happened = { strings: StringSoFar[]; events: GameEvent[] }
 export type Verdict = { kind: 'landed' | 'late' | 'dropped'; text: string }
 
+const isOwnHit = (event: GameEvent) => event.type === 'hit' && event.attacker === 1 && event.target === 2
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const framesOf = (count: number) => `${count} ${count === 1 ? 'frame' : 'frames'}`
 
@@ -60,16 +63,17 @@ export function createAttempt(moves: string[]) {
       isSettled = false
     },
     // the verdict, once: on the step it is settled
-    read: ({ step, events, players }: Moment, strings: StringSoFar[]): Verdict | undefined => {
+    read: ({ step, players }: Moment, { strings, events }: Happened): Verdict | undefined => {
       if (isSettled || moves.length === 0) {
         return undefined
       }
 
-      const attack = events.findLast((event) => event.type === 'attack' && event.player === 1)
+      // a move that hit is known by its hit, so what counts as tried is what came after it
+      const sinceHit = events.slice(events.findLastIndex(isOwnHit) + 1)
+      const attack = sinceHit.findLast((event) => event.type === 'attack' && event.player === 1)
 
       string = strings.at(-1) ?? string
 
-      // a move that hit is known by its hit, so what stays here is what came after it
       if (strings.length > 0) {
         lastTried = ''
       }

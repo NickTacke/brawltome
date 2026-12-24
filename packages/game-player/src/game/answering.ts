@@ -1,7 +1,8 @@
 // what the game's own thread does with what the page asks, one thing at a time
-import type { Game, StringSoFar } from '@brawltome/game-core'
+import type { Game, GameEvent, StringSoFar } from '@brawltome/game-core'
 import { GameStopped } from '@brawltome/game-core'
-import type { Answer, Ask, PictureAsk, StartAsk } from './messages'
+import type { Happened } from '../combo/attempt'
+import type { Answer, Ask, ChangeAsk, PictureAsk, StartAsk } from './messages'
 import { createPace } from './pace'
 import type { Practice } from './practice'
 import { createPractice } from './practice'
@@ -16,6 +17,8 @@ type AnsweringOptions = {
 
 // the rest of the saved game comes in between steps, a little at a time
 const restMs = 3
+
+const nothingYet: Happened = { strings: [], events: [] }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const isMatchOver = (error: unknown) => error instanceof GameStopped && error.reason === 'over'
@@ -35,14 +38,15 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     return { game, practice }
   }
 
-  const sayStepped = (practice: Practice, turn: number, at: number | null, strings: StringSoFar[]) =>
-    say({ kind: 'stepped', moment: practice.moment(), strings, turn, at, owed: pace.owed() })
+  const sayStepped = (practice: Practice, turn: number, at: number | null, happened: Happened) =>
+    say({ kind: 'stepped', moment: practice.moment(), ...happened, turn, at, owed: pace.owed() })
 
   const playPicture = (practice: Practice, { at, held, speed, turn }: PictureAsk) => {
     presses.see(held)
 
     const steps = pace.due(at, speed)
     const strings: StringSoFar[] = []
+    const events: GameEvent[] = []
 
     if (steps === 0) {
       say({ kind: 'waited', turn })
@@ -53,12 +57,14 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     for (let done = 0; done < steps; done++) {
       const string = practice.step({ buttons: presses.next(), isNeutralFirst: held.isNeutralFirst })
 
+      events.push(...practice.moment().events)
+
       if (string) {
         strings.push(string)
       }
     }
 
-    sayStepped(practice, turn, at, strings)
+    sayStepped(practice, turn, at, { strings, events })
   }
 
   const startOver = (practice: Practice, ask: StartAsk) => {
@@ -66,12 +72,12 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     presses.clear()
 
     if (ask.kind === 'setup') {
-      practice.change(ask.setup)
+      practice.begin(ask.setup)
     } else {
       practice.reset()
     }
 
-    sayStepped(practice, ask.turn, null, [])
+    sayStepped(practice, ask.turn, null, nothingYet)
   }
 
   // a game that stops starts over, rather than leave the player with none
@@ -83,10 +89,10 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
 
     presses.clear()
     practice.reset()
-    sayStepped(practice, turn, null, [])
+    sayStepped(practice, turn, null, nothingYet)
   }
 
-  const answer = async (ask: PictureAsk | StartAsk) => {
+  const answer = async (ask: PictureAsk | StartAsk | ChangeAsk) => {
     if (!opened) {
       return
     }
@@ -96,6 +102,8 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     try {
       if (ask.kind === 'picture') {
         playPicture(practice, ask)
+      } else if (ask.kind === 'change') {
+        practice.change(ask.setup)
       } else {
         startOver(practice, ask)
       }

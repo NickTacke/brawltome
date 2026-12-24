@@ -1,5 +1,5 @@
 // what the page and the game's own thread say to each other
-import type { Button, Moment, StringSoFar } from '@brawltome/game-core'
+import type { Button, GameEvent, Moment, StringSoFar } from '@brawltome/game-core'
 import type { Opponent } from './opponent'
 
 // how a practice starts: the first player's weapon, the second one's damage and what they do
@@ -14,12 +14,16 @@ export type Held = Hold & { tapped: Button[] }
 // left over from before it isn't taken for a part of it
 export type PictureAsk = { kind: 'picture'; at: number; held: Held; speed: number; turn: number }
 export type StartAsk = { kind: 'setup'; setup: Setup; turn: number } | { kind: 'reset'; turn: number }
-export type Ask = { kind: 'open'; gameUrl: string } | StartAsk | PictureAsk
+// goes on with another damage or opponent, and gets no answer
+export type ChangeAsk = { kind: 'change'; setup: Setup; turn: number }
+export type Ask = { kind: 'open'; gameUrl: string } | StartAsk | ChangeAsk | PictureAsk
 
 export type Stepped = {
   kind: 'stepped'
   moment: Moment
+  // of every step it took to get there
   strings: StringSoFar[]
+  events: GameEvent[]
   turn: number
   // the picture it was asked for, or null after a start over
   at: number | null

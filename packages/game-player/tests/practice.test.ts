@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { Button, Moment, PlayerStart, Slot, Start } from '@brawltome/game-core'
 import type { Setup } from '../src/game/messages'
+import type { Practice } from '../src/game/practice'
 import { createPractice } from '../src/game/practice'
-import { momentAt } from './support/look'
+import { knockedOut, momentAt } from './support/look'
 
 type Change = (moment: Moment, step: number) => Moment
 
@@ -62,12 +63,18 @@ function stepsUntilReset(game: ReturnType<typeof fakeGame>, held: Button[], most
   return Number.POSITIVE_INFINITY
 }
 
+function playSteps(practice: Practice, steps: number): void {
+  for (let step = 0; step < steps; step++) {
+    practice.step(holding())
+  }
+}
+
 describe('practice', () => {
   test('starts from the save with the weapon and damage asked for, every time', () => {
     const game = fakeGame()
     const practice = createPractice(game)
 
-    practice.change(setup)
+    practice.begin(setup)
     practice.reset()
 
     const start = { 1: { weapon: 'Hammer' }, 2: { damage: 60 } }
@@ -75,31 +82,85 @@ describe('practice', () => {
     expect(game.starts).toEqual([{}, start, start])
   })
 
-  test('goes on after a knockout, and gives back what the game took', () => {
-    const game = fakeGame((moment, step) => {
-      if (step < 10 || step >= 300) {
-        return moment
-      }
+  test('goes on after a knockout, and gives the weapon and the damage back', () => {
+    const out = { ...momentAt(0).players[1], ...knockedOut }
 
-      return momentAt(step, { status: step < 260 ? 'ko' : 'respawning' })
+    const game = fakeGame((moment, step) => {
+      const isOut = step >= 10 && step < 300
+
+      return isOut ? { ...moment, players: { ...moment.players, 1: out } } : { ...moment }
     })
 
     const practice = createPractice(game)
 
-    practice.change(setup)
+    practice.begin({ ...setup, damage: 0 })
     game.starts.length = 0
-
-    for (let step = 0; step < 2000; step++) {
-      practice.step(holding())
-    }
+    playSteps(practice, 2000)
 
     expect(game.starts).toEqual([])
-    expect(game.given).toEqual([[300, 2, { damage: 60 }]])
+    expect(game.given).toEqual([[300, 1, { weapon: 'Hammer' }]])
+  })
+
+  test('puts the damage back once a string is over, not in it', () => {
+    let damage = 60
+
+    const game = fakeGame((_moment, step) => {
+      damage = step === 10 ? 75 : damage
+
+      return momentAt(step, { damage, isStunned: step >= 10 && step < 40, lastHitAt: step >= 10 ? 10 : undefined })
+    })
+
+    const practice = createPractice(game)
+
+    practice.begin(setup)
+
+    const give = game.give
+
+    game.give = (slot, what) => {
+      damage = what.damage ?? damage
+      give(slot, what)
+    }
+
+    playSteps(practice, 200)
+    expect(game.given).toEqual([[65, 2, { damage: 60 }]])
+
+    practice.change({ ...setup, damage: 120 })
+    playSteps(practice, 5)
+    expect(game.given.slice(1)).toEqual([[202, 2, { damage: 120 }]])
+    expect(game.starts).toHaveLength(2)
+  })
+
+  test('leaves a string alone while a move has hold of them', () => {
+    const game = fakeGame((_moment, step) => momentAt(step, { status: 'held', damage: 75, isInAir: true }))
+    const practice = createPractice(game)
+
+    practice.begin(setup)
+    game.starts.length = 0
+    playSteps(practice, 200)
+
+    expect(game.given).toEqual([])
+    expect(game.held[2]).toEqual([])
+    expect(game.starts).toEqual([])
+  })
+
+  test('has the opponent come back once a string is over', () => {
+    const game = fakeGame((_moment, step) =>
+      step > 1 ? momentAt(step, { x: 900, y: 50, isInAir: true }) : momentAt(1),
+    )
+
+    const practice = createPractice(game)
+
+    practice.begin({ ...setup, damage: 0 })
+    playSteps(practice, 20)
+    expect(game.held[2]).toEqual([])
+
+    playSteps(practice, 20)
+    expect(game.held[2]).toContain('left')
   })
 
   test('starts over before the saved match ends, sooner at a moment nobody minds', () => {
     const isOutAt = (from: number) => (moment: Moment, step: number) =>
-      step >= from ? momentAt(step, { status: 'ko' }) : moment
+      step >= from ? momentAt(step, knockedOut) : moment
 
     expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(7451)
     expect(stepsUntilReset(fakeGame(isOutAt(8000)), ['left'], 9000)).toBe(7999)
@@ -124,7 +185,7 @@ describe('practice', () => {
     const practice = createPractice(game, () => 0.99)
     const held: boolean[] = []
 
-    practice.change({ ...setup, opponent: 'dodges out' })
+    practice.begin({ ...setup, opponent: 'dodges out' })
 
     for (let step = 0; step < 4; step++) {
       practice.step(holding('light'))

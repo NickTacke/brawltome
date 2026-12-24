@@ -8,7 +8,8 @@ export type Session = {
   isFree: () => boolean
   // asks for the steps due at this picture, with what is held
   picture: (at: number, held: Held, speed: number) => void
-  change: (setup: Setup) => void
+  // whether it starts over for it, as it does for another weapon
+  change: (setup: Setup) => boolean
   reset: () => void
   leave: () => void
 }
@@ -113,12 +114,22 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
         }
       },
       change: (setup) => {
+        const isStart = setup.weapon !== own.setup.weapon
+
         own.setup = setup
 
-        if (isPlaying()) {
+        if (!isPlaying()) {
+          return false
+        }
+
+        if (isStart) {
           turn++
           ask({ kind: 'setup', setup, turn })
+        } else {
+          worker?.postMessage({ kind: 'change', setup, turn } satisfies Ask)
         }
+
+        return isStart
       },
       reset: () => {
         if (isPlaying()) {

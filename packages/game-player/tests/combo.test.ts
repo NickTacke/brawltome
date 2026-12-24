@@ -18,7 +18,7 @@ function verdictsOf(moves: string[], { events, stunned, until }: Played): string
     const hits = events.filter((event) => event.type === 'hit' && event.step <= step).length
     const moment = momentAt(step, { isStunned, damage: hits * 10 }, own)
     const string = counter.read(moment)
-    const verdict = attempt.read(moment, string ? [string] : [])
+    const verdict = attempt.read(moment, { strings: string ? [string] : [], events: own })
 
     if (verdict) {
       verdicts.push(`${verdict.kind}: ${verdict.text}`)
@@ -53,6 +53,16 @@ describe('a try at a combo', () => {
 
     expect(missed).toEqual(['dropped: Sair missed'])
     expect(nothing).toEqual(['dropped: No sair'])
+  })
+
+  test('tells a miss that began a few steps before the picture', () => {
+    const attempt = createAttempt(combo)
+    const dlight = { at: 20, lastAt: 30, move: 'dlight', isTrue: true, freeSteps: 0 }
+    const events = [attack(18, 'SwordDown'), hit(20, 'SwordDown'), attack(22, 'SwordAirSide')]
+
+    attempt.read(momentAt(24), { strings: [{ hits: [dlight], damage: 10 }], events })
+
+    expect(attempt.read(momentAt(80), { strings: [], events: [] })?.text).toBe('Sair missed')
   })
 
   test('names the wrong move', () => {
