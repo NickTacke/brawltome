@@ -8,6 +8,7 @@ import type {
   SeasonStartContract,
 } from '@brawltome/contracts'
 import {
+  ladderModes,
   mainLegendKey,
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
@@ -18,10 +19,10 @@ import {
 import type { z } from 'zod'
 import type { MatchList } from '../components/matches/matches-model'
 import { drawnPart } from '../components/player/history/chart-lines'
-import type { RegionLadder } from '../components/stats/ladder'
-import type { Ladders } from '../components/stats/stats-regions'
 import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
+import type { HomeLadders } from './home-ladders'
+import { homeLaddersOf } from './home-ladders'
 import type { LaddersLoader } from './ladders'
 import { createLaddersLoader } from './ladders'
 import { loadPlayerMatches } from './match-lists'
@@ -46,13 +47,9 @@ export type PlayerData = {
   esports: EsportsProfile | null
 }
 
-// everyone on the 1v1 ladder of the player's region, in the steps of the stats page
-export type HomeLadder = Pick<RegionLadder, 'region' | 'players'>
-
 export type PlayerPage = {
   player: PlayerData
-  // null when the player isn't on it this season, or it couldn't be read
-  homeLadder: HomeLadder | null
+  homeLadders: HomeLadders
   seasonStarts: SeasonStartContract[]
   // their 2v2 teams and solo queue, a season each
   ladderSeasons: PlayerHistoryContract[]
@@ -143,27 +140,7 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
   return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
 }
 
-// a new season's ladder fills from the top down, so on its first day nearly everyone would seem to be near the bottom
-const ladderFillsWithinMs = 24 * 60 * 60 * 1000
-
-function isStillFilling({ startsAt }: Ladders): boolean {
-  return Date.now() - Date.parse(startsAt) < ladderFillsWithinMs
-}
-
-// a standing from an earlier season says nothing about this season's ladder
-function homeLadderOf({ ranked }: PlayerContract, ladders: Ladders | null): HomeLadder | null {
-  const standing = ranked.oneVsOne
-
-  if (!ladders || standing?.season !== ladders.season || isStillFilling(ladders)) {
-    return null
-  }
-
-  const ladder = ladders.ladders.find(({ mode, region }) => mode === '1v1' && region === standing.region)
-
-  return ladder ? { region: ladder.region, players: ladder.players } : null
-}
-
-const loadLadders = createLaddersLoader({ modes: ['1v1'], ...optionalRead })
+const loadLadders = createLaddersLoader({ modes: ladderModes, ...optionalRead })
 
 export async function loadPlayer(
   playerId: number,
@@ -197,7 +174,7 @@ export async function loadPlayer(
     esports,
   }
 
-  const homeLadder = homeLadderOf(known, ladders)
+  const homeLadders = homeLaddersOf(known, ranked, ladders)
 
-  return { player, homeLadder, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
+  return { player, homeLadders, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
 }

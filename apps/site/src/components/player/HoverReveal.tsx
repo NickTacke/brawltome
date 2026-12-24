@@ -1,20 +1,23 @@
 import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-// a panel beside its trigger opens to the right, and below the row around the trigger where the screen has no room there
+const besidePanel = 'top-full right-0 pt-1 xl:right-auto xl:left-full xl:pt-0 xl:pl-2'
+
+// a panel beside its trigger opens to the right, and below the row around the trigger where the screen has no room there.
+// one low on the screen reaches up from its trigger
 const sides = {
   below: { root: 'relative', panel: 'top-full left-0 pt-1' },
-  beside: {
-    root: 'xl:relative',
-    panel: 'top-full right-0 pt-1 xl:top-1/2 xl:right-auto xl:left-full xl:-translate-y-1/2 xl:pt-0 xl:pl-2',
-  },
+  beside: { root: 'xl:relative', panel: `${besidePanel} xl:top-1/2 xl:-translate-y-1/2` },
+  besideUp: { root: 'xl:relative', panel: `${besidePanel} xl:top-auto xl:bottom-0` },
 }
+
+export type RevealSide = keyof typeof sides
 
 type HoverRevealProps = {
   label: string
   triggerClassName?: string
   trigger: ReactNode
-  side?: keyof typeof sides
+  side?: RevealSide
   children: ReactNode
 }
 
