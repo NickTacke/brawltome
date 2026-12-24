@@ -1,6 +1,6 @@
 import '@tanstack/react-start/server-only'
 import { playerViewResponseSchema } from '@brawltome/contracts'
-import { postApi } from './api'
+import { writeApi } from './api'
 import { optionalRead } from './optional-read'
 import { logFailure } from './telemetry'
 import type { Visitor } from './visitor-headers'
@@ -10,7 +10,7 @@ export async function recordView(playerId: number, visitor: Visitor): Promise<vo
   const description = `count a view of player ${playerId}`
 
   try {
-    await postApi(`/players/${playerId}/views`, {}, playerViewResponseSchema, description, {
+    await writeApi('POST', `/players/${playerId}/views`, {}, playerViewResponseSchema, description, {
       ...optionalRead,
       headers: visitor.headers,
     })
