@@ -18,5 +18,3 @@ export const playerReferenceSchema = z
 
 export const nullablePlayerReferenceSchema = playerReferenceSchema.nullable()
 export const playerReferenceByIdInputSchema = z.object({ id: brawlhallaIdSchema }).strict()
-
-export type PlayerReferenceContract = z.infer<typeof playerReferenceSchema>

@@ -10,7 +10,7 @@ import { createOrpcRouter } from '../src/orpc/router'
 
 const secret = 'orpc-player-test-secret'
 const internalHeaders = { 'x-internal-secret': secret }
-const rankedPlayerId = 42
+const knownPlayerId = 42
 const checkedAt = '2026-11-01T12:30:00.000Z'
 
 const refusedCallers: Array<{ caller: string; headers: Record<string, string> }> = [
@@ -21,14 +21,8 @@ const refusedCallers: Array<{ caller: string; headers: Record<string, string> }>
 let database: TestDatabase
 let app: Hono
 
-async function postRankedSummaries(body: unknown, headers: Record<string, string> = internalHeaders) {
-  const response = await app.fetch(
-    new Request('http://api.test/v1/players/ranked-summaries', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify(body),
-    }),
-  )
+async function getCareer(id: number | string, headers: Record<string, string> = internalHeaders) {
+  const response = await app.fetch(new Request(`http://api.test/v1/players/${id}/career`, { headers }))
 
   return { status: response.status, body: await response.json() }
 }
@@ -37,10 +31,13 @@ beforeAll(async () => {
   database = await createTestDatabase({ label: 'orpc_player', modules: playerTestModules })
 
   await database.sql`
-    INSERT INTO players.ranked_profiles (
-      brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games
-    )
-    VALUES (${rankedPlayerId}, 'Ranked', ${checkedAt}, ${checkedAt}, 'EU', 1800, 1850, 'Platinum 1', 12, 20)
+    INSERT INTO players.career_profiles
+      (brawlhalla_id, player_name, checked_at, last_success_at, snapshot_source, xp, level, xp_percentage,
+       games, wins, match_time, damage_bomb, damage_mine, damage_spikeball, damage_sidekick,
+       snowball_hits, bomb_kos, mine_kos, spikeball_kos, sidekick_kos, snowball_kos)
+    VALUES
+      (${knownPlayerId}, 'Known', ${checkedAt}, ${checkedAt}, 'v0-player-snapshot', 10, 1, 0, 5, 3, 600,
+       0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   `
 
   const runtime = {
@@ -61,35 +58,21 @@ afterAll(async () => {
   await database?.drop()
 })
 
-describe('player.rankedSummaries over oRPC', () => {
-  test('serves the summaries at POST /v1/players/ranked-summaries', async () => {
-    expect(await postRankedSummaries({ ids: [rankedPlayerId] })).toEqual({
+describe('player.careerById over oRPC', () => {
+  test('serves the career profile at GET /v1/players/{id}/career', async () => {
+    expect(await getCareer(knownPlayerId)).toMatchObject({
       status: 200,
-      body: [
-        {
-          brawlhallaId: rankedPlayerId,
-          rating: 1800,
-          wins: 12,
-          games: 20,
-          mainLegend: null,
-          updatedAt: checkedAt,
-        },
-      ],
+      body: { brawlhallaId: knownPlayerId, lastSuccessAt: checkedAt },
     })
   })
 
-  test('rejects more than 250 ids with a 400', async () => {
-    const ids = Array.from({ length: 251 }, (_, index) => index + 1)
-
-    expect((await postRankedSummaries({ ids })).status).toBe(400)
+  test('rejects an id that is not a number with a 400', async () => {
+    expect((await getCareer('known')).status).toBe(400)
   })
 
   for (const { caller, headers } of refusedCallers) {
     test(`refuses ${caller} with 403`, async () => {
-      expect(await postRankedSummaries({ ids: [rankedPlayerId] }, headers)).toMatchObject({
-        status: 403,
-        body: { code: 'FORBIDDEN' },
-      })
+      expect(await getCareer(knownPlayerId, headers)).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
     })
   }
 
@@ -105,17 +88,15 @@ describe('player.rankedSummaries over oRPC', () => {
       '/legends/meta',
       '/legends/most-played',
       '/players',
-      '/players/ranked-summaries',
       '/players/search',
       '/players/{id}',
       '/players/{id}/career',
       '/players/{id}/history',
-      '/players/{id}/reference',
       '/seasons',
       '/status',
     ])
 
-    expect(document.paths['/players/ranked-summaries'].post.operationId).toBe('player.rankedSummaries')
-    expect(document.paths['/players/ranked-summaries'].post.security).toEqual([{ internalSecret: [] }])
+    expect(document.paths['/players/{id}/career'].get.operationId).toBe('player.careerById')
+    expect(document.paths['/players/{id}/career'].get.security).toEqual([{ internalSecret: [] }])
   })
 })

@@ -16,6 +16,7 @@ import type { PlayerRuntime } from '@brawltome/player'
 import { createPostgresPlayerDiscoverySource, playerModule } from '@brawltome/player'
 import {
   insertAlias,
+  insertCareerLegends,
   insertLeaderboardName,
   insertSeasonStarts,
   ladderWriter,
@@ -100,6 +101,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
     await insertLeaderboardName(sql, bram, 'Bram')
     await insertLeaderboardName(sql, cleo, 'Cleo')
     await insertLeaderboardName(sql, lastSeasonPlayer, 'Dirk')
+    await insertCareerLegends(sql, anna, { 29: 900 })
     await insertAlias(sql, bram, 'Annabel')
     // the game's API encoded this one twice
     await insertAlias(sql, cleo, 'ZoÃ«')
@@ -305,6 +307,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       brawlhallaId: anna,
       name: 'Anna',
       otherNames: [],
+      mainLegend: { id: 29, name: 'Wu Shang' },
       ranked: {
         oneVsOne: {
           season: 41,

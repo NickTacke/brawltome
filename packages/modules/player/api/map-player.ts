@@ -1,4 +1,6 @@
 import type { PlayerContract } from '@brawltome/contracts'
+import { getLegendById } from '@brawltome/game-data/legends'
+import { readableLegendName } from '@brawltome/game-data/reference-data'
 import type { PlayerStandings } from '../db/standings/read-player-standings'
 import type { SeasonStanding } from '../domain/player-standing'
 import { officialTier } from '../domain/player-standing'
@@ -26,9 +28,16 @@ function mapRank({ globalRank, regionRank }: PlayerBoardPlaces): RankContract {
   return globalRank === null && regionRank === null ? null : { region: regionRank, global: globalRank }
 }
 
+// null too for a legend newer than our game data
+function mapMainLegend(legendId: number | null): PlayerContract['mainLegend'] {
+  const legend = legendId === null ? undefined : getLegendById(legendId)
+
+  return legend ? { id: legend.heroId, name: readableLegendName(legend.displayName) } : null
+}
+
 // the boards are of the season running now, so they say nothing about an older standing
 export function mapPlayer(player: PlayerStandings, currentSeason: number, places: PlayerBoardPlaces): PlayerContract {
-  const { brawlhallaId, name, otherNames, oneVsOne, twoVsTwo, soloTwoVsTwo } = player
+  const { brawlhallaId, name, otherNames, mainLegendId, oneVsOne, twoVsTwo, soloTwoVsTwo } = player
   const { valhallan } = places
   const isCurrent = ({ season }: SeasonStanding) => season === currentSeason
 
@@ -40,6 +49,7 @@ export function mapPlayer(player: PlayerStandings, currentSeason: number, places
     brawlhallaId,
     name,
     otherNames,
+    mainLegend: mapMainLegend(mainLegendId),
     ranked: {
       oneVsOne: oneVsOne && {
         ...mapStanding(oneVsOne, isCurrent(oneVsOne) && valhallan?.oneVsOne === true),

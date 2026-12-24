@@ -36,6 +36,7 @@ function tiersIn(season: number, places: PlayerBoardPlaces) {
     brawlhallaId: 7,
     name: 'Player',
     otherNames: [],
+    mainLegendId: null,
     oneVsOne: standing,
     twoVsTwo: [{ ...standing, partner }],
     soloTwoVsTwo: standing,
@@ -46,7 +47,19 @@ function tiersIn(season: number, places: PlayerBoardPlaces) {
   return [oneVsOne?.tier, twoVsTwo[0]?.tier, soloTwoVsTwo?.tier]
 }
 
+function mainLegendOf(mainLegendId: number | null) {
+  const nobody = { brawlhallaId: 7, name: null, otherNames: [], oneVsOne: null, twoVsTwo: [], soloTwoVsTwo: null }
+
+  return mapPlayer({ ...nobody, mainLegendId }, currentSeason, valhallanEverywhere).mainLegend
+}
+
 describe('mapPlayer', () => {
+  test('names the main legend, and has none for a legend our game data lacks', () => {
+    expect(mainLegendOf(3)).toEqual({ id: 3, name: 'Bödvar' })
+    expect(mainLegendOf(9_999)).toBeNull()
+    expect(mainLegendOf(null)).toBeNull()
+  })
+
   test('has Valhallan from the boards in every mode', () => {
     expect(tiersIn(currentSeason, valhallanEverywhere)).toEqual(['Valhallan', 'Valhallan', 'Valhallan'])
   })

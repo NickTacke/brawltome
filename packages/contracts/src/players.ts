@@ -1,3 +1,4 @@
+import { legendSlug } from '@brawltome/game-data/reference-data'
 import { brawlhallaIdSchema } from './player-reference'
 import { ladderModes } from './ranked-ladders'
 import { z } from './zod'
@@ -44,6 +45,10 @@ const rankSchema = z.object({
 
 export const playerSchema = namedPlayerSchema.extend({
   otherNames: z.array(z.string()).describe('Names they had before'),
+  mainLegend: z
+    .object({ id: z.int().positive(), name: z.string().describe('Like `Wu Shang`') })
+    .nullable()
+    .describe('The legend they play most, in ranked if we know it'),
   ranked: z.object({
     oneVsOne: standingSchema
       .extend({
@@ -155,3 +160,8 @@ export type PlayerAnswerContract = z.infer<typeof playerAnswerSchema>
 export type PlayersAnswerContract = z.infer<typeof playersAnswerSchema>
 export type PlayerSearchAnswerContract = z.infer<typeof playerSearchAnswerSchema>
 export type PlayerHistoryContract = z.infer<typeof playerHistorySchema>
+
+// the key our legend pictures go by, for clients that can't depend on the game data package themselves
+export function mainLegendKey({ mainLegend }: Pick<PlayerContract, 'mainLegend'>): string | null {
+  return mainLegend && legendSlug(mainLegend.id, mainLegend.name)
+}

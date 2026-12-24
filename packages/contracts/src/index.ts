@@ -108,11 +108,8 @@ export {
   leaderboardRecentMoverCount,
   leaderboardRecentMoversInputSchema,
   leaderboardRecentMoversOutputSchema,
-  type PlayerBoardRanksContract,
   parseLeaderboardOutput,
   parseLeaderboardRecentActivityOutput,
-  playerBoardRanksInputSchema,
-  playerBoardRanksSchema,
   recentActivityPageSize,
 } from './leaderboard'
 export { type LegendPicksContract, legendPicksSchema, type PickedLegendContract } from './legend-picks'
@@ -203,20 +200,17 @@ export {
   maximumRatingHistoryPoints,
   nullablePlayerRankedProfileSchema,
   type PlayerRankedProfileContract,
-  type PlayerRankedSummaryContract,
   parsePlayerRankedProfileOutput,
-  playerRankedSummariesInputSchema,
-  playerRankedSummariesSchema,
 } from './player-ranked'
 export {
   nullablePlayerReferenceSchema,
-  type PlayerReferenceContract,
   playerReferenceByIdInputSchema,
 } from './player-reference'
 export {
   FIRST_HISTORY_SEASON,
   MAX_FOUND_PLAYERS,
   MAX_PLAYERS_PER_REQUEST,
+  mainLegendKey,
   type PlayerAnswerContract,
   type PlayerContract,
   type PlayerHistoryContract,

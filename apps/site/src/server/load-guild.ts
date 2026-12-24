@@ -1,30 +1,19 @@
-import type { ClanProfileContract, ClanStandingContract, PlayerRankedSummaryContract } from '@brawltome/contracts'
-import { clanProfileSchema, clanStandingSchema, playerRankedSummariesSchema } from '@brawltome/contracts'
-import { postApi, readApi } from './api'
+import type { ClanProfileContract, ClanStandingContract, PlayerContract } from '@brawltome/contracts'
+import { clanProfileSchema, clanStandingSchema, mainLegendKey } from '@brawltome/contracts'
+import type { MemberSummary } from '../components/guild/roster'
+import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
+import { readManyPlayers } from './read-players'
 import { logFailure } from './telemetry'
 
 export type GuildPage = {
   clan: ClanProfileContract
   standing: ClanStandingContract | null
-  summaries: PlayerRankedSummaryContract[]
-  // false when a batch failed, statistics from part of a roster would look complete and be wrong
+  summaries: MemberSummary[]
+  // false when a part of the members failed, statistics from part of a roster would look complete and be wrong
   hasAllSummaries: boolean
   // one clock for anything that depends on the time, so the server render and hydration can't disagree
   loadedAt: string
-}
-
-// the most ids the ranked summaries read accepts in one request
-const summaryBatchSize = 250
-
-export function batchIds(ids: number[], batchSize = summaryBatchSize): number[][] {
-  const batches: number[][] = []
-
-  for (let start = 0; start < ids.length; start += batchSize) {
-    batches.push(ids.slice(start, start + batchSize))
-  }
-
-  return batches
 }
 
 // thrown messages reach the page's html, so the detail only goes to the server log
@@ -47,23 +36,17 @@ function readStanding(guildId: number): Promise<ClanStandingContract | null> {
   )
 }
 
-type SummaryResult = { summaries: PlayerRankedSummaryContract[]; hasAllSummaries: boolean }
-
-async function readSummaries(guildId: number, memberIds: number[]): Promise<SummaryResult> {
-  const description = `load ranked summaries for guild ${guildId}`
-
-  const batches = batchIds(memberIds).map((ids) =>
-    readOptional(
-      () => postApi('/players/ranked-summaries', { ids }, playerRankedSummariesSchema, description, optionalRead),
-      null,
-    ),
-  )
-
-  const answers = await Promise.all(batches)
+// the page only gets what it shows, an answer also has every 2v2 team of a member
+function toSummary(player: PlayerContract): MemberSummary {
+  const { oneVsOne } = player.ranked
 
   return {
-    summaries: answers.flatMap((answer) => answer ?? []),
-    hasAllSummaries: answers.every((answer) => answer !== null),
+    brawlhallaId: player.brawlhallaId,
+    rating: oneVsOne?.rating ?? null,
+    wins: oneVsOne?.wins ?? 0,
+    games: oneVsOne?.games ?? 0,
+    seenAt: oneVsOne?.seenAt ?? null,
+    mainLegend: mainLegendKey(player),
   }
 }
 
@@ -76,10 +59,16 @@ export async function loadGuild(guildId: number): Promise<GuildPage | null> {
 
   const memberIds = clan.members.map((member) => member.brawlhallaId)
 
-  const [standing, { summaries, hasAllSummaries }] = await Promise.all([
+  const [standing, { players, hasAllPlayers }] = await Promise.all([
     readStanding(guildId),
-    readSummaries(guildId, memberIds),
+    readManyPlayers(memberIds, `load members of guild ${guildId}`),
   ])
 
-  return { clan, standing, summaries, hasAllSummaries, loadedAt: new Date().toISOString() }
+  return {
+    clan,
+    standing,
+    summaries: players.map(toSummary),
+    hasAllSummaries: hasAllPlayers,
+    loadedAt: new Date().toISOString(),
+  }
 }

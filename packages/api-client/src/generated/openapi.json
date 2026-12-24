@@ -94,6 +94,31 @@
                           },
                           "description": "Names they had before"
                         },
+                        "mainLegend": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "Like `Wu Shang`"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The legend they play most, in ranked if we know it"
+                        },
                         "ranked": {
                           "type": "object",
                           "properties": {
@@ -361,6 +386,7 @@
                         "brawlhallaId",
                         "name",
                         "otherNames",
+                        "mainLegend",
                         "ranked"
                       ]
                     }
@@ -722,6 +748,31 @@
                             },
                             "description": "Names they had before"
                           },
+                          "mainLegend": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Like `Wu Shang`"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The legend they play most, in ranked if we know it"
+                          },
                           "ranked": {
                             "type": "object",
                             "properties": {
@@ -989,6 +1040,7 @@
                           "brawlhallaId",
                           "name",
                           "otherNames",
+                          "mainLegend",
                           "ranked"
                         ]
                       }
@@ -1293,6 +1345,31 @@
                             },
                             "description": "Names they had before"
                           },
+                          "mainLegend": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Like `Wu Shang`"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The legend they play most, in ranked if we know it"
+                          },
                           "ranked": {
                             "type": "object",
                             "properties": {
@@ -1571,6 +1648,7 @@
                           "brawlhallaId",
                           "name",
                           "otherNames",
+                          "mainLegend",
                           "ranked",
                           "matchedName"
                         ]

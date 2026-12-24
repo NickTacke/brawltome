@@ -4,6 +4,7 @@ import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawlt
 import { createPlayerStandingsReader, createPostgresPlayerReferences } from '../index'
 import {
   insertAlias,
+  insertCareerLegends,
   insertImportedNames,
   insertLeaderboardName,
   insertRefresh,
@@ -62,6 +63,7 @@ describe('standingsOf', () => {
       brawlhallaId: 101,
       name: null,
       otherNames: [],
+      mainLegendId: null,
       oneVsOne: { ...numbers({ rating: 1700 }), season: 40, seenAt: new Date(lastSeason) },
       twoVsTwo: [],
       soloTwoVsTwo: { ...numbers({ rating: 1600 }), season: 41, seenAt: new Date(monday) },
@@ -219,6 +221,22 @@ describe('standingsOf', () => {
     expect((await playerOf(194)).name).toBe('Second')
   })
 
+  test('takes the main legend from ranked, then the career, then the import', async () => {
+    const bodvar = { id: 3, nameKey: 'bodvar' }
+
+    await insertRefresh(database.sql, { brawlhallaId: 211, seenAt: monday, name: 'Ranked', mainLegend: bodvar })
+    await insertRefresh(database.sql, { brawlhallaId: 212, seenAt: monday, name: 'Career' })
+    await insertCareerLegends(database.sql, 211, { 4: 900 })
+    await insertCareerLegends(database.sql, 212, { 4: 100, 5: 900 })
+    await insertImportedNames(database.sql, 212, { profile: 'Career', mainLegendId: 6 })
+    await insertImportedNames(database.sql, 213, { profile: 'Import', mainLegendId: 6 })
+    await insertImportedNames(database.sql, 214, { profile: 'Nothing' })
+
+    const players = await standingsOf([211, 212, 213, 214])
+
+    expect(players.map(({ mainLegendId }) => mainLegendId)).toEqual([3, 5, 6, null])
+  })
+
   test('takes the first solo queue row of a refresh', async () => {
     await insertRefresh(database.sql, { brawlhallaId: 195, seenAt: monday, soloTwoVsTwo: { rating: 1500 } })
 
@@ -291,7 +309,7 @@ describe('the queries behind standingsOf', () => {
     expect(forMany).toHaveLength(forOne.length)
     expect(inTransaction.at(0)).toBe('begin isolation level repeatable read read only')
     expect(inTransaction.at(-1)).toBe('commit')
-    expect(inTransaction).toHaveLength(6)
+    expect(inTransaction).toHaveLength(7)
   })
 
   test('finds the ladder rows by index on the generic plan', async () => {

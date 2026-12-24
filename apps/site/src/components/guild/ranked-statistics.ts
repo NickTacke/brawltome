@@ -1,6 +1,5 @@
-import type { PlayerRankedSummaryContract } from '@brawltome/contracts'
 import { formatWhole } from '../../lib'
-import type { RankedMember } from './roster'
+import type { MemberSummary, RankedMember } from './roster'
 
 export type RatedMember = RankedMember & { elo: number }
 export type Band = { from: number; count: number }
@@ -101,17 +100,17 @@ export function nextReadout(readout: Readout, band: Band): Readout {
   return { slots: nextSlots, activeSlot: hiddenSlot }
 }
 
-function isWithinRecordWindow(updatedAt: string | null, now: Date): boolean {
-  if (updatedAt === null) {
+function isWithinRecordWindow(seenAt: string | null, now: Date): boolean {
+  if (seenAt === null) {
     return false
   }
 
-  return now.getTime() - new Date(updatedAt).getTime() <= recordWindowMs
+  return now.getTime() - new Date(seenAt).getTime() <= recordWindowMs
 }
 
-// members with games and a row updated in the last 30 days
-export function rankedRecord(summaries: PlayerRankedSummaryContract[], now: Date): RankedRecord {
-  const counted = summaries.filter(({ games, updatedAt }) => games > 0 && isWithinRecordWindow(updatedAt, now))
+// members with games whose numbers are from the last 30 days
+export function rankedRecord(summaries: MemberSummary[], now: Date): RankedRecord {
+  const counted = summaries.filter(({ games, seenAt }) => games > 0 && isWithinRecordWindow(seenAt, now))
 
   return {
     wins: counted.reduce((sum, { wins }) => sum + wins, 0),

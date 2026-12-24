@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayerRankedSummaryContract } from '@brawltome/contracts'
 import type { Band, Readout } from '../src/components/guild/ranked-statistics'
 import {
   averageRating,
@@ -14,7 +13,7 @@ import {
   winRateColour,
   winRatePercent,
 } from '../src/components/guild/ranked-statistics'
-import type { RankedMember } from '../src/components/guild/roster'
+import type { MemberSummary, RankedMember } from '../src/components/guild/roster'
 
 const dayMs = 24 * 60 * 60 * 1000
 const now = new Date('2026-11-09T12:00:00.000Z')
@@ -23,8 +22,8 @@ function daysAgo(days: number): string {
   return new Date(now.getTime() - days * dayMs).toISOString()
 }
 
-function summary(overrides: Partial<PlayerRankedSummaryContract> = {}): PlayerRankedSummaryContract {
-  return { brawlhallaId: 1, rating: 2000, wins: 6, games: 10, mainLegend: null, updatedAt: daysAgo(1), ...overrides }
+function summary(overrides: Partial<MemberSummary> = {}): MemberSummary {
+  return { brawlhallaId: 1, rating: 2000, wins: 6, games: 10, mainLegend: null, seenAt: daysAgo(1), ...overrides }
 }
 
 function member(brawlhallaId: number, elo: number | null): RankedMember {
@@ -157,26 +156,26 @@ describe('rankedRecord', () => {
     expect(rankedRecord([], now)).toEqual({ wins: 0, games: 0, players: 0 })
   })
 
-  test('a row updated 31 days ago is skipped', () => {
-    expect(rankedRecord([summary({ updatedAt: daysAgo(31) })], now).players).toBe(0)
+  test('a row seen 31 days ago is skipped', () => {
+    expect(rankedRecord([summary({ seenAt: daysAgo(31) })], now).players).toBe(0)
   })
 
-  test('a row without an update time is skipped', () => {
-    expect(rankedRecord([summary({ updatedAt: null })], now).players).toBe(0)
+  test('a row without a 1v1 standing is skipped', () => {
+    expect(rankedRecord([summary({ seenAt: null })], now).players).toBe(0)
   })
 
   test('a row without games is skipped', () => {
     expect(rankedRecord([summary({ wins: 0, games: 0 })], now).players).toBe(0)
   })
 
-  test('a row updated exactly 30 days ago counts', () => {
-    expect(rankedRecord([summary({ updatedAt: daysAgo(30) })], now).players).toBe(1)
+  test('a row seen exactly 30 days ago counts', () => {
+    expect(rankedRecord([summary({ seenAt: daysAgo(30) })], now).players).toBe(1)
   })
 
   test('a row one millisecond past 30 days is skipped', () => {
     const justTooOld = new Date(now.getTime() - 30 * dayMs - 1).toISOString()
 
-    expect(rankedRecord([summary({ updatedAt: justTooOld })], now).players).toBe(0)
+    expect(rankedRecord([summary({ seenAt: justTooOld })], now).players).toBe(0)
   })
 })
 

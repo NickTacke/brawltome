@@ -5,7 +5,7 @@ import { call } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
 import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
-import { createPostgresCareerPlayers, createPostgresPlayerReferences, readPlayerRankedProfile } from '../index'
+import { createPostgresCareerPlayers, readPlayerRankedProfile } from '../index'
 import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
@@ -52,18 +52,7 @@ afterAll(async () => {
 
 describe('player profile procedures', () => {
   test('return null for a player nothing is stored about', async () => {
-    const { referenceById, careerById } = procedures()
-    const input = { id: unknownPlayerId }
-
-    expect(await call(referenceById, input, internalCaller)).toBeNull()
-    expect(await call(careerById, input, internalCaller)).toBeNull()
-  })
-
-  test('referenceById returns what the reference queries return', async () => {
-    const expected = await createPostgresPlayerReferences(database).byId(storedPlayerId)
-
-    expect(expected?.name).toBe('Stored Player')
-    expect(await call(procedures().referenceById, { id: storedPlayerId }, internalCaller)).toEqual(expected)
+    expect(await call(procedures().careerById, { id: unknownPlayerId }, internalCaller)).toBeNull()
   })
 
   test('readPlayerRankedProfile returns the stored ranked profile', async () => {
@@ -85,11 +74,7 @@ describe('player profile procedures', () => {
   })
 
   test('reject callers from outside', async () => {
-    const { referenceById, careerById } = procedures()
-    const input = { id: storedPlayerId }
-
-    expect(call(referenceById, input, outsideCaller)).rejects.toThrow()
-    expect(call(careerById, input, outsideCaller)).rejects.toThrow()
+    expect(call(procedures().careerById, { id: storedPlayerId }, outsideCaller)).rejects.toThrow()
   })
 })
 

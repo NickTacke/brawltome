@@ -10,8 +10,6 @@ import {
   leaderboardRecentMoversInputSchema,
   leaderboardRecentMoversOutputSchema,
   nullablePlayerRankedProfileSchema,
-  playerBoardRanksInputSchema,
-  playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
   recentActivityPageSize,
 } from '@brawltome/contracts'
@@ -19,7 +17,6 @@ import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresPlayerReferences, readPlayerGuilds, readPlayerRankedProfile } from '@brawltome/player'
 import { readBusiestHours } from '../db/busiest-hours'
-import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { withOfficialValhallanTier } from '../domain/official-tier'
 import { findNamedRows } from './find-named-rows'
@@ -68,20 +65,6 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
 
       return withOfficialValhallanTier(profile, officialEvidence)
     })
-
-  const boardRanksById = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/players/{id}/board-ranks',
-      operationId: 'ranking.boardRanksById',
-      summary: "A player's place on the global 1v1 board and on the board of one region",
-      tags: ['ranking'],
-    })
-    .input(playerBoardRanksInputSchema)
-    .output(playerBoardRanksSchema)
-    .handler(({ input }) =>
-      readPlayerBoardRanks(runtime.database.sql, { brawlhallaId: input.id, region: input.region ?? null }),
-    )
 
   const leaderboardPage = internalProcedure
     .route({
@@ -159,7 +142,6 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
 
   return {
     rankedById,
-    boardRanksById,
     leaderboardPage,
     leaderboardFind,
     recentActivityPage,
