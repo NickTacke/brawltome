@@ -163,7 +163,7 @@ function homeLadderOf({ ranked }: PlayerContract, ladders: Ladders | null): Home
   return ladder ? { region: ladder.region, players: ladder.players } : null
 }
 
-const loadLadders = createLaddersLoader(optionalRead)
+const loadLadders = createLaddersLoader({ modes: ['1v1'], ...optionalRead })
 
 export async function loadPlayer(
   playerId: number,

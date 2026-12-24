@@ -19,7 +19,7 @@ import {
   typedRating,
 } from '../src/components/stats/ladder'
 import { likelyRegion } from '../src/components/stats/visitor-region'
-import { laddersOf, ladderWith, regionLadder } from './stats-fixtures'
+import { laddersOf, ladderWith, regionLadder, stepsWith } from './stats-fixtures'
 
 describe('ladder', () => {
   test.each([
@@ -65,18 +65,14 @@ describe('ladder', () => {
   })
 
   test('gives each tier the win rate of its own steps', () => {
-    const { players, games, wins, ...ladder } = regionLadder('1v1', 'EU', { 1670: 1, 1680: 1, 1990: 1, 2490: 1 })
+    const wins: Record<number, number> = { 1670: 1, 1680: 6, 1990: 8, 2490: 9 }
 
-    const won = (rating: number, count: number) => {
-      wins[(rating - 200) / 10] = count
-    }
+    const steps = stepsWith({ 1670: 1, 1680: 1, 1990: 1, 2490: 1 }).map((step) => ({
+      ...step,
+      wins: wins[step.rating] ?? 0,
+    }))
 
-    won(1670, 1)
-    won(1680, 6)
-    won(1990, 8)
-    won(2490, 9)
-
-    const tiers = ladderTiers(regionLadderOf({ ...ladder, players, games, wins }))
+    const tiers = ladderTiers(regionLadderOf({ mode: '1v1', region: 'EU' }, steps))
 
     expect(tiers.map(({ name, from, players: count, winRate }) => [name, from, count, winRate])).toEqual([
       ['Tin', 200, 0, 0],
@@ -86,6 +82,10 @@ describe('ladder', () => {
       ['Platinum', 1680, 2, 0.7],
       ['Diamond', 2000, 1, 0.9],
     ])
+  })
+
+  test('the lowest and highest steps hold everyone past them', () => {
+    expect(ladderWith({ 150: 2, 200: 1, 2490: 3, 2800: 4 })).toEqual(ladderWith({ 200: 3, 2490: 7 }))
   })
 
   test('adds up the regions of one mode', () => {

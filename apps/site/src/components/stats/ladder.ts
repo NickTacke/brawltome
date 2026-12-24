@@ -1,8 +1,6 @@
-import type { RankedLadderContract } from '@brawltome/contracts'
+import type { LadderModeContract, RegionLadderContract } from '@brawltome/contracts'
 import { ratingBands } from '../player/player-format'
-import type { Ladders, RegionChoice } from './stats-regions'
-
-export type LadderMode = RankedLadderContract['mode']
+import type { Ladders, RankedRegion, RegionChoice } from './stats-regions'
 
 export type Ladder = {
   // one entry per 10 elo from 200 up, the last one holds everyone above
@@ -12,7 +10,9 @@ export type Ladder = {
   tierWins: number[]
 }
 
-export type RegionLadder = Ladder & Pick<RankedLadderContract, 'mode' | 'region'>
+type LadderOf = { mode: LadderModeContract; region: RankedRegion }
+
+export type RegionLadder = Ladder & LadderOf
 
 export const lowestRating = 200
 const highestTypedRating = 3000
@@ -24,8 +24,11 @@ export const fewestForChart = 100
 // the ladder only lists those past their first games
 export const fewestGames = 10
 
-export const ratingStep = 10
+const ratingStep = 10
 const stepsPerBar = 2
+
+// every ladder here has as many steps, so regions add up. the last one starts at 2490
+const ladderSteps = 230
 
 const ratingPerBar = ratingStep * stepsPerBar
 
@@ -40,7 +43,7 @@ function addUp(columns: number[][]): number[] {
   return (columns[0] ?? []).map((_, step) => sum(columns.map((column) => column[step] ?? 0)))
 }
 
-export function ladderOf({ ladders }: Ladders, mode: LadderMode, choice: RegionChoice): Ladder {
+export function ladderOf({ ladders }: Ladders, mode: LadderModeContract, choice: RegionChoice): Ladder {
   const shown = ladders.filter(({ mode: of, region }) => of === mode && (choice === 'all' || region === choice))
 
   return {
@@ -113,9 +116,28 @@ function sumPerTier(values: number[]): number[] {
   return tierRanges(values.length).map(({ from, to }) => sum(values.slice(stepOf(from), stepOf(to))))
 }
 
+type RatingSteps = RegionLadderContract['steps']
+
+// a ladder from the api goes from its own lowest rating to its own highest
+function sumPerStep(steps: RatingSteps, count: 'players' | 'games' | 'wins'): number[] {
+  const totals = Array.from({ length: ladderSteps }, () => 0)
+
+  for (const step of steps) {
+    totals[Math.min(stepOf(step.rating), ladderSteps - 1)] += step[count]
+  }
+
+  return totals
+}
+
 // games and wins are only shown per tier, and every step of them would be a third of the page's weight
-export function regionLadderOf({ mode, region, players, games, wins }: RankedLadderContract): RegionLadder {
-  return { mode, region, players, tierGames: sumPerTier(games), tierWins: sumPerTier(wins) }
+export function regionLadderOf({ mode, region }: LadderOf, steps: RatingSteps): RegionLadder {
+  return {
+    mode,
+    region,
+    players: sumPerStep(steps, 'players'),
+    tierGames: sumPerTier(sumPerStep(steps, 'games')),
+    tierWins: sumPerTier(sumPerStep(steps, 'wins')),
+  }
 }
 
 export function ladderTiers({ players, tierGames, tierWins }: Ladder): LadderTier[] {

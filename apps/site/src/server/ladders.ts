@@ -1,6 +1,8 @@
 import '@tanstack/react-start/server-only'
-import { rankedLaddersSchema } from '@brawltome/contracts'
-import { lowestRating, ratingStep, regionLadderOf } from '../components/stats/ladder'
+import type { LadderAnswerContract, LadderModeContract } from '@brawltome/contracts'
+import { ladderAnswerSchema, leaderboardRegions } from '@brawltome/contracts'
+import type { RegionLadder } from '../components/stats/ladder'
+import { regionLadderOf } from '../components/stats/ladder'
 import type { Ladders } from '../components/stats/stats-regions'
 import { readApi } from './api'
 import { cachedRead } from './cached-read'
@@ -11,22 +13,30 @@ export const statsCacheTimes = { freshMs: 60_000, retryMs: 30_000 }
 
 export type LaddersLoader = () => Promise<Ladders | null>
 
-// the site counts in these steps, and any other would shift every number on it
-async function readLadders(options?: { timeoutMs: number }): Promise<Ladders | null> {
-  const answer = await readApi('/ladders', rankedLaddersSchema, 'load the ladders', options)
+type LaddersOptions = { modes: readonly LadderModeContract[]; timeoutMs?: number }
 
-  if (!answer) {
-    return null
-  }
+function regionLaddersOf({ mode, ladders }: LadderAnswerContract): RegionLadder[] {
+  return leaderboardRegions.map((region) => {
+    const ladder = ladders.find((candidate) => candidate.region === region)
 
-  if (answer.lowestRating !== lowestRating || answer.ratingStep !== ratingStep) {
-    throw new Error('load the ladders: other rating steps than the page counts in')
-  }
-
-  return { season: answer.season, startsAt: answer.startsAt, ladders: answer.ladders.map(regionLadderOf) }
+    return regionLadderOf({ mode, region }, ladder?.steps ?? [])
+  })
 }
 
-export function createLaddersLoader(options?: { timeoutMs: number }): LaddersLoader {
+async function readLadders({ modes, timeoutMs }: LaddersOptions): Promise<Ladders> {
+  const answers = await Promise.all(
+    modes.map((mode) => readApi(`/ladders/${mode}`, ladderAnswerSchema, `load the ${mode} ladders`, { timeoutMs })),
+  )
+
+  const newest = answers.reduce((latest, answer) => (answer.season > latest.season ? answer : latest))
+
+  // the api keeps each mode for its own quarter of an hour, so after a reset one can still be about the old season
+  const current = answers.map((answer) => (answer.season === newest.season ? answer : { ...answer, ladders: [] }))
+
+  return { season: newest.season, startsAt: newest.seasonStartedAt, ladders: current.flatMap(regionLaddersOf) }
+}
+
+export function createLaddersLoader(options: LaddersOptions): LaddersLoader {
   const load = cachedRead(() => readLadders(options), statsCacheTimes)
 
   return () => load()
