@@ -55,8 +55,8 @@ function replayFileOf({ id, replay }: MatchDetailContract): ReplayViewerProps['r
 
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
-// the match page round its replay: the stage first, with who played over it, their stocks as its timeline
-// and every opening beside it. what the match says about each player follows below
+// the match page round its replay: the stage first, with who played over it, the KOs on its seek line and
+// every opening beside it. what the match says about each player follows below
 export function ReplayPage({ match, insights }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors, retryTimeline } = useReplayAnswer(match, insights, art)
@@ -118,14 +118,14 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
         <div className={fullBleed}>
           <div className={theatre}>
             <div className={heroColumns}>
-              <div className="min-w-0">
+              <div className="min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr]">
                 <MatchHeader
                   insights={insights}
                   story={story}
                   // the viewer has it in its save menu, but only with a match to play
                   replayFile={answer.state === 'failed' && !canPlay ? replayFile : undefined}
                 />
-                <div ref={stageRef} className="relative">
+                <div ref={stageRef} className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2">
                   <MatchStage
                     ref={setViewer}
                     answer={answer}
