@@ -73,8 +73,8 @@ function Score({ story }: { story: MatchStory }) {
 
   return (
     <h1 className="flex shrink-0 items-center gap-2.5 px-5 text-[2rem] leading-none font-bold tracking-tight tabular-nums max-lg:gap-2 max-lg:px-3.5 max-lg:text-2xl">
-      <span className="sr-only">Won</span>
-      <span className="text-record-win">{score.won}</span>
+      <span className="sr-only">{score.isDraw ? 'Draw' : 'Won'}</span>
+      <span className={score.isDraw ? 'text-soft' : 'text-record-win'}>{score.won}</span>
       <span className="h-6 w-px bg-line max-lg:h-5" aria-hidden="true" />
       <span className="text-soft">{score.lost}</span>
     </h1>

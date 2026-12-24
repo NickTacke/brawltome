@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { InsightSummary, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { leadSamplesFor } from '../src/components/match/lead/lead-samples'
 import { MatchHeader } from '../src/components/match/page/header/MatchHeader'
 import { scoreOf } from '../src/components/match/page/header/score'
 import { readMatchStory } from '../src/components/match/page/match-story'
@@ -132,7 +133,31 @@ describe('the result of a match', () => {
       { side: 2, score: 5, isWinner: true },
     ])
 
-    expect(scoreOf(readMatchStory(teams))).toEqual({ won: 35, lost: 22 })
+    expect(scoreOf(readMatchStory(teams))).toEqual({ won: 35, lost: 22, isDraw: false })
+  })
+
+  test('of a draw names no winner', async () => {
+    const draw = matchOf([
+      { score: 4, isWinner: true },
+      { score: 4, isWinner: true },
+    ])
+
+    const header = await headerOf(draw)
+
+    expect(scoreOf(readMatchStory(draw))).toEqual({ won: 4, lost: 4, isDraw: true })
+    expect(header).toContain('>Draw<')
+    expect(header).not.toContain('>Won<')
+    expect(header).not.toContain('text-record-win')
+  })
+})
+
+describe('the lead', () => {
+  test('is only there between two sides that lose stocks', () => {
+    const { slot } = readInsights('doubles-a').summary.players[0] ?? { slot: 1 }
+
+    expect(leadSamplesFor(readInsights('doubles-a'), slot).length).toBeGreaterThan(0)
+    expect(leadSamplesFor(freeForAll, 1)).toEqual([])
+    expect(leadSamplesFor(timed, 1)).toEqual([])
   })
 })
 

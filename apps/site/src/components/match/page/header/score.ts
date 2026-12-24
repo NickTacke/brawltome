@@ -1,7 +1,8 @@
 import { isTimed } from '../../places'
 import type { MatchStory, StorySide } from '../match-story'
 
-export type Score = { won: number; lost: number }
+// both sides win a draw, so neither number stands out
+export type Score = { won: number; lost: number; isDraw: boolean }
 
 function stocksLostBy(story: MatchStory, side: StorySide): number {
   return story.kos.filter((ko) => side.players.some((player) => player.slot === ko.victim)).length
@@ -20,11 +21,13 @@ export function scoreOf(story: MatchStory): Score | null {
     return null
   }
 
+  const isDraw = losers.isWinner
+
   if (isTimed(story)) {
-    return { won: pointsOf(winners), lost: pointsOf(losers) }
+    return { won: pointsOf(winners), lost: pointsOf(losers), isDraw }
   }
 
-  return { won: stocksLostBy(story, losers), lost: stocksLostBy(story, winners) }
+  return { won: stocksLostBy(story, losers), lost: stocksLostBy(story, winners), isDraw }
 }
 
 // what stands beside each side when there are more than two: its points in a timed match, its place in any other
