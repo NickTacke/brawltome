@@ -97,7 +97,7 @@ export function SeasonList({ lines, selected, isPointing, onSelect, onPoint }: S
         ref={listElement}
         aria-label="Seasons"
         onScroll={followScroll}
-        onPointerLeave={() => point(null)}
+        onPointerLeave={({ pointerType }) => pointerType === 'mouse' && point(null)}
         onBlur={() => point(null)}
         className={
           hasButton

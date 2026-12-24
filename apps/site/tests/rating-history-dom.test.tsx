@@ -149,6 +149,10 @@ async function tap(element: Element) {
   })
 
   await act(async () => {
+    element.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }))
+  })
+
+  await act(async () => {
     element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 }

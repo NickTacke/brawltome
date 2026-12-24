@@ -15,9 +15,10 @@ export function usePressOutside(isWaiting: boolean, onPress: () => void) {
       }
     }
 
-    document.addEventListener('pointerdown', closeIfOutside)
+    // a scroll starts with a finger down too, but never ends in one going up
+    document.addEventListener('pointerup', closeIfOutside)
 
-    return () => document.removeEventListener('pointerdown', closeIfOutside)
+    return () => document.removeEventListener('pointerup', closeIfOutside)
   }, [isWaiting, onPress])
 
   return element
