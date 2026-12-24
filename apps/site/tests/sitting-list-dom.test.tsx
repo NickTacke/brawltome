@@ -6,6 +6,7 @@ import { SittingList } from '../src/components/matches/list/SittingList'
 import type { ListMatch } from '../src/components/matches/matches-model'
 import { routeTree } from '../src/routeTree.gen'
 import { installDomRoot } from './dom'
+import { matchPlayer, matchSummary } from './match-summary'
 
 const now = new Date('2026-12-22T12:00:00.000Z')
 
@@ -13,36 +14,15 @@ const dom = installDomRoot()
 
 // one player's matches, a minute apart: m1 is the newest
 function matchOf(place: number, brawlhallaId = 10): ListMatch {
-  const player = (slot: number, id: number, isWinner: boolean) => ({
-    slot,
-    brawlhallaId: id,
-    name: `player ${id}`,
-    team: slot,
-    legendId: 1,
-    legendName: 'Kor',
-    legendKey: 'kor',
-    kos: 0,
-    deaths: isWinner ? 1 : 3,
-    damageDealt: 100,
-    score: null,
-    isWinner,
-  })
+  const players = [
+    matchPlayer(brawlhallaId, { slot: 1, team: 1 }),
+    matchPlayer(1000 + place, { slot: 2, team: 2, isWinner: false }),
+  ]
 
-  return {
-    id: `m${place}`,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
+  return matchSummary(`m${place}`, players, {
     durationMs: 180_000,
     parsedAt: new Date(now.getTime() - place * 60_000).toISOString(),
-    mapPictureUrl: null,
-    players: [player(1, brawlhallaId, true), player(2, 1000 + place, false)],
-  }
+  })
 }
 
 function matchesOf(from: number, to: number): ListMatch[] {
@@ -85,7 +65,7 @@ describe('a sitting in everyone’s matches', () => {
     await show(<SittingList matches={matchesOf(1, 3)} now={now} isCut={false} showMoreCount={0} />)
 
     expect(dom.container.querySelector('h2 a')?.getAttribute('href')).toBe('/player/10')
-    expect(dom.container.querySelector('h2 a')?.textContent).toBe('player 10')
+    expect(dom.container.querySelector('h2 a')?.textContent).toBe('Player 10')
   })
 
   test('its head says how long ago the newest match somebody knows the time of was, folded or not', async () => {

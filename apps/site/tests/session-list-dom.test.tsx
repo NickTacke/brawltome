@@ -6,48 +6,23 @@ import { SessionList } from '../src/components/matches/list/SessionList'
 import type { ListMatch } from '../src/components/matches/matches-model'
 import { routeTree } from '../src/routeTree.gen'
 import { installDomRoot } from './dom'
+import { matchPlayer, matchSummary } from './match-summary'
 
 const now = new Date(2026, 11, 22, 22, 30)
 const you = 10
 
 const dom = installDomRoot()
 
-function playerOf(brawlhallaId: number, isWinner: boolean): ListMatch['players'][number] {
-  return {
-    slot: brawlhallaId,
-    brawlhallaId,
-    name: `player ${brawlhallaId}`,
-    team: 0,
-    legendId: 1,
-    legendName: 'Kor',
-    legendKey: 'kor',
-    kos: 0,
-    deaths: isWinner ? 1 : 3,
-    damageDealt: 100,
-    score: null,
-    isWinner,
-  }
-}
-
 // a match of three minutes, by when it ended
 function matchEnding(endedAt: Date | null): ListMatch {
-  return {
-    id: `m${endedAt?.getTime() ?? 'unknown'}`,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
+  const players = [matchPlayer(you), matchPlayer(20, { slot: 2, isWinner: false })]
+
+  return matchSummary(`m${endedAt?.getTime() ?? 'unknown'}`, players, {
     durationMs: 180_000,
     parsedAt: now.toISOString(),
     playedAt: null,
     arrivedAt: endedAt?.toISOString() ?? null,
-    mapPictureUrl: null,
-    players: [playerOf(you, true), playerOf(20, false)],
-  }
+  })
 }
 
 function listOf(matches: ListMatch[], isCut: boolean) {

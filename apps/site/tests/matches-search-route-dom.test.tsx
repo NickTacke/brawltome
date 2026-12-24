@@ -3,38 +3,17 @@ import { createMemoryHistory, createRootRoute, createRouter, Outlet, RouterProvi
 import { act } from 'react'
 import type { ListFilter, ListMatch, MatchesPage } from '../src/components/matches/matches-model'
 import { installDomRoot } from './dom'
+import { matchPlayer, matchSummary } from './match-summary'
 
 const loadedAt = '2026-12-22T12:00:00.000Z'
 
 function matchOf(id: string): ListMatch {
-  const player = {
-    team: 0,
-    legendId: 3,
-    legendName: 'Ember',
-    legendKey: 'ember',
-    kos: 1,
-    damageDealt: 250,
-    score: null,
-  }
+  const players = [
+    matchPlayer(1001, { slot: 1, name: 'Kelpo', kos: 1, damageDealt: 250 }),
+    matchPlayer(1002, { slot: 2, name: 'Bravo', kos: 1, damageDealt: 250, isWinner: false }),
+  ]
 
-  return {
-    id,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 90_000,
-    parsedAt: loadedAt,
-    mapPictureUrl: null,
-    players: [
-      { ...player, slot: 1, brawlhallaId: 1001, name: 'Kelpo', deaths: 1, isWinner: true },
-      { ...player, slot: 2, brawlhallaId: 1002, name: 'Bravo', deaths: 3, isWinner: false },
-    ],
-  }
+  return matchSummary(id, players, { parsedAt: loadedAt })
 }
 
 function pageFor({ q }: ListFilter): MatchesPage {

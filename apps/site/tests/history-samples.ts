@@ -1,6 +1,7 @@
 import type { MatchSummaryContract, PlayerHistoryContract } from '@brawltome/contracts'
 import type { Ladder } from '../src/components/player/history/chart-lines'
 import type { ChartPoint } from '../src/components/player/rating-seasons'
+import { matchPlayer, matchSummary } from './match-summary'
 
 type LadderPoint = Ladder['points'][number]
 
@@ -39,36 +40,16 @@ export function matchOf({ id, playedAt = null, arrivedAt = null, sides }: Sample
   const hasTeams = sides[0].length > 1
 
   const players = sides.flatMap((side, sideIndex) =>
-    side.map((brawlhallaId) => ({
-      brawlhallaId,
-      name: `Player ${brawlhallaId}`,
-      team: hasTeams ? sideIndex + 1 : 0,
-      legendId: 3,
-      legendName: 'Ember',
-      legendKey: 'ember',
-      kos: sideIndex === 0 ? 3 : 1,
-      deaths: sideIndex === 0 ? 1 : 3,
-      damageDealt: 100,
-      score: null,
-      isWinner: sideIndex === 0,
-    })),
+    side.map((brawlhallaId) =>
+      matchPlayer(brawlhallaId, {
+        team: hasTeams ? sideIndex + 1 : 0,
+        kos: sideIndex === 0 ? 3 : 1,
+        isWinner: sideIndex === 0,
+      }),
+    ),
   )
 
-  return {
-    id,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams,
-    stocks: 3,
-    durationMs: 90_000,
-    parsedAt: '2026-12-23T10:00:00.000Z',
-    playedAt,
-    arrivedAt,
-    mapPictureUrl: null,
-    players: players.map((player, index) => ({ ...player, slot: index + 1 })),
-  }
+  const numbered = players.map((player, index) => ({ ...player, slot: index + 1 }))
+
+  return matchSummary(id, numbered, { hasTeams, parsedAt: '2026-12-23T10:00:00.000Z', playedAt, arrivedAt })
 }
