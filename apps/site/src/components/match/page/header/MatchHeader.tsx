@@ -4,6 +4,7 @@ import { DownloadMinimalistic } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
 import { WipBadge } from '../../../page-stage'
 import { LegendMark } from '../../LegendMark'
+import { isTimed } from '../../places'
 import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
 import { figureOf, scoreOf } from './score'
@@ -95,12 +96,15 @@ function Versus({ story }: { story: MatchStory }) {
 
 // more than two sides stand in a row from the first place down
 function Standings({ story }: { story: MatchStory }) {
+  // one under another, the faces after the figures line up
+  const figureRoom = isTimed(story) ? '@max-[64rem]:min-w-9 max-lg:min-w-9' : '@max-[64rem]:min-w-4 max-lg:min-w-4'
+
   return (
-    <ol className="flex min-w-0 items-center justify-center gap-x-8 gap-y-2.5 max-lg:col-span-2 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:pr-10">
+    <ol className="flex min-w-0 items-center justify-center gap-x-8 gap-y-2.5 @max-[64rem]:grid @max-[64rem]:grid-cols-2 @max-[64rem]:gap-y-1.5 max-lg:col-span-2 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:pr-10">
       {story.sides.map((side) => (
         <li key={side.side} className="flex min-w-0 items-center gap-2.5">
           <span
-            className={`shrink-0 text-[1.75rem] leading-none font-bold tracking-tight tabular-nums max-lg:min-w-5 max-lg:text-xl ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
+            className={`shrink-0 text-[1.75rem] leading-none font-bold tracking-tight tabular-nums @max-[64rem]:text-xl max-lg:text-xl ${figureRoom} ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
           >
             {figureOf(story, side)}
           </span>
