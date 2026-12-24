@@ -188,6 +188,27 @@ describe('the days of the graph', () => {
     await press('Enter')
 
     expect(shownMatches()).toEqual(['duel-1', 'duel-2'])
+
+    await press('Enter')
+
+    expect(shownMatches()).toHaveLength(3)
+  })
+
+  test('go back to all matches when their count is clicked again', async () => {
+    await show({ history: ratings, matches: duels })
+
+    const counts = container.querySelectorAll<HTMLButtonElement>('[aria-label="2 matches, 20 Dec"]')
+
+    // one for each width of the graph
+    expect(counts).toHaveLength(4)
+
+    for (const count of counts) {
+      await act(async () => count.click())
+      expect(shownMatches()).toEqual(['duel-1', 'duel-2'])
+
+      await act(async () => count.click())
+      expect(shownMatches()).toHaveLength(3)
+    }
   })
 })
 
