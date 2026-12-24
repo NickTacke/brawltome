@@ -418,7 +418,9 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-hud-arc-edge { stroke-width: 26; }
   .btv-hud-arc-fill { stroke-width: 17; }
   .btv-hud-stocks { left: -22%; bottom: -12%; }
-  /* points have up to three digits, which would cover the face */
+  /* points have up to three digits, which would cover the face. eight players then need their two rows, as one has no
+     room left for the KO line */
+  .btv-hud-rows[data-points='true'] { flex-direction: column; gap: 5px; }
   .btv-hud-rows[data-points='true'] .btv-hud-players { gap: 25px; }
   .btv-hud-rows[data-points='true'] .btv-hud-stocks { left: auto; right: 82%; bottom: 14%; }
   .btv-ko { font-size: 24px; }
