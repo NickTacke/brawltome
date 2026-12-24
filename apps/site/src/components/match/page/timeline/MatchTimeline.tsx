@@ -76,7 +76,7 @@ function useTimePointer(durationMs: number, onSeek: (timeMs: number) => void) {
 }
 
 // as high as the controls' row it stands in, or as a finger needs where it is the replay's bottom edge
-const lineLook = 'relative h-12 w-full @max-[760px]:h-7'
+const lineLook = 'relative h-[48px] w-full @max-[900px]:h-7'
 
 const rail =
   'h-1 w-full overflow-hidden rounded-full bg-white/15 @max-[560px]:h-[3px] @max-[560px]:rounded-none @max-[560px]:bg-[color-mix(in_srgb,white_28%,var(--ground))]'
