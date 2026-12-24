@@ -1,7 +1,7 @@
 export { type AboutGame, type AboutPlayer, readAbout } from './about-game'
 export { type Button, buttonsOf, type Input, isInput } from './buttons'
 export { type Game, type HoldOptions, openGame, type PlayerStart, type Start } from './game'
-export type { GameFile, GameFiles } from './game-files'
+export { GAME_FILES, type GameFile, type GameFiles } from './game-files'
 export { GameStopped, type StopReason } from './game-stopped'
 export type { GameEvent, Look } from './look'
 export type { Moment, PlayerNow, Slot } from './moment'
