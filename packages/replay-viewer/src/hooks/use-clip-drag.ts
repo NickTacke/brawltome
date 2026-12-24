@@ -1,7 +1,7 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import type { PointerEvent, RefObject } from 'react'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Stretch } from '../video/stretch'
 import { movedTo } from '../video/stretch'
 import type { SavedVideo } from '../video/use-saved-video'
@@ -36,14 +36,22 @@ type ClipDrag = {
   timeline: Timeline
   stretch: Stretch
   window: Stretch
+  canDrag: boolean
   isHeld: boolean
   video: SavedVideo
   playback: Playback
 }
 
 // drags a clip by its ends or as a whole. the replay shows what is dragged, and plays the clip again after it
-export function useClipDrag({ layerRef, timeline, stretch, window, isHeld, video, playback }: ClipDrag) {
+export function useClipDrag({ layerRef, timeline, stretch, window, canDrag, isHeld, video, playback }: ClipDrag) {
   const dragRef = useRef<Drag | null>(null)
+
+  // what was dragged is gone once the clip is saved, and never tells that the pointer was let go
+  useEffect(() => {
+    if (!canDrag) {
+      dragRef.current = null
+    }
+  }, [canDrag])
 
   const stepAtPx = (px: number) => {
     const box = layerRef.current?.getBoundingClientRect()

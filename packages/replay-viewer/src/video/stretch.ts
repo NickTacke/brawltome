@@ -144,12 +144,19 @@ export function clampedTo(timeline: Timeline, wanted: Stretch, current: Stretch)
 }
 
 // movedClip is a clip that was moved: one that kept its length keeps it at the ends of the match too, and any other
-// gives way at the end that moved
-export function movedClip(timeline: Timeline, wanted: Stretch, current: Stretch): Stretch {
+// gives way at the end that moved. one that is moved whole begins inside the limit
+export function movedClip(timeline: Timeline, wanted: Stretch, current: Stretch, limit?: Stretch): Stretch {
   const longerBy = wanted.toStep - wanted.fromStep - (current.toStep - current.fromStep)
   const isMovedWhole = Math.abs(longerBy) < 0.5
 
-  return clampedTo(timeline, isMovedWhole ? movedTo(timeline, wanted, wanted.fromStep) : wanted, current)
+  if (!isMovedWhole) {
+    return clampedTo(timeline, wanted, current)
+  }
+
+  const { fromStep, toStep } = limit ?? wholeMatchOf(timeline)
+  const start = Math.min(Math.max(wanted.fromStep, fromStep), toStep)
+
+  return clampedTo(timeline, movedTo(timeline, wanted, start), current)
 }
 
 // withinMatch is a stretch a page asked for, kept inside the match and at least a second long

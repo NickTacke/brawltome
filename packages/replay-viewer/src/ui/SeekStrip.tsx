@@ -25,14 +25,16 @@ function holdWhilePressed({ button, pointerId }: PointerEvent, video: SavedVideo
       return
     }
 
-    window.removeEventListener('pointerup', onEnd)
-    window.removeEventListener('pointercancel', onEnd)
-    video.release()
+    window.removeEventListener('pointerup', onEnd, true)
+    window.removeEventListener('pointercancel', onEnd, true)
+    // once what is under the pointer has read where on the line it was let go
+    setTimeout(() => video.release(pointerId))
   }
 
-  video.hold()
-  window.addEventListener('pointerup', onEnd)
-  window.addEventListener('pointercancel', onEnd)
+  video.hold(pointerId)
+  // capture, as a page's own line may keep the event to itself
+  window.addEventListener('pointerup', onEnd, true)
+  window.addEventListener('pointercancel', onEnd, true)
 }
 
 // the room of the seek line, whichever one it is. while a clip is picked it shows only the part of the match round it:

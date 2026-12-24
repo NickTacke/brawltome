@@ -234,9 +234,14 @@ async function pickClip(): Promise<void> {
   await press('Clip')
 }
 
-function pointer(element: Element | null, type: string, clientX: number, pointerId = 1): void {
-  act(() => {
+async function pointer(element: Element | null, type: string, clientX: number, pointerId = 1): Promise<void> {
+  await act(async () => {
     element?.dispatchEvent(new PointerEvent(type, { button: 0, pointerId, clientX, bubbles: true }))
+
+    // the line is let go of once the event is over
+    if (type === 'pointerup') {
+      await Bun.sleep(1)
+    }
   })
 }
 
@@ -355,20 +360,20 @@ describe('saving a video', () => {
     await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
 
     // the line is as many pixels wide as the match has steps, and the end is taken hold of beside its edge
-    pointer(end('Clip start'), 'pointerdown', 88)
-    pointer(end('Clip start'), 'pointermove', 90)
+    await pointer(end('Clip start'), 'pointerdown', 88)
+    await pointer(end('Clip start'), 'pointermove', 90)
     expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('100')
 
-    pointer(end('Clip start'), 'pointermove', 98)
+    await pointer(end('Clip start'), 'pointermove', 98)
     expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('110')
     expect(button('Play')).toBeDefined()
 
-    pointer(end('Clip start'), 'pointermove', 600)
+    await pointer(end('Clip start'), 'pointermove', 600)
     expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('338')
     expect(handle.current?.getStep()).toBe(338)
 
     // and once it is let go the clip plays again
-    pointer(end('Clip start'), 'pointerup', 600)
+    await pointer(end('Clip start'), 'pointerup', 600)
     expect(button('Pause')).toBeDefined()
   })
 
@@ -377,12 +382,12 @@ describe('saving a video', () => {
 
     await pickClip()
     await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
-    pointer(end('Clip end'), 'pointerdown', 400)
-    pointer(end('Clip end'), 'pointermove', 500)
+    await pointer(end('Clip end'), 'pointerdown', 400)
+    await pointer(end('Clip end'), 'pointermove', 500)
     expect(handle.current?.getStep()).toBe(500)
 
     // two seconds are 125 steps
-    pointer(end('Clip end'), 'pointerup', 500)
+    await pointer(end('Clip end'), 'pointerup', 500)
     expect(handle.current?.getStep()).toBe(375)
   })
 
@@ -392,13 +397,13 @@ describe('saving a video', () => {
 
     await pickClip()
     await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
-    pointer(end('Clip'), 'pointerdown', 200)
-    pointer(end('Clip'), 'pointermove', 250)
-    pointer(end('Clip'), 'pointerup', 250)
+    await pointer(end('Clip'), 'pointerdown', 200)
+    await pointer(end('Clip'), 'pointermove', 250)
+    await pointer(end('Clip'), 'pointerup', 250)
     expect(told.at(-1)).toEqual({ fromStep: 150, toStep: 450 })
 
-    pointer(end('Clip'), 'pointerdown', 300)
-    pointer(end('Clip'), 'pointerup', 300)
+    await pointer(end('Clip'), 'pointerdown', 300)
+    await pointer(end('Clip'), 'pointerup', 300)
     expect(told.at(-1)).toEqual({ fromStep: 150, toStep: 450 })
     expect(handle.current?.getStep()).toBe(300)
   })
@@ -409,7 +414,7 @@ describe('saving a video', () => {
 
     await pickClip()
     await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 300 }))
-    pointer(end('Seek'), 'pointerdown', 350)
+    await pointer(end('Seek'), 'pointerdown', 350)
 
     expect(told.at(-1)).toEqual({ fromStep: 350, toStep: 550 })
     expect(handle.current?.getStep()).toBe(350)
@@ -427,17 +432,59 @@ describe('saving a video', () => {
     const before = width()
 
     // ten steps a pixel
-    pointer(end('Seek'), 'pointerdown', 500)
-    pointer(end('Seek'), 'pointermove', 501)
-    expect(told.at(-1)).toEqual({ fromStep: 5010, toStep: 5310 })
+    await pointer(end('Seek'), 'pointerdown', 170)
+    await pointer(end('Seek'), 'pointermove', 171)
+    expect(told.at(-1)).toEqual({ fromStep: 1710, toStep: 2010 })
     expect(width()).toBe(before)
 
-    pointer(end('Seek'), 'pointerup', 501)
+    // past the line's edge
+    await pointer(end('Seek'), 'pointermove', 500)
+    expect(told.at(-1)).toEqual({ fromStep: 1775, toStep: 2075 })
+
+    await pointer(end('Seek'), 'pointerup', 500)
     expect(width()).not.toBe(before)
 
-    pointer(end('Seek'), 'pointerdown', 625)
-    pointer(end('Seek'), 'pointerup', 625)
+    await act(async () => handle.current?.setClip({ fromStep: 5700, toStep: 6000 }))
+    await pointer(end('Seek'), 'pointerdown', 625)
+    await pointer(end('Seek'), 'pointerup', 625)
     expect(told.at(-1)).toEqual({ fromStep: 5950, toStep: 6250 })
+  })
+
+  test('keeps the line still until the last finger is off it, also when the page keeps that to itself', async () => {
+    const long = { ...timeline, endStep: 6250 }
+    const handle = await show({ timeline: long })
+    const place = () => container.querySelector<HTMLElement>('.btv-seek-strip')?.style.marginLeft
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 1000, toStep: 1300 }))
+
+    const before = place()
+
+    await pointer(end('Seek'), 'pointerdown', 175)
+    await pointer(end('Clip'), 'pointerdown', 180, 2)
+    await pointer(end('Clip'), 'pointerup', 180, 2)
+    expect(place()).toBe(before)
+
+    end('Seek')?.addEventListener('pointerup', (event) => event.stopPropagation())
+    await pointer(end('Seek'), 'pointerup', 175)
+    expect(place()).not.toBe(before)
+  })
+
+  test('can be dragged again after its handle went away under a finger', async () => {
+    const told: Array<Stretch | null> = []
+    const handle = await show({ onClipChange: (clip) => told.push(clip), onError: () => {} })
+
+    isBroken = true
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
+    await pointer(end('Clip start'), 'pointerdown', 100)
+    await pointer(end('Clip start'), 'pointermove', 120)
+    await press('Save')
+    await until(() => saveLine()?.startsWith("Couldn't") ?? false)
+
+    await pointer(end('Clip end'), 'pointerdown', 400, 2)
+    await pointer(end('Clip end'), 'pointermove', 450, 2)
+    expect(told.at(-1)).toEqual({ fromStep: 120, toStep: 450 })
   })
 
   test('is dragged by one finger at a time', async () => {
@@ -446,13 +493,13 @@ describe('saving a video', () => {
 
     await pickClip()
     await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
-    pointer(end('Clip start'), 'pointerdown', 100)
-    pointer(end('Clip start'), 'pointermove', 120)
-    pointer(end('Clip end'), 'pointerdown', 400, 2)
-    pointer(end('Clip end'), 'pointermove', 500, 2)
-    pointer(end('Clip end'), 'pointerup', 500, 2)
-    pointer(end('Clip start'), 'pointermove', 130)
-    pointer(end('Clip start'), 'pointerup', 130)
+    await pointer(end('Clip start'), 'pointerdown', 100)
+    await pointer(end('Clip start'), 'pointermove', 120)
+    await pointer(end('Clip end'), 'pointerdown', 400, 2)
+    await pointer(end('Clip end'), 'pointermove', 500, 2)
+    await pointer(end('Clip end'), 'pointerup', 500, 2)
+    await pointer(end('Clip start'), 'pointermove', 130)
+    await pointer(end('Clip start'), 'pointerup', 130)
 
     expect(told.at(-1)).toEqual({ fromStep: 130, toStep: 400 })
     expect(button('Pause')).toBeDefined()

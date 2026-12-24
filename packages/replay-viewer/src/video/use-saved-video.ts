@@ -39,8 +39,8 @@ export type SavedVideo = {
   // the same for the page, which never knows of one that failed
   setClip: (wanted: Stretch) => Stretch | null
   // a pointer is on the seek line, until it is let go
-  hold: () => void
-  release: () => void
+  hold: (pointerId: number) => void
+  release: (pointerId: number) => void
   // shows another part of the match on the seek line, for a clip that is dragged to the line's edge
   slide: (bySteps: number) => void
   saveClip: () => void
@@ -229,7 +229,8 @@ function useSaveState() {
 
 export function useSavedVideo(match: Match, art: ViewerArt | null, options: SavedVideoOptions): SavedVideo {
   const { state, stateRef, setState } = useSaveState()
-  const isHeldRef = useRef(false)
+  // the pointers that are down on the seek line
+  const heldByRef = useRef(new Set<number>())
   const jobRef = useRef<AbortController | null>(null)
   const make = useOwnVideos(match, art, options.getSource)
 
@@ -302,7 +303,7 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
 
   const pick = (stretch: Stretch) => {
     jobRef.current?.abort()
-    isHeldRef.current = false
+    heldByRef.current.clear()
     setState({ status: 'picking', stretch, window: windowOf(match.timeline, stretch), isHeld: false })
   }
 
@@ -321,8 +322,9 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     }
 
     const { timeline } = match
-    const { current: isHeld } = isHeldRef
-    const moved = movedClip(timeline, wanted, picked.stretch)
+    const isHeld = heldByRef.current.size > 0
+    // a line that is held stays where it is, so a pointer that leaves it takes the clip no further than its edge
+    const moved = movedClip(timeline, wanted, picked.stretch, isHeld ? picked.window : undefined)
     const isSame = moved.fromStep === picked.stretch.fromStep && moved.toStep === picked.stretch.toStep
     // a page that answers every change with setClip would go on forever if a clip that stays put counted as one
     const stretch = isSame ? picked.stretch : moved
@@ -338,16 +340,16 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
 
   const setClip = (wanted: Stretch) => (stateRef.current.status === 'picking' ? move(wanted) : null)
 
-  const hold = () => {
-    isHeldRef.current = true
+  const hold = (pointerId: number) => {
+    heldByRef.current.add(pointerId)
   }
 
-  const release = () => {
+  const release = (pointerId: number) => {
     const { current: now } = stateRef
 
-    isHeldRef.current = false
+    heldByRef.current.delete(pointerId)
 
-    if (now.status === 'picking' && now.isHeld) {
+    if (heldByRef.current.size === 0 && now.status === 'picking' && now.isHeld) {
       move(now.stretch)
     }
   }

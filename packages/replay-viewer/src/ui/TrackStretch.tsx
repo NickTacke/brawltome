@@ -56,8 +56,19 @@ export function TrackStretch({ timeline, state, video, playback }: StretchProps)
   const { stretch, window } = state
   const stepMs = stepMsOf(timeline)
   const layerRef = useRef<HTMLDivElement>(null)
-  const isHeld = state.status === 'picking' && state.isHeld
-  const { handlers, moveTo } = useClipDrag({ layerRef, timeline, stretch, window, isHeld, video, playback })
+  const done = doneOf(state)
+
+  const { handlers, moveTo } = useClipDrag({
+    layerRef,
+    timeline,
+    stretch,
+    window,
+    canDrag: done === null,
+    isHeld: state.status === 'picking' && state.isHeld,
+    video,
+    playback,
+  })
+
   const percentOf = (step: number) => ((step - startStep) / Math.max(endStep - startStep, 1)) * 100
 
   const onKeyDown = (part: ClipPart) => (event: KeyboardEvent<HTMLElement>) => {
@@ -74,7 +85,6 @@ export function TrackStretch({ timeline, state, video, playback }: StretchProps)
 
   const left = percentOf(stretch.fromStep)
   const right = percentOf(stretch.toStep)
-  const done = doneOf(state)
 
   const placeOf: Record<ClipPart, { left: string; width?: string }> = {
     whole: { left: `${left}%`, width: `${right - left}%` },
