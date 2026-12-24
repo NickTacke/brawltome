@@ -1,4 +1,4 @@
-import type { GuildEntry } from '../../server/guild-board'
+import type { GuildStanding } from '../../server/guild-board'
 import { PlaceMove } from '../leaderboard/row/PlaceMove'
 import type { GuildOrder } from './guild-board-search'
 import { rankInWreath } from './guild-styles'
@@ -32,10 +32,11 @@ function WeekMove({ guildId, rank, previousRank }: WeekMoveProps) {
 }
 
 // last week is the game's own ranking, with the wreath it puts around the rank of a top tier guild
-export function GuildPlace({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
-  const { place, tier, previousWeekRank } = guild
+export function GuildPlace({ standing, order }: { standing: GuildStanding; order: GuildOrder }) {
+  const { place, guild } = standing
+  const { previousRank } = guild.lastWeek
   const isWeekly = order === 'lastWeek'
-  const wreathRank = isWeekly ? rankInWreath({ tier, weekRank: place }) : null
+  const wreathRank = isWeekly ? rankInWreath({ tier: guild.tier, weekRank: place }) : null
 
   return (
     <span className="relative flex items-center gap-2">
@@ -46,9 +47,7 @@ export function GuildPlace({ guild, order }: { guild: GuildEntry; order: GuildOr
           <WeeklyRank rank={wreathRank} />
         )}
       </span>
-      {isWeekly && previousWeekRank !== null && (
-        <WeekMove guildId={guild.clanId} rank={place} previousRank={previousWeekRank} />
-      )}
+      {isWeekly && previousRank !== null && <WeekMove guildId={guild.id} rank={place} previousRank={previousRank} />}
     </span>
   )
 }

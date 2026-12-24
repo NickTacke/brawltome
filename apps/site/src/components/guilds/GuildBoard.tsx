@@ -4,7 +4,7 @@ import { RankingPager } from '../RankingPager'
 import { wideRankingPageStyle } from '../rankings-layout'
 import type { GuildTableProps } from './GuildTable'
 import { GuildTable } from './GuildTable'
-import { lastGuildBoardPage } from './guild-board-search'
+import { guildBoardPageSize, lastGuildBoardPage } from './guild-board-search'
 
 type GuildBoardProps = GuildTableProps & { controls: ReactNode; onPage: (page: number) => void }
 
@@ -20,8 +20,8 @@ export function GuildBoard({ controls, onPage, ...table }: GuildBoardProps) {
         <RankingPager
           label="Guilds"
           page={page}
-          totalRows={board.totalRows}
-          pageSize={board.pageSize}
+          totalRows={board.guilds}
+          pageSize={guildBoardPageSize}
           lastPage={lastGuildBoardPage}
           onPage={onPage}
         />

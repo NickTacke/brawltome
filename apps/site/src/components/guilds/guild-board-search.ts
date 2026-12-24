@@ -15,9 +15,8 @@ export const guildOrders: ReadonlyArray<FilterOption<GuildOrder>> = [
 ]
 
 // checked against the contract in the tests, whose schemas stay out of the browser bundle
-export const lastGuildBoardPage = 100_000
+export const lastGuildBoardPage = 10_000
 
-// the rows of a board that is still loading
 export const guildBoardPageSize = 30
 
 // found is the id of a guild that was searched for

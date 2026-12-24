@@ -1,12 +1,15 @@
-import type { GuildEntry } from '../../server/guild-board'
+import type { GuildContract } from '@brawltome/contracts'
 import { HoverReveal } from '../player/HoverReveal'
 import { tierColour } from '../player/player-format'
 import { aboveRowLinkStyle } from '../table-styles'
 
-type Ranks = GuildEntry['ranks']
+type Tiers = GuildContract['oneVsOne']['tiers']
+
+// the ranked members that fill the bar, so every bar shares a scale. the most any guild had was 99 in December 2026
+const fullBarMembers = 100
 
 // from the best rank down
-const ranks: ReadonlyArray<{ key: keyof Ranks; name: string; colour: string }> = [
+const ranks: ReadonlyArray<{ key: keyof Tiers; name: string; colour: string }> = [
   { key: 'valhallan', name: 'Valhallan', colour: tierColour('Valhallan') },
   { key: 'diamond', name: 'Diamond', colour: tierColour('Diamond') },
   { key: 'platinum', name: 'Platinum', colour: tierColour('Platinum') },
@@ -14,14 +17,8 @@ const ranks: ReadonlyArray<{ key: keyof Ranks; name: string; colour: string }> =
   { key: 'silverOrLower', name: 'Silver or lower', colour: '#76839a' },
 ]
 
-type RankBarProps = {
-  guild: GuildEntry
-  // the ranked members that fill the bar, the same on every page
-  fullBarMembers: number
-}
-
-export function RankBar({ guild, fullBarMembers }: RankBarProps) {
-  const held = ranks.map((rank) => ({ ...rank, count: guild.ranks[rank.key] })).filter(({ count }) => count > 0)
+export function RankBar({ tiers }: { tiers: Tiers }) {
+  const held = ranks.map((rank) => ({ ...rank, count: tiers[rank.key] })).filter(({ count }) => count > 0)
   const rankedMembers = held.reduce((sum, { count }) => sum + count, 0)
 
   if (rankedMembers === 0) {
@@ -31,7 +28,7 @@ export function RankBar({ guild, fullBarMembers }: RankBarProps) {
   const split = held.map(({ name, count }) => `${count} ${name}`).join(', ')
 
   // a share of the cell, which the button around the bar has no width to give
-  const width = `${(rankedMembers / fullBarMembers) * 100}cqi`
+  const width = `${Math.min(rankedMembers / fullBarMembers, 1) * 100}cqi`
 
   return (
     <span className={`flex ${aboveRowLinkStyle}`}>

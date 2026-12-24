@@ -85,22 +85,16 @@ function GuildTableBody({ board, order, page, found, isLoading }: GuildTableProp
     return <Message text="The guilds couldn't be loaded" />
   }
 
-  if (board.totalRows === 0) {
+  if (board.guilds === 0) {
     return <Message text="No guilds on this board yet" />
   }
 
-  if (board.entries.length === 0) {
+  if (board.standings.length === 0) {
     return <Message text={`Page ${page} is past the end of this board`} />
   }
 
-  return board.entries.map((guild) => (
-    <GuildRow
-      key={guild.clanId}
-      guild={guild}
-      order={order}
-      fullBarMembers={board.mostRatedMembers}
-      isFound={guild.clanId === found}
-    />
+  return board.standings.map((standing) => (
+    <GuildRow key={standing.guild.id} standing={standing} order={order} isFound={standing.guild.id === found} />
   ))
 }
 

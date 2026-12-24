@@ -1,21 +1,19 @@
+import type { GuildContract } from '@brawltome/contracts'
 import { formatWhole } from '../../lib'
-import type { GuildEntry } from '../../server/guild-board'
 import type { GuildOrder } from './guild-board-search'
 import { guildOrders } from './guild-board-search'
 import { numberColumns, numberVisibility } from './number-columns'
 import { RepeatedGuildLink } from './RepeatedGuildLink'
 
-function numberOf(guild: GuildEntry, column: GuildOrder): number | null {
+function numberOf(guild: GuildContract, column: GuildOrder): number | null {
   const numbers = {
-    lastWeek: guild.lastWeekPoints,
+    lastWeek: guild.lastWeek.guildPoints,
     allTime: guild.guildPoints,
     xp: guild.lifetimeXp,
-    averageElo: guild.averageRating,
+    averageElo: guild.oneVsOne.averageRating,
   }
 
-  const value = numbers[column]
-
-  return value === null ? null : Number(value)
+  return numbers[column]
 }
 
 function shortNumber(value: number): string {
@@ -34,16 +32,14 @@ function shortNumber(value: number): string {
 }
 
 type GuildNumberProps = {
-  guild: GuildEntry
+  value: number | null
   column: GuildOrder
   // the number the board is ranked by is written out
   isRanked: boolean
 }
 
 // never bare text: react can't put anything beside it once a browser has translated the page
-export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
-  const value = numberOf(guild, column)
-
+export function GuildNumber({ value, column, isRanked }: GuildNumberProps) {
   if (value === null) {
     return <span className="font-medium text-soft/60">–</span>
   }
@@ -55,10 +51,12 @@ export function GuildNumber({ guild, column, isRanked }: GuildNumberProps) {
   return isRanked ? <span>{formatWhole(value)}</span> : <span title={formatWhole(value)}>{shortNumber(value)}</span>
 }
 
-function CellNumber({ guild, column, isRanked }: GuildNumberProps) {
+type CellNumberProps = { guild: GuildContract; column: GuildOrder; isRanked: boolean }
+
+function CellNumber({ guild, column, isRanked }: CellNumberProps) {
   const value = numberOf(guild, column)
   const isShortened = !isRanked && column !== 'averageElo' && value !== null
-  const number = <GuildNumber guild={guild} column={column} isRanked={isRanked} />
+  const number = <GuildNumber value={value} column={column} isRanked={isRanked} />
 
   if (!isShortened) {
     return number
@@ -67,12 +65,12 @@ function CellNumber({ guild, column, isRanked }: GuildNumberProps) {
   return (
     <>
       <span className="sr-only">{formatWhole(value)}</span>
-      <RepeatedGuildLink guildId={guild.clanId}>{number}</RepeatedGuildLink>
+      <RepeatedGuildLink guildId={guild.id}>{number}</RepeatedGuildLink>
     </>
   )
 }
 
-export function NumberCells({ guild, order }: { guild: GuildEntry; order: GuildOrder }) {
+export function NumberCells({ guild, order }: { guild: GuildContract; order: GuildOrder }) {
   return numberColumns(order).map((column) => {
     const isRanked = column === order
     const weight = isRanked ? 'text-lg font-bold text-strong' : 'text-sm text-soft'

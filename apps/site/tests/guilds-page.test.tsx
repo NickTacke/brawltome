@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test'
+import type { GuildContract } from '@brawltome/contracts'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildBoard } from '../src/components/guilds/GuildBoard'
 import type { GuildTableProps } from '../src/components/guilds/GuildTable'
 import { routeTree } from '../src/routeTree.gen'
-import type { GuildBoardPage, GuildEntry } from '../src/server/guild-board'
-import { guildBoardBody } from './ranking-fixtures'
+import type { GuildBoardPage } from '../src/server/guild-board'
+import { guildBoardPage, guildStanding, listedGuild } from './guild-fixtures'
 import { rowLinks } from './row-links'
 
 // links need a router to build their addresses
@@ -28,10 +29,19 @@ function renderBoard(board: GuildBoardPage | null, options: Partial<GuildTablePr
   return renderInRouter(<GuildBoard {...table} board={board} controls={null} onPage={() => {}} />)
 }
 
-function boardWith(changes: Partial<GuildEntry>): GuildBoardPage {
-  const board = guildBoardBody({ page: 1, entryCount: 1, totalRows: 1 })
+const { lastWeek, oneVsOne } = listedGuild(1)
 
-  return { ...board, entries: board.entries.map((guild) => ({ ...guild, ...changes })) }
+// a board of one guild
+function boardWith(changes: Partial<GuildContract>, place = 1): GuildBoardPage {
+  return { guilds: 1, standings: [guildStanding(place, changes)] }
+}
+
+function boardWithWeek(changes: Partial<GuildContract['lastWeek']>, place = 1): GuildBoardPage {
+  return boardWith({ lastWeek: { ...lastWeek, ...changes } }, place)
+}
+
+function boardWithLadder(changes: Partial<GuildContract['oneVsOne']>): GuildBoardPage {
+  return boardWith({ oneVsOne: { ...oneVsOne, ...changes } })
 }
 
 function columnNames(html: string): string[] {
@@ -42,10 +52,10 @@ const wreath = 'viewBox="-11 -6.7 143.2 76.1"'
 
 describe('guilds page', () => {
   test('shows every guild of the page once, opened from anywhere in its row, with a pager', () => {
-    const board = guildBoardBody({ page: 2, entryCount: 30, totalRows: 500 })
+    const board = guildBoardPage({ page: 2, rowCount: 30, guilds: 500 })
     const html = renderBoard(board, { page: 2 })
 
-    expect(rowLinks(html)).toEqual(board.entries.map(({ clanId }) => `/guild/${clanId}`))
+    expect(rowLinks(html)).toEqual(board.standings.map(({ guild }) => `/guild/${guild.id}`))
     expect(html).toContain('31–60 of 500')
   })
 
@@ -73,7 +83,7 @@ describe('guilds page', () => {
   })
 
   test('writes the ranked number out and shortens the others', () => {
-    const numbers = { lastWeekPoints: '418250', guildPoints: '34512345' }
+    const numbers = { lastWeek: { ...lastWeek, guildPoints: 418_250 }, guildPoints: 34_512_345 }
     const byWeek = renderBoard(boardWith(numbers))
     const byAllTime = renderBoard(boardWith(numbers), { order: 'allTime' })
 
@@ -92,29 +102,27 @@ describe('guilds page', () => {
     ['99950000', '100M'],
     ['123400000', '123M'],
   ])('shortens %s to %s', (points, short) => {
-    expect(renderBoard(boardWith({ lastWeekPoints: points }), { order: 'allTime' })).toContain(`">${short}<`)
+    expect(renderBoard(boardWithWeek({ guildPoints: Number(points) }), { order: 'allTime' })).toContain(`">${short}<`)
   })
 
   test('a number that is not known is a dash', () => {
-    const html = renderBoard(boardWith({ lastWeekPoints: null }))
+    const html = renderBoard(boardWithWeek({ guildPoints: null }))
 
     expect(html).toContain('>–<')
   })
 
   test('shows how a guild moved since the week before, only where the week ranks', () => {
-    const climbed = boardWith({ place: 4, previousWeekRank: 5 })
+    const climbed = boardWithWeek({ previousRank: 5 }, 4)
 
     expect(renderBoard(climbed)).toContain('title="Up 1 place from the week before"')
     expect(renderBoard(climbed, { order: 'allTime' })).not.toContain('from the week before')
 
-    expect(renderBoard(boardWith({ place: 7, previousWeekRank: 5 }))).toContain(
-      'title="Down 2 places from the week before"',
-    )
+    expect(renderBoard(boardWithWeek({ previousRank: 5 }, 7))).toContain('title="Down 2 places from the week before"')
   })
 
   test('says nothing about a guild that kept its place, or was not ranked the week before', () => {
-    for (const previousWeekRank of [4, null]) {
-      expect(renderBoard(boardWith({ place: 4, previousWeekRank }))).not.toContain('from the week before')
+    for (const previousRank of [4, null]) {
+      expect(renderBoard(boardWithWeek({ previousRank }, 4))).not.toContain('from the week before')
     }
   })
 
@@ -129,31 +137,31 @@ describe('guilds page', () => {
   })
 
   test('ranked by another number, a top tier guild keeps its rank of the week beside its name', () => {
-    const ranked = boardWith({ tier: 5, weekRank: 12 })
+    const ranked = boardWithWeek({ rank: 12 })
 
     expect(renderBoard(ranked, { order: 'xp' })).toContain('title="Rank last week"')
     expect(renderBoard(ranked)).not.toContain('title="Rank last week"')
-    expect(renderBoard(boardWith({ tier: 5, weekRank: null }), { order: 'xp' })).not.toContain(wreath)
+    expect(renderBoard(boardWithWeek({ rank: null }), { order: 'xp' })).not.toContain(wreath)
   })
 
   test('a rank of four digits has no wreath, like in the game', () => {
-    expect(renderBoard(boardWith({ tier: 5, place: 999 }))).toContain(wreath)
-    expect(renderBoard(boardWith({ tier: 5, place: 1_000 }))).not.toContain(wreath)
-    expect(renderBoard(boardWith({ tier: 5, weekRank: 1_000 }), { order: 'xp' })).not.toContain(wreath)
+    expect(renderBoard(boardWith({}, 999))).toContain(wreath)
+    expect(renderBoard(boardWith({}, 1_000))).not.toContain(wreath)
+    expect(renderBoard(boardWithWeek({ rank: 1_000 }), { order: 'xp' })).not.toContain(wreath)
   })
 
   test('links to the top player, and leaves a guild without one empty', () => {
     expect(renderBoard(boardWith({}))).toContain('href="/player/1"')
-    expect(renderBoard(boardWith({ topPlayer: null }))).not.toContain('href="/player/')
+    expect(renderBoard(boardWithLadder({ bestPlayer: null }))).not.toContain('href="/player/')
   })
 
   test('what has a click or a note of its own stays above the link of its row', () => {
-    const html = renderBoard(boardWith({ place: 4, previousWeekRank: 5 }))
+    const html = renderBoard(boardWithWeek({ previousRank: 5 }, 4))
     const tags = html.match(/<[^/][^>]*>/g) ?? []
     const isLifted = (tag: string | undefined) => tag?.includes('relative z-10') === true
     const bar = tags.findIndex((tag) => tag.includes('ranked members'))
 
-    expect(isLifted(tags.find((tag) => tag.includes('href="/player/1"')))).toBe(true)
+    expect(isLifted(tags.find((tag) => tag.includes('href="/player/4"')))).toBe(true)
     expect(isLifted(tags.find((tag) => tag.includes('from the week before')))).toBe(true)
     // the bar's button sits in the panel's root, the lifted part is around that
     expect(isLifted(tags[bar - 2])).toBe(true)
@@ -166,7 +174,19 @@ describe('guilds page', () => {
       'aria-label="40 ranked members: 1 Valhallan, 4 Diamond, 10 Platinum, 20 Gold, 5 Silver or lower"',
     )
 
-    expect(renderBoard(boardWith({ ranks: nobody }))).not.toContain('ranked members')
+    expect(renderBoard(boardWithLadder({ tiers: nobody }))).not.toContain('ranked members')
+  })
+
+  test('draws the bar as a share of 100 ranked members, and never past its end', () => {
+    const tiers = { valhallan: 0, diamond: 0, platinum: 0, gold: 0, silverOrLower: 120 }
+
+    expect(renderBoard(boardWith({}))).toContain('style="width:40cqi"')
+    expect(renderBoard(boardWithLadder({ tiers }))).toContain('style="width:100cqi"')
+  })
+
+  test('a guild whose members we never saw has a dash instead of zero', () => {
+    expect(renderBoard(boardWith({ memberCount: 0 }))).toContain('>0<span')
+    expect(renderBoard(boardWith({ memberCount: null }))).toContain('>–<span')
   })
 
   test('a failed read says so, without a pager', () => {
@@ -177,14 +197,14 @@ describe('guilds page', () => {
   })
 
   test('an empty board says so, without a pager', () => {
-    const html = renderBoard(guildBoardBody({ page: 1, entryCount: 0, totalRows: 0 }))
+    const html = renderBoard(guildBoardPage({ page: 1, rowCount: 0, guilds: 0 }))
 
     expect(html).toContain('No guilds on this board yet')
     expect(html).not.toContain('Next page')
   })
 
   test('a page past the end says so, and keeps the pager to go back', () => {
-    const html = renderBoard(guildBoardBody({ page: 40, entryCount: 0, totalRows: 500 }), { page: 40 })
+    const html = renderBoard(guildBoardPage({ page: 40, rowCount: 0, guilds: 500 }), { page: 40 })
 
     expect(html).toContain('Page 40 is past the end of this board')
     expect(html).toContain('0–0 of 500')

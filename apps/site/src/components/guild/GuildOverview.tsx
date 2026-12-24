@@ -1,4 +1,4 @@
-import type { ClanProfileContract, ClanStandingContract } from '@brawltome/contracts'
+import type { GuildDetailContract } from '@brawltome/contracts'
 import { formatWhole } from '../../lib'
 import { placeColours, sectionTitleStyle } from './guild-styles'
 import { Laurel } from './Laurel'
@@ -14,12 +14,12 @@ const lastLaurelRank = 10
 
 type RankEntry = { label: string; rank: number | null; value: string | null }
 
-function rankEntries(clan: ClanProfileContract, standing: ClanStandingContract | null): RankEntry[] {
-  const guildPoints = clan.guildPoints === null ? null : formatWhole(clan.guildPoints)
+function rankEntries({ guildPoints, lifetimeXp, places }: GuildDetailContract): RankEntry[] {
+  const pointsText = guildPoints === null ? null : formatWhole(guildPoints)
 
   return [
-    { label: 'Guild points', rank: standing?.guildPointsRank ?? null, value: guildPoints },
-    { label: 'Lifetime XP', rank: standing?.lifetimeXpRank ?? null, value: formatWhole(clan.clanLifetimeXp) },
+    { label: 'Guild points', rank: places.allTime, value: pointsText },
+    { label: 'Lifetime XP', rank: places.xp, value: formatWhole(lifetimeXp) },
   ]
 }
 
@@ -52,12 +52,12 @@ function RankRow({ label, rank, value }: RankEntry) {
   )
 }
 
-function Ranking({ clan, standing }: { clan: ClanProfileContract; standing: ClanStandingContract | null }) {
+function Ranking({ guild }: { guild: GuildDetailContract }) {
   return (
     <section className="min-w-0">
       <h2 className={sectionTitleStyle}>Ranking</h2>
       <div className="mt-4 grid grid-cols-2 gap-2 lg:mt-8 lg:mb-6 xl:mt-1.5 xl:-mb-3 xl:grid-cols-1 xl:gap-0">
-        {rankEntries(clan, standing).map((entry) => (
+        {rankEntries(guild).map((entry) => (
           <RankRow key={entry.label} {...entry} />
         ))}
       </div>
@@ -81,7 +81,7 @@ function PodiumStep({ member, place }: { member: RankedMember; place: number }) 
       </PlayerLink>
       <div className="flex items-center gap-1.5 numeric text-xs whitespace-nowrap text-soft sm:text-sm">
         <span className={`font-sans font-bold ${placeColours[place]}`}>{place}</span>
-        {formatWhole(member.guildPoints ?? '0')}
+        {formatWhole(member.guildPoints ?? 0)}
       </div>
     </div>
   )
@@ -110,17 +110,16 @@ function Podium({ members }: { members: RankedMember[] }) {
 }
 
 type GuildOverviewProps = {
-  clan: ClanProfileContract
-  standing: ClanStandingContract | null
+  guild: GuildDetailContract
   members: RankedMember[]
   record: RankedRecord
   hasAllSummaries: boolean
 }
 
-export function GuildOverview({ clan, standing, members, record, hasAllSummaries }: GuildOverviewProps) {
+export function GuildOverview({ guild, members, record, hasAllSummaries }: GuildOverviewProps) {
   return (
     <div className="grid gap-y-7 lg:grid-cols-2 lg:[&>*:first-child]:pr-12 xl:sticky xl:top-10 xl:grid-cols-1 xl:[&>*:first-child]:pr-0">
-      <Ranking clan={clan} standing={standing} />
+      <Ranking guild={guild} />
       <Podium members={members} />
       {hasAllSummaries && <RankedStatistics members={members} record={record} />}
     </div>

@@ -21,7 +21,7 @@ function Role({ member }: { member: RankedMember }) {
       <span className="flex size-4 items-center justify-center">
         <RoleIcon group={member.roleGroup} />
       </span>
-      {member.rank ?? 'Unknown'}
+      {member.role ?? 'Unknown'}
     </span>
   )
 }
@@ -85,7 +85,7 @@ function MemberRow({ member }: { member: RankedMember }) {
           <div className="mt-0.5 text-xs font-normal text-soft md:hidden">{formatWhole(member.elo)} 1v1 Elo</div>
         )}
       </td>
-      <td className="hidden w-[9.75rem] pr-3 pl-3 text-right text-soft sm:table-cell">{formatDay(member.joinDate)}</td>
+      <td className="hidden w-[9.75rem] pr-3 pl-3 text-right text-soft sm:table-cell">{formatDay(member.joinedAt)}</td>
     </tr>
   )
 }

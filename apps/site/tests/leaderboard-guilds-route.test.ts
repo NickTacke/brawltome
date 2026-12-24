@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
-import { clanBoardInputSchema, clanBoardOrderSchema } from '@brawltome/contracts'
+import { clanBoardOrderSchema, lastGuildsPage } from '@brawltome/contracts'
 import { guildOrders, lastGuildBoardPage } from '../src/components/guilds/guild-board-search'
 
 const getGuildBoard = mock(async (_query: { data: unknown }) => null)
@@ -89,6 +89,6 @@ describe('guild board search', () => {
   })
 
   test('matches the last page the api accepts', () => {
-    expect(lastGuildBoardPage).toBe(clanBoardInputSchema.shape.page.maxValue as number)
+    expect(lastGuildBoardPage).toBe(lastGuildsPage)
   })
 })
