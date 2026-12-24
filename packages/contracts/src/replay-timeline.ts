@@ -1,4 +1,4 @@
-import { replayEventSchema } from './replay-api'
+import { replayEventSchema } from './replay-parses'
 import { z } from './zod'
 
 // everything in bh-native's timeline that describes a match: each step of every player and game object, the

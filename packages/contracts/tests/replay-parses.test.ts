@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { ReplayDataContract, ReplayParseContract } from '../src/replay-api'
-import { replayDataSchema, replayParseSchema } from '../src/replay-api'
+import type { ReplayDataContract, ReplayParseContract } from '../src/replay-parses'
+import { replayDataSchema, replayParseSchema } from '../src/replay-parses'
 
 const data: ReplayDataContract = {
   version: 1,
