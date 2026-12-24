@@ -16,6 +16,7 @@ let worker: FakeWorker
 let settings: PlayerSettings
 let events: { [Name in keyof PlayerEvents]: ReturnType<typeof mock> }
 let loadWeapon: ReturnType<typeof mock<GameArt['loadWeapon']>>
+let loadRest: ReturnType<typeof mock<GameArt['loadRest']>>
 let players: Player[]
 
 beforeAll(() => {
@@ -54,6 +55,7 @@ beforeEach(() => {
   worker = new FakeWorker()
   players = []
   loadWeapon = mock(async () => {})
+  loadRest = mock(async () => {})
   settings = { keys: DEFAULT_KEYS, isNeutralFirst: true, speed: 1, weapon: 'Sword', damage: 0, opponent: 'stands' }
   events = { onState: mock(), onCombo: mock(), onPress: mock(), onVerdict: mock(), onString: mock(), onError: mock() }
   serve(async (id) => Response.json(comboOf(id)))
@@ -68,7 +70,7 @@ afterEach(() => {
 function open(comboId?: string) {
   const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
   const reader = createLookReader(names, [])
-  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest: async () => {} }
+  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest }
   const leave = mock()
 
   const page = {
@@ -115,7 +117,21 @@ test("a weapon whose art doesn't load is told of, and the game goes on", async (
   expect(worker.asked.at(-1)).toMatchObject({ kind: 'setup', setup: { weapon: 'Hammer' } })
 })
 
-test('the same goes for one picked while the game loads', async () => {
+test('the rest of the art comes in once they play, and play goes on without it', async () => {
+  const { player } = open()
+
+  loadRest.mockRejectedValueOnce(new Error('load effect: 503'))
+  player.play()
+  await Bun.sleep(1)
+  expect(loadRest).not.toHaveBeenCalled()
+
+  worker.answer({ kind: 'ready' })
+  await Bun.sleep(1)
+  expect(events.onError.mock.calls).toEqual([[new Error('load effect: 503')]])
+  expect(lastState()).toBe('playing')
+})
+
+test('a weapon picked while the game loads that fails is told of too', async () => {
   const { player } = open()
 
   loadWeapon.mockImplementationOnce(async () => {

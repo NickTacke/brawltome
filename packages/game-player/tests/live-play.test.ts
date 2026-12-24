@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import type { StringSoFar } from '@brawltome/game-core'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { Answer } from '../src/game/messages'
@@ -126,6 +126,20 @@ test('a knockout ends a try at a combo, but not free play', () => {
   knockOut(live)
   expect(events.onStartOver).not.toHaveBeenCalled()
   expect(worker.kinds().at(-1)).toBe('picture')
+})
+
+test('weapons on the ground show in free play, not in a try at a combo', () => {
+  const matchOf = spyOn(reader, 'matchOf')
+
+  live.picture(100, 1)
+  worker.answer(answerWith(100))
+  expect(matchOf.mock.lastCall?.[1]).toMatchObject({ hasCrates: false })
+
+  live.leave()
+  worker = new FakeWorker()
+  live = begin([])
+  expect(matchOf.mock.lastCall?.[1]).toMatchObject({ hasCrates: true })
+  matchOf.mockRestore()
 })
 
 test('another weapon starts over, and another damage or opponent does not', () => {

@@ -6,6 +6,7 @@ import { brawltomeArt } from '@brawltome/match-drawing'
 import type { ReplayPlayerState } from '@brawltome/replay-core'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'
 import { loadAbout, loadArtNames } from './about-game'
+import { fetchIntoCache } from './fetch-into-cache'
 import type { LookReader } from './match-of-look'
 import { createLookReader } from './match-of-look'
 
@@ -66,17 +67,14 @@ export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise
     ])
   }
 
-  // one after another, as the game itself may still be loading
   const loadRest = async () => {
     for (const weapon of Object.keys(weapons)) {
       await loadWeapon(weapon)
     }
 
-    for (const path of Object.keys(names.bytes)) {
-      const response = await fetch(`${baseUrl}${path}`, { signal, priority: 'low' })
+    const files = Object.keys(names.bytes).map((path) => `${baseUrl}${path}`)
 
-      await response.arrayBuffer()
-    }
+    await fetchIntoCache(files, signal)
   }
 
   let rest: Promise<void> | undefined
@@ -102,8 +100,12 @@ export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise
       ])
     },
     loadWeapon,
+    // what failed is tried again the next time somebody plays
     loadRest: () => {
-      rest ??= loadRest()
+      rest ??= loadRest().catch((error: unknown) => {
+        rest = undefined
+        throw error
+      })
 
       return rest
     },

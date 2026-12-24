@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Look } from '@brawltome/game-core'
 import { createLookReader } from '../src/picture/match-of-look'
+import { createRecording } from '../src/player/recording'
 import { lookAt } from './support/look'
 
 const crate = 'a__AnimationWeaponCrate'
@@ -44,4 +45,14 @@ const classesIn = (options?: { hasCrates: boolean }) =>
 test('the weapons on the ground show in free play only, and a thrown one always', () => {
   expect(classesIn({ hasCrates: true })).toEqual([thrown, crate])
   expect(classesIn()).toEqual([thrown])
+})
+
+test("a combo's recording leaves them out too, and the two standing there have them", () => {
+  const combo = { id: 'one', weapon: 'Sword', damage: 0, inputs: [], trueAt: [], presses: [], looks: [look] }
+
+  const shownIn = (moves: string[]) =>
+    createRecording({ ...combo, moves }, reader).matches[0].source.objects?.map((object) => object.class)
+
+  expect(shownIn(['dlight'])).toEqual([thrown])
+  expect(shownIn([])).toEqual([thrown, crate])
 })
