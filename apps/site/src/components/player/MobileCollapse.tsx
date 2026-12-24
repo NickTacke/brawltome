@@ -94,7 +94,8 @@ export function MobileCollapse({
         className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none md:grid-rows-[1fr] ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
       >
         <div
-          className={`min-h-0 overflow-hidden transition-[visibility] duration-300 md:visible md:overflow-visible ${isOpen ? '' : 'invisible'}`}
+          // cut off only while it folds, a card may stand out of an open one
+          className={`min-h-0 md:visible md:overflow-visible ${isOpen ? '[transition:visibility_300ms,overflow_0s_300ms_allow-discrete]' : 'invisible overflow-hidden [transition:visibility_300ms]'}`}
         >
           {children}
         </div>
