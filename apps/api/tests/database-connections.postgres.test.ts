@@ -89,7 +89,7 @@ function apiRequests(port: number): Array<() => Promise<Response>> {
     () => fetch(`${api}/v1/search?query=connection%20burst`, internal),
     () => fetch(`${api}/v1/players/1/ranked`, internal),
     () => fetch(`${api}/v1/players/1/career`, internal),
-    () => fetch(`${api}/v1/players/1/reference`, internal),
+    () => fetch(`${api}/v1/players?ids=1`, internal),
     () => fetch(`${api}/v1/clans/1`, internal),
     () => fetch(`${api}/metrics`, metrics),
   ]
