@@ -104,7 +104,7 @@ before the parser recorded it.
 | --- | --- |
 | `stageFromReplay(stage)` | the `StageGeometry` of a `ReplayStage` |
 | `segmentAt(segment, step)` | where a collision line is at a step, or undefined while it isn't there |
-| `shadowsAt(timeline, step)` | the shadows the game draws on the ground under players and thrown weapons: a flat ellipse each, from `fromX`, `fromY` to `toX`, `toY`, with its `height` and `alpha`. Draw them over the stage and under everything else |
+| `shadowsAt(timeline, step)` | the shadows the game draws on the ground under players, companions, gadgets and thrown weapons: a flat ellipse each, from `fromX`, `fromY` to `toX`, `toY`, with its `height`, how far its top lies above the ground (`lift`) and its `alpha`. Draw them over the stage and under everything else |
 | `collisionBoundsOf(stage)` | the box around the collision lines, the camera's `floor` option |
 
 ### Hurtboxes and launches
