@@ -1,11 +1,15 @@
 import '@tanstack/react-start/server-only'
-import type { AccountPinnedPlayersContract, PrimaryPlayerVerificationStateContract } from '@brawltome/contracts'
+import type {
+  AccountPinnedPlayersContract,
+  PlayerRankedProfileContract,
+  PrimaryPlayerVerificationStateContract,
+} from '@brawltome/contracts'
 import {
   accountApiSchema,
   accountPinnedPlayersSchema,
   accountSessionSchema,
+  mainLegendKey,
   nullablePlayerRankedProfileSchema,
-  nullablePlayerReferenceSchema,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
 import type { AccountPage, ApiState, PlayerFacts } from '../components/account/account-model'
@@ -13,11 +17,12 @@ import { toPinnedPlayerRow, toVerification } from '../components/account/account
 import { accountLinks } from './account-links'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
+import { readManyPlayers } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
 import { logFailure } from './telemetry'
 
-const playerReadsAtOnce = 5
+const rankedReadsAtOnce = 5
 
 export type AccountSession = Pick<VisitorSession, 'token' | 'keepUntil'>
 
@@ -52,32 +57,52 @@ export async function readApiState(sessionToken: string | undefined): Promise<Ap
   return readOptional(readKeys, { status: 'failed' })
 }
 
-// the facts only decorate a row, so a pin whose player can't be read still shows
-async function readPlayerFacts(brawlhallaId: number): Promise<PlayerFacts> {
+type RankedById = Map<number, PlayerRankedProfileContract | null>
+
+function readRanked(brawlhallaId: number): Promise<PlayerRankedProfileContract | null> {
+  const path = `/players/${brawlhallaId}/ranked`
   const description = `load pinned player ${brawlhallaId}`
-  const referencePath = `/players/${brawlhallaId}/reference`
-  const rankedPath = `/players/${brawlhallaId}/ranked`
-  const readReference = () => readApi(referencePath, nullablePlayerReferenceSchema, description, optionalRead)
-  const readRanked = () => readApi(rankedPath, nullablePlayerRankedProfileSchema, description, optionalRead)
 
-  const [reference, ranked] = await Promise.all([readOptional(readReference, null), readOptional(readRanked, null)])
-
-  return { reference, ranked }
+  return readOptional(() => readApi(path, nullablePlayerRankedProfileSchema, description, optionalRead), null)
 }
 
-async function readFactsById(brawlhallaIds: number[]): Promise<Map<number, PlayerFacts>> {
-  const factsById = new Map<number, PlayerFacts>()
+async function readRankedProfiles(brawlhallaIds: number[]): Promise<RankedById> {
+  const rankedById: RankedById = new Map()
 
-  for (let start = 0; start < brawlhallaIds.length; start += playerReadsAtOnce) {
-    const batch = brawlhallaIds.slice(start, start + playerReadsAtOnce)
-    const batchFacts = await Promise.all(batch.map(readPlayerFacts))
+  for (let start = 0; start < brawlhallaIds.length; start += rankedReadsAtOnce) {
+    const batch = brawlhallaIds.slice(start, start + rankedReadsAtOnce)
+    const profiles = await Promise.all(batch.map(readRanked))
 
     for (const [index, brawlhallaId] of batch.entries()) {
-      factsById.set(brawlhallaId, batchFacts[index])
+      rankedById.set(brawlhallaId, profiles[index])
     }
   }
 
-  return factsById
+  return rankedById
+}
+
+// the facts only decorate a row, so a pin whose player can't be read still shows
+async function readFactsById(brawlhallaIds: number[]): Promise<Map<number, PlayerFacts>> {
+  const [{ players }, rankedById] = await Promise.all([
+    readManyPlayers(brawlhallaIds, 'load pinned players'),
+    readRankedProfiles(brawlhallaIds),
+  ])
+
+  const playerById = new Map(players.map((player) => [player.brawlhallaId, player]))
+
+  return new Map(
+    brawlhallaIds.map((brawlhallaId) => {
+      const player = playerById.get(brawlhallaId)
+
+      const facts = {
+        name: player?.name ?? null,
+        mainLegendKey: player ? mainLegendKey(player) : null,
+        ranked: rankedById.get(brawlhallaId) ?? null,
+      }
+
+      return [brawlhallaId, facts]
+    }),
+  )
 }
 
 async function loadSignedInParts(sessionToken: string) {

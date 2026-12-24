@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { ClanProfileContract } from '@brawltome/contracts'
-import { batchIds, loadGuild } from '../src/server/load-guild'
+import { loadGuild } from '../src/server/load-guild'
 import { siteTelemetry } from '../src/server/telemetry'
+import { publicPlayer, rankedWith } from './player-answer'
 
 const apiUrl = 'http://api.test'
 const provenance = { source: 'v1-guild-stats', outcome: 'success' } as const
@@ -19,7 +20,7 @@ function restoreSetting(name: string, value: string | undefined) {
   }
 }
 
-type Call = { path: string; body: { ids: number[] } | null }
+type Call = { path: string }
 type Answer = { status: number; body: unknown }
 
 function profile(memberCount: number): ClanProfileContract {
@@ -49,8 +50,11 @@ function profile(memberCount: number): ClanProfileContract {
   }
 }
 
-function summaryFor(brawlhallaId: number) {
-  return { brawlhallaId, rating: 2000, wins: 1, games: 2, mainLegend: 'bodvar', updatedAt: null }
+// the ids a call for many players asks for, and none for every other call
+function askedIds({ path }: Call): number[] {
+  const [, ids] = /^\/players\?ids=(.+)$/.exec(path) ?? []
+
+  return ids ? ids.split(',').map(Number) : []
 }
 
 function respond(answer: Answer): Response {
@@ -60,11 +64,8 @@ function respond(answer: Answer): Response {
 function stubApi(answer: (call: Call) => Answer): Call[] {
   const calls: Call[] = []
 
-  const stub = async (input: string | URL | Request, init: RequestInit = {}) => {
-    const call = {
-      path: String(input).replace(`${apiUrl}/v1`, ''),
-      body: init.body ? JSON.parse(String(init.body)) : null,
-    }
+  const stub = async (input: string | URL | Request) => {
+    const call = { path: String(input).replace(`${apiUrl}/v1`, '') }
 
     calls.push(call)
 
@@ -85,26 +86,12 @@ function healthyAnswer(memberCount: number, call: Call): Answer {
     return { status: 200, body: { guildPointsRank: 3, lifetimeXpRank: 9, lastWeekPoints: null, lastWeekRank: null } }
   }
 
-  return { status: 200, body: (call.body?.ids ?? []).map(summaryFor) }
+  return { status: 200, body: { season: 43, players: askedIds(call).map((id) => publicPlayer(id)) } }
 }
 
 function failingPath(memberCount: number, failing: string, call: Call): Answer {
-  return call.path === failing ? { status: 503, body: {} } : healthyAnswer(memberCount, call)
+  return call.path.startsWith(failing) ? { status: 503, body: {} } : healthyAnswer(memberCount, call)
 }
-
-describe('batchIds', () => {
-  test('nothing to batch gives no batches', () => {
-    expect(batchIds([])).toEqual([])
-  })
-
-  test('exactly one full batch stays one batch', () => {
-    expect(batchIds(Array.from({ length: 250 }, (_, index) => index))).toHaveLength(1)
-  })
-
-  test('one id over the limit starts a second batch', () => {
-    expect(batchIds(Array.from({ length: 251 }, (_, index) => index)).map((batch) => batch.length)).toEqual([250, 1])
-  })
-})
 
 describe('loadGuild', () => {
   beforeEach(() => {
@@ -160,46 +147,47 @@ describe('loadGuild', () => {
     expect(calls.map(({ path }) => path)).toEqual(['/clans/42'])
   })
 
-  test('an empty guild never asks for summaries', async () => {
+  test('an empty guild never asks for players', async () => {
     const calls = stubApi((call) => healthyAnswer(0, call))
 
     const guild = await loadGuild(42)
 
     expect(guild?.summaries).toEqual([])
-    expect(calls.map(({ path }) => path)).not.toContain('/players/ranked-summaries')
+    expect(calls.map(({ path }) => path).sort()).toEqual(['/clans/42', '/clans/42/standing'])
   })
 
-  test('splits more than 250 members into batches', async () => {
-    const calls = stubApi((call) => healthyAnswer(251, call))
+  test('has the 1v1 numbers and the main legend of each member', async () => {
+    const newcomer = publicPlayer(2, { name: null, mainLegend: null, ranked: rankedWith(null) })
 
-    const guild = await loadGuild(42)
-    const batches = calls.filter(({ path }) => path === '/players/ranked-summaries')
+    stubApi((call) =>
+      call.path.startsWith('/players')
+        ? { status: 200, body: { season: 43, players: [publicPlayer(1), newcomer] } }
+        : healthyAnswer(3, call),
+    )
 
-    expect(batches.map(({ body }) => body?.ids.length)).toEqual([250, 1])
-    expect(guild?.summaries).toHaveLength(251)
+    expect((await loadGuild(42))?.summaries).toEqual([
+      { brawlhallaId: 1, rating: 2000, wins: 1, games: 2, seenAt: '2026-11-01T12:00:00.000Z', mainLegend: 'bodvar' },
+      { brawlhallaId: 2, rating: null, wins: 0, games: 0, seenAt: null, mainLegend: null },
+    ])
   })
 
-  test('reports whether every batch of summaries answered', async () => {
-    stubApi((call) => healthyAnswer(300, call))
+  test('asks for at most 100 members at once', async () => {
+    const calls = stubApi((call) => healthyAnswer(201, call))
+    const guild = await loadGuild(42)
+    const batches = calls.map(askedIds).filter((ids) => ids.length > 0)
 
-    expect((await loadGuild(42))?.hasAllSummaries).toBe(true)
+    expect(batches.map((ids) => ids.length)).toEqual([100, 100, 1])
+    expect(guild?.summaries).toHaveLength(201)
+    expect(guild?.hasAllSummaries).toBe(true)
+  })
 
-    let summaryCalls = 0
-
-    stubApi((call) => {
-      if (call.path !== '/players/ranked-summaries') {
-        return healthyAnswer(300, call)
-      }
-
-      summaryCalls += 1
-
-      return summaryCalls === 1 ? { status: 503, body: null } : healthyAnswer(300, call)
-    })
+  test('keeps the batches that answered when one fails, and says it is not everybody', async () => {
+    stubApi((call) => (askedIds(call).length === 1 ? { status: 503, body: {} } : healthyAnswer(101, call)))
 
     const guild = await loadGuild(42)
 
+    expect(guild?.summaries).toHaveLength(100)
     expect(guild?.hasAllSummaries).toBe(false)
-    expect(guild?.summaries.length).toBeGreaterThan(0)
   })
 
   test('keeps the page when standing fails', async () => {
@@ -212,25 +200,13 @@ describe('loadGuild', () => {
   })
 
   test('keeps the roster when summaries fail', async () => {
-    stubApi((call) => failingPath(2, '/players/ranked-summaries', call))
+    stubApi((call) => failingPath(2, '/players', call))
 
     const guild = await loadGuild(42)
 
     expect(guild?.clan.members).toHaveLength(2)
     expect(guild?.summaries).toEqual([])
     expect(guild?.standing).toEqual({ guildPointsRank: 3, lifetimeXpRank: 9, lastWeekPoints: null, lastWeekRank: null })
-  })
-
-  test('keeps the batches that answered when one fails', async () => {
-    stubApi((call) => {
-      if (call.path === '/players/ranked-summaries' && call.body?.ids.length === 1) {
-        return { status: 503, body: {} }
-      }
-
-      return healthyAnswer(251, call)
-    })
-
-    expect((await loadGuild(42))?.summaries).toHaveLength(250)
   })
 
   test('a failed profile throws a message that says what failed', async () => {
