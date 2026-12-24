@@ -1,7 +1,9 @@
 // how the game turns a player a hard hit sends flying: their art lies along the way they fly, about the middle of their
 // body instead of their feet. no Node APIs. the rules are Entity's `_-61V` in 11.00 (0x08bb-0x0cc5), as
 // `bhnative dump --code` prints them; compared with the game's own replays frame by frame
+import { lastLaunchBefore, launchDirection } from './launches.ts'
 import { velocityAt } from './motion.ts'
+import type { ReplayLaunch } from './replay-timeline.ts'
 import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
 
@@ -17,26 +19,58 @@ const TILT = {
 // angle is in radians, clockwise. x and y go from the player's feet to where their art's origin is drawn
 export type LaunchTilt = { angle: number; x: number; y: number }
 
-// launchTiltAt is how a player is turned at a step, or undefined while they are drawn upright
+type Velocity = { x: number; y: number }
+
+function launchVelocity({ strength, angle }: ReplayLaunch): Velocity {
+  const direction = launchDirection(angle)
+
+  return { x: direction.x * strength, y: direction.y * strength }
+}
+
+// flightsSinceLaunch is how a player in hitstun has flown at each step since the launch before this one. the game poses
+// a player before the step's own hits, which stop them, so in the step of a hit they still fly as they did before it
+function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: number): Array<Velocity | undefined> {
+  const isHit = lastLaunchBefore(timeline, slot, step + 1)?.step === step
+  const lastRecorded = isHit ? step - 1 : step
+
+  if (!valueAt(timeline.state[String(slot)]?.hitstun, lastRecorded)) {
+    return []
+  }
+
+  const launch = lastLaunchBefore(timeline, slot, step)
+
+  if (launch?.step === lastRecorded) {
+    return [launchVelocity(launch)]
+  }
+
+  const from = launch ? launch.step + 1 : lastRecorded
+
+  return Array.from({ length: lastRecorded - from + 1 }, (_, index) => velocityAt(timeline, slot, from + index))
+}
+
+const isFast = (velocity: Velocity | undefined) =>
+  velocity !== undefined && Math.hypot(velocity.x, velocity.y) > TILT.minSpeed
+
+// launchTiltAt is how a player is turned at a step, or undefined while they are drawn upright. once slow they stay
+// upright until the next hit, even when they fall faster again
 export function launchTiltAt(
   timeline: Timeline,
   slot: string | number,
   step: number,
   animation: { index: number; facingRight: boolean },
 ): LaunchTilt | undefined {
-  const isLaunched = timeline.animations[animation.index]?.[1] === TILT.animation
-
-  if (!isLaunched || !valueAt(timeline.state[String(slot)]?.hitstun, step)) {
+  if (timeline.animations[animation.index]?.[1] !== TILT.animation) {
     return undefined
   }
 
-  const velocity = velocityAt(timeline, slot, step)
-  const speed = velocity ? Math.hypot(velocity.x, velocity.y) : 0
+  const flights = flightsSinceLaunch(timeline, slot, Math.floor(step))
+  const velocity = flights.at(-1)
 
-  if (!velocity || speed <= TILT.minSpeed) {
+  if (!velocity || !flights.every(isFast)) {
     return undefined
   }
 
+  const speed = Math.hypot(velocity.x, velocity.y)
   const along = Math.atan2(velocity.y, velocity.x)
 
   return {
