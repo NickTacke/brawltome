@@ -523,14 +523,10 @@ describe('/player canonical command', () => {
     expect(embedJson(fake)?.description).toContain('Try again')
   })
 
-  test('says the player was not found when the api answers 404', async () => {
+  test('says the player was not found when nothing is known about them', async () => {
     const fake = interaction([], '42')
 
-    const client = commandClient({ refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } })
-
-    client.value.player.nameById = async () => {
-      throw new ApiAnswerError('load player 42: api answered 404', 404)
-    }
+    const client = commandClient({ refresh: { outcome: 'notNeeded', retry: { kind: 'none' } }, reference: null })
 
     await createPlayerCommand({ client: client.value as never }).execute(fake.value)
 
