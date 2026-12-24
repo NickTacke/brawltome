@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act } from 'react'
@@ -310,17 +310,39 @@ describe('esports results', () => {
     await renderResults(Array.from({ length: 9 }, (_, index) => finish(`event-${index}`, 1)))
     expect(rowCount()).toBe(5)
 
-    await click('4 more')
+    const more = button('more')
+
+    expect(more?.getAttribute('aria-label')).toBe('Show 4 more')
+    expect(more?.getAttribute('aria-expanded')).toBe('false')
+
+    await click('+4more')
     expect(rowCount()).toBe(9)
-    expect(button('more') === undefined).toBe(true)
+    expect(more?.getAttribute('aria-expanded')).toBe('true')
     // the sixth row, the first one the button brought
     expect(document.activeElement?.textContent).toContain('event-5')
+  })
+
+  test('folding the results brings the short list back into view', async () => {
+    await renderResults(Array.from({ length: 9 }, (_, index) => finish(`event-${index}`, 1)))
+    const rowsAtScroll: number[] = []
+
+    const scroll = spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {
+      rowsAtScroll.push(rowCount())
+    })
+
+    await click('+4more')
+    expect(rowsAtScroll).toEqual([])
+
+    await click('Show less')
+    expect(rowsAtScroll).toEqual([5])
+    scroll.mockRestore()
   })
 
   test('a button for only one or two more is not worth it', async () => {
     await renderResults(Array.from({ length: 7 }, (_, index) => finish(`event-${index}`, 1)))
 
     expect(rowCount()).toBe(7)
+    expect(button('more') === undefined).toBe(true)
   })
 
   test('a result opens its sets, one result at a time', async () => {

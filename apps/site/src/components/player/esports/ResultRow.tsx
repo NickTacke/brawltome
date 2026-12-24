@@ -11,6 +11,7 @@ import {
   placementGround,
 } from './esports-format'
 import { RunStrip } from './RunStrip'
+import { chevronLook, placeCellLook, rowLook } from './row-look'
 
 type ResultRowProps = {
   result: EsportsResult
@@ -67,7 +68,7 @@ function RowCells({ result, hasMode, isOpen }: Omit<ResultRowProps, 'onToggle'>)
   return (
     <>
       <span
-        className={`flex h-full w-18 shrink-0 items-center justify-center text-lg font-bold @max-[36rem]:w-14 @max-[36rem]:text-base ${placementColour(result.placement)}`}
+        className={`${placeCellLook} ${placementColour(result.placement)}`}
         style={{ backgroundColor: placementGround(result.placement) }}
       >
         {ordinal(result.placement)}
@@ -79,13 +80,11 @@ function RowCells({ result, hasMode, isOpen }: Omit<ResultRowProps, 'onToggle'>)
       </span>
       <ChevronDown
         aria-hidden="true"
-        className={`mr-2 size-4 shrink-0 text-soft transition-transform duration-200 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''} ${hasRun(result) ? '' : 'invisible'}`}
+        className={`${chevronLook} ${isOpen ? 'rotate-180' : ''} ${hasRun(result) ? '' : 'invisible'}`}
       />
     </>
   )
 }
-
-const rowLook = 'numeric flex h-12 w-full items-center gap-4 text-left @max-[36rem]:gap-3'
 
 // one event on one line, and under it the run it was
 export function ResultRow({ result, hasMode, isOpen, onToggle }: ResultRowProps) {
