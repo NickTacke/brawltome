@@ -5,6 +5,7 @@ import type { PostgresWeeklySnapshots } from '../db/postgres-weekly-snapshots'
 import type { WeeklySnapshotWriteResult } from '../db/weekly-snapshot-lease'
 import type { ClanProfileWrite } from '../domain/guild-stats'
 import { parseGuildRank, parseGuildStats } from '../domain/guild-stats'
+import { guildWeekStarting } from '../domain/guild-week'
 import { failedCheckProvenance, successProvenance, weeklySnapshotProvenance } from '../domain/provenance'
 import { classifySourceFailure } from '../domain/source-failure'
 import { withoutNulCharacters } from '../domain/source-values'
@@ -71,10 +72,6 @@ type SliceProgress = {
 // a replayed dead letter keeps its schedule occurrence, so it gets the window it was first due for
 function windowOf(lease: WeeklySnapshotLease): Date {
   return new Date(lease.scheduleWindowAt ?? lease.effectCreatedAt)
-}
-
-function weekStartingOf(windowAt: Date): string {
-  return windowAt.toISOString().slice(0, 10)
 }
 
 function isNextWindowDue(windowAt: Date, now: Date): boolean {
@@ -336,7 +333,7 @@ async function runWeeklySnapshot(
   tools: JobTools,
 ): Promise<AttemptOutcome> {
   const windowAt = windowOf(lease)
-  const weekStarting = weekStartingOf(windowAt)
+  const weekStarting = guildWeekStarting(windowAt)
 
   if (isNextWindowDue(windowAt, dependencies.now())) {
     return abandonWeek(dependencies, lease, tools, weekStarting)
