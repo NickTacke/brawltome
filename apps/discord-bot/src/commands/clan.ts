@@ -11,7 +11,6 @@ import type {
 import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
-import type { ApiClient } from '../lib/api'
 import { ApiAnswerError, api } from '../lib/api'
 import { discordTelemetry } from '../lib/telemetry'
 import type { ClanRefreshResponse, ClanResponse, SearchResponse } from '../lib/types'
@@ -19,25 +18,15 @@ import { buildClanPaginationButtons, buildClanSelectMenu } from '../utils/compon
 import { buildClanEmbed, buildErrorEmbed, MEMBERS_PER_PAGE } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
+import type { LookupCommandDependencies } from './lookup'
+import { DEFAULT_POLL_LIMIT, DEFAULT_REQUEST_TIMEOUT_MS, dropExpired, INTERACTION_WORK_BUDGET_MS } from './lookup'
 
 const clanCache = new Map<string, { clan: ClanResponse; timestamp: number }>()
 const CLAN_CACHE_TTL_MS = 10 * 60 * 1000
 
 const CLAN_FRESH_MS = 60 * 60 * 1_000
-const DISCORD_POLL_LIMIT = 4
-const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
-const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
 
 type ClanReplyRow = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>
-
-interface ClanCommandDependencies {
-  client?: ApiClient
-  wait?: (milliseconds: number) => Promise<void>
-  now?: () => number
-  pollLimit?: number
-  requestTimeoutMs?: number
-  workBudgetMs?: number
-}
 
 function stale(lastSuccessAt: string | null | undefined, now = Date.now()): boolean {
   return !lastSuccessAt || now - new Date(lastSuccessAt).getTime() > CLAN_FRESH_MS
@@ -48,7 +37,7 @@ export async function pollClanUntilSectionsComplete(
   afterSeconds: number,
   query: (signal?: AbortSignal) => Promise<ClanResponse | null>,
   wait: (milliseconds: number) => Promise<void> = (milliseconds) => Bun.sleep(milliseconds),
-  limit = DISCORD_POLL_LIMIT,
+  limit = DEFAULT_POLL_LIMIT,
   now: () => number = Date.now,
   deadline = now() + INTERACTION_WORK_BUDGET_MS,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -103,10 +92,10 @@ async function fetchClan(
     client = api,
     wait = (milliseconds) => Bun.sleep(milliseconds),
     now = Date.now,
-    pollLimit = DISCORD_POLL_LIMIT,
+    pollLimit = DEFAULT_POLL_LIMIT,
     requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
     workBudgetMs = INTERACTION_WORK_BUDGET_MS,
-  }: ClanCommandDependencies = {},
+  }: LookupCommandDependencies = {},
   deadline = now() + workBudgetMs,
 ) {
   const request = <T>(work: (signal: AbortSignal) => Promise<T>) =>
@@ -148,7 +137,7 @@ async function fetchClan(
   }
 }
 
-export function createClanCommand(dependencies: ClanCommandDependencies = {}): Command {
+export function createClanCommand(dependencies: LookupCommandDependencies = {}): Command {
   const {
     client = api,
     now = Date.now,
@@ -227,7 +216,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
           timestamp: Date.now(),
         })
 
-        cleanupCache()
+        dropExpired(clanCache, CLAN_CACHE_TTL_MS)
 
         const components: ClanReplyRow[] = []
 
@@ -286,7 +275,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
 export const clanCommand = createClanCommand()
 
-export function createClanSelectHandler(dependencies: ClanCommandDependencies = {}) {
+export function createClanSelectHandler(dependencies: LookupCommandDependencies = {}) {
   const { now = Date.now, workBudgetMs = INTERACTION_WORK_BUDGET_MS } = dependencies
 
   return async function clanSelect(interaction: StringSelectMenuInteraction): Promise<void> {
@@ -321,7 +310,7 @@ export function createClanSelectHandler(dependencies: ClanCommandDependencies = 
 
       if (interactionId) {
         clanCache.set(interactionId, { clan, timestamp: now() })
-        cleanupCache()
+        dropExpired(clanCache, CLAN_CACHE_TTL_MS)
       }
 
       const responseComponents: ClanReplyRow[] = []
@@ -400,16 +389,6 @@ export async function handleClanPage(interaction: ButtonInteraction): Promise<vo
       }),
     'discord.clan_page_response.expired',
   )
-}
-
-function cleanupCache() {
-  const now = Date.now()
-
-  for (const [key, value] of clanCache.entries()) {
-    if (now - value.timestamp > CLAN_CACHE_TTL_MS) {
-      clanCache.delete(key)
-    }
-  }
 }
 
 function getClansFromMessage(
