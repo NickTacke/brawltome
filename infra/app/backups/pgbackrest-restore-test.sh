@@ -111,10 +111,12 @@ trap 'on_exit $?' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# a copy started with docker run inherits the project and service labels from the image; compose itself sets oneoff
 running_postgres_container() {
   docker ps -q --filter status=running \
     --filter "label=com.docker.compose.project=$COMPOSE_PROJECT" \
-    --filter label=com.docker.compose.service=postgres
+    --filter label=com.docker.compose.service=postgres \
+    --filter label=com.docker.compose.oneoff=False
 }
 
 copy_sql() {
