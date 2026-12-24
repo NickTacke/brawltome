@@ -4,6 +4,8 @@ import type { Answer, Ask, Held, Setup, Stepped } from './messages'
 import { startWorker } from './start-worker'
 
 export type Session = {
+  // whether the game is done with what it was asked, so a slow one is late and never runs behind
+  isFree: () => boolean
   // asks for the steps due at this picture, with what is held
   picture: (at: number, held: Held, speed: number) => void
   change: (setup: Setup) => void
@@ -15,6 +17,8 @@ export type Holder = {
   setup: Setup
   onReady: () => void
   onStep: (stepped: Stepped) => void
+  // it starts over by itself
+  onCrashed: (error: Error) => void
   // another player took the game, or this one left it
   onLeft: () => void
   onFailed: (error: Error) => void
@@ -24,46 +28,66 @@ export type Holder = {
 export function createSharedGame(gameUrl: string, start: () => Worker = startWorker) {
   let worker: Worker | undefined
   let isReady = false
+  let isAsked = false
   let holder: Holder | undefined
   let turn = 0
 
-  const ask = (asked: Ask) => worker?.postMessage(asked)
+  const errorOf = (message: string) => new Error(`play the game of ${gameUrl}: ${message}`)
+
+  const ask = (asked: Ask) => {
+    isAsked = true
+    worker?.postMessage(asked)
+  }
 
   const begin = () => {
     if (holder) {
+      turn++
       ask({ kind: 'setup', setup: holder.setup, turn })
       holder.onReady()
     }
   }
 
-  // the next player to want the game tries again
-  const fail = (message: string) => {
-    const failed = holder
-
+  // the next player to want the game loads it again
+  const close = () => {
     worker?.terminate()
     worker = undefined
     isReady = false
     holder = undefined
-    turn++
-    failed?.onFailed(new Error(`play the game of ${gameUrl}: ${message}`))
+  }
+
+  const fail = (message: string) => {
+    const failed = holder
+
+    close()
+    failed?.onFailed(errorOf(message))
+  }
+
+  const onPlayed = (played: Exclude<Answer, { kind: 'ready' | 'stopped' }>) => {
+    if (played.turn !== turn) {
+      return
+    }
+
+    if (played.kind === 'crashed') {
+      holder?.onCrashed(errorOf(played.error))
+
+      return
+    }
+
+    isAsked = false
+
+    if (played.kind === 'stepped') {
+      holder?.onStep(played)
+    }
   }
 
   const onAnswer = ({ data }: MessageEvent<Answer>) => {
     if (data.kind === 'stopped') {
       fail(data.error)
-
-      return
-    }
-
-    if (data.kind === 'ready') {
+    } else if (data.kind === 'ready') {
       isReady = true
       begin()
-
-      return
-    }
-
-    if (data.turn === turn) {
-      holder?.onStep(data)
+    } else {
+      onPlayed(data)
     }
   }
 
@@ -78,57 +102,54 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
     ask({ kind: 'open', gameUrl })
   }
 
+  const sessionOf = (own: Holder): Session => {
+    const isPlaying = () => holder === own && isReady
+
+    return {
+      isFree: () => isPlaying() && !isAsked,
+      picture: (at, held, speed) => {
+        if (isPlaying()) {
+          ask({ kind: 'picture', at, held, speed, turn })
+        }
+      },
+      change: (setup) => {
+        own.setup = setup
+
+        if (isPlaying()) {
+          turn++
+          ask({ kind: 'setup', setup, turn })
+        }
+      },
+      reset: () => {
+        if (isPlaying()) {
+          turn++
+          ask({ kind: 'reset', turn })
+        }
+      },
+      leave: () => {
+        if (holder === own) {
+          holder = undefined
+          own.onLeft()
+        }
+      },
+    }
+  }
+
   const take = (next: Holder): Session => {
     const before = holder
 
     holder = next
-    turn++
     before?.onLeft()
-
-    const own = turn
-    const isOwn = () => turn === own
-
     load()
 
     if (isReady) {
       begin()
     }
 
-    const askOwn = (asked: Ask) => {
-      if (isOwn() && isReady) {
-        ask(asked)
-      }
-    }
-
-    return {
-      picture: (at, held, speed) => askOwn({ kind: 'picture', at, held, speed, turn: own }),
-      change: (setup) => {
-        next.setup = setup
-        askOwn({ kind: 'setup', setup, turn: own })
-      },
-      reset: () => askOwn({ kind: 'reset', turn: own }),
-      leave: () => {
-        if (isOwn()) {
-          holder = undefined
-          turn++
-          next.onLeft()
-        }
-      },
-    }
+    return sessionOf(next)
   }
 
-  return { load, take }
+  return { load, take, close }
 }
 
 export type SharedGame = ReturnType<typeof createSharedGame>
-
-const sharedGames = new Map<string, SharedGame>()
-
-export function sharedGameAt(gameUrl: string): SharedGame {
-  const address = new URL(gameUrl, document.baseURI).href
-  const shared = sharedGames.get(address) ?? createSharedGame(address)
-
-  sharedGames.set(address, shared)
-
-  return shared
-}

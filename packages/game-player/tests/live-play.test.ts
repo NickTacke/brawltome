@@ -1,0 +1,120 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
+import type { StringSoFar } from '@brawltome/game-core'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { Answer } from '../src/game/messages'
+import { createSharedGame } from '../src/game/shared-game'
+import { DEFAULT_KEYS } from '../src/input/buttons'
+import { createLookReader } from '../src/picture/match-of-look'
+import type { LivePlay } from '../src/player/live-play'
+import { startLivePlay } from '../src/player/live-play'
+import { FakeWorker } from './support/fake-worker'
+import { momentAt } from './support/look'
+
+const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [] }
+
+const reader = createLookReader(names, [
+  { slot: 1, name: 'One' },
+  { slot: 2, name: 'Two' },
+])
+
+const landed: StringSoFar = { hits: [{ at: 9, lastAt: 9, move: 'dlight', isTrue: true, freeSteps: 0 }], damage: 9 }
+let worker: FakeWorker
+let live: LivePlay
+const events = { onReady: mock(), onString: mock(), onVerdict: mock(), onStartOver: mock(), onLeft: mock() }
+const errors = { onCrashed: mock(), onFailed: mock() }
+
+beforeAll(() => {
+  GlobalRegistrator.register({ url: 'http://site.test/' })
+  Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true })
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+})
+
+const answerWith = (at: number | null, strings: StringSoFar[] = []): Answer => ({
+  kind: 'stepped',
+  moment: momentAt(9),
+  strings,
+  turn: worker.turn(),
+  at,
+  owed: 0,
+})
+
+beforeEach(() => {
+  for (const event of Object.values({ ...events, ...errors })) {
+    event.mockClear()
+  }
+
+  worker = new FakeWorker()
+
+  live = startLivePlay({
+    game: createSharedGame('http://game.test/', () => worker),
+    reader,
+    setup: { weapon: 'Sword', damage: 0, opponent: 'stands' },
+    moves: ['dlight'],
+    input: () => ({ keys: DEFAULT_KEYS, isNeutralFirst: true }),
+    ...events,
+    ...errors,
+  })
+
+  worker.answer({ kind: 'ready' })
+  worker.answer(answerWith(null))
+})
+
+afterEach(() => live.leave())
+
+const tap = (code: string) => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+  window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+}
+
+test('a game that is slow gets one picture at a time, with everything pressed meanwhile', () => {
+  live.picture(100, 1)
+  tap('KeyJ')
+  live.picture(116, 1)
+  tap('Space')
+  live.picture(132, 1)
+  expect(worker.kinds().filter((kind) => kind === 'picture')).toHaveLength(1)
+
+  worker.answer(answerWith(100))
+  live.picture(148, 1)
+  expect(worker.asked.at(-1)).toMatchObject({ at: 148, held: { buttons: ['light', 'jump'] } })
+})
+
+test('what was hit before a start over is no part of the next try', () => {
+  live.picture(100, 1)
+
+  const late = answerWith(100, [landed])
+
+  live.startOver()
+  worker.answer(late)
+  expect(events.onVerdict).not.toHaveBeenCalled()
+
+  worker.answer(answerWith(null))
+  live.picture(116, 1)
+  worker.answer(answerWith(116, [landed]))
+  expect(events.onVerdict).toHaveBeenCalledWith({ kind: 'landed', text: 'Landed' })
+})
+
+test('a crash is told of, and the try starts over', () => {
+  live.picture(100, 1)
+  worker.answer({ kind: 'crashed', error: 'unreachable', turn: worker.turn() })
+
+  expect(errors.onCrashed).toHaveBeenCalledTimes(1)
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  expect(events.onLeft).not.toHaveBeenCalled()
+})
+
+test('a player who left hears nothing more and gives the keys back', () => {
+  live.leave()
+  worker.answer(answerWith(100, [landed]))
+
+  const event = new KeyboardEvent('keydown', { code: 'KeyJ', cancelable: true })
+
+  window.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(events.onLeft).toHaveBeenCalledTimes(1)
+  expect(events.onString).not.toHaveBeenCalled()
+})

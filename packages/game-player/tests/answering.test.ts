@@ -1,0 +1,140 @@
+import { expect, mock, test } from 'bun:test'
+import type { Button, Game } from '@brawltome/game-core'
+import { GameStopped } from '@brawltome/game-core'
+import { createAnswering } from '../src/game/answering'
+import type { Answer, Setup } from '../src/game/messages'
+import { momentAt } from './support/look'
+
+const setup: Setup = { weapon: 'Hammer', damage: 60, opponent: 'stands' }
+
+// a game that counts its steps, and stops when a test says so
+function fakeGame() {
+  const held: Button[][] = []
+  let step = 0
+  let stopsWith: Error | undefined
+
+  const next = () => {
+    if (stopsWith) {
+      throw stopsWith
+    }
+
+    step++
+
+    return momentAt(step)
+  }
+
+  const game = {
+    about: { format: 1, patch: '11.00', steps: 8700, players: [] },
+    reset: mock(() => {
+      stopsWith = undefined
+      step = 0
+
+      return next()
+    }),
+    hold: (slot, buttons) => {
+      if (slot === 1) {
+        held.push([...buttons])
+      }
+    },
+    step: next,
+    restart: mock(async () => {}),
+    takeRest: mock(),
+    close: mock(),
+  } satisfies Game
+
+  return {
+    game,
+    held,
+    stopWith: (error: Error) => {
+      stopsWith = error
+    },
+  }
+}
+
+async function opened() {
+  const fake = fakeGame()
+  const said: Answer[] = []
+
+  const answer = createAnswering({
+    open: async () => fake.game,
+    say: (one) => {
+      said.push(one)
+    },
+  })
+
+  await answer({ kind: 'open', gameUrl: 'http://game.test/' })
+  await answer({ kind: 'setup', setup, turn: 1 })
+
+  const picture = (at: number, ...buttons: Button[]) =>
+    answer({ kind: 'picture', at, held: { buttons, isNeutralFirst: true }, speed: 1, turn: 1 })
+
+  return { ...fake, answer, picture, said }
+}
+
+test('a start over gives its first moment, for no picture', async () => {
+  const { game, said } = await opened()
+
+  expect(said).toMatchObject([{ kind: 'ready' }, { kind: 'stepped', turn: 1, at: null, moment: { step: 1 } }])
+  expect(game.reset).toHaveBeenLastCalledWith({ 1: { weapon: 'Hammer' }, 2: { damage: 60 } })
+})
+
+test('every picture is answered, also one no step is due at', async () => {
+  const { picture, said } = await opened()
+
+  await picture(1000)
+  await picture(1004)
+  await picture(1040)
+
+  expect(said.slice(2)).toMatchObject([
+    { kind: 'stepped', at: 1000, moment: { step: 2 } },
+    { kind: 'waited', turn: 1 },
+    { kind: 'stepped', at: 1040, moment: { step: 4 } },
+  ])
+})
+
+test('a press between two steps is held for one', async () => {
+  const { picture, held } = await opened()
+
+  await picture(1000)
+  await picture(1004, 'light')
+  await picture(1008)
+  await picture(1017)
+  await picture(1033)
+
+  expect(held).toEqual([[], ['light'], []])
+})
+
+test('a crash is told of and the game starts over, and a finished match only starts over', async () => {
+  const { game, picture, said, stopWith } = await opened()
+
+  stopWith(new GameStopped('crashed', 'the game crashed: unreachable'))
+  await picture(1000)
+
+  expect(game.restart).toHaveBeenCalledTimes(1)
+
+  expect(said.slice(2)).toMatchObject([
+    { kind: 'crashed', error: 'the game crashed: unreachable', turn: 1 },
+    { kind: 'stepped', at: null, moment: { step: 1 } },
+  ])
+
+  stopWith(new GameStopped('over', 'the match is over'))
+  await picture(1016)
+
+  expect(game.restart).toHaveBeenCalledTimes(1)
+  expect(said.slice(4)).toMatchObject([{ kind: 'stepped', at: null }])
+})
+
+test('a game that does not open says so once, whatever is asked after', async () => {
+  const said: Answer[] = []
+
+  const answer = createAnswering({
+    open: () => Promise.reject(new Error('load save.bin: 404')),
+    say: (one) => {
+      said.push(one)
+    },
+  })
+
+  await answer({ kind: 'open', gameUrl: 'http://game.test/' })
+
+  expect(said).toEqual([{ kind: 'stopped', error: 'load save.bin: 404' }])
+})

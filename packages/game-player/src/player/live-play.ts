@@ -26,6 +26,8 @@ export type LivePlayOptions = {
   onString: (string: StringSoFar) => void
   onVerdict: (verdict: Verdict | null) => void
   onStartOver: () => void
+  // the game crashed, and starts over by itself
+  onCrashed: (error: Error) => void
   onLeft: () => void
   onFailed: (error: Error) => void
 }
@@ -56,6 +58,13 @@ export function startLivePlay(options: LivePlayOptions) {
     }
   }
 
+  const beginAgain = () => {
+    attempt.clear()
+    startOverAt = null
+    usedAt = null
+    options.onStartOver()
+  }
+
   const stop = () => {
     buttons.stop()
     between.clear()
@@ -63,8 +72,16 @@ export function startLivePlay(options: LivePlayOptions) {
 
   const session: Session = options.game.take({
     setup: options.setup,
-    onReady: options.onReady,
+    onReady: () => {
+      // what was pressed while it loaded is no part of the game
+      buttons.take()
+      options.onReady()
+    },
     onStep,
+    onCrashed: (error) => {
+      beginAgain()
+      options.onCrashed(error)
+    },
     onLeft: () => {
       stop()
       options.onLeft()
@@ -77,10 +94,7 @@ export function startLivePlay(options: LivePlayOptions) {
 
   const startOver = () => {
     session.reset()
-    attempt.clear()
-    startOverAt = null
-    usedAt = null
-    options.onStartOver()
+    beginAgain()
   }
 
   const isTimeToStartOver = (nowMs: number) => {
@@ -89,22 +103,32 @@ export function startLivePlay(options: LivePlayOptions) {
     return isIdle || (startOverAt !== null && nowMs > startOverAt)
   }
 
+  // what is pressed while the game is busy waits for the next one
+  const ask = (nowMs: number, speed: number) => {
+    const held = buttons.take()
+
+    if (held.buttons.length > 0) {
+      usedAt = nowMs
+    }
+
+    if (isTimeToStartOver(nowMs)) {
+      startOver()
+    } else {
+      session.picture(nowMs, held, speed)
+    }
+  }
+
   return {
     startOver,
-    change: session.change,
+    change: (setup: Setup) => {
+      session.change(setup)
+      beginAgain()
+    },
     leave: session.leave,
     // asks the game for the steps due and says what to draw meanwhile: a slow step is one late picture, never a wait
     picture: (nowMs: number, speed: number): Moment | undefined => {
-      const held = buttons.take()
-
-      if (held.buttons.length > 0) {
-        usedAt = nowMs
-      }
-
-      if (isTimeToStartOver(nowMs)) {
-        startOver()
-      } else {
-        session.picture(nowMs, held, speed)
+      if (session.isFree()) {
+        ask(nowMs, speed)
       }
 
       return between.at(nowMs, speed)

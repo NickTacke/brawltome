@@ -27,15 +27,29 @@ starts over. On a phone it only shows the combo.
 | `speed` | 1 is the game's own speed |
 | `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
 | `onString`, `onVerdict`, `onError` | every hit with the string it is part of, how a try at the combo went, and what failed |
-| `children` | a page's own controls for the player. A click on them keeps the game going |
+| `children` | a page's own controls for the player. A click on them keeps the game going, and what is typed in them isn't for the game |
 
-Colours are the `--btg-` custom properties in `src/ui/styles.ts`, set on the player or any parent.
+`onError` also tells of what the player gets over by itself, such as a game that crashed and started again.
+
+The component is for the browser. A server can render it, and call `loadCombos` and the rest itself.
+
+## Colours
+
+Set these on the player or any parent.
+
+| Property | |
+| --- | --- |
+| `--btg-text`, `--btg-muted` | the text, and the text that matters less |
+| `--btg-background`, `--btg-radius` | behind the picture, and its corners |
+| `--btg-control` | the keys |
+| `--btg-accent` | the line around a player in use |
+| `--btg-good`, `--btg-bad` | a combo that landed, and one that dropped |
 
 ## One game for the whole page
 
 A game takes about 800 MB of memory while someone plays, so a page has one, however many players it shows. It loads at
 the first click, and each click after that hands it to another player. The rest loop a recording of a few hundred
-kilobytes. A player that is scrolled out of view does nothing.
+kilobytes. A player that is scrolled out of view does nothing. The game goes ten seconds after the last player did.
 
 ## What the address has to serve
 
@@ -46,7 +60,7 @@ The package holds no part of the game. Everything of it comes from `gameUrl`:
 - `combos/list.json` and `combos/<id>.json`, with `combos/standing.json` for free play before it starts
 
 The files need `Access-Control-Allow-Origin` for the site. A site with a content security policy allows
-`worker-src blob:` and `script-src 'wasm-unsafe-eval'`.
+`worker-src blob:`, `script-src 'wasm-unsafe-eval'` and `style-src 'unsafe-inline'`, and the address in `connect-src`.
 
 ## Inside
 
@@ -54,9 +68,10 @@ The files need `Access-Control-Allow-Origin` for the site. A site with a content
 - `src/combo/` loads the combos and says how a try went.
 - `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
   between two steps.
-- `src/player/` ties those together on a canvas, and `src/GamePlayer.tsx` is the component around it.
-- **Depends on** `@brawltome/game-core` for the game, `@brawltome/replay-core`, and `@brawltome/match-drawing`, which the
-  build bundles in with the worker's code.
+- `src/player/` ties those together on a canvas. `src/GamePlayer.tsx` is the component around it, with its parts in
+  `src/ui/`.
+- **Depends on** `@brawltome/game-core` for the game, `@brawltome/replay-core`, and `@brawltome/match-drawing`, which
+  the build bundles in with the worker's code.
 
 `bun run demo` shows every combo at <http://127.0.0.1:3310>, and free play at `/?free`. It takes the files from
 `bun demo/scripts/serve-files.ts <folder>`.

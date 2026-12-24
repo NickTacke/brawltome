@@ -1,3 +1,4 @@
+import type { UserConfig } from 'tsdown'
 import { defineConfig, Rolldown } from 'tsdown'
 
 const workerStarter = /start-worker\.ts$/
@@ -37,17 +38,29 @@ const inlineWorker: Rolldown.Plugin = {
   },
 }
 
-export default defineConfig({
-  entry: ['src/index.ts'],
+// the index leaves the component in its own file
+const besideIndex: Rolldown.Plugin = {
+  name: 'beside-index',
+  resolveId: {
+    filter: { id: /^\.\/GamePlayer$/ },
+    handler: () => ({ id: './GamePlayer.js', external: true }),
+  },
+}
+
+const shared = {
   // these are not published, so they ship inside this bundle rather than as dependencies nobody can install
   deps: { alwaysBundle: ['@brawltome/match-drawing', '@brawltome/replay-art'] },
-  plugins: [inlineWorker],
-  // a server component can render the player, which only runs in the browser
-  banner: { js: "'use client'" },
   format: 'esm',
   platform: 'browser',
   target: 'es2022',
   // typescript writes no types for a source it finds through node_modules, so the drawing's are found by their path
   dts: { compilerOptions: { paths: { '@brawltome/match-drawing': ['../match-drawing/src/index.ts'] } } },
-  clean: true,
-})
+  clean: false,
+} satisfies UserConfig
+
+// 'use client' is for a whole file. only the component's has it, so a server can render the player and call the rest
+// itself
+export default defineConfig([
+  { ...shared, entry: ['src/GamePlayer.tsx'], plugins: [inlineWorker], banner: { js: "'use client'" } },
+  { ...shared, entry: ['src/index.ts'], plugins: [besideIndex] },
+])

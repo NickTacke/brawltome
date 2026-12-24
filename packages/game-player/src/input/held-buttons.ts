@@ -3,6 +3,7 @@ import type { Button } from '@brawltome/game-core'
 import type { Held } from '../game/messages'
 import type { Keys } from './buttons'
 import { BUTTONS } from './buttons'
+import { isTyped } from './text-fields'
 
 export type InputSettings = { keys: Keys; isNeutralFirst: boolean }
 
@@ -48,6 +49,21 @@ function pressedOn(pad: Gamepad): Button[] {
   return pressed
 }
 
+const metaKey = /^(Meta|OS)/
+
+const modifiers = [
+  { flag: 'ctrlKey', key: /^Control/ },
+  { flag: 'altKey', key: /^Alt/ },
+  { flag: 'metaKey', key: metaKey },
+] as const
+
+// the browser keeps its own shortcuts, but a modifier that is one of the player's keys doesn't make one
+function isShortcut(event: KeyboardEvent, heldCodes: Iterable<string>): boolean {
+  const own = [event.code, ...heldCodes]
+
+  return modifiers.some(({ flag, key }) => event[flag] && !own.some((code) => key.test(code)))
+}
+
 export function listenToButtons(settings: () => InputSettings) {
   // the button a key was pressed for, so changing the keys never leaves one held
   const heldKeys = new Map<string, Button>()
@@ -56,27 +72,36 @@ export function listenToButtons(settings: () => InputSettings) {
   const buttonOf = (code: string) =>
     heldKeys.get(code) ?? BUTTONS.find((button) => settings().keys[button] === code) ?? spareKeys[code]
 
-  const onKey = (event: KeyboardEvent) => {
+  const release = () => heldKeys.clear()
+
+  const onKeyDown = (event: KeyboardEvent) => {
     const button = buttonOf(event.code)
 
-    if (!button || event.metaKey || event.ctrlKey || event.altKey) {
+    if (!button || isTyped(event) || isShortcut(event, heldKeys.keys())) {
       return
     }
 
     event.preventDefault()
 
-    if (event.type === 'keyup') {
-      heldKeys.delete(event.code)
-    } else if (!event.repeat) {
+    if (!event.repeat) {
       heldKeys.set(event.code, button)
       tapped.add(button)
     }
   }
 
-  const release = () => heldKeys.clear()
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (heldKeys.delete(event.code)) {
+      event.preventDefault()
+    }
 
-  window.addEventListener('keydown', onKey)
-  window.addEventListener('keyup', onKey)
+    // a mac tells nothing of the keys let go while command was down
+    if (metaKey.test(event.code)) {
+      release()
+    }
+  }
+
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', release)
 
   return {
@@ -90,8 +115,8 @@ export function listenToButtons(settings: () => InputSettings) {
       return { buttons: [...held], isNeutralFirst: settings().isNeutralFirst }
     },
     stop: () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('keyup', onKey)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', release)
     },
   }

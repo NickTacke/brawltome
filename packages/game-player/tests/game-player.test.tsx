@@ -1,12 +1,11 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ReactNode } from 'react'
 import { act } from 'react'
+import { createPortal } from 'react-dom'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { GamePlayer } from '../src/GamePlayer'
-import { DEFAULT_KEYS } from '../src/input/buttons'
-import { listenToButtons } from '../src/input/held-buttons'
 
 type Answering = (url: string) => Promise<Response>
 
@@ -136,6 +135,41 @@ test('a click plays, and a click elsewhere or escape gives the keys back', async
   expect(stateNow()).toBe('watching')
 })
 
+test('a text field among the controls keeps its focus and its letters', async () => {
+  show('http://game.test/typing/', <input id="own" />)
+  await click('.btg-picture')
+  await click('#own')
+
+  const event = new KeyboardEvent('keydown', { code: 'KeyD', bubbles: true, cancelable: true })
+
+  act(() => {
+    find('#own').dispatchEvent(event)
+  })
+
+  expect(document.activeElement).toBe(find('#own'))
+  expect(event.defaultPrevented).toBe(false)
+  expect(stateNow()).toBe('loading')
+})
+
+test('a menu of the controls is inside, wherever it is on the page', async () => {
+  show(
+    'http://game.test/portal/',
+    createPortal(
+      <button type="button" id="menu">
+        Hammer
+      </button>,
+      find('#elsewhere'),
+    ),
+  )
+
+  await click('.btg-picture')
+  await click('#menu')
+  expect(stateNow()).toBe('loading')
+
+  await click('#elsewhere')
+  expect(stateNow()).toBe('watching')
+})
+
 test('a phone only watches', async () => {
   isPhone = true
   show('http://game.test/phone/')
@@ -151,55 +185,9 @@ test('a game that is not there says so and can be tried again', async () => {
 
   expect(stateNow()).toBe('failed')
   expect(find('.btg-caption').textContent).toContain("The game didn't load, click to try again")
-  expect(errors[0]).toContain('load http://game.test/gone/')
+  expect(errors).toEqual([expect.stringContaining('load http://game.test/gone/')])
 
   answering = never
   await click('.btg-picture')
   expect(stateNow()).toBe('loading')
-})
-
-test('the keys held become the buttons of the game', () => {
-  const press = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) => {
-    const event = new KeyboardEvent(type, { code, cancelable: true, ...init })
-
-    window.dispatchEvent(event)
-
-    return event
-  }
-
-  swapGlobal('navigator', { getGamepads: mock(() => []) })
-
-  const settings = { keys: DEFAULT_KEYS, isNeutralFirst: true }
-  const buttons = listenToButtons(() => settings)
-
-  // a tap between two pictures counts for one
-  press('keydown', 'KeyJ')
-  press('keyup', 'KeyJ')
-  expect(buttons.take()).toEqual({ buttons: ['light'], isNeutralFirst: true })
-  expect(buttons.take().buttons).toEqual([])
-
-  press('keydown', 'KeyW')
-  press('keydown', 'ArrowRight')
-  expect(new Set(buttons.take().buttons)).toEqual(new Set(['up', 'right']))
-
-  settings.isNeutralFirst = false
-  expect(buttons.take().isNeutralFirst).toBe(false)
-
-  // a key keeps the button it was pressed for when the keys change under it
-  settings.keys = { ...DEFAULT_KEYS, up: 'KeyT' }
-  press('keyup', 'KeyW')
-  press('keyup', 'ArrowRight')
-  expect(buttons.take().buttons).toEqual([])
-
-  // the browser keeps its own shortcuts
-  expect(press('keydown', 'KeyD', { metaKey: true }).defaultPrevented).toBe(false)
-  expect(press('keydown', 'KeyD').defaultPrevented).toBe(true)
-
-  window.dispatchEvent(new Event('blur'))
-  buttons.take()
-  expect(buttons.take().buttons).toEqual([])
-
-  buttons.stop()
-  press('keydown', 'KeyJ')
-  expect(buttons.take().buttons).toEqual([])
 })

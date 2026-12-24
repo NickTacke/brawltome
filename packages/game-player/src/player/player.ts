@@ -4,28 +4,22 @@ import type { StringSoFar } from '@brawltome/game-core'
 import type { Verdict } from '../combo/attempt'
 import type { Combo } from '../combo/combo'
 import { loadCombo } from '../combo/combo'
-import type { Opponent } from '../game/opponent'
-import { sharedGameAt } from '../game/shared-game'
+import type { Setup } from '../game/messages'
 import type { InputSettings } from '../input/held-buttons'
 import type { Room } from '../picture/camera'
-import type { GameArt } from '../picture/game-art'
-import { gameArtAt } from '../picture/game-art'
+import type { GameOnPage } from './game-on-page'
 import type { LivePlay } from './live-play'
 import { startLivePlay } from './live-play'
-import type { Recording } from './recording'
 import { createRecording } from './recording'
+import type { Filmed, Reel } from './reel'
+import { createReel } from './reel'
+import type { Screen } from './screen'
 import { createScreen } from './screen'
 
 export type PlayerState = 'watching' | 'loading' | 'playing' | 'failed'
 
-// what the page can change while it plays
-export type PlayerSettings = InputSettings & {
-  speed: number
-  // for free play
-  weapon: string
-  damage: number
-  opponent: Opponent
-}
+// what the page can change while it plays. the setup is for free play
+export type PlayerSettings = InputSettings & Setup & { speed: number }
 
 export type PlayerEvents = {
   onState: (state: PlayerState) => void
@@ -36,15 +30,16 @@ export type PlayerEvents = {
   onError: (error: Error) => void
 }
 
-type PlayerOptions = {
-  gameUrl: string
+export type PlayerOptions = {
+  // the player leaves it once it stops
+  page: GameOnPage
   // free play without one
   comboId: string | undefined
   settings: () => PlayerSettings
   events: PlayerEvents
 }
 
-type Shown = { combo: Combo; art: GameArt; recording: Recording }
+type Shown = Filmed & { combo: Combo }
 
 // what free play shows until it starts: the two of them standing there
 const standingId = 'standing'
@@ -52,153 +47,216 @@ const comboRoom: Room = { leastWidth: 1150, around: 640 }
 const freePlayRoom: Room = { leastWidth: 1350, around: 760 }
 const visibleShare = 0.15
 
-type Setup = Pick<PlayerSettings, 'weapon' | 'damage' | 'opponent'>
-
 const isSameSetup = (one: Setup, other: Setup) =>
   one.weapon === other.weapon && one.damage === other.damage && one.opponent === other.opponent
 
 const errorOf = (error: unknown) => (error instanceof Error ? error : new Error(String(error)))
 
-async function loadShown(gameUrl: string, comboId: string): Promise<Shown> {
-  const [combo, art] = await Promise.all([loadCombo(gameUrl, comboId), gameArtAt(gameUrl)])
+export class Player {
+  private readonly options: PlayerOptions
+  private readonly page: GameOnPage
+  private readonly screen: Screen
+  private readonly reel: Reel
+  private readonly observer: IntersectionObserver
+  private shown: Shown | undefined
+  private loading: Promise<Shown | undefined> | undefined
+  private live: LivePlay | undefined
+  // whether the game's own pictures are on the screen yet
+  private isLiveShown = false
+  private isWanted = false
+  private isStopped = false
+  private frame = 0
 
-  return { combo, art, recording: createRecording(combo, art.reader) }
-}
+  constructor(canvas: HTMLCanvasElement, options: PlayerOptions) {
+    const { page, comboId, events } = options
 
-export function createPlayer(canvas: HTMLCanvasElement, { gameUrl, comboId, settings, events }: PlayerOptions) {
-  const game = sharedGameAt(gameUrl)
-  const screen = createScreen(canvas, comboId === undefined ? freePlayRoom : comboRoom, events.onError)
-  let shown: Shown | undefined
-  let loading: Promise<void> | undefined
-  let live: LivePlay | undefined
-  let isLive = false
-  let isWanted = false
-  // when the recording started, once everything it shows is in. it stands still until then
-  let startedAt: number | null = null
-  let frame = 0
-
-  const watchAgain = (state: PlayerState) => {
-    live = undefined
-    isLive = false
-    startedAt = startedAt === null ? null : performance.now()
-    screen.cut()
-    events.onVerdict(null)
-    events.onState(state)
+    this.options = options
+    this.page = page
+    this.screen = createScreen(canvas, comboId === undefined ? freePlayRoom : comboRoom, events.onError)
+    this.reel = createReel(this.screen, events.onPress)
+    this.observer = new IntersectionObserver(([entry]) => this.see(entry.isIntersecting), { threshold: visibleShare })
+    this.observer.observe(canvas)
   }
 
-  const showRecording = ({ recording, art }: Shown, nowMs: number) => {
-    const elapsedMs = startedAt === null ? 0 : nowMs - startedAt
-
-    if (recording.isOver(elapsedMs)) {
-      startedAt = nowMs
-      screen.cut()
-    }
-
-    screen.show(recording.at(elapsedMs), art.art, nowMs)
-    events.onPress(startedAt === null ? -1 : recording.pressAt(elapsedMs))
-  }
-
-  const draw = (nowMs: number) => {
-    frame = requestAnimationFrame(draw)
-
-    if (!shown) {
+  play(): void {
+    if (this.live || this.isWanted) {
       return
     }
 
-    const moment = live?.picture(nowMs, settings().speed)
+    this.isWanted = true
+    this.options.events.onState('loading')
+
+    this.begin().catch((error: unknown) => {
+      this.tell(error)
+      this.giveUp()
+    })
+  }
+
+  leave(): void {
+    if (this.live) {
+      this.live.leave()
+    } else if (this.isWanted) {
+      this.options.events.onState('watching')
+    }
+
+    this.isWanted = false
+  }
+
+  startOver(): void {
+    this.live?.startOver()
+  }
+
+  // free play goes on with what the settings say now
+  applySettings(): void {
+    this.changeSetup().catch((error: unknown) => this.tell(error))
+  }
+
+  stop(): void {
+    this.observer.disconnect()
+    cancelAnimationFrame(this.frame)
+    this.leave()
+    this.page.leave()
+    this.isStopped = true
+  }
+
+  // of a player that is gone nobody wants to hear
+  private tell(error: unknown): void {
+    if (!this.isStopped) {
+      this.options.events.onError(errorOf(error))
+    }
+  }
+
+  private giveUp(): void {
+    if (this.isWanted) {
+      this.isWanted = false
+      this.options.events.onState('failed')
+    }
+  }
+
+  private see(isInView: boolean): void {
+    cancelAnimationFrame(this.frame)
+
+    if (isInView) {
+      this.frame = requestAnimationFrame(this.draw)
+      void this.load()
+    } else {
+      this.leave()
+    }
+  }
+
+  private readonly draw = (nowMs: number): void => {
+    this.frame = requestAnimationFrame(this.draw)
+
+    if (!this.shown) {
+      return
+    }
+
+    const moment = this.live?.picture(nowMs, this.options.settings().speed)
 
     if (!moment) {
-      showRecording(shown, nowMs)
+      this.reel.show(this.shown, nowMs)
 
       return
     }
 
-    // the first picture of the game itself
-    if (!isLive) {
-      isLive = true
-      screen.cut()
-      events.onPress(-1)
+    if (!this.isLiveShown) {
+      this.isLiveShown = true
+      this.screen.cut()
+      this.options.events.onPress(-1)
     }
 
-    screen.show(moment, shown.art.art, nowMs)
+    this.screen.show(moment, this.shown.art.art, nowMs)
   }
 
-  const load = async () => {
-    shown = await loadShown(gameUrl, comboId ?? standingId)
-    events.onCombo(shown.combo)
-    await shown.art.loadMatches(shown.recording.matches)
-    startedAt = performance.now()
-  }
+  // undefined for a load that failed, which is told of here. the next click or the next time it comes into view tries
+  // it again
+  private load(): Promise<Shown | undefined> {
+    this.loading ??= this.loadShown().catch((error: unknown) => {
+      this.loading = undefined
+      this.tell(error)
 
-  // a load that failed is tried again by the next click or the next time it comes into view
-  const loadOnce = () => {
-    loading ??= load().catch((error: unknown) => {
-      loading = undefined
-      events.onError(errorOf(error))
-      throw error
+      return undefined
     })
 
-    return loading
+    return this.loading
   }
 
-  const leave = () => {
-    if (live) {
-      live.leave()
-    } else if (isWanted) {
-      events.onState('watching')
+  private async loadShown(): Promise<Shown | undefined> {
+    const id = this.options.comboId ?? standingId
+    const [combo, art] = await Promise.all([loadCombo(this.page.address, id), this.page.art()])
+
+    if (this.isStopped) {
+      return undefined
     }
 
-    isWanted = false
+    this.shown = { combo, art, recording: createRecording(combo, art.reader) }
+    this.options.events.onCombo(combo)
+    await art.loadMatches(this.shown.recording.matches)
+    this.reel.start()
+
+    return this.shown
   }
 
-  const setupOf = ({ combo }: Shown): Setup => {
-    const { weapon, damage, opponent } = settings()
+  private setupOf({ combo }: Shown): Setup {
+    const { weapon, damage, opponent } = this.options.settings()
 
-    return comboId === undefined
+    return this.options.comboId === undefined
       ? { weapon, damage, opponent }
       : { weapon: combo.weapon, damage: combo.damage, opponent: 'stands' }
   }
 
-  // free play goes on with what the settings say now, once that weapon's art is in
-  const applySettings = async () => {
-    if (!live || !shown || comboId !== undefined) {
+  private async changeSetup(): Promise<void> {
+    const { live, shown } = this
+
+    if (!live || !shown || this.options.comboId !== undefined) {
       return
     }
 
-    const setup = setupOf(shown)
+    const setup = this.setupOf(shown)
 
     await shown.art.loadWeapon(setup.weapon)
 
-    // they may have changed again meanwhile, and that change does the rest
-    if (live && isSameSetup(setup, setupOf(shown))) {
+    // the settings may have changed again meanwhile, and that change does the rest
+    if (live === this.live && isSameSetup(setup, this.setupOf(shown))) {
       live.change(setup)
-      screen.cut()
     }
   }
 
-  const begin = async () => {
+  private async begin(): Promise<void> {
     // both load at once
-    game.load()
-    await loadOnce()
+    this.page.game.load()
+
+    const shown = await this.load()
 
     if (!shown) {
+      this.giveUp()
+
       return
     }
 
-    const { combo, art } = shown
-    const setup = setupOf(shown)
+    const setup = this.setupOf(shown)
 
-    await art.loadWeapon(setup.weapon)
+    await shown.art.loadWeapon(setup.weapon)
 
     // they may have clicked elsewhere meanwhile
-    if (!isWanted) {
+    if (!this.isWanted) {
       return
     }
 
-    isWanted = false
+    this.isWanted = false
+    this.live = this.startLive(shown, setup)
 
-    live = startLivePlay({
-      game,
+    // the settings may have changed while the art came in
+    if (!isSameSetup(setup, this.setupOf(shown))) {
+      this.applySettings()
+    }
+  }
+
+  private startLive({ combo, art }: Shown, setup: Setup): LivePlay {
+    const { events, settings } = this.options
+
+    return startLivePlay({
+      game: this.page.game,
       reader: art.reader,
       setup,
       moves: combo.moves,
@@ -207,66 +265,23 @@ export function createPlayer(canvas: HTMLCanvasElement, { gameUrl, comboId, sett
       onString: events.onString,
       onVerdict: events.onVerdict,
       onStartOver: () => {
-        screen.cut()
+        this.screen.cut()
         events.onVerdict(null)
       },
-      onLeft: () => watchAgain('watching'),
+      onLeft: () => this.watchAgain('watching'),
+      onCrashed: events.onError,
       onFailed: (error) => {
         events.onError(error)
-        watchAgain('failed')
+        this.watchAgain('failed')
       },
     })
-
-    // the settings may have changed while the art came in
-    if (!isSameSetup(setup, setupOf(shown))) {
-      await applySettings()
-    }
   }
 
-  const play = () => {
-    if (live || isWanted) {
-      return
-    }
-
-    isWanted = true
-    events.onState('loading')
-
-    begin().catch((error: unknown) => {
-      isWanted = false
-      events.onError(errorOf(error))
-      events.onState('failed')
-    })
-  }
-
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      cancelAnimationFrame(frame)
-
-      if (!entry.isIntersecting) {
-        leave()
-
-        return
-      }
-
-      frame = requestAnimationFrame(draw)
-      loadOnce().catch(() => undefined)
-    },
-    { threshold: visibleShare },
-  )
-
-  observer.observe(canvas)
-
-  return {
-    play,
-    leave,
-    startOver: () => live?.startOver(),
-    applySettings,
-    stop: () => {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-      leave()
-    },
+  private watchAgain(state: PlayerState): void {
+    this.live = undefined
+    this.isLiveShown = false
+    this.reel.rewind()
+    this.options.events.onVerdict(null)
+    this.options.events.onState(state)
   }
 }
-
-export type Player = ReturnType<typeof createPlayer>

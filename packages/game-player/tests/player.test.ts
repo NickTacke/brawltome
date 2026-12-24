@@ -1,0 +1,166 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
+import type { ArtAdapter, OnDemandArt } from '@brawltome/match-drawing'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { createSharedGame } from '../src/game/shared-game'
+import { DEFAULT_KEYS } from '../src/input/buttons'
+import type { GameArt } from '../src/picture/game-art'
+import { createLookReader } from '../src/picture/match-of-look'
+import type { PlayerEvents, PlayerSettings } from '../src/player/player'
+import { Player } from '../src/player/player'
+import { FakeWorker } from './support/fake-worker'
+import { lookAt } from './support/look'
+
+const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [] }
+const nativeFetch = globalThis.fetch
+let worker: FakeWorker
+let settings: PlayerSettings
+let events: { [Name in keyof PlayerEvents]: ReturnType<typeof mock> }
+let loadWeapon: ReturnType<typeof mock<GameArt['loadWeapon']>>
+let players: Player[]
+
+beforeAll(() => {
+  GlobalRegistrator.register({ url: 'http://site.test/' })
+  Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true })
+
+  Object.assign(globalThis, {
+    IntersectionObserver: class {
+      observe = () => {}
+      disconnect = () => {}
+    },
+  })
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+  globalThis.fetch = nativeFetch
+})
+
+const comboOf = (id: string) => ({
+  id,
+  weapon: 'Sword',
+  damage: 0,
+  inputs: [],
+  moves: [],
+  trueAt: [],
+  presses: [],
+  looks: [lookAt({ step: 1 })],
+})
+
+const serve = (answering: (id: string) => Promise<Response>) => {
+  Object.assign(globalThis, { fetch: (url: string) => answering(url.replaceAll(/^.*\/|\.json$/g, '')) })
+}
+
+beforeEach(() => {
+  worker = new FakeWorker()
+  players = []
+  loadWeapon = mock(async () => {})
+  settings = { keys: DEFAULT_KEYS, isNeutralFirst: true, speed: 1, weapon: 'Sword', damage: 0, opponent: 'stands' }
+  events = { onState: mock(), onCombo: mock(), onPress: mock(), onVerdict: mock(), onString: mock(), onError: mock() }
+  serve(async (id) => Response.json(comboOf(id)))
+})
+
+afterEach(() => {
+  for (const player of players) {
+    player.stop()
+  }
+})
+
+function open(comboId?: string) {
+  const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
+  const reader = createLookReader(names, [])
+  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon }
+  const leave = mock()
+
+  const page = {
+    address: 'http://game.test/',
+    game: createSharedGame('http://game.test/', () => worker),
+    art: () => Promise.resolve(art),
+    leave,
+  }
+
+  const player = new Player(document.createElement('canvas'), { page, comboId, settings: () => settings, events })
+
+  players.push(player)
+
+  return { player, leave }
+}
+
+const lastState = () => events.onState.mock.lastCall?.[0]
+
+async function openPlaying() {
+  const { player } = open()
+
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+  expect(lastState()).toBe('playing')
+
+  return player
+}
+
+test("a weapon whose art doesn't load is told of, and the game goes on", async () => {
+  const player = await openPlaying()
+
+  loadWeapon.mockRejectedValueOnce(new Error('load hammer: 503'))
+  settings = { ...settings, weapon: 'Hammer' }
+  player.applySettings()
+  await Bun.sleep(1)
+
+  expect(events.onError.mock.calls).toEqual([[new Error('load hammer: 503')]])
+  expect(lastState()).toBe('playing')
+  expect(worker.kinds()).toEqual(['open', 'setup'])
+
+  player.applySettings()
+  await Bun.sleep(1)
+  expect(worker.asked.at(-1)).toMatchObject({ kind: 'setup', setup: { weapon: 'Hammer' } })
+})
+
+test('the same goes for one picked while the game loads', async () => {
+  const { player } = open()
+
+  loadWeapon.mockImplementationOnce(async () => {
+    settings = { ...settings, weapon: 'Hammer' }
+  })
+
+  loadWeapon.mockRejectedValueOnce(new Error('load hammer: 503'))
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+
+  expect(events.onError).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('playing')
+})
+
+test('a combo that does not load is told of once, and the next click tries again', async () => {
+  const { player } = open('gone')
+
+  serve(async () => new Response(null, { status: 404 }))
+  player.play()
+  await Bun.sleep(1)
+
+  expect(events.onError).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('failed')
+
+  serve(async (id) => Response.json(comboOf(id)))
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+  expect(lastState()).toBe('playing')
+})
+
+test('a player that stopped leaves the page and says nothing of what comes in late', async () => {
+  const late = Promise.withResolvers<Response>()
+  const { player, leave } = open('slow')
+
+  serve(() => late.promise)
+  player.play()
+  player.stop()
+  players = []
+  late.resolve(Response.json(comboOf('slow')))
+  await Bun.sleep(1)
+
+  expect(leave).toHaveBeenCalledTimes(1)
+  expect(events.onCombo).not.toHaveBeenCalled()
+  expect(events.onError).not.toHaveBeenCalled()
+  expect(lastState()).toBe('watching')
+})

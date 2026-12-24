@@ -1,27 +1,12 @@
 import { expect, mock, test } from 'bun:test'
-import type { Answer, Ask, Setup } from '../src/game/messages'
+import type { Answer, Setup } from '../src/game/messages'
 import type { Holder } from '../src/game/shared-game'
 import { createSharedGame } from '../src/game/shared-game'
+import { FakeWorker } from './support/fake-worker'
 import { momentAt } from './support/look'
 
 const setup: Setup = { weapon: 'Sword', damage: 0, opponent: 'stands' }
-
-// a worker that writes down what it is asked and answers when a test says so
-class FakeWorker extends EventTarget implements Worker {
-  onmessage = null
-  onmessageerror = null
-  onerror = null
-  asked: Ask[] = []
-  terminate = mock(() => {})
-
-  postMessage(ask: Ask): void {
-    this.asked.push(ask)
-  }
-
-  answer(data: Answer): void {
-    this.dispatchEvent(new MessageEvent('message', { data }))
-  }
-}
+const nothingHeld = { buttons: [], isNeutralFirst: true }
 
 function open() {
   const workers: FakeWorker[] = []
@@ -37,14 +22,15 @@ function open() {
   return { game, workers }
 }
 
-const holder = () => ({ setup, onReady: mock(), onStep: mock(), onLeft: mock(), onFailed: mock() }) satisfies Holder
+const holder = () =>
+  ({ setup, onReady: mock(), onStep: mock(), onCrashed: mock(), onLeft: mock(), onFailed: mock() }) satisfies Holder
 
-const stepped = (turn: number): Answer => ({
+const stepped = (turn: number, at: number | null = 0): Answer => ({
   kind: 'stepped',
   moment: momentAt(1),
   strings: [],
   turn,
-  at: 0,
+  at,
   owed: 0,
 })
 
@@ -56,6 +42,8 @@ test('two players take turns with one game', () => {
   workers[0].answer({ kind: 'ready' })
   expect(first.onReady).toHaveBeenCalledTimes(1)
 
+  const turnOfFirst = workers[0].turn()
+
   game.take(second)
   expect(first.onLeft).toHaveBeenCalledTimes(1)
   expect(second.onReady).toHaveBeenCalledTimes(1)
@@ -64,10 +52,11 @@ test('two players take turns with one game', () => {
   // what the first one asked for, or still asks for, is nobody's any more
   const askedBefore = workers[0].asked.length
 
-  firstSession.picture(0, { buttons: [], isNeutralFirst: true }, 1)
+  firstSession.picture(0, nothingHeld, 1)
+  firstSession.reset()
   firstSession.leave()
-  workers[0].answer(stepped(1))
-  workers[0].answer(stepped(2))
+  workers[0].answer(stepped(turnOfFirst))
+  workers[0].answer(stepped(workers[0].turn()))
 
   expect(workers[0].asked).toHaveLength(askedBefore)
   expect(first.onStep).not.toHaveBeenCalled()
@@ -75,15 +64,53 @@ test('two players take turns with one game', () => {
   expect(second.onStep).toHaveBeenCalledTimes(1)
 })
 
+test('a game is free again once it answered, also when no step was due', () => {
+  const { game, workers } = open()
+  const session = game.take(holder())
+  const [worker] = workers
+
+  expect(session.isFree()).toBe(false)
+  worker.answer({ kind: 'ready' })
+  expect(session.isFree()).toBe(false)
+  worker.answer(stepped(worker.turn(), null))
+  expect(session.isFree()).toBe(true)
+
+  session.picture(0, nothingHeld, 1)
+  expect(session.isFree()).toBe(false)
+  worker.answer({ kind: 'waited', turn: worker.turn() })
+  expect(session.isFree()).toBe(true)
+})
+
+test('what comes in from before a start over is dropped', () => {
+  const { game, workers } = open()
+  const player = holder()
+  const session = game.take(player)
+  const [worker] = workers
+
+  worker.answer({ kind: 'ready' })
+  worker.answer(stepped(worker.turn(), null))
+  session.picture(5, nothingHeld, 1)
+
+  const before = worker.turn()
+
+  session.reset()
+  worker.answer(stepped(before, 5))
+  expect(player.onStep).toHaveBeenCalledTimes(1)
+  expect(session.isFree()).toBe(false)
+
+  worker.answer(stepped(worker.turn(), null))
+  expect(player.onStep).toHaveBeenCalledTimes(2)
+})
+
 test('a game that is still loading starts with the last setup asked for', () => {
   const { game, workers } = open()
   const session = game.take(holder())
 
   session.change({ ...setup, damage: 60 })
-  session.picture(0, { buttons: [], isNeutralFirst: true }, 1)
+  session.picture(0, nothingHeld, 1)
   workers[0].answer({ kind: 'ready' })
 
-  expect(workers[0].asked.map(({ kind }) => kind)).toEqual(['open', 'setup'])
+  expect(workers[0].kinds()).toEqual(['open', 'setup'])
   expect(workers[0].asked[1]).toMatchObject({ setup: { damage: 60 } })
 })
 
@@ -102,4 +129,19 @@ test('a game that fails tells its player, and the next one loads it again', () =
 
   game.take(holder())
   expect(workers).toHaveLength(2)
+})
+
+test('a game that crashed says so and keeps its player', () => {
+  const { game, workers } = open()
+  const player = holder()
+
+  game.take(player)
+  workers[0].answer({ kind: 'ready' })
+  workers[0].answer({ kind: 'crashed', error: 'the game crashed: unreachable', turn: workers[0].turn() })
+
+  expect(player.onCrashed).toHaveBeenCalledWith(
+    new Error('play the game of http://game.test/11.00/: the game crashed: unreachable'),
+  )
+
+  expect(player.onFailed).not.toHaveBeenCalled()
 })

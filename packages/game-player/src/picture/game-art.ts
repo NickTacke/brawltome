@@ -26,7 +26,7 @@ type Runs = ReplayPlayerState['animation']
 
 const animationsIn = (runs: Runs) => runs.flatMap(([, index]) => index ?? [])
 
-async function loadGameArt(gameUrl: string): Promise<GameArt> {
+export async function loadGameArt(gameUrl: string): Promise<GameArt> {
   const baseUrl = new URL(gameFileUrl(gameUrl, GAME_FILES.art), document.baseURI).href
   const manifestUrl = `${baseUrl}manifest.json`
   const [about, names] = await Promise.all([loadAbout(gameUrl), loadArtNames(manifestUrl)])
@@ -82,22 +82,4 @@ async function loadGameArt(gameUrl: string): Promise<GameArt> {
       ])
     },
   }
-}
-
-const loading = new Map<string, Promise<GameArt>>()
-
-// one for all players of a page. one that fails is tried again by the next to ask
-export function gameArtAt(gameUrl: string): Promise<GameArt> {
-  const known = loading.get(gameUrl)
-
-  if (known) {
-    return known
-  }
-
-  const loaded = loadGameArt(gameUrl)
-
-  loading.set(gameUrl, loaded)
-  loaded.catch(() => loading.delete(gameUrl))
-
-  return loaded
 }
