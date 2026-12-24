@@ -7,11 +7,11 @@ export function withBoardRanks(
   profile: PlayerRankedProfileContract | null,
   rank: Rank,
 ): PlayerRankedProfileContract | null {
-  if (!profile?.snapshot || !rank) {
+  if (!profile?.snapshot) {
     return profile
   }
 
-  const oneVsOne = { ...profile.snapshot.oneVsOne, globalRank: rank.global, regionRank: rank.region }
+  const oneVsOne = { ...profile.snapshot.oneVsOne, globalRank: rank?.global ?? null, regionRank: rank?.region ?? null }
 
   return { ...profile, snapshot: { ...profile.snapshot, oneVsOne } }
 }
