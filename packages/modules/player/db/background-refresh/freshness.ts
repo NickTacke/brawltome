@@ -51,5 +51,3 @@ export function createPostgresPlayerFreshness(database: Database) {
     },
   }
 }
-
-export type PostgresPlayerFreshness = ReturnType<typeof createPostgresPlayerFreshness>
