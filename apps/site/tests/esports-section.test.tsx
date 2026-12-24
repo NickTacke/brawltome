@@ -158,6 +158,7 @@ describe('finish parts', () => {
       ['9–32nd', 2],
       ['33rd+', 3],
     ])
+
     expect(finishParts([finish('only', 5)]).map(({ label }) => label)).toEqual(['4–8th'])
   })
 
@@ -271,6 +272,28 @@ describe('esports results', () => {
     expect(container.textContent).toContain('solo')
   })
 
+  test('the official filter counts only official events and keeps the bar', async () => {
+    const community = manyFinishes().map((each) => ({ ...each, id: `community-${each.id}`, isOfficial: false }))
+
+    await renderResults([...community, finish('champs', 1), finish('bcx', 5)])
+    expect(button('4 1st') === undefined).toBe(false)
+
+    await click('Official')
+    expect(button('Official')?.getAttribute('aria-pressed')).toBe('true')
+    expect(button('1 1st') === undefined).toBe(false)
+    expect(button('33rd+') === undefined).toBe(true)
+
+    await click('1 1st')
+    expect(rowCount()).toBe(1)
+    expect(container.textContent).toContain('champs')
+  })
+
+  test('no official filter when it would change nothing', async () => {
+    await renderResults(manyFinishes())
+
+    expect(button('Official') === undefined).toBe(true)
+  })
+
   test('five results first, the rest behind a button', async () => {
     await renderResults(Array.from({ length: 9 }, (_, index) => finish(`event-${index}`, 1)))
     expect(rowCount()).toBe(5)
@@ -327,7 +350,7 @@ describe('esports results', () => {
 
     await act(async () => {
       button('12 1st')?.focus()
-      await new Promise((resolve) => setTimeout(resolve, 200))
+      await Bun.sleep(200)
     })
 
     const card = container.querySelector('[data-tile-card]')
@@ -337,6 +360,7 @@ describe('esports results', () => {
       '1stevent-102026',
       '1stevent-92026',
     ])
+
     expect(card?.textContent).toContain('Click for all 12')
   })
 })

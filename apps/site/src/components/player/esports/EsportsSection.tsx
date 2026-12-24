@@ -4,14 +4,12 @@ import { ModeChoices } from '../history/ModeChoices'
 import { MobileCollapse } from '../MobileCollapse'
 import { sectionTitle } from '../player-styles'
 import { EsportsHeadline } from './EsportsHeadline'
-import type { EsportsMode, EsportsResult } from './esports-format'
+import type { EsportsResult } from './esports-format'
 import { FinishBar } from './FinishBar'
 import { finishParts } from './finish-parts'
+import { OfficialToggle } from './OfficialToggle'
 import { ResultRows } from './ResultRows'
-
-const esportsModes: EsportsMode[] = ['1v1', '2v2']
-// with fewer events a bar says less than the results themselves
-const fewestForBar = 12
+import { useShownResults } from './use-shown-results'
 
 function Finishes({ results }: { results: EsportsResult[] }) {
   const [openLabel, setOpenLabel] = useState<string | null>(null)
@@ -31,26 +29,19 @@ function Finishes({ results }: { results: EsportsResult[] }) {
   )
 }
 
-function useModes(results: EsportsResult[]) {
-  const [pickedMode, setPickedMode] = useState<EsportsMode | null>(null)
-  const resultsOf = (mode: EsportsMode) => results.filter((result) => result.mode === mode)
-  const modes = esportsModes.filter((mode) => resultsOf(mode).length > 0)
-  const firstWithBar = modes.find((mode) => resultsOf(mode).length >= fewestForBar)
-
-  // too few for a bar in either mode, so they share one list
-  if (!firstWithBar) {
-    return { modes: [], mode: null, shown: results, setPickedMode }
-  }
-
-  const mode = pickedMode ?? firstWithBar
-
-  return { modes, mode, shown: resultsOf(mode), setPickedMode }
-}
-
 export function EsportsSection({ esports }: { esports: EsportsProfile }) {
-  const { modes, mode, shown, setPickedMode } = useModes(esports.results)
-  const { rankings, earnings } = esports
-  const View = shown.length >= fewestForBar ? Finishes : ResultRows
+  const { rankings, earnings, results } = esports
+  const { modes, mode, setPickedMode, shown, hasBar, ...official } = useShownResults(results)
+  const View = hasBar ? Finishes : ResultRows
+
+  const controls = mode && (
+    <div className="flex items-center gap-2">
+      {official.hasOfficialFilter && (
+        <OfficialToggle isOn={official.isOfficialOnly} onChange={official.setIsOfficialOnly} />
+      )}
+      <ModeChoices label="Esports mode" modes={modes} current={mode} onChange={setPickedMode} />
+    </div>
+  )
 
   return (
     <section aria-labelledby="esports">
@@ -59,7 +50,7 @@ export function EsportsSection({ esports }: { esports: EsportsProfile }) {
         titleId="esports"
         titleClassName={sectionTitle}
         summary={<EsportsHeadline rankings={rankings} earnings={earnings} mode={modes.length > 1 ? mode : null} />}
-        headerEnd={mode && <ModeChoices label="Esports mode" modes={modes} current={mode} onChange={setPickedMode} />}
+        headerEnd={controls}
         isHeaderEndHiddenWhenClosed
       >
         <div key={mode} className="@container">
