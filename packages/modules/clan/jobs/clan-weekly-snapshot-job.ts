@@ -8,7 +8,6 @@ import { parseGuildRank, parseGuildStats } from '../domain/guild-stats'
 import { guildWeekStarting } from '../domain/guild-week'
 import { failedCheckProvenance, successProvenance, weeklySnapshotProvenance } from '../domain/provenance'
 import { classifySourceFailure } from '../domain/source-failure'
-import { withoutNulCharacters } from '../domain/source-values'
 import type { ClanWeeklySnapshotPayload } from './clan-weekly-snapshot-contract'
 import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanSource } from './refresh-clan'
@@ -90,7 +89,7 @@ function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result
 // a payload that doesn't parse won't parse on a retry, so the guild misses this week instead of holding up the others
 function readProfile(payload: unknown, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
   try {
-    return { profile: parseGuildStats(withoutNulCharacters(payload), clanId) }
+    return { profile: parseGuildStats(payload, clanId) }
   } catch (error) {
     return { error }
   }
