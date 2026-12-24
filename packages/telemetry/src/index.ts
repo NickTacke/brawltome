@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
-import type { Context, Span, SpanContext, Tracer } from '@opentelemetry/api'
+import type { Context, Span, Tracer } from '@opentelemetry/api'
 import { isSpanContextValid, context as otelContext, trace as otelTrace, SpanStatusCode } from '@opentelemetry/api'
 import { analyticsDevices, analyticsRoutes } from './analytics-labels'
 
@@ -860,13 +860,6 @@ export function createTelemetry(options: {
   now?: () => number
   id?: () => string
   tracer?: Tracer
-  openTelemetry?: {
-    getTracer?: () => Tracer
-    active?: () => Context
-    setSpanContext?: (context: Context, spanContext: SpanContext) => Context
-    setSpan?: (context: Context, span: Span) => Context
-    with?: <T>(context: Context, work: () => T) => T
-  }
 }) {
   const capacity = Math.max(1, Math.min(options.capacity ?? 1000, 10_000))
   const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [])
@@ -1123,18 +1116,13 @@ export function createTelemetry(options: {
       let span: Span | undefined
 
       try {
-        const tracer =
-          options.tracer ??
-          (options.openTelemetry?.getTracer ?? (() => otelTrace.getTracer(options.service.slice(0, 80))))()
+        const tracer = options.tracer ?? otelTrace.getTracer(options.service.slice(0, 80))
 
         try {
-          let parentContext = (options.openTelemetry?.active ?? (() => otelContext.active()))()
+          let parentContext = otelContext.active()
 
           if (parent) {
-            parentContext = (
-              options.openTelemetry?.setSpanContext ??
-              ((context, spanContext) => otelTrace.setSpanContext(context, spanContext))
-            )(parentContext, {
+            parentContext = otelTrace.setSpanContext(parentContext, {
               traceId: parent.traceId,
               spanId: parent.spanId,
               traceFlags: parent.sampled ? 1 : 0,
@@ -1237,24 +1225,19 @@ export function createTelemetry(options: {
       let activeContext: Context
 
       try {
-        activeContext = (options.openTelemetry?.active ?? (() => otelContext.active()))()
+        activeContext = otelContext.active()
       } catch {
         return await invoke()
       }
 
       try {
-        activeContext = (
-          options.openTelemetry?.setSpan ?? ((context, activeSpan) => otelTrace.setSpan(context, activeSpan))
-        )(activeContext, span)
+        activeContext = otelTrace.setSpan(activeContext, span)
       } catch {
         return await invoke()
       }
 
       try {
-        return await (options.openTelemetry?.with ?? ((context, activeWork) => otelContext.with(context, activeWork)))(
-          activeContext,
-          invoke,
-        )
+        return await otelContext.with(activeContext, invoke)
       } catch {
         return await (invocation ?? invoke())
       }
