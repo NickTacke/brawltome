@@ -1,19 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call, ORPCError } from '@orpc/server'
-import { createReplayProcedures } from '../api/procedures'
-import { replaysModule } from '../index'
+import { createInternalProcedures } from '../api/internal'
 import { claimJob, completeJob } from '../jobs'
 import { REPLAY_TIMELINE_TRIM } from '../keys'
-import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -21,7 +19,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   let database: TestDatabase
   let objectStore: ReturnType<typeof createMemoryObjectStore>
   let accounts: ReturnType<typeof createPostgresAccounts>['accounts']
-  let procedures: ReturnType<typeof createReplayProcedures>
+  let procedures: ReturnType<typeof createInternalProcedures>
   let operatorAccountId: string
   let discordIds = 0
   let brawlhallaIds = 2000
@@ -30,7 +28,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   beforeAll(async () => {
     database = await createTestDatabase({
       label: 'replays_procedures',
-      modules: [...accountsTestModules, replaysModule],
+      modules: replaysTestModules,
     })
 
     accounts = createPostgresAccounts(database).accounts
@@ -44,9 +42,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     objectStore = createMemoryObjectStore()
     operatorAccountId = randomUUID()
 
-    procedures = createReplayProcedures({
+    procedures = createInternalProcedures({
       database,
       logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
       replays: { files: objectStore, art: null, operatorAccountIds: [operatorAccountId], isOpen: true },
     })
   })
@@ -171,9 +170,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const operator = await signIn()
 
-    procedures = createReplayProcedures({
+    procedures = createInternalProcedures({
       database,
       logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
       replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: true },
     })
 
@@ -488,7 +488,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(match.timelinePath).toBe(`/match/${matchId}/timeline/dev-1/${REPLAY_TIMELINE_TRIM}`)
 
     const input = { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM }
-    const answer = await call(procedures.timeline, input, visitor())
+    const answer = await call(procedures.matchTimeline, input, visitor())
     const timeline = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await answer.body.bytes())))
 
     const [row] = await database.sql<
@@ -511,7 +511,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       { id: matchId, build: 'dev-0', version: REPLAY_TIMELINE_TRIM },
       { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM - 1 },
     ]) {
-      expect(await errorCode(call(procedures.timeline, input, visitor()))).toBe('NOT_FOUND')
+      expect(await errorCode(call(procedures.matchTimeline, input, visitor()))).toBe('NOT_FOUND')
     }
 
     await database.sql`UPDATE replays.matches SET has_timeline = false WHERE id = ${matchId}`
@@ -520,7 +520,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const input = { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM }
 
-    expect(await errorCode(call(procedures.timeline, input, visitor()))).toBe('NOT_FOUND')
+    expect(await errorCode(call(procedures.matchTimeline, input, visitor()))).toBe('NOT_FOUND')
   })
 
   test('mine lists the visitor’s uploads with their state', async () => {
@@ -540,9 +540,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     const operator = await signIn()
     const visitorSession = (await signIn()).sessionToken
 
-    const closed = createReplayProcedures({
+    const closed = createInternalProcedures({
       database,
       logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
       replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: false },
     })
 
@@ -571,9 +572,9 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const fullTimeline = { ...playable, version: REPLAY_TIMELINE_TRIM }
 
-    expect(await errorCode(call(closed.timeline, fullTimeline, visitor(visitorSession)))).toBe('NOT_FOUND')
+    expect(await errorCode(call(closed.matchTimeline, fullTimeline, visitor(visitorSession)))).toBe('NOT_FOUND')
 
-    expect((await call(closed.timeline, fullTimeline, visitor(operator.sessionToken))).headers).toEqual({
+    expect((await call(closed.matchTimeline, fullTimeline, visitor(operator.sessionToken))).headers).toEqual({
       'x-replays-open': 'false',
     })
 
@@ -591,9 +592,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     brawlhallaIds += 1
     await verify(verified.account.id, brawlhallaIds)
 
-    const open = createReplayProcedures({
+    const open = createInternalProcedures({
       database,
       logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
       replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: true },
     })
 

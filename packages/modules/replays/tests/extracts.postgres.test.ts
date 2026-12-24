@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
-import { replaysModule } from '../index'
 import type { Priority } from '../job-priority'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
@@ -15,12 +13,12 @@ import type { UploadFile } from '../replay-files'
 import { readReplayFile, storeReplayFile, trackReplayFile } from '../replay-files'
 import { readReplayTimeline } from '../replay-timeline'
 import { gunzipJson } from '../stored-json'
-import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
 import { lineCasts } from './fixtures/casts'
 import { lineLaunches } from './fixtures/hurtboxes-launches'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
@@ -32,7 +30,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   const primaryPlayers = new Map<string, number>()
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_extracts', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_extracts', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

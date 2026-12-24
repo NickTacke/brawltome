@@ -2,11 +2,12 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { createSiteKey } from '@brawltome/api-keys'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { setClientLimits } from '../client-limits'
-import { addDailyFiles } from '../migrations/0008-add-daily-files'
-import { recordParse } from '../parses'
-import { readReplayUsage } from '../usage'
-import { modulesBefore, replayApiTestModules } from './own-tables'
+import { setClientLimits } from '../../db/clients/limits'
+import { recordParse } from '../../db/clients/parses'
+import { readReplayUsage } from '../../db/clients/usage'
+import { addDailyFiles } from '../../migrations/replay-api/0008-add-daily-files'
+import { replaysTestModules } from '../testing'
+import { modulesBefore } from './modules-before'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -40,7 +41,7 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
   }
 
   test('counts a file once a day, and keeps the day it was sent before', async () => {
-    database = await createTestDatabase({ label: 'replay_api_usage', modules: replayApiTestModules })
+    database = await createTestDatabase({ label: 'replays_usage', modules: replaysTestModules })
 
     const client = await makeClient('site-a')
     const other = await makeClient('site-b')
@@ -57,7 +58,7 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
   })
 
   test('keeps 30 days', async () => {
-    database = await createTestDatabase({ label: 'replay_api_usage', modules: replayApiTestModules })
+    database = await createTestDatabase({ label: 'replays_usage', modules: replaysTestModules })
 
     const client = await makeClient('site-a')
 
@@ -72,7 +73,7 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
   })
 
   test("has the client's own daily limit", async () => {
-    database = await createTestDatabase({ label: 'replay_api_usage', modules: replayApiTestModules })
+    database = await createTestDatabase({ label: 'replays_usage', modules: replaysTestModules })
 
     const client = await makeClient('site-a')
 
@@ -84,7 +85,7 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
   })
 
   test('starts from the files sent before the days were counted', async () => {
-    database = await createTestDatabase({ label: 'replay_api_usage', modules: modulesBefore('replay-api/0008') })
+    database = await createTestDatabase({ label: 'replays_usage', modules: modulesBefore('replay-api/0008') })
 
     const client = await makeClient('site-a')
 

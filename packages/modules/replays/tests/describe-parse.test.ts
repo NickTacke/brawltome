@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { describeParse } from '../parse-state'
+import { describeParse } from '../api/describe-parse'
 
 const id = '0b7e7f1c-2b1e-4c1a-9d3e-5f6a7b8c9d0e'
 const parse = { id, visibility: 'private' } as const

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createMemoryObjectStore } from '../testing'
+import { createMemoryObjectStore } from './testing'
 
 describe('memory object store', () => {
   test('gives back what was put', async () => {

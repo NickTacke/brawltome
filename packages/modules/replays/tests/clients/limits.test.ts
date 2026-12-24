@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { secondsUntilUtcMidnight } from '../limits'
+import { secondsUntilUtcMidnight } from '../../domain/client-limits'
 
 describe('replay-api daily limit', () => {
   test('starts over at midnight UTC', () => {

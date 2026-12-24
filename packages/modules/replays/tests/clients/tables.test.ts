@@ -3,20 +3,20 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { is } from 'drizzle-orm'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
-import * as replayApiTables from '../db/tables'
-import { replayApiTestModules } from './own-tables'
+import * as clientTables from '../../db/clients/tables'
+import { replaysTestModules } from '../testing'
 
-// its keys are in api-keys now. the release before still reads it, and a later migration drops it
+// its keys are in api-keys now. nothing reads it any more, and a later migration drops it
 const unmodelledTables = new Set(['clients'])
 
-const tables = Object.values(replayApiTables).flatMap((value) => (is(value, PgTable) ? [value] : []))
+const tables = Object.values(clientTables).flatMap((value) => (is(value, PgTable) ? [value] : []))
 const connectionString = process.env.DATABASE_URL
 
-describe.skipIf(!connectionString)('replay-api drizzle tables', () => {
+describe.skipIf(!connectionString)('drizzle tables of the clients', () => {
   let database: TestDatabase
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replay_api_tables', modules: replayApiTestModules })
+    database = await createTestDatabase({ label: 'replays_client_tables', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {
@@ -27,7 +27,7 @@ describe.skipIf(!connectionString)('replay-api drizzle tables', () => {
     await expectTablesMatchDatabase(database, tables)
   })
 
-  test('cover every replay-api table the code uses', async () => {
+  test('cover every client table the code uses', async () => {
     const rows = await database.sql<Array<{ name: string }>>`
       SELECT table_name AS name FROM information_schema.tables
       WHERE table_schema = 'replay_api' AND table_type = 'BASE TABLE'

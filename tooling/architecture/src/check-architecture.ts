@@ -272,13 +272,12 @@ function checkCrossModuleSql(workspaces: Workspace[], policy: ArchitecturePolicy
   const violations: ArchitectureViolation[] = []
 
   for (const workspace of workspaces) {
-    const ownSchema = schemas.find((schema) => policy.moduleSchemas[schema] === workspace.name)
+    const foreignSchemas = schemas.filter((schema) => policy.moduleSchemas[schema] !== workspace.name)
+    const ownsNoSchema = foreignSchemas.length === schemas.length
 
-    if (!ownSchema) {
+    if (ownsNoSchema) {
       continue
     }
-
-    const foreignSchemas = schemas.filter((schema) => schema !== ownSchema)
 
     for (const sourceFile of workspace.sourceFiles) {
       if (isTestFile(sourceFile.path)) {
@@ -286,7 +285,10 @@ function checkCrossModuleSql(workspaces: Workspace[], policy: ArchitecturePolicy
       }
 
       const fileViolations = isMigrationFile(sourceFile.path, workspace)
-        ? checkMigrationSql(workspace, sourceFile, foreignSchemas, policy, ownerByMigration)
+        ? [
+            ...checkMigrationSql(workspace, sourceFile, foreignSchemas, policy, ownerByMigration),
+            ...checkMigrationChains(workspace, sourceFile, policy),
+          ]
         : checkFileSql(workspace, sourceFile, foreignSchemas, policy)
 
       violations.push(...fileViolations)
@@ -346,6 +348,42 @@ function checkMigrationSql(
       message: `${workspace.name} migration ${migrationName} reads the ${schema} schema of ${owner} (lines ${lines.join(', ')}), but its requires names no ${owner} migration`,
     }
   })
+}
+
+// a module that took in another one has a chain of migrations per schema, and only requires orders one chain
+// against the other
+function checkMigrationChains(
+  workspace: Workspace,
+  sourceFile: SourceFile,
+  policy: ArchitecturePolicy,
+): ArchitectureViolation[] {
+  const { identity, requires } = readMigrationDeclaration(sourceFile.source)
+
+  const ownSchemas = Object.keys(policy.moduleSchemas).filter(
+    (schema) => policy.moduleSchemas[schema] === workspace.name,
+  )
+
+  if (identity === undefined || ownSchemas.length < 2 || policy.deployedMigrations.includes(identity)) {
+    return []
+  }
+
+  const orderedSchemas = new Set([identity, ...requires].map(schemaOfMigration))
+  const linesBySchema = findLinesBySchema(sourceFile, ownSchemas)
+  const unorderedSchemas = [...linesBySchema].filter(([schema]) => !orderedSchemas.has(schema))
+
+  return unorderedSchemas.map(([schema, lines]) => ({
+    rule: 'cross-module-sql' as const,
+    importer: workspace.name,
+    dependency: workspace.name,
+    file: sourceFile.path,
+    importPath: schema,
+    message: `${workspace.name} migration ${identity} reads its ${schema} schema (lines ${lines.join(', ')}), but its requires names no migration of that schema`,
+  }))
+}
+
+// an identity starts with its schema's name, with hyphens instead of underscores
+function schemaOfMigration(identity: string): string {
+  return identity.split('/')[0].replaceAll('-', '_')
 }
 
 function findLinesBySchema(sourceFile: SourceFile, foreignSchemas: string[]): Map<string, number[]> {

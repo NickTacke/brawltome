@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { artAddressesOf } from '../art-addresses'
 import { artPackKey, manifestKey } from '../keys'
 import { createMatchArt } from '../match-art'
-import { createMemoryObjectStore } from '../testing'
 import { fakePackedExport } from './fixtures/art'
+import { createMemoryObjectStore } from './testing'
 
 const matchId = '4a6d0c55-2b0e-4f7e-9d1a-3c5b7e9f1a2b'
 const leases = ['9d3c1f0e-0a51-4f6c-9a43-5d1e2f3a4b5c', '1b2f7508-8e9c-4b1a-950f-d60fabe27176']

@@ -1,7 +1,7 @@
 import type { ApiUsageContract } from '@brawltome/contracts'
 import { API_USAGE_DAYS } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { readClientLimits } from './client-limits'
+import { readClientLimits } from './limits'
 
 // a file sent again on another day moves its parse to that day, so the days are counted on their own
 

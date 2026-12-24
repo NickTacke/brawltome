@@ -1,13 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueMatchArt } from '../art-queue'
 import { peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { queueExtract, readExtract } from '../extracts'
-import { replaysModule } from '../index'
 import { readMatchInsightsFor } from '../insights'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
@@ -21,11 +19,11 @@ import { getMatch } from '../reads'
 import { readReplayData } from '../replay-data'
 import { storeReplayFile } from '../replay-files'
 import { readReplayTimeline } from '../replay-timeline'
-import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
 import { fakeLayout } from './fixtures/art'
 import { insightLine } from './fixtures/insight-lines'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
@@ -38,7 +36,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
   let deps: ReplaysDeps & { objectStore: MemoryStore; artStore: MemoryStore }
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_expiry', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_expiry', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

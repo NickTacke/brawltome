@@ -1,5 +1,6 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createReplayProcedures } from './api/procedures'
+import { replaysSection } from './api/reference'
 import type { ReplaysRuntime } from './api/runtime'
 import { createReplays } from './migrations/0001-create-replays'
 import { addWorkerReports } from './migrations/0002-add-worker-reports'
@@ -17,17 +18,26 @@ import { addKeptUntil } from './migrations/0013-add-kept-until'
 import { addListedAt } from './migrations/0014-add-listed-at'
 import { addIsPrivate } from './migrations/0015-add-is-private'
 import { indexFileArrivals } from './migrations/0016-index-file-arrivals'
+import { createReplayApi } from './migrations/replay-api/0001-create-replay-api'
+import { addParses } from './migrations/replay-api/0002-add-parses'
+import { addClientRequestLimits } from './migrations/replay-api/0003-add-client-request-limits'
+import { addPublicClients } from './migrations/replay-api/0004-add-public-clients'
+import { addVisibility } from './migrations/replay-api/0005-add-visibility'
+import { handOverParses } from './migrations/replay-api/0006-hand-over-parses'
+import { moveKeys } from './migrations/replay-api/0007-move-keys'
+import { addDailyFiles } from './migrations/replay-api/0008-add-daily-files'
 
+export { acceptsGzip } from './api/accept-encoding'
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
 export type { ArtHosts } from './art-addresses'
 export type { ArtMap, ArtResult, PackedArtResult } from './art-complete'
 export type { ArtFailure, ArtFailureCode, ArtJobKind } from './art-lease'
 export { parseArtPath } from './art-paths'
-export { type ArtReadDeps, peekParseArt, readParseArt, readPublicParseArt } from './art-read'
+export { type ArtReadDeps, readParseArt } from './art-read'
 export type { StoreArtOutcome } from './art-upload'
 export { type ReplaysConfig, readReplaysConfig } from './config'
-export { type ExtractState, listPendingExtracts, queueExtract, readExtract } from './extracts'
+export { readReplayUsage } from './db/clients/usage'
 export { readMatchInsightsFor } from './insights'
 export {
   type ClaimedJob,
@@ -41,21 +51,10 @@ export * from './keys'
 export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export { createMatchArt, type MatchArt, type MatchArtFile } from './match-art'
-export { keepMatch, reviveMatch } from './match-expiry'
-export { lockReplayFile, setFilePrivacy } from './match-visibility'
+export { keepMatch } from './match-expiry'
 export type { ReplaysDeps, WorkerReport } from './model'
 export type { ObjectStore } from './object-store'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
-export { readReplayData, trimReplayData } from './replay-data'
-export {
-  type FileRejection,
-  type ReadReplayFile,
-  type ReplayFile,
-  readReplayFile,
-  storeReplayFile,
-  trackReplayFile,
-} from './replay-files'
-export { type ReadReplayTimeline, readReplayTimeline, trimReplayTimeline } from './replay-timeline'
 export { readPatchNotes } from './source/brawlhalla-news'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
@@ -76,11 +75,22 @@ const migrations = [
   addListedAt,
   addIsPrivate,
   indexFileArrivals,
+  // the client tables, from when they were a module of their own
+  createReplayApi,
+  addParses,
+  addClientRequestLimits,
+  addPublicClients,
+  addVisibility,
+  handOverParses,
+  moveKeys,
+  addDailyFiles,
 ] as const
 
 export const replaysModule = {
   name: 'replays' as const,
-  dependsOn: ['accounts'],
+  dependsOn: ['accounts', 'api-keys'],
   migrations,
+  formerOwners: ['replay-api'],
   routes: createReplayProcedures,
+  publicApi: replaysSection,
 } satisfies BrawltomeModule<ReplaysRuntime>

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Sql } from '@brawltome/foundation'
-import { ClientCommandError, runClientCommand } from '../cli'
+import { ClientCommandError, runClientCommand } from '../../client-keys-cli'
 
 // the command must not reach the database before it knows it can write the key down
 const refusingSql = (() => {

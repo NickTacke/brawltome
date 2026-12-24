@@ -1,9 +1,9 @@
 import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { PENDING_WINDOW_DAYS } from './limits'
+import { PENDING_WINDOW_DAYS } from '../../domain/client-limits'
 import { countFileToday } from './usage'
 
-// the files each client sent. a file sent twice is one parse; where its parse stands is replays' to say, by digest. the
+// the files each client sent. a file sent twice is one parse; where its parse stands is the file's to say, by digest. the
 // time is always now(), which stands still in a transaction, so one around midnight counts and records the same day
 
 export type ParseCounts = { sentToday: number; recentDigests: string[] }
@@ -72,7 +72,7 @@ export async function recordParse(
   `
 
   if (!parse) {
-    throw new Error(`record the parse of ${digest} for replay-api client ${clientId}: no row came back`)
+    throw new Error(`record the parse of ${digest} for client ${clientId}: no row came back`)
   }
 
   return parse

@@ -33,7 +33,7 @@ Not every module needs every folder. Leave out the ones it has no use for.
   in [`player`](player/README.md). `clan`, `queue` and `ranking` are over that and still flat.
 - `routes` gets the shared `ModuleRuntime`. A module that needs more from the process exports a runtime type of its
   own, `ModuleRuntime` plus one field named after the module, and its procedures take that type. See replays'
-  `ReplaysRuntime`, which replay-api's `ReplayApiRuntime` builds on because it reads replays' buckets too. That is also
+  `ReplaysRuntime`, which builds on api-keys' `ApiKeysRuntime` because its public procedures take a key. That is also
   how a module gets something from one that depends on it: see player's `PlayerRuntime`.
 - Migrations live in the module that owns the table. When one needs another module's table to exist first, list that
   migration's identity in `requires`.
@@ -58,7 +58,8 @@ another one:
 A module that hasn't been rebuilt keeps its old layout, arranged the way it grew.
 
 - `request-admission` still has its old layout.
-- `replays` and `replay-api` keep most of their files next to `index.ts`.
+- `replays` keeps most of its files next to `index.ts`. What the public API's clients sent is on the new layout, in
+  `db/clients/`.
 - `match-insights` keeps its code in `src/`, and `analytics` keeps its rules in `visits/`.
 
 ## Adding a background job

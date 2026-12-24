@@ -6,12 +6,12 @@ import type { ApiClient } from '@brawltome/api-keys'
 import { authenticateKey, DEFAULT_REQUEST_LIMIT_PER_WINDOW, SiteHasKeyError } from '@brawltome/api-keys'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { ClientCommandError, runClientCommand } from '../cli'
-import type { ReplayClient } from '../client-limits'
-import { readClientLimits } from '../client-limits'
-import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from '../limits'
-import { findParse, recordParse } from '../parses'
-import { replayApiTestModules } from './own-tables'
+import { ClientCommandError, runClientCommand } from '../../client-keys-cli'
+import type { ReplayClient } from '../../db/clients/limits'
+import { readClientLimits } from '../../db/clients/limits'
+import { findParse, recordParse } from '../../db/clients/parses'
+import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from '../../domain/client-limits'
+import { replaysTestModules } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -21,7 +21,7 @@ describe.skipIf(!connectionString)('replay-api keys of invited sites', () => {
   let printed: string[]
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replay_api_clients', modules: replayApiTestModules })
+    database = await createTestDatabase({ label: 'replays_clients', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

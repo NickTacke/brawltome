@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { acceptsGzip } from '../accept-encoding'
+import { acceptsGzip } from '../api/accept-encoding'
 
 describe('accepting gzip', () => {
   test.each([

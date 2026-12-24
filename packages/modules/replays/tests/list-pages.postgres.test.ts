@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { MatchListQueue, MatchPageInput } from '@brawltome/contracts'
 import { matchSummarySchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
 import { noteListQueues } from '../list-queue'
 import type { MatchPage } from '../match-lists'
 import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
 import { fakeReplay } from './fixtures/replays'
+import { replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const you = 7
@@ -33,7 +32,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
   let database: TestDatabase
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_pages', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_pages', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

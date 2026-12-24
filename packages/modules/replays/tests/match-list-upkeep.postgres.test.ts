@@ -1,19 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { tryBestStrings } from '../best-strings'
-import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob, createReplayJobs } from '../jobs'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
-import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
 import { brokenLine, insightLine, timedLine } from './fixtures/insight-lines'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const readPatchNotes = async () => []
@@ -24,7 +22,7 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   let deps: ReplaysDeps & { objectStore: ReturnType<typeof createMemoryObjectStore> }
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_upkeep', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_upkeep', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

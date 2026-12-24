@@ -3,11 +3,11 @@ import { createHash, randomUUID } from 'node:crypto'
 import { authenticateKey, createSiteKey } from '@brawltome/api-keys'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { readClientLimits } from '../client-limits'
-import { handOverParses } from '../migrations/0006-hand-over-parses'
-import { moveKeys } from '../migrations/0007-move-keys'
-import { findParse } from '../parses'
-import { modulesBefore } from './own-tables'
+import { readClientLimits } from '../../db/clients/limits'
+import { findParse } from '../../db/clients/parses'
+import { handOverParses } from '../../migrations/replay-api/0006-hand-over-parses'
+import { moveKeys } from '../../migrations/replay-api/0007-move-keys'
+import { modulesBefore } from './modules-before'
 
 type OldKey = { id: string; key: string }
 
@@ -29,7 +29,7 @@ describe.skipIf(!connectionString)('replay-api keys from before', () => {
   }, 20_000)
 
   async function databaseBefore(identity: string): Promise<void> {
-    database = await createTestDatabase({ label: 'replay_api_moved_keys', modules: modulesBefore(identity) })
+    database = await createTestDatabase({ label: 'replays_moved_keys', modules: modulesBefore(identity) })
   }
 
   async function makeOldKey(site: string, options: OldKeyOptions = {}): Promise<OldKey> {

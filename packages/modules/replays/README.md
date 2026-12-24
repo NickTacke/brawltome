@@ -1,7 +1,10 @@
 # Replays
 
 Takes replay files, has the replay worker play them with bh-native, and keeps what came out: matches for BrawlTome's
-own pages, and extracts for the replay API. Also plans and keeps the legend and map art the match page draws.
+own pages, and parses for whoever has an API key. Also plans and keeps the legend and map art the match page draws.
+
+"The replay API" below is this module's part of the public API: the procedures in `api/replays.ts`, and what their
+clients sent in `db/clients/`.
 
 ## What it owns
 
@@ -100,24 +103,92 @@ rest, and every ten minutes the job that has waited longest gets its turn instea
 An art job gets three tries. After a `worker-error` it waits a minute, then 45, so a storage or network problem of some
 minutes can't use them all up. A line the bucket doesn't give counts as one. Any other failure is for good at once.
 
+## The replay API
+
+Takes a replay from whoever has an API key and gives back the parsed match. A ranked game sent here becomes a public
+BrawlTome match with no uploader, unless its sender keeps it private; anything else is never published. The sites read
+the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
+procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
+
+Who sent which file, and how many they may send, is in the `replay_api` schema, described in `db/clients/tables.ts`:
+
+- `client_limits`: the daily limit of a client with one of its own (`daily_parse_limit`), and whether it is public
+  (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public
+  clients also share daily totals (`PUBLIC_DAILY_PARSE_TOTAL` and `PUBLIC_DAILY_ART_TOTAL` in
+  `domain/client-limits.ts`), and their parses and art wait behind those of the invited sites.
+- `daily_files`: how many files a client sent each UTC day, for its account page. A client keeps its last 30 days, and
+  older ones go when it sends the next file. The daily limit is checked against `parses`.
+- `parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at` moved
+  up. Where a parse stands is never copied here: `readExtract` answers by digest. `visibility` is whether this client
+  lets BrawlTome show the match. A file sent again without one keeps what it had, so a plain re-upload never publishes
+  a private replay. The file itself is private only while every client that sent it says so (`db/clients/visibility.ts`),
+  which sets `replay_files.is_private` in the same transaction.
+
+`clients` is the old table of the keys, which moved to `api-keys`. Nothing reads it any more, and a later migration
+drops it.
+
+Deleting an account deletes its client in `api-keys`, and its limits and parses here with it. Its files stay, and so
+does whether BrawlTome shows them.
+
+All six procedures are built on api-keys' `createKeyedProcedure`: they take the key as a bearer token, and each counts
+against its client's request limit. The five that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID,
+after the key is checked.
+
+- `POST /v1/replay-api/parses` with one `file` and maybe a `visibility`: checks the file, then the daily limits (files
+  sent per UTC day, by this client and, for a public one, by all of them) and the pending cap (50 files waiting on
+  their parse). The limits are checked again under api-keys' lock on the client, in the transaction that records the
+  parse and queues the file with `queueExtract`.
+- `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a ranked parse
+  whose match gave up its data has the file parsed again, so it is `queued`. That counts as a file sent today, and past
+  the client's limits it stays `expired`. A done parse carries its `art` too, from `peekParseArt`: null while nobody has
+  asked for the art of a match that can have some. `getReplay` in `@brawltome/api-client` answers a null by reading the
+  art, which queues it, so the parse must never say `none` there: the client takes that for a match without art.
+- `PATCH /v1/replay-api/parses/{id}` with a `visibility`: hides or shows the match on BrawlTome. It parses and counts
+  nothing, so a site can go through every replay it ever sent, and it doesn't answer with the parse, since reading one
+  can have its file parsed again.
+- `GET /v1/replay-api/parses/{id}/data`: the trimmed result (`replayDataSchema`) from `readReplayData`, gzip-encoded
+  when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with `Vary: Accept-Encoding`.
+- `GET /v1/replay-api/parses/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
+  served like the data. A custom room has none (`NO_TIMELINE`).
+- `GET /v1/replay-api/parses/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
+  is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked game is; a
+  file that is no match answers `none` with no addresses. The first read of a match's art queues its export. Sending a
+  file again queues no new export.
+
+The result is trimmed on each read. The timeline has every player's and game object's state, animations and looks. It
+takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
+extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes up one whenever it keeps something new.
+
+`readParseArt` follows a merge to the match that holds the art. For a public key, `readPublicParseArt` puts new art last
+in the queue, and queues none past the shared daily total. Art counts for the day it was asked for, also once a visitor
+moved it up.
+
+### Keys of invited sites
+
+```bash
+DATABASE_URL=... bun run replay-api-client create --name <site> --daily-limit 500 --request-limit 100
+DATABASE_URL=... bun run replay-api-client create --name <site> --public
+DATABASE_URL=... bun run replay-api-client set-limits --name <site> --request-limit 400
+DATABASE_URL=... bun run replay-api-client revoke --name <site>
+DATABASE_URL=... bun run replay-api-client list
+```
+
+Both limits are optional on `create`: a key made without them gets the defaults in `domain/client-limits.ts` and
+api-keys. `set-limits` changes either one of a site with a live key and keeps the one it does not name.
+
+`create` writes the key to `~/.config/brawltome/replay-api-keys/<site>.key` (or `--folder <dir>`), readable by its
+owner only, and prints the path, never the key. Hand it over with `pbcopy < <file>`, then delete the file. To give a
+site a new key, revoke the old one and create again under the same name: the site stays the same client, so its ids go
+on working and it can still hide what it sent.
+
 ## What it exposes
 
-- Site uploads and the match pages' procedures (`api/procedures.ts`), and the worker's claim and complete through
-  `createReplayJobs`. A match page gets its match's full timeline in the replay API's shape (`match-timeline.ts`),
-  the same copy the replay API keeps for that file and build, for the replay viewer to play.
-- For the replay API: `readReplayFile`, `storeReplayFile`, `queueExtract` and `trackReplayFile` to take a file,
-  `listPendingExtracts` and `readExtract` to say where files stand, `readReplayData` for the trimmed result and
-  `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. The
-  result is trimmed on each read. The timeline takes longer and few are read, so it is trimmed once per build and
-  trim, kept in the object store and deleted with its extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes
-  up one whenever it keeps something new.
-- For the replay API too: `lockReplayFile` and `setFilePrivacy`, to say whether a file is private.
-- `peekParseArt`, a parse's art as it stands, by digest, or null while nobody has asked for it.
-- `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
-  export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no
-  art, and then no addresses either.
-- `readPublicParseArt`, the same for a public replay API key. New art goes last in the queue, and none is queued past
-  the daily total the caller gives. Art counts for the day it was asked for, also once a visitor moved it up.
+- The procedures of the site and the match pages (`api/internal.ts`) and those of the replay API (`api/replays.ts`).
+  A match page gets its match's full timeline in the replay API's shape (`match-timeline.ts`), the same copy the replay
+  API keeps for that file and build, for the replay viewer to play.
+- `createReplayJobs`, the worker's claim and complete.
+- `readReplayUsage`, api-keys' `UsageReader` for replays, and `acceptsGzip`, whether a caller's `Accept-Encoding` takes a
+  gzipped body.
 - `createMatchArt`, which reads a file of a match's art for the api to serve, keeping the packs read last in memory.
 - `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
   `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
@@ -130,6 +201,8 @@ minutes can't use them all up. A line the bucket doesn't give counts as one. Any
 ## What it needs
 
 - `accounts`, for who uploaded a file and which player they are.
+- `api-keys`, for whose key a request carries, the lock on that client, and making the keys of invited sites. Its
+  runtime part, `apiKeys`, is in `ReplaysRuntime` too.
 - `match-insights`, for what the match page shows from a line, and for which names are the game's weapons.
 - Brawlhalla's news feed (`cms.brawlhalla.com`), for when a new patch comes out.
 - The object store, for files, lines and data, and the public art bucket. The app fills both with `@brawltome/s3`.

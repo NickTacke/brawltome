@@ -1,6 +1,6 @@
 import type { ApiClient } from '@brawltome/api-keys'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from './limits'
+import { DEFAULT_PUBLIC_DAILY_PARSE_LIMIT } from '../../domain/client-limits'
 
 export type ReplayLimits = {
   dailyParseLimit: number
