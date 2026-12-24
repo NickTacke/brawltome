@@ -41,6 +41,22 @@ describe('legal pages', () => {
     expect(text).toContain('the names of your API keys')
   })
 
+  test('cookies and storage name everything the site leaves in the browser', () => {
+    const stored = privacySections.find(({ title }) => title === 'Cookies and browser storage')
+    const text = renderToStaticMarkup(stored?.body)
+
+    expect(text).toContain('a login cookie')
+    expect(text).toContain('sign in or verify through Steam')
+    expect(text).toContain('once you pass a bot check')
+    expect(text).toContain('the region you last picked')
+    expect(text).toContain('exclude unarmed')
+    expect(text).toContain('any themes you make')
+    expect(text).toContain('folded the timeline')
+    expect(text).toContain('which code example you last picked in the docs')
+    expect(text).toContain('how far you scrolled')
+    expect(text).toContain('when it last reloaded after an update')
+  })
+
   // only the visitor who made a theme ever sees it, so the terms have no say over their names
   test('the terms set no rules for themes', () => {
     const text = termsSections
