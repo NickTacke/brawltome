@@ -12,6 +12,7 @@ import {
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import postgres from 'postgres'
 import { createTestQueue } from './fixtures/queue'
 
@@ -50,26 +51,6 @@ afterAll(async () => {
   await database?.drop()
 })
 
-const admission = {
-  totalConcurrency: 2,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 1,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-} as const
-
 async function claimCareerOperation(
   operations: PostgresRefreshOperations,
   brawlhallaId: number,
@@ -89,7 +70,7 @@ async function claimCareerOperation(
   }
 
   await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-  const lease = await operations.claim('career-test-worker', 10_000, admission)
+  const lease = await operations.claim('career-test-worker', 10_000, testAdmission)
 
   if (lease?.kind !== 'interactive-player-refresh') {
     throw new Error('Expected an interactive lease')
@@ -511,7 +492,7 @@ describe('Players-owned canonical career state', () => {
     expect((await careerPlayers.byId(brawlhallaId))?.lastSuccessAt).toBeNull()
     await operations.fail(firstLease, { code: 'career_failed', message: 'career failed', retryable: true }, 0)
 
-    const retry = await operations.claim('career-section-retry', 10_000, admission)
+    const retry = await operations.claim('career-section-retry', 10_000, testAdmission)
 
     if (retry?.kind !== 'interactive-player-refresh') {
       throw new Error('Expected a player retry lease')
@@ -583,7 +564,7 @@ describe('Players-owned canonical career state', () => {
       const oldLease = await claimCareerOperation(operations, brawlhallaId)
 
       await expireLease(oldLease.operationId)
-      const newLease = await operations.claim('career-race-successor', 10_000, admission)
+      const newLease = await operations.claim('career-race-successor', 10_000, testAdmission)
 
       if (newLease?.kind !== 'interactive-player-refresh') {
         throw new Error('Expected successor lease')
@@ -678,7 +659,7 @@ describe('Players-owned canonical career state', () => {
     ).rejects.toThrow('lease lost')
 
     expect(await players.byId(brawlhallaId)).toBeNull()
-    const recoveryLease = await operations.claim('expired-career-cleanup', 10_000, admission)
+    const recoveryLease = await operations.claim('expired-career-cleanup', 10_000, testAdmission)
 
     if (!recoveryLease) {
       throw new Error('Expected the expired operation to be reclaimed')
@@ -704,7 +685,7 @@ describe('Players-owned canonical career state', () => {
     expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('already-applied')
 
     await expireLease(lease.operationId)
-    expect(await operations.claim('career-recovery-worker', 10_000, admission)).toBeNull()
+    expect(await operations.claim('career-recovery-worker', 10_000, testAdmission)).toBeNull()
     expect((await operations.inspect(lease.operationId)).operation.status).toBe('succeeded')
     expect((await players.byId(brawlhallaId))?.snapshot?.legends).toEqual([])
   })

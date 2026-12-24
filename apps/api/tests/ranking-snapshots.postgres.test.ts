@@ -5,6 +5,7 @@ import { createTestDatabase, openTestClient } from '@brawltome/foundation/testin
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardMode,
@@ -34,26 +35,6 @@ let connectionString = ''
 
 const intervalMs = 15 * 60 * 1000
 const activityWindowMs = 60 * 60 * 1000
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 4,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
@@ -266,7 +247,7 @@ async function leaseOperation(
     maxAttempts: options.maxAttempts,
   })
 
-  const lease = await operations.claim(`worker:${label}`, 10_000, admission, kind)
+  const lease = await operations.claim(`worker:${label}`, 10_000, testAdmission, kind)
 
   if (
     !lease ||
@@ -1178,7 +1159,7 @@ describe('immutable Ranking snapshots for every mode', () => {
       throw new Error('Expected mode-specific replay')
     }
 
-    const successor = await operations.claim('mode-replay-worker', 10_000, admission, 'leaderboard-solo-2v2')
+    const successor = await operations.claim('mode-replay-worker', 10_000, testAdmission, 'leaderboard-solo-2v2')
 
     if (successor?.kind !== 'leaderboard-solo-2v2') {
       throw new Error('Expected Solo 2v2 replay lease')
@@ -1725,7 +1706,7 @@ describe('durable multi-mode collection operations', () => {
       await runOneWithJobs(operations, 'source-admission-worker', {
         leaseMs: 10_000,
         retryDelayMs: 0,
-        admission,
+        admission: testAdmission,
         jobs: [
           createLeaderboardTestJob('leaderboard-solo-2v2', {
             publication: ranking,
@@ -1791,7 +1772,7 @@ describe('durable multi-mode collection operations', () => {
         leaseMs: 10_000,
         renewEveryMs: 60_000,
         retryDelayMs: 0,
-        admission,
+        admission: testAdmission,
         jobs: [
           createLeaderboardTestJob('leaderboard-1v1', {
             publication: ranking,
@@ -1810,7 +1791,7 @@ describe('durable multi-mode collection operations', () => {
                   replacementLease = await replacementOperations.claim(
                     'replacement-leaderboard-worker',
                     10_000,
-                    admission,
+                    testAdmission,
                     'leaderboard-1v1',
                   )
 

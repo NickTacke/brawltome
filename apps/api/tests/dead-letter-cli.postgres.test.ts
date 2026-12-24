@@ -7,10 +7,10 @@ import { createPostgresAccounts, primaryPlayerVerificationContract } from '@braw
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
-import type { AdmissionConfig, JobContract, Lease, WorkClass } from '@brawltome/queue'
+import type { JobContract, Lease, WorkClass } from '@brawltome/queue'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
-import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
+import { proofTestContract, testAdmission, testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
 import { statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
@@ -20,26 +20,6 @@ const repositoryRoot = resolve(import.meta.dir, '../../..')
 
 let database: TestDatabase
 let connectionString = ''
-
-const admission: AdmissionConfig = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 5,
-    leaderboard: 4,
-    'global-statistics': 3,
-    projection: 2,
-    maintenance: 1,
-  },
-}
 
 function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
   if (!lease) {
@@ -82,7 +62,7 @@ async function createDeadLetter(
   let lease: Lease<unknown>
 
   for (;;) {
-    const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, admission))
+    const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, testAdmission))
 
     if (candidate.operationId === accepted.operationId) {
       lease = candidate

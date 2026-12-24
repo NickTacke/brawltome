@@ -12,6 +12,7 @@ import {
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import postgres from 'postgres'
 import { createTestQueue } from './fixtures/queue'
 
@@ -57,26 +58,6 @@ afterAll(async () => {
   await database?.drop()
 })
 
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-} as const
-
 async function claimRankedOperation(operations: PostgresRefreshOperations, brawlhallaId: number) {
   const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
     dedupeKey: `ranked:${randomUUID()}`,
@@ -92,7 +73,7 @@ async function claimRankedOperation(operations: PostgresRefreshOperations, brawl
   }
 
   await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-  const lease = await operations.claim('ranked-test-worker', 10_000, admission, 'interactive-player-refresh')
+  const lease = await operations.claim('ranked-test-worker', 10_000, testAdmission, 'interactive-player-refresh')
 
   if (lease?.kind !== 'interactive-player-refresh' || lease.operationId !== reserved.operationId) {
     throw new Error('Expected an interactive lease')
@@ -112,7 +93,7 @@ async function claimNameVerification(operations: PostgresRefreshOperations, braw
     provenance: { source: 'integration-test' },
   })
 
-  const lease = await operations.claim('name-test-worker', 10_000, admission, 'player-name-verification')
+  const lease = await operations.claim('name-test-worker', 10_000, testAdmission, 'player-name-verification')
 
   if (lease?.operationId !== accepted.operationId) {
     throw new Error('Expected the name verification lease')
@@ -298,7 +279,7 @@ describe('Players-owned canonical ranked state', () => {
     expect(await operations.beginInteractiveSection(lease, 'ranked')).toBe('already-applied')
 
     await expireLease(lease.operationId)
-    expect(await operations.claim('recovery-worker', 10_000, admission)).toBeNull()
+    expect(await operations.claim('recovery-worker', 10_000, testAdmission)).toBeNull()
     expect((await operations.inspect(lease.operationId)).operation.status).toBe('succeeded')
 
     expect(await players.referenceById(brawlhallaId)).toEqual({
@@ -698,7 +679,7 @@ describe('Players-owned canonical ranked state', () => {
     }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-    const lease = await operations.claim('expired-ranked-worker', 10_000, admission)
+    const lease = await operations.claim('expired-ranked-worker', 10_000, testAdmission)
 
     if (lease?.kind !== 'interactive-player-refresh') {
       throw new Error('Expected an interactive lease')

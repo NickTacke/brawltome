@@ -12,32 +12,13 @@ import {
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import { runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
 let connectionString = ''
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
@@ -197,7 +178,7 @@ describe('Primary Player monitoring', () => {
       runOneWithJobs(operations, workerId, {
         leaseMs: 10_000,
         retryDelayMs: 1,
-        admission,
+        admission: testAdmission,
         sourceAdmission,
         jobs: [refreshJob],
       })

@@ -16,7 +16,7 @@ import {
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
-import { testJobContract } from '@brawltome/queue/testing'
+import { testAdmission, testJobContract } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import { createTelemetry } from '@brawltome/telemetry'
 import postgres from 'postgres'
@@ -25,26 +25,6 @@ import { runOneWithJobs } from './fixtures/queue'
 let database: TestDatabase
 let control: ReturnType<typeof postgres>
 let connectionString = ''
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
@@ -160,7 +140,7 @@ describe('Player name verification through durable operations', () => {
       provenance: { source: 'test' },
     })
 
-    const first = await operations.claim('probe', 10_000, admission)
+    const first = await operations.claim('probe', 10_000, testAdmission)
 
     expect(first?.workClass).toBe('interactive')
     if (first) {
@@ -188,7 +168,7 @@ describe('Player name verification through durable operations', () => {
       runOneWithJobs(operations, 'worker', {
         leaseMs: 10_000,
         retryDelayMs: 1,
-        admission,
+        admission: testAdmission,
         sourceAdmission,
         jobs: [createPlayerNameVerificationJob({ verifyName: execute })],
       })

@@ -6,7 +6,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPlayerRefreshReservations } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
-import { proofTestContract } from '@brawltome/queue/testing'
+import { proofTestContract, testAdmission } from '@brawltome/queue/testing'
 import type { LeaderboardPageSource } from '@brawltome/ranking'
 import { leaderboardCollectionContract } from '@brawltome/ranking'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
@@ -20,26 +20,6 @@ import {
   createTestQueue,
   runOneWithJobs,
 } from './fixtures/queue'
-
-const testAdmission = {
-  totalConcurrency: 2,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-} as const
 
 let database: TestDatabase
 let connectionString = ''
