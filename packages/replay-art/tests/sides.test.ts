@@ -14,11 +14,13 @@ const manifestUrl = 'https://brawltome.test/matches/abc/manifest.json'
 
 const ownPath = 'art/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json'
 const sidesPath = 'art/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json'
+const lostPath = 'art/cccccccccccccccccccccccccccccccc.json'
 const startPackPath = 'anims/1111111111111111.bin'
 const restPackPath = 'anims/2222222222222222.bin'
 const ownSheet = 'sheets/3333333333333333.webp'
 const sidesSheet = 'sheets/4444444444444444.webp'
 const closedEyesSheet = 'sheets/5555555555555555.webp'
+const setEyesSheet = 'sheets/7777777777777777.webp'
 
 const EYES = 0
 const HAND = 1
@@ -32,6 +34,7 @@ const OTHER_EYES_X = 20
 const KATAR_EYES_X = 30
 const CLOSED_EYES_X = 40
 const KATAR_HAND_X = 50
+const SET_CLOSED_EYES_X = 60
 
 const pieceAt = (sheet: number, x: number): ArtGroup['pieces'][number] => [sheet, x, 0, 8, 8, 0, 0, 8, 8]
 
@@ -136,6 +139,29 @@ function stubStore(manifest: Manifest, missing: string[] = [], changed: Record<s
   }
 
   return { fetch, paths }
+}
+
+// setStore serves a player drawn from a set, which has their closed eyes on a sheet nothing else draws from. a set's
+// sheets only load when something does
+function setStore(
+  sideBones: ArtGroup['bones'],
+  missing: string[],
+  setEyes = async () => new Response(new Blob(['set'])),
+) {
+  const set = {
+    ...ownGroup,
+    format: 4,
+    set: { kind: 'skin', drawing: 1 },
+    sheets: [...ownGroup.sheets, { src: setEyesSheet, w: 64, h: 8, bytes: 10 }],
+    pieces: [...ownGroup.pieces, pieceAt(1, SET_CLOSED_EYES_X)],
+    bones: { ...ownGroup.bones, a_Eyes: [0, 2] },
+  }
+
+  return stubStore(manifestOf(4), missing, {
+    [ownPath]: async () => Response.json(set),
+    [sidesPath]: async () => Response.json({ ...sidesGroup, bones: sideBones }),
+    [setEyesSheet]: setEyes,
+  })
 }
 
 async function loaded(reader: Reader = current, format: 3 | 4 = 3): Promise<Replay> {
@@ -282,15 +308,22 @@ describe('loading sides', () => {
     expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: false })).toEqual([CLOSED_EYES_X])
   })
 
-  test('rejects a replay abandoned while a side loads, rather than going on without it', async () => {
+  test('rejects a replay abandoned while a side loads, and reports nothing after', async () => {
     const closedEyes = Promise.withResolvers<Response>()
-    const store = stubStore(manifestOf(3), [], { [closedEyesSheet]: () => closedEyes.promise })
+    const manifest = manifestOf(4)
+
+    // a player whose art fails would be reported missing
+    Object.assign(manifest.players, { '2': { ...player, slot: 2, art: [lostPath], looks, sides: undefined } })
+
+    const store = stubStore(manifest, [], { [closedEyesSheet]: () => closedEyes.promise })
     const abort = new AbortController()
+    const missing: string[] = []
 
     const loading = current.loadReplay(manifestUrl, {
       baseUrl: artUrl,
       fetch: store.fetch,
       signal: abort.signal,
+      onMissing: (slot) => missing.push(slot),
     })
 
     await Bun.sleep(5)
@@ -298,6 +331,7 @@ describe('loading sides', () => {
     closedEyes.resolve(new Response(new Blob(['closed'])))
 
     await expect(loading).rejects.toThrow('left the page')
+    expect(missing).toEqual([])
     expect(store.paths).not.toContain(startPackPath)
   })
 
@@ -327,34 +361,48 @@ describe('loading sides', () => {
     })
   })
 
-  test("shows a pre-drawn set's own eyes where sides that failed would have hidden them both ways", async () => {
-    const setSheet = 'sheets/7777777777777777.webp'
-    const setX = 60
+  test('that fail are only missing for the player whose own art they are', async () => {
+    const manifest = manifestOf(4)
 
-    // the closed eyes are on a sheet nothing else draws from, and a set's sheets only load when something does
-    const set = {
-      ...ownGroup,
-      format: 4,
-      set: { kind: 'skin', drawing: 1 },
-      sheets: [...ownGroup.sheets, { src: setSheet, w: 64, h: 8, bytes: 10 }],
-      pieces: [...ownGroup.pieces, pieceAt(1, setX)],
-      bones: { ...ownGroup.bones, a_Eyes: [0, 2] },
-    }
+    Object.assign(manifest.players, { '2': { ...player, slot: 2, art: [sidesPath], looks, sides: undefined } })
 
-    const bothFacings = { ...sidesGroup, bones: { 'a_Eyes@left': [0, 2], 'a_Eyes@right': [0, 2] } }
-
-    const store = stubStore(manifestOf(4), [closedEyesSheet], {
-      [ownPath]: async () => Response.json(set),
-      [sidesPath]: async () => Response.json(bothFacings),
-      [setSheet]: async () => new Response(new Blob(['set'])),
-    })
-
+    const store = stubStore(manifest, [sidesSheet])
     const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
     await replay.loaded
 
-    expect(current.isReady(replay, playerIn(replay), CLOSED_EYES)).toBe(true)
-    expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: false })).toEqual([setX])
+    expect(replay.players.get('2')?.missing).toBeDefined()
+    expect(playerIn(replay).missing).toBeUndefined()
+    expect(piecesDrawn(replay, { facingRight: false })).toEqual([EYES_X])
+  })
+
+  describe('of a player drawn from a set', () => {
+    test('that fail leave the eyes they would have hidden both ways', async () => {
+      const store = setStore({ 'a_Eyes@left': [0, 2], 'a_Eyes@right': [0, 2] }, [closedEyesSheet])
+      const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
+
+      await replay.loaded
+
+      expect(current.isReady(replay, playerIn(replay), CLOSED_EYES)).toBe(true)
+      expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: false })).toEqual([SET_CLOSED_EYES_X])
+    })
+
+    test('load the eyes they hide one way, and are ready once those are there', async () => {
+      const setEyes = Promise.withResolvers<Response>()
+      const store = setStore({ 'a_Eyes@right': [0, 2] }, [], () => setEyes.promise)
+      const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
+
+      await Bun.sleep(5)
+
+      expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: true })).toEqual([CLOSED_EYES_X])
+      expect(current.isReady(replay, playerIn(replay), CLOSED_EYES)).toBe(false)
+
+      setEyes.resolve(new Response(new Blob(['set'])))
+      await replay.loaded
+
+      expect(current.isReady(replay, playerIn(replay), CLOSED_EYES)).toBe(true)
+      expect(piecesDrawn(replay, { animationIndex: CLOSED_EYES, facingRight: false })).toEqual([SET_CLOSED_EYES_X])
+    })
   })
 
   test('does not wait for the other art once a group a format 3 match needs has failed', async () => {

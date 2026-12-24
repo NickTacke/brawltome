@@ -11,7 +11,7 @@ import { join } from 'node:path'
 // has also learned of the players' heads (portraits.ts), which that reader passes over, and draw.ts of an object in the
 // level's colour, which it never hands over, and of smaller copies of the sheets (smaller-sheets.ts), which it draws
 // without. and it has learned of the sides of a player who isn't the same on both (sides.ts, read.ts, placement.ts,
-// draw.ts, groups.ts and load.ts), whom that reader draws as if they were
+// draw.ts and load.ts), whom that reader draws as if they were
 const publishedReader: Record<string, string> = {
   'compose-sheet.ts': '0901464b4afd22f0',
   'compose.ts': '6ba5790d8b231150',
@@ -32,8 +32,7 @@ const changedSince: Record<string, string> = {
   'compose-sheet.ts': 'e79b401cbb35a05b',
   'draw.ts': '6fc6adcd854e2fc8',
   'format.ts': 'eb39a302cbe40e40',
-  'groups.ts': '4ce22236d6f33fad',
-  'load.ts': '41dd5844078695af',
+  'load.ts': 'e66b2b0db0af8edc',
   'placement.ts': '543d2b2d2f8fff84',
   'portraits.ts': 'acb79b25f80ed7bb',
   'read.ts': '3bf95a68cffc0198',

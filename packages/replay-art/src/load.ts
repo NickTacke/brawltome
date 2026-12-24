@@ -610,16 +610,21 @@ async function loadSides(store: Store, manifest: AnyManifest): Promise<SidesFile
 
 // sidesOf is the group of a player's second side, or none without one. it comes last, but the order doesn't matter:
 // its bones have names of their own
-function sidesOf({ sides }: PlayerAssets['info'], groups: Groups): number[] {
-  return sides && groups.has(sides.art) ? [groups.indexOf(sides.art)] : []
+function sidesOf({ sides }: PlayerAssets['info'], groups: Groups, loadedSides: SidesFiles): number[] {
+  return sides && loadedSides.jsons.has(sides.art) ? [groups.indexOf(sides.art)] : []
 }
 
-function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, unknown>): Map<string, PlayerAssets> {
+function playersOf(
+  manifest: AnyManifest,
+  groups: Groups,
+  failed: Map<string, unknown>,
+  loadedSides: SidesFiles,
+): Map<string, PlayerAssets> {
   const players = new Map<string, PlayerAssets>()
 
   if (manifest.format === SET_FORMAT) {
     for (const [slot, info] of Object.entries(manifest.players)) {
-      players.set(slot, playerByLooks(slot, info, groups, failed))
+      players.set(slot, playerByLooks(slot, info, groups, failed, loadedSides))
     }
 
     return players
@@ -627,7 +632,7 @@ function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, un
 
   for (const [slot, info] of Object.entries(manifest.players)) {
     const ownGroups = info.art.map((url) => groups.indexOf(url))
-    const set = new ArtSet([...ownGroups, ...sidesOf(info, groups)], groups.jsonOf)
+    const set = new ArtSet([...ownGroups, ...sidesOf(info, groups, loadedSides)], groups.jsonOf)
 
     players.set(slot, playerOf(slot, info, set, new Map([['', set]])))
   }
@@ -657,6 +662,7 @@ function playerByLooks(
   info: ManifestPlayerFormat4,
   groups: Groups,
   failed: Map<string, unknown>,
+  loadedSides: SidesFiles,
 ): PlayerAssets {
   const missing = missingReasonOf(slot, info, failed)
 
@@ -668,7 +674,7 @@ function playerByLooks(
 
   const names = new Map<string, number>()
   // drawn in each look's colours already
-  const sides = sidesOf(info, groups)
+  const sides = sidesOf(info, groups, loadedSides)
 
   const lookSets = info.looks.map((look) => {
     const lookGroups = look.art.map((art) => groups.indexOf(info.art[art], look.swaps))
@@ -942,7 +948,7 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
 
   const [files, sides] = await Promise.all([loadGroups(store, manifest), loadSides(store, manifest)])
   const groups = new Groups(new Map([...files.jsons, ...sides.jsons]))
-  const players = playersOf(manifest, groups, files.failed)
+  const players = playersOf(manifest, groups, files.failed, sides)
   const objects = objectsOf(manifest.objects, groups)
 
   for (const player of players.values()) {
