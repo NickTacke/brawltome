@@ -825,12 +825,12 @@ describe('clan weekly snapshot job', () => {
   test('files a run that missed windows under the latest window, the week it actually covers', async () => {
     const { job, queue, sourceAdmission } = createHarness(new Map())
     const firstDueAt = new Date(Date.now() - 2 * weekMs - 60_000).toISOString()
-    const latestWindow = new Date(Date.parse(firstDueAt) + 2 * weekMs).toISOString().slice(0, 10)
+    const latestWeek = guildWeekStarting(new Date(Date.parse(firstDueAt) + 2 * weekMs))
 
     await scheduleWeek(queue, 'late', firstDueAt)
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
-    expect(await isWeekCompleted(latestWindow)).toBe(true)
+    expect(await isWeekCompleted(latestWeek)).toBe(true)
   })
 
   test('writes nothing for a guild it fetched after another worker took the lease over', async () => {
