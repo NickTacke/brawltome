@@ -406,8 +406,7 @@ function getPlayersFromMessage(message: Message<boolean> | InteractionResponse<b
   const options: SelectOption[] = 'data' in select ? (select.data as { options?: SelectOption[] }).options || [] : []
 
   return options.map((opt) => {
-    const desc = opt.description || ''
-    const ratingValue = Number.parseInt(desc.split(' • ')[0], 10)
+    const ratingValue = Number.parseInt(opt.description ?? '', 10)
     const rating = Number.isNaN(ratingValue) ? null : ratingValue
 
     let bestLegendNameKey: string | null = null

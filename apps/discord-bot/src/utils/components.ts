@@ -12,8 +12,6 @@ interface PlayerOption {
   brawlhallaId: number
   name: string
   rating: number | null
-  tier?: string | null
-  region?: string | null
   bestLegendNameKey?: string | null
 }
 
@@ -46,12 +44,10 @@ export function buildPlayerSelectMenu(
     .addOptions(
       players.slice(0, 25).map((p) => {
         const ratingStr = p.rating && p.rating > 0 ? p.rating.toString() : null
-        const tierStr = p.tier && p.tier !== 'Unranked' ? p.tier : null
-        const description = ratingStr && tierStr ? `${ratingStr} • ${tierStr}` : ratingStr || tierStr || 'Unavailable'
 
         const option = new StringSelectMenuOptionBuilder()
           .setLabel(truncate(p.name, 100))
-          .setDescription(truncate(description, 100))
+          .setDescription(ratingStr ?? 'Unavailable')
           .setValue(p.brawlhallaId.toString())
           .setDefault(p.brawlhallaId === selectedId)
 
