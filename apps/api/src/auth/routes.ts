@@ -313,7 +313,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     }
 
     if (attempt.status === 'pending') {
-      const operation = await verificationOperations.accept({
+      await verificationOperations.accept({
         job: primaryPlayerVerificationContract,
         dedupeKey: `primary-player:${attempt.id}`,
         operationKey: `primary-player:${attempt.id}`,
@@ -322,10 +322,6 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         provenance: { source: 'steam-openid', requestedBy: authentication.account.id },
         maxAttempts: 3,
       })
-
-      if (operation.outcome === 'already-active') {
-        return c.redirect(`${config.webOrigin}/account`)
-      }
     }
 
     return c.redirect(`${config.webOrigin}/account`)

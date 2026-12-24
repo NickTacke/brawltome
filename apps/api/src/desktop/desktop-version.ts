@@ -12,12 +12,8 @@ export function parseDesktopVersion(value: string | null | undefined): DesktopVe
     return null
   }
 
-  const [release = ''] = checked.data.split('-')
+  const [release] = checked.data.split('-')
   const [major, minor, patch] = release.split('.').map(Number)
-
-  if (major === undefined || minor === undefined || patch === undefined) {
-    return null
-  }
 
   return { major, minor, patch }
 }
