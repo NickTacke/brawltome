@@ -4,9 +4,9 @@ import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import type { Context, Span, SpanContext, Tracer } from '@opentelemetry/api'
 import { isSpanContextValid, context as otelContext, trace as otelTrace, SpanStatusCode } from '@opentelemetry/api'
-import { analyticsDevices, analyticsFeatures, analyticsRoutes } from './analytics-labels'
+import { analyticsDevices, analyticsRoutes } from './analytics-labels'
 
-export { analyticsDevices, analyticsFeatures, analyticsRoutes } from './analytics-labels'
+export { analyticsDevices, analyticsRoutes } from './analytics-labels'
 
 import { otlpSignalUrl } from './otlp'
 import type { TelemetryContext, TelemetryIds } from './propagation'
@@ -83,17 +83,8 @@ export type MetricName =
   | 'analytics_searches_total'
   | 'analytics_search_latency_ms'
   | 'analytics_search_selections_total'
-  | 'analytics_profile_views_total'
-  | 'analytics_profile_section_age_total'
-  | 'analytics_profile_ranked_source_total'
-  | 'analytics_refresh_states_total'
-  | 'analytics_refresh_wait_ms'
-  | 'analytics_refresh_retries_total'
-  | 'analytics_refresh_abandoned_total'
   | 'analytics_web_vitals'
   | 'analytics_client_errors_total'
-  | 'analytics_deadends_total'
-  | 'analytics_feature_use_total'
   | 'analytics_events_dropped_total'
   | 'search_requests_total'
   | 'ranking_retention_deleted_generations_total'
@@ -442,40 +433,6 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
     help: 'Search result selections',
     labels: { via_alias: ['true', 'false'], source: analyticsSource },
   },
-  analytics_profile_views_total: {
-    kind: 'counter',
-    help: 'Profile views by data age',
-    labels: { data_age: ['lt_1h', '1h_12h', '12h_7d', 'gt_7d', 'never'] },
-  },
-  analytics_profile_ranked_source_total: {
-    kind: 'counter',
-    help: 'Profile views by where the ranked 1v1 numbers came from on first paint',
-    labels: { source: ['v0', 'leaderboard', 'none'] },
-  },
-  analytics_profile_section_age_total: {
-    kind: 'counter',
-    help: 'Profile views by the age of each section on first paint',
-    labels: { section: ['ranked', 'stats'], data_age: ['lt_1h', '1h_12h', '12h_7d', 'gt_7d', 'never'] },
-  },
-  analytics_refresh_states_total: {
-    kind: 'counter',
-    help: 'Refresh UI states shown to users',
-    labels: {
-      state: ['looking_up', 'busy', 'rate_limited', 'gave_up', 'timed_out', 'still_updating', 'verify_failed'],
-    },
-  },
-  analytics_refresh_wait_ms: {
-    kind: 'histogram',
-    help: 'Time users waited on a refresh in milliseconds',
-    labels: {},
-    buckets: [1000, 2000, 5000, 10000, 20000, 30000, 60000, 90000],
-  },
-  analytics_refresh_retries_total: {
-    kind: 'counter',
-    help: 'Automatic retries per completed refresh cycle',
-    labels: {},
-  },
-  analytics_refresh_abandoned_total: { kind: 'counter', help: 'Refreshes abandoned by users', labels: {} },
   analytics_web_vitals: {
     kind: 'histogram',
     help: 'Web vitals (CLS unitless, others in milliseconds)',
@@ -486,16 +443,6 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
     kind: 'counter',
     help: 'Client-side errors',
     labels: { kind: ['render', 'unhandled', 'rejection'], route: analyticsRoutes },
-  },
-  analytics_deadends_total: {
-    kind: 'counter',
-    help: 'User dead ends',
-    labels: { kind: ['404', 'player_not_found', 'clan_not_found', 'try_again_clicked'], route: analyticsRoutes },
-  },
-  analytics_feature_use_total: {
-    kind: 'counter',
-    help: 'Feature usage',
-    labels: { feature: analyticsFeatures },
   },
   analytics_events_dropped_total: {
     kind: 'counter',
