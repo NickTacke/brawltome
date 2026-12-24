@@ -34,7 +34,7 @@ const stackedSections =
   'divide-y divide-line/50 [&>*]:py-6 max-xl:[&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
 
 export function PlayerPage(props: PlayerPageProps) {
-  const { player, homeLadder, seasonStarts, ladderSeasons, matches, loadedAt, isUnarmedExcluded, refresh } = props
+  const { player, homeLadders, seasonStarts, ladderSeasons, matches, loadedAt, isUnarmedExcluded, refresh } = props
   const standing = rankedStanding(player.currentSeason) ?? undefined
   const snapshot = player.currentSeason?.snapshot
   const legends = player.career?.snapshot?.legends ?? []
@@ -45,11 +45,12 @@ export function PlayerPage(props: PlayerPageProps) {
       <aside className={`${sideLayout} ${sideSticky} ${sideSpacing}`}>
         <Identity player={player} loadedAt={loadedAt} refresh={refresh} />
         <Career snapshot={player.career?.snapshot ?? null} />
-        <Ranked standing={standing} homeLadder={homeLadder} />
+        <Ranked standing={standing} homeLadder={homeLadders['1v1']} />
         <TwoVsTwo
           teams={snapshot?.fixedTeams ?? []}
           soloQueue={snapshot?.soloQueue ?? []}
           playerId={player.brawlhallaId}
+          homeLadders={homeLadders}
         />
       </aside>
       <div className={`min-w-0 ${stackedSections} xl:border-l xl:border-line/50 xl:pl-14`}>

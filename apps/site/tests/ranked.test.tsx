@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Ranked } from '../src/components/player/Ranked'
 import type { OneVsOne } from '../src/components/player/side-summary'
-import type { HomeLadder } from '../src/server/load-player'
+import type { HomeLadder } from '../src/server/home-ladders'
 import { ladderWith } from './stats-fixtures'
 
 const unplaced: OneVsOne = {
@@ -75,6 +75,7 @@ describe('Ranked 1v1 placement', () => {
 
 describe('Ranked 1v1 share of the region', () => {
   const homeLadder: HomeLadder = {
+    mode: '1v1',
     region: 'EU',
     players: ladderWith({ 1000: 300, 1200: 300, 1500: 300, 1800: 80, 2400: 20 }).players,
   }
@@ -118,6 +119,8 @@ describe('Ranked 1v1 share of the region', () => {
   })
 
   test('shows no share on a ladder with too few players', () => {
-    expect(textOf(unplaced, { region: 'EU', players: ladderWith({ 1500: 99 }).players })).not.toContain('Top')
+    expect(textOf(unplaced, { mode: '1v1', region: 'EU', players: ladderWith({ 1500: 99 }).players })).not.toContain(
+      'Top',
+    )
   })
 })

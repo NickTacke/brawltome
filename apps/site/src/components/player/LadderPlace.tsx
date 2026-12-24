@@ -1,4 +1,4 @@
-import type { HomeLadder } from '../../server/load-player'
+import type { HomeLadder } from '../../server/home-ladders'
 import {
   chartPosition,
   countsFromTop,
@@ -17,6 +17,10 @@ export type LadderShare = {
   fromTop: number
   ladder: HomeLadder
   total: number
+}
+
+function nounOf({ mode }: Pick<HomeLadder, 'mode'>): 'players' | 'teams' {
+  return mode === '2v2' ? 'teams' : 'players'
 }
 
 // null for someone the ladder doesn't list, or on one with too few players to say anything
@@ -62,7 +66,7 @@ export function LadderCard({ rating, share }: { rating: number; share: LadderSha
     bar === ownBar || (isFromTop ? bar.rating >= rating : bar.rating < rating)
 
   return (
-    <div className="w-[min(26rem,calc(100vw-3.625rem))] p-2">
+    <div className="w-[min(26rem,calc(100vw-3.625rem))] p-2 text-left">
       <div className="relative pt-14">
         <RatingMarker position={chartPosition(rating, bars)} {...{ rating, share }} />
         <div className="flex h-26 items-end gap-px">
@@ -76,7 +80,7 @@ export function LadderCard({ rating, share }: { rating: number; share: LadderSha
         </div>
       </div>
       <div className="border-t border-line pt-2.5 numeric text-[0.8125rem] leading-none text-soft">
-        {formatGrouped(share.total)} players with {fewestGames}+ games
+        {formatGrouped(share.total)} {nounOf(share.ladder)} with {fewestGames}+ games
       </div>
     </div>
   )

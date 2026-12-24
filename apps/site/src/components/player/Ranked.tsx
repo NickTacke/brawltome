@@ -1,8 +1,5 @@
-import type { HomeLadder } from '../../server/load-player'
-import { countsFromTop, shareText } from '../stats/ladder'
-import { HoverReveal } from './HoverReveal'
-import type { LadderShare } from './LadderPlace'
-import { LadderCard, ladderShareOf } from './LadderPlace'
+import type { HomeLadder } from '../../server/home-ladders'
+import { Placement } from './Placement'
 import { bestRating, eloReset, formatGrouped, rankBanner, tierName } from './player-format'
 import { sectionBody, sectionTitle, statLabel } from './player-styles'
 import { SplitRecord } from './SplitRecord'
@@ -40,66 +37,6 @@ function GamesAndReset({ standing }: { standing: Standing }) {
       <span className="font-bold text-strong">{formatGrouped(standing.games)}</span> games ·{' '}
       <span className="font-bold text-strong">{formatGrouped(eloReset(standing.rating))}</span> after reset
     </div>
-  )
-}
-
-function Place({ children, where }: { children: string; where: string }) {
-  return (
-    <span>
-      <span className="font-bold text-strong">{children}</span> {where}
-    </span>
-  )
-}
-
-// their share of the region stands in for a place that is past the board
-function RegionPlace({ standing, share }: { standing: Placed; share: LadderShare | null }) {
-  const { region, regionRank } = standing
-
-  if (regionRank && region) {
-    return <Place where={region}>{`#${formatGrouped(regionRank)}`}</Place>
-  }
-
-  if (!share) {
-    return null
-  }
-
-  const where = countsFromTop(share.fromTop) ? share.ladder.region : `in ${share.ladder.region}`
-
-  return <Place where={where}>{shareText(share.fromTop)}</Place>
-}
-
-// the button's name replaces the text in it, so it has to say the places too
-function placementLabel({ region, regionRank, globalRank }: Placed, { fromTop, ladder, total }: LadderShare): string {
-  const share = `${shareText(fromTop)} of ${formatGrouped(total)} ranked players in ${ladder.region}`
-  const regionPlace = regionRank && region ? `#${formatGrouped(regionRank)} ${region}` : null
-  const globalPlace = globalRank ? `#${formatGrouped(globalRank)} Global` : null
-
-  return [regionPlace, globalPlace, share].filter(Boolean).join(', ')
-}
-
-function Placement({ standing, homeLadder }: { standing: Placed; homeLadder: HomeLadder | null }) {
-  const { regionRank, globalRank } = standing
-  const share = ladderShareOf(standing, homeLadder)
-
-  if (!regionRank && !globalRank && !share) {
-    return null
-  }
-
-  const places = (
-    <span className="flex shrink-0 items-baseline gap-2.5 text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
-      <RegionPlace standing={standing} share={share} />
-      {globalRank && <Place where="Global">{`#${formatGrouped(globalRank)}`}</Place>}
-    </span>
-  )
-
-  if (!share) {
-    return places
-  }
-
-  return (
-    <HoverReveal label={placementLabel(standing, share)} side="beside" trigger={places}>
-      <LadderCard rating={standing.rating} share={share} />
-    </HoverReveal>
   )
 }
 

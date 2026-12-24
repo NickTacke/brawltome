@@ -1,14 +1,16 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import type { HomeLadder, HomeLadders } from '../../server/home-ladders'
 import { MobileCollapse } from './MobileCollapse'
+import { Placement } from './Placement'
 import { formatGrouped, rankBanner, tierName, winPercent, winRateColour } from './player-format'
 import { sectionBody, sectionTitle } from './player-styles'
 import { RatingAndPeak } from './RatingAndPeak'
 import { SplitRecord } from './SplitRecord'
-import type { CombinedRecord, FixedTeam, SoloQueueEntry, Standing } from './side-summary'
+import type { CombinedRecord, FixedTeam, Placed, SoloQueueEntry } from './side-summary'
 import { bestTeam, combinedRecord, noStanding, soloQueueStanding, teammateOf } from './side-summary'
 
-type Entry = { key: string; heading: string; name: ReactNode | null; standing: Standing }
+type Entry = { key: string; heading: string; name: ReactNode | null; standing: Placed; homeLadder: HomeLadder | null }
 
 function WinRateOf({ wins, games }: { wins: number; games: number }) {
   const percent = winPercent(wins, games)
@@ -20,13 +22,14 @@ function WinRateOf({ wins, games }: { wins: number; games: number }) {
   )
 }
 
-function RowResult({ standing }: { standing: Standing }) {
+function RowResult({ standing, homeLadder }: Pick<Entry, 'standing' | 'homeLadder'>) {
   if (standing.games === 0) {
     return <p className="text-sm text-soft">No games this season</p>
   }
 
   return (
     <>
+      <Placement standing={standing} homeLadder={homeLadder} cardSide="besideUp" />
       <RatingAndPeak
         standing={standing}
         ratingClass="text-[1.75rem] xl:[@media(max-height:880px)]:text-2xl"
@@ -40,9 +43,9 @@ function RowResult({ standing }: { standing: Standing }) {
   )
 }
 
-function NamedRow({ heading, name, standing }: Omit<Entry, 'key'>) {
+function NamedRow({ heading, name, standing, homeLadder }: Omit<Entry, 'key'>) {
   return (
-    <div className="flex items-center gap-3.5 py-2.5 first:pt-0 last:pb-0 xl:[@media(max-height:880px)]:py-1.5">
+    <div className="relative flex items-center gap-3.5 py-2.5 first:pt-0 last:pb-0 xl:[@media(max-height:880px)]:py-1.5">
       <img
         src={rankBanner(standing.tier)}
         alt=""
@@ -54,13 +57,13 @@ function NamedRow({ heading, name, standing }: Omit<Entry, 'key'>) {
         <div className="truncate text-sm font-semibold text-soft">{tierName(standing.tier)}</div>
       </div>
       <div className="shrink-0 text-right">
-        <RowResult standing={standing} />
+        <RowResult standing={standing} homeLadder={homeLadder} />
       </div>
     </div>
   )
 }
 
-function bestTeamEntry(teams: FixedTeam[], playerId: number): Entry | null {
+function bestTeamEntry(teams: FixedTeam[], playerId: number, homeLadder: HomeLadder | null): Entry | null {
   const team = bestTeam(teams)
 
   if (!team) {
@@ -79,7 +82,7 @@ function bestTeamEntry(teams: FixedTeam[], playerId: number): Entry | null {
     </Link>
   )
 
-  return { key: 'team', heading: 'Best team', name, standing: team }
+  return { key: 'team', heading: 'Best team', name, standing: team, homeLadder }
 }
 
 function TeamCounts({ totals }: { totals: CombinedRecord }) {
@@ -92,13 +95,26 @@ function TeamCounts({ totals }: { totals: CombinedRecord }) {
   )
 }
 
-type TwoVsTwoProps = { teams: FixedTeam[]; soloQueue: SoloQueueEntry[]; playerId: number }
+type TwoVsTwoProps = {
+  teams: FixedTeam[]
+  soloQueue: SoloQueueEntry[]
+  playerId: number
+  homeLadders: Pick<HomeLadders, '2v2' | 'solo2v2'>
+}
 
-export function TwoVsTwo({ teams, soloQueue, playerId }: TwoVsTwoProps) {
-  const best = bestTeamEntry(teams, playerId)
+export function TwoVsTwo({ teams, soloQueue, playerId, homeLadders }: TwoVsTwoProps) {
+  const best = bestTeamEntry(teams, playerId, homeLadders['2v2'])
   // solo queue always has a row, like ranked 1v1, so a player who never queued reads as unranked instead of missing
   const solo = soloQueueStanding(soloQueue) ?? noStanding
-  const soloEntry: Entry = { key: 'solo', heading: 'Solo queue', name: null, standing: solo }
+
+  const soloEntry: Entry = {
+    key: 'solo',
+    heading: 'Solo queue',
+    name: null,
+    standing: solo,
+    homeLadder: homeLadders.solo2v2,
+  }
+
   const entries = [best, soloEntry].filter((entry) => entry !== null)
 
   const totals = combinedRecord(teams)
@@ -118,8 +134,8 @@ export function TwoVsTwo({ teams, soloQueue, playerId }: TwoVsTwoProps) {
             </div>
           )}
           <div className="divide-y divide-line/30">
-            {entries.map(({ key, heading, name, standing }) => (
-              <NamedRow key={key} heading={heading} name={name} standing={standing} />
+            {entries.map(({ key, ...entry }) => (
+              <NamedRow key={key} {...entry} />
             ))}
           </div>
         </div>
