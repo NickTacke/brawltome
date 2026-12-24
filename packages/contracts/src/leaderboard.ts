@@ -1,5 +1,4 @@
 import { rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
-import { brawlhallaIdSchema } from './player-reference'
 import { z } from './zod'
 
 export const leaderboardRegions = rankedRegions
@@ -332,16 +331,6 @@ export const leaderboardRecentMoversOutputSchema = z.union([
   moversUnavailableSchema,
 ])
 
-// always the global board, plus the board of region when one is given
-export const playerBoardRanksInputSchema = z
-  .object({ id: brawlhallaIdSchema, region: leaderboardRegionSchema.optional() })
-  .strict()
-
-// a rank is null when the player is not on that board, or when the board can't vouch for the place
-export const playerBoardRanksSchema = z
-  .object({ globalRank: positiveInt32.nullable(), regionRank: positiveInt32.nullable() })
-  .strict()
-
 export type LeaderboardIdentity = z.infer<typeof leaderboardIdentitySchema>
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>
 export type LeaderboardDayChange = z.infer<typeof dayChangeSchema>
@@ -350,7 +339,6 @@ export type LeaderboardOutput = z.infer<typeof leaderboardOutputSchema>
 export type LeaderboardRecentActivityEntry = z.infer<typeof leaderboardRecentActivityEntrySchema>
 export type LeaderboardRecentActivityOutput = z.infer<typeof leaderboardRecentActivityOutputSchema>
 export type LeaderboardRecentMoversOutput = z.infer<typeof leaderboardRecentMoversOutputSchema>
-export type PlayerBoardRanksContract = z.infer<typeof playerBoardRanksSchema>
 
 export function parseLeaderboardOutput(value: unknown): LeaderboardOutput {
   return leaderboardOutputSchema.parse(value)
