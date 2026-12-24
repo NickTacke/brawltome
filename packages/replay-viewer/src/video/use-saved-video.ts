@@ -6,14 +6,14 @@ import { canMakeVideo } from './encoder'
 import type { VideoProgress, VideoSource } from './make-video'
 import { makeVideo } from './make-video'
 import type { Stretch } from './stretch'
-import { clampedTo, movedTo, wholeMatchOf, windowOf, withinMatch } from './stretch'
+import { movedClip, movedTo, wholeMatchOf, windowOf, withinMatch } from './stretch'
 
 // the part being saved, and the part of the match the seek line shows meanwhile
 type Picked = { stretch: Stretch; window: Stretch }
 
 export type SaveState =
   | { status: 'idle' }
-  // held while a pointer drags it, when the line stays where it is
+  // held while the seek line is pressed, when it stays where it is under the pointer
   | ({ status: 'picking'; isHeld: boolean } & Picked)
   | ({ status: 'saving'; percent: number } & Picked)
   | ({ status: 'failed' } & Picked)
@@ -35,7 +35,12 @@ export type SavedVideo = {
   state: SaveState
   pick: (stretch: Stretch) => void
   // moves the clip that is being picked and answers where it went; null while none is. one that failed is picked again
-  move: (wanted: Stretch, isHeld?: boolean) => Stretch | null
+  move: (wanted: Stretch) => Stretch | null
+  // the same for the page, which never knows of one that failed
+  setClip: (wanted: Stretch) => Stretch | null
+  // a pointer is on the seek line, until it is let go
+  hold: () => void
+  release: () => void
   // shows another part of the match on the seek line, for a clip that is dragged to the line's edge
   slide: (bySteps: number) => void
   saveClip: () => void
@@ -209,13 +214,24 @@ function useOwnVideos(match: Match, art: ViewerArt | null, getSource: () => Vide
   }
 }
 
+// the state with a ref that is ahead of the render, as a drag moves the clip more than once between two
+function useSaveState() {
+  const [state, showState] = useState<SaveState>(idle)
+  const stateRef = useRef(state)
+
+  const setState = useCallback((next: SaveState) => {
+    stateRef.current = next
+    showState(next)
+  }, [])
+
+  return { state, stateRef, setState }
+}
+
 export function useSavedVideo(match: Match, art: ViewerArt | null, options: SavedVideoOptions): SavedVideo {
-  const [state, setState] = useState<SaveState>(idle)
+  const { state, stateRef, setState } = useSaveState()
+  const isHeldRef = useRef(false)
   const jobRef = useRef<AbortController | null>(null)
   const make = useOwnVideos(match, art, options.getSource)
-
-  // before the page is told, as it may move the clip right then
-  const stateRef = useLatest(state)
 
   useClipReport(state, options.onClipChange)
 
@@ -223,15 +239,15 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     jobRef.current?.abort()
     jobRef.current = null
     setState(idle)
-  }, [])
+  }, [setState])
 
   // art that is loaded again lets go of what a video was being drawn with, and may never come back for a clip
   useEffect(
     () => () => {
       jobRef.current?.abort()
-      setState(withoutArt)
+      setState(withoutArt(stateRef.current))
     },
-    [art],
+    [art, setState, stateRef],
   )
 
   // another match, or a page that takes the viewer away, ends the job
@@ -247,7 +263,7 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     const timer = setTimeout(() => setState(idle), savedShownMs)
 
     return () => clearTimeout(timer)
-  }, [isSaved])
+  }, [isSaved, setState])
 
   const save = async (picked: Picked) => {
     const source = options.getSource()
@@ -286,16 +302,18 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
 
   const pick = (stretch: Stretch) => {
     jobRef.current?.abort()
+    isHeldRef.current = false
     setState({ status: 'picking', stretch, window: windowOf(match.timeline, stretch), isHeld: false })
   }
 
   const pickedNow = () => {
-    const now = stateRef.current
+    const { current: now } = stateRef
+    const canMove = now.status === 'picking' || (now.status === 'failed' && !isMatchSaved(now))
 
-    return now.status === 'picking' || now.status === 'failed' ? now : null
+    return canMove ? now : null
   }
 
-  const move = (wanted: Stretch, isHeld = false) => {
+  const move = (wanted: Stretch) => {
     const picked = pickedNow()
 
     if (!picked) {
@@ -303,10 +321,11 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     }
 
     const { timeline } = match
-    const clamped = clampedTo(timeline, wanted, picked.stretch)
-    const isSame = clamped.fromStep === picked.stretch.fromStep && clamped.toStep === picked.stretch.toStep
+    const { current: isHeld } = isHeldRef
+    const moved = movedClip(timeline, wanted, picked.stretch)
+    const isSame = moved.fromStep === picked.stretch.fromStep && moved.toStep === picked.stretch.toStep
     // a page that answers every change with setClip would go on forever if a clip that stays put counted as one
-    const stretch = isSame ? picked.stretch : clamped
+    const stretch = isSame ? picked.stretch : moved
     const window = isHeld ? picked.window : windowOf(timeline, stretch, picked.window)
     const wasHeld = picked.status === 'picking' && picked.isHeld
 
@@ -317,12 +336,28 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     return stretch
   }
 
+  const setClip = (wanted: Stretch) => (stateRef.current.status === 'picking' ? move(wanted) : null)
+
+  const hold = () => {
+    isHeldRef.current = true
+  }
+
+  const release = () => {
+    const { current: now } = stateRef
+
+    isHeldRef.current = false
+
+    if (now.status === 'picking' && now.isHeld) {
+      move(now.stretch)
+    }
+  }
+
   const slide = (bySteps: number) => {
-    setState((now) =>
-      now.status === 'picking'
-        ? { ...now, window: movedTo(match.timeline, now.window, now.window.fromStep + bySteps) }
-        : now,
-    )
+    const { current: now } = stateRef
+
+    if (now.status === 'picking') {
+      setState({ ...now, window: movedTo(match.timeline, now.window, now.window.fromStep + bySteps) })
+    }
   }
 
   const saveClip = () => {
@@ -339,5 +374,5 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     void save({ stretch: whole, window: whole })
   }
 
-  return { state, pick, move, slide, saveClip, saveMatch, cancel, make }
+  return { state, pick, move, setClip, hold, release, slide, saveClip, saveMatch, cancel, make }
 }

@@ -234,9 +234,9 @@ async function pickClip(): Promise<void> {
   await press('Clip')
 }
 
-function pointer(element: HTMLElement | null, type: string, clientX: number): void {
+function pointer(element: Element | null, type: string, clientX: number, pointerId = 1): void {
   act(() => {
-    element?.dispatchEvent(new PointerEvent(type, { button: 0, pointerId: 1, clientX, bubbles: true }))
+    element?.dispatchEvent(new PointerEvent(type, { button: 0, pointerId, clientX, bubbles: true }))
   })
 }
 
@@ -415,6 +415,120 @@ describe('saving a video', () => {
     expect(handle.current?.getStep()).toBe(350)
   })
 
+  test('keeps the line still under a press that moves a little, and the clip its length at the end', async () => {
+    const told: Array<Stretch | null> = []
+    const long = { ...timeline, endStep: 6250 }
+    const handle = await show({ timeline: long, onClipChange: (clip) => told.push(clip) })
+    const width = () => container.querySelector<HTMLElement>('.btv-seek-strip')?.style.marginLeft
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 1000, toStep: 1300 }))
+
+    const before = width()
+
+    // ten steps a pixel
+    pointer(end('Seek'), 'pointerdown', 500)
+    pointer(end('Seek'), 'pointermove', 501)
+    expect(told.at(-1)).toEqual({ fromStep: 5010, toStep: 5310 })
+    expect(width()).toBe(before)
+
+    pointer(end('Seek'), 'pointerup', 501)
+    expect(width()).not.toBe(before)
+
+    pointer(end('Seek'), 'pointerdown', 625)
+    pointer(end('Seek'), 'pointerup', 625)
+    expect(told.at(-1)).toEqual({ fromStep: 5950, toStep: 6250 })
+  })
+
+  test('is dragged by one finger at a time', async () => {
+    const told: Array<Stretch | null> = []
+    const handle = await show({ onClipChange: (clip) => told.push(clip) })
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
+    pointer(end('Clip start'), 'pointerdown', 100)
+    pointer(end('Clip start'), 'pointermove', 120)
+    pointer(end('Clip end'), 'pointerdown', 400, 2)
+    pointer(end('Clip end'), 'pointermove', 500, 2)
+    pointer(end('Clip end'), 'pointerup', 500, 2)
+    pointer(end('Clip start'), 'pointermove', 130)
+    pointer(end('Clip start'), 'pointerup', 130)
+
+    expect(told.at(-1)).toEqual({ fromStep: 130, toStep: 400 })
+    expect(button('Pause')).toBeDefined()
+  })
+
+  test("steps through the clip with the viewer's keys, and takes it along to another part of the match", async () => {
+    const told: Array<Stretch | null> = []
+    const handle = await show({ onClipChange: (clip) => told.push(clip) })
+
+    const key = (name: string) =>
+      act(async () => {
+        const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })
+
+        container.querySelector('.btv-play')?.dispatchEvent(event)
+      })
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 300 }))
+    await key('l')
+    expect(told.at(-1)).toEqual({ fromStep: 100, toStep: 300 })
+    expect(handle.current?.getStep()).toBe(299)
+
+    await key('Home')
+    expect(told.at(-1)).toEqual({ fromStep: 0, toStep: 200 })
+  })
+
+  test('starts another match as it would without a clip', async () => {
+    const handle = await show({ defaultStep: 420 })
+
+    await pickClip()
+
+    await act(async () => {
+      root.render(
+        <MatchPlayer
+          ref={handle}
+          timeline={{ ...timeline }}
+          art={art}
+          players={players}
+          defaultStep={7}
+          defaultPlaying
+        />,
+      )
+
+      await Bun.sleep(0)
+    })
+
+    expect(handle.current?.getStep()).toBe(7)
+    expect(button('Pause')).toBeDefined()
+  })
+
+  test('goes back to where the replay was when saving is cancelled', async () => {
+    isArtThere = false
+
+    const handle = await show({ defaultStep: 420 })
+
+    await pickClip()
+    await press('Save')
+    expect(handle.current?.getStep()).toBe(119)
+
+    await press('Cancel')
+    expect(handle.current?.getStep()).toBe(420)
+  })
+
+  test('answers a page with null when a video failed', async () => {
+    isBroken = true
+
+    const handle = await show({ onError: () => {} })
+
+    await press('Save')
+    await press('Match')
+    await until(() => saveLine()?.startsWith("Couldn't save") ?? false)
+
+    expect(handle.current?.setClip({ fromStep: 100, toStep: 300 })).toBeNull()
+    expect(end('Clip start')).toBeNull()
+  })
+
   test('plays the clip while it is picked, and goes back to where the replay was when it is cancelled', async () => {
     const handle = await show({ defaultStep: 420 })
 
@@ -423,13 +537,28 @@ describe('saving a video', () => {
     // the clip begins with what led to the KO
     expect(handle.current?.getStep()).toBe(119)
 
-    await act(async () => {
-      end('Clip')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    })
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
 
+    end('Clip')?.focus()
+    await act(async () => end('Clip')?.dispatchEvent(escape))
+
+    // a dialog round the viewer stays open
+    expect(escape.defaultPrevented).toBe(true)
     expect(saveLine()).toBeNull()
     expect(handle.current?.getStep()).toBe(420)
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Play')
+  })
+
+  test('is let go of on Escape from elsewhere on the page too', async () => {
+    await show()
+    await pickClip()
+
+    await act(async () => {
+      document.body.focus()
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+
+    expect(saveLine()).toBeNull()
   })
 
   test('keeps the keyboard in the viewer as its buttons come and go', async () => {

@@ -5,43 +5,70 @@ import type { SaveState } from '../video/use-saved-video'
 import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
 import type { Playback } from './use-playback'
 
-// plays a clip over and over while it is picked. once it no longer is, the replay rests on the clip's start, or where it
-// was before when nothing came of it. it has to come after the page was told of the clip, so the page knows what this
+type ClipPlayback = {
+  state: SaveState
+  playback: Playback
+  // what the timeline was made from: another match has nothing to go back to
+  resetKey: unknown
+  withinRef: RefObject<Stretch | null>
+}
+
+// where the replay was before a clip was picked, and in which match
+type Before = { step: number; resetKey: unknown }
+
+// plays a clip over and over while it is picked, and rests on its start while it is saved. one that is cancelled takes
+// the replay back to where it was. it has to come after the page was told of the clip, so the page knows what this
 // playing is for
-export function useClipPlayback(state: SaveState, playback: Playback, withinRef: RefObject<Stretch | null>): void {
-  const playbackRef = useLatest(playback)
-  const picked = state.status === 'picking' ? state.stretch : null
-  const isPicking = picked !== null
-  const stateRef = useLatest(state)
-  const lastRef = useRef<Stretch | null>(null)
-  const stepBeforeRef = useRef(0)
+export function useClipPlayback({ state, playback, resetKey, withinRef }: ClipPlayback): void {
+  const nowRef = useLatest({ state, playback, resetKey })
+  const { status } = state
+  const picked = status === 'picking' ? state.stretch : null
+  const clipRef = useRef<Stretch | null>(null)
+  const beforeRef = useRef<Before | null>(null)
+  const lastStatusRef = useRef<SaveState['status']>('idle')
 
   useIsomorphicLayoutEffect(() => {
     withinRef.current = picked
-    lastRef.current = picked ?? lastRef.current
+    clipRef.current = picked ?? clipRef.current
   }, [picked, withinRef])
 
   useEffect(() => {
-    const last = lastRef.current
-    const { current: now } = stateRef
+    const { playback: now, resetKey: match } = nowRef.current
+    const { current: clip } = clipRef
+    const { current: before } = beforeRef
+    const { current: last } = lastStatusRef
 
-    // one that failed and is dragged again shows where it is dragged to
-    if (last === null || (now.status === 'picking' && now.isHeld)) {
+    lastStatusRef.current = status
+
+    if (clip === null) {
       return
     }
 
-    const { step, seek, setPlaying } = playbackRef.current
+    // one that failed and is moved again is shown where it is moved to
+    if (status === 'picking' && before === null) {
+      beforeRef.current = { step: now.step, resetKey: match }
+      now.setPlaying(true)
+      now.seek(clip.fromStep)
+    }
 
-    setPlaying(isPicking)
+    if (status === 'saving' && last === 'picking') {
+      now.setPlaying(false)
+      now.seek(clip.fromStep)
+    }
 
-    if (isPicking) {
-      stepBeforeRef.current = step
-      seek(last.fromStep)
-
+    if (status !== 'idle') {
       return
     }
 
-    seek(now.status === 'idle' ? stepBeforeRef.current : last.fromStep)
-    lastRef.current = null
-  }, [isPicking, playbackRef, stateRef])
+    clipRef.current = null
+    beforeRef.current = null
+
+    // someone who watched on while it was saved stays where they are
+    const isUntouched = last === 'picking' || (last !== 'saved' && now.step === clip.fromStep)
+
+    if (before && before.resetKey === match && isUntouched) {
+      now.setPlaying(false)
+      now.seek(before.step)
+    }
+  }, [status, nowRef])
 }

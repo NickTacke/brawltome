@@ -192,6 +192,10 @@ describe('the stretch of a video', () => {
     expect(window).toEqual({ fromStep: 3400, toStep: 5200 })
     expect(windowOf(long, { fromStep: 3700, toStep: 4300 }, window)).toBe(window)
     expect(windowOf(long, { fromStep: 3450, toStep: 4050 }, window)).toEqual({ fromStep: 2850, toStep: 4650 })
+    // the shortest line stays put for a clip however short
+    const shortest = windowOf(long, { fromStep: 4000, toStep: 4070 })
+
+    expect(windowOf(long, { fromStep: 4000, toStep: 4080 }, shortest)).toBe(shortest)
     // twenty seconds for a short one, and no further than the match goes
     expect(windowOf(long, { fromStep: 0, toStep: 100 })).toEqual({ fromStep: 0, toStep: 1250 })
     expect(windowOf(timeline, { fromStep: 100, toStep: 200 })).toEqual({ fromStep: 0, toStep: 625 })

@@ -6,6 +6,7 @@ import type { ClipPart } from '../hooks/use-clip-drag'
 import { useClipDrag } from '../hooks/use-clip-drag'
 import type { Playback } from '../hooks/use-playback'
 import type { BusyState, SavedVideo } from '../video/use-saved-video'
+import { isMatchSaved } from '../video/use-saved-video'
 import { formatClock } from './format'
 
 type StretchProps = { timeline: Timeline; state: BusyState; video: SavedVideo; playback: Playback }
@@ -27,6 +28,7 @@ const keyMovesMs: Record<string, number> = {
   End: Infinity,
 }
 
+// null while the clip can be dragged
 function doneOf(state: BusyState): number | null {
   switch (state.status) {
     case 'saving': {
@@ -37,8 +39,11 @@ function doneOf(state: BusyState): number | null {
       return 100
     }
 
-    case 'picking':
     case 'failed': {
+      return isMatchSaved(state) ? 0 : null
+    }
+
+    case 'picking': {
       return null
     }
   }
@@ -64,7 +69,7 @@ export function TrackStretch({ timeline, state, video, playback }: StretchProps)
 
     event.preventDefault()
     playback.setPlaying(false)
-    moveTo(part, stretch[part === 'whole' ? 'fromStep' : part] + (byMs * (event.shiftKey ? 10 : 1)) / stepMs, false)
+    moveTo(part, stretch[part === 'whole' ? 'fromStep' : part] + (byMs * (event.shiftKey ? 10 : 1)) / stepMs)
   }
 
   const left = percentOf(stretch.fromStep)

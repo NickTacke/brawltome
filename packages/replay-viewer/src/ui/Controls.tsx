@@ -1,12 +1,11 @@
 import type { ArtAdapter, Match, OverlayName, Overlays } from '@brawltome/match-drawing'
 import { OVERLAY_NAMES } from '@brawltome/match-drawing'
 import { timeAt } from '@brawltome/replay-core'
-import type { KeyboardEvent } from 'react'
+import { lineSeek } from '../hooks/clip-steering'
 import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
 import type { FightMoment } from '../video/moments'
-import { movedTo } from '../video/stretch'
 import type { SavedVideo } from '../video/use-saved-video'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
@@ -16,7 +15,7 @@ import { SaveLine, SaveMenu } from './SaveMenu'
 import { SeekStrip } from './SeekStrip'
 import { SpeedMenu } from './SpeedMenu'
 import type { StageNoteContent } from './StageNote'
-import { BarNote, pressKeepingFocus } from './StageNote'
+import { BarNote } from './StageNote'
 import type { TrackMarkers } from './Track'
 import { Track } from './Track'
 import { TrackStretch } from './TrackStretch'
@@ -114,16 +113,13 @@ function SeekLine({ match, playback, knockouts, marked, track, video }: SeekProp
     return <span className="btv-track-room" />
   }
 
-  const moveClipTo = (step: number) => {
-    const moved = state?.status === 'picking' ? video?.move(movedTo(timeline, state.stretch, step)) : undefined
-
-    return playback.seek(moved?.fromStep ?? step)
-  }
+  const seek = video ? lineSeek({ playback, video, timeline }) : playback.seek
+  const keyStep = state?.status === 'picking' ? state.stretch.fromStep : playback.step
 
   return (
-    <SeekStrip isPages={track !== true} timeline={timeline} state={state}>
+    <SeekStrip isPages={track !== true} timeline={timeline} state={state} video={video}>
       {track === true ? (
-        <Track match={match} playback={{ ...playback, seek: moveClipTo }} knockouts={knockouts} marked={marked} />
+        <Track match={match} playback={{ ...playback, seek }} knockouts={knockouts} marked={marked} keyStep={keyStep} />
       ) : (
         track
       )}
@@ -140,16 +136,8 @@ export function Controls(props: ControlsProps) {
   const { timeline } = props.match
   const videos = video ? { timeline, step: playback.step, video, moments, drawMoment } : undefined
 
-  // the page never hears the key that ends the picking, so a dialog the viewer sits in stays open
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Escape' && (saving?.status === 'picking' || saving?.status === 'failed')) {
-      event.stopPropagation()
-      pressKeepingFocus(event.currentTarget, () => video?.cancel())
-    }
-  }
-
   return (
-    <div role="group" className="btv-controls" onKeyDown={onKeyDown}>
+    <div className="btv-controls">
       <button
         type="button"
         className="btv-button btv-icon-button btv-play"

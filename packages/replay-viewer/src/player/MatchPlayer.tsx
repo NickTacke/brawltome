@@ -12,9 +12,11 @@ import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { keyPlayback } from '../hooks/clip-steering'
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import { useCanvasSize } from '../hooks/use-canvas-size'
+import { useClipEscape } from '../hooks/use-clip-escape'
 import { useClipPlayback } from '../hooks/use-clip-playback'
 import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
@@ -545,7 +547,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       },
   })
 
-  useClipPlayback(video.state, byHand, withinRef)
+  useClipPlayback({ state: video.state, playback: byHand, resetKey: timeline, withinRef })
+
+  useClipEscape(rootRef, video.state.status === 'picking' || video.state.status === 'failed', video.cancel)
 
   const videoRef = useLatest(video)
 
@@ -562,7 +566,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       getStep: () => playbackRef.current.step,
       getCanvas: () => canvasRef.current,
       drawStill: (canvas, options) => stillRef.current(canvas, options),
-      setClip: (clip) => videoRef.current.move(clip),
+      setClip: (clip) => videoRef.current.setClip(clip),
       makeVideo: (options) => videoRef.current.make(options),
     }),
     [playbackRef, timelineRef, stillRef, videoRef],
@@ -570,7 +574,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useViewerKeys(rootRef, keyboard, (action) => {
     runKeyAction(action, {
-      playback: byHand,
+      playback: keyPlayback({ playback: byHand, video, timeline: match.timeline }),
       timeline: match.timeline,
       knockouts,
       markers,

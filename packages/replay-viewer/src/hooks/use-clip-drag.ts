@@ -13,6 +13,7 @@ export type ClipPart = 'fromStep' | 'toStep' | 'whole'
 
 type Drag = {
   part: ClipPart
+  pointerId: number
   atPx: number
   // from the pointer to what it took hold of
   offsetSteps: number
@@ -51,9 +52,9 @@ export function useClipDrag({ layerRef, timeline, stretch, window, isHeld, video
     return timeline.startStep + share * (timeline.endStep - timeline.startStep)
   }
 
-  const moveTo = (part: ClipPart, step: number, isDragging: boolean) => {
+  const moveTo = (part: ClipPart, step: number) => {
     const wanted = part === 'whole' ? movedTo(timeline, stretch, step) : { ...stretch, [part]: step }
-    const moved = video.move(wanted, isDragging)
+    const moved = video.move(wanted)
 
     if (moved) {
       playback.seek(moved[part === 'whole' ? 'fromStep' : part])
@@ -62,12 +63,19 @@ export function useClipDrag({ layerRef, timeline, stretch, window, isHeld, video
     return moved
   }
 
+  const roomOf = () => layerRef.current?.closest('.btv-seek')?.getBoundingClientRect()
+
+  // no further than the line can be seen, which goes on under a pointer that is past its edge
   const follow = (drag: Drag) => {
-    drag.moved = moveTo(drag.part, stepAtPx(drag.atPx) + drag.offsetSteps, true) ?? drag.moved
+    const room = roomOf()
+    const px = room && room.width > 0 ? Math.min(Math.max(drag.atPx, room.left), room.right) : drag.atPx
+
+    drag.moved = moveTo(drag.part, stepAtPx(px) + drag.offsetSteps) ?? drag.moved
   }
 
   const onPointerDown = (part: ClipPart) => (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) {
+    // a second finger leaves the first one its drag
+    if (event.button !== 0 || dragRef.current) {
       return
     }
 
@@ -77,6 +85,7 @@ export function useClipDrag({ layerRef, timeline, stretch, window, isHeld, video
 
     dragRef.current = {
       part,
+      pointerId: event.pointerId,
       atPx: event.clientX,
       offsetSteps: step - stepAtPx(event.clientX),
       wasPlaying: playback.playing,
@@ -88,7 +97,7 @@ export function useClipDrag({ layerRef, timeline, stretch, window, isHeld, video
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const drag = dragRef.current
 
-    if (!drag || (!drag.hasMoved && Math.abs(event.clientX - drag.atPx) <= stillPx)) {
+    if (drag?.pointerId !== event.pointerId || (!drag.hasMoved && Math.abs(event.clientX - drag.atPx) <= stillPx)) {
       return
     }
 
@@ -108,37 +117,36 @@ export function useClipDrag({ layerRef, timeline, stretch, window, isHeld, video
     }
   }
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     const drag = dragRef.current
 
-    dragRef.current = null
-
-    if (!drag) {
+    if (drag?.pointerId !== event.pointerId) {
       return
     }
+
+    dragRef.current = null
 
     if (!drag.hasMoved) {
       return press(drag)
     }
 
-    const settled = video.move(drag.moved)
-
-    if (!settled || !drag.wasPlaying) {
+    if (!drag.wasPlaying) {
       return
     }
 
-    const nearEnd = Math.max(settled.fromStep, settled.toStep - beforeEndMs / stepMsOf(timeline))
+    const { fromStep, toStep } = drag.moved
+    const nearEnd = Math.max(fromStep, toStep - beforeEndMs / stepMsOf(timeline))
 
-    playback.seek(drag.part === 'toStep' ? nearEnd : settled.fromStep)
+    playback.seek(drag.part === 'toStep' ? nearEnd : fromStep)
     playback.setPlaying(true)
   }
 
   // the line goes on under a pointer that rests at its edge
   useFrameLoop(isHeld, (elapsedMs) => {
     const drag = dragRef.current
-    const box = layerRef.current?.closest('.btv-seek')?.getBoundingClientRect()
+    const box = roomOf()
 
-    if (!drag || !box) {
+    if (!drag?.hasMoved || !box) {
       return
     }
 

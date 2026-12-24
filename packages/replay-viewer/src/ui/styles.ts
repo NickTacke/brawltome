@@ -292,19 +292,15 @@ export const VIEWER_CSS = withFallbacks(`
   background: var(--btv-control); color: var(--btv-text); font-size: 12px; font-variant-numeric: tabular-nums;
   white-space: nowrap; pointer-events: none;
 }
-/* while a clip is picked the line is wider than its room, and what stands out of it is cut off left and right only, as
-   a page's line may show a picture over it. it is still cut off while it zooms back */
+/* while a clip is picked the line is wider than its room, and what stands out of it is cut off left and right */
 .btv-seek-strip {
   position: relative; flex: none; display: flex; width: 100%;
-  transition: width 180ms ease-out, margin-left 180ms ease-out;
 }
-.btv-seek { animation: btv-unzoom 200ms; }
-.btv-seek[data-zoomed='true'] { animation: none; margin: 0 14px; clip-path: inset(-100vh -14px); }
-.btv-seek[data-held='true'] .btv-seek-strip { transition: none; }
-@keyframes btv-unzoom { from, to { clip-path: inset(-100vh -14px); } }
-@media (prefers-reduced-motion: reduce) {
-  .btv-seek { animation: none; }
-  .btv-seek-strip { transition: none; }
+.btv-seek[data-zoomed='true'] { padding: 0 14px; overflow-x: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .btv-seek[data-zoomed='true']:not([data-held='true']) .btv-seek-strip {
+    transition: width 180ms ease-out, margin-left 180ms ease-out;
+  }
 }
 .btv-stretch-layer {
   position: absolute; left: 0; right: 0; top: 50%; height: 28px; margin-top: -14px; z-index: 1; pointer-events: none;
@@ -426,7 +422,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-bar-note { gap: 6px; }
   .btv-bar-note .btv-raised { padding: 0 8px; }
   /* a line with something to press needs the bar's width more than the track does, for as long as it shows */
-  .btv-controls:has(.btv-bar-note .btv-raised) :is(.btv-seek:where(:not(.btv-seek-page)), .btv-track-idle) {
+  .btv-controls:not(:has(.btv-save-line[data-part='clip'])):has(.btv-bar-note .btv-raised) :is(.btv-seek:where(:not(.btv-seek-page)), .btv-track-idle) {
     display: none;
   }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-bar-end { margin-left: auto; }

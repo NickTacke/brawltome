@@ -88,6 +88,7 @@ const windowClips = 3
 const shortestWindowMs = 20_000
 // a clip that still has this share of the line on either side stays where it is
 const leastRoom = 0.12
+// on a line longer than the shortest, one with less than this of it is too small to see well
 const leastShare = 0.2
 
 function hasRoom(timeline: Timeline, { fromStep, toStep }: Stretch, window: Stretch): boolean {
@@ -96,8 +97,9 @@ function hasRoom(timeline: Timeline, { fromStep, toStep }: Stretch, window: Stre
   const isFreeBefore = fromStep - window.fromStep >= room || window.fromStep <= timeline.startStep
   const isFreeAfter = window.toStep - toStep >= room || window.toStep >= timeline.endStep
   const isInside = fromStep >= window.fromStep && toStep <= window.toStep
+  const isShortest = steps <= shortestWindowMs / stepMsOf(timeline)
 
-  return isInside && isFreeBefore && isFreeAfter && toStep - fromStep >= steps * leastShare
+  return isInside && isFreeBefore && isFreeAfter && (isShortest || toStep - fromStep >= steps * leastShare)
 }
 
 // windowOf is the part of the match the seek line shows while a clip is picked: the clip in the middle, or the window
@@ -139,6 +141,15 @@ export function clampedTo(timeline: Timeline, wanted: Stretch, current: Stretch)
   const toStep = within(wanted.toStep, startStep + shortest, endStep)
 
   return { fromStep: within(wanted.fromStep, startStep, toStep - shortest), toStep }
+}
+
+// movedClip is a clip that was moved: one that kept its length keeps it at the ends of the match too, and any other
+// gives way at the end that moved
+export function movedClip(timeline: Timeline, wanted: Stretch, current: Stretch): Stretch {
+  const longerBy = wanted.toStep - wanted.fromStep - (current.toStep - current.fromStep)
+  const isMovedWhole = Math.abs(longerBy) < 0.5
+
+  return clampedTo(timeline, isMovedWhole ? movedTo(timeline, wanted, wanted.fromStep) : wanted, current)
 }
 
 // withinMatch is a stretch a page asked for, kept inside the match and at least a second long
