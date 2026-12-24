@@ -139,7 +139,7 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 | Call | Returns |
 | --- | --- |
 | `createClient({ key, baseUrl?, fetch? })` | the client |
-| `getPlayer(id)` | `{ season, player }`: their names and their ranked standing in every mode |
+| `getPlayer(id)` | `{ season, player }`: their names, their main legend and their ranked standing in every mode |
 | `getPlayers(ids)` | `{ season, players }` for 1 to 100 ids, in their order and as one request. Ids BrawlTome never saw are left out |
 | `findPlayers(query)` | `{ season, players }`: up to 20 players by name, old name or id, best match first. `matchedName` is the old name that matched |
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |

@@ -51,9 +51,9 @@ describe('getReplay', () => {
     expect<unknown>(await client.getReplay(parseId)).toEqual({ state: 'drawing', id: parseId, match })
 
     expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
-      `/v1/replay-api/parses/${parseId}`,
-      `/v1/replay-api/parses/${parseId}/data`,
-      `/v1/replay-api/parses/${parseId}`,
+      `/v1/replays/${parseId}`,
+      `/v1/replays/${parseId}/data`,
+      `/v1/replays/${parseId}`,
     ])
   })
 
@@ -111,7 +111,7 @@ describe('getReplay', () => {
     ])
 
     expect((await client.getReplay(parseId)).state).toBe('drawing')
-    expect(new URL(requests[2]?.url ?? '').pathname).toBe(`/v1/replay-api/parses/${parseId}/art`)
+    expect(new URL(requests[2]?.url ?? '').pathname).toBe(`/v1/replays/${parseId}/art`)
   })
 
   test('two asks at once share one read', async () => {

@@ -61,7 +61,7 @@ function toBlob(file: ReplayFile): Blob {
 }
 
 function parsePath(id: string, suffix = ''): string {
-  return `/replay-api/parses/${encodeURIComponent(id)}${suffix}`
+  return `/replays/${encodeURIComponent(id)}${suffix}`
 }
 
 export function createReplayCalls(requestJson: RequestJson): ReplayCalls {
@@ -84,7 +84,7 @@ export function createReplayCalls(requestJson: RequestJson): ReplayCalls {
         form.append('visibility', visibility)
       }
 
-      return requestJson<ReplayParse>('/replay-api/parses', { method: 'POST', body: form })
+      return requestJson<ReplayParse>('/replays', { method: 'POST', body: form })
     },
     async setVisibility(id, visibility) {
       await requestJson(parsePath(id), {
