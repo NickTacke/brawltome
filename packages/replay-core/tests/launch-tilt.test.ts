@@ -2,9 +2,23 @@ import { describe, expect, test } from 'bun:test'
 import type { ReplayLaunch, Timeline } from '../src/index.ts'
 import { poseAt } from '../src/index.ts'
 
-type Flight = { animation?: string; hitstun?: boolean; facingRight?: boolean; vx: number; vy: number }
+type Flight = {
+  animation?: string
+  hitstun?: boolean
+  inAir?: boolean
+  facingRight?: boolean
+  vx: number
+  vy: number
+}
 
-const launched = ({ animation = 'HitReactLaunch', hitstun = true, facingRight = true, vx, vy }: Flight): Timeline => ({
+const launched = ({
+  animation = 'HitReactLaunch',
+  hitstun = true,
+  inAir = true,
+  facingRight = true,
+  vx,
+  vy,
+}: Flight): Timeline => ({
   stepMs: 16,
   startStep: 0,
   endStep: 100,
@@ -12,7 +26,12 @@ const launched = ({ animation = 'HitReactLaunch', hitstun = true, facingRight = 
   positions: { every: 4, '1': { from: 0, x: [0], y: [0] } },
   motion: { '1': { from: 0, x: [500], y: [300], velocityX: [vx], velocityY: [vy] } },
   state: {
-    '1': { animation: [[0, 0, 0, 1]], hitstun: [[0, hitstun]], facingRight: [[0, facingRight]] },
+    '1': {
+      animation: [[0, 0, 0, 1]],
+      hitstun: [[0, hitstun]],
+      inAir: [[0, inAir]],
+      facingRight: [[0, facingRight]],
+    },
   },
 })
 
@@ -47,10 +66,30 @@ describe("a launched player's tilt", () => {
     expect(poseAt({ ...timeline, motion: undefined }, '1', 0)?.tilt).toBeUndefined()
   })
 
-  test('is only for the launch animation in hitstun, and leaves the position alone', () => {
-    expect(poseOf({ animation: 'Fall', vx: 100, vy: 0 })?.tilt).toBeUndefined()
+  test('is only for hitstun, and leaves the position alone', () => {
     expect(poseOf({ hitstun: false, vx: 100, vy: 0 })?.tilt).toBeUndefined()
     expect(poseOf({ vx: 100, vy: 0 })).toMatchObject({ x: 500, y: 300 })
+  })
+
+  test("is the same for a legend's own launch animation, and one shown over it", () => {
+    const { tilt } = poseOf({ vx: 100, vy: 20 }) ?? {}
+
+    expect(tilt).toBeDefined()
+
+    for (const animation of ['HitReactLaunchFionaBoots', 'FirstPickUp', 'Fall']) {
+      expect(poseOf({ animation, vx: 100, vy: 20 })?.tilt).toEqual(tilt)
+    }
+  })
+
+  test("is none for a hit that doesn't send them flying or a grab, whoever's they are", () => {
+    for (const animation of ['HitReact', 'HitReactPatrickAxe', 'GrabHitStunInuit']) {
+      expect(poseOf({ animation, vx: 100, vy: 0 })?.tilt).toBeUndefined()
+    }
+  })
+
+  test('is only for a launch animation on the ground, where a player bounces', () => {
+    expect(poseOf({ animation: 'FirstPickUp', inAir: false, vx: 100, vy: 0 })?.tilt).toBeUndefined()
+    expect(poseOf({ inAir: false, vx: 100, vy: 0 })?.tilt).toBeDefined()
   })
 })
 
