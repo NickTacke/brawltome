@@ -1,11 +1,5 @@
+import { int32, positiveInt32, utcDateTime } from './scalars'
 import { z } from './zod'
-
-const utcDateTime = z.iso
-  .datetime({ offset: false })
-  .regex(/Z$/, 'date-time must use the UTC Z suffix')
-  .meta({ format: 'date-time' })
-
-const count = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
 
 export const MAX_API_KEYS = 5
 export const API_USAGE_DAYS = 30
@@ -33,14 +27,14 @@ const accountApiKeySchema = z
   })
   .strict()
 
-const dailyUseSchema = z.object({ day: z.iso.date(), used: count }).strict()
+const dailyUseSchema = z.object({ day: z.iso.date(), used: int32 }).strict()
 
 // all keys of an account share the limit, so a second key brings no second allowance. days are utc, oldest first, and
 // today is the last one
 const apiUsageSchema = z
   .object({
     area: z.enum(apiAreas),
-    dailyLimit: count.min(1),
+    dailyLimit: positiveInt32,
     recentDays: z.array(dailyUseSchema).min(1).max(API_USAGE_DAYS),
   })
   .strict()

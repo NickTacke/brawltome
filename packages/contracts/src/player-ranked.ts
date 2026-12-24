@@ -1,19 +1,8 @@
 import { brawlhallaIdSchema } from './player-reference'
+import { int32, positiveInt32, utcDateTime, visibleText } from './scalars'
 import { z } from './zod'
 
-const int32 = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
 const signedInt32 = z.int().min(-2_147_483_647).max(2_147_483_647).meta({ format: 'int32' })
-const positiveInt32 = int32.min(1)
-
-const utcDateTime = z.iso
-  .datetime({ offset: false })
-  .regex(/Z$/, 'date-time must use the UTC Z suffix')
-  .meta({ format: 'date-time' })
-
-const visibleText = z
-  .string()
-  .min(1)
-  .refine((value) => /[^\p{Separator}\p{Format}]/u.test(value))
 
 const rankedValuesSchema = z
   .object({
