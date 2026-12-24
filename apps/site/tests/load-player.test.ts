@@ -125,13 +125,11 @@ const euLadder = regionLadder('1v1', 'EU', { 1500: 40, 1700: 10 })
 const euTeams = regionLadder('2v2', 'EU', { 1500: 7 })
 const brazilSolo = regionLadder('solo2v2', 'BRZ', { 1500: 9 })
 
-const currentLadders = laddersOf([
-  euTeams,
-  regionLadder('2v2', 'BRZ', { 1500: 8 }),
-  regionLadder('1v1', 'BRZ', { 1500: 9 }),
-  brazilSolo,
-  euLadder,
-])
+const currentLadders = {
+  '1v1': laddersOf([regionLadder('1v1', 'BRZ', { 1500: 9 }), euLadder]),
+  '2v2': laddersOf([regionLadder('2v2', 'BRZ', { 1500: 8 }), euTeams]),
+  solo2v2: laddersOf([brazilSolo]),
+}
 
 const noLadders = { '1v1': null, '2v2': null, solo2v2: null }
 
@@ -272,17 +270,36 @@ describe('loadPlayer', () => {
     })
   })
 
-  test('returns no 2v2 ladder while the best team shown is from an earlier season', async () => {
+  test.each([
+    ['who only has a best team from an earlier season on their profile', 9, seenTeam(8)],
+    ['whose best team last played in an earlier season', 8, seenTeam(8, { season: 42 })],
+  ])('returns no 2v2 ladder for a player %s', async (_who, bestPartnerId, team) => {
     stubApi({
       ...healthyAnswers(),
-      '/players/7': playerAnswer({ ranked: { oneVsOne: null, twoVsTwo: [seenTeam(8)], soloTwoVsTwo: null } }),
-      '/players/7/ranked': rankedWithTeams([
-        { partnerId: 9, rating: 2300 },
-        { partnerId: 8, rating: 1900 },
-      ]),
+      '/players/7': playerAnswer({ ranked: { oneVsOne: null, twoVsTwo: [team], soloTwoVsTwo: null } }),
+      '/players/7/ranked': rankedWithTeams([{ partnerId: bestPartnerId, rating: 2300 }]),
     })
 
     expect((await loadPlayer(7))?.homeLadders).toEqual(noLadders)
+  })
+
+  test('returns no solo queue ladder for a standing from an earlier season', async () => {
+    const { rank: _, ...soloTwoVsTwo } = { ...oneVsOneStanding, region: 'BRZ', season: 42 }
+
+    stubApi({
+      ...healthyAnswers(),
+      '/players/7': playerAnswer({ ranked: { oneVsOne: null, twoVsTwo: [], soloTwoVsTwo } }),
+    })
+
+    expect((await loadPlayer(7))?.homeLadders).toEqual(noLadders)
+  })
+
+  test('keeps the other ladders when one could not be read', async () => {
+    stubApi(healthyAnswers())
+
+    const page = await loadPlayerWith(7, async () => ({ ...currentLadders, '2v2': null }))
+
+    expect(page?.homeLadders['1v1']).not.toBeNull()
   })
 
   test.each([
@@ -312,7 +329,7 @@ describe('loadPlayer', () => {
   test('loads the page without a ladder when they could not be read', async () => {
     stubApi(healthyAnswers())
 
-    expect(await loadPlayerWith(7, async () => null)).toMatchObject({
+    expect(await loadPlayerWith(7, async () => noLadders)).toMatchObject({
       player: { name: 'Seven' },
       homeLadders: noLadders,
     })

@@ -1,14 +1,14 @@
 import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-const besidePanel = 'top-full right-0 pt-1 xl:right-auto xl:left-full xl:pt-0 xl:pl-2'
+const besidePanel = 'right-0 xl:right-auto xl:left-full xl:pl-2'
 
 // a panel beside its trigger opens to the right, and below the row around the trigger where the screen has no room there.
-// one low on the screen reaches up from its trigger
+// one low on the screen goes up instead
 const sides = {
   below: { root: 'relative', panel: 'top-full left-0 pt-1' },
-  beside: { root: 'xl:relative', panel: `${besidePanel} xl:top-1/2 xl:-translate-y-1/2` },
-  besideUp: { root: 'xl:relative', panel: `${besidePanel} xl:top-auto xl:bottom-0` },
+  beside: { root: 'xl:relative', panel: `${besidePanel} top-full pt-1 xl:top-1/2 xl:-translate-y-1/2 xl:pt-0` },
+  besideUp: { root: 'xl:relative', panel: `${besidePanel} bottom-full pb-1 xl:bottom-0 xl:pb-0` },
 }
 
 export type RevealSide = keyof typeof sides

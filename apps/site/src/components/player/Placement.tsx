@@ -3,7 +3,7 @@ import { countsFromTop, shareText } from '../stats/ladder'
 import type { RevealSide } from './HoverReveal'
 import { HoverReveal } from './HoverReveal'
 import type { LadderShare } from './LadderPlace'
-import { LadderCard, ladderShareOf, nounOf } from './LadderPlace'
+import { LadderCard, ladderShareOf } from './LadderPlace'
 import { formatGrouped } from './player-format'
 import type { Placed } from './side-summary'
 
@@ -41,9 +41,11 @@ function RegionPlace({ standing, share }: { standing: Placed; share: LadderShare
   )
 }
 
+const listed = { '1v1': 'ranked players', '2v2': 'ranked teams', solo2v2: 'solo queue players' }
+
 // the button's name replaces the text in it, so it has to say the places too
 function placementLabel({ region, regionRank, globalRank }: Placed, { fromTop, ladder, total }: LadderShare): string {
-  const share = `${shareText(fromTop)} of ${formatGrouped(total)} ranked ${nounOf(ladder)} in ${ladder.region}`
+  const share = `${shareText(fromTop)} of ${formatGrouped(total)} ${listed[ladder.mode]} in ${ladder.region}`
   const regionPlace = regionRank && region ? `#${formatGrouped(regionRank)} ${region}` : null
   const globalPlace = globalRank ? `#${formatGrouped(globalRank)} Global` : null
 

@@ -19,7 +19,7 @@ export type LadderShare = {
   total: number
 }
 
-export function nounOf({ mode }: Pick<HomeLadder, 'mode'>): 'players' | 'teams' {
+function nounOf({ mode }: Pick<HomeLadder, 'mode'>): 'players' | 'teams' {
   return mode === '2v2' ? 'teams' : 'players'
 }
 

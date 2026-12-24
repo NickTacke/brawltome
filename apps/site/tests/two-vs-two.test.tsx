@@ -69,13 +69,13 @@ describe('Ranked 2v2 places', () => {
       </RouterContextProvider>,
     )
 
-    return [...html.matchAll(/aria-label="([^"]* ranked [^"]*)"/g)].map(([, label]) => label)
+    return [...html.matchAll(/aria-label="([^"]* of 1,000 [^"]*)"/g)].map(([, label]) => label)
   }
 
   test('counts a team among teams and solo queue among players', () => {
     expect(placesOf([team], [{ ...playedSolo, rating: 1500, games: 20 }])).toEqual([
       'Top 4.0% of 1,000 ranked teams in EU',
-      'Top 10% of 1,000 ranked players in US-E',
+      'Top 10% of 1,000 solo queue players in US-E',
     ])
   })
 

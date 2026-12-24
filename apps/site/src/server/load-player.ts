@@ -8,7 +8,6 @@ import type {
   SeasonStartContract,
 } from '@brawltome/contracts'
 import {
-  ladderModes,
   mainLegendKey,
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
@@ -22,9 +21,7 @@ import { drawnPart } from '../components/player/history/chart-lines'
 import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import type { HomeLadders } from './home-ladders'
-import { homeLaddersOf } from './home-ladders'
-import type { LaddersLoader } from './ladders'
-import { createLaddersLoader } from './ladders'
+import { createLaddersByModeLoader, homeLaddersOf } from './home-ladders'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
 import { readPlayer } from './read-players'
@@ -140,12 +137,9 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
   return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
 }
 
-const loadLadders = createLaddersLoader({ modes: ladderModes, ...optionalRead })
+const loadLadders = createLaddersByModeLoader()
 
-export async function loadPlayer(
-  playerId: number,
-  loadCurrentLadders: LaddersLoader = loadLadders,
-): Promise<PlayerPage | null> {
+export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadders): Promise<PlayerPage | null> {
   const startsRead = readSeasonStarts()
 
   const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches, ladders] = await Promise.all([
