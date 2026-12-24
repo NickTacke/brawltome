@@ -44,7 +44,6 @@ function fakeGame() {
     },
     step: next,
     restart: mock(async () => {}),
-    takeRest: mock(),
     close: mock(),
   } satisfies Game
 

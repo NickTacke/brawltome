@@ -136,28 +136,6 @@ describe('the rest of the save', () => {
     expect(told(game.reset())).toContain('read 7')
     expect(asked).toEqual([])
   })
-
-  test('comes later for a game opened early, which asks for what it needs until then', async () => {
-    const { files, asked } = tinyFiles({ hasRest: true, restComes: new Promise(() => {}) })
-    const game = await openGame(files, { isEarly: true })
-
-    expect(told(game.step())).toContain('read 9')
-    game.step()
-    expect(asked).toHaveLength(1)
-  })
-
-  test('is taken in between the steps of a game opened early', async () => {
-    const rest = Promise.withResolvers<void>()
-    const { files, asked } = tinyFiles({ hasRest: true, restComes: rest.promise })
-    const game = await openGame(files, { isEarly: true })
-
-    rest.resolve()
-    await Bun.sleep(0)
-    game.takeRest(1000)
-
-    expect(told(game.step())).toContain('read 7')
-    expect(asked).toEqual([])
-  })
 })
 
 describe('the files', () => {

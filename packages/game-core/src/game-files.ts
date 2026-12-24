@@ -2,7 +2,7 @@
 export const GAME_FILES = {
   about: 'game.json',
   module: 'game.wasm',
-  // the part of the saved memory play starts with, and the part it needs later
+  // the part of the saved memory every fight needs, and the part that some do
   save: 'save.bin',
   more: 'more.bin',
 } as const

@@ -15,9 +15,6 @@ type AnsweringOptions = {
   say: (answer: Answer) => void
 }
 
-// the rest of the saved game comes in between steps, a little at a time
-const restMs = 3
-
 const nothingYet: Happened = { strings: [], events: [] }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -110,8 +107,6 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     } catch (error) {
       await recover({ game, practice }, ask.turn, error)
     }
-
-    game.takeRest(restMs)
   }
 
   const stop = (error: unknown) => say({ kind: 'stopped', error: messageOf(error) })

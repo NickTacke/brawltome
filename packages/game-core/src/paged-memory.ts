@@ -8,7 +8,6 @@ import type { Pack } from './pack'
 export type FetchPiece = (piece: number) => Uint8Array
 
 type Placed = { address: number; bytes: Uint8Array }
-type Coming = { pack: Pack; run: number; bytesFrom: number }
 
 // where the next block starts, from an offset, that is missing or that isn't
 function nextOffset(map: BlockMap, address: number, own: Uint8Array, from: number, isMissing: boolean): number {
@@ -22,7 +21,7 @@ function nextOffset(map: BlockMap, address: number, own: Uint8Array, from: numbe
 }
 
 // a block that is there may have changed since, so only the missing ones are written
-function placeMissing(map: BlockMap, address: number, own: Uint8Array, onPlaced?: (placed: Placed) => void): void {
+function placeMissing(map: BlockMap, address: number, own: Uint8Array, onPlaced: (placed: Placed) => void): void {
   let from = nextOffset(map, address, own, 0, true)
 
   while (from < own.length) {
@@ -30,35 +29,11 @@ function placeMissing(map: BlockMap, address: number, own: Uint8Array, onPlaced?
     const placed = { address: address + from, bytes: own.subarray(from, to) }
 
     map.bytes().set(placed.bytes, placed.address)
-    onPlaced?.(placed)
+    onPlaced(placed)
     from = nextOffset(map, address, own, to, true)
   }
 
   map.markPresent(address, own.length)
-}
-
-// takes in what is coming until the time is up, and says whether that was all of it
-function placeSome(map: BlockMap, coming: Coming, untilMs: number): boolean {
-  const { pack } = coming
-
-  while (coming.run < pack.runs.length) {
-    if (performance.now() > untilMs) {
-      return false
-    }
-
-    const [address, length] = pack.runs[coming.run]
-
-    placeMissing(map, address, pack.bytes.subarray(coming.bytesFrom, coming.bytesFrom + length))
-    coming.run++
-    coming.bytesFrom += length
-  }
-
-  // memory nobody wrote to yet is zeros already
-  for (const [address, length] of pack.emptyRuns) {
-    map.markPresent(address, length)
-  }
-
-  return true
 }
 
 function placeWhole(map: BlockMap, pack: Pack, isNew: boolean): void {
@@ -80,13 +55,11 @@ function placeWhole(map: BlockMap, pack: Pack, isNew: boolean): void {
   }
 }
 
-export function createPagedMemory(memory: WebAssembly.Memory, first: Pack, fetchPiece: FetchPiece) {
-  const sizeBytes = first.pages * PAGE_BYTES
+export function createPagedMemory(memory: WebAssembly.Memory, packs: Pack[], fetchPiece: FetchPiece) {
+  const sizeBytes = packs[0].pages * PAGE_BYTES
   const map = createBlockMap(memory, sizeBytes)
-  // what is in, which a start over puts back
-  const packs = [first]
+  // what a start over puts back next to the packs
   const fetched: Placed[] = []
-  let coming: Coming | undefined
 
   const takePiece = (piece: number) => {
     const address = piece * PIECE_BYTES
@@ -111,24 +84,8 @@ export function createPagedMemory(memory: WebAssembly.Memory, first: Pack, fetch
         takePiece(piece)
       }
     },
-    // the rest of the saved game, which addSome then takes in between steps, for as long as there is time
-    add: (pack: Pack) => {
-      coming = { pack, run: 0, bytesFrom: 0 }
-    },
-    addSome: (forMs: number) => {
-      if (coming && placeSome(map, coming, performance.now() + forMs)) {
-        packs.push(coming.pack)
-        coming = undefined
-      }
-    },
     // puts the saved game in its place. isNew for memory that was never used, which is all zeros
     fill: (isNew: boolean) => {
-      // a pack that is half in goes in whole here
-      if (coming) {
-        packs.push(coming.pack)
-        coming = undefined
-      }
-
       map.markAllMissing()
 
       for (const pack of packs) {

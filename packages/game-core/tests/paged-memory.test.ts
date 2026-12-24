@@ -41,11 +41,12 @@ test('a pack that is cut off says so', () => {
 
 describe('paged memory', () => {
   // the whole save holds 9 everywhere but where the packs say
-  function open(runs: Run[], pieceLength = PIECE_BYTES) {
+  function open(runs: Run[], { more = [], pieceLength = PIECE_BYTES }: { more?: Run[]; pieceLength?: number } = {}) {
+    const packs = [runs, more].map((own) => readPack(packFile(own)))
     const memory = new WebAssembly.Memory({ initial: pages })
     const asked: number[] = []
 
-    const paged = createPagedMemory(memory, readPack(packFile(runs)), (piece) => {
+    const paged = createPagedMemory(memory, packs, (piece) => {
       asked.push(piece)
 
       return new Uint8Array(pieceLength).fill(9)
@@ -77,30 +78,17 @@ describe('paged memory', () => {
   })
 
   test('takes no piece that is cut off', () => {
-    const { paged } = open([], 5)
+    const { paged } = open([], { pieceLength: 5 })
 
     expect(() => paged.miss(pieceAt, 4)).toThrow(`is 5 of ${PIECE_BYTES} bytes`)
   })
 
-  test('takes the second pack in without touching what play has changed', () => {
-    const { paged, at } = open([{ address: pieceAt, bytes: block(1) }])
+  test('has what any of the packs has', () => {
+    const { at } = open([{ address: pieceAt, bytes: block(1) }], {
+      more: [{ address: pieceAt + PIECE_BYTES, bytes: block(3) }],
+    })
 
-    paged.miss(pieceAt + 64, 4)
-    paged.bytes()[pieceAt + 64] = 6
-
-    paged.add(
-      readPack(
-        packFile([
-          { address: pieceAt + 64, bytes: block(2) },
-          { address: pieceAt + PIECE_BYTES, bytes: block(3) },
-        ]),
-      ),
-    )
-
-    paged.addSome(1000)
-
-    expect(at(pieceAt + 64)).toBe(6)
-    expect(at(pieceAt + PIECE_BYTES)).toBe(3)
+    expect([at(pieceAt), at(pieceAt + PIECE_BYTES)]).toEqual([1, 3])
   })
 
   test('starts over from the save, with everything that came in since', () => {

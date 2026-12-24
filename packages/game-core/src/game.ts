@@ -30,16 +30,8 @@ export type Game = {
   step: () => Moment
   // for a game that crashed, which no reset helps. it still needs a reset after
   restart: () => Promise<void>
-  // for a game opened early: takes in what came later, for so many milliseconds. call it between steps
-  takeRest: (forMs: number) => void
   // gives its memory back, and whatever its files hold
   close: () => void
-}
-
-export type OpenOptions = {
-  // opens as soon as it can be played and leaves the rest of the save for takeRest. meanwhile a step may have to wait
-  // for a piece
-  isEarly?: boolean
 }
 
 function weaponOf(player: AboutPlayer, wanted: string): string {
@@ -50,26 +42,17 @@ function weaponOf(player: AboutPlayer, wanted: string): string {
   return wanted
 }
 
-export async function openGame(files: GameFiles, { isEarly = false }: OpenOptions = {}): Promise<Game> {
+export async function openGame(files: GameFiles): Promise<Game> {
   const about = files.read(GAME_FILES.about).then((file) => readAbout(JSON.parse(new TextDecoder().decode(file))))
-  const parts = Promise.all([files.read(GAME_FILES.module), files.read(GAME_FILES.save)])
+  const parts = Promise.all([GAME_FILES.module, GAME_FILES.save, GAME_FILES.more].map((file) => files.read(file)))
 
   // nobody waits for them any more when the first one fails
   parts.catch(() => undefined)
 
   // files of another kind say so here, whatever else is wrong with them
   const known = await about
-  const [code, save] = await parts
-  const module = await startModule(await WebAssembly.compile(code), readPack(save), files.readPiece)
-
-  const rest = files.read(GAME_FILES.more).then((more) => module.add(readPack(more)))
-
-  if (isEarly) {
-    // it plays on without, a piece at a time
-    rest.catch(() => undefined)
-  } else {
-    await rest
-  }
+  const [code, ...packs] = await parts
+  const module = await startModule(await WebAssembly.compile(code), packs.map(readPack), files.readPiece)
 
   const step = () => momentOf(readLook(module.step()))
 
@@ -116,7 +99,6 @@ export async function openGame(files: GameFiles, { isEarly = false }: OpenOption
     hold: (slot, buttons, { isNeutralFirst = true } = {}) => module.hold(slot, bitsOf(buttons, isNeutralFirst)),
     step,
     restart: module.restart,
-    takeRest: module.addSome,
     close: () => {
       module.close()
       files.close?.()

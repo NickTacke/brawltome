@@ -157,8 +157,6 @@ type TinyOptions = {
   about?: unknown
   // whether the second pack has the missing block
   hasRest?: boolean
-  // when the second pack comes in
-  restComes?: Promise<void>
   readPiece?: GameFiles['readPiece']
   // what it says when it takes no more steps
   stopsWith?: string
@@ -167,7 +165,7 @@ type TinyOptions = {
 const sameEverywhere = () => new Uint8Array(PIECE_BYTES).fill(zero + 9)
 
 export function tinyFiles(options: TinyOptions = {}) {
-  const { about = ABOUT, hasRest = false, restComes = Promise.resolve(), readPiece = sameEverywhere } = options
+  const { about = ABOUT, hasRest = false, readPiece = sameEverywhere } = options
   const { stopsWith = 'no steps for 300 frames' } = options
   const asked: number[] = []
 
@@ -183,11 +181,7 @@ export function tinyFiles(options: TinyOptions = {}) {
 
   const source = {
     name: 'tiny',
-    read: async (file) => {
-      await (file === 'more.bin' ? restComes : undefined)
-
-      return files[file]
-    },
+    read: async (file) => files[file],
     readPiece: (piece) => {
       asked.push(piece)
 

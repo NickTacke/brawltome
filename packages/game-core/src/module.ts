@@ -26,8 +26,6 @@ export type StartedModule = {
   setWeapon: (slot: number, weapon: string) => void
   // what the game wrote about the step
   step: () => string
-  add: (pack: Pack) => void
-  addSome: (forMs: number) => void
   close: () => void
 }
 
@@ -84,7 +82,7 @@ function importsFor(module: WebAssembly.Module, { memory, miss }: Host): WebAsse
   return imports
 }
 
-async function instantiate(module: WebAssembly.Module, save: Pack, fetchPiece: FetchPiece) {
+async function instantiate(module: WebAssembly.Module, packs: Pack[], fetchPiece: FetchPiece) {
   // the module needs its imports first, and they need its memory
   const host: { game?: GameExports; paged?: PagedMemory } = {}
 
@@ -103,9 +101,9 @@ async function instantiate(module: WebAssembly.Module, save: Pack, fetchPiece: F
     throw new Error('this is not the module of a game')
   }
 
-  exports.memory.grow(save.pages - exports.memory.buffer.byteLength / PAGE_BYTES)
+  exports.memory.grow(packs[0].pages - exports.memory.buffer.byteLength / PAGE_BYTES)
 
-  const paged = createPagedMemory(exports.memory, save, fetchPiece)
+  const paged = createPagedMemory(exports.memory, packs, fetchPiece)
 
   host.game = exports
   host.paged = paged
@@ -136,12 +134,11 @@ function isMatchOver(running: Running): boolean {
 
 export async function startModule(
   module: WebAssembly.Module,
-  save: Pack,
+  packs: Pack[],
   fetchPiece: FetchPiece,
 ): Promise<StartedModule> {
   const held = new Map<number, number>()
-  let rest: Pack | undefined
-  let current: Running | GameStopped = await instantiate(module, save, fetchPiece)
+  let current: Running | GameStopped = await instantiate(module, packs, fetchPiece)
 
   // whatever goes wrong inside the game leaves it halfway through something, so nothing is asked of it after
   const inGame = <Value>(ask: (running: Running) => Value): Value => {
@@ -173,15 +170,11 @@ export async function startModule(
     restart: async () => {
       throwIfClosed()
 
-      const next = await instantiate(module, save, fetchPiece)
+      const next = await instantiate(module, packs, fetchPiece)
 
       throwIfClosed()
       current = next
       held.clear()
-
-      if (rest) {
-        next.paged.add(rest)
-      }
     },
     // the game is told of a change only, as it is by a real player's keys
     hold: (slot, buttons) => {
@@ -212,14 +205,8 @@ export async function startModule(
 
       return inGame((running) => textAt(running, running.game.room_look()))
     },
-    add: (pack) => {
-      rest = pack
-      inGame(({ paged }) => paged.add(pack))
-    },
-    addSome: (forMs) => inGame(({ paged }) => paged.addSome(forMs)),
     close: () => {
       current = new GameStopped('closed', 'the game was closed')
-      rest = undefined
     },
   }
 }
