@@ -4,13 +4,17 @@ import { timeAt } from '@brawltome/replay-core'
 import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
+import type { Stretch } from '../video/stretch'
+import type { SavedVideo } from '../video/use-saved-video'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
+import { SaveLine, SaveMenu } from './SaveMenu'
 import { SpeedMenu } from './SpeedMenu'
 import type { StageNoteContent } from './StageNote'
 import { BarNote } from './StageNote'
 import type { TrackMarkers } from './Track'
 import { Track } from './Track'
+import { TrackStretch } from './TrackStretch'
 import type { PageOverlay } from './ViewMenu'
 import { ViewMenu } from './ViewMenu'
 
@@ -53,6 +57,8 @@ type ControlsProps = {
   onOverlaysChange: (overlays: Overlays) => void
   pageOverlay: PageOverlay | undefined
   hasTrack: boolean
+  // none where the browser can't make a video, or before the match's art is there
+  video?: SavedVideo
   // what isn't there yet, said beside the time
   note?: StageNoteContent
 }
@@ -86,6 +92,23 @@ function FullscreenButton({ fullscreen }: Pick<ControlsProps, 'fullscreen'>) {
   )
 }
 
+// the clip or match being saved, over the seek line. an end that is moved shows the match there
+function PickedStretch({ match, playback, video }: Pick<ControlsProps, 'match' | 'playback' | 'video'>) {
+  if (!video || video.state.status === 'idle') {
+    return null
+  }
+
+  const onMove = (wanted: Stretch, end: keyof Stretch) => {
+    const moved = video.move(wanted)
+
+    if (moved) {
+      playback.seek(moved[end])
+    }
+  }
+
+  return <TrackStretch timeline={match.timeline} state={video.state} onMove={onMove} />
+}
+
 export function Controls(props: ControlsProps) {
   const { playback } = props
 
@@ -102,10 +125,14 @@ export function Controls(props: ControlsProps) {
       <Clock match={props.match} playback={playback} />
       {props.note ? <BarNote {...props.note} /> : null}
       {props.hasTrack ? (
-        <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
+        <div className="btv-seek">
+          <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
+          <PickedStretch {...props} />
+        </div>
       ) : (
         <span className="btv-track-room" />
       )}
+      {props.video ? <SaveLine timeline={props.match.timeline} video={props.video} /> : null}
       <div className="btv-bar-end">
         <SpeedMenu playback={playback} />
         <ViewMenu
@@ -117,6 +144,9 @@ export function Controls(props: ControlsProps) {
           onOverlaysChange={props.onOverlaysChange}
           pageOverlay={props.pageOverlay}
         />
+        {props.video?.state.status === 'idle' ? (
+          <SaveMenu timeline={props.match.timeline} video={props.video} step={playback.step} />
+        ) : null}
         <FullscreenButton fullscreen={props.fullscreen} />
       </div>
     </div>

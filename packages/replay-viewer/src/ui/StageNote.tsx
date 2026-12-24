@@ -10,15 +10,15 @@ export type StageNoteContent = {
 // the button goes once it is pressed, and the keyboard's focus with it, so the play button takes that: the viewer's
 // own keys keep working and the next tab starts in the bar. where nothing can play yet there is no button to take
 // it, and onNoFocus is told which viewer lost it
-export function retryKeepingFocus(
+export function pressKeepingFocus(
   button: HTMLElement,
-  onRetry: () => void,
+  onPress: () => void,
   onNoFocus?: (viewer: Element) => void,
 ): void {
   const viewer = button.closest<HTMLElement>('.btv')
   const play = viewer?.querySelector<HTMLElement>('.btv-play:not(:disabled)')
 
-  onRetry()
+  onPress()
 
   if (play) {
     play.focus()
@@ -51,7 +51,7 @@ export function StageNote({ copy, loaded, onRetry, isLate = false }: StageNotePr
         <button
           type="button"
           className="btv-button btv-raised"
-          onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry)}
+          onClick={(event) => pressKeepingFocus(event.currentTarget, onRetry)}
         >
           Try again
         </button>
@@ -77,7 +77,7 @@ export function BarNote({ copy, loaded, onRetry, isLate = false }: StageNoteProp
         <button
           type="button"
           className="btv-button btv-raised"
-          onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry)}
+          onClick={(event) => pressKeepingFocus(event.currentTarget, onRetry)}
         >
           Try again
         </button>

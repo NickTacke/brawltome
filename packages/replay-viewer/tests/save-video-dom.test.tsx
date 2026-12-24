@@ -1,0 +1,400 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import type { ArtAdapter } from '@brawltome/match-drawing'
+import { fakeContext, viewerTimeline } from '@brawltome/match-drawing/testing'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { act, createRef } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
+import { MatchPlayer } from '../src/player/MatchPlayer'
+import type { Stretch } from '../src/video/stretch'
+
+// a match of 625 steps, 16 ms each
+const timeline = viewerTimeline()
+
+const players = [
+  { slot: 1, name: 'Alpha' },
+  { slot: 2, name: 'Bravo' },
+]
+
+const art: ArtAdapter = { drawPlayer: () => isArtThere }
+
+const swappedGlobals = [
+  'IS_REACT_ACT_ENVIRONMENT',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'VideoEncoder',
+  'VideoFrame',
+  'Path2D',
+] as const
+
+let globalsBefore: Map<string, PropertyDescriptor | undefined>
+let root: Root
+let container: HTMLElement
+let isSupported: boolean
+let isBroken: boolean
+let isArtThere: boolean
+let encodedFrames: number
+let downloads: string[]
+let putPageBack: () => void
+
+class FakeVideoFrame {
+  timestamp: number
+
+  constructor(_: unknown, { timestamp }: { timestamp: number }) {
+    this.timestamp = timestamp
+  }
+
+  close(): void {}
+}
+
+type FakeOutput = (chunk: unknown, metadata: { decoderConfig: { description: Uint8Array } }) => void
+
+// hands every frame back as one byte
+class FakeVideoEncoder {
+  static isConfigSupported = async () => ({ supported: isSupported })
+
+  state = 'configured'
+  output: FakeOutput
+
+  constructor({ output }: { output: FakeOutput }) {
+    this.output = output
+  }
+
+  encodeQueueSize = 0
+
+  configure(): void {}
+
+  encode({ timestamp }: FakeVideoFrame, { keyFrame }: { keyFrame: boolean }): void {
+    if (isBroken) {
+      throw new Error('no room to encode')
+    }
+
+    encodedFrames += 1
+
+    const chunk = { byteLength: 1, timestamp, type: keyFrame ? 'key' : 'delta', copyTo: () => {} }
+
+    this.output(chunk, { decoderConfig: { description: new Uint8Array([1]) } })
+  }
+
+  async flush(): Promise<void> {}
+
+  close(): void {
+    this.state = 'closed'
+  }
+}
+
+beforeAll(() => {
+  globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
+
+  GlobalRegistrator.register()
+
+  Object.assign(globalThis, {
+    IS_REACT_ACT_ENVIRONMENT: true,
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => undefined,
+    VideoEncoder: FakeVideoEncoder,
+    VideoFrame: FakeVideoFrame,
+    Path2D: class {},
+  })
+
+  const spies = [
+    spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() =>
+      DOMRect.fromRect({ width: 625, height: 360 }),
+    ),
+    spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:video'),
+  ]
+
+  // the button's own click is the one anchors have too, so only theirs is taken over
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    downloads.push(this.download)
+  }
+
+  const contextBefore = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext')
+
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    value(this: HTMLCanvasElement) {
+      return fakeContext(this)
+    },
+  })
+
+  // the page's classes outlive this file, so the next one gets them as they were
+  putPageBack = () => {
+    for (const spy of spies) {
+      spy.mockRestore()
+    }
+
+    Reflect.deleteProperty(HTMLAnchorElement.prototype, 'click')
+
+    if (contextBefore) {
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', contextBefore)
+    }
+  }
+})
+
+beforeEach(() => {
+  isSupported = true
+  isBroken = false
+  isArtThere = true
+  encodedFrames = 0
+  downloads = []
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  container.remove()
+})
+
+afterAll(async () => {
+  putPageBack()
+  await GlobalRegistrator.unregister()
+
+  for (const [name, descriptor] of globalsBefore) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
+  }
+})
+
+async function show(props: Partial<MatchPlayerProps> = {}) {
+  const handle = createRef<ReplayViewerHandle>()
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+
+  // the browser answers whether it can make a video a moment later
+  await act(async () => {
+    root.render(<MatchPlayer ref={handle} timeline={timeline} art={art} players={players} {...props} />)
+    await Bun.sleep(0)
+  })
+
+  return handle
+}
+
+const buttons = () => [...container.querySelectorAll('button')]
+
+const button = (name: string) =>
+  buttons().find((element) => element.getAttribute('aria-label') === name || element.textContent?.startsWith(name))
+
+async function press(name: string): Promise<void> {
+  const found = button(name)
+
+  if (!found) {
+    throw new Error(`no button called ${name}`)
+  }
+
+  await act(async () => found.click())
+}
+
+async function pickClip(): Promise<void> {
+  await press('Save video')
+  await press('Clip')
+}
+
+function pointer(element: HTMLElement | null, type: string, clientX: number): void {
+  act(() => {
+    element?.dispatchEvent(new PointerEvent(type, { button: 0, pointerId: 1, clientX, bubbles: true }))
+  })
+}
+
+async function until(isDone: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 200 && !isDone(); tries += 1) {
+    await act(() => Bun.sleep(5))
+  }
+}
+
+const saveLine = () => container.querySelector('.btv-save-line')?.textContent ?? null
+const end = (name: string) => container.querySelector<HTMLElement>(`[role="slider"][aria-label="${name}"]`)
+
+describe('saving a video', () => {
+  test('is only offered where the browser can make one', async () => {
+    isSupported = false
+    await show()
+
+    expect(button('Save video')).toBeUndefined()
+  })
+
+  test('says how long and how big a clip and the whole match are', async () => {
+    await show({ defaultStep: 400 })
+    await press('Save video')
+
+    const choices = buttons().flatMap((element) =>
+      element.classList.contains('btv-save-choice') ? [element.textContent] : [],
+    )
+
+    // the match is no longer than a clip, and both stay two seconds on its end
+    expect(choices).toEqual(['Clip0:12, 6 MB', 'Whole match0:12, 6 MB'])
+  })
+
+  test('downloads the whole match under the names of who played', async () => {
+    await show()
+    await press('Save video')
+    await press('Whole match')
+    await until(() => downloads.length > 0)
+
+    expect(downloads).toEqual(['Alpha vs Bravo.mp4'])
+    // ten seconds and the two after the last KO, at 60 a second
+    expect(encodedFrames).toBe(720)
+    expect(saveLine()).toBeNull()
+  })
+
+  test('saves the clip as long as its ends were left', async () => {
+    const handle = await show()
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 125, toStep: 250 }))
+    expect(saveLine()).toStartWith('2.0 s, 1 MB')
+
+    await press('Save')
+    await until(() => downloads.length > 0)
+    expect(encodedFrames).toBe(120)
+  })
+
+  test('moves an end with the keys, and shows the match there', async () => {
+    const handle = await show()
+
+    await pickClip()
+
+    await act(async () => {
+      end('Clip start')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true }),
+      )
+    })
+
+    // a second is 62.5 steps
+    expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('63')
+    expect(handle.current?.getStep()).toBe(63)
+  })
+
+  test('drags an end by as much as the pointer went, and no further than a second from the other', async () => {
+    const handle = await show()
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 400 }))
+
+    // the line is as many pixels wide as the match has steps, and the end is taken hold of beside its edge
+    pointer(end('Clip start'), 'pointerdown', 88)
+    pointer(end('Clip start'), 'pointermove', 90)
+    expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('102')
+
+    pointer(end('Clip start'), 'pointermove', 600)
+    expect(end('Clip start')?.getAttribute('aria-valuenow')).toBe('338')
+    expect(handle.current?.getStep()).toBe(338)
+  })
+
+  test('keeps the keyboard in the viewer as its buttons come and go', async () => {
+    await show()
+    await pickClip()
+    expect(document.activeElement).toBe(button('Play') ?? null)
+
+    await press('Cancel')
+    expect(document.activeElement).toBe(button('Play') ?? null)
+  })
+
+  test('goes on from a page that moves the clip while it is told of it', async () => {
+    const told: Array<Stretch | null> = []
+
+    const handle = await show({
+      onClipChange: (clip) => {
+        told.push(clip)
+
+        if (clip) {
+          handle.current?.setClip({ ...clip, fromStep: 200 })
+        }
+      },
+    })
+
+    await pickClip()
+
+    expect(told).toEqual([
+      { fromStep: 0, toStep: 625 },
+      { fromStep: 200, toStep: 625 },
+    ])
+  })
+
+  test('tells the page the clip is over when the viewer goes', async () => {
+    const told: Array<Stretch | null> = []
+
+    await show({ onClipChange: (clip) => told.push(clip) })
+    await pickClip()
+    act(() => root.unmount())
+
+    expect(told.at(-1)).toBeNull()
+  })
+
+  test('fails when the art it was drawn with is loaded again', async () => {
+    isArtThere = false
+
+    const handle = await show()
+
+    await press('Save video')
+    await press('Whole match')
+
+    await act(async () => {
+      root.render(<MatchPlayer ref={handle} timeline={timeline} art={{ ...art }} players={players} />)
+      await Bun.sleep(0)
+    })
+
+    isArtThere = true
+    await act(() => Bun.sleep(50))
+
+    expect(saveLine()).toStartWith("Couldn't save the video")
+    expect(downloads).toEqual([])
+  })
+
+  test('tells a page with its own timeline the clip, until it is over', async () => {
+    const told: Array<Stretch | null> = []
+    const handle = await show({ track: false, onClipChange: (clip) => told.push(clip) })
+
+    await act(async () => handle.current?.setClip({ fromStep: 1, toStep: 200 }))
+    expect(told).toEqual([])
+
+    await pickClip()
+    expect(end('Clip start')).toBeNull()
+
+    await act(async () => handle.current?.setClip({ fromStep: 100, toStep: 9000 }))
+    await press('Cancel')
+
+    expect(told).toEqual([{ fromStep: 0, toStep: 625 }, { fromStep: 100, toStep: 625 }, null])
+    expect(downloads).toEqual([])
+  })
+
+  test('says when it failed, tells the page and can try again', async () => {
+    const errors: string[] = []
+
+    isBroken = true
+    await show({ onError: (error) => errors.push(error.message) })
+    await press('Save video')
+    await press('Whole match')
+    await until(() => errors.length > 0)
+
+    expect(saveLine()).toStartWith("Couldn't save the video")
+    expect(errors).toEqual(['no room to encode'])
+
+    isBroken = false
+    await press('Try again')
+    await until(() => downloads.length > 0)
+    expect(downloads).toHaveLength(1)
+  })
+
+  test('stops when it is cancelled', async () => {
+    // waits for the art before its first frame
+    isArtThere = false
+    await show()
+    await press('Save video')
+    await press('Whole match')
+    expect(saveLine()).toStartWith('Saving')
+
+    await press('Cancel')
+    isArtThere = true
+    await act(() => Bun.sleep(50))
+
+    expect(saveLine()).toBeNull()
+    expect(downloads).toEqual([])
+    expect(encodedFrames).toBe(0)
+  })
+})
