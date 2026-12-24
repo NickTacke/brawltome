@@ -3,10 +3,10 @@ import { areaIconOf, renderIcon } from '../src/docs/icons'
 
 describe('docs icons', () => {
   test('gives every area its own icon', () => {
-    expect(areaIconOf('replays')).toBe('filePlay')
+    expect(areaIconOf('replays')).toBe('play')
     expect(areaIconOf('players')).toBe('user')
-    expect(areaIconOf('legends')).toBe('grid')
-    expect(areaIconOf('guilds')).toBe('users')
+    expect(areaIconOf('legends')).toBe('portrait')
+    expect(areaIconOf('guilds')).toBe('flag')
   })
 
   test('refuses an area without an icon, so a new area cannot ship without one', () => {
