@@ -86,6 +86,7 @@ export type ReplayEvent = {
   move?: string | null
   damage?: number
   teamDamage?: boolean
+  teamKo?: boolean
 }
 
 // [x1, y1, x2, y2]

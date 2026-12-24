@@ -16,10 +16,10 @@ const hit = (step: number, damage: number, more: Partial<ReplayEvent> = {}): Rep
   ...more,
 })
 
-type Played = { events: ReplayEvent[]; score?: number | null; casts?: ReplayCast[] }
+type Played = { events: ReplayEvent[]; score?: number | null; otherScore?: number; casts?: ReplayCast[] }
 
 // player 1 attacks from 100 to 140. the match ends at 625
-function timedMatch({ events, score = 10, casts = [] }: Played) {
+function timedMatch({ events, score = 10, otherScore, casts = [] }: Played) {
   const timeline = viewerTimeline()
 
   const state = timeline.state.map((player) => ({
@@ -32,7 +32,10 @@ function timedMatch({ events, score = 10, casts = [] }: Played) {
     ] as Array<[number, string]>,
   }))
 
-  return withPlayers(prepareMatch({ ...timeline, state, events, casts }), [{ slot: 1, score }, { slot: 2 }])
+  return withPlayers(prepareMatch({ ...timeline, state, events, casts }), [
+    { slot: 1, score },
+    { slot: 2, score: otherScore },
+  ])
 }
 
 describe('the points of a timed match', () => {
@@ -49,15 +52,24 @@ describe('the points of a timed match', () => {
     expect(pointsAt(match, 1, 200)).toBe(2)
   })
 
-  test('are five for a KO, and none for a fall or a hit on a teammate or oneself', () => {
+  test('are five for a KO, and none for one’s own fall or for what is done to a teammate or oneself', () => {
     const events: ReplayEvent[] = [
       { step: 200, type: 'ko', player: 2, killer: 1 },
       { step: 210, type: 'ko', player: 1, killer: null },
+      { step: 215, type: 'ko', player: 2, killer: 1, teamKo: true },
       hit(220, 30, { teamDamage: true }),
       hit(230, 30, { target: 1 }),
     ]
 
     expect(pointsAt(timedMatch({ events, score: 5 }), 1, 300)).toBe(5)
+  })
+
+  test('are shared out among the others when the player in front falls out alone', () => {
+    const fall = (step: number, player: number) => ({ step, type: 'ko', player, killer: null })
+    const match = timedMatch({ events: [hit(200, 20), fall(300, 2), fall(400, 1)], score: 2, otherScore: 5 })
+
+    expect([299, 399].map((step) => pointsAt(match, 1, step))).toEqual([2, 2])
+    expect([399, 400].map((step) => pointsAt(match, 2, step))).toEqual([0, 5])
   })
 
   test('are one for passing a bomb and one for calling a sidekick', () => {
@@ -81,6 +93,7 @@ describe('the points of a timed match', () => {
 
     expect(pointsAt(match, 1, 300)).toBeUndefined()
     expect(pointsAt(match, 1, 625)).toBe(2)
+    expect(pointsAt(timedMatch({ events: [], score: -2 }), 1, 300)).toBeUndefined()
   })
 
   test('stand in the corner of a match without stocks, also when there are none yet', () => {
