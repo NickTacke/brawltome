@@ -35,9 +35,9 @@ describe('ladderShares', () => {
   })
 
   test('the best of a big ladder is not at 0%', () => {
-    const { steps } = ladderShares([standing(1500, 72_518), standing(1510, 1)], 10)
+    const { steps } = ladderShares([standing(1500, 299_999), standing(1510, 1)], 10)
 
-    expect(steps.at(-1)?.topPercent).toBe(0.001)
+    expect(steps.at(-1)?.topPercent).toBe(0.0003333)
   })
 
   test('has no steps for a ladder nobody is on', () => {

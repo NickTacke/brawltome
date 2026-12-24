@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type {
   FoundPlayer,
   LadderHistory,
+  LadderOptions,
   OneVsOneStanding,
   Player,
   PlayersAnswer,
@@ -30,9 +31,18 @@ const foundPlayerIsAPlayer: FoundPlayer extends Player ? true : false = true
 const matchedNameMayBeNull: IsSame<FoundPlayer['matchedName'], string | null> = true
 const modesAreKnown: IsSame<RankedMode, '1v1' | '2v2' | 'solo2v2'> = true
 const beforeIsAPoint: IsSame<LadderHistory['before'], RatingPoint | null> = true
+
+const ladderTakesAStandingsRegion: OneVsOneStanding['region'] extends NonNullable<LadderOptions['region']>
+  ? true
+  : false = true
+
 const sessionsMayBeNull: IsSame<LadderHistory['sessions'], PlaySession[] | null> = true
 
 describe('named types', () => {
+  test('a ladder is asked for with the region of a standing', () => {
+    expect(ladderTakesAStandingsRegion).toBe(true)
+  })
+
   test('the events in the data are the events of the timeline', () => {
     expect([dataEventsAreEvents, killerMayBeNoOne, koIsAType]).toEqual([true, true, true])
   })

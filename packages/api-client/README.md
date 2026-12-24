@@ -139,13 +139,21 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 `getLadder` says how good a rating is. Read it once and place as many players as you like:
 
 ```ts
-const { ladders } = await brawltome.getLadder('1v1', { region: 'EU' })
-const step = ladders[0]?.steps.findLast(({ rating }) => rating <= 1746)
+const { player } = await brawltome.getPlayer(58996266)
+const standing = player.ranked.oneVsOne
 
-console.log(`Top ${step?.topPercent}%`)
+if (standing) {
+  const { season, ladders } = await brawltome.getLadder('1v1', { region: standing.region })
+  const step = ladders[0]?.steps.findLast(({ rating }) => rating <= standing.rating)
+
+  if (standing.season === season && step) {
+    console.log(`Top ${step.topPercent}% in ${standing.region}`)
+  }
+}
 ```
 
-It is counted every 15 minutes, so there is no use in asking more often.
+A ladder only has the season running now, and a standing can be from an earlier one. It is counted at most every 15
+minutes, so there is no use in asking more often.
 
 ## API
 

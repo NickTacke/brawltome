@@ -323,7 +323,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       const all = await ladderOf('1v1?region=all')
 
       expect(eu?.steps[0]).toMatchObject({ rating: 1500, players: 1, topPercent: 100 })
-      expect(eu?.steps.at(-1)).toMatchObject({ rating: 2490, players: 1, games: 46, wins: 34, topPercent: 50 })
+      expect(eu?.steps.at(-1)).toMatchObject({ rating: 2530, players: 1, games: 46, wins: 34, topPercent: 50 })
       expect(all.ladders).toEqual([{ ...eu, region: 'all' }] as never)
     })
 

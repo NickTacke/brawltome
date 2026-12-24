@@ -1070,7 +1070,7 @@ export interface operations {
                          * Format: date-time
                          * @description When that season started
                          */
-                        startsAt: string;
+                        seasonStartedAt: string;
                         /**
                          * Format: date-time
                          * @description When we counted, which is at most every 15 minutes
@@ -1084,11 +1084,11 @@ export interface operations {
                             region: string;
                             /** @description Everyone on the ladder. Teams in `2v2` */
                             players: number;
-                            /** @description Lowest rating first, without gaps. `200` also has everyone below it, `2490` everyone above */
+                            /** @description From the lowest rating somebody has to the highest, without gaps. Empty while nobody is on it */
                             steps: {
                                 /** @description The lowest rating of this step. A step is 10 Elo */
                                 rating: number;
-                                /** @description How many stand on it */
+                                /** @description How many stand on it. Teams in `2v2` */
                                 players: number;
                                 /** @description Their games this season */
                                 games: number;

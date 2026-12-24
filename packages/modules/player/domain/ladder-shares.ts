@@ -22,9 +22,9 @@ function addUp(steps: readonly RatingStep[]): Map<number, RatingStep> {
   return byRating
 }
 
-// fine enough that even the best of a hundred thousand isn't at 0
+// four digits however small it is, so the best of a big ladder isn't at 0
 function percentOf(part: number, total: number): number {
-  return Number(((part / total) * 100).toFixed(3))
+  return Number(((part / total) * 100).toPrecision(4))
 }
 
 // several regions add up to one ladder. a rating nobody has stays in, so a caller can look up any rating

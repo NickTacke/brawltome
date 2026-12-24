@@ -272,7 +272,7 @@
   },
   "player.ladder": {
     "season": 43,
-    "startsAt": "2026-12-16T14:00:00.000Z",
+    "seasonStartedAt": "2026-12-16T14:00:00.000Z",
     "countedAt": "2026-12-24T11:20:00.000Z",
     "mode": "1v1",
     "ladders": [
@@ -285,7 +285,7 @@
             "players": 404,
             "games": 13343,
             "wins": 7196,
-            "topPercent": 10.157
+            "topPercent": 10.16
           },
           {
             "rating": 1750,

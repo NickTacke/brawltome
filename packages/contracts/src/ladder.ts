@@ -11,7 +11,7 @@ const countSchema = z.int().nonnegative()
 
 const ladderStepSchema = z.object({
   rating: z.int().describe('The lowest rating of this step. A step is 10 Elo'),
-  players: countSchema.describe('How many stand on it'),
+  players: countSchema.describe('How many stand on it. Teams in `2v2`'),
   games: countSchema.describe('Their games this season'),
   wins: countSchema,
   topPercent: z.number().describe('The share of the ladder at this rating or higher, so `10` is the top 10%'),
@@ -22,13 +22,13 @@ const regionLadderSchema = z.object({
   players: countSchema.describe('Everyone on the ladder. Teams in `2v2`'),
   steps: z
     .array(ladderStepSchema)
-    .describe('Lowest rating first, without gaps. `200` also has everyone below it, `2490` everyone above'),
+    .describe('From the lowest rating somebody has to the highest, without gaps. Empty while nobody is on it'),
 })
 
 export const ladderAnswerSchema = z
   .object({
     season: z.int().positive().describe('The season running now'),
-    startsAt: z.iso.datetime().describe('When that season started'),
+    seasonStartedAt: z.iso.datetime().describe('When that season started'),
     countedAt: z.iso.datetime().describe('When we counted, which is at most every 15 minutes'),
     mode: z.enum(ladderModes),
     ladders: z.array(regionLadderSchema).describe('One for each region, or only the one you asked for'),

@@ -5,22 +5,10 @@ import { createReadCache } from '@brawltome/foundation'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import { ladderShares } from '../../domain/ladder-shares'
 import { firstDetectedSeason } from '../../domain/season-starts'
-import type { LadderStep } from './read-steps'
-import { ladderLowestRating, ladderRatingStep, readLadderSteps } from './read-steps'
+import { ladderRatingStep, readLadderSteps } from './read-steps'
 
 // counting goes through a whole table, and a season's ladder moves slowly
 const ladderLifetimeMs = 15 * 60 * 1000
-
-function regionLadder(region: string, steps: LadderStep[]) {
-  const ratings = steps.map(({ step, players, games, wins }) => ({
-    rating: ladderLowestRating + step * ladderRatingStep,
-    players,
-    games,
-    wins,
-  }))
-
-  return { region, ...ladderShares(ratings, ladderRatingStep) }
-}
 
 // every region on its own, and all of them together
 async function readLadder(
@@ -40,14 +28,15 @@ async function readLadder(
   // until a season start has been detected any standing could be from an older season
   const steps = season >= firstDetectedSeason ? await readLadderSteps(database, mode, startsAt) : []
 
-  const ladders = rankedRegions.map((region) =>
-    regionLadder(
-      region,
-      steps.filter((step) => step.region === region),
-    ),
-  )
+  const ladders = rankedRegions.map((region) => {
+    const ownSteps = steps.filter((step) => step.region === region)
 
-  return { season, startsAt, countedAt, mode, ladders: [...ladders, regionLadder(everyRegion, steps)] }
+    return { region, ...ladderShares(ownSteps, ladderRatingStep) }
+  })
+
+  const everyone = { region: everyRegion, ...ladderShares(steps, ladderRatingStep) }
+
+  return { season, seasonStartedAt: startsAt, countedAt, mode, ladders: [...ladders, everyone] }
 }
 
 export type LadderReader = (mode: LadderModeContract) => Promise<LadderAnswerContract>

@@ -20,7 +20,7 @@ export type HistoryOptions = {
 
 export type LadderOptions = {
   /** like `EU`, or `all` for every region together; each region on its own when left out */
-  region?: LadderRegion
+  region?: LadderRegion | (string & {})
 }
 
 export type PlayerCalls = {
