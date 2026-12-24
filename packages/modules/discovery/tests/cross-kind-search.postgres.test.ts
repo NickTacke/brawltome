@@ -76,7 +76,7 @@ describe('Discovery cross-kind search', () => {
     expect(result.clans).toHaveLength(5)
   })
 
-  test('concurrent Clan rebuild and delivery converge on the same current owner fact', async () => {
+  test('concurrent Clan reconciliation and delivery converge on the same current owner fact', async () => {
     const discovery = createPostgresDiscovery(database)
     const currentFact = clan(42, 'Concurrent Current', '12345678901234567890', 9)
     const eventId = randomUUID()
@@ -96,7 +96,7 @@ describe('Discovery cross-kind search', () => {
       lag: async () => 1,
     }
 
-    await Promise.all([discovery.deliverPendingClans(source, 100), discovery.rebuildClansFrom(source)])
+    await Promise.all([discovery.deliverPendingClans(source, 100), discovery.reconcileClans(source)])
     expect(acknowledged).toEqual([eventId])
 
     expect((await discovery.search('concurrent')).clans).toEqual([

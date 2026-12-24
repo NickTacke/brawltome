@@ -74,7 +74,7 @@ describe('Discovery generalized migration', () => {
       clans: [],
     })
 
-    expect(await discovery.playerProjectionEffectState(operationId)).toBe('applied')
+    expect(await discovery.projectionEffectState('player', operationId)).toBe('applied')
 
     expect(
       await discovery.applyPlayerEvents([
