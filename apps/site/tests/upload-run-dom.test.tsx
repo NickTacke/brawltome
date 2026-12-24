@@ -208,6 +208,7 @@ describe('an upload', () => {
       replay: {},
       parsedAt: '2026-12-22',
     }
+
     const router = createRouter({ routeTree, history: createMemoryHistory() })
 
     await act(async () =>
