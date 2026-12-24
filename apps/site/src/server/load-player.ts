@@ -20,12 +20,14 @@ import {
 import type { z } from 'zod'
 import type { MatchList } from '../components/matches/matches-model'
 import { drawnPart } from '../components/player/history/chart-lines'
+import type { RankedLegend } from '../components/player/weapon-stats'
 import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import type { HomeLadders } from './home-ladders'
 import { createLaddersByModeLoader, homeLaddersOf } from './home-ladders'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
+import { rankedLegendsWith } from './ranked-legends'
 import { readPlayer } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import { logFailure } from './telemetry'
@@ -49,6 +51,8 @@ export type PlayerData = {
 export type PlayerPage = {
   player: PlayerData
   homeLadders: HomeLadders
+  // by our newest look at each legend
+  rankedLegends: RankedLegend[]
   seasonStarts: SeasonStartContract[]
   // their 2v2 teams and solo queue, a season each
   ladderSeasons: PlayerHistoryContract[]
@@ -99,6 +103,11 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   return esports?.profile ?? null
 }
 
+// the public reads answer 404 for a player we never saw
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiAnswerError && error.status === 404
+}
+
 // the first season we have 2v2 and solo queue standings of
 const firstLadderSeason = 42
 
@@ -114,7 +123,7 @@ async function readLadderSeason(
   try {
     return drawnPart(await readApi(path, playerHistorySchema, description, { timeoutMs }))
   } catch (error) {
-    if (error instanceof ApiAnswerError && error.status === 404) {
+    if (isNotFound(error)) {
       return null
     }
 
@@ -144,14 +153,22 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
 async function readLegendPlaces(playerId: number): Promise<PlayerPage['legendPlaces']> {
   const description = `load legend places of player ${playerId}`
 
-  const { places } = await readApi(
-    `/players/${playerId}/legend-places`,
-    playerLegendPlacesSchema,
-    description,
-    optionalRead,
-  )
+  try {
+    const { places } = await readApi(
+      `/players/${playerId}/legend-places`,
+      playerLegendPlacesSchema,
+      description,
+      optionalRead,
+    )
 
-  return places
+    return places
+  } catch (error) {
+    if (isNotFound(error)) {
+      return []
+    }
+
+    throw error
+  }
 }
 
 const loadLadders = createLaddersByModeLoader()
@@ -192,6 +209,7 @@ export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadd
   return {
     player,
     homeLadders,
+    rankedLegends: rankedLegendsWith(ranked, legendPlaces),
     seasonStarts,
     ladderSeasons,
     legendPlaces,

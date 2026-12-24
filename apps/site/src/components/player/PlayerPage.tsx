@@ -37,6 +37,7 @@ export function PlayerPage(props: PlayerPageProps) {
   const {
     player,
     homeLadders,
+    rankedLegends,
     seasonStarts,
     ladderSeasons,
     legendPlaces,
@@ -49,7 +50,6 @@ export function PlayerPage(props: PlayerPageProps) {
   const standing = rankedStanding(player.currentSeason) ?? undefined
   const snapshot = player.currentSeason?.snapshot
   const legends = player.career?.snapshot?.legends ?? []
-  const rankedLegends = snapshot?.rankedLegends ?? []
 
   return (
     <div className={`${columns} ${widePage}`}>

@@ -40,6 +40,7 @@ function placeAt(region: number, global: number): LegendPlace {
     region: 'EU',
     rating: 1955,
     peakRating: 1999,
+    tier: 'Platinum 5',
     wins: 6,
     games: 10,
     seenAt: '2026-12-24T12:00:00.000Z',
@@ -111,8 +112,8 @@ describe("a player's places on their legends", () => {
     await mount([placeAt(50, 101)])
 
     expect(await openedLinks()).toEqual([
-      ['#50 EU', '/leaderboard?legend=wu+shang&region=EU&found=7'],
-      ['#101 Global', '/leaderboard?legend=wu+shang&region=all&page=3&found=7'],
+      ['#50 EU', '/leaderboard?legend=wu+shang&region=EU&found=7#row-7'],
+      ['#101 Global', '/leaderboard?legend=wu+shang&region=all&page=3&found=7#row-7'],
     ])
   })
 

@@ -58,10 +58,12 @@ function LegendCard({ legend, ranked, place }: SeenLegend) {
         <div className="mt-2.5 flex items-center gap-2.5 border-t border-line/50 pt-2.5">
           <img src={rankBanner(ranked.tier)} alt="" className="h-9 w-6 shrink-0 object-contain" />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-text">{tierName(ranked.tier)}</div>
+            <div className="flex items-baseline justify-between gap-2.5">
+              <div className="min-w-0 truncate text-sm font-semibold text-text">{tierName(ranked.tier)}</div>
+              <div className="numeric text-sm font-bold text-strong">{formatGrouped(ranked.rating)}</div>
+            </div>
             {place && <LegendPlaces place={place} />}
           </div>
-          <div className="numeric text-sm font-bold text-strong">{formatGrouped(ranked.rating)}</div>
         </div>
       )}
     </>

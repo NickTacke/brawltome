@@ -60,6 +60,7 @@ const adaPlace = {
   region: 'EU',
   rating: 1979,
   peakRating: 2002,
+  tier: 'Diamond',
   wins: 92,
   games: 171,
   seenAt: observedAt,
@@ -205,7 +206,9 @@ describe('loadPlayer', () => {
   })
 
   test('returns null for a player we never saw, which is no error', async () => {
-    stubApi({ ...healthyAnswers(), '/players/7': { status: 404, body: {} } })
+    const neverSeen = { status: 404, body: {} }
+
+    stubApi({ ...healthyAnswers(), '/players/7': neverSeen, [placesPath]: neverSeen })
 
     expect(await loadPlayer(7)).toBeNull()
     expect(siteTelemetry.logger.error).not.toHaveBeenCalled()
@@ -364,6 +367,12 @@ describe('loadPlayer', () => {
 
     stubApi(failing(placesPath))
     expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, legendPlaces: [] })
+  })
+
+  test('a place brings the rating it is by', async () => {
+    stubApi(healthyAnswers())
+
+    expect((await loadPlayer(7))?.rankedLegends).toMatchObject([{ legendNameKey: 'ada', rating: 1979 }])
   })
 
   test("returns the player's esports profile", async () => {

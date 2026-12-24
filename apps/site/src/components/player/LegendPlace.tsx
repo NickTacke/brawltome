@@ -2,6 +2,7 @@ import type { PlayerLegendPlacesContract } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import type { BoardRegion } from '../home/home-filters'
 import { defaultRegion, parseRegion } from '../home/home-filters'
+import { rowElementId } from '../leaderboard/board-row'
 import type { LeaderboardSearch } from '../leaderboard/leaderboard-search'
 import { defaultPageSize } from '../leaderboard/leaderboard-search'
 import { Place } from './Placement'
@@ -44,30 +45,38 @@ function searchOfRow({ legend, region, place, playerId }: BoardRow): Leaderboard
   return { legend, region, page: page > 1 ? page : undefined, found: playerId }
 }
 
-const placeLink = 'underline-offset-2 hover:underline focus-visible:underline'
+type PlaceLinkProps = { row: BoardRow; legendTitle: string; where: string }
+
+function PlaceLink({ row, legendTitle, where }: PlaceLinkProps) {
+  const text = `#${formatGrouped(row.place)}`
+
+  return (
+    <Link
+      to="/leaderboard"
+      search={searchOfRow(row)}
+      hash={rowElementId(row.playerId)}
+      hashScrollIntoView={{ block: 'center' }}
+      aria-label={`${text} ${where} on the ${legendTitle} leaderboard`}
+      className="underline-offset-2 hover:underline focus-visible:underline"
+    >
+      <Place where={where}>{text}</Place>
+    </Link>
+  )
+}
 
 type LegendPlaceLinksProps = { place: LegendPlace; legendKey: string; playerId: number }
 
-export function LegendPlaceLinks({ place: { region, rank }, legendKey, playerId }: LegendPlaceLinksProps) {
+export function LegendPlaceLinks({ place, legendKey, playerId }: LegendPlaceLinksProps) {
+  const { region, rank } = place
   const row = { legend: legendKey, playerId }
-  const ownRegion = parseRegion(region) ?? defaultRegion
+  const legendTitle = place.legend.name
+  const regionRow = { ...row, region: parseRegion(region) ?? defaultRegion, place: rank.region }
+  const globalRow = { ...row, region: defaultRegion, place: rank.global }
 
   return (
     <div className={placesLine}>
-      <Link
-        to="/leaderboard"
-        search={searchOfRow({ ...row, region: ownRegion, place: rank.region })}
-        className={placeLink}
-      >
-        <Place where={region}>{`#${formatGrouped(rank.region)}`}</Place>
-      </Link>
-      <Link
-        to="/leaderboard"
-        search={searchOfRow({ ...row, region: defaultRegion, place: rank.global })}
-        className={placeLink}
-      >
-        <Place where="Global">{`#${formatGrouped(rank.global)}`}</Place>
-      </Link>
+      <PlaceLink row={regionRow} legendTitle={legendTitle} where={region} />
+      <PlaceLink row={globalRow} legendTitle={legendTitle} where="Global" />
     </div>
   )
 }

@@ -25,6 +25,7 @@ const page: PlayerPageData = {
   homeLadders: { '1v1': null, '2v2': null, solo2v2: null },
   ladderSeasons: [],
   legendPlaces: [],
+  rankedLegends: [],
   matches: { matches: [], nextCursor: null },
   loadedAt,
 }
