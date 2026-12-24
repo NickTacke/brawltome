@@ -74,16 +74,14 @@ function FileChoice({ file, done }: MenuPartProps & { file: ReplayFile }) {
 }
 
 type SaveMenuProps = {
-  timeline: Timeline
-  step: number
   // none where the browser can't make a video, or before the match's art is there
-  video: SavedVideo | undefined
+  videos?: SaveProps & { step: number }
   file: ReplayFile | undefined
 }
 
 // everything there is to save of the match; nothing to save is no menu
-export function SaveMenu({ timeline, step, video, file }: SaveMenuProps) {
-  if (!video && !file) {
+export function SaveMenu({ videos, file }: SaveMenuProps) {
+  if (!videos && !file) {
     return null
   }
 
@@ -91,7 +89,7 @@ export function SaveMenu({ timeline, step, video, file }: SaveMenuProps) {
     <BarMenu name="Save" face="Save" className="btv-save">
       {(done) => (
         <>
-          {video ? <VideoChoices timeline={timeline} video={video} step={step} done={done} /> : null}
+          {videos ? <VideoChoices {...videos} done={done} /> : null}
           {file ? <FileChoice file={file} done={done} /> : null}
         </>
       )}

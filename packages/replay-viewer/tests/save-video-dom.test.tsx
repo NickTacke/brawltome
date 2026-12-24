@@ -7,6 +7,7 @@ import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
+import { ReplayViewer } from '../src/ReplayViewer'
 import type { Stretch } from '../src/video/stretch'
 
 // a match of 625 steps, 16 ms each
@@ -274,6 +275,25 @@ describe('saving a video', () => {
     await show({ replayFile })
     await press('Save')
     expect(rows()).toEqual(['Replay file'])
+  })
+
+  test("offers the match's own file while the match is still loading", async () => {
+    await act(async () => {
+      container = document.createElement('div')
+      document.body.append(container)
+      root = createRoot(container)
+
+      root.render(
+        <ReplayViewer
+          replay={{ state: 'parsing', id: '1' }}
+          replayFile={{ href: '/match/1/replay', fileName: 'alpha.replay' }}
+        />,
+      )
+    })
+
+    await press('Save')
+    expect(container.querySelectorAll('.btv-save-choice')).toHaveLength(1)
+    expect(container.querySelector('a.btv-save-choice')?.getAttribute('href')).toBe('/match/1/replay')
   })
 
   test('downloads the whole match under the names of who played', async () => {

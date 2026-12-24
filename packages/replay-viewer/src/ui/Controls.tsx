@@ -115,6 +115,7 @@ export function Controls(props: ControlsProps) {
   const { playback, video } = props
   // a clip or a video takes the place of what the bar says about the art, as there is room for one
   const saving = video && video.state.status !== 'idle' ? video.state : undefined
+  const videos = video ? { timeline: props.match.timeline, step: playback.step, video } : undefined
 
   return (
     <div className="btv-controls">
@@ -148,9 +149,7 @@ export function Controls(props: ControlsProps) {
           onOverlaysChange={props.onOverlaysChange}
           pageOverlay={props.pageOverlay}
         />
-        {saving ? null : (
-          <SaveMenu timeline={props.match.timeline} step={playback.step} video={video} file={props.replayFile} />
-        )}
+        {saving ? null : <SaveMenu videos={videos} file={props.replayFile} />}
         <FullscreenButton fullscreen={props.fullscreen} />
       </div>
     </div>
