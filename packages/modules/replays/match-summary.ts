@@ -18,7 +18,7 @@ export type SummaryRow = {
   parsedAt: Date
 }
 
-export type ListedRow = SummaryRow & { playedAt: Date | null }
+export type ListedRow = SummaryRow & { playedAt: Date | null; arrivedAt: Date | null }
 
 export type SummaryPlayer = {
   matchId: string
@@ -103,6 +103,7 @@ export function listedMatchOf(
   return {
     ...summary,
     playedAt: row.playedAt?.toISOString() ?? null,
+    arrivedAt: row.arrivedAt?.toISOString() ?? null,
     players: summary.players.map((player) => ({ ...player, bestString: bestStrings.get(player.slot) ?? null })),
   }
 }

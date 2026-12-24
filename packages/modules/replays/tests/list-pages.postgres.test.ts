@@ -221,6 +221,48 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     expect(matches.every((match) => matchSummarySchema.safeParse(match).success)).toBe(true)
   })
 
+  async function arrivedOn(id: string, at: Date): Promise<string> {
+    await database.sql`
+      UPDATE replays.replay_files SET created_at = ${at}
+      WHERE digest = (SELECT digest FROM replays.matches WHERE id = ${id})
+    `
+
+    return id
+  }
+
+  async function uploadOf(matchId: string): Promise<void> {
+    const accountId = randomUUID()
+
+    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+
+    await database.sql`
+      WITH upload AS (
+        INSERT INTO replays.uploads (account_id, digest, byte_size, status)
+        SELECT ${accountId}, digest, 64, 'done' FROM replays.matches WHERE id = ${matchId} RETURNING id
+      )
+      INSERT INTO replays.match_uploads (match_id, upload_id) SELECT ${matchId}, id FROM upload
+    `
+  }
+
+  test('a match only another site sent carries when it arrived', async () => {
+    const sent = await arrivedOn(await stored({ parsedAt: day(9) }), day(8.9))
+    const timed = await arrivedOn(await stored({ parsedAt: day(8), playedAt: day(7) }), day(7.9))
+    const uploaded = await arrivedOn(await stored({ parsedAt: day(6) }), day(5.9))
+    // listed at the end of its patch, which it came in after
+    const late = await arrivedOn(await stored({ parsedAt: day(5), listedAt: day(2) }), day(4.9))
+
+    await uploadOf(uploaded)
+
+    const { matches } = await yours()
+
+    expect(matches.map((match) => [match.id, match.arrivedAt])).toEqual([
+      [sent, day(8.9).toISOString()],
+      [timed, null],
+      [uploaded, null],
+      [late, null],
+    ])
+  })
+
   test("a page of everyone's list reads an index in its order, however many matches there are", async () => {
     await database.sql`
       INSERT INTO replays.replay_files (digest, byte_size)

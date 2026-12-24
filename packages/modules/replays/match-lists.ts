@@ -8,6 +8,7 @@ import type { MatchFilter } from './match-search'
 import { isInFilter } from './match-search'
 import type { ListedRow } from './match-summary'
 import { listedMatchOf, listedPlayersOf } from './match-summary'
+import { arrivalOf } from './match-times'
 import { isHidden } from './match-visibility'
 
 // the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. all go by
@@ -53,7 +54,8 @@ export async function listMatches(
     SELECT match.id, match.patch, match.map_id AS "mapId", match.map_name AS "mapName", match.mode_name AS "modeName",
       match.queue, match.is_ranked AS "isRanked", match.is_custom AS "isCustom", match.has_teams AS "hasTeams",
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",
-      match.played_at AS "playedAt", (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
+      match.played_at AS "playedAt", ${arrivalOf(sql)} AS "arrivedAt",
+      (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
     FROM replays.matches AS match
     WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND ${isListed} AND ${isInFilter(sql, filter)}
       ${cursor ? sql`AND (match.listed_at, match.id) < (${cursorTime(sql, cursor)}, ${cursor.id}::uuid)` : sql``}

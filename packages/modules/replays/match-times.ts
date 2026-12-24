@@ -96,6 +96,17 @@ async function settleTimes(transaction: TransactionSql, matchIds: string[], peri
   `
 }
 
+// when the replay api was sent the file of `match`, for a match nothing else tells the time of. most sites send a replay
+// as its match ends, but an upload by hand comes whenever, so a match somebody uploaded has none, and neither has one
+// that came in after its patch had ended. counted for the same reason as in `isHidden`
+export function arrivalOf(sql: Sql): Fragment {
+  return sql`(
+    SELECT file.created_at FROM replays.replay_files AS file
+    WHERE file.digest = match.digest AND file.created_at <= match.listed_at AND match.played_at IS NULL
+      AND (SELECT count(*) FROM replays.match_uploads WHERE match_id = match.id) = 0
+  )`
+}
+
 // the earliest time its uploads say counts, as a copied file only ever has a later one. a time outside the period of
 // its patch, or after the match was read, is a copy or a wrong clock. without one that counts the match is as old as it
 // can be sure to be: read already, and before the next patch
