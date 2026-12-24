@@ -40,6 +40,7 @@ play. The same buttons after the same reset always play out the same.
 | | |
 | --- | --- |
 | `game.reset(start?)` | back to the beginning, with a `weapon` and `damage` for each player if you like. It gives the first moment |
+| `game.give(slot, { weapon, damage })` | the same halfway through, such as for a player who respawned and lost both |
 | `game.hold(slot, buttons)` | what a player holds from now on. The first player is slot 1, on the left. `{ isNeutralFirst: false }` turns off the game's "Prioritize neutral over side" |
 | `game.step()` | one step on, as a moment |
 | `game.about` | the patch, the players and the weapons each can start with |

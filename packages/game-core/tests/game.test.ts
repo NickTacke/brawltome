@@ -35,6 +35,22 @@ describe('a game', () => {
     expect(told(game.reset())).toBe('step 1, one 0, two 0, hurt 0, with S, read 9')
   })
 
+  test('gives a player a weapon or damage halfway through', async () => {
+    const game = await openGame(tinyFiles().files)
+
+    game.reset()
+    game.give(1, { weapon: 'Hammer' })
+    expect(told(game.step())).toBe('step 2, one 0, two 0, hurt 0, with H, read 9')
+
+    game.give(2, { damage: 5 })
+    expect(told(game.step())).toBe('step 3, one 0, two 0, hurt 5, with H, read 9')
+
+    // the one the match began with too, which a reset has no need to set
+    game.give(1, { weapon: 'Sword' })
+    expect(told(game.step())).toContain('with S')
+    expect(() => game.give(2, { weapon: 'Bow' })).toThrow('Cassidy has no Bow here')
+  })
+
   test('throws once the match is over, and a reset or a restart goes on', async () => {
     const game = await openGame(tinyFiles().files)
 

@@ -21,6 +21,8 @@ export type Game = {
   about: AboutGame
   // back to the saved moment, with both players standing there. the same buttons after it always play out the same
   reset: (start?: Start) => Moment
+  // between steps, such as to a player who respawned, which leaves them with neither
+  give: (slot: Slot, what: PlayerStart) => void
   // held until told otherwise
   hold: (slot: Slot, buttons: Iterable<Button>, options?: HoldOptions) => void
   // one step on, which is 16 ms of the game. throws a GameStopped: `over` after the match's end, which a reset starts
@@ -71,6 +73,16 @@ export async function openGame(files: GameFiles, { isEarly = false }: OpenOption
 
   const step = () => momentOf(readLook(module.step()))
 
+  const playerOf = (slot: Slot): AboutPlayer => {
+    const player = known.players.find((one) => one.slot === slot)
+
+    if (!player) {
+      throw new Error(`the game has no player ${slot}`)
+    }
+
+    return player
+  }
+
   const startPlayer = (player: AboutPlayer, { weapon, damage = 0 }: PlayerStart) => {
     if (weapon !== undefined && weaponOf(player, weapon) !== player.weapon) {
       module.setWeapon(player.slot, weapon)
@@ -91,6 +103,15 @@ export async function openGame(files: GameFiles, { isEarly = false }: OpenOption
       }
 
       return step()
+    },
+    give: (slot, { weapon, damage }) => {
+      if (weapon !== undefined) {
+        module.setWeapon(slot, weaponOf(playerOf(slot), weapon))
+      }
+
+      if (damage !== undefined) {
+        module.setDamage(slot, damage)
+      }
     },
     hold: (slot, buttons, { isNeutralFirst = true } = {}) => module.hold(slot, bitsOf(buttons, isNeutralFirst)),
     step,
