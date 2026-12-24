@@ -1,46 +1,35 @@
 import type { EsportsProfile } from '../../../server/load-player'
-import type { FilterOption } from '../../FilterSelect'
-import { FilterSelect } from '../../FilterSelect'
 import type { EsportsMode } from './esports-format'
 import { formatEarnings } from './esports-format'
 
-export type ModeFilter = 'all' | EsportsMode
-
-const modeOptions: Array<FilterOption<ModeFilter>> = [
-  { value: 'all', label: 'All' },
-  { value: '1v1', label: '1v1' },
-  { value: '2v2', label: '2v2' },
-]
-
-const figure = 'text-2xl leading-none font-bold tracking-tight text-strong tabular-nums'
-const figureNote = 'text-sm font-semibold text-soft'
-
-export function hasHeadline(esports: EsportsProfile): boolean {
-  return esports.rankings.length > 0 || esports.earnings !== null
+type EsportsHeadlineProps = {
+  rankings: EsportsProfile['rankings']
+  earnings: number | null
+  // the one mode shown, null when both are
+  mode: EsportsMode | null
 }
 
-export function EsportsHeadline({ esports }: { esports: EsportsProfile }) {
+const figure = 'font-bold text-strong'
+
+export function EsportsHeadline({ rankings, earnings, mode }: EsportsHeadlineProps) {
+  const shown = rankings.filter((ranking) => mode === null || ranking.mode === mode)
+
+  if (shown.length === 0 && earnings === null) {
+    return null
+  }
+
   return (
-    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-      {esports.rankings.map((ranking) => (
-        <span key={ranking.mode} className="whitespace-nowrap">
-          <span className={figure}>PR {ranking.rank}</span>{' '}
-          <span className={figureNote}>
-            {ranking.region} {ranking.mode}
-          </span>
+    <p className="numeric flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm whitespace-nowrap text-soft">
+      {shown.map((ranking) => (
+        <span key={ranking.mode}>
+          <span className={figure}>PR {ranking.rank}</span> {ranking.region} {ranking.mode}
         </span>
       ))}
-      {esports.earnings !== null && (
-        <span className="whitespace-nowrap">
-          <span className={figure}>{formatEarnings(esports.earnings)}</span> <span className={figureNote}>earned</span>
+      {earnings !== null && (
+        <span>
+          <span className={figure}>{formatEarnings(earnings)}</span> earned
         </span>
       )}
-    </div>
+    </p>
   )
-}
-
-type ModeSelectProps = { mode: ModeFilter; onMode: (mode: ModeFilter) => void }
-
-export function ModeSelect({ mode, onMode }: ModeSelectProps) {
-  return <FilterSelect label="Mode" value={mode} options={modeOptions} onChange={onMode} />
 }
