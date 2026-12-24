@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe('PlayerLink', () => {
-  // the router preloads on hover, and each player page is six internal reads
+  // a roster has dozens of rows, and each player page is six internal reads
   test('does not load a player when a roster row is hovered', () => {
     const link = PlayerLink({ playerId: 7, className: '', children: null })
 
