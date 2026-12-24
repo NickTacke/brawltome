@@ -8,11 +8,10 @@ import { wayBack } from './way-back'
 
 const justHitSteps = 70
 
-// near the end of the saved match the game grows its biggest table in one step, and most of that memory is in no
-// download. so it starts over before that, when nobody minds if it can: while someone is out, or with both standing
+// it starts over before the match's time is up, when nobody minds if it can: while someone is out, or with both standing
 // there for two seconds
-const lastSteps = 1000
-const nearLastSteps = 2200
+const lastSteps = 300
+const nearLastSteps = 1500
 const quietSteps = 125
 // 28 steps after somebody's last stock the game ends the match and writes its replay, which takes seconds. so it starts
 // over just before, with the knockout seen

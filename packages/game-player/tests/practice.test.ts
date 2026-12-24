@@ -177,9 +177,9 @@ describe('practice', () => {
     const isOutAt = (from: number) => (moment: Moment, step: number) =>
       step >= from ? momentAt(step, knockedOut) : moment
 
-    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(6501)
-    expect(stepsUntilReset(fakeGame(isOutAt(7000)), ['left'], 9000)).toBe(6999)
-    expect(stepsUntilReset(fakeGame(), ['left'], 9000)).toBe(7701)
+    expect(stepsUntilReset(fakeGame(), [], 9000)).toBe(7201)
+    expect(stepsUntilReset(fakeGame(isOutAt(7500)), ['left'], 9000)).toBe(7499)
+    expect(stepsUntilReset(fakeGame(), ['left'], 9000)).toBe(8401)
   })
 
   test('starts over after a last stock, before the game ends its match', () => {
