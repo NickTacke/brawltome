@@ -155,7 +155,8 @@ export function RatingHistory(props: RatingHistoryProps) {
             countMatches={(days) => matchesOf(days).length}
             isCountOpen={pages !== null}
             picked={part}
-            onPick={(days) => setPicked(days === part ? null : { mode, seasonId: line.id, part: days })}
+            // by its key, as each width of the graph has its own parts
+            onPick={(days) => setPicked(days.key === part?.key ? null : { mode, seasonId: line.id, part: days })}
             onSelectSeason={setSeasonId}
           />
         )}
