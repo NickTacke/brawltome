@@ -1,7 +1,6 @@
-import type { ClanBoardFindContract, ClanBoardOrder, GuildsAnswerContract } from '@brawltome/contracts'
-import { clanBoardFindSchema, guildsAnswerSchema, mainLegendKey } from '@brawltome/contracts'
+import type { ClanBoardOrder, FoundGuildsContract, GuildsAnswerContract } from '@brawltome/contracts'
+import { foundGuildsSchema, guildsAnswerSchema, mainLegendKey } from '@brawltome/contracts'
 import { guildBoardPageSize } from '../components/guilds/guild-board-search'
-import { fixEncoding } from '../lib'
 import { readApi } from './api'
 import { readOptional } from './optional-read'
 import { logFailure } from './telemetry'
@@ -15,16 +14,7 @@ export type GuildStanding = PublicStanding & {
 
 export type GuildBoardPage = Pick<GuildsAnswerContract, 'guilds'> & { standings: GuildStanding[] }
 
-export type FoundGuild = {
-  id: number
-  name: string
-  tier: number
-  place: number
-  // the page of the board it is on
-  page: number
-  // the number the board is ranked by
-  value: number | null
-}
+export type FoundGuild = FoundGuildsContract[number]
 
 // a short limit, the visitor is waiting with the field open
 const findTimeoutMs = 5_000
@@ -44,33 +34,11 @@ export async function loadGuildBoard(order: ClanBoardOrder, page: number): Promi
   return board && { guilds: board.guilds, standings: board.standings.map(withLegend) }
 }
 
-function toFoundGuild(guild: ClanBoardFindContract[number], order: ClanBoardOrder): FoundGuild {
-  const values: Record<ClanBoardOrder, string | number | null> = {
-    lastWeek: guild.lastWeekPoints,
-    allTime: guild.guildPoints,
-    xp: guild.lifetimeXp,
-    averageElo: guild.averageRating,
-  }
-
-  const value = values[order]
-
-  return {
-    id: guild.clanId,
-    name: fixEncoding(guild.clanName),
-    tier: guild.tier,
-    place: guild.place,
-    page: guild.page,
-    value: value === null ? null : Number(value),
-  }
-}
-
 export async function loadGuildFind(order: ClanBoardOrder, text: string): Promise<FoundGuild[]> {
   const path = `/clans/board/find?order=${order}&text=${encodeURIComponent(text)}`
 
   try {
-    const found = await readApi(path, clanBoardFindSchema, 'find on guild board', { timeoutMs: findTimeoutMs })
-
-    return found.map((guild) => toFoundGuild(guild, order))
+    return await readApi(path, foundGuildsSchema, 'find on guild board', { timeoutMs: findTimeoutMs })
   } catch (error) {
     // the message reaches the browser, so the detail only goes to the server log
     logFailure('site.guild_find.load_failed', error)

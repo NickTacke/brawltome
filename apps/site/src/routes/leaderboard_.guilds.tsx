@@ -5,6 +5,7 @@ import { GuildFind } from '../components/guilds/GuildFind'
 import type { GuildOrder } from '../components/guilds/guild-board-search'
 import {
   defaultGuildOrder,
+  guildBoardPageOf,
   guildBoardPageSize,
   lastGuildBoardPage,
   parseGuildBoardSearch,
@@ -44,11 +45,13 @@ function Guilds() {
     void navigate({ search: ({ by }) => ({ by, page: nextPage > 1 ? nextPage : undefined }) })
   }
 
-  function openGuild(guild: FoundGuild) {
+  function openGuild({ guild, position }: FoundGuild) {
+    const guildPage = guildBoardPageOf(position)
+
     showOnceLoaded(guild.id)
 
     void navigate({
-      search: ({ by }) => ({ by, page: guild.page > 1 ? guild.page : undefined, found: guild.id }),
+      search: ({ by }) => ({ by, page: guildPage > 1 ? guildPage : undefined, found: guild.id }),
       resetScroll: false,
     })
   }

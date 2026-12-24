@@ -5,7 +5,7 @@ import { guildOrders } from './guild-board-search'
 import { numberColumns, numberVisibility } from './number-columns'
 import { RepeatedGuildLink } from './RepeatedGuildLink'
 
-function numberOf(guild: GuildContract, column: GuildOrder): number | null {
+export function numberOf(guild: GuildContract, column: GuildOrder): number | null {
   const numbers = {
     lastWeek: guild.lastWeek.guildPoints,
     allTime: guild.guildPoints,

@@ -33,20 +33,20 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `domain/`: types and rules (parsing the source, provenance, publication results). No database code.
 - `db/`: `tables.ts` and one file per use case, for example `get-clan-profile.ts` and `publish-roster.ts`.
   `postgres-clans.ts` binds them to a database.
-- `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts`,
-  `read-clan-standing.ts`, `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and
-  turn the result into the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
-  already read. `guilds.ts` holds the public procedures, `map-guild.ts` their shape, `input-rules.ts` what they say about
-  a wrong input and `reference.ts` their part of the docs.
+- `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts` and
+  `find-guilds.ts` call the `db/` use cases with the database and turn the result into the shape they answer.
+  `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has already read.
+  `guilds.ts` holds the public procedures, `map-guild.ts` their shape, `input-rules.ts` what they say about a wrong
+  input and `reference.ts` their part of the docs.
 - `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
   the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
-  `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
-  snapshot job, `clan-weekly-snapshot-contract.ts` its kind and empty payload, and `clan-weekly-snapshot-schedule.ts`
-  its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts` fetches one guild with its retries,
-  and `weekly-snapshot-failure.ts` decides what a failed attempt does. `clan-leaderboard-job.ts` and
-  `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in `clan-leaderboard-contracts.ts`
-  and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the rating step
-  of the refresh job. `source-admission.ts` tells a failed admission from a failing source.
+  `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the
+  weekly snapshot job, `clan-weekly-snapshot-contract.ts` its kind and empty payload, and
+  `clan-weekly-snapshot-schedule.ts` its schedule type and the function that keeps it. `weekly-snapshot-fetch.ts`
+  fetches one guild with its retries, and `weekly-snapshot-failure.ts` decides what a failed attempt does.
+  `clan-leaderboard-job.ts` and `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in
+  `clan-leaderboard-contracts.ts` and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the
+  rating step of the refresh job. `source-admission.ts` tells a failed admission from a failing source.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -82,29 +82,24 @@ Everything other packages may import is exported from `index.ts`, and only what 
 | --------------------------- | ----------------------------------------- | ------------------------------------------------------ |
 | `clan.byId`                 | `GET /v1/clans/{id}`                      | the clan profile, or null if never fetched             |
 | `clan.membershipByPlayerId` | `GET /v1/players/{id}/clan`               | the player's clan, its tier and weekly rank, or null   |
-| `clan.standingById`         | `GET /v1/clans/{id}/standing`             | the clan's ranks and tier, or null                     |
-| `clan.rankedList`           | `GET /v1/clans?page=n`                    | 30 stored clans per page, ranked by guild points       |
-| `clan.board`                | `GET /v1/clans/board?order=o&page=n`      | 30 guilds per page of the guild leaderboard            |
-| `clan.findOnBoard`          | `GET /v1/clans/board/find?order=o&text=t` | up to 7 guilds of it, by place or name                 |
+| `clan.findOnBoard`          | `GET /v1/clans/board/find?order=o&text=t` | up to 7 guilds of the leaderboard, by place or name    |
 | `clan.guild`                | `GET /v1/guilds/{id}`                     | a guild with its places and members, for anyone's key  |
 | `clan.guilds`               | `GET /v1/guilds?order=o&page=n&perPage=p` | up to 100 guilds of the leaderboard, for anyone's key  |
 
-All are also served at `/rpc/clan/*`. The first six use `internalProcedure` from `@brawltome/foundation`, so they need the
-internal secret. `clan.guild` and `clan.guilds` are in the [public docs](https://api.brawltome.app/docs/reference/guilds):
-they take a key, or the internal secret without one. They read the same rows as `clan.board`, so a guild has the same
-place on both, and they never fetch or refresh anything.
+All are also served at `/rpc/clan/*`. The first three use `internalProcedure` from `@brawltome/foundation`, so they
+need the internal secret. `clan.guild` and `clan.guilds` are in the [public
+docs](https://api.brawltome.app/docs/reference/guilds): they take a key, or the internal secret without one. They read
+the same rows as `clan.findOnBoard`, so a guild has the same place on both, and they never fetch or refresh anything.
+The site reads its guild pages and rankings from them.
 
-`clan.rankedList` takes its rank over every clan with a profile, and a clan with no guild points comes last with no
-rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`.
-
-`clan.board` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
+`clan.guilds` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
 are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
 elo those with at least 10 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
 it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing or still being counted.
 
-`clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows. Its `weekRank`, and the one of
-`clan.membershipByPlayerId`, is the game's own from the newest `leaderboard_ranks`, null for a clan outside its top 2,000.
-A clan's `tier` follows from its current xp (`domain/clan-tier.ts`).
+A guild's lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`. Its rank of last
+week, and the `weekRank` of `clan.membershipByPlayerId`, is the game's own from the newest `leaderboard_ranks`, null
+for a clan outside its top 2,000. A clan's `tier` follows from its current xp (`domain/clan-tier.ts`).
 
 ## Refresh
 
@@ -195,4 +190,4 @@ without a `completed_at`, which Last week reads as no figure.
 Last week is the latest completed week's points minus the points of the week seven days before it, which must have
 completed too, so the first figure appears a week after the second run. A clan whose points went down gets no figure,
 since that isn't a week of earned points. No clan gets one once the latest completed week is more than 14 days old.
-`clan.standingById` serves it as `lastWeekPoints`, with its rank among the clans that have a figure as `lastWeekRank`.
+`clan.guild` and `clan.guilds` serve it as the points of `lastWeek`.
