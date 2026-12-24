@@ -22,7 +22,7 @@ const OTHER_TORSO_X = 10
 
 const FACING_RIGHT: Matrix = [1, 0, 0, 1, 40, 60]
 const FACING_LEFT: Matrix = [-1, 0, 0, 1, 40, 60]
-const TILTED_LEFT: Matrix = [-0.6, 0.8, 0.8, 0.6, 40, 60]
+const TILTED_LEFT: Matrix = [0.6, -0.8, -0.8, -0.6, 40, 60]
 
 const group = {
   format: 3,
