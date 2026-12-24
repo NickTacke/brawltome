@@ -102,8 +102,9 @@ export const discoveryOutbox = clansSchema.table('discovery_outbox', {
   deliveredAt: timestamp('delivered_at', { withTimezone: true }),
 })
 
-// one row per week the snapshot job has started; last_clan_id is where the job carries on, source_down_since is when
-// the guilds started failing in a row, and only weeks with a completed_at feed the Last week figure
+// one row per week the snapshot job has started, under the Thursday that week starts; last_clan_id is where the job
+// carries on, source_down_since is when the guilds started failing in a row, and only weeks with a completed_at feed the
+// Last week figure
 export const weeklySnapshotRuns = clansSchema.table('weekly_snapshot_runs', {
   weekStarting: date('week_starting', { mode: 'string' }).primaryKey(),
   lastClanId: integer('last_clan_id').notNull().default(0),
@@ -111,8 +112,8 @@ export const weeklySnapshotRuns = clansSchema.table('weekly_snapshot_runs', {
   completedAt: timestamp('completed_at', { withTimezone: true }),
 })
 
-// a clan's guild points as the snapshot job fetched them in that week; source_rank is the rank V1 sent with them,
-// kept so the Last week rank can be checked against the game's
+// a clan's guild points at the start of that week, as the snapshot job fetched them; source_rank is the rank V1 sent with
+// them, kept so the Last week rank can be checked against the game's
 export const weeklySnapshots = clansSchema.table(
   'weekly_snapshots',
   {

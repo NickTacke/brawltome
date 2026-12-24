@@ -1,9 +1,9 @@
 import type { EsportsProfile, EsportsResult } from './profile'
 
 const highlightCount = 4
-// a highlight is a finish worth leading with; below top 8 a result only goes in the row of the rest
+// a highlight is a finish worth opening first
 const highlightCutoff = 8
-// the cards show how a player does now, so an old peak doesn't hold them for years
+// visitors look at how a player does now, so an old peak doesn't take the places for years
 const recentWindowSeconds = 365 * 24 * 60 * 60
 
 // a deeper run at a bigger event first; the importance already puts the higher tier first on an equal score, see
@@ -17,9 +17,7 @@ function newestFirst(left: EsportsResult, right: EsportsResult): number {
 }
 
 // the four top-8 finishes of the 365 days before now with the highest importance, and when fewer than four are that
-// recent, the newest older top 8s after them. the site picks them again from the importance this sends, in
-// apps/site/src/components/player/esports/EsportsSection.tsx, and the two must agree, or a card shows up whose sets
-// the refresh never fetched
+// recent, the newest older top 8s after them. the refresh fetches their sets first, the backfill those of the rest
 export function pickHighlights(results: EsportsResult[], now: Date): EsportsResult[] {
   const recentSince = Math.floor(now.getTime() / 1000) - recentWindowSeconds
   const topEight = results.filter((result) => result.placement <= highlightCutoff)
@@ -30,7 +28,7 @@ export function pickHighlights(results: EsportsResult[], now: Date): EsportsResu
   return [...recent, ...older].slice(0, highlightCount)
 }
 
-// the events that lead the All, 1v1 and 2v2 filters, each listed once
+// the highlights of all results, of 1v1 and of 2v2, each event listed once
 export function highlightTournamentIds(profile: EsportsProfile, now: Date): string[] {
   const filters = [
     profile.results,

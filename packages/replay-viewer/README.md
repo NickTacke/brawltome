@@ -252,8 +252,9 @@ step shown, and both its ends can be dragged on the seek line. The video is made
 downloaded there, so it costs you nothing and is never uploaded. The match keeps playing meanwhile.
 
 It is 1280 × 720 at 60 frames a second and shows what the viewer shows: the camera, the overlays and your
-`drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB, and a long match stays under 100 MB, the most
-Discord plays. A video that reaches the end of the match stays there for two seconds.
+`drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB. One of up to 57 seconds is made to fit in 20 MB,
+which Discord takes without Nitro. A longer one gets the best picture again and is kept under 100 MB, the most Discord
+plays. A video that reaches the end of the match stays there for two seconds.
 
 The menu isn't there in a browser that can't make H.264 video, or before the match's art has loaded. To leave it out,
 hide `.btv-save`.
@@ -283,7 +284,8 @@ if (await canMakeVideo()) {
 | Option | |
 | --- | --- |
 | `clip` | the steps to save, kept inside the match and at least a second long. The whole match without it |
-| `onProgress` | the percent that is done, each time it goes up |
+| `maxBytes` | the most the file may be, such as `20_000_000`. A long video in a small file gets blocky, and one that can't be made this small rejects |
+| `onProgress` | the percent that is done, each time it goes up. It starts over when the video came out too big and is made again |
 | `signal` | stops it, and the promise rejects with the signal's reason |
 
 It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
@@ -388,6 +390,11 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
+
+## Updating from 0.12
+
+- The bar has a Save menu that makes an mp4 of the match or a clip, where the visitor's browser can. It shows by
+  itself; hide `.btv-save` to leave it out.
 
 ## Updating from 0.11
 

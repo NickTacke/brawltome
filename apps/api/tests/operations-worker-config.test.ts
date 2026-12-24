@@ -213,7 +213,7 @@ describe('operations worker configuration', () => {
     })
   })
 
-  test('defines one weekly clan snapshot schedule, due on Thursdays after the reset', () => {
+  test('defines one weekly clan snapshot schedule, due on Wednesdays while guild points stand still', () => {
     const definition = clanWeeklySnapshotScheduleDefinition()
 
     expect(definition).toEqual({
@@ -221,13 +221,13 @@ describe('operations worker configuration', () => {
       operationKeyPrefix: 'clans:weekly-snapshot',
       workClass: 'maintenance',
       intervalMs: 7 * 24 * 60 * 60 * 1000,
-      firstDueAt: '2026-11-19T10:30:00.000Z',
+      firstDueAt: '2026-12-30T10:30:00.000Z',
       payload: {},
       provenance: { source: 'clan-weekly-snapshot-schedule', requestedBy: 'guild-last-week' },
       maxAttempts: 20,
     })
 
-    expect(new Date(definition.firstDueAt).getUTCDay()).toBe(4)
+    expect(new Date(definition.firstDueAt).getUTCDay()).toBe(3)
   })
 
   test('reads the guild leaderboard every three hours and refreshes its guilds every five minutes', () => {

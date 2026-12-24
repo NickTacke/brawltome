@@ -16,7 +16,7 @@ The `clans` schema. The tables are described in `db/tables.ts`:
 - `discovery_state`: one row with the source version
 - `discovery_outbox`: one event per changed clan, for the discovery projection
 - `weekly_snapshot_runs`: one row per week the weekly snapshot job has started, and how far it got
-- `weekly_snapshots`: each clan's guild points in each week
+- `weekly_snapshots`: each clan's guild points at the start of each week
 - `ratings`: what each clan's members on this season's 1v1 ladder add up to: average rating, how many hold each rank, and
   the best player
 - `leaderboard_ranks`: the game's own weekly guild ranking, the top 2,000 as last read on each day, each with its rank
@@ -100,7 +100,7 @@ rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `x
 `clan.board` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
 are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
 elo those with at least 10 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
-it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing.
+it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing or still being counted.
 
 `clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows. Its `weekRank`, and the one of
 `clan.membershipByPlayerId`, is the game's own from the newest `leaderboard_ranks`, null for a clan outside its top 2,000.
@@ -159,8 +159,13 @@ The `clan-weekly-snapshot` job runs once a week in the maintenance work class. I
 stats from V1, in clan id order with a pause between calls, and does two things with each answer:
 
 1. publishes the profile the same way a refresh does, so guild points and lifetime xp stay fresh for every clan
-2. saves the clan's guild points in `weekly_snapshots`, under the day the schedule window came due, with the rank V1
+2. saves the clan's guild points in `weekly_snapshots`, under the Thursday of the week they open, with the rank V1
    sent alongside them so the Last week rank can be checked against the game's
+
+The game's guild week starts on Thursday at 09:00 UTC, and for the 24 hours before that nobody earns guild points. This
+was measured on 23 and 24 December 2026: 2,188 guilds read during that day, most of them twice, and none had changed. So
+the job comes due on Wednesday at 10:30 UTC. It takes about nine hours and finishes before the new week. Counts before
+30 December 2026 ran on Thursday and hold some points of the week they open.
 
 Both writes carry `trigger: 'weekly-snapshot'` in their provenance, so they can be told apart from a refresh. They
 share one transaction with moving the run past the clan, and that transaction first checks the operation's lease with

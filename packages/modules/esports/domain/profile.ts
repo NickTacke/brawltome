@@ -42,7 +42,7 @@ export type EsportsResult = {
   placement: number
   fullName: string
   heading: string
-  // a short name for a tile and the line under it, no two results of one player share both
+  // a short name and the region and year beside it, no two results of one player share both
   title: string
   meta: string
   // unix seconds
@@ -50,7 +50,7 @@ export type EsportsResult = {
   isOfficial: boolean
   isOnline: boolean
   legendKey: string | null
-  // how much the finish counts for the cards, see importance.ts
+  // how much the finish counts beside others, see importance.ts
   importance: number
   // first round first
   sets: EsportsSet[]

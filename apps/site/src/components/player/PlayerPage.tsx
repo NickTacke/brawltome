@@ -59,7 +59,7 @@ export function PlayerPage(props: PlayerPageProps) {
           history={snapshot?.ratingHistory ?? []}
           {...{ seasonStarts, ladderSeasons, matches, loadedAt }}
         />
-        {player.esports && <EsportsSection esports={player.esports} loadedAt={loadedAt} />}
+        {player.esports && <EsportsSection esports={player.esports} />}
         <LegendRoster legends={legends} rankedLegends={rankedLegends} />
         <WeaponStrip legends={legends} rankedLegends={rankedLegends} isUnarmedExcludedAtStart={isUnarmedExcluded} />
         <Teammates teams={snapshot?.fixedTeams ?? []} playerId={player.brawlhallaId} />
