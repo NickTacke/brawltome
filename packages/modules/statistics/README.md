@@ -29,9 +29,10 @@ API, in this order:
 3. Players who have played since their last read, or whose picks are older than six days, longest ago first
 
 Nobody is read twice within a day. A legend's rating is never above the player's own, so with everybody from 1800 a
-legend's best players with at least ten games are complete down to 1800. The job can read 11,520 players a day. That is
-enough for about 25,000 players from 1800, and with more of them the picks get days old. Somebody who drops below 1800 is read once more a day later, and after
-that every six days: those who reach diamond next season can then be compared with this one.
+legend's best players with at least ten games are complete down to 1800. The job can read 11,520 players a day. That
+is enough for about 25,000 players from 1800, and with more of them the picks get days old. Somebody who drops below
+1800 is read once more a day later, and after that every six days: those who reach diamond next season can then be
+compared with this one.
 
 While all jobs together made more than 1,300 calls to V1 in the last five minutes, a run reads nobody.
 

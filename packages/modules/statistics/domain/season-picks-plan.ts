@@ -19,8 +19,8 @@ const readAgainAfterMs = dayMs
 // to this Elo
 export const legendRatingFloor = 1800
 
-// of the 1,800 calls we may make to V1 in five minutes. everything together stayed below this in December 2026, so above
-// it something else needs them more
+// of the 1,800 calls we may make to V1 in five minutes. everything together stayed below this in December 2026, so
+// above it something else needs them more
 const busyV1Calls = 1_300
 
 export function isV1Busy(callsInWindow: number): boolean {
@@ -42,9 +42,9 @@ function hasChangedSince(player: SeenPlayer, standing: LadderStanding | undefine
   return player.rating !== null && player.rating >= legendRatingFloor
 }
 
-// everybody nobody has seen yet, in the order they were given in, then those who failed, and then those who have played
-// since or whose picks are old, longest ago first. nobody is read twice within a day. somebody who left the ladder's top
-// is still read every six days, so next season can be compared with how they ended this one
+// everybody nobody has seen yet, in the order they were given in, then those who failed, and then those who have
+// played since or whose picks are old, longest ago first. nobody is read twice within a day. somebody who left the
+// ladder's top is still read every six days, so next season can be compared with how they ended this one
 export function playersDue(standings: LadderStanding[], checkedPlayers: CheckedPlayer[], now: Date): LadderPlayer[] {
   const msSince = (date: Date) => now.getTime() - date.getTime()
   const onLadder = new Map(standings.map((standing) => [standing.brawlhallaId, standing]))
