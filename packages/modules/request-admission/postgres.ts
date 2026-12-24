@@ -290,10 +290,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
   }
 
   return {
-    admitActor(actor: AdmissionActor, reservationKey: string) {
-      return admitActor(actor, reservationKey)
-    },
-
+    admitActor,
     admitActorOnce,
 
     async hasActorReservation(reservationKey: string): Promise<boolean> {
