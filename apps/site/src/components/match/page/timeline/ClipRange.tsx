@@ -111,7 +111,7 @@ export function ClipRange({ clip, clock, durationMs, viewer, onSeek }: ClipRange
             aria-valuemax={Math.round(durationMs / 1000)}
             aria-valuenow={Math.round(timeOfStep(clock, picked[end]) / 1000)}
             aria-valuetext={clipClock(timeOfStep(clock, picked[end]))}
-            className={`pointer-events-auto absolute -inset-y-0.5 flex w-3 cursor-ew-resize touch-none items-center justify-center bg-strong outline-none before:absolute before:-inset-x-2 before:-inset-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${look}`}
+            className={`pointer-events-auto absolute -inset-y-0.5 flex w-3 cursor-ew-resize touch-none items-center justify-center bg-strong before:absolute before:-inset-x-2 before:-inset-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${look}`}
             onPointerDown={(event) => onPointerDown(end, event)}
             onPointerMove={(event) => onPointerMove(end, event)}
             onKeyDown={(event) => onKeyDown(end, event)}

@@ -380,7 +380,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-check { order: -1; }
 }
 /* a clip is picked on the seek line, which gets a row of its own where the bar would leave it too short to do that on */
-@container (max-width: 760px) {
+@container (max-width: 900px) {
   .btv-controls:has(.btv-seek):has(.btv-save-line[data-status='picking']) {
     flex-wrap: wrap; height: auto; padding-bottom: 6px;
   }
@@ -418,6 +418,11 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-hud-arc-edge { stroke-width: 26; }
   .btv-hud-arc-fill { stroke-width: 17; }
   .btv-hud-stocks { left: -22%; bottom: -12%; }
+  /* points have up to three digits, which would cover the face. eight players then need their two rows, as one has no
+     room left for the KO line */
+  .btv-hud-rows[data-points='true'] { flex-direction: column; gap: 5px; }
+  .btv-hud-rows[data-points='true'] .btv-hud-players { gap: 25px; }
+  .btv-hud-rows[data-points='true'] .btv-hud-stocks { left: auto; right: 82%; bottom: 14%; }
   .btv-ko { font-size: 24px; }
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
