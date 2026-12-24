@@ -1,147 +1,145 @@
-import type { UIEvent } from 'react'
+import type { FocusEvent, UIEvent } from 'react'
 import { useRef, useState } from 'react'
-import { formatGrouped, rankBanner, tierName } from '../player-format'
 import type { ChartLine } from './chart-lines'
-import type { RatingScale } from './chart-scale'
-import { barsOf, shapeOf } from './line-shape'
+import { bestLine, hasGraph } from './chart-lines'
+import { SeasonFacts, seasonRow, seasonWords } from './SeasonFacts'
+import { usePressOutside } from './use-press-outside'
 import { useRestingPoint } from './use-resting-point'
 
-const miniBarCount = 18
-const roomBelow = 0.25
+type SeasonRowProps = { line: ChartLine; isBest: boolean; isSelected: boolean; onClick: () => void }
 
-// every season on one scale, so a better one also stands higher in the list
-function scaleOfAll(lines: ChartLine[]): RatingScale {
-  const ratings = lines.flatMap(({ points }) => points.map(({ rating }) => rating))
-  const [lowest, highest] = [Math.min(...ratings), Math.max(...ratings)]
-
-  return { low: lowest - Math.max(highest - lowest, 1) * roomBelow, high: highest }
-}
-
-function MiniBars({ line, scale }: { line: ChartLine; scale: RatingScale }) {
-  const { low, high } = scale
-  const bars = barsOf(shapeOf(line.points, scale), miniBarCount)
-
-  return (
-    <span className="flex h-9 min-w-0 flex-1 items-end gap-px" aria-hidden="true">
-      {bars.map(({ index, rating, colour }) => (
-        <span
-          key={index}
-          className="min-w-0 flex-1 rounded-t-[1px] @max-[50rem]:odd:hidden"
-          style={{
-            height: `${((rating - low) / Math.max(high - low, 1)) * 100}%`,
-            backgroundColor: `color-mix(in oklab, ${colour} 55%, var(--color-ink))`,
-          }}
-        />
-      ))}
-    </span>
-  )
-}
-
-type SeasonRowProps = {
-  line: ChartLine
-  scale: RatingScale
-  isSelected: boolean
-  isBest: boolean
-  onSelect: () => void
-  onPoint: () => void
-}
-
-function SeasonRow({ line, scale, isSelected, isBest, onSelect, onPoint }: SeasonRowProps) {
-  const { title, totals } = line
+function SeasonRow({ line, isBest, isSelected, onClick }: SeasonRowProps) {
+  const isOpening = hasGraph(line)
+  const look = isOpening ? 'cursor-pointer hover:bg-raised/50' : 'cursor-default'
 
   return (
     <button
       type="button"
-      aria-pressed={isSelected}
-      onClick={onSelect}
-      onPointerEnter={({ pointerType }) => pointerType === 'mouse' && onPoint()}
-      className={`flex h-14 w-full items-center gap-3 rounded-md px-2 text-left transition-colors ${isSelected ? 'bg-raised' : 'hover:bg-raised/50'}`}
+      aria-label={seasonWords({ line, isBest })}
+      aria-pressed={isOpening ? isSelected : undefined}
+      onClick={onClick}
+      className={`${seasonRow} transition-colors focus-visible:-outline-offset-2 ${isSelected ? 'cursor-pointer bg-raised' : look}`}
     >
-      <img src={rankBanner(totals.tier)} alt={tierName(totals.tier)} className="h-11 w-8 shrink-0 object-contain" />
-      <span className="numeric w-24 shrink-0">
-        <span className="block text-xs font-semibold whitespace-nowrap text-soft">
-          {title}
-          {isBest && <span className="text-strong"> · Best</span>}
-        </span>
-        <span className="block text-lg leading-6 font-bold tracking-tight text-strong">
-          {formatGrouped(totals.peak)}
-          <span className="ml-1.5 text-xs font-semibold tracking-normal text-soft">peak</span>
-        </span>
-      </span>
-      <MiniBars line={line} scale={scale} />
+      <SeasonFacts line={line} isBest={isBest} />
     </button>
   )
 }
 
-type SeasonListProps = {
-  lines: ChartLine[]
-  selected: ChartLine
-  onSelect: (id: string) => void
-  // the one the mouse rests on, null when it leaves
-  onPoint: (id: string | null) => void
-}
+// with more seasons the button to the older ones takes the place of the last row
+const mostRows = 5
+const rowsWithButton = mostRows - 1
 
-// how many rows stand beside the graph. the button to the older ones takes the last
-const rowsInView = 5
-const rowHeightRem = 3.5
-
-// as tall as the graph beside it, and past that it scrolls
-export function SeasonList({ lines, selected, onSelect, onPoint }: SeasonListProps) {
+function useOlderSeasons(count: number) {
   const listElement = useRef<HTMLUListElement>(null)
-  const [olderCount, setOlderCount] = useState(lines.length > rowsInView ? lines.length - rowsInView + 1 : 0)
-  const point = useRestingPoint(onPoint)
-  const scale = scaleOfAll(lines)
-  const best = lines.reduce((highest, line) => (line.totals.peak > highest.totals.peak ? line : highest))
+  const [hiddenCount, setHiddenCount] = useState(count - rowsWithButton)
 
   function followScroll({ currentTarget }: UIEvent<HTMLElement>) {
     const { scrollTop, clientHeight, scrollHeight } = currentTarget
 
-    setOlderCount(Math.round(((scrollHeight - scrollTop - clientHeight) / scrollHeight) * lines.length))
+    setHiddenCount(count - Math.round(((scrollTop + clientHeight) / scrollHeight) * count))
   }
 
   function scrollOn() {
     const list = listElement.current
 
-    list?.scrollBy({ top: list.clientHeight, behavior: 'smooth' })
+    if (hiddenCount > 0) {
+      list?.scrollBy({ top: list.clientHeight, behavior: 'smooth' })
+    } else {
+      list?.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  return { listElement, hiddenCount, followScroll, scrollOn }
+}
+
+function olderLabel(hiddenCount: number): string {
+  if (hiddenCount <= 0) {
+    return 'Back to the newest'
+  }
+
+  return `${hiddenCount} older ${hiddenCount === 1 ? 'season' : 'seasons'}`
+}
+
+// a clicked row gets its focus back with the window, with no mouse on it
+function isKeyboardFocus({ target }: FocusEvent<HTMLElement>): boolean {
+  return target.matches(':focus-visible')
+}
+
+type SeasonListProps = {
+  lines: ChartLine[]
+  selected: ChartLine
+  isPointing: boolean
+  onSelect: (id: string) => void
+  // the one the mouse or the keyboard is on, null when it leaves
+  onPoint: (id: string | null) => void
+}
+
+// beside the graph, and under it on a phone
+export function SeasonList({ lines, selected, isPointing, onSelect, onPoint }: SeasonListProps) {
+  const { listElement, hiddenCount, followScroll, scrollOn } = useOlderSeasons(lines.length)
+  const point = useRestingPoint(onPoint)
+  const element = usePressOutside(isPointing, () => onPoint(null))
+  const best = bestLine(lines)
+  const hasButton = lines.length > mostRows
+
+  // a finger can't rest on a row, so a tap points at it too
+  function open(line: ChartLine) {
+    onPoint(line.id)
+
+    if (hasGraph(line)) {
+      onSelect(line.id)
+    }
   }
 
   return (
-    // next to a graph it is as tall as that, and next to a single reading as tall as its rows
-    <div
-      className="relative w-72 shrink-0 @max-[50rem]:w-52 @max-[36rem]:hidden"
-      style={{ minHeight: `${Math.min(lines.length, rowsInView) * rowHeightRem}rem` }}
-    >
-      <div className="absolute inset-0 flex flex-col">
-        <ul
-          ref={listElement}
-          aria-label="Seasons"
-          onScroll={followScroll}
-          onPointerLeave={() => point(null)}
-          className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]"
-        >
-          {lines.map((line) => (
-            <li key={line.id}>
-              <SeasonRow
-                line={line}
-                scale={scale}
-                isSelected={line === selected}
-                isBest={line === best}
-                onSelect={() => onSelect(line.id)}
-                onPoint={() => point(line.id)}
-              />
-            </li>
-          ))}
-        </ul>
-        {olderCount > 0 && (
-          <button
-            type="button"
-            onClick={scrollOn}
-            className="h-14 shrink-0 text-xs font-semibold text-soft transition-colors hover:text-strong"
+    <div ref={element} className="w-72 shrink-0 @max-[50rem]:w-60 @max-[36rem]:w-full">
+      <ul
+        ref={listElement}
+        aria-label="Seasons"
+        onScroll={followScroll}
+        onPointerLeave={({ pointerType }) => pointerType === 'mouse' && point(null)}
+        onBlur={() => point(null)}
+        className={
+          hasButton
+            ? 'h-56 snap-y snap-mandatory overflow-y-auto [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]'
+            : ''
+        }
+      >
+        {lines.map((line) => (
+          <li
+            key={line.id}
+            className="snap-start"
+            onPointerEnter={({ pointerType }) => pointerType === 'mouse' && point(line.id)}
+            onFocus={(event) => isKeyboardFocus(event) && point(line.id)}
           >
-            {olderCount} older {olderCount === 1 ? 'season' : 'seasons'}
-          </button>
-        )}
-      </div>
+            <SeasonRow line={line} isBest={line === best} isSelected={line === selected} onClick={() => open(line)} />
+          </li>
+        ))}
+      </ul>
+      {hasButton && (
+        <button
+          type="button"
+          onClick={scrollOn}
+          className="h-14 w-full cursor-pointer text-xs font-semibold text-soft transition-colors hover:text-strong"
+        >
+          {olderLabel(hiddenCount)}
+        </button>
+      )}
     </div>
+  )
+}
+
+// where no season has a graph for a list to stand beside
+export function SeasonStrip({ lines }: { lines: ChartLine[] }) {
+  const best = bestLine(lines)
+
+  return (
+    <ul aria-label="Seasons" className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(0,18rem))] gap-x-10">
+      {lines.map((line) => (
+        <li key={line.id} className={seasonRow}>
+          <SeasonFacts line={line} isBest={line === best} />
+        </li>
+      ))}
+    </ul>
   )
 }

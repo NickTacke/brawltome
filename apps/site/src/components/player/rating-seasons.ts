@@ -1,5 +1,5 @@
 import type { PlayerRankedProfileContract, SeasonStartContract } from '@brawltome/contracts'
-import { tierOrBand } from './player-format'
+import { bandAt, tierOrBand } from './player-format'
 
 type RatingHistory = NonNullable<PlayerRankedProfileContract['snapshot']>['ratingHistory']
 
@@ -7,10 +7,9 @@ export type HistoryPoint = Omit<RatingHistory[number], 'source'>
 export type ChartPoint = HistoryPoint & { time: number }
 export type Season = { id: number; points: ChartPoint[] }
 
-const minimumSeasonPoints = 2
-
-// after a season starts the ladder keeps last season's standings for up to an hour, then it is down until this long after
-const ladderResetMs = 2 * 60 * 60 * 1000
+// after a season starts the ladder keeps last season's standings for up to an hour, then it is down until two hours after
+const lastStandingsMs = 60 * 60 * 1000
+const ladderResetMs = 2 * lastStandingsMs
 
 // a player who plays on right after the start still adds to last season's games until the ladder resets. games only grow
 // within a season, so the new one begins where they drop
@@ -33,14 +32,11 @@ function firstPointOf(points: ChartPoint[], startMs: number): number {
     return drop
   }
 
-  // with nothing from before the start and no drop, all of it is the new season
-  if (first === 0) {
-    return first
-  }
+  // with nothing from before the start to compare with, only the first hour can still be last season's
+  const newSeasonMs = first === 0 ? startMs + lastStandingsMs : resetEndMs
+  const firstOfNew = points.findIndex(({ time }) => time >= newSeasonMs)
 
-  const afterReset = points.findIndex(({ time }) => time >= resetEndMs)
-
-  return afterReset === -1 ? points.length : afterReset
+  return firstOfNew === -1 ? points.length : firstOfNew
 }
 
 // newest first
@@ -60,14 +56,14 @@ export function seasonsWithPoints(history: HistoryPoint[], seasonStarts: SeasonS
     points: points.slice(firstPoints[index], firstPoints[index + 1]),
   }))
 
-  return seasons.filter((season) => season.points.length >= minimumSeasonPoints).reverse()
+  return seasons.filter((season) => season.points.length > 0).reverse()
 }
 
 function highestPoint(points: ChartPoint[]): ChartPoint {
   return points.reduce((best, point) => (point.rating >= best.rating ? point : best), points[0])
 }
 
-// a season only gets a line from two points up, so it always has a last one
+// seasons without points are left out, so there always is a last one
 export function lastPoint(points: ChartPoint[]): ChartPoint {
   const last = points.at(-1)
 
@@ -78,12 +74,20 @@ export function lastPoint(points: ChartPoint[]): ChartPoint {
   return last
 }
 
+// a peak from between two readings can be in a higher rank than either of them
+function tierOfPeak(highest: ChartPoint, peak: number): string | null {
+  const reached = bandAt(peak)
+
+  return bandAt(highest.rating) === reached ? highest.tier : reached.name
+}
+
 export function seasonTotals({ points }: Pick<Season, 'points'>) {
   const last = lastPoint(points)
+  const peak = Math.max(...points.map((point) => Math.max(point.rating, point.peakRating)))
 
   return {
-    tier: highestPoint(points).tier,
-    peak: Math.max(...points.map((point) => Math.max(point.rating, point.peakRating))),
+    tier: tierOfPeak(highestPoint(points), peak),
+    peak,
     wins: last.wins,
     games: last.games,
   }

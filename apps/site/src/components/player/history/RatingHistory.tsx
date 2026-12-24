@@ -1,24 +1,21 @@
 import type { MatchSummaryContract, PlayerHistoryContract, SeasonStartContract } from '@brawltome/contracts'
 import { useMemo, useRef, useState } from 'react'
-import { formatDayAndMonth } from '../../../lib'
 import { getMorePlayerMatches } from '../../../server/players'
 import { useMatchPages } from '../../matches/list/use-match-pages'
 import type { MatchList as LoadedMatches } from '../../matches/matches-model'
 import { MobileCollapse } from '../MobileCollapse'
-import { formatGrouped } from '../player-format'
 import type { HistoryPoint } from '../rating-seasons'
-import { lastPoint } from '../rating-seasons'
 import type { ChartLine, ChartMode, LinesByMode } from './chart-lines'
-import { linesByMode } from './chart-lines'
+import { hasGraph, linesByMode, shownTeam } from './chart-lines'
 import type { ChartPart } from './chart-parts'
 import type { PartsByWidth } from './chart-widths'
 import { partLike, partsByWidth } from './chart-widths'
 import { HistoryControls } from './HistoryControls'
 import { MatchList } from './MatchList'
-import { matchesInPart, matchesOfMode, playerMatches, teamPartners } from './player-matches'
+import { hasPlayedMode, matchesInPart, matchesOfMode, playerMatches, teamPartners } from './player-matches'
 import { RatingChart } from './RatingChart'
-import { SeasonList } from './SeasonList'
-import { SeasonSelect } from './SeasonSelect'
+import { SeasonList, SeasonStrip } from './SeasonList'
+import { SeasonOverview } from './SeasonOverview'
 
 const sectionTitle = 'flex h-9 items-center text-xl font-bold text-strong'
 const chartModes: ChartMode[] = ['1v1', '2v2', 'solo2v2']
@@ -32,20 +29,8 @@ export type RatingHistoryProps = {
   loadedAt: string
 }
 
-// a season seen once has nothing to draw yet
-function OnlyReading({ line, isRunning }: { line: ChartLine; isRunning: boolean }) {
-  const { rating, time } = lastPoint(line.points)
-
-  return (
-    <p className="numeric mt-3 text-sm text-soft">
-      <span className="mr-2.5 text-3xl leading-9 font-bold tracking-tight text-strong">{formatGrouped(rating)}</span>
-      on {formatDayAndMonth(time)}.{isRunning && ' The chart starts with the next games.'}
-    </p>
-  )
-}
-
 function firstModeOf(lines: LinesByMode, modes: ChartMode[]): ChartMode {
-  return modes.find((mode) => (lines[mode][0]?.points.length ?? 0) > 1) ?? modes[0] ?? '1v1'
+  return modes.find((mode) => lines[mode].some(hasGraph)) ?? modes[0] ?? '1v1'
 }
 
 function useLines({ history, seasonStarts, ladderSeasons }: RatingHistoryProps) {
@@ -61,47 +46,51 @@ function useLines({ history, seasonStarts, ladderSeasons }: RatingHistoryProps) 
     modes,
     mode,
     seasons,
-    line: seasons.find(({ id }) => id === seasonId) ?? seasons[0],
+    line: seasons.find((season) => season.id === seasonId && hasGraph(season)) ?? seasons.find(hasGraph) ?? seasons[0],
     setMode: setPickedMode,
     setSeasonId,
   }
 }
 
-function runningSeasonId(seasonStarts: SeasonStartContract[]): string {
-  return String(Math.max(...seasonStarts.map(({ season }) => season)))
-}
-
 type SeasonGraphProps = {
   mode: ChartMode
-  isRunning: boolean
   seasons: ChartLine[]
   line: ChartLine
   parts: PartsByWidth
   countMatches: (part: ChartPart) => number
   isCountOpen: boolean
+  hasMatches: boolean
   picked: ChartPart | null
   onPick: (part: ChartPart) => void
   onSelectSeason: (id: string) => void
 }
 
-function SeasonGraph({ mode, isRunning, seasons, line, onSelectSeason, ...chart }: SeasonGraphProps) {
-  const [pointedId, setPointedId] = useState<string | null>(null)
-  const other = seasons.find(({ id }) => id === pointedId && id !== line.id) ?? null
-  const hasSeasons = seasons.length > 1
+function SeasonGraph({ mode, seasons, line, onSelectSeason, ...chart }: SeasonGraphProps) {
+  const [pointed, setPointed] = useState<{ mode: ChartMode; id: string } | null>(null)
+
+  if (!hasGraph(line)) {
+    return <SeasonStrip lines={seasons} />
+  }
+
+  const pointedId = pointed?.mode === mode ? pointed.id : null
+  const other = seasons.find((season) => season.id === pointedId && season.id !== line.id) ?? null
 
   return (
     <div className="@container">
-      {hasSeasons && <SeasonSelect lines={seasons} selectedId={line.id} onSelect={onSelectSeason} />}
-      <div className="mt-1 flex gap-10 @max-[50rem]:gap-7">
+      <div className="mt-1 flex gap-10 @max-[50rem]:gap-7 @max-[36rem]:flex-col @max-[36rem]:gap-2">
         <div className="min-w-0 flex-1">
-          {line.points.length > 1 ? (
-            <RatingChart line={line} other={other} {...chart} />
-          ) : (
-            <OnlyReading line={line} isRunning={isRunning} />
-          )}
+          <SeasonOverview line={line} />
+          <RatingChart line={line} other={other} {...chart} />
         </div>
-        {hasSeasons && (
-          <SeasonList key={mode} lines={seasons} selected={line} onSelect={onSelectSeason} onPoint={setPointedId} />
+        {seasons.length > 1 && (
+          <SeasonList
+            key={mode}
+            lines={seasons}
+            selected={line}
+            isPointing={pointedId !== null}
+            onSelect={onSelectSeason}
+            onPoint={(id) => setPointed(id === null ? null : { mode, id })}
+          />
         )}
       </div>
     </div>
@@ -130,6 +119,7 @@ export function RatingHistory(props: RatingHistoryProps) {
   // another season or mode has other days
   const isPickedHere = picked?.mode === mode && picked.seasonId === line?.id
   const part = picked && isPickedHere ? partLike(parts, picked.part) : null
+  const newestCount = props.matches.matches.length
   const matchesOf = (days: ChartPart) => matchesInPart(matches, days, mode, line?.partner ?? null)
 
   if (!line && matches.length === 0) {
@@ -142,18 +132,20 @@ export function RatingHistory(props: RatingHistoryProps) {
         title="History"
         titleId="rating-history"
         titleClassName={sectionTitle}
-        headerEnd={<HistoryControls modes={modes} mode={mode} team={line?.partner ?? null} onChange={setMode} />}
+        headerEnd={
+          <HistoryControls modes={modes} mode={mode} team={line ? shownTeam(line, seasons) : null} onChange={setMode} />
+        }
         isHeaderEndHiddenWhenClosed
       >
         {line && (
           <SeasonGraph
             mode={mode}
-            isRunning={line.id === runningSeasonId(props.seasonStarts)}
             seasons={seasons}
             line={line}
             parts={parts}
             countMatches={(days) => matchesOf(days).length}
             isCountOpen={pages !== null}
+            hasMatches={matches.length > 0}
             picked={part}
             // by its key, as each width of the graph has its own parts
             onPick={(days) => setPicked(days.key === part?.key ? null : { mode, seasonId: line.id, part: days })}
@@ -164,7 +156,8 @@ export function RatingHistory(props: RatingHistoryProps) {
           <MatchList
             // each list starts short
             key={part ? part.key : mode}
-            matches={part ? matchesOf(part) : matchesOfMode(matches, mode, props.matches.matches.length)}
+            matches={part ? matchesOf(part) : matchesOfMode(matches, mode, newestCount)}
+            isOfAllModes={!part && !hasPlayedMode(matches, mode, newestCount)}
             part={part}
             onShowAll={() => setPicked(null)}
             pages={pages}

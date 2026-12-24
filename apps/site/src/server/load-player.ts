@@ -92,8 +92,8 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   return esports?.profile ?? null
 }
 
-// the season we began to keep the 2v2 ladders in
-const firstLadderSeason = 43
+// the first season we have 2v2 and solo queue standings of
+const firstLadderSeason = 42
 
 // null for a player who was never on a ladder
 async function readLadderSeason(

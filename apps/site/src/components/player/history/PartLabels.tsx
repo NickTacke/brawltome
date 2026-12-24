@@ -7,6 +7,8 @@ type PartLabelsProps = {
   parts: ChartPart[]
   countMatches: (part: ChartPart) => number
   isCountOpen: boolean
+  // the same height for every season, also for one without matches
+  hasMatches: boolean
   pickedKey: number | null
   onPick: (part: ChartPart) => void
   className: string
@@ -23,7 +25,7 @@ function MatchCount({ days, count, isOpen, isPicked, onPick }: MatchCountProps) 
       aria-label={`${words}, ${days}`}
       aria-pressed={isPicked}
       onClick={onPick}
-      className={`mt-0.5 block font-semibold underline decoration-line underline-offset-3 transition-colors hover:text-strong ${isPicked ? 'text-strong' : 'text-text'}`}
+      className={`relative mt-0.5 block cursor-pointer font-semibold after:absolute after:-inset-x-2 after:-top-1 after:-bottom-2 underline decoration-line underline-offset-3 transition-colors hover:text-strong ${isPicked ? 'text-strong' : 'text-text'}`}
     >
       {words}
     </button>
@@ -31,18 +33,20 @@ function MatchCount({ days, count, isOpen, isPicked, onPick }: MatchCountProps) 
 }
 
 // under the bars what their days brought, and how many matches of them there are to watch
-export function PartLabels({ parts, countMatches, isCountOpen, pickedKey, onPick, className }: PartLabelsProps) {
+export function PartLabels(props: PartLabelsProps) {
+  const { parts, countMatches, isCountOpen, hasMatches, pickedKey, onPick, className } = props
   const counted = parts.map((part) => ({ part, count: countMatches(part) }))
-  const height = counted.some(({ count }) => count > 0) ? 'h-14' : 'h-9'
 
   return (
-    <div className={`numeric relative mt-2 text-xs whitespace-nowrap ${height} ${className}`}>
+    <div className={`numeric relative mt-2 text-xs whitespace-nowrap ${hasMatches ? 'h-14' : 'h-9'} ${className}`}>
       {counted.map(({ part, count }) => (
         <div key={part.key} className="absolute" style={{ left: `${part.from * 100}%` }}>
           <span className={`block text-sm leading-[1.125rem] font-bold ${changeColour(part.change)}`}>
             {signed(part.change)}
           </span>
-          <span className="block text-soft">{formatDayAndMonth(part.start)}</span>
+          <span className="block text-soft">
+            {parts.length === 1 ? partLabel(part) : formatDayAndMonth(part.start)}
+          </span>
           {count > 0 && (
             <MatchCount
               days={partLabel(part)}

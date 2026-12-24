@@ -12,7 +12,7 @@ export function CardStat({ label, children }: { label: string; children: ReactNo
 
 // what a click on the thing under the card does
 export function CardHint({ children }: { children: ReactNode }) {
-  return <span className="mt-2.5 block border-t border-line/50 pt-2 text-center text-xs text-soft/60">{children}</span>
+  return <span className="mt-2.5 block border-t border-line/50 pt-2 text-center text-xs text-soft">{children}</span>
 }
 
 export function DetailStat({ label, value }: { label: string; value: string }) {

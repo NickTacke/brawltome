@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { formatGrouped } from '../player-format'
+import type { ChartPoint } from '../rating-seasons'
 import { lastPoint } from '../rating-seasons'
 import { ChartBars } from './ChartBars'
 import { ChartGuides } from './ChartGuides'
 import type { ChartLine } from './chart-lines'
+import { hasGraph } from './chart-lines'
 import type { ChartPart } from './chart-parts'
 import { depthOf, scaleOf } from './chart-scale'
 import type { ChartShape } from './chart-shape'
@@ -24,6 +26,8 @@ type RatingChartProps = {
   countMatches: (part: ChartPart) => number
   // whether there are matches that aren't loaded yet
   isCountOpen: boolean
+  // whether the player has any, in this season or another
+  hasMatches: boolean
   picked: ChartPart | null
   onPick: (part: ChartPart) => void
 }
@@ -34,13 +38,24 @@ function highestDepth(shape: ChartShape, { from, to }: ChartPart): number {
   return depthOf(Math.max(...edges), shape)
 }
 
-function hintFor(count: number): string | null {
-  return count > 0 ? 'Click to see the matches' : null
+// a season without a graph is compared by its peak, the one rating of it that has no day
+function comparedPoints({ points, totals }: ChartLine): ChartPoint[] {
+  return hasGraph({ points }) ? points : points.map((point) => ({ ...point, rating: totals.peak }))
 }
 
-export function RatingChart({ line, parts, other, countMatches, isCountOpen, picked, onPick }: RatingChartProps) {
+function hintFor(count: number, isTouch: boolean): string | null {
+  if (count === 0) {
+    return null
+  }
+
+  return isTouch ? 'Tap again to see the matches' : 'Click to see the matches'
+}
+
+export function RatingChart(props: RatingChartProps) {
+  const { line, parts, other, countMatches, isCountOpen, hasMatches, picked, onPick } = props
+
   const target = useMemo(
-    () => shapeOf(line.points, scaleOf(other ? [...line.points, ...other.points] : line.points)),
+    () => shapeOf(line.points, scaleOf(other ? [...line.points, ...comparedPoints(other)] : line.points)),
     [line, other],
   )
 
@@ -52,12 +67,12 @@ export function RatingChart({ line, parts, other, countMatches, isCountOpen, pic
     }
   }
 
-  const { part, element, cardPlace, place, handlers } = usePointedPart(parts, pick)
+  const { part, element, cardPlace, isTouch, place, handlers } = usePointedPart(parts, pick)
   const last = part && line.points.findLast(({ time }) => time <= part.end)
   const count = part ? countMatches(part) : 0
-  // the matches of a picked part are listed right where its card would stand
+  // a picked part heads the matches under the graph with its days
   const hasCard = part?.key !== picked?.key
-  const labels = { countMatches, isCountOpen, pickedKey: picked?.key ?? null, onPick: pick }
+  const labels = { countMatches, isCountOpen, hasMatches, pickedKey: picked?.key ?? null, onPick: pick }
 
   return (
     <div className="@container ml-16">
@@ -70,14 +85,21 @@ export function RatingChart({ line, parts, other, countMatches, isCountOpen, pic
         aria-valuenow={place.now}
         aria-valuetext={part && last ? partWords(part, last) : `${formatGrouped(lastPoint(line.points).rating)} Elo`}
         tabIndex={0}
-        className={`relative mt-3 h-56 touch-pan-y outline-offset-8 ${count > 0 ? 'cursor-pointer' : ''}`}
+        className={`relative mt-3 h-49 touch-pan-y outline-offset-8 ${count > 0 ? 'cursor-pointer' : ''}`}
         {...handlers}
       >
         <ChartGuides scale={shape} />
         <ChartBars shape={shape} lit={part ?? picked} isBehind={other !== null} />
-        {other && <OtherSeason line={other} scale={shape} />}
+        {other && <OtherSeason line={other} team={line.partner} scale={shape} />}
         {part && last && hasCard && (
-          <PartCard part={part} last={last} depth={highestDepth(shape, part)} place={cardPlace} hint={hintFor(count)} />
+          <PartCard
+            part={part}
+            last={last}
+            depth={highestDepth(shape, part)}
+            place={cardPlace}
+            hint={hintFor(count, isTouch)}
+            isTouch={isTouch}
+          />
         )}
       </div>
       {chartWidths.map(({ name, labelsClassName }) => (

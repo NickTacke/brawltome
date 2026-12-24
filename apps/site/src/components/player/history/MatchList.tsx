@@ -33,6 +33,8 @@ function ShowMore({ isLoading, hasFailed, onPress }: ShowMoreProps) {
 
 type MatchListProps = {
   matches: PlayerMatch[]
+  // when none of the newest was in the mode of the graph
+  isOfAllModes: boolean
   // the days of the graph these are from, null for all of them
   part: ChartPart | null
   onShowAll: () => void
@@ -42,7 +44,7 @@ type MatchListProps = {
   now: Date
 }
 
-export function MatchList({ matches, part, onShowAll, pages, listElement, now }: MatchListProps) {
+export function MatchList({ matches, isOfAllModes, part, onShowAll, pages, listElement, now }: MatchListProps) {
   const [count, setCount] = useState(firstShown)
   const hasMore = matches.length > count || pages !== null
   const isShort = count > firstShown && matches.length < count
@@ -69,6 +71,7 @@ export function MatchList({ matches, part, onShowAll, pages, listElement, now }:
     <div className="@container mt-4">
       <div className="flex h-9 items-center gap-2.5">
         <h3 className="font-bold text-strong">Matches</h3>
+        {isOfAllModes && <span className="text-sm text-soft">All modes</span>}
         {part && (
           <>
             <span className="numeric text-sm text-soft">{partLabel(part)}</span>
