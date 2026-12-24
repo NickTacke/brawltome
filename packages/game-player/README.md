@@ -27,7 +27,7 @@ after a player's third knockout, or after about two minutes, as the match under 
 | --- | --- |
 | `gameUrl` | the address of the game's files, one for each patch |
 | `combo` | the id of a combo that address has; `loadCombos(gameUrl)` lists them. Without one it is free play |
-| `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X and C, and a controller, always work too |
+| `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X, C and V, and a controller, always work too |
 | `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |
 | `speed` | 1 is the game's own speed |
 | `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
