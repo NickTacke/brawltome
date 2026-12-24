@@ -64,7 +64,9 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
   loaded they draw nothing, return `false`, and move the sheets that frame needs to the front of what's left to load.
   A page that pauses while they return `false` never shows a half-loaded legend.
 - A piece drawn at less than half its size is cut from a half-size copy of its sheet, or a quarter, made the first time
-  it's needed. The browser would skip pixels there and break up the outlines.
+  it's needed. The browser would skip pixels there and break up the outlines. It still does below an eighth, which is
+  most of a player on a canvas 390 pixels wide. The copies stay in memory as long as their sheet does, and add up to
+  31% to its size.
 - `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a
   step; `objectsAt(timeline, step, frameCount?)` lists the objects drawn then.

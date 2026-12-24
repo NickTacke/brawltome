@@ -1,13 +1,21 @@
 // a piece drawn small is cut from a smaller copy of its sheet, and covers the same part of the level
-import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeEach, expect, test } from 'bun:test'
+import { drawObject } from '../src/draw.ts'
 import type { PieceRow } from '../src/format.ts'
 import { drawPiece } from '../src/smaller-sheets.ts'
+import { onePiecePose, onePieceReplay } from './one-piece-replay.ts'
 
 type Size = { width: number; height: number }
 type Draw = { picture: Size; rects: number[] }
 
 class RecordingContext {
   readonly draws: Draw[] = []
+
+  save() {}
+
+  restore() {}
+
+  setTransform() {}
 
   drawImage(picture: Size, ...rects: number[]) {
     this.draws.push({ picture, rects })
@@ -48,11 +56,8 @@ function drawn(sheet: ImageBitmap, row: PieceRow, zoom: number): Draw | undefine
 
 const original = globalThis.OffscreenCanvas
 
-beforeAll(() => {
-  Object.assign(globalThis, { OffscreenCanvas: CopyCanvas })
-})
-
 beforeEach(() => {
+  Object.assign(globalThis, { OffscreenCanvas: CopyCanvas })
   made.length = 0
 })
 
@@ -91,11 +96,28 @@ test('goes by the size it is drawn at, for a sheet with more than a pixel to the
   expect(drawn(sheetOf(100, 60), dense, 0.8)?.picture.width).toBe(50)
 })
 
-test('is cut on whole pixels, and drawn as much larger as the cut is', () => {
-  // from 5 to 16 across and 3 to 10 down: 2.5 to 8 and 1.5 to 5 in the half
-  const odd: PieceRow = [0, 5, 3, 11, 7, 0, 0, 11, 7]
+test('goes by the size of the level on the canvas', () => {
+  const sheet = sheetOf(100, 60)
+  const replay = onePieceReplay(sheet, piece)
 
-  expect(drawn(sheetOf(100, 60), odd, 0.4)?.rects).toEqual([2, 1, 6, 4, -1, -1, 12, 8])
+  const drawnAt = (zoom: number) => {
+    const context = new RecordingContext()
+
+    drawObject(context as unknown as CanvasRenderingContext2D, replay, onePiecePose, [zoom, 0, 0, zoom, 300, 200])
+
+    return context.draws[0]?.picture.width
+  }
+
+  expect(drawnAt(1)).toBe(100)
+  expect(drawnAt(0.4)).toBe(50)
+  expect(drawnAt(0.2)).toBe(25)
+})
+
+test('is cut on whole pixels, and drawn as much larger as the cut is', () => {
+  // from 5 to 17 across and 3 to 11 down: 2.5 to 8.5 and 1.5 to 5.5 in the half
+  const odd: PieceRow = [0, 5, 3, 12, 8, 0, 0, 12, 8]
+
+  expect(drawn(sheetOf(100, 60), odd, 0.4)?.rects).toEqual([2, 1, 7, 5, -1, -1, 14, 10])
 })
 
 test('makes a copy once, and again after the GPU lost it', () => {

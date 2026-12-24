@@ -1,14 +1,10 @@
 // an object in the level's colour, as a companion and a waiting sidekick are drawn: the game's own numbers come out of
 // the canvas calls, worked out here on a canvas of one pixel
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import type { Matrix, ObjectPose, Tint } from '@brawltome/replay-core'
+import type { Matrix, Tint } from '@brawltome/replay-core'
 import { levelTintOf } from '@brawltome/replay-core'
 import { drawObject } from '../src/draw.ts'
-import type { AnyArtGroup } from '../src/format.ts'
-import type { Replay } from '../src/load.ts'
-import { readPack } from '../src/pack.ts'
-import { Animations, ArtSet } from '../src/placement.ts'
-import { writePack } from './pack-writer.ts'
+import { onePiecePose, onePieceReplay } from './one-piece-replay.ts'
 
 // red, green, blue and alpha, the colours already times the alpha
 type Pixel = [number, number, number, number]
@@ -80,40 +76,14 @@ afterAll(() => {
   Reflect.deleteProperty(globalThis, 'OffscreenCanvas')
 })
 
-// a match whose one object is a pixel of a colour
-function replayOf(colour: Pixel): Replay {
-  const group = { format: 4, sheets: [], pieces: [[0, 0, 0, 1, 1, 0, 0, 1, 1]], bones: { a_Body: [0] }, weapons: {} }
-
-  const set = new ArtSet([0], () => group as unknown as AnyArtGroup)
-  const draws = [{ name: 'a_Body', spriteFrame: 0, opacity: 1, matrix: IDENTITY }]
-  const animations = new Animations()
-
-  animations.add(readPack(writePack([{ index: 0, frameCount: 1, frames: new Map([[0, draws]]) }]).buffer), set)
-
-  return {
-    groups: [{ json: group, sheets: [{ pixel: colour }] }],
-    objects: { animations, sets: new Map([['-', set]]) },
-    isLoaded: () => true,
-  } as unknown as Replay
-}
-
 function drawnOver(under: Pixel, colour: Pixel, tint: Tint | undefined, alpha = 1): number[] {
   const canvas = new PixelCanvas()
 
-  const pose: ObjectPose = {
-    index: 0,
-    animationIndex: 0,
-    look: '-',
-    frame: 0,
-    matrix: IDENTITY,
-    alpha,
-    tint,
-    behind: false,
-    owner: null,
-  }
+  const replay = onePieceReplay({ pixel: colour }, [0, 0, 0, 1, 1, 0, 0, 1, 1])
+  const pose = { ...onePiecePose, alpha, tint }
 
   canvas.pixel = under
-  drawObject(canvas as unknown as CanvasRenderingContext2D, replayOf(colour), pose, IDENTITY)
+  drawObject(canvas as unknown as CanvasRenderingContext2D, replay, pose, IDENTITY)
 
   return canvas.pixel.slice(0, 3).map(Math.round)
 }
