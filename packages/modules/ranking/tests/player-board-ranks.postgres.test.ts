@@ -7,7 +7,7 @@ import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { leaderboardSourcePageSize } from '../domain/leaderboard-source'
-import { rankingModule } from '../index'
+import { rankingModule, readPlayerBoardRanks } from '../index'
 
 type Mode = '1v1' | 'solo2v2'
 type Region = 'EU' | 'US-E' | 'SEA'
@@ -16,7 +16,6 @@ type Listed = { id: number; region: Region; rating: number; wins: number; source
 type Generation = { mode: Mode; windowAt: Date; isFinalized?: boolean; boards: Partial<Record<Scope, Listed[]>> }
 
 const internalCaller = { context: { isInternalCaller: true } }
-const outsideCaller = { context: { isInternalCaller: false } }
 
 const identityKinds: Record<Mode, string> = { '1v1': 'one-vs-one-player', solo2v2: 'solo-two-vs-two-player' }
 
@@ -180,7 +179,7 @@ async function publishGeneration({ mode, windowAt, isFinalized = true, boards }:
 
 beforeAll(async () => {
   database = await createTestDatabase({
-    label: 'board_ranks_procedure',
+    label: 'player_board_ranks',
     modules: [...playerTestModules, rankingModule],
   })
 
@@ -206,10 +205,8 @@ afterAll(async () => {
   await database?.drop()
 }, 20_000)
 
-function readRanks(input: { id: number; region?: Region }) {
-  const { boardRanksById } = createRankingProcedures({ database, logger: silentLogger })
-
-  return call(boardRanksById, input, internalCaller)
+function readRanks({ id, region }: { id: number; region?: Region }) {
+  return readPlayerBoardRanks(database.sql, { brawlhallaId: id, region: region ?? null })
 }
 
 async function readBoardPage(region: Scope, page: number) {
@@ -258,7 +255,7 @@ async function unrankedOn(region: Region): Promise<number[]> {
   return unranked
 }
 
-describe('boardRanksById', () => {
+describe('readPlayerBoardRanks', () => {
   test('places a player by rating on the board of their region and on the global one', async () => {
     expect(await readRanks({ id: anna.id, region: 'EU' })).toEqual({ globalRank: 2, regionRank: 1 })
     expect(await readRanks({ id: american.id, region: 'US-E' })).toEqual({ globalRank: 1, regionRank: 1 })
@@ -342,20 +339,5 @@ describe('boardRanksById', () => {
   test('reads the latest published 1v1 boards, not an older, unpublished or other bracket one', async () => {
     // every other generation has bram first on both boards
     expect(await readRanks({ id: bram.id, region: 'EU' })).toEqual({ globalRank: 3, regionRank: 6 })
-  })
-
-  test('is offered to other packages with the answer the procedure gives', async () => {
-    const ranking = await import('../index')
-
-    expect(await ranking.readPlayerBoardRanks(database.sql, { brawlhallaId: anna.id, region: 'EU' })).toEqual({
-      globalRank: 2,
-      regionRank: 1,
-    })
-  })
-
-  test('rejects callers from outside', () => {
-    const { boardRanksById } = createRankingProcedures({ database, logger: silentLogger })
-
-    expect(call(boardRanksById, { id: anna.id, region: 'EU' }, outsideCaller)).rejects.toThrow()
   })
 })

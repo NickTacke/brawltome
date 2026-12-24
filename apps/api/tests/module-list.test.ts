@@ -133,8 +133,6 @@ describe('oRPC router built from a module list', () => {
       'byIds',
       'search',
       'history',
-      'rankedSummaries',
-      'referenceById',
       'careerById',
       'seasonStarts',
       'mostPlayedLegends',
@@ -144,7 +142,6 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router.ranking)).toEqual([
       'rankedById',
-      'boardRanksById',
       'leaderboardPage',
       'leaderboardFind',
       'recentActivityPage',
