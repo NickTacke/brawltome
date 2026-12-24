@@ -433,7 +433,8 @@ describe('the rail', () => {
 
     expect(tooltips).toContainEqual(['Home'])
     expect(tooltips).toContainEqual(['Statistics', 'WIP'])
-    expect(tooltips).toContainEqual(['Learn', 'Soon'])
+    expect(tooltips).toContainEqual(['Learn', 'WIP'])
+    expect(tooltips).toContainEqual(['Tournaments', 'Soon'])
   })
 
   test('dims only the pages that are not there yet', async () => {
@@ -451,6 +452,7 @@ describe('the rail', () => {
 
     expect(iconOf('Statistics (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
     expect(iconOf('Matches (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
-    expect(iconOf('Learn (Soon)')?.getAttribute('class')).toContain('opacity-60')
+    expect(iconOf('Learn (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
+    expect(iconOf('Tournaments (Soon)')?.getAttribute('class')).toContain('opacity-60')
   })
 })
