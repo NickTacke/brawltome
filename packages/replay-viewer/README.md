@@ -391,6 +391,11 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
 
+## Updating from 0.12
+
+- The bar has a Save menu that makes an mp4 of the match or a clip, where the visitor's browser can. It shows by
+  itself; hide `.btv-save` to leave it out.
+
 ## Updating from 0.11
 
 - Damage and stocks moved from over the players to the corner. A player's head shows there once the match's art has it,
