@@ -252,6 +252,25 @@ describe('sidekickTrack', () => {
     expect(first?.tint).toEqual(letGo?.tint)
   })
 
+  test('stays where it let go of its player, however far away it next lifts them', () => {
+    const states: Sidekick['states'] = [
+      [0, 'carrying'],
+      [90, 'dropping'],
+      [134, 'waiting'],
+      [700, 'coming'],
+      [750, 'carrying'],
+    ]
+
+    const track = trackOf({ states })
+
+    expect(placeOf(track.at(120, bounds)[0])).toEqual({ x: 300, y: 50 })
+    expect(placeOf(track.at(133.5, bounds)[0])).toEqual({ x: 300, y: 50 })
+
+    const waiting = placeOf(track.at(134, bounds)[0])
+
+    expect(Math.hypot(waiting.x - 300, waiting.y - 50)).toBeLessThanOrEqual(0.75)
+  })
+
   test('is as small as the side of the bounds that is less in view makes it', () => {
     const wide: Rect = { ...bounds, height: 500 }
     const tall: Rect = { ...bounds, width: 1000 }
