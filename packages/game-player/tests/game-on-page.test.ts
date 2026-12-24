@@ -13,6 +13,7 @@ afterAll(async () => {
 function openPage() {
   const opened: string[] = []
   const close = mock()
+  const signals: AbortSignal[] = []
 
   const games = createGamesOnPage({
     closeAfterMs: 5,
@@ -21,9 +22,14 @@ function openPage() {
 
       return { load: mock(), take: mock(), close }
     },
+    loadArt: (_address, signal) => {
+      signals.push(signal)
+
+      return new Promise(() => {})
+    },
   })
 
-  return { games, opened, close }
+  return { games, opened, close, signals }
 }
 
 test('one address is one game, however it is written', () => {
@@ -33,6 +39,18 @@ test('one address is one game, however it is written', () => {
   games.join('http://site.test/games/11.00/')
 
   expect(opened).toEqual(['http://site.test/games/11.00/'])
+})
+
+test('art still on its way stops with the game', async () => {
+  const { games, signals } = openPage()
+  const page = games.join('/11.00')
+
+  void page.art()
+  page.leave()
+  expect(signals[0].aborted).toBe(false)
+
+  await Bun.sleep(15)
+  expect(signals[0].aborted).toBe(true)
 })
 
 test('the game goes a while after its last player, and not when another came', async () => {

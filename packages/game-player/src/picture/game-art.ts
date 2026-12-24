@@ -26,7 +26,8 @@ type Runs = ReplayPlayerState['animation']
 
 const animationsIn = (runs: Runs) => runs.flatMap(([, index]) => index ?? [])
 
-export async function loadGameArt(gameUrl: string): Promise<GameArt> {
+// the signal is for when nobody needs it any more
+export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise<GameArt> {
   const baseUrl = new URL(gameFileUrl(gameUrl, GAME_FILES.art), document.baseURI).href
   const manifestUrl = `${baseUrl}manifest.json`
   const [about, names] = await Promise.all([loadAbout(gameUrl), loadArtNames(manifestUrl)])
@@ -44,7 +45,7 @@ export async function loadGameArt(gameUrl: string): Promise<GameArt> {
     positions: { every: 1, slots: [] },
   }
 
-  await art.preload?.(timeline, new AbortController().signal)
+  await art.preload?.(timeline, signal)
 
   const inClass = (wanted: string) =>
     names.animations.flatMap(([animationClass], index) => (animationClass === wanted ? [index] : []))

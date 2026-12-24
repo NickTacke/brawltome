@@ -13,10 +13,11 @@ export type GameOnPage = {
   leave: () => void
 }
 
-type Opened = Omit<GameOnPage, 'leave'>
+type Opened = Omit<GameOnPage, 'leave'> & { close: () => void }
 type Shared = { opened: Opened; players: number; closing?: ReturnType<typeof setTimeout> }
 
-type GamesOptions = { closeAfterMs: number; openShared?: (address: string) => SharedGame }
+type Loaders = { openShared: (address: string) => SharedGame; loadArt: typeof loadGameArt }
+type GamesOptions = { closeAfterMs: number } & Partial<Loaders>
 
 // a site that goes from one page with players to another keeps the game
 const closeAfterMs = 10_000
@@ -27,25 +28,32 @@ function addressOf(gameUrl: string): string {
   return href.endsWith('/') ? href : `${href}/`
 }
 
-function open(address: string, openShared: (address: string) => SharedGame): Opened {
+function open(address: string, { openShared, loadArt }: Loaders): Opened {
+  const game = openShared(address)
+  const closing = new AbortController()
   let art: Promise<GameArt> | undefined
 
   return {
     address,
-    game: openShared(address),
+    game,
     // art that failed is tried again by the next to ask
     art: () => {
-      art ??= loadGameArt(address).catch((error: unknown) => {
+      art ??= loadArt(address, closing.signal).catch((error: unknown) => {
         art = undefined
         throw error
       })
 
       return art
     },
+    close: () => {
+      closing.abort()
+      game.close()
+    },
   }
 }
 
-export function createGamesOnPage({ closeAfterMs, openShared = createSharedGame }: GamesOptions) {
+export function createGamesOnPage(options: GamesOptions) {
+  const { closeAfterMs, openShared = createSharedGame, loadArt = loadGameArt } = options
   const games = new Map<string, Shared>()
 
   const leave = (address: string, shared: Shared) => {
@@ -57,20 +65,22 @@ export function createGamesOnPage({ closeAfterMs, openShared = createSharedGame 
 
     shared.closing = setTimeout(() => {
       games.delete(address)
-      shared.opened.game.close()
+      shared.opened.close()
     }, closeAfterMs)
   }
 
   return {
     join: (gameUrl: string): GameOnPage => {
       const address = addressOf(gameUrl)
-      const shared = games.get(address) ?? { opened: open(address, openShared), players: 0 }
+      const shared = games.get(address) ?? { opened: open(address, { openShared, loadArt }), players: 0 }
 
       clearTimeout(shared.closing)
       shared.players++
       games.set(address, shared)
 
-      return { ...shared.opened, leave: () => leave(address, shared) }
+      const { game, art } = shared.opened
+
+      return { address, game, art, leave: () => leave(address, shared) }
     },
   }
 }
