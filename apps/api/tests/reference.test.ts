@@ -31,6 +31,7 @@ describe('public API reference', () => {
       '/players/search',
       '/players/{id}',
       '/players/{id}/history',
+      '/players/{id}/legend-places',
       '/replays',
       '/replays/{id}',
       '/replays/{id}/art',

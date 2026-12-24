@@ -59,5 +59,43 @@
         "seenAt": "2026-12-24T12:45:27.476Z"
       }
     ]
+  },
+  "statistics.playerLegendPlaces": {
+    "season": 43,
+    "seasonStartedAt": "2026-12-16T14:00:00.000Z",
+    "places": [
+      {
+        "legend": {
+          "id": 42,
+          "name": "Kaya"
+        },
+        "rank": {
+          "region": 3,
+          "global": 7
+        },
+        "region": "EU",
+        "rating": 1979,
+        "peakRating": 2002,
+        "wins": 92,
+        "games": 171,
+        "seenAt": "2026-12-23T21:45:03.700Z"
+      },
+      {
+        "legend": {
+          "id": 72,
+          "name": "Qinghua & Baobao"
+        },
+        "rank": {
+          "region": 6,
+          "global": 23
+        },
+        "region": "EU",
+        "rating": 1863,
+        "peakRating": 1899,
+        "wins": 23,
+        "games": 43,
+        "seenAt": "2026-12-23T21:45:03.700Z"
+      }
+    ]
   }
 }

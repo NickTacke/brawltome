@@ -76,6 +76,12 @@ async function foundOn(legend: string, text: string, region?: 'EU' | 'US-E') {
   return rows.map(({ place, player }) => [place, player.brawlhallaId])
 }
 
+async function legendPlacesOf(id: number) {
+  const { playerLegendPlaces } = createStatisticsProcedures(playerRuntime(database))
+
+  return call(playerLegendPlaces, { id }, internalCaller)
+}
+
 async function placesOf(...input: Parameters<typeof boardOf>) {
   const { standings } = await boardOf(...input)
 
@@ -228,5 +234,47 @@ describe("a legend's best players", () => {
   test('are not found for a legend that does not exist', async () => {
     await expect(boardOf('goku')).rejects.toMatchObject({ code: 'LEGEND_NOT_FOUND', status: 404 })
     await expect(foundOn('goku', 'anna')).rejects.toMatchObject({ code: 'LEGEND_NOT_FOUND', status: 404 })
+  })
+})
+
+describe("a player's places on the legend boards", () => {
+  test('are on every board they are on, best first, with what we saw', async () => {
+    expect(await legendPlacesOf(anna)).toEqual({
+      season: 41,
+      seasonStartedAt: seasonStart,
+      places: [
+        {
+          legend: { id: ada, name: 'Ada' },
+          region: 'EU',
+          rank: { region: 1, global: 1 },
+          rating: 2050,
+          peakRating: 2075,
+          wins: 40,
+          games: 60,
+          seenAt: october,
+        },
+        {
+          legend: { id: sentinel, name: 'Sentinel' },
+          region: 'EU',
+          rank: { region: 1, global: 1 },
+          rating: 1810,
+          peakRating: 1820,
+          wins: 12,
+          games: 20,
+          seenAt: october,
+        },
+      ],
+    })
+  })
+
+  test('count the region and all regions apart', async () => {
+    const { places } = await legendPlacesOf(bram)
+
+    expect(places.map(({ legend, rank }) => [legend.name, rank])).toEqual([['Ada', { region: 1, global: 3 }]])
+  })
+
+  test('are none for a player on no board, and an error for one we never saw', async () => {
+    expect((await legendPlacesOf(eva)).places).toEqual([])
+    await expect(legendPlacesOf(999)).rejects.toMatchObject({ code: 'PLAYER_NOT_FOUND', status: 404 })
   })
 })

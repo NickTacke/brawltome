@@ -84,14 +84,18 @@ now, and Valhallan comes from the boards of
 
 The boards of all legends are read together, at most every five minutes, which is how often the job stores new looks.
 
+`GET /v1/players/{id}/legend-places` turns it around: where one player stands on the boards of their legends, in their
+region and over all. It reads the same boards, so its places are always the ones the boards show. It is public too, and
+our player page uses it.
+
 `GET /v1/legends/{legend}/players/find` is the search on our own leaderboard, by name, place or Elo. It isn't public.
 
 ## Layout
 
 - `domain/`: the rules behind the season's legends
 - `db/`: the picks the job stores, and the read of what the old collector stored
-- `api/`: the oRPC procedures, and what they read. `legend-players.ts` has the public one, and `reference.ts` its
-  text for the docs
+- `api/`: the oRPC procedures, and what they read. `legend-players.ts` and `player-legend-places.ts` have the
+  public ones, and `reference.ts` their text for the docs
 - `jobs/`: the `season-picks` job, its contract and its schedule
 - `source.ts`: checks a player's answer from the V1 API
 

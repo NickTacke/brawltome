@@ -135,6 +135,9 @@ export {
   legendPlayersFindSchema,
   legendPlayersInputSchema,
   legendPlayersPageSize,
+  type PlayerLegendPlacesContract,
+  playerLegendPlacesInputSchema,
+  playerLegendPlacesSchema,
 } from './legend-players'
 export {
   type LevelArt,

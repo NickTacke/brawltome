@@ -28,7 +28,7 @@ second one, `replay_api`, with only views on tables that moved out of it; a late
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
 | `replays` | `replays` | Replay files, parse jobs, matches, the art the match page draws, and the replays in the public API ([reference](https://api.brawltome.app/docs/reference/replays)) with how many each client may send |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
-| `statistics` | `statistics` | The season's legend picks and win rates, each legend's best players in the public API ([reference](https://api.brawltome.app/docs/reference/legends)), and what the old collector stored |
+| `statistics` | `statistics` | The season's legend picks and win rates, each legend's best players and a player's place among them in the public API ([reference](https://api.brawltome.app/docs/reference/legends)), and what the old collector stored |
 
 Every `index.ts` exports a `<name>Module` object:
 

@@ -34,6 +34,9 @@ export type LegendPlayersRegion = NonNullable<
   NonNullable<operations['statistics.legendPlayers']['parameters']['query']>['region']
 >
 
+export type PlayerLegendPlaces = JsonContent<Responses<'statistics.playerLegendPlaces'>[200]>
+export type LegendPlace = PlayerLegendPlaces['places'][number]
+
 export type ReplayParse = JsonContent<Responses<'replays.byId'>[200]>
 export type ParseStatus = ReplayParse['status']
 export type ReplayVisibility = ReplayParse['visibility']

@@ -5,6 +5,7 @@ import { createSeasonStartsReader } from '@brawltome/player'
 import { createLegendBoardReader } from './legend-board-reader'
 import { createLegendPlayersProcedure } from './legend-players'
 import { createLegendPlayersFindProcedure } from './legend-players-find'
+import { createPlayerLegendPlacesProcedure } from './player-legend-places'
 import { readLegendPicks } from './read-legend-picks'
 
 // season-picks adds a few hundred players an hour, which barely moves a share
@@ -42,5 +43,6 @@ export function createStatisticsProcedures(runtime: PlayerRuntime) {
     legendPicks,
     legendPlayers: createLegendPlayersProcedure(runtime, legendBoards),
     legendPlayersFind: createLegendPlayersFindProcedure(database, legendBoards),
+    playerLegendPlaces: createPlayerLegendPlacesProcedure(runtime, legendBoards),
   }
 }

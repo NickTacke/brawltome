@@ -12,6 +12,8 @@ export const legendsSection: PublicApiSection = {
     'again usually within a day of a game, later when many play near the end of a season. `seenAt` says when that was.',
     'Both ratings are from that look, so `oneVsOne` can be behind their standing in [Players](/docs/reference/players).',
     '',
+    "`rank` on a player's places is where they stand on the boards of their legends, the same places the boards show.",
+    '',
     'A new season starts with empty boards, and they take a few days to fill. Until we notice the new season, which can',
     'take the rest of its first day, a board still has the old number and players of both.',
   ].join('\n'),
