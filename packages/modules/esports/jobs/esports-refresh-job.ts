@@ -74,7 +74,7 @@ async function fetchRefresh(client: BrawltoolsClient, brawlhallaId: number): Pro
   return { brawlhallaId, link: 'linked', player, pr1v1, pr2v2, placements, eventLegends, checkedAt }
 }
 
-// the highlight cards show the legend played, which comes from the sets, so their events are fetched right away;
+// the sets of a few events a visitor is likely to open first are fetched right away, the backfill gets the rest;
 // sets that are final and stored already are not asked for again
 async function fetchHighlightSets(
   dependencies: EsportsRefreshJobDependencies,

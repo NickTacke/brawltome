@@ -50,7 +50,7 @@ export type EsportsResult = {
   isOfficial: boolean
   isOnline: boolean
   legendKey: string | null
-  // how much the finish counts for the cards, see importance.ts
+  // how much the finish counts beside others, see importance.ts
   importance: number
   // first round first
   sets: EsportsSet[]
