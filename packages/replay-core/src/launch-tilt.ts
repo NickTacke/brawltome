@@ -8,7 +8,6 @@ import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
 
 const TILT = {
-  animation: 'HitReactLaunch',
   // in level units per 1/24 s. slower than this a player is drawn upright again (`_-A5r`, kept squared)
   minSpeed: 50,
   // the art's origin sits this far above the feet, and this far back along the way they fly
@@ -53,6 +52,19 @@ function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: num
   return Array.from({ length: lastRecorded - from + 1 }, (_, index) => velocityAt(timeline, slot, from + index))
 }
 
+// isLaunchPose says whether a player in hitstun can be drawn lying along their flight. some legends have a launch of
+// their own, like HitReactLaunchFionaBoots. the game turns any other animation as well, such as the weapon they pick up
+// on the way, but never on the ground, and never a hit that doesn't send them flying or a grab that holds them
+function isLaunchPose(animation: string, isInAir: boolean): boolean {
+  if (animation.startsWith('HitReactLaunch')) {
+    return true
+  }
+
+  const isHitOrGrab = animation.startsWith('HitReact') || animation.startsWith('GrabHitStun')
+
+  return isInAir && !isHitOrGrab
+}
+
 const isFast = (velocity: Velocity | undefined) =>
   velocity !== undefined && Math.hypot(velocity.x, velocity.y) > TILT.minSpeed
 
@@ -64,7 +76,10 @@ export function launchTiltAt(
   step: number,
   animation: { index: number; facingRight: boolean },
 ): LaunchTilt | undefined {
-  if (timeline.animations[animation.index]?.[1] !== TILT.animation) {
+  const name = timeline.animations[animation.index]?.[1] ?? ''
+  const isInAir = valueAt(timeline.state[String(slot)]?.inAir, step) ?? false
+
+  if (!isLaunchPose(name, isInAir)) {
     return undefined
   }
 
