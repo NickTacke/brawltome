@@ -5,8 +5,8 @@ import type { RankedEvidence } from '../source'
 
 type PicksRead = { startsAt: string; player: LadderPlayer; checkedAt: Date }
 
-// what these players picked in the season that started at from. rows seen after its end hold games of the next one, and a read without
-// legends must not hide what another source knows
+// what these players picked in the season that started at from. rows seen after its end hold games of the next one, and a
+// read without legends must not hide what another source knows
 export function readStoredPicks(
   database: Database,
   { from, to, playerIds }: { from: string; to: string; playerIds: number[] },
