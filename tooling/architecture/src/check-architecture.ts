@@ -272,13 +272,12 @@ function checkCrossModuleSql(workspaces: Workspace[], policy: ArchitecturePolicy
   const violations: ArchitectureViolation[] = []
 
   for (const workspace of workspaces) {
-    const ownSchema = schemas.find((schema) => policy.moduleSchemas[schema] === workspace.name)
+    const foreignSchemas = schemas.filter((schema) => policy.moduleSchemas[schema] !== workspace.name)
+    const ownsNoSchema = foreignSchemas.length === schemas.length
 
-    if (!ownSchema) {
+    if (ownsNoSchema) {
       continue
     }
-
-    const foreignSchemas = schemas.filter((schema) => schema !== ownSchema)
 
     for (const sourceFile of workspace.sourceFiles) {
       if (isTestFile(sourceFile.path)) {

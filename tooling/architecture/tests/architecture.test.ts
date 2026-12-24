@@ -10,6 +10,15 @@ function rulesFor(repository: Parameters<typeof checkArchitecture>[0]) {
   return checkArchitecture(repository, policy).violations.map(({ rule }) => rule)
 }
 
+function withSql(source: string) {
+  const fixture = structuredClone(validFixture)
+  const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
+
+  players?.sourceFiles.push({ path: 'packages/players/src/query.ts', imports: [], source })
+
+  return fixture
+}
+
 describe('dependency architecture', () => {
   it('contains policy only for real workspaces', () => {
     expect(currentArchitecturePolicy.roles).not.toHaveProperty('@brawltome/identity')
@@ -19,6 +28,17 @@ describe('dependency architecture', () => {
 
   it('accepts dependencies allowed by workspace roles and capability allow-lists', () => {
     expect(checkArchitecture(validFixture, policy).violations).toEqual([])
+  })
+
+  it("rejects sql on another module's schema", () => {
+    expect(rulesFor(withSql('sql`SELECT id FROM rankings.boards`'))).toContain('cross-module-sql')
+  })
+
+  it('accepts sql on every schema of a module that owns two', () => {
+    const fixture = withSql('sql`SELECT id FROM players.profiles JOIN profiles.names USING (id)`')
+    const moduleSchemas = { ...policy.moduleSchemas, profiles: '@fixture/players' }
+
+    expect(checkArchitecture(fixture, { ...policy, moduleSchemas }).violations).toEqual([])
   })
 
   it('rejects app-to-app imports', () => {
