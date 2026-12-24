@@ -62,9 +62,9 @@ function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: num
 }
 
 // hasOwnPose says whether the game keeps a player in hitstun upright: a hit that doesn't send them flying, or a grab
-// that holds them. it turns them in any other animation, such as the weapon they pick up on the way. some legends have
-// their own of these, like HitReactLaunchFionaBoots
+// that holds them. it turns them in any other animation, such as the weapon they pick up on the way
 function hasOwnPose(animation: string): boolean {
+  // some legends have their own, like HitReactLaunchFionaBoots
   const isLaunch = animation.startsWith('HitReactLaunch')
 
   return !isLaunch && (animation.startsWith('HitReact') || animation.startsWith('GrabHitStun'))
