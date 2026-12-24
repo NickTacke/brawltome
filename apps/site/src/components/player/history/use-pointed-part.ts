@@ -2,28 +2,29 @@ import type { KeyboardEvent, PointerEvent } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readRootFontSizePx } from '../../root-font-size'
 import type { ChartPart } from './chart-parts'
+import type { ChartWidth, PartsByWidth } from './chart-widths'
+import { widthAt } from './chart-widths'
 
-const phoneWidthRem = 30
+// as wide as a card and the bars beside it
+const roomBesideRem = 30
 const roomForCardRem = 11
-
-// a phone has room for fewer labels, so there more days go together
-export type PartsByWidth = { wide: ChartPart[]; phone: ChartPart[] }
 
 // where the card fits: over the bars, beside them when the window ends above the graph, or under them on a phone
 export type CardPlace = 'above' | 'beside' | 'below'
 
-type Place = { width: keyof PartsByWidth; card: CardPlace }
+type Place = { width: ChartWidth; card: CardPlace }
 
 function placeOf(chart: HTMLElement): Place {
   const box = chart.getBoundingClientRect()
   const rem = readRootFontSizePx()
-  const width = box.width < phoneWidthRem * rem ? 'phone' : 'wide'
+  const widthRem = box.width / rem
+  const width = widthAt(widthRem)
 
   if (box.top >= roomForCardRem * rem) {
     return { width, card: 'above' }
   }
 
-  return { width, card: width === 'phone' ? 'below' : 'beside' }
+  return { width, card: widthRem < roomBesideRem ? 'below' : 'beside' }
 }
 
 function partUnder({ currentTarget, clientX }: PointerEvent<HTMLElement>, parts: ChartPart[]): ChartPart | undefined {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { linesByMode } from '../src/components/player/history/chart-lines'
+import { drawnPart, linesByMode } from '../src/components/player/history/chart-lines'
 import type { ChartPart } from '../src/components/player/history/chart-parts'
 import { partLabel, partsOf } from '../src/components/player/history/chart-parts'
 import { scaleOf, ticksOf } from '../src/components/player/history/chart-scale'
@@ -62,6 +62,17 @@ describe('the days under the graph', () => {
     const points = [chartPoint('2026-12-18T12:00:00.000Z', 5, 1500), chartPoint('2026-12-19T12:00:00.000Z', 5, 1490)]
 
     expect(partsOf(points, anyWidth)).toEqual([])
+  })
+
+  test('an older standing the ladder repeats counts once', () => {
+    const points = [
+      chartPoint('2026-12-20T12:00:00.000Z', 100, 1500),
+      chartPoint('2026-12-20T13:00:00.000Z', 110, 1540),
+      chartPoint('2026-12-20T14:00:00.000Z', 100, 1500),
+      chartPoint('2026-12-20T15:00:00.000Z', 110, 1540),
+    ]
+
+    expect(partsOf(points, anyWidth)).toMatchObject([{ games: 10, change: 40 }])
   })
 
   test('days of two months name both', () => {
@@ -191,6 +202,13 @@ describe('the lines of a player', () => {
       ['Season 44', 'Eight'],
       ['Season 43', 'Nine'],
     ])
+  })
+
+  test('the page is sent the points of the best team, and of the others who was in them', () => {
+    const best = teamWith(9, 'Nine', [ladderPoint(day, 30, 1600)])
+    const other = teamWith(8, 'Eight', [ladderPoint(day, 40, 1500)])
+
+    expect(drawnPart(ladderSeason(43, [other, best])).ladders).toEqual([{ ...other, points: [] }, best])
   })
 
   test('a mode without a reading has none', () => {

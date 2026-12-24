@@ -18,7 +18,8 @@ import {
 } from '@brawltome/contracts'
 import type { z } from 'zod'
 import type { MatchList } from '../components/matches/matches-model'
-import { readApi } from './api'
+import { drawnPart } from '../components/player/history/chart-lines'
+import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
@@ -119,19 +120,37 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
 // the season we began to keep the 2v2 ladders in
 const firstLadderSeason = 43
 
-async function readLadderSeason(playerId: number, season: number): Promise<PlayerHistoryContract | null> {
+// null for a player who was never on a ladder
+async function readLadderSeason(
+  playerId: number,
+  season: number,
+  timeoutMs: number,
+): Promise<PlayerHistoryContract | null> {
   const description = `load season ${season} of player ${playerId}`
   const path = `/players/${playerId}/history?season=${season}`
 
-  const history = await readOptional(() => readApi(path, playerHistorySchema, description, optionalRead), null)
+  try {
+    return drawnPart(await readApi(path, playerHistorySchema, description, { timeoutMs }))
+  } catch (error) {
+    if (error instanceof ApiAnswerError && error.status === 404) {
+      return null
+    }
 
-  // the profile already has 1v1, back to the first season
-  return history && { ...history, ladders: history.ladders.filter(({ mode }) => mode !== '1v1') }
+    throw error
+  }
 }
 
 async function readLadderSeasons(playerId: number, seasonStarts: Promise<SeasonStartContract[]>) {
+  const startedAt = performance.now()
   const seasons = (await seasonStarts).filter(({ season }) => season >= firstLadderSeason)
-  const histories = await Promise.all(seasons.map(({ season }) => readLadderSeason(playerId, season)))
+
+  // both reads together may take as long as any other optional one
+  const waitedMs = Math.round(performance.now() - startedAt)
+  const timeoutMs = Math.max(optionalRead.timeoutMs - waitedMs, 1)
+
+  const histories = await Promise.all(
+    seasons.map(({ season }) => readOptional(() => readLadderSeason(playerId, season, timeoutMs), null)),
+  )
 
   return histories.filter((history) => history !== null)
 }

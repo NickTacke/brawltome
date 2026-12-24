@@ -1,14 +1,19 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract, PlayerHistoryContract } from '@brawltome/contracts'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { act } from 'react'
+import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
+import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { useMatchPages } from '../src/components/matches/list/use-match-pages'
+import { MatchList } from '../src/components/player/history/MatchList'
+import { matchesOfMode, playerMatches } from '../src/components/player/history/player-matches'
 import { RatingHistory } from '../src/components/player/history/RatingHistory'
+import { routeTree } from '../src/routeTree.gen'
 import { chartPoint, ladderPoint, ladderSeason, matchOf, soloQueue, teamWith } from './history-samples'
 
 let root: Root
+let router: ReturnType<typeof createRouter>
 let container: HTMLElement
 
 beforeAll(() => {
@@ -24,6 +29,7 @@ beforeEach(() => {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
+  router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/player/7'] }) })
 })
 
 afterEach(async () => {
@@ -54,7 +60,7 @@ type Shown = {
   matches?: MatchSummaryContract[]
 }
 
-// the matches link to their pages, so the section renders inside a small router
+// the matches link to their pages, so the section renders inside a router
 async function show({ history = [], ladderSeasons = [], matches = [] }: Shown) {
   const section = (
     <RatingHistory
@@ -67,11 +73,27 @@ async function show({ history = [], ladderSeasons = [], matches = [] }: Shown) {
     />
   )
 
-  const rootRoute = createRootRoute({ component: () => section })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ['/player/7'] }) })
+  await act(async () => root.render(<RouterContextProvider router={router}>{section}</RouterContextProvider>))
+}
 
-  await router.load()
-  await act(async () => root.render(<RouterProvider router={router} />))
+type Page = { matches: MatchSummaryContract[]; nextCursor: string | null }
+
+// the 1v1 matches of a list whose pages also have others
+function DuelList({ first, pages }: { first: Page; pages: Page[] }) {
+  const listElement = useRef<HTMLUListElement>(null)
+  const loaded = useMatchPages(first, async (cursor) => pages[cursor === 'page-2' ? 0 : 1] ?? first, listElement)
+  const matches = matchesOfMode(playerMatches(loaded.list.matches, 7, []), '1v1', first.matches.length)
+
+  return (
+    <MatchList
+      matches={matches}
+      part={null}
+      onShowAll={() => {}}
+      pages={loaded.list.nextCursor === null ? null : loaded}
+      listElement={listElement}
+      now={new Date('2026-12-23T12:00:00.000Z')}
+    />
+  )
 }
 
 async function click(text: string) {
@@ -177,6 +199,44 @@ describe('the matches under the graph', () => {
     await click('Show all')
 
     expect(shownMatches()).toHaveLength(3)
+  })
+
+  test('stay those of the picked days when newer data comes in', async () => {
+    await show({ history: ratings, matches: duels })
+    await click('2 matches')
+
+    const newer = [...ratings, chartPoint('2026-12-23T11:00:00.000Z', 35, 1760)]
+
+    await show({ history: newer, matches: duels })
+
+    expect(shownMatches()).toEqual(['duel-1', 'duel-2'])
+  })
+
+  test('come from page after page until there is one more to show', async () => {
+    const doubles = matchOf({
+      id: 'doubles',
+      sides: [
+        [7, 8],
+        [20, 21],
+      ],
+    })
+
+    const pages = [
+      { matches: [doubles], nextCursor: 'page-3' },
+      { matches: [matchOf({ id: 'found', sides: [[7], [20]] })], nextCursor: null },
+    ]
+
+    await act(async () =>
+      root.render(
+        <RouterContextProvider router={router}>
+          <DuelList first={{ matches: duels.slice(0, 3), nextCursor: 'page-2' }} pages={pages} />
+        </RouterContextProvider>,
+      ),
+    )
+
+    await click('Show more')
+
+    expect(shownMatches()).toEqual(['duel-0', 'duel-1', 'duel-2', 'found'])
   })
 
   test('show for a player without a rating', async () => {

@@ -42,12 +42,18 @@ function firstDay(before: ChartPoint, point: ChartPoint): number {
 
 function playedDays(points: ChartPoint[]): Days[] {
   const days: Days[] = []
+  let [before] = points
 
-  points.forEach((point, index) => {
-    const before = points[index - 1]
+  for (const point of points) {
+    // the ladder can answer with an older standing once more
+    if (point.games < before.games) {
+      continue
+    }
 
-    if (!before || point.games <= before.games) {
-      return
+    if (point.games === before.games) {
+      before = point
+
+      continue
     }
 
     const played = {
@@ -66,7 +72,9 @@ function playedDays(points: ChartPoint[]): Days[] {
     } else {
       days.push(played)
     }
-  })
+
+    before = point
+  }
 
   return days
 }
@@ -97,7 +105,7 @@ export function partsOf(points: ChartPoint[], narrowest: number): ChartPart[] {
 
     played += part.games
 
-    return { ...part, key: part.end, from, to: played / allGames }
+    return { ...part, key: part.after, from, to: played / allGames }
   })
 }
 

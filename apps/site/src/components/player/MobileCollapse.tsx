@@ -41,7 +41,7 @@ type TitleGroupProps = Pick<MobileCollapseProps, 'title' | 'titleId' | 'titleCla
 
 function TitleGroup({ title, titleId, titleClassName, summary, toggle }: TitleGroupProps) {
   const titleRow = (
-    <div className="flex min-w-0 items-center gap-1.5">
+    <div className={`flex items-center gap-1.5 ${summary ? 'min-w-0' : 'shrink-0'}`}>
       <h2 id={titleId} className={titleClassName}>
         {title}
       </h2>
@@ -87,7 +87,7 @@ export function MobileCollapse({
     <>
       <div className={`relative flex justify-between gap-3 ${headerAlignment}`}>
         <TitleGroup title={title} titleId={titleId} titleClassName={titleClassName} summary={summary} toggle={toggle} />
-        {headerEnd && <div className={`relative z-10 ${headerEndVisibility}`}>{headerEnd}</div>}
+        {headerEnd && <div className={`relative z-10 min-w-0 ${headerEndVisibility}`}>{headerEnd}</div>}
       </div>
       <div
         data-collapse-body

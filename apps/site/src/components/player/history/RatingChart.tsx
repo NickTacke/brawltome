@@ -7,11 +7,12 @@ import type { ChartLine } from './chart-lines'
 import type { ChartPart } from './chart-parts'
 import { depthOf, scaleOf } from './chart-scale'
 import type { ChartShape } from './chart-shape'
+import type { PartsByWidth } from './chart-widths'
+import { chartWidths } from './chart-widths'
 import { ratingAt, shapeOf } from './line-shape'
 import { OtherSeason } from './OtherSeason'
 import { PartCard, partWords } from './PartCard'
 import { PartLabels } from './PartLabels'
-import type { PartsByWidth } from './use-pointed-part'
 import { usePointedPart } from './use-pointed-part'
 import { useShapeGlide } from './use-shape-glide'
 
@@ -21,6 +22,8 @@ type RatingChartProps = {
   // drawn over it to compare
   other: ChartLine | null
   countMatches: (part: ChartPart) => number
+  // whether there are matches that aren't loaded yet
+  isCountOpen: boolean
   picked: ChartPart | null
   onPick: (part: ChartPart) => void
 }
@@ -32,14 +35,10 @@ function highestDepth(shape: ChartShape, { from, to }: ChartPart): number {
 }
 
 function hintFor(count: number): string | null {
-  if (count === 0) {
-    return null
-  }
-
-  return count === 1 ? 'Click for the match' : `Click for the ${count} matches`
+  return count > 0 ? 'Click to see the matches' : null
 }
 
-export function RatingChart({ line, parts, other, countMatches, picked, onPick }: RatingChartProps) {
+export function RatingChart({ line, parts, other, countMatches, isCountOpen, picked, onPick }: RatingChartProps) {
   const target = useMemo(
     () => shapeOf(line.points, scaleOf(other ? [...line.points, ...other.points] : line.points)),
     [line, other],
@@ -58,7 +57,7 @@ export function RatingChart({ line, parts, other, countMatches, picked, onPick }
   const count = part ? countMatches(part) : 0
   // the matches of a picked part are listed right where its card would stand
   const hasCard = part?.key !== picked?.key
-  const labels = { countMatches, pickedKey: picked?.key ?? null, onPick: pick }
+  const labels = { countMatches, isCountOpen, pickedKey: picked?.key ?? null, onPick: pick }
 
   return (
     <div className="@container ml-16">
@@ -81,8 +80,9 @@ export function RatingChart({ line, parts, other, countMatches, picked, onPick }
           <PartCard part={part} last={last} depth={highestDepth(shape, part)} place={cardPlace} hint={hintFor(count)} />
         )}
       </div>
-      <PartLabels parts={parts.wide} {...labels} className="@max-[30rem]:hidden" />
-      <PartLabels parts={parts.phone} {...labels} className="hidden @max-[30rem]:block" />
+      {chartWidths.map(({ name, labelsClassName }) => (
+        <PartLabels key={name} parts={parts[name]} {...labels} className={labelsClassName} />
+      ))}
     </div>
   )
 }

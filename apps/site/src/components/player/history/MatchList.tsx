@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import type { RefObject } from 'react'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import type { MatchPages } from '../../matches/list/use-match-pages'
 import type { ChartPart } from './chart-parts'
 import { partLabel } from './chart-parts'
@@ -45,6 +45,17 @@ type MatchListProps = {
 export function MatchList({ matches, part, onShowAll, pages, listElement, now }: MatchListProps) {
   const [count, setCount] = useState(firstShown)
   const hasMore = matches.length > count || pages !== null
+  const isShort = count > firstShown && matches.length < count
+  const canLoad = pages !== null && !pages.isLoading && !pages.hasFailed
+
+  const loadNext = useEffectEvent(() => pages?.showMore())
+
+  // a page can come without one match of this mode or these days, and then the next one follows
+  useEffect(() => {
+    if (isShort && canLoad) {
+      loadNext()
+    }
+  }, [isShort, canLoad])
 
   function showMore() {
     if (matches.length < count + shownByMore) {

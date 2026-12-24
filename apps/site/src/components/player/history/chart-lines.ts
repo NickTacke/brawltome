@@ -1,7 +1,7 @@
 import type { PlayerHistoryContract, SeasonStartContract } from '@brawltome/contracts'
 import { fixEncoding } from '../../../lib'
 import type { ChartPoint, HistoryPoint } from '../rating-seasons'
-import { lastPoint, seasonsWithPoints, seasonTotals } from '../rating-seasons'
+import { seasonsWithPoints, seasonTotals } from '../rating-seasons'
 
 export type Ladder = PlayerHistoryContract['ladders'][number]
 export type LadderPartner = NonNullable<Ladder['partner']>
@@ -33,15 +33,35 @@ function chartPoints({ points }: Ladder): ChartPoint[] {
   return points.map((point) => ({ ...point, recordedAt: point.at, time: Date.parse(point.at) }))
 }
 
-// of a player's teams only the best one gets a line, the same one the page names beside its 2v2 numbers
+function lastRating({ points }: Ladder): number {
+  return points.at(-1)?.rating ?? 0
+}
+
+// the same team the page names beside its 2v2 numbers
+function bestOf(ladders: Ladder[], mode: ChartMode): Ladder | undefined {
+  return ladders
+    .filter((ladder) => ladder.mode === mode && ladder.points.length > 0)
+    .toSorted((left, right) => lastRating(right) - lastRating(left))[0]
+}
+
+// what the page needs of a season: the points of the lines it draws, and of the other teams who was in them. the
+// profile already has 1v1, back to the first season
+export function drawnPart({ season, ladders }: PlayerHistoryContract): PlayerHistoryContract {
+  const drawn = new Set([bestOf(ladders, '2v2'), bestOf(ladders, 'solo2v2')])
+
+  return {
+    season,
+    ladders: ladders
+      .filter(({ mode }) => mode !== '1v1')
+      .map((ladder) => (drawn.has(ladder) ? ladder : { ...ladder, before: null, points: [], sessions: null })),
+  }
+}
+
 function linesOfMode(seasons: PlayerHistoryContract[], mode: ChartMode): ChartLine[] {
   return seasons.flatMap(({ season, ladders }) => {
-    const [best] = ladders
-      .filter((ladder) => ladder.mode === mode && ladder.points.length > 0)
-      .map((ladder) => ({ partner: ladder.partner, points: chartPoints(ladder) }))
-      .sort((left, right) => lastPoint(right.points).rating - lastPoint(left.points).rating)
+    const best = bestOf(ladders, mode)
 
-    return best ? [lineOfSeason(season, best.points, best.partner)] : []
+    return best ? [lineOfSeason(season, chartPoints(best), best.partner)] : []
   })
 }
 

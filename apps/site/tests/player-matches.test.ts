@@ -59,21 +59,27 @@ describe('the matches of a mode', () => {
   const matches = playerMatches([duelAt('duel', null), doublesAt('doubles', 9)], playerId, [])
 
   test('are the ranked ones with that many players on a side', () => {
-    expect(idsOf(matchesOfMode(matches, '1v1'))).toEqual(['duel'])
-    expect(idsOf(matchesOfMode(matches, '2v2'))).toEqual(['doubles'])
+    expect(idsOf(matchesOfMode(matches, '1v1', 2))).toEqual(['duel'])
+    expect(idsOf(matchesOfMode(matches, '2v2', 2))).toEqual(['doubles'])
   })
 
   test('leave out a custom match', () => {
     const custom = { ...duelAt('custom', null), isRanked: false, isCustom: true }
     const withCustom = playerMatches([custom, duelAt('duel', null)], playerId, [])
 
-    expect(idsOf(matchesOfMode(withCustom, '1v1'))).toEqual(['duel'])
+    expect(idsOf(matchesOfMode(withCustom, '1v1', 2))).toEqual(['duel'])
   })
 
   test('are all of them when none was in it', () => {
     const doubles = playerMatches([doublesAt('doubles', 9)], playerId, [])
 
-    expect(idsOf(matchesOfMode(doubles, '1v1'))).toEqual(['doubles'])
+    expect(idsOf(matchesOfMode(doubles, '1v1', 1))).toEqual(['doubles'])
+  })
+
+  test('stay all of them when an older page has one that was', () => {
+    const withOlder = playerMatches([doublesAt('doubles', 9), duelAt('older duel', null)], playerId, [])
+
+    expect(idsOf(matchesOfMode(withOlder, '1v1', 1))).toEqual(['doubles', 'older duel'])
   })
 })
 

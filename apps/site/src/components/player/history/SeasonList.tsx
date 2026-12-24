@@ -83,6 +83,7 @@ type SeasonListProps = {
 
 // how many rows stand beside the graph. the button to the older ones takes the last
 const rowsInView = 5
+const rowHeightRem = 3.5
 
 // as tall as the graph beside it, and past that it scrolls
 export function SeasonList({ lines, selected, onSelect, onPoint }: SeasonListProps) {
@@ -90,7 +91,7 @@ export function SeasonList({ lines, selected, onSelect, onPoint }: SeasonListPro
   const [olderCount, setOlderCount] = useState(lines.length > rowsInView ? lines.length - rowsInView + 1 : 0)
   const point = useRestingPoint(onPoint)
   const scale = scaleOfAll(lines)
-  const best = lines.length > 1 ? Math.max(...lines.map(({ totals }) => totals.peak)) : null
+  const best = lines.reduce((highest, line) => (line.totals.peak > highest.totals.peak ? line : highest))
 
   function followScroll({ currentTarget }: UIEvent<HTMLElement>) {
     const { scrollTop, clientHeight, scrollHeight } = currentTarget
@@ -105,7 +106,11 @@ export function SeasonList({ lines, selected, onSelect, onPoint }: SeasonListPro
   }
 
   return (
-    <div className="relative w-72 shrink-0 @max-[50rem]:w-52 @max-[36rem]:hidden">
+    // next to a graph it is as tall as that, and next to a single reading as tall as its rows
+    <div
+      className="relative w-72 shrink-0 @max-[50rem]:w-52 @max-[36rem]:hidden"
+      style={{ minHeight: `${Math.min(lines.length, rowsInView) * rowHeightRem}rem` }}
+    >
       <div className="absolute inset-0 flex flex-col">
         <ul
           ref={listElement}
@@ -120,7 +125,7 @@ export function SeasonList({ lines, selected, onSelect, onPoint }: SeasonListPro
                 line={line}
                 scale={scale}
                 isSelected={line === selected}
-                isBest={line.totals.peak === best}
+                isBest={line === best}
                 onSelect={() => onSelect(line.id)}
                 onPoint={() => point(line.id)}
               />

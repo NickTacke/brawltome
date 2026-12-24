@@ -11,19 +11,17 @@ import { lastPoint } from '../rating-seasons'
 import type { ChartLine, ChartMode, LinesByMode } from './chart-lines'
 import { linesByMode } from './chart-lines'
 import type { ChartPart } from './chart-parts'
-import { partsOf } from './chart-parts'
+import type { PartsByWidth } from './chart-widths'
+import { partLike, partsByWidth } from './chart-widths'
 import { HistoryControls } from './HistoryControls'
 import { MatchList } from './MatchList'
 import { matchesInPart, matchesOfMode, playerMatches, teamPartners } from './player-matches'
 import { RatingChart } from './RatingChart'
 import { SeasonList } from './SeasonList'
 import { SeasonSelect } from './SeasonSelect'
-import type { PartsByWidth } from './use-pointed-part'
 
 const sectionTitle = 'flex h-9 items-center text-xl font-bold text-strong'
 const chartModes: ChartMode[] = ['1v1', '2v2', 'solo2v2']
-// what a label needs, as a share of the width
-const narrowestPart = { wide: 0.09, phone: 0.2 }
 
 export type RatingHistoryProps = {
   playerId: number
@@ -35,19 +33,19 @@ export type RatingHistoryProps = {
 }
 
 // a season seen once has nothing to draw yet
-function OnlyReading({ line }: { line: ChartLine }) {
+function OnlyReading({ line, isRunning }: { line: ChartLine; isRunning: boolean }) {
   const { rating, time } = lastPoint(line.points)
 
   return (
     <p className="numeric mt-3 text-sm text-soft">
       <span className="mr-2.5 text-3xl leading-9 font-bold tracking-tight text-strong">{formatGrouped(rating)}</span>
-      on {formatDayAndMonth(time)}. The chart starts with the next games.
+      on {formatDayAndMonth(time)}.{isRunning && ' The chart starts with the next games.'}
     </p>
   )
 }
 
 function firstModeOf(lines: LinesByMode, modes: ChartMode[]): ChartMode {
-  return modes.find((mode) => lines[mode].some(({ points }) => points.length > 1)) ?? modes[0] ?? '1v1'
+  return modes.find((mode) => (lines[mode][0]?.points.length ?? 0) > 1) ?? modes[0] ?? '1v1'
 }
 
 function useLines({ history, seasonStarts, ladderSeasons }: RatingHistoryProps) {
@@ -69,18 +67,24 @@ function useLines({ history, seasonStarts, ladderSeasons }: RatingHistoryProps) 
   }
 }
 
+function runningSeasonId(seasonStarts: SeasonStartContract[]): string {
+  return String(Math.max(...seasonStarts.map(({ season }) => season)))
+}
+
 type SeasonGraphProps = {
   mode: ChartMode
+  isRunning: boolean
   seasons: ChartLine[]
   line: ChartLine
   parts: PartsByWidth
   countMatches: (part: ChartPart) => number
+  isCountOpen: boolean
   picked: ChartPart | null
   onPick: (part: ChartPart) => void
   onSelectSeason: (id: string) => void
 }
 
-function SeasonGraph({ mode, seasons, line, onSelectSeason, ...chart }: SeasonGraphProps) {
+function SeasonGraph({ mode, isRunning, seasons, line, onSelectSeason, ...chart }: SeasonGraphProps) {
   const [pointedId, setPointedId] = useState<string | null>(null)
   const other = seasons.find(({ id }) => id === pointedId && id !== line.id) ?? null
   const hasSeasons = seasons.length > 1
@@ -90,7 +94,11 @@ function SeasonGraph({ mode, seasons, line, onSelectSeason, ...chart }: SeasonGr
       {hasSeasons && <SeasonSelect lines={seasons} selectedId={line.id} onSelect={onSelectSeason} />}
       <div className="mt-1 flex gap-10 @max-[50rem]:gap-7">
         <div className="min-w-0 flex-1">
-          {line.points.length > 1 ? <RatingChart line={line} other={other} {...chart} /> : <OnlyReading line={line} />}
+          {line.points.length > 1 ? (
+            <RatingChart line={line} other={other} {...chart} />
+          ) : (
+            <OnlyReading line={line} isRunning={isRunning} />
+          )}
         </div>
         {hasSeasons && (
           <SeasonList key={mode} lines={seasons} selected={line} onSelect={onSelectSeason} onPoint={setPointedId} />
@@ -117,18 +125,12 @@ function useMatches({ playerId, ladderSeasons, matches: first }: RatingHistoryPr
 export function RatingHistory(props: RatingHistoryProps) {
   const { modes, mode, seasons, line, setMode, setSeasonId } = useLines(props)
   const { matches, pages, listElement } = useMatches(props)
-  const [picked, setPicked] = useState<{ line: ChartLine; part: ChartPart } | null>(null)
+  const [picked, setPicked] = useState<{ mode: ChartMode; seasonId: string; part: ChartPart } | null>(null)
+  const parts = useMemo(() => partsByWidth(line?.points ?? []), [line])
   // another season or mode has other days
-  const part = picked?.line === line ? (picked?.part ?? null) : null
+  const isPickedHere = picked?.mode === mode && picked.seasonId === line?.id
+  const part = picked && isPickedHere ? partLike(parts, picked.part) : null
   const matchesOf = (days: ChartPart) => matchesInPart(matches, days, mode, line?.partner ?? null)
-
-  const parts = useMemo(
-    () => ({
-      wide: partsOf(line?.points ?? [], narrowestPart.wide),
-      phone: partsOf(line?.points ?? [], narrowestPart.phone),
-    }),
-    [line],
-  )
 
   if (!line && matches.length === 0) {
     return null
@@ -146,12 +148,14 @@ export function RatingHistory(props: RatingHistoryProps) {
         {line && (
           <SeasonGraph
             mode={mode}
+            isRunning={line.id === runningSeasonId(props.seasonStarts)}
             seasons={seasons}
             line={line}
             parts={parts}
             countMatches={(days) => matchesOf(days).length}
+            isCountOpen={pages !== null}
             picked={part}
-            onPick={(days) => setPicked(days === part ? null : { line, part: days })}
+            onPick={(days) => setPicked(days === part ? null : { mode, seasonId: line.id, part: days })}
             onSelectSeason={setSeasonId}
           />
         )}
@@ -159,10 +163,10 @@ export function RatingHistory(props: RatingHistoryProps) {
           <MatchList
             // each list starts short
             key={part ? part.key : mode}
-            matches={part ? matchesOf(part) : matchesOfMode(matches, mode)}
+            matches={part ? matchesOf(part) : matchesOfMode(matches, mode, props.matches.matches.length)}
             part={part}
             onShowAll={() => setPicked(null)}
-            pages={part ? null : pages}
+            pages={pages}
             listElement={listElement}
             now={new Date(props.loadedAt)}
           />

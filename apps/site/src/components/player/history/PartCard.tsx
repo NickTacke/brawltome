@@ -46,7 +46,7 @@ function besideBars(part: ChartPart): CSSProperties {
 
 // centred on its bars, and never past an end of the graph
 function overBars(part: ChartPart): CSSProperties {
-  return { left: `clamp(0%, ${percentOf(middleOf(part))} - ${cardWidth} / 2, 100% - ${cardWidth})` }
+  return { left: `min(max(0%, ${percentOf(middleOf(part))} - ${cardWidth} / 2), 100% - ${cardWidth})` }
 }
 
 function positionOf(part: ChartPart, place: CardPlace, depth: number): CSSProperties {

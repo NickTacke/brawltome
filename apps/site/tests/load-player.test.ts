@@ -246,6 +246,13 @@ describe('loadPlayer', () => {
     expect(ladderSeasons?.map(({ season, ladders: [ladder] }) => [season, ladder?.mode])).toEqual([[43, 'solo2v2']])
   })
 
+  test('a player who was never on a ladder is no error', async () => {
+    stubApi({ ...healthyAnswers(), [historyPath]: { status: 404, body: {} } })
+
+    expect((await loadPlayer(7))?.ladderSeasons).toEqual([])
+    expect(siteTelemetry.logger.error).not.toHaveBeenCalled()
+  })
+
   test('a failed history read loads the page without it', async () => {
     stubApi(failing(historyPath))
 
@@ -258,15 +265,19 @@ describe('loadPlayer', () => {
     expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, matches: { matches: [], nextCursor: null } })
   })
 
-  test('an esports read that gets no answer gives up after 3 s and loads the page', async () => {
-    stubApiSilentAt(esportsPath)
+  test.each([esportsPath, historyPath])(
+    'a %s without an answer holds the page up for 3 s at most',
+    async (path) => {
+      stubApiSilentAt(path)
 
-    const startedAt = performance.now()
-    const page = await loadPlayer(7)
-    const waitedMs = performance.now() - startedAt
+      const startedAt = performance.now()
+      const page = await loadPlayer(7)
+      const waitedMs = performance.now() - startedAt
 
-    expect(page?.player.name).toBe('Seven')
-    expect(page?.player.esports).toBeNull()
-    expect(waitedMs).toBeLessThan(4_000)
-  }, 6_000)
+      expect(page?.player.name).toBe('Seven')
+      expect(page?.player.esports).toBeNull()
+      expect(waitedMs).toBeLessThan(4_000)
+    },
+    6_000,
+  )
 })

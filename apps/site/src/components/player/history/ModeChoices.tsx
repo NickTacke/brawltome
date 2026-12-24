@@ -12,7 +12,7 @@ export function ModeChoices({ modes, current, onChange }: ModeChoicesProps) {
   return (
     <fieldset
       aria-label="Ranked mode"
-      className="flex h-9 items-center gap-0.5 rounded-control border border-line p-[0.1875rem]"
+      className="flex h-9 shrink-0 items-center gap-0.5 rounded-control border border-line p-[0.1875rem]"
     >
       {modes.map((mode) => (
         <button
