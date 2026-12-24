@@ -111,7 +111,7 @@ function commandClient(options: {
     value: {
       discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: async () => reference,
+        nameById: async () => reference,
         rankedById: async () => {
           rankedQueries++
 
@@ -171,7 +171,7 @@ describe('/player canonical command', () => {
         },
       },
       player: {
-        referenceById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
+        nameById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
         rankedById: async () => rankedProfile(),
         careerById: async () => careerProfile(),
       },
@@ -330,7 +330,7 @@ describe('/player canonical command', () => {
     const client = {
       discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
+        nameById: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
         rankedById: async () => rankedProfile(),
         careerById: async () => careerProfile(),
       },
@@ -358,7 +358,7 @@ describe('/player canonical command', () => {
     const client = {
       discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
+        nameById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
         rankedById: async () => rankedProfile('stale'),
         careerById: async () => careerProfile(),
       },
@@ -380,7 +380,7 @@ describe('/player canonical command', () => {
     const client = {
       discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
+        nameById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
         rankedById: async (_input: unknown, options?: { signal?: AbortSignal }) => {
           rankedQueries++
           if (rankedQueries === 1) {
@@ -430,7 +430,7 @@ describe('/player canonical command', () => {
     const client = {
       discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: async () => {
+        nameById: async () => {
           networkCalls++
 
           return null
@@ -528,7 +528,7 @@ describe('/player canonical command', () => {
 
     const client = commandClient({ refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } })
 
-    client.value.player.referenceById = async () => {
+    client.value.player.nameById = async () => {
       throw new ApiAnswerError('load player 42: api answered 404', 404)
     }
 

@@ -96,7 +96,7 @@ async function loadCanonicalPlayer(
     runBeforeInteractionDeadline({ deadline, requestTimeoutMs, now, work })
 
   const [reference, currentSeason, career] = await Promise.all([
-    request((signal) => client.player.referenceById({ id: playerId }, { signal })),
+    request((signal) => client.player.nameById({ id: playerId }, { signal })),
     request((signal) => client.player.rankedById({ id: playerId }, { signal })),
     request((signal) => client.player.careerById({ id: playerId }, { signal })),
   ])
@@ -111,7 +111,7 @@ async function loadCanonicalPlayer(
     discordTelemetry.logger.error('discord.player_refresh.failed', error)
 
     refreshResponse = {
-      player: reference,
+      player: null,
       refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
     }
   }
