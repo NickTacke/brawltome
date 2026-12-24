@@ -6,6 +6,7 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js'
+import { findEmoji } from './emojis'
 
 interface PlayerOption {
   brawlhallaId: number
@@ -22,20 +23,8 @@ interface ClanOption {
   memberCount: number | null
 }
 
-// filled in by emojis.ts
-let emojiCache: Map<string, { id: string; name: string }> | null = null
-
-export function setEmojiCache(cache: Map<string, { id: string; name: string }>): void {
-  emojiCache = cache
-}
-
 function getEmojiForSelect(legendNameKey: string): ComponentEmojiResolvable | undefined {
-  if (!emojiCache) {
-    return undefined
-  }
-
-  const key = `avatar_${legendNameKey?.toLowerCase().replaceAll(/\s+/g, '_')}`
-  const emoji = emojiCache.get(key)
+  const emoji = findEmoji(`avatar_${legendNameKey.toLowerCase().replaceAll(/\s+/g, '_')}`)
 
   if (emoji) {
     return { id: emoji.id, name: emoji.name }
