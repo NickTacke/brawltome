@@ -15,9 +15,8 @@ const internalSecret = 'orpc-test-internal-secret'
 function createApp() {
   // no modules: these tests cover the transport and the status procedure, which needs no database
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, {})
-  const app = createRouterApp({ internalSecret, router })
 
-  return app
+  return createRouterApp({ internalSecret, router })
 }
 
 function createRpcClient(app: Hono): RouterClient<OrpcRouter> {

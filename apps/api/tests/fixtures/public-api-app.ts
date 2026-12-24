@@ -8,8 +8,8 @@ import { apiModules } from '../../src/modules'
 import { createOrpcRouter } from '../../src/orpc/router'
 import { createRouterApp } from './router-app'
 
-// building the procedures only hands the database to them; the reference and the docs call no handler
-const runtime: ApiRuntime = {
+// building the procedures only hands the database to them; the tests that use this call no handler that would read it
+export const idleApiRuntime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
   discovery: { metrics: null },
@@ -19,14 +19,12 @@ const runtime: ApiRuntime = {
 }
 
 export function createPublicApiApp(options: { readArt?: ReadArt } = {}): Hono {
-  const router = createOrpcRouter(apiModules, runtime, {})
+  const router = createOrpcRouter(apiModules, idleApiRuntime, {})
 
-  const app = createRouterApp({
+  return createRouterApp({
     internalSecret: undefined,
     router,
     publicSections: listPublicApiSections(apiModules),
     readArt: options.readArt,
   })
-
-  return app
 }
