@@ -310,17 +310,20 @@ describe('esports results', () => {
     await renderResults(Array.from({ length: 9 }, (_, index) => finish(`event-${index}`, 1)))
     expect(rowCount()).toBe(5)
 
-    await click('4 more')
+    await click('+4more')
     expect(rowCount()).toBe(9)
-    expect(button('more') === undefined).toBe(true)
     // the sixth row, the first one the button brought
     expect(document.activeElement?.textContent).toContain('event-5')
+
+    await click('Show less')
+    expect(rowCount()).toBe(5)
   })
 
   test('a button for only one or two more is not worth it', async () => {
     await renderResults(Array.from({ length: 7 }, (_, index) => finish(`event-${index}`, 1)))
 
     expect(rowCount()).toBe(7)
+    expect(button('more') === undefined).toBe(true)
   })
 
   test('a result opens its sets, one result at a time', async () => {
