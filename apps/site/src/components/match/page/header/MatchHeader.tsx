@@ -26,7 +26,7 @@ type SideProps = { side: StorySide; isLeft: boolean }
 const crowdedSide = 3
 
 const underFace =
-  '@min-[64rem]:w-24 @min-[64rem]:flex-col @min-[64rem]:gap-0.5 @min-[64rem]:text-center @min-[84rem]:w-30'
+  '@min-[64rem]:w-24 @min-[64rem]:flex-col @min-[64rem]:gap-0.5 @min-[64rem]:text-center @min-[84rem]:w-32'
 
 // more sides than this stand in two rows
 const mostInRow = 4
@@ -117,7 +117,7 @@ function Figure({ story, side, isSmall }: { story: MatchStory; side: StorySide; 
 
   return (
     <span
-      className={`shrink-0 leading-none font-bold tracking-tight tabular-nums @max-[64rem]:text-xl max-lg:text-xl ${isSmall ? 'text-xl' : 'text-[1.75rem]'} ${room} ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
+      className={`shrink-0 leading-none font-bold tracking-tight tabular-nums @max-[64rem]:text-xl max-lg:text-xl ${isSmall ? 'text-xl' : 'text-2xl @min-[84rem]:text-[1.75rem]'} ${room} ${side.isWinner ? 'text-record-win' : 'text-soft'}`}
     >
       {figure}
       {isTimed(story) ? null : <span className="text-[0.5em]">{ordinalSuffix(figure)}</span>}
@@ -129,7 +129,10 @@ function Figure({ story, side, isSmall }: { story: MatchStory; side: StorySide; 
 function Standings({ story }: { story: MatchStory }) {
   const isMany = story.sides.length > mostInRow
   const columns = { '--columns': Math.ceil(story.sides.length / 2) } as CSSProperties
-  const wide = isMany ? 'grid grid-cols-[repeat(var(--columns),minmax(0,auto))] gap-x-6 gap-y-1.5' : 'flex gap-x-8'
+
+  const wide = isMany
+    ? 'grid grid-cols-[repeat(var(--columns),minmax(0,auto))] gap-x-4 gap-y-1.5 @min-[84rem]:gap-x-6'
+    : 'flex gap-x-4 @min-[84rem]:gap-x-8'
 
   return (
     <div className="min-w-0 max-lg:col-span-2 max-lg:pr-10">
