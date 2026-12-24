@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-// a new file each time: the api only reads the first two bytes of an upload, the zlib header of a replay
+// a new file each time, random bytes behind the zlib header every replay starts with
 export function replayBytes(): Uint8Array<ArrayBuffer> {
   const bytes = crypto.getRandomValues(new Uint8Array(40))
 

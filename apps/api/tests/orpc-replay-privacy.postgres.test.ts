@@ -1,7 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { createSiteKey } from '@brawltome/api-keys'
 import type { ReplayVisibility } from '@brawltome/contracts'
@@ -12,6 +10,7 @@ import { createReplayJobs, REPLAY_TIMELINE_TRIM } from '@brawltome/replays'
 import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
+import { realLine, replayBytes } from './fixtures/replay-files'
 import { createRouterApp } from './fixtures/router-app'
 
 const connectionString = process.env.DATABASE_URL
@@ -92,15 +91,6 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     `
 
     return key
-  }
-
-  function replayBytes(): Uint8Array<ArrayBuffer> {
-    const bytes = crypto.getRandomValues(new Uint8Array(40))
-
-    bytes[0] = 0x78
-    bytes[1] = 0xda
-
-    return bytes
   }
 
   function sendForm(key: string, bytes: Uint8Array<ArrayBuffer>, visibility?: string): Promise<Response> {
@@ -451,10 +441,3 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     expect(await whereShown()).toEqual(nowhere)
   })
 })
-
-// a real anonymised ranked 1v1, shared with the match-insights module's tests
-function realLine(): string {
-  const path = resolve(import.meta.dir, '../../../packages/modules/match-insights/tests/fixtures/duel-a.line.gz')
-
-  return new TextDecoder().decode(Bun.gunzipSync(readFileSync(path)))
-}
