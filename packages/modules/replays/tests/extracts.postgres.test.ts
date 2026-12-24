@@ -63,7 +63,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     return new File([new Uint8Array(bytes)], 'a.replay')
   }
 
-  // what a replay-api parse request does with its file
+  // what a replay api parse request does with its file
   async function requestExtract(upload: UploadFile, priority?: Priority) {
     const read = await readReplayFile(upload)
 

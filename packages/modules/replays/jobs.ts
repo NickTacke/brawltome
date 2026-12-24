@@ -25,7 +25,7 @@ import { startPatchReleaseUpkeep } from './patch-release-upkeep'
 
 export type { WorkerReport } from './model'
 
-// parse: a site upload. extract: a replay-api parse. reparse: a match's file again, after a new build
+// parse: a site upload. extract: a replay api parse. reparse: a match's file again, after a new build
 export type JobKind = 'parse' | 'extract' | 'reparse'
 
 export type ClaimedJob = {
@@ -52,7 +52,7 @@ export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
 
 // what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for a
-// ranked game. an extract: a replay-api parse waits on a game outside ranked. nothing: neither
+// ranked game. an extract: a replay api parse waits on a game outside ranked. nothing: neither
 type Kept = 'match' | 'extract' | 'nothing' | 'lease-lost'
 
 // bh-native's exit codes for a replay it couldn't play
@@ -248,7 +248,7 @@ async function keepLine(
     return 'lease-lost'
   }
 
-  // an upload or a replay-api parse of the same file takes this row too, so one arriving now is either read here
+  // an upload or a replay api parse of the same file takes this row too, so one arriving now is either read here
   // or, once this commits, finds the match or the extract itself
   await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${job.digest} FOR UPDATE`
 
@@ -321,7 +321,7 @@ async function keepAsMatch(
   await dropPendingExtract(transaction, job.digest)
 }
 
-// art is drawn up front for a match a player uploaded, or one whose art was asked for before. most replay-api parses
+// art is drawn up front for a match a player uploaded, or one whose art was asked for before. most replay api parses
 // are never watched, so theirs waits until somebody asks
 async function isArtWanted(transaction: TransactionSql, matchId: string, isUploaded: boolean): Promise<boolean> {
   if (isUploaded) {

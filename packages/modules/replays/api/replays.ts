@@ -32,12 +32,12 @@ import { acceptsGzip } from './accept-encoding'
 import { describeParse } from './describe-parse'
 import type { ReplaysRuntime } from './runtime'
 
-const tags = ['replay-api']
+const tags = ['replays']
 const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
-const notFound = { status: 404, message: 'You have no parse with this id' }
+const notFound = { status: 404, message: 'You have no replay with this id' }
 
-const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
+const invalidId = { status: 400, message: "This isn't a replay id; a replay id is a UUID" }
 const invalidVisibility = { status: 400, message: 'The visibility has to be public or private' }
 
 const publicDailyLimitMessage = 'No more uploads today; they start over at midnight UTC'
@@ -56,11 +56,11 @@ const submitErrors = {
   },
   TOO_MANY_PENDING: {
     status: 429,
-    message: 'Too many of your files wait on their parse; send more once some are done',
+    message: 'Too many of your replays are still being read; send more once some are done',
   },
 }
 
-const notDone = { status: 409, message: 'This parse is not done; ask again once its status is done' }
+const notDone = { status: 409, message: 'This replay is not done; ask again once its status is done' }
 
 // the data and the timeline are served as gzip-encoded JSON, which the generated document would call a plain file
 function gzippedJsonResponse(schema: z.ZodType, description: string) {
@@ -184,10 +184,10 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
     })
     .route({
       method: 'POST',
-      path: '/replay-api/parses',
-      operationId: 'replayApi.submit',
+      path: '/replays',
+      operationId: 'replays.submit',
       summary: 'Upload a replay',
-      description: 'Multipart form, field `file`, at most 2 MiB. Answers with the parse, usually `queued`.',
+      description: 'Multipart form, field `file`, at most 2 MiB. Answers with the replay, usually `queued`.',
       tags,
       // the file only arrives as a form; the generated document would offer JSON too
       spec: (operation) => ({ ...operation, security: keySecurity, requestBody: replayUploadBody }),
@@ -205,12 +205,12 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
       return readParse(context.client, outcome.parse)
     })
 
-  const parse = parseIdProcedure
+  const byId = parseIdProcedure
     .route({
       method: 'GET',
-      path: '/replay-api/parses/{id}',
-      operationId: 'replayApi.parse',
-      summary: 'Get a parse',
+      path: '/replays/{id}',
+      operationId: 'replays.byId',
+      summary: 'Get a replay',
       description:
         'Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file ' +
         'again.',
@@ -240,8 +240,8 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
     })
     .route({
       method: 'PATCH',
-      path: '/replay-api/parses/{id}',
-      operationId: 'replayApi.setVisibility',
+      path: '/replays/{id}',
+      operationId: 'replays.setVisibility',
       summary: 'Hide or show a replay',
       description:
         '`private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever ' +
@@ -264,9 +264,9 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
   const data = parseIdProcedure
     .route({
       method: 'GET',
-      path: '/replay-api/parses/{id}/data',
-      operationId: 'replayApi.data',
-      summary: 'Get the parsed replay',
+      path: '/replays/{id}/data',
+      operationId: 'replays.data',
+      summary: 'Get the match data',
       description:
         "The match, its result and each player's stats. Gzipped with `Accept-Encoding: gzip`: about 50 KB for a " +
         "1v1, 100 KB for a 2v2. Version 1 only adds fields; ignore ones you don't know.",
@@ -300,8 +300,8 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
   const timeline = parseIdProcedure
     .route({
       method: 'GET',
-      path: '/replay-api/parses/{id}/timeline',
-      operationId: 'replayApi.timeline',
+      path: '/replays/{id}/timeline',
+      operationId: 'replays.timeline',
       summary: 'Get the full timeline',
       description:
         'Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a ' +
@@ -348,9 +348,9 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
   const art = parseIdProcedure
     .route({
       method: 'GET',
-      path: '/replay-api/parses/{id}/art',
-      operationId: 'replayApi.art',
-      summary: 'Get the art of a parse',
+      path: '/replays/{id}/art',
+      operationId: 'replays.art',
+      summary: 'Get the art',
       description:
         'The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.',
       tags,
@@ -382,7 +382,7 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
       return art === 'total-used-up' ? artOverLimit : art
     })
 
-  return { submit, parse, setVisibility, data, timeline, art }
+  return { submit, byId, setVisibility, data, timeline, art }
 }
 
 // kept gzipped, so it goes out as it is to a caller that takes gzip and unpacked to one that doesn't

@@ -22,12 +22,12 @@ export type RatingPoint = LadderHistory['points'][number]
 // null in the 2v2 modes
 export type PlaySession = NonNullable<LadderHistory['sessions']>[number]
 
-export type ReplayParse = JsonContent<Responses<'replayApi.parse'>[200]>
+export type ReplayParse = JsonContent<Responses<'replays.byId'>[200]>
 export type ParseStatus = ReplayParse['status']
 export type ReplayVisibility = ReplayParse['visibility']
-export type ReplayData = JsonContent<Responses<'replayApi.data'>[200]>
-export type ReplayTimeline = JsonContent<Responses<'replayApi.timeline'>[200]>
-export type ReplayArt = JsonContent<Responses<'replayApi.art'>[200]>
+export type ReplayData = JsonContent<Responses<'replays.data'>[200]>
+export type ReplayTimeline = JsonContent<Responses<'replays.timeline'>[200]>
+export type ReplayArt = JsonContent<Responses<'replays.art'>[200]>
 export type ArtState = ReplayArt['state']
 
 export type ReplayMatch = ReplayData['match']

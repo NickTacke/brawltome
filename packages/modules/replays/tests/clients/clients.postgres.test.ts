@@ -15,7 +15,7 @@ import { replaysTestModules } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 
-describe.skipIf(!connectionString)('replay-api keys of invited sites', () => {
+describe.skipIf(!connectionString)('replay api keys of invited sites', () => {
   let database: TestDatabase
   let keyFolder: string
   let printed: string[]

@@ -77,7 +77,7 @@ export async function queueUploadedArt(
   }
 }
 
-// art a public replay-api key asks for goes last, and only so much of it is queued a day. the lock keeps requests at
+// art a public replay api key asks for goes last, and only so much of it is queued a day. the lock keeps requests at
 // the same moment from passing the total together
 export async function queuePublicArt(
   sql: Sql,

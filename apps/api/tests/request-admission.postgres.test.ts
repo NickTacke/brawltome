@@ -195,7 +195,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     })
   })
 
-  test('a replay-api client spends the budget its key carries, apart from every other client', async () => {
+  test('a replay api client spends the budget its key carries, apart from every other client', async () => {
     const admission = createPostgresRequestAdmission(database, {
       authenticatedIpLimit: 120,
       sourceLimits: { 'brawlhalla-v0': 180 },
@@ -220,7 +220,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(await admission.admitActorOnce(busier)).toMatchObject({ outcome: 'rate-limited' })
   })
 
-  test('a replay-api client with a budget that is not a whole number above zero is refused outright', async () => {
+  test('a replay api client with a budget that is not a whole number above zero is refused outright', async () => {
     const admission = createPostgresRequestAdmission(database, {
       authenticatedIpLimit: 120,
       sourceLimits: { 'brawlhalla-v0': 180 },

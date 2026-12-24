@@ -84,14 +84,13 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     expect(response.status).toBe(413)
   })
 
-  // the release before this one uploads at the old address during a deploy
-  test.each(['/me/replays', '/replays'])('a multipart upload to %s queues the file', async (path) => {
+  test('a multipart upload queues the file', async () => {
     const form = new FormData()
 
     form.append('files[0]', new File([replayBytes()], '[11.00] BigCrystalTemple.replay'))
 
     const response = await app.fetch(
-      new Request(`http://api.test/v1${path}`, { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     const body = (await response.json()) as { outcomes: Array<{ status: string; fileName: string }> }

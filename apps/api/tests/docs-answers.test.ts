@@ -24,12 +24,12 @@ const answerSchemas: Record<string, z.ZodType> = {
   'player.byIds': playersAnswerSchema,
   'player.search': playerSearchAnswerSchema,
   'player.history': playerHistorySchema,
-  'replayApi.submit': replayParseSchema,
-  'replayApi.parse': replayParseSchema,
-  'replayApi.setVisibility': replayVisibilityAnswerSchema,
-  'replayApi.data': replayDataSchema,
-  'replayApi.timeline': replayTimelineSchema,
-  'replayApi.art': replayArtSchema,
+  'replays.submit': replayParseSchema,
+  'replays.byId': replayParseSchema,
+  'replays.setVisibility': replayVisibilityAnswerSchema,
+  'replays.data': replayDataSchema,
+  'replays.timeline': replayTimelineSchema,
+  'replays.art': replayArtSchema,
 }
 
 async function fetchDocument(): Promise<OpenApiDocument> {
@@ -57,9 +57,9 @@ describe('docs answer examples', () => {
   })
 
   test('shows the example under the request, labelled with its status', async () => {
-    const response = await app.fetch(new Request('http://api.test/docs/reference/replay-api'))
+    const response = await app.fetch(new Request('http://api.test/docs/reference/replays'))
     const html = await response.text()
-    const section = html.slice(html.indexOf('id="get-the-art-of-a-parse"'))
+    const section = html.slice(html.indexOf('id="get-the-art"'))
 
     expect(section).toContain(
       '<div class="answer-example"><div class="code-block"><div class="code-head"><span class="code-label">200</span>',

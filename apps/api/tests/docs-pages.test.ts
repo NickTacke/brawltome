@@ -24,7 +24,7 @@ async function fetchDocument(): Promise<OpenApiDocument> {
 }
 
 const playersPath = '/docs/reference/players'
-const replaysPath = '/docs/reference/replay-api'
+const replaysPath = '/docs/reference/replays'
 
 async function fetchAreas() {
   return listAreas(await fetchDocument())
@@ -124,6 +124,13 @@ describe('docs pages', () => {
     }
   })
 
+  test('sends the page of the replays from its old address to the new one', async () => {
+    const moved = await app.fetch(new Request('http://api.test/docs/reference/replay-api'))
+
+    expect([moved.status, moved.headers.get('location')]).toEqual([301, replaysPath])
+    expect((await app.fetch(new Request(`http://api.test${replaysPath}`))).status).toBe(200)
+  })
+
   test('sends /docs/reference to the list of areas on the overview', async () => {
     const response = await app.fetch(new Request('http://api.test/docs/reference'))
 
@@ -193,11 +200,11 @@ describe('docs pages', () => {
 
   test('shows a JSON body, and sends its example in the curl request', async () => {
     const { html } = await fetchPage(replaysPath)
-    const section = html.slice(html.indexOf('id="hide-or-show-a-replay"'), html.indexOf('id="get-the-parsed-replay"'))
+    const section = html.slice(html.indexOf('id="hide-or-show-a-replay"'), html.indexOf('id="get-the-match-data"'))
     const text = section.replaceAll(/<[^>]+>/g, '')
 
     expect(text).toContain('JSON body')
-    expect(text).toContain('curl -X PATCH https://api.brawltome.app/v1/replay-api/parses/$ID')
+    expect(text).toContain('curl -X PATCH https://api.brawltome.app/v1/replays/$ID')
     expect(text).toMatch(/Content-Type: application\/json/)
     expect(text).toMatch(/-d (?:'|&#39;)\{(?:"|&quot;)visibility(?:"|&quot;):(?:"|&quot;)private/)
   })

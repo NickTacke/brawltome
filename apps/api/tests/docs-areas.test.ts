@@ -12,11 +12,11 @@ function operation(tag: string, summary: string): Operation {
 const document: OpenApiDocument = {
   info: {},
   tags: [
-    { name: 'replay-api', 'x-displayName': 'Replays' },
+    { name: 'replays', 'x-displayName': 'Replays' },
     { name: 'players-api', 'x-displayName': 'Players' },
   ],
   paths: {
-    '/parses': { post: operation('replay-api', 'Upload a replay') },
+    '/parses': { post: operation('replays', 'Upload a replay') },
     '/players': { get: operation('players-api', 'Get many players') },
     '/players/{id}': { get: operation('players-api', 'Get a player') },
   },
@@ -30,8 +30,8 @@ describe('docs with two areas', () => {
     const { html } = renderOverview('', areas, markdown)
     const [, replays, players] = html.split('<section class="area-index">')
 
-    expect(replays).toContain('<a href="/docs/reference/replay-api">Replays</a> <span>1 endpoint</span>')
-    expect(replays).toContain('href="/docs/reference/replay-api#upload-a-replay"')
+    expect(replays).toContain('<a href="/docs/reference/replays">Replays</a> <span>1 endpoint</span>')
+    expect(replays).toContain('href="/docs/reference/replays#upload-a-replay"')
     expect(replays).not.toContain('/players')
     expect(players).toContain('<a href="/docs/reference/players-api">Players</a> <span>2 endpoints</span>')
     expect(players).toContain('href="/docs/reference/players-api#get-a-player"')

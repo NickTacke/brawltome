@@ -1,9 +1,9 @@
 import playersAnswers from './content/answers/players.json'
-import replayApiAnswers from './content/answers/replay-api.json'
+import replaysAnswers from './content/answers/replays.json'
 
 // what each operation answers, cut from real answers to the first few entries of each list; a test checks every
 // public operation with a JSON answer has one, and that it fits the contract
-export const answerExamples: Record<string, unknown> = { ...playersAnswers, ...replayApiAnswers }
+export const answerExamples: Record<string, unknown> = { ...playersAnswers, ...replaysAnswers }
 
 // characters of 13px mono across the narrower examples column; a list or object that fits stays on one line, so a
 // series of [step, value] pairs reads as a row
