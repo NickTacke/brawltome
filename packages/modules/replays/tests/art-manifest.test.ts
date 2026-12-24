@@ -104,4 +104,34 @@ describe('readManifestPaths', () => {
       })
     })
   })
+
+  describe('with a player whose two sides are not the same', () => {
+    const art = `art/${'d'.repeat(32)}.json`
+    const sheet = 'sheets/dddddddddddddddd.webp'
+    const sides = { art, bytes: { [art]: 10, [sheet]: 20 } }
+
+    test.each([fakeManifest, fakeManifestFormat4])('lists their art group and its sheets too, by %s', (manifestOf) => {
+      const manifest = manifestOf()
+
+      Object.assign(manifest.players['1'], { sides })
+
+      const read = readManifestPaths(manifest)
+
+      expect('paths' in read && read.paths.filter((path) => path in sides.bytes).sort()).toEqual([art, sheet])
+    })
+
+    test.each([
+      ['an art group outside the art layout', { ...sides, art: '../secrets.json' }, 'players.1.sides.art', 'art'],
+      ['an art group that is a sheet', { ...sides, art: sheet }, 'players.1.sides.art', 'art'],
+      ['a size of no file', { art, bytes: { nothing: 1 } }, 'players.1.sides bytes key nothing', 'any'],
+      ['no sizes', { art }, 'players.1.sides', 'art'],
+      ['nothing in them', null, 'players.1.sides', 'art'],
+    ])('refuses sides with %s', (_, wrongSides, where, kind) => {
+      const manifest = fakeManifest()
+
+      Object.assign(manifest.players['1'], { sides: wrongSides })
+
+      expect(readManifestPaths(manifest)).toEqual({ reason: `the manifest's ${where} is not a ${kind} file path` })
+    })
+  })
 })

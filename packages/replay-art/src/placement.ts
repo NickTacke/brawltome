@@ -6,6 +6,8 @@ import type { AnyArtGroup } from './format.ts'
 import { SET_FORMAT } from './format.ts'
 import type { Pack, PackedAnimation } from './pack.ts'
 import { DRAW_FIELDS } from './pack.ts'
+import type { PackSides, SideIds } from './sides.ts'
+import { packSidesOf, sideIdAt } from './sides.ts'
 
 // a piece is named by its group (an index into the replay's list of groups) and its index there; each bone's sprite
 // frame has up to two, the earlier group's first
@@ -109,11 +111,14 @@ function rowsShown(groupRows: GroupRow[]): GroupRow[] {
   return isSetFirst(groupRows) ? groupRows.slice(0, 1) : groupRows
 }
 
-// putRows adds a bone's rows from the groups it's drawn from, in lookup order. a format 4 group's row is stretched to
-// the longest, so its last piece stays a candidate where another group's row goes on
+// putRows puts a bone's rows from the groups it's drawn from, in lookup order, in the place of what the table has. a
+// format 4 group's row is stretched to the longest, so its last piece stays a candidate where another group's row goes
+// on. a bone whose rows have no piece keeps an empty row: it draws nothing
 function putRows(table: Table, id: number, groupRows: GroupRow[]) {
   const shown = rowsShown(groupRows)
   const length = Math.max(...shown.map(({ frames }) => frames.length))
+
+  table.rows[id] = new Int32Array(Math.max(length, 1) * CANDIDATES).fill(-1)
 
   for (const { group, frames, holdsLast } of shown) {
     putPieces(table.rows, id, group, holdsLast ? heldTo(frames, length) : frames)
@@ -198,7 +203,6 @@ export class ArtSet {
         continue
       }
 
-      table.rows[id] = new Int32Array(Math.max(groupRows[0].frames.length, 1) * CANDIDATES).fill(-1)
       putRows(table, id, groupRows)
     }
 
@@ -244,15 +248,17 @@ export class ArtSet {
   }
 }
 
-// animations are a player's (or the objects') animations from their packs, with each pack's names as the set's ids
+// animations are a player's (or the objects') animations from their packs, with each pack's names as the set's ids, and
+// the ids of their sides where the player's two aren't the same
 export class Animations {
-  readonly byIndex = new Map<number, { animation: PackedAnimation; ids: Int32Array }>()
+  readonly byIndex = new Map<number, { animation: PackedAnimation; ids: Int32Array; sides?: PackSides }>()
 
   add(pack: Pack, set: ArtSet) {
     const ids = Int32Array.from(pack.names, (name) => set.nameId(name))
+    const sides = packSidesOf(pack.names, (name) => set.nameId(name))
 
     for (const [index, animation] of pack.animations) {
-      this.byIndex.set(index, { animation, ids })
+      this.byIndex.set(index, { animation, ids, sides })
     }
   }
 
@@ -264,29 +270,42 @@ export class Animations {
     return this.byIndex.get(index)?.animation.frameCount ?? 0
   }
 
-  // frame is the draws of an animation's frame, or of the nearest frame before it the pack has
-  frame(index: number, frame: number): Frame | undefined {
+  // frame is the draws of an animation's frame, or of the nearest frame before it the pack has, for a player who faces
+  // right or left
+  frame(index: number, frame: number, facingRight = true): Frame | undefined {
     const entry = this.byIndex.get(index)
 
     if (!entry) {
       return undefined
     }
 
+    const { ids } = entry
+    const sides = facingRight ? entry.sides?.right : entry.sides?.left
+
     for (let earlier = Math.min(frame, entry.animation.frameCount - 1); earlier >= 0; earlier--) {
       const draws = entry.animation.frames.get(earlier)
 
       if (draws) {
-        return { draws, ids: entry.ids }
+        return { draws, ids, sides }
       }
     }
 
     const first = entry.animation.frames.values().next().value
 
-    return first ? { draws: first, ids: entry.ids } : undefined
+    return first ? { draws: first, ids, sides } : undefined
+  }
+
+  // bothFacings is a frame as every facing draws it: once when they all draw the same
+  bothFacings(index: number, frame: number): Frame[] {
+    const hasSides = this.byIndex.get(index)?.sides !== undefined
+    const facings = hasSides ? [true, false] : [true]
+
+    return facings.flatMap((facingRight) => this.frame(index, frame, facingRight) ?? [])
   }
 }
 
-export type Frame = { draws: Float32Array; ids: Int32Array }
+// a frame's draws, the ids of what they draw, and those of the sides seen the way the player faces
+export type Frame = { draws: Float32Array; ids: Int32Array; sides?: SideIds }
 
 export type DrawPiece = (
   ref: number,
@@ -299,6 +318,18 @@ export type DrawPiece = (
   opacity: number,
 ) => void
 
+// boneIdOf is the id of the bone a draw shows: in its own view when the look has a row for that, else as it is. -1 when
+// no group draws it
+function boneIdOf(set: ArtSet, weapon: string, { draws, ids, sides }: Frame, offset: number): number {
+  const sideId = sides ? sideIdAt(sides, draws, offset) : -1
+
+  if (sideId >= 0 && set.pieces(weapon, sideId)) {
+    return sideId
+  }
+
+  return ids[draws[offset]] ?? -1
+}
+
 // loadedPieceOf is the first of a draw's candidates isLoaded allows: the piece ref, -1 when the draw shows no piece,
 // or undefined when it shows one that hasn't loaded
 function loadedPieceOf(
@@ -308,9 +339,9 @@ function loadedPieceOf(
   offset: number,
   isLoaded: (ref: number) => boolean,
 ): number | undefined {
-  const id = frame.ids[frame.draws[offset]]
+  const id = boneIdOf(set, weapon, frame, offset)
 
-  if (id === undefined || id < 0) {
+  if (id < 0) {
     return -1
   }
 

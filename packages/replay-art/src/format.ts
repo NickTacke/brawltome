@@ -75,7 +75,22 @@ export type ManifestPlayer = ManifestArt & {
   name: string
   legend: { id: number; name: string }
   look: { skin: number; colorScheme: number; weaponSkins: number[] }
+  // only for a player who shows a bone that isn't the same on both sides. an older export has none
+  sides?: ManifestSides
 }
+
+// ManifestSides is the art of a player whose skin or weapon skin isn't the same on both sides: one more art group,
+// whose bones are named by sideName. it has a row for each view the match shows a bone in where the player's other
+// groups don't have what the game draws, and those draw the player whole without it. bytes is the size of the group and
+// its sheets by path, which the manifest's bytes leave out
+export type ManifestSides = { art: string; bytes: Record<string, number> }
+
+// BoneView is how a bone is seen: the way the player faces, and whether the draw's own matrix mirrors the bone
+export type BoneView = { facingRight: boolean; isMirrored: boolean }
+
+// sideName names a bone in a view, as the export does
+export const sideName = (bone: string, { facingRight, isMirrored }: BoneView) =>
+  `${bone}@${facingRight ? 'right' : 'left'}${isMirrored ? '-mirrored' : ''}`
 
 // PieceRow is one piece of art in a group: its sheet, its rectangle there in pixels, and the rectangle it covers in the
 // bone's own units: [sheet, sx, sy, sw, sh, x, y, w, h]

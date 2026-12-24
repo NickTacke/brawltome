@@ -32,8 +32,8 @@ import { drawPiece } from './smaller-sheets.ts'
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
 // isReady says whether an animation of a player (or of the objects, in a look) can be drawn at every frame the match
-// shows, with every weapon skin. a format 4 player's look is the index into their manifest looks, as a string; with
-// none given, the animation has to be ready in every look of theirs
+// shows, with every weapon skin and facing either way. a format 4 player's look is the index into their manifest looks,
+// as a string; with none given, the animation has to be ready in every look of theirs
 export function isReady(
   replay: Replay,
   drawable: PlayerAssets | ObjectAssets,
@@ -60,9 +60,9 @@ export function isReady(
 
   for (const set of sets) {
     for (const frameNumber of entry.animation.frames.keys()) {
-      const frame = drawable.animations.frame(animationIndex, frameNumber)
+      const frames = drawable.animations.bothFacings(animationIndex, frameNumber)
 
-      if (!frame || !canDrawEveryWeapon(set, frame, replay.isLoaded)) {
+      if (!frames.every((frame) => canDrawEveryWeapon(set, frame, replay.isLoaded))) {
         return false
       }
     }
@@ -197,7 +197,7 @@ export function drawPlayer(
     return true
   }
 
-  const frame = player.animations.frame(pose.animationIndex, Math.floor(pose.frame))
+  const frame = player.animations.frame(pose.animationIndex, Math.floor(pose.frame), pose.facingRight)
 
   if (!frame) {
     return false

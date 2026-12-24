@@ -67,7 +67,13 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
   first time it's needed. The browser would skip pixels there and break up the outlines. In a copy every piece has room
   of its own, so none takes on its neighbour's edge. The copies stay in memory as long as their sheet does, and add
   about a third to its size.
-- `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows.
+- Most skins look the same on both sides. For a player whose skin or weapon skin doesn't, the manifest names one more
+  art group (`sides`), with what a bone shows while they face right or left, where that isn't what their other groups
+  have. `drawPlayer` picks by the pose's `facingRight`. The loader fetches the sides whole before `loadReplay` resolves:
+  they're small, up to about 250 kB. An export from before the sides has none, and such a player is drawn as if both
+  were the same, as they are when any of the sides' files fails to load.
+- `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows,
+  facing either way.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a
   step; `objectsAt(timeline, step, frameCount?)` lists the objects drawn then.
 - `drawOrderAt(timeline, step, objects)` is those objects and the players in the order to draw them, as an effect can lie
@@ -106,14 +112,16 @@ and its README describes their rules: tints, the camera and the bubbles.
 | `src/shelves.ts` | lays the pieces out in such a copy (no DOM) |
 | `src/canvas.ts` | a canvas off the page |
 | `src/placement.ts` | finds the piece each draw of a frame shows, and where (no DOM) |
+| `src/sides.ts` | finds what a bone shows by the way the player faces, when their two sides differ (no DOM) |
 | `src/pack.ts` | reads animation packs |
 
 Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep running old versions.
 `tests/published-reader/` is the reader of 0.3.0, the oldest one, and the format 4 tests run with it as well as with
-`src`, so the art tests keep covering what those sites run. `src` differs from it in `format.ts` (types only) and in
-`load.ts`: a player whose file with the rest of their movements is lost is marked missing, and everyone else's art
-still loads. It also passes over the players' heads, which `portraits.ts` reads, and draws small pieces from the sheets
-themselves. `tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
+`src`, so the art tests keep covering what those sites run. `src` differs from it in `format.ts` (types and a bone's
+name in a view) and in `load.ts`: a player whose file with the rest of their movements is lost is marked missing, and
+everyone else's art still loads. It also passes over the players' heads, which `portraits.ts` reads, draws small
+pieces from the sheets themselves, and draws a player whose two sides differ as if they were the same.
+`tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package

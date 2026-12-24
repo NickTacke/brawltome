@@ -125,7 +125,7 @@ class Store {
   private loadedBytes = 0
   // the files counted in so far: a sheet loaded again, after a lost GPU context, isn't counted twice
   private readonly counted = new Set<string>()
-  // the sizes of the files a manifest's bytes don't list: a set's sheets, which its file gives
+  // the sizes of the files a manifest's bytes don't list: a player's sides, and a set's sheets, which its file gives
   private readonly expected = new Map<string, number>()
 
   constructor(manifest: AnyManifest, options: LoadOptions) {
@@ -135,6 +135,12 @@ class Store {
     this.signal = options.signal
     this.onProgress = options.onProgress
     this.totalBytes = Object.values(manifest.bytes).reduce((total, bytes) => total + bytes, 0)
+
+    for (const { sides } of Object.values(manifest.players)) {
+      for (const [path, bytes] of Object.entries(sides?.bytes ?? {})) {
+        this.expect(path, bytes)
+      }
+    }
   }
 
   // a path of another shape, or one that resolves outside the store, is refused: a tampered manifest mustn't make the
@@ -201,6 +207,19 @@ class Store {
     this.progress(path)
 
     return value
+  }
+
+  async image(path: string): Promise<ImageBitmap> {
+    const blob = await (await this.file(path)).blob()
+
+    this.throwIfAborted()
+
+    const bitmap = await createImageBitmap(blob)
+
+    // decoding takes a while; a replay abandoned meanwhile keeps nothing and reports nothing
+    this.throwIfAborted()
+
+    return bitmap
   }
 
   async pack(path: string): Promise<Pack> {
@@ -427,17 +446,19 @@ class Sheets {
     return isWeighted(sheet) ? this.fetchWeighted(sheet) : this.fetchPlain(src)
   }
 
+  // keep takes a sheet that's loaded already
+  keep(src: string, bitmap: ImageBitmap) {
+    this.place(src, bitmap)
+    this.jobs.set(src, Promise.resolve())
+  }
+
   private async fetchPlain(src: string) {
-    const blob = await (await this.store.file(src)).blob()
+    this.place(src, await this.store.image(src))
+    this.store.progress(src)
+  }
 
-    this.store.throwIfAborted()
-
-    const bitmap = await createImageBitmap(blob)
-
-    // decoding takes a while; a replay abandoned meanwhile keeps nothing and reports nothing
-    this.store.throwIfAborted()
-
-    // a sheet two groups name is fetched and decoded once
+  // place gives a sheet to every group that names it, so it's fetched and decoded once
+  private place(src: string, bitmap: ImageBitmap) {
     for (const group of this.groups) {
       group.json.sheets.forEach((sheet, index) => {
         if (sheet.src === src) {
@@ -445,8 +466,6 @@ class Sheets {
         }
       })
     }
-
-    this.store.progress(src)
   }
 
   // fetchWeighted loads a weighted sheet and its weight sheets, and gives each group that has it the sheet in its
@@ -563,22 +582,57 @@ async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFil
   return files
 }
 
-function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, unknown>): Map<string, PlayerAssets> {
+type SidesFiles = { jsons: Map<string, AnyArtGroup>; sheets: Map<string, ImageBitmap> }
+
+// loadSides loads the players' second sides with all their sheets: they're small, and one is left out as a whole when
+// any of its files fails, so a player has both sides or is drawn as if both were the same
+async function loadSides(store: Store, manifest: AnyManifest): Promise<SidesFiles> {
+  const urls = new Set(Object.values(manifest.players).flatMap(({ sides }) => (sides ? [sides.art] : [])))
+  const files: SidesFiles = { jsons: new Map(), sheets: new Map() }
+
+  const load = async (url: string) => {
+    const json = await store.artGroup(url)
+    const sheets = await Promise.all(json.sheets.map(({ src }) => store.image(src)))
+
+    files.jsons.set(url, json)
+
+    for (const [index, { src }] of json.sheets.entries()) {
+      files.sheets.set(src, sheets[index])
+      store.progress(src)
+    }
+  }
+
+  await Promise.allSettled([...urls].map(load))
+  store.throwIfAborted()
+
+  return files
+}
+
+// sidesOf is the group of a player's second side, or none without one. it comes last, but the order doesn't matter:
+// its bones have names of their own
+function sidesOf({ sides }: PlayerAssets['info'], groups: Groups, loadedSides: SidesFiles): number[] {
+  return sides && loadedSides.jsons.has(sides.art) ? [groups.indexOf(sides.art)] : []
+}
+
+function playersOf(
+  manifest: AnyManifest,
+  groups: Groups,
+  failed: Map<string, unknown>,
+  loadedSides: SidesFiles,
+): Map<string, PlayerAssets> {
   const players = new Map<string, PlayerAssets>()
 
   if (manifest.format === SET_FORMAT) {
     for (const [slot, info] of Object.entries(manifest.players)) {
-      players.set(slot, playerByLooks(slot, info, groups, failed))
+      players.set(slot, playerByLooks(slot, info, groups, failed, loadedSides))
     }
 
     return players
   }
 
   for (const [slot, info] of Object.entries(manifest.players)) {
-    const set = new ArtSet(
-      info.art.map((url) => groups.indexOf(url)),
-      groups.jsonOf,
-    )
+    const ownGroups = info.art.map((url) => groups.indexOf(url))
+    const set = new ArtSet([...ownGroups, ...sidesOf(info, groups, loadedSides)], groups.jsonOf)
 
     players.set(slot, playerOf(slot, info, set, new Map([['', set]])))
   }
@@ -608,6 +662,7 @@ function playerByLooks(
   info: ManifestPlayerFormat4,
   groups: Groups,
   failed: Map<string, unknown>,
+  loadedSides: SidesFiles,
 ): PlayerAssets {
   const missing = missingReasonOf(slot, info, failed)
 
@@ -618,11 +673,13 @@ function playerByLooks(
   }
 
   const names = new Map<string, number>()
+  // drawn in each look's colours already
+  const sides = sidesOf(info, groups, loadedSides)
 
   const lookSets = info.looks.map((look) => {
     const lookGroups = look.art.map((art) => groups.indexOf(info.art[art], look.swaps))
 
-    return new ArtSet(lookGroups, groups.jsonOf, names)
+    return new ArtSet([...lookGroups, ...sides], groups.jsonOf, names)
   })
 
   return playerOf(slot, info, lookSets[0], new Map(lookSets.map((set, index) => [String(index), set])))
@@ -681,8 +738,8 @@ function addPack(drawable: Drawable, pack: Pack) {
 
 const setsOf = (drawable: Drawable) => [...new Set(drawable.sets.values())]
 
-// startFramesOf is every frame a player (in each of their looks) or the objects (by look) show in the first seconds,
-// with the set it's drawn with
+// startFramesOf is every frame a player (in each of their looks, facing either way) or the objects (by look) show in the
+// first seconds, with the set it's drawn with
 function startFramesOf(art: ManifestArt, drawable: Drawable): Array<[ArtSet, Frame]> {
   const starts: Array<[ArtSet | undefined, number[]]> = art.startByLook
     ? Object.entries(art.startByLook).map(([look, indexes]) => [drawable.sets.get(look), indexes])
@@ -702,7 +759,7 @@ function startFramesOf(art: ManifestArt, drawable: Drawable): Array<[ArtSet, Fra
 function framesOf(animations: Animations, index: number): Frame[] {
   const frameNumbers = [...(animations.byIndex.get(index)?.animation.frames.keys() ?? [])]
 
-  return frameNumbers.flatMap((frameNumber) => animations.frame(index, frameNumber) ?? [])
+  return frameNumbers.flatMap((frameNumber) => animations.bothFacings(index, frameNumber))
 }
 
 // sheetsDrawn collects the sheets a frame of a set draws, the first candidate of each piece
@@ -889,9 +946,9 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
 
   options.onPortraits?.(portraitsOf(manifest, (path) => store.urlOf(path)))
 
-  const files = await loadGroups(store, manifest)
-  const groups = new Groups(files.jsons)
-  const players = playersOf(manifest, groups, files.failed)
+  const [files, sides] = await Promise.all([loadGroups(store, manifest), loadSides(store, manifest)])
+  const groups = new Groups(new Map([...files.jsons, ...sides.jsons]))
+  const players = playersOf(manifest, groups, files.failed, sides)
   const objects = objectsOf(manifest.objects, groups)
 
   for (const player of players.values()) {
@@ -918,6 +975,10 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
       }
     },
   })
+
+  for (const [src, bitmap] of sides.sheets) {
+    sheets.keep(src, bitmap)
+  }
 
   const firstSheets = [...firstSheetsOf(drawables, sheets)]
 

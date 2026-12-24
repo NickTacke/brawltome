@@ -4,7 +4,8 @@ import { parseArtPath } from './art-paths'
 // a match's manifest comes from the replay worker and names the art files the page loads. it is stored only when
 // every file it names is a valid art path the bucket already holds. the shape is the brawlhalla-anims export's
 // format 3 or 4, as packages/replay-art/src/format.ts reads it (Manifest, ManifestFormat4, ManifestArt). format 4
-// adds each player's looks, which name the player's art groups by index, so they name no file of their own
+// adds each player's looks, which name the player's art groups by index, so they name no file of their own. in both, a
+// player whose two sides aren't the same has sides: one more art group, with the sizes of its files
 
 export const MANIFEST_FORMATS: readonly number[] = [3, 4]
 
@@ -106,12 +107,27 @@ function artPaths(where: string, art: unknown): NamedPath[] | null {
 
   const groups = art.art.map((value, index): NamedPath => ({ where: `${where}.art.${index}`, value, kind: 'art' }))
   const start: NamedPath = { where: `${where}.start`, value: art.start, kind: 'anim' }
+  const sides = art.sides === undefined ? [] : sidesPaths(`${where}.sides`, art.sides)
 
   if (art.rest === undefined) {
-    return [...groups, start]
+    return [...groups, ...sides, start]
   }
 
-  return [...groups, start, { where: `${where}.rest`, value: art.rest, kind: 'anim' }]
+  return [...groups, ...sides, start, { where: `${where}.rest`, value: art.rest, kind: 'anim' }]
+}
+
+// the group and the sheets it draws from, which its sizes name
+function sidesPaths(where: string, sides: unknown): NamedPath[] {
+  if (!isRecord(sides) || !isRecord(sides.bytes)) {
+    return [{ where, value: null, kind: 'art' }]
+  }
+
+  return [
+    { where: `${where}.art`, value: sides.art, kind: 'art' },
+    ...Object.keys(sides.bytes).map(
+      (value): NamedPath => ({ where: `${where} bytes key ${value}`, value, kind: 'any' }),
+    ),
+  ]
 }
 
 // the slot of a format 4 player whose looks aren't a list of looks drawn from its own art groups, or null. namedPaths

@@ -72,6 +72,10 @@ function playerProblem(player: unknown): string | null {
     return 'has no looks'
   }
 
+  if (player.sides !== undefined && !isSides(player.sides)) {
+    return 'has sides that are not { art, bytes }'
+  }
+
   const groupCount = player.art.length
 
   for (const [index, look] of player.looks.entries()) {
@@ -84,6 +88,8 @@ function playerProblem(player: unknown): string | null {
 
   return null
 }
+
+const isSides = (sides: unknown): boolean => isRecord(sides) && typeof sides.art === 'string' && isRecord(sides.bytes)
 
 function lookProblem(look: unknown, groupCount: number): string | null {
   if (!isRecord(look)) {
