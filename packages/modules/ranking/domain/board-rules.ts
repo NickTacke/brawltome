@@ -50,35 +50,6 @@ function publishedContestant({ id, username }: SourcePlayer): PublishedLeaderboa
   return { brawlhallaId: id, name: username }
 }
 
-function identityKey(mode: LeaderboardMode, identity: PublishedLeaderboardIdentity): string {
-  if (mode === '1v1' && identity.type === 'one-vs-one-player') {
-    return String(identity.player.brawlhallaId)
-  }
-
-  if (mode === 'solo2v2' && identity.type === 'solo-two-vs-two-player') {
-    return String(identity.player.brawlhallaId)
-  }
-
-  if (mode === '3v3' && identity.type === 'three-vs-three-player') {
-    return String(identity.player.brawlhallaId)
-  }
-
-  if (mode === '2v2' && identity.type === 'fixed-two-vs-two-team') {
-    const [first, second] = identity.players
-
-    if (
-      first.brawlhallaId > second.brawlhallaId ||
-      (first.brawlhallaId === second.brawlhallaId && first.name === second.name)
-    ) {
-      throw new LeaderboardCandidateError('fixed 2v2 identity must use canonical distinct participant slots')
-    }
-
-    return `${first.brawlhallaId}:${second.brawlhallaId}`
-  }
-
-  throw new LeaderboardCandidateError(`${mode} candidate contains a mismatched identity discriminator`)
-}
-
 function requireWholePage(board: string, page: SourceLeaderboardPage, pageNumber: number, totalPages: number): void {
   if (page.totalPages !== totalPages) {
     // the live leaderboard grew or shrank between page reads; a fresh collection sees one consistent size
@@ -153,7 +124,7 @@ export function validateRegionRows(
 
     for (const row of page.rankings) {
       const identity = publishedIdentity(row.identity)
-      const key = identityKey(mode, identity)
+      const key = identityKey(identity)
 
       requireNextRank(board, row.rank, ranks, priorRank)
       ranks.add(row.rank)
@@ -182,7 +153,7 @@ function comparePublishedRows(left: PublishedLeaderboardRow, right: PublishedLea
   return (
     right.rating - left.rating ||
     right.wins - left.wins ||
-    identityKeyForSort(left.identity).localeCompare(identityKeyForSort(right.identity), 'en', { numeric: true })
+    identityKey(left.identity).localeCompare(identityKey(right.identity), 'en', { numeric: true })
   )
 }
 
@@ -195,11 +166,11 @@ function compareDuplicateRows(left: PublishedLeaderboardRow, right: PublishedLea
     left.sourceRank - right.sourceRank ||
     (regionOrder.get(left.region) ?? 0) - (regionOrder.get(right.region) ?? 0) ||
     firstIdentityId(left.identity) - firstIdentityId(right.identity) ||
-    identityKeyForSort(left.identity).localeCompare(identityKeyForSort(right.identity))
+    identityKey(left.identity).localeCompare(identityKey(right.identity))
   )
 }
 
-function identityKeyForSort(identity: PublishedLeaderboardIdentity): string {
+function identityKey(identity: PublishedLeaderboardIdentity): string {
   return identity.type === 'fixed-two-vs-two-team'
     ? `${identity.players[0].brawlhallaId}:${identity.players[1].brawlhallaId}`
     : String(identity.player.brawlhallaId)
@@ -232,7 +203,7 @@ export function buildGlobal(
     const isCarried = staleRegions.includes(region)
 
     for (const row of regional.get(region) ?? []) {
-      const key = identityKey(mode, row.identity)
+      const key = identityKey(row.identity)
       const candidate = { row, isCarried }
 
       if (isBetterGlobalRow(candidate, strongest.get(key))) {

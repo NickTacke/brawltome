@@ -24,25 +24,3 @@ export interface RankingRetentionStore {
     input: RankingRetentionInput,
   ): Promise<RankingRetentionResult>
 }
-
-export function validateRankingRetentionInput(input: RankingRetentionInput): RankingRetentionInput {
-  if (
-    !Number.isSafeInteger(input.retentionHours) ||
-    input.retentionHours < minRankingRetentionHours ||
-    input.retentionHours > maxRankingRetentionHours
-  ) {
-    throw new Error(
-      `ranking retention hours must be an integer between ${minRankingRetentionHours} and ${maxRankingRetentionHours}`,
-    )
-  }
-
-  if (
-    !Number.isSafeInteger(input.maxGenerations) ||
-    input.maxGenerations < 1 ||
-    input.maxGenerations > maxRankingRetentionBatch
-  ) {
-    throw new Error(`ranking retention batch must be an integer between 1 and ${maxRankingRetentionBatch}`)
-  }
-
-  return input
-}

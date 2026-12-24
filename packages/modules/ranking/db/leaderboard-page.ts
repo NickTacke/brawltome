@@ -4,7 +4,7 @@ import { dayChangeOf } from '../domain/day-change'
 import type { RegionalLeaderboardScope } from '../domain/leaderboard-source'
 import type { LeaderboardView, LeaderboardViewEntry } from '../domain/leaderboard-views'
 import type { BoardPageInput, BoardReadOptions } from './board-request'
-import { boundedPagination, validateMode, validateScope } from './board-request'
+import { defaultBoardPageSize } from './board-request'
 import type { SnapshotRow } from './board-snapshot'
 import { publishedProvenance } from './board-snapshot'
 import { readDayAgoStandings } from './day-ago-standings'
@@ -65,9 +65,7 @@ export async function readLeaderboardPage(
   input: BoardPageInput,
   options: BoardReadOptions,
 ): Promise<LeaderboardView> {
-  validateMode(input.mode)
-  validateScope(input.region)
-  const { page, pageSize } = boundedPagination(input.page, input.pageSize)
+  const { page, pageSize = defaultBoardPageSize } = input
 
   // one repeatable-read snapshot, so retention can't delete the selected snapshot between the metadata read and
   // the row read

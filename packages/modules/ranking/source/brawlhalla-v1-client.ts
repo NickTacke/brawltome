@@ -1,11 +1,6 @@
 import { decodeLeaderboardPage } from '../domain/decode-leaderboard-page'
 import type { LeaderboardMode, RegionalLeaderboardScope, SourceLeaderboardPage } from '../domain/leaderboard-source'
-import {
-  LeaderboardSourceError,
-  leaderboardModes,
-  leaderboardSourcePageSize,
-  regionalLeaderboardScopes,
-} from '../domain/leaderboard-source'
+import { LeaderboardSourceError, leaderboardSourcePageSize } from '../domain/leaderboard-source'
 
 const sourceBase = 'https://api.brawlhalla.com/v1/leaderboard/ranked'
 
@@ -35,20 +30,6 @@ function retryAfterSeconds(response: Response): number {
   return 6
 }
 
-function requireSupportedRequest(input: PageRequest): void {
-  if (!leaderboardModes.includes(input.mode)) {
-    throw new LeaderboardSourceError('source_contract_invalid', `unsupported source mode ${input.mode}`, false)
-  }
-
-  if (!regionalLeaderboardScopes.includes(input.region)) {
-    throw new LeaderboardSourceError('source_contract_invalid', `unsupported source region ${input.region}`, false)
-  }
-
-  if (!Number.isSafeInteger(input.page) || input.page < 1) {
-    throw new LeaderboardSourceError('source_contract_invalid', 'source page must be a positive integer', false)
-  }
-}
-
 function responseError(status: number, input: PageRequest): LeaderboardSourceError {
   const board = `${input.mode}/${input.region}`
 
@@ -75,8 +56,6 @@ export async function fetchLeaderboardPage(
     onRateLimited?: (retryAfterSeconds: number) => Promise<void>
   } = {},
 ): Promise<SourceLeaderboardPage> {
-  requireSupportedRequest(input)
-
   const query = `region=${input.region}&game_mode=${sourceModes[input.mode]}&page=${input.page}`
   const url = `${sourceBase}?${query}&max_results=${leaderboardSourcePageSize}&leaderboard=prod`
   let response: Response
