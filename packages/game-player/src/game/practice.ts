@@ -13,8 +13,8 @@ const justHitSteps = 70
 const lastSteps = 300
 const nearLastSteps = 1500
 const quietSteps = 125
-// 28 steps after somebody's last stock the game ends the match and writes its replay, which takes seconds. so it starts
-// over just before, with the knockout seen
+// 28 steps after somebody's last stock the game ends the match and writes its replay, all in one step that takes a third
+// of a second or more. so it starts over just before, with the knockout seen
 const overSteps = 20
 // how long nobody attacks before the damage goes back to what was asked for
 const pauseSteps = 125
