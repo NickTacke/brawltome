@@ -42,7 +42,7 @@ export type EsportsResult = {
   placement: number
   fullName: string
   heading: string
-  // a short name for a tile and the line under it, no two results of one player share both
+  // a short name and the region and year beside it, no two results of one player share both
   title: string
   meta: string
   // unix seconds

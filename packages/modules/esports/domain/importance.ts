@@ -2,7 +2,7 @@ import type { OfficialSeries } from './event-names'
 import { officialSeries } from './event-names'
 
 // how deep the run went; the steps shrink further down because one set separates 5th from 7th but a whole bracket
-// separates 1st from 5th. below top 8 a finish is no highlight, so it scores nothing
+// separates 1st from 5th. below top 8 a finish is no highlight and has no points
 const placementPoints: ReadonlyMap<number, number> = new Map([
   [1, 100],
   [2, 75],
@@ -53,12 +53,14 @@ export function eventWeight(fullName: string, isOfficial: boolean): number {
 export function importance(finish: ScoredFinish): number {
   const points = placementPoints.get(finish.placement) ?? 0
 
-  if (points === 0) {
-    return 0
-  }
-
   const tierWeight = eventWeight(finish.fullName, finish.isOfficial)
   const venueWeight = finish.isOnline ? 1 : inPersonWeight
+
+  // stays under any top 8, and still puts the bigger event first among equal places
+  if (points === 0) {
+    return tierWeight * venueWeight * tierTieBreakShare
+  }
+
   const score = points * tierWeight * venueWeight
 
   return score + tierWeight * tierTieBreakShare
