@@ -340,7 +340,7 @@ The viewer takes the page's font and reads these custom properties, set on it or
 - The [screen shake](#overlays) is new, and off until you turn on `shake`.
 - So are the [sidekicks](#overlays), with `sidekicks`.
 - With `names` on, holding [Tab](#keyboard) after a click in the viewer shows the whole names.
-- Companions have a shadow and take on the colour of the level, as in the game.
+- Companions and gadgets have a shadow, and companions take on the colour of the level, as in the game.
 - `OverlayName` has four more members, `names`, `knockouts`, `shake` and `sidekicks`, for code that lists them all.
 
 ## License
