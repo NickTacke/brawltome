@@ -76,6 +76,7 @@
         "region": "EU",
         "rating": 1979,
         "peakRating": 2002,
+        "tier": "Diamond",
         "wins": 92,
         "games": 171,
         "seenAt": "2026-12-23T21:45:03.700Z"
@@ -92,6 +93,7 @@
         "region": "EU",
         "rating": 1863,
         "peakRating": 1899,
+        "tier": "Platinum 3",
         "wins": 23,
         "games": 43,
         "seenAt": "2026-12-23T21:45:03.700Z"

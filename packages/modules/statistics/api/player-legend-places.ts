@@ -5,6 +5,7 @@ import type { PlayerRuntime } from '@brawltome/player'
 import { playerNotFound } from '@brawltome/player'
 import type { PlayerPlace } from '../domain/legend-boards'
 import { placesOfPlayer } from '../domain/legend-boards'
+import { boardLegendTier } from '../domain/legend-tier'
 import { findLegend } from './find-legend'
 import { inputRules } from './input-rules'
 import type { LegendBoardReader } from './legend-board-reader'
@@ -12,9 +13,15 @@ import type { LegendBoardReader } from './legend-board-reader'
 function mapPlace(place: PlayerPlace): PlayerLegendPlacesContract['places'] {
   const { legendId, look, rank, rating, peakRating, wins, games } = place
   const legend = findLegend(String(legendId))
-  const seenAt = look.observedAt.toISOString()
 
-  return legend ? [{ legend, region: look.region, rank, rating, peakRating, wins, games, seenAt }] : []
+  if (!legend) {
+    return []
+  }
+
+  const { region, observedAt } = look
+  const tier = boardLegendTier(place)
+
+  return [{ legend, rank, region, rating, peakRating, tier, wins, games, seenAt: observedAt.toISOString() }]
 }
 
 // what the docs describe and our own player page calls too. it only reads what we store

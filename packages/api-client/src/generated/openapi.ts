@@ -1481,6 +1481,8 @@ export interface operations {
                             rating: number;
                             /** @description Their highest rating on this legend this season */
                             peakRating: number;
+                            /** @description On this legend, like `Diamond` or `Platinum 3` */
+                            tier: string;
                             /** @description On this legend this season */
                             wins: number;
                             /** @description On this legend this season */

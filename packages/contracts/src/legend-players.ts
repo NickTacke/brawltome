@@ -82,7 +82,9 @@ const legendPlaceSchema = z
       })
       .describe("Their place among the legend's best players"),
   })
-  .extend(legendPlayerSchema.pick({ region: true, rating: true, peakRating: true, wins: true, games: true }).shape)
+  .extend(legendPlayerSchema.pick({ region: true, rating: true, peakRating: true }).shape)
+  .extend({ tier: z.string().describe('On this legend, like `Diamond` or `Platinum 3`') })
+  .extend(legendPlayerSchema.pick({ wins: true, games: true }).shape)
   .extend({ seenAt: timeSchema.describe('When we saw the rating') })
 
 export const playerLegendPlacesSchema = z

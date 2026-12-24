@@ -3519,6 +3519,10 @@
                             "type": "integer",
                             "description": "Their highest rating on this legend this season"
                           },
+                          "tier": {
+                            "type": "string",
+                            "description": "On this legend, like `Diamond` or `Platinum 3`"
+                          },
                           "wins": {
                             "type": "integer",
                             "minimum": 0,
@@ -3541,6 +3545,7 @@
                           "region",
                           "rating",
                           "peakRating",
+                          "tier",
                           "wins",
                           "games",
                           "seenAt"

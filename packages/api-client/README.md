@@ -173,6 +173,16 @@ for (const { place, player, rating, oneVsOne } of standings) {
 }
 ```
 
+`getLegendPlaces` has where one player stands on the boards of all their legends:
+
+```ts
+const { places } = await brawltome.getLegendPlaces(58996266)
+
+for (const { legend, rank, region } of places) {
+  console.log(`#${rank.region} ${legend.name} in ${region}, #${rank.global} overall`)
+}
+```
+
 A board starts at 1800 Elo and 10 games on the legend. It changes at most every 5 minutes, and each player usually once
 a day.
 
@@ -187,6 +197,7 @@ a day.
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
 | `getLadder(mode, { region? })` | `LadderAnswer`: how many players stand at each rating this season, and the share at it or higher. `region` is like `EU`, or `all` for every region together |
 | `getLegendPlayers(legend, { region?, page? })` | `LegendPlayersAnswer`: the best players of a legend this season, 50 to a page. `legend` is its name or id |
+| `getLegendPlaces(id)` | `PlayerLegendPlaces`: a player's place on the board of each of their legends, in their region and over all |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
 | `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |
 | `getParse(id)` | the parse: `queued`, `done`, `failed` or `expired` |
@@ -206,7 +217,8 @@ so: drawing takes 10 to 20 seconds, longer when busy. The
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
 only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer`,
-`PlayerHistory` and `LadderAnswer`, and `getLegendPlayers` answers a `LegendPlayersAnswer`. The parts have names too:
+`PlayerHistory` and `LadderAnswer`, `getLegendPlayers` answers a `LegendPlayersAnswer`, and `getLegendPlaces` a
+`PlayerLegendPlaces`. The parts have names too:
 
 | Type | Is |
 | --- | --- |
@@ -223,6 +235,7 @@ only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAn
 | `LadderStep` | one of its `steps` |
 | `LadderRegion` | the `region` `getLadder` takes |
 | `LegendPlayer` | one of the `standings` of `getLegendPlayers` |
+| `LegendPlace` | one of the `places` of `getLegendPlaces` |
 | `LegendPlayersRegion` | the `region` `getLegendPlayers` takes |
 | `ReplayVisibility` | `parse.visibility`: `public` or `private` |
 | `ReplayMatch` | `data.match` |
