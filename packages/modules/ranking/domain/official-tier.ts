@@ -1,14 +1,11 @@
 import type { PlayerRankedProfileContract } from '@brawltome/contracts'
+import { officialTier } from '@brawltome/player'
 import type { PlayerValhallanEvidence } from './leaderboard-views'
 
 type RankedSnapshot = NonNullable<PlayerRankedProfileContract['snapshot']>
 
 function teamKey(playerOne: number, playerTwo: number): string {
   return [playerOne, playerTwo].sort((left, right) => left - right).join(':')
-}
-
-function isDiamond(tier: string): boolean {
-  return tier.startsWith('Diamond')
 }
 
 function withFixedTeamTiers(
@@ -22,9 +19,9 @@ function withFixedTeamTiers(
   )
 
   return teams.map((team) => {
-    const isValhallan = isDiamond(team.tier) && valhallanTeams.has(teamKey(team.brawlhallaIdOne, team.brawlhallaIdTwo))
+    const isListedValhallan = valhallanTeams.has(teamKey(team.brawlhallaIdOne, team.brawlhallaIdTwo))
 
-    return isValhallan ? { ...team, tier: 'Valhallan' } : team
+    return { ...team, tier: officialTier(team.tier, isListedValhallan) }
   })
 }
 
@@ -32,18 +29,14 @@ function withSoloQueueTiers(
   teams: RankedSnapshot['soloQueue'],
   evidence: PlayerValhallanEvidence,
 ): RankedSnapshot['soloQueue'] {
-  if (!evidence.soloTwoVsTwo) {
-    return teams
-  }
-
-  return teams.map((team) => (isDiamond(team.tier) ? { ...team, tier: 'Valhallan' } : team))
+  return teams.map((team) => ({ ...team, tier: officialTier(team.tier, evidence.soloTwoVsTwo) }))
 }
 
 function withOneVsOneTier(
   oneVsOne: RankedSnapshot['oneVsOne'],
   evidence: PlayerValhallanEvidence,
 ): RankedSnapshot['oneVsOne'] {
-  return evidence.oneVsOne && isDiamond(oneVsOne.tier) ? { ...oneVsOne, tier: 'Valhallan' } : oneVsOne
+  return { ...oneVsOne, tier: officialTier(oneVsOne.tier, evidence.oneVsOne) }
 }
 
 // the game's API stops at Diamond, so Valhallan comes from the official boards

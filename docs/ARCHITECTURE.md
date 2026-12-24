@@ -12,7 +12,8 @@ how the backend code is split into modules and how those modules are loaded and 
 ## Modules
 
 The domain code lives in `packages/modules/<name>`, published inside the repo as `@brawltome/<name>`. Each module owns
-one Postgres schema and the migrations that create it, and exposes one `index.ts`.
+one Postgres schema and the migrations that create it, and exposes one `index.ts`. `replays` has two schemas: `replay_api`
+was another module's until the two were merged.
 
 | Module | Schema | Owns |
 | --- | --- | --- |
@@ -22,11 +23,10 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `clan` | `clans` | Clan profiles and refreshes |
 | `discovery` | `discovery` | The index behind the player and clan search |
 | `esports` | `esports` | Esports results for a player, from Brawltools |
-| `player` | `players` | Profiles, career and ranked stats, freshness, name verification |
+| `player` | `players` | Profiles, career and ranked stats, standings and rating history, freshness, name verification, and the players in the public API ([reference](https://api.brawltome.app/docs/reference/players)) |
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
-| `replay-api` | `replay_api` | The files sent to the replay API, and how many each client may send ([reference](https://api.brawltome.app/docs)) |
-| `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
+| `replays` | `replays`, `replay_api` | Replay files, parse jobs, matches, the art the match page draws, and the replays in the public API ([reference](https://api.brawltome.app/docs/reference/replays)) with how many each client may send |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
 | `statistics` | `statistics` | The season's legend picks and win rates, and what the old collector stored |
 
@@ -84,11 +84,12 @@ Each process has a list of the modules it needs:
 | Operations worker | `apps/api/src/worker-modules.ts` (`workerModules`) |
 | `bun run db:migrate` | `tooling/database-migrations/src/modules.ts` (`migrationModules`) |
 
-The worker leaves out `replays`, `replay-api`, `api-keys` and `analytics`; the other two lists have every module.
+The worker leaves out `replays` and `analytics`; the other two lists have every module.
 `migrationModules` also keeps the migrations of two retired modules, `legacy-v2` and `replay-analysis`, in
 `tooling/database-migrations/src/`, because production has applied them. At start-up `serve.ts` and
 `operations-worker.ts` call `checkModuleList` on their list, which fails on a duplicate name, a missing dependency, a
-dependency cycle, migrations under more than one owner name in a module, or one owner name shared by two modules.
+dependency cycle, migrations under more than one owner name in a module, or one owner name shared by two modules. A
+module that took over another one's migrations names it in `formerOwners`, because their identities can't change.
 They then build the module factories by
 hand from one shared database client and pass the modules' migrations to the readiness check, so a process reports
 unready until the schema has what it expects.
@@ -144,6 +145,10 @@ Migrations still have to be backward compatible with the release that serves dur
   queue lease call the fence functions `@brawltome/queue` exports, which take the caller's transaction. Deployed
   migrations are skipped; a new migration may name another module's schema only when its `requires` lists a
   migration of that module.
+- A module's `domain/` never imports anything else of its own module, nor a package that gives access to a database
+  (`databasePackages`: drizzle, postgres, bun and foundation). Type imports count too. It covers the modules in
+  `pureDomainModules`, which is every module with a `domain/` except `esports`, whose domain imports types from its
+  `source/`, and `queue`, whose domain imports one from its `jobs/`.
 - A module's `index.ts` exports no drizzle tables, views or schemas. drizzle queries hold no `schema.table` text, so the
   SQL check above couldn't see another module querying them.
 - Every module a module may import is in its `dependsOn`, so an import never points at a module that isn't loaded.
@@ -158,9 +163,9 @@ the same router as plain HTTP, and `/openapi.json` is the generated OpenAPI docu
 serves. The site and the bot call `/v1` and parse each answer with the `@brawltome/contracts` schemas. A few plain
 routes live in `apps/api/src/routes`.
 
-`/docs` is the public API reference (Scalar, pinned in `apps/api/src/orpc/reference.ts`), read from
-`/docs/openapi.json`. That document holds only the procedures tagged with the name of a module that sets
-`publicApi` (a section title and text); every other route stays out of it. Field descriptions come from the
+`/docs` is the public API reference, plain pages that [`apps/api/src/docs`](../apps/api/src/docs/README.md) renders from
+`/docs/openapi.json`. That document holds only the procedures tagged with the name of a public section, which a
+module sets as `publicApi` (name, title and text); every other route stays out of it. Field descriptions come from the
 contract schemas' `.describe()`.
 
 The desktop app has its own routes under `/desktop/v1` (`apps/api/src/routes/desktop-v1.routes.ts`, logic in
@@ -197,12 +202,13 @@ the literal the router type would accept any key.
 
 A module that needs more from the process than `ModuleRuntime` has, such as a config value or a function the app wires
 in, exports a runtime type of its own: `ModuleRuntime` plus one field named after the module. replays'
-`ReplaysRuntime` adds `replays`: its file and art buckets (null where the process has none), the operator accounts,
+`ReplaysRuntime` has `replays`: its file and art buckets (null where the process has none), the operator accounts,
 and whether replays are open. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
 searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys`: `admitClient`, which counts a
-request against its client's limit, and a reader for each part of the API that counts what is used. replay-api needs
-both the buckets and `apiKeys`, so its `ReplayApiRuntime` is `ReplaysRuntime` and `ApiKeysRuntime` together.
+request against its client's limit, and a reader for each part of the API that counts what is used. replays and player
+both have public procedures that take a key, so `ReplaysRuntime` and `PlayerRuntime` are `ApiKeysRuntime` plus a field
+of their own. player's holds the places on the boards, which are ranking's, and the search, which is discovery's. ranking depends on player, so player can't import it and gets both from the API process.
 `createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
@@ -232,6 +238,12 @@ API works out `isInternalCaller` once per request from the `x-internal-secret` h
 against `INTERNAL_API_SECRET`, so modules never see the secret. An internal procedure answers anyone else with
 `FORBIDDEN` (403 over `/v1`), and `/openapi.json` marks it with the `internalSecret` header scheme. Opening an internal
 read to the public is a separate decision. `status` is public, and the clan reads are internal.
+
+The endpoints in the public docs take a key, on one of two bases from `@brawltome/api-keys`.
+`createKeyedOrInternalProcedure` is for data our own site and bot read too: the internal secret gets in without a key and
+isn't counted, everybody else needs a key and is. So such an endpoint has no internal twin. `createKeyedProcedure` only
+takes a key, for what belongs to the client itself, such as the files it sent. A module puts its endpoints in the docs
+with a `publicApi` section, and an endpoint joins it by having the section's `name` as its tag.
 
 The bot's own procedures (`discord.*`, in `apps/api/src/orpc/discord-bot.ts`) name the Discord user a refresh is
 charged to, so they take `discordBotApiProcedure`: besides the internal secret, the caller must send

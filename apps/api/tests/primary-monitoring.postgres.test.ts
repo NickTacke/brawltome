@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
+import { createPostgresAccounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import {
@@ -8,10 +8,10 @@ import {
   createPostgresCareerPlayers,
   createPostgresRankedPlayers,
   interactivePlayerRefreshContract,
-  playerModule,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import { runOneWithJobs } from './fixtures/queue'
@@ -42,7 +42,7 @@ const admission = {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'primary_monitoring',
-    modules: [accountsModule, queueModule, requestAdmissionModule, playerModule],
+    modules: [...playerTestModules, requestAdmissionModule],
   })
 
   connectionString = database.connectionString

@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
-import { playerModule } from '../../index'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { interactivePlayerRefreshContract } from '../../jobs/interactive-player-refresh-contract'
 import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
 import { createRankedCoverageRefreshes } from '../../jobs/ranked-coverage-refreshes'
 import type { RequesterAdmission } from '../../refresh/interactive-refresh'
 import { requestInteractivePlayerRefresh } from '../../refresh/interactive-refresh'
+import { playerTestModules } from '../test-modules'
 
 const admission = {
   totalConcurrency: 4,
@@ -35,7 +35,7 @@ const askAgainShortly = { outcome: 'temporarilyUnavailable', retry: { kind: 'aft
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'visitor_player_refresh', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'visitor_player_refresh', modules: playerTestModules })
 }, 30_000)
 
 afterAll(async () => {

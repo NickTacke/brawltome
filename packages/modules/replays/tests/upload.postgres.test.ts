@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
 import { MAX_REPLAY_BYTES } from '../limits'
-import { createMemoryObjectStore } from '../testing'
 import type { UploadFile } from '../upload'
 import { uploadReplays } from '../upload'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -18,7 +16,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
   let objectStore: ReturnType<typeof createMemoryObjectStore>
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_upload', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_upload', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

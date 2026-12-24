@@ -5,15 +5,15 @@ import { renderPackagePage } from './package-page'
 import type { PageContent } from './page'
 import { renderReplayStates } from './player/render'
 
-const callsLead = `Every type is exported by name, such as \`ReplayMatch\` and \`ReplayPlayerStats\`: the
+const callsLead = `Every type is exported by name, such as \`Player\` and \`ReplayMatch\`: the
 [README](https://github.com/NickTacke/brawltome/tree/master/packages/api-client#api) lists them. The
-[reference](/docs/reference/replay-api) has every field.`
+[reference](/docs/reference) has every field.`
 
 export async function renderClientPage(readme: string, markdown: Markdown): Promise<PageContent> {
   const page = {
     readme,
     player: await renderReplayStates(),
-    example: { labels: ['brawltome.ts', 'upload.ts'], wide: 'upload.ts' },
+    example: { labels: ['brawltome.ts', 'player.ts', 'upload.ts'], wide: 'upload.ts' },
     tasks,
     options: { heading: 'Every call', lead: callsLead, text: options },
   }

@@ -1,3 +1,4 @@
+import type { PublicApiSection } from '@brawltome/foundation'
 import { apiKeySecuritySchemeName, internalSecuritySchemeName } from '@brawltome/foundation'
 import type { AnyContractRouter } from '@orpc/contract'
 import { SmartCoercionPlugin } from '@orpc/json-schema'
@@ -12,7 +13,7 @@ import { bodyLimit } from 'hono/body-limit'
 import type { ReadArt } from '../docs/player/example-replay'
 import type { OrpcContext, OrpcContextOptions } from './context'
 import { createOrpcContext, discordSecuritySchemeName } from './context'
-import type { NamedPublicApiSection } from './reference'
+import { followMovedPath } from './moved-paths'
 import { createReferenceRoutes } from './reference'
 
 const RPC_PREFIX = '/rpc' as const
@@ -74,9 +75,11 @@ function mountHandler(
   contextOptions: OrpcContextOptions,
 ): void {
   routes.use(`${prefix}/*`, async (c, next) => {
-    const { matched, response } = await handler.handle(c.req.raw, {
+    const request = prefix === REST_PREFIX ? followMovedPath(c.req.raw, prefix) : c.req.raw
+
+    const { matched, response } = await handler.handle(request, {
       prefix,
-      context: createOrpcContext(c.req.raw, contextOptions),
+      context: createOrpcContext(request, contextOptions),
     })
 
     if (!matched) {
@@ -94,7 +97,7 @@ const noArt: ReadArt = async () => unknownArt
 export function createOrpcRoutes(
   options: OrpcContextOptions & {
     router: MountableRouter
-    publicSections?: readonly NamedPublicApiSection[]
+    publicSections?: readonly PublicApiSection[]
     // where the match in the docs' player finds its art; without it, at the address stored with that match
     readArt?: ReadArt
   },

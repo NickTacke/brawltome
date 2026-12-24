@@ -1,6 +1,6 @@
 import type { PlayerCareerProfileContract } from '@brawltome/contracts'
 import { parsePlayerCareerProfileOutput } from '@brawltome/contracts'
-import type { CareerPlayerProfile } from '../career/model'
+import type { CareerPlayerProfile } from '../domain/career-profile'
 
 export function mapPlayerCareerProfile(profile: CareerPlayerProfile | null): PlayerCareerProfileContract | null {
   if (!profile) {

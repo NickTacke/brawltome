@@ -2,9 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { SeasonPicks } from '@brawltome/player'
-import { playerModule } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { SourceAdmissionPort } from '@brawltome/queue'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { statisticsModule } from '../../index'
 import {
@@ -27,7 +27,7 @@ type StoredPicksRow = {
   id: number
   region: string
   rating: number | null
-  legends: SeasonPicks['legends'] | null
+  legends: Array<SeasonPicks['legends'][number] & { rating: number; peakRating: number }> | null
   observedAt: Date | null
   checkedAt: Date
 }
@@ -187,7 +187,7 @@ function after(days: number): string {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_season_picks',
-    modules: [queueModule, playerModule, statisticsModule],
+    modules: [...playerTestModules, statisticsModule],
   })
 }, 30_000)
 
@@ -219,8 +219,8 @@ describe('season picks job', () => {
         region: 'SEA',
         rating: 2050,
         legends: [
-          { legendId: 3, games: 20, wins: 10 },
-          { legendId: 4, games: 10, wins: 5 },
+          { legendId: 3, games: 20, wins: 10, rating: 2050, peakRating: 2050 },
+          { legendId: 4, games: 10, wins: 5, rating: 2050, peakRating: 2050 },
         ],
         observedAt: thisSeason,
         checkedAt: thisSeason,

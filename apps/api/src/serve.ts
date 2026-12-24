@@ -7,6 +7,7 @@ import {
 } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
+import { createPostgresDiscovery } from '@brawltome/discovery'
 import type { Migration } from '@brawltome/foundation'
 import { checkModuleList, listPublicApiSections } from '@brawltome/foundation'
 import {
@@ -19,8 +20,7 @@ import {
   createPostgresRankedPlayers,
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
-import { readPlayerBoardRanks } from '@brawltome/ranking'
-import { readReplayUsage } from '@brawltome/replay-api'
+import { readBoardPlaces, readPlayerBoardRanks } from '@brawltome/ranking'
 import {
   createMatchArt,
   createReplayJobs,
@@ -29,6 +29,7 @@ import {
   readParseArt,
   readPatchNotes,
   readReplaysConfig,
+  readReplayUsage,
 } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { createS3ObjectStore } from '@brawltome/s3'
@@ -105,6 +106,7 @@ const profileViews = createPostgresProfileViews(database)
 const leaderboardStandings = createPostgresLeaderboardRanked(database)
 
 const playerReferenceQueries = createPostgresPlayerReferences(database)
+const discovery = createPostgresDiscovery(database)
 
 const refreshOperations = createPostgresRefreshOperations({ database }, { contracts: jobContracts })
 const refreshEvents = createRefreshEventStreams({ source: createPlayerRefreshSettledListener(database), telemetry })
@@ -135,6 +137,10 @@ const moduleRuntime: ApiRuntime = {
   database,
   logger: moduleLogger,
   discovery: { metrics: telemetry.metrics },
+  player: {
+    readBoardPlaces: (players) => readBoardPlaces(database.sql, players),
+    searchPlayers: async (query) => (await discovery.search(query)).players,
+  },
   replays: {
     files: replayFiles,
     art: replayArt,

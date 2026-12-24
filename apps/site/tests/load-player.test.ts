@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { loadPlayer } from '../src/server/load-player'
 import { siteTelemetry } from '../src/server/telemetry'
+import { publicPlayer, rankedWith } from './player-answer'
 
 const apiUrl = 'http://api.test'
 const observedAt = '2026-11-01T12:00:00.000Z'
@@ -17,9 +18,13 @@ function restoreSetting(name: string, value: string | undefined) {
   }
 }
 
-const reference = { brawlhallaId: 7, name: 'Seven', aliases: ['Old Seven'], bestLegendNameKey: 'bodvar' }
+const known = publicPlayer(7, { name: 'Seven', otherNames: ['Old Seven'] })
 const clan = { clanId: 42, clanName: 'Valhalla' }
-const seasons = [{ season: 39, startsAt: '1970-01-01T00:00:00.000Z' }]
+
+const seasons = [
+  { season: 39, startsAt: '1970-01-01T00:00:00.000Z' },
+  { season: 43, startsAt: '2026-10-01T00:00:00.000Z' },
+]
 
 const standing = { rating: 2100, peakRating: 2200, tier: 'Diamond', wins: 10, games: 20 }
 
@@ -31,7 +36,7 @@ const ranked = {
   freshForSeconds: 3600,
   sparsePulse: null,
   snapshot: {
-    oneVsOne: { ...standing, region: 'EU', globalRank: null, regionRank: null },
+    oneVsOne: { ...standing, region: 'EU', globalRank: 900, regionRank: 50 },
     rankedLegends: [],
     mainLegend: null,
     fixedTeams: [],
@@ -41,22 +46,32 @@ const ranked = {
   },
 }
 
-const boardRanksPath = '/players/7/board-ranks?region=EU'
-const boardRanks = { globalRank: 184, regionRank: 61 }
 const esportsPath = '/players/7/esports'
+const historyPath = '/players/7/history?season=43'
+const matchesPath = '/players/7/matches?limit=50'
 const esportsProfile = { earnings: 1200, rankings: [], results: [] }
+
+const ladders = [
+  { mode: '1v1', partner: null, before: null, points: [], sessions: [] },
+  { mode: 'solo2v2', partner: null, before: null, points: [], sessions: null },
+]
+
+function playerAnswer(changes: Parameters<typeof publicPlayer>[1]) {
+  return { status: 200, body: { season: 43, player: { ...known, ...changes } } }
+}
 
 type Answers = Record<string, { status: number; body: unknown }>
 
 function healthyAnswers(): Answers {
   return {
-    '/players/7/reference': { status: 200, body: reference },
+    '/players/7': { status: 200, body: { season: 43, player: known } },
     '/players/7/ranked': { status: 200, body: ranked },
     '/players/7/career': { status: 200, body: null },
     '/players/7/clan': { status: 200, body: clan },
-    [boardRanksPath]: { status: 200, body: { globalRank: null, regionRank: null } },
     '/seasons': { status: 200, body: seasons },
     [esportsPath]: { status: 200, body: { profile: null, freshness: 'fresh' } },
+    [historyPath]: { status: 200, body: { season: 43, ladders } },
+    [matchesPath]: { status: 200, body: { matches: [], nextCursor: null } },
   }
 }
 
@@ -133,8 +148,15 @@ describe('loadPlayer', () => {
     expect(page?.seasonStarts).toEqual(seasons)
   })
 
-  test('returns null for a player nothing is known about', async () => {
-    stubApi({ ...healthyAnswers(), '/players/7/reference': { status: 200, body: null } })
+  test('returns null for a player we never saw, which is no error', async () => {
+    stubApi({ ...healthyAnswers(), '/players/7': { status: 404, body: {} } })
+
+    expect(await loadPlayer(7)).toBeNull()
+    expect(siteTelemetry.logger.error).not.toHaveBeenCalled()
+  })
+
+  test('returns null for a player we only know by id', async () => {
+    stubApi({ ...healthyAnswers(), '/players/7': playerAnswer({ name: null }) })
 
     expect(await loadPlayer(7)).toBeNull()
   })
@@ -148,7 +170,7 @@ describe('loadPlayer', () => {
     expect(page?.player.career).toBeNull()
   })
 
-  test.each(['/players/7/reference', '/players/7/ranked', '/players/7/career'])(
+  test.each(['/players/7', '/players/7/ranked', '/players/7/career'])(
     'a failed %s fails the page with a fixed message',
     async (path) => {
       stubApi(failing(path))
@@ -170,41 +192,24 @@ describe('loadPlayer', () => {
   })
 
   test("fills the ranks with the player's place on the boards", async () => {
-    stubApi({ ...healthyAnswers(), [boardRanksPath]: { status: 200, body: boardRanks } })
+    const ranked = rankedWith({ rank: { global: 184, region: 61 } })
 
-    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne).toMatchObject(boardRanks)
-  })
+    stubApi({ ...healthyAnswers(), '/players/7': playerAnswer({ ranked }) })
 
-  test('a failed board ranks read leaves the player without ranks', async () => {
-    stubApi(failing(boardRanksPath))
-
-    const oneVsOne = (await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne
-
-    expect(oneVsOne).toMatchObject({ rating: 2100, globalRank: null, regionRank: null })
-  })
-
-  test('asks for the global board alone when the profile has no region', async () => {
-    const oneVsOne = { ...ranked.snapshot.oneVsOne, region: null }
-    const withoutRegion = { ...ranked, snapshot: { ...ranked.snapshot, oneVsOne } }
-
-    const paths = stubApi({
-      ...healthyAnswers(),
-      '/players/7/ranked': { status: 200, body: withoutRegion },
-      '/players/7/board-ranks': { status: 200, body: { globalRank: 184, regionRank: null } },
+    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne).toMatchObject({
+      globalRank: 184,
+      regionRank: 61,
     })
-
-    const loaded = (await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne
-
-    expect(paths).toContain('/players/7/board-ranks')
-    expect(loaded).toMatchObject({ region: null, globalRank: 184, regionRank: null })
   })
 
-  test('asks for no ranks when the player has no ranked data', async () => {
-    const paths = stubApi({ ...healthyAnswers(), '/players/7/ranked': { status: 200, body: null } })
+  test('a player who is on no board has no ranks', async () => {
+    stubApi(healthyAnswers())
 
-    await loadPlayer(7)
-
-    expect(paths.filter((path) => path.includes('board-ranks'))).toEqual([])
+    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne).toMatchObject({
+      rating: 2100,
+      globalRank: null,
+      regionRank: null,
+    })
   })
 
   test("returns the player's esports profile", async () => {
@@ -225,15 +230,46 @@ describe('loadPlayer', () => {
     expect(page?.player.esports).toBeNull()
   })
 
-  test('an esports read that gets no answer gives up after 3 s and loads the page', async () => {
-    stubApiSilentAt(esportsPath)
+  test('returns the 2v2 ladders of a season, the profile has 1v1', async () => {
+    stubApi(healthyAnswers())
 
-    const startedAt = performance.now()
-    const page = await loadPlayer(7)
-    const waitedMs = performance.now() - startedAt
+    const ladderSeasons = (await loadPlayer(7))?.ladderSeasons
 
-    expect(page?.player.name).toBe('Seven')
-    expect(page?.player.esports).toBeNull()
-    expect(waitedMs).toBeLessThan(4_000)
-  }, 6_000)
+    expect(ladderSeasons?.map(({ season, ladders: [ladder] }) => [season, ladder?.mode])).toEqual([[43, 'solo2v2']])
+  })
+
+  test('a player who was never on a ladder is no error', async () => {
+    stubApi({ ...healthyAnswers(), [historyPath]: { status: 404, body: {} } })
+
+    expect((await loadPlayer(7))?.ladderSeasons).toEqual([])
+    expect(siteTelemetry.logger.error).not.toHaveBeenCalled()
+  })
+
+  test('a failed history read loads the page without it', async () => {
+    stubApi(failing(historyPath))
+
+    expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, ladderSeasons: [] })
+  })
+
+  test('a failed matches read loads the page without them', async () => {
+    stubApi(failing(matchesPath))
+
+    expect(await loadPlayer(7)).toMatchObject({ player: { name: 'Seven' }, matches: { matches: [], nextCursor: null } })
+  })
+
+  test.each([esportsPath, historyPath])(
+    'a %s without an answer holds the page up for 3 s at most',
+    async (path) => {
+      stubApiSilentAt(path)
+
+      const startedAt = performance.now()
+      const page = await loadPlayer(7)
+      const waitedMs = performance.now() - startedAt
+
+      expect(page?.player.name).toBe('Seven')
+      expect(page?.player.esports).toBeNull()
+      expect(waitedMs).toBeLessThan(4_000)
+    },
+    6_000,
+  )
 })

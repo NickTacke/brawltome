@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
-import { createPostgresRankedCoverage, playerModule } from '../index'
+import { createPostgresRankedCoverage } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'ranked_coverage_reads', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'ranked_coverage_reads', modules: playerTestModules })
 }, 30_000)
 
 afterAll(async () => {

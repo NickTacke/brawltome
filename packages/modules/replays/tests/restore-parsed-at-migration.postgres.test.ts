@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
 import { restoreParsedAt } from '../migrations/0009-restore-parsed-at'
+import { replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const created = '2026-03-01T10:00:00.000Z'
@@ -15,7 +14,7 @@ describe.skipIf(!connectionString)('replays 0009 restore parsed_at migration', (
   beforeAll(async () => {
     database = await createTestDatabase({
       label: 'replays_restore_parsed_at',
-      modules: [...accountsTestModules, replaysModule],
+      modules: replaysTestModules,
     })
 
     await insertMatch('1', '2026-12-21T12:00:00.000Z')

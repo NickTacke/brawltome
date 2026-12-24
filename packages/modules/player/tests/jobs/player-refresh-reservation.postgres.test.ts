@@ -3,14 +3,8 @@ import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
-import {
-  createPostgresRefreshOperations,
-  interactiveRefreshMaxAttempts,
-  queueModule,
-  reserveForAdmission,
-} from '@brawltome/queue'
+import { createPostgresRefreshOperations, interactiveRefreshMaxAttempts, reserveForAdmission } from '@brawltome/queue'
 import { proofTestContract } from '@brawltome/queue/testing'
-import { playerModule } from '../../index'
 import {
   activateAdmittedInteractivePlayerRefresh,
   activateInteractivePlayerRefresh,
@@ -19,6 +13,7 @@ import {
   rejectInteractivePlayerRefresh,
   reserveInteractivePlayerRefresh,
 } from '../../jobs/player-refresh-reservation'
+import { playerTestModules } from '../test-modules'
 
 let database: TestDatabase
 let queue: ReturnType<typeof createPostgresRefreshOperations>
@@ -26,7 +21,7 @@ let queue: ReturnType<typeof createPostgresRefreshOperations>
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_refresh_reservation',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 
   queue = createPostgresRefreshOperations(

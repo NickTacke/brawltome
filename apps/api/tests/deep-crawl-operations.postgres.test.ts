@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import {
   createLeaderboardDeepCrawlProgress,
   disableLeaderboardDeepCrawlSchedule,
@@ -39,7 +39,7 @@ const admission = {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'deep_crawl_operations',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 
   connectionString = database.connectionString

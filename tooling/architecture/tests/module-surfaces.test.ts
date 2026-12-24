@@ -9,7 +9,6 @@ import type { BrawltomeModule } from '@brawltome/foundation'
 import * as player from '@brawltome/player'
 import * as queue from '@brawltome/queue'
 import * as ranking from '@brawltome/ranking'
-import * as replayApi from '@brawltome/replay-api'
 import * as replays from '@brawltome/replays'
 import * as requestAdmission from '@brawltome/request-admission'
 import * as statistics from '@brawltome/statistics'
@@ -33,7 +32,6 @@ const modulePackages: Record<string, ModulePackage> = {
   '@brawltome/player': { exports: player, module: player.playerModule },
   '@brawltome/ranking': { exports: ranking, module: ranking.rankingModule },
   '@brawltome/queue': { exports: queue, module: queue.queueModule },
-  '@brawltome/replay-api': { exports: replayApi, module: replayApi.replayApiModule },
   '@brawltome/replays': { exports: replays, module: replays.replaysModule },
   '@brawltome/request-admission': { exports: requestAdmission, module: requestAdmission.requestAdmissionModule },
   '@brawltome/statistics': { exports: statistics, module: statistics.statisticsModule },
@@ -80,7 +78,7 @@ function findDrizzleExports(value: unknown, path: string, seen = new Set<unknown
 
 describe('module package surfaces', () => {
   test('cover every module package the policy knows', () => {
-    const policyModulePackages = Object.values(currentArchitecturePolicy.moduleSchemas).sort()
+    const policyModulePackages = [...new Set(Object.values(currentArchitecturePolicy.moduleSchemas))].sort()
 
     expect(Object.keys(modulePackages).sort()).toEqual(policyModulePackages)
   })

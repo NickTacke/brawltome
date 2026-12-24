@@ -39,6 +39,25 @@ describe('checkModuleList migration owners', () => {
     )
   })
 
+  test('accepts the migrations of a module that was taken over, and of no other', () => {
+    const identities = ['players/0001', 'clans/0001', 'ranks/0001']
+    const player = moduleWith('player', identities)
+
+    expect(() => checkModuleList([{ ...player, formerOwners: ['clans', 'ranks'] }])).not.toThrow()
+
+    expect(() => checkModuleList([{ ...player, formerOwners: ['clans'] }])).toThrow(
+      'module player has migrations under more than one owner: players, ranks',
+    )
+  })
+
+  test('rejects a module that adds to the owner another one took over', () => {
+    const player = { ...moduleWith('player', ['players/0001', 'clans/0001']), formerOwners: ['clans'] }
+
+    expect(() => checkModuleList([player, moduleWith('clan', ['clans/0002'])])).toThrow(
+      'modules player and clan both own migrations under clans',
+    )
+  })
+
   test('rejects two modules that share an owner', () => {
     const modules = [moduleWith('player', ['players/0001']), moduleWith('player-copy', ['players/0002'])]
 

@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { is } from 'drizzle-orm'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import * as esportsTables from '../db/tables'
@@ -13,7 +12,7 @@ const tables = Object.values(esportsTables).flatMap((value) => (is(value, PgTabl
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'esports_tables', modules: [queueModule, playerModule, esportsModule] })
+  database = await createTestDatabase({ label: 'esports_tables', modules: [...playerTestModules, esportsModule] })
 }, 20_000)
 
 afterAll(async () => {

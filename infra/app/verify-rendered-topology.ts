@@ -199,8 +199,8 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
       violations.push('operations-worker must retain 15-minute leaderboard cadence')
     }
 
-    if (readPath(worker, 'environment', 'OPERATIONS_TOTAL_CONCURRENCY') !== '4') {
-      violations.push('operations-worker must retain four total operation slots')
+    if (readPath(worker, 'environment', 'OPERATIONS_TOTAL_CONCURRENCY') !== '6') {
+      violations.push('operations-worker must retain six total operation slots')
     }
 
     if (readPath(worker, 'environment', 'OPERATIONS_INTERACTIVE_RESERVATION') !== '1') {
@@ -211,8 +211,8 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
       violations.push('operations-worker must retain two interactive operation slots')
     }
 
-    if (readPath(worker, 'environment', 'OPERATIONS_LEADERBOARD_CONCURRENCY') !== '2') {
-      violations.push('operations-worker must retain two leaderboard operation slots')
+    if (readPath(worker, 'environment', 'OPERATIONS_LEADERBOARD_CONCURRENCY') !== '4') {
+      violations.push('operations-worker must retain four leaderboard operation slots')
     }
 
     if (readPath(worker, 'environment', 'SOURCE_BACKGROUND_HEADROOM') !== '30') {

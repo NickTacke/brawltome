@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createPostgresLeaderboardPlayerNames, createPostgresPlayerDiscoverySource, playerModule } from '../index'
+import { createPostgresLeaderboardPlayerNames, createPostgresPlayerDiscoverySource } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 let connectionString = ''
@@ -11,7 +11,7 @@ let connectionString = ''
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_leaderboard_names',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 
   connectionString = database.connectionString
@@ -133,6 +133,54 @@ describe('Player names observed on leaderboards', () => {
       expect(facts.get(100)?.aliases).toEqual(expect.arrayContaining(['New Name', 'Old Name']))
       expect(await names.referenceById(100)).toMatchObject({ name: 'Newest Name' })
       expect(await names.referenceById(104)).toBeNull()
+    } finally {
+      await control.end()
+    }
+  })
+
+  test('fills in a name only for players without one, and the 1v1 board still replaces it', async () => {
+    const control = postgres(connectionString, { max: 1 })
+    const source = createPostgresPlayerDiscoverySource(database)
+    const names = createPostgresLeaderboardPlayerNames(database)
+
+    const nameById = async () => new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact.name]))
+
+    try {
+      await insertRanked(control, 130, 'Ranked Name', '2026-09-01T00:00:00Z')
+      await insertCareer(control, 131, 'Career Name', '2024-01-01T00:00:00Z', 'legacy-v2')
+      await insertRanked(control, 134, 'Player 134', '2026-09-01T00:00:00Z')
+
+      await names.applyLeaderboardNames({
+        observedAt: new Date('2026-10-05T00:00:00Z'),
+        players: [{ brawlhallaId: 132, name: 'Board Name' }],
+      })
+
+      const teamRows = [130, 131, 132, 133, 134].map((brawlhallaId) => ({
+        brawlhallaId,
+        name: `Team Name ${brawlhallaId}`,
+      }))
+
+      const later = new Date('2026-10-06T00:00:00Z')
+
+      expect(await names.fillMissingLeaderboardNames({ observedAt: later, players: teamRows })).toEqual({ changed: 2 })
+      expect(await names.fillMissingLeaderboardNames({ observedAt: later, players: teamRows })).toEqual({ changed: 0 })
+
+      const filled = await nameById()
+
+      expect([130, 131, 132, 133, 134].map((id) => filled.get(id))).toEqual([
+        'Ranked Name',
+        'Career Name',
+        'Board Name',
+        'Team Name 133',
+        'Team Name 134',
+      ])
+
+      await names.applyLeaderboardNames({
+        observedAt: new Date('2026-10-07T00:00:00Z'),
+        players: [{ brawlhallaId: 133, name: 'Current Name' }],
+      })
+
+      expect((await nameById()).get(133)).toBe('Current Name')
     } finally {
       await control.end()
     }

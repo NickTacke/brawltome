@@ -3,12 +3,12 @@ import { parseBoundedInteger } from '@brawltome/foundation'
 import type { AcceptOperationInput, AcceptOperationResult, Lease, SourceAdmitter } from '@brawltome/queue'
 import { SourceAdmissionLimitedError } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
-import type { PostgresRankedPlayers } from '../db/postgres-ranked-players'
+import type { NameVerificationOutcome, PostgresPlayerNameVerifications } from '../db/names/name-verification'
+import type { PostgresRankedPlayers } from '../db/ranked/postgres-ranked-players'
 import type { PlayerNameVerificationPayload } from '../jobs/player-name-verification-contract'
 import { playerNameVerificationContract } from '../jobs/player-name-verification-contract'
-import type { NameVerificationOutcome, PostgresPlayerNameVerifications } from '../name-verification'
-import type { V0RankedSource } from '../ranked/refresh'
-import { refreshCanonicalRankedPlayer } from '../ranked/refresh'
+import type { V0RankedSource } from '../refresh/ranked-section'
+import { refreshCanonicalRankedPlayer } from '../refresh/ranked-section'
 
 // V1 leaderboard names can be stale upstream caches or newer than a months-old V0 name. a capped trickle of V0 ranked
 // calls settles which. it stops when visitors push V0 usage up, so it never competes with them

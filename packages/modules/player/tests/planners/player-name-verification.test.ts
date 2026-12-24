@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { SourceAdmissionLimitedError } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
-import type { NameVerificationPreparation } from '../../name-verification'
+import type { NameVerificationPreparation } from '../../db/names/name-verification'
 import { readFreshnessPlannerConfig } from '../../planners/freshness-planner'
 import {
   createPlayerNameVerificationPlanner,

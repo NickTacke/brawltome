@@ -3,8 +3,7 @@ import type { LegendPicksContract } from '@brawltome/contracts'
 import { legendPicksSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createStatisticsProcedures } from '../api/procedures'
 import { readLegendPicks } from '../api/read-legend-picks'
@@ -87,7 +86,7 @@ function legendIn(legends: LegendPicksContract, nameKey: string) {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_legend_picks',
-    modules: [queueModule, playerModule, statisticsModule],
+    modules: [...playerTestModules, statisticsModule],
   })
 
   withoutStarts = await readLegendPicks(database)

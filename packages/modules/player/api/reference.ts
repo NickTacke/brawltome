@@ -1,0 +1,30 @@
+import type { PublicApiSection } from '@brawltome/foundation'
+
+export const playersSection: PublicApiSection = {
+  name: 'players',
+  title: 'Players',
+  description: [
+    'Where a player stands in ranked, how their rating got there, and who is behind a name. A game can take a few hours',
+    'to show, longest in 2v2.',
+    '',
+    '## Standings',
+    '',
+    'Players and teams are on the ladder from 10 games on. Before that you mostly get their standing from an earlier',
+    'season, or null: `season` on a standing says which one it is from. On the day a season starts it can run a few hours',
+    'behind.',
+    '',
+    '`rank` is the place on the 1v1 leaderboards, about the top 1,000 of each region.',
+    '',
+    '## History',
+    '',
+    'A point is a change we saw, so several games can lie between two of them. Since 23 December 2026 we keep every',
+    'change. Before that there are a few in 1v1 and hardly any in 2v2.',
+    '',
+    'With `since` you also get `before`, the last point ahead of it. The last point minus `before` is what they won or lost.',
+    '',
+    '## Sessions',
+    '',
+    '1v1 play without a break of more than 3 hours, from 23 December 2026 on. The first game was a little before',
+    '`startedAt`.',
+  ].join('\n'),
+}

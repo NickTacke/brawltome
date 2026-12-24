@@ -15,6 +15,8 @@ type UploadDocument = {
   >
 }
 
+type KeyedDocument = { paths: Record<string, Record<string, { operationId: string; security?: unknown }>> }
+
 describe('public API reference', () => {
   test('lists only the procedures of public sections', async () => {
     const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
@@ -23,23 +25,50 @@ describe('public API reference', () => {
     expect(response.status).toBe(200)
 
     expect(Object.keys(document.paths).sort()).toEqual([
-      '/replay-api/parses',
-      '/replay-api/parses/{id}',
-      '/replay-api/parses/{id}/art',
-      '/replay-api/parses/{id}/data',
-      '/replay-api/parses/{id}/timeline',
+      '/players',
+      '/players/search',
+      '/players/{id}',
+      '/players/{id}/history',
+      '/replays',
+      '/replays/{id}',
+      '/replays/{id}/art',
+      '/replays/{id}/data',
+      '/replays/{id}/timeline',
     ])
 
-    expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([['replay-api', 'Replay API']])
+    expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([
+      ['players', 'Players'],
+      ['replays', 'Replays'],
+    ])
+
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])
     expect(document.info.description).toContain('Authorization: Bearer')
     expect(document.info.description).toContain('## Errors')
   })
 
+  test('has only endpoints that take a key', async () => {
+    const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
+    const document = (await response.json()) as KeyedDocument
+    const operations = Object.values(document.paths).flatMap((methods) => Object.values(methods))
+    const others = operations.filter(({ security }) => !Bun.deepEquals(security, [{ apiKey: [] }]))
+
+    expect(operations.length).toBeGreaterThan(0)
+    expect(others.map(({ operationId }) => operationId)).toEqual([])
+  })
+
+  test('has clients encode query parameters', async () => {
+    const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
+    const text = await response.text()
+
+    expect(text).toContain('"in":"query"')
+    expect(text).not.toContain('allowReserved')
+    expect(text).not.toContain('allowEmptyValue')
+  })
+
   test('reads well: form upload, no safe-integer bounds, error codes as descriptions', async () => {
     const response = await createPublicApiApp().fetch(new Request('http://api.test/docs/openapi.json'))
     const text = await response.text()
-    const upload = (JSON.parse(text) as UploadDocument).paths['/replay-api/parses'].post
+    const upload = (JSON.parse(text) as UploadDocument).paths['/replays'].post
 
     expect(text).not.toContain(String(Number.MAX_SAFE_INTEGER))
     expect(Object.keys(upload.requestBody.content)).toEqual(['multipart/form-data'])

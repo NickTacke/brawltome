@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { MatchPageInput } from '@brawltome/contracts'
 import { olderMatchesSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
 import { noteListQueues } from '../list-queue'
 import { listRecentMatches } from '../match-lists'
 import { hasOlderMatches, listOlderMatches } from '../older-matches'
 import { fakeReplay } from './fixtures/replays'
+import { replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const day = (days: number) => new Date(Date.parse('2026-01-01T00:00:00.000Z') + days * 24 * 60 * 60 * 1000)
@@ -29,7 +28,7 @@ describe.skipIf(!connectionString)('older matches', () => {
   let someone: string
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_older', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_older', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

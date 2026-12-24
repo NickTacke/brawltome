@@ -41,6 +41,8 @@ export const policy: ArchitecturePolicy = {
     '@fixture/rankings': ['@fixture/players'],
   },
   contractsDependencies: ['@fixture/game-data'],
+  pureDomainModules: ['@fixture/players'],
+  databasePackages: ['database-client'],
   localImportAliases: {
     '@fixture/site': ['@/'],
   },

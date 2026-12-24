@@ -1,16 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
+import { createInternalProcedures } from '../api/internal'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
-import { createPlayerProcedures } from '../api/procedures'
-import {
-  createPostgresCareerPlayers,
-  createPostgresPlayerReferences,
-  playerModule,
-  readPlayerRankedProfile,
-} from '../index'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import { createPostgresCareerPlayers, readPlayerRankedProfile } from '../index'
+import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -41,11 +37,11 @@ async function insertStoredPlayer() {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database, logger: silentLogger })
+  return createInternalProcedures({ database, logger: silentLogger }, createSeasonStartsReader(database))
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_profile_procedures', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_profile_procedures', modules: playerTestModules })
 
   await insertStoredPlayer()
 }, 20_000)
@@ -56,18 +52,7 @@ afterAll(async () => {
 
 describe('player profile procedures', () => {
   test('return null for a player nothing is stored about', async () => {
-    const { referenceById, careerById } = procedures()
-    const input = { id: unknownPlayerId }
-
-    expect(await call(referenceById, input, internalCaller)).toBeNull()
-    expect(await call(careerById, input, internalCaller)).toBeNull()
-  })
-
-  test('referenceById returns what the reference queries return', async () => {
-    const expected = await createPostgresPlayerReferences(database).byId(storedPlayerId)
-
-    expect(expected?.name).toBe('Stored Player')
-    expect(await call(procedures().referenceById, { id: storedPlayerId }, internalCaller)).toEqual(expected)
+    expect(await call(procedures().careerById, { id: unknownPlayerId }, internalCaller)).toBeNull()
   })
 
   test('readPlayerRankedProfile returns the stored ranked profile', async () => {
@@ -89,11 +74,7 @@ describe('player profile procedures', () => {
   })
 
   test('reject callers from outside', async () => {
-    const { referenceById, careerById } = procedures()
-    const input = { id: storedPlayerId }
-
-    expect(call(referenceById, input, outsideCaller)).rejects.toThrow()
-    expect(call(careerById, input, outsideCaller)).rejects.toThrow()
+    expect(call(procedures().careerById, { id: storedPlayerId }, outsideCaller)).rejects.toThrow()
   })
 })
 

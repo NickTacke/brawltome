@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
-import { createLadderDayRecorder, playerModule } from '../index'
+import { createLadderDayRecorder } from '../index'
+import { playerTestModules } from './test-modules'
 
 const beforeTheReset = '2026-06-20T12:00:00.000Z'
 const afterTheReset = '2026-06-25T12:00:00.000Z'
@@ -57,7 +57,7 @@ const standingAt1600 = {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_ladder_days', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_ladder_days', modules: playerTestModules })
 }, 30_000)
 
 afterEach(async () => {

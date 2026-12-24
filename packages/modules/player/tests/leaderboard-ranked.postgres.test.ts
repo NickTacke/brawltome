@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import {
   createPostgresLeaderboardPlayerNames,
   createPostgresLeaderboardRanked,
   createPostgresPlayerDiscoverySource,
   createPostgresRankedPlayers,
-  playerModule,
 } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 let connectionString = ''
@@ -17,7 +16,7 @@ let connectionString = ''
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_leaderboard_ranked',
-    modules: [queueModule, playerModule],
+    modules: playerTestModules,
   })
 
   connectionString = database.connectionString
@@ -126,6 +125,7 @@ describe('Ranked standings observed on leaderboards', () => {
     try {
       await insertRanked(control, 300, '2026-10-07T10:00:00Z')
       await insertRanked(control, 301, '2026-10-07T13:00:00Z')
+      await insertRanked(control, 303, '2026-10-07T12:10:00Z')
       const observedAt = new Date('2026-10-07T12:00:00Z')
 
       await names.applyLeaderboardNames({
@@ -134,12 +134,13 @@ describe('Ranked standings observed on leaderboards', () => {
           { brawlhallaId: 300, name: 'V0 Name' },
           { brawlhallaId: 301, name: 'V0 Name' },
           { brawlhallaId: 302, name: 'Never Visited' },
+          { brawlhallaId: 303, name: 'V0 Name' },
         ],
       })
 
       await standings.applyLeaderboardRanked({
         observedAt,
-        players: [standing(300, 1973), standing(301, 1973), standing(302, 1973)],
+        players: [standing(300, 1973), standing(301, 1973), standing(302, 1973), standing(303, 1973)],
       })
 
       const stale = await ranked.byId(300)
@@ -163,11 +164,15 @@ describe('Ranked standings observed on leaderboards', () => {
       expect(refreshedLater?.snapshot?.oneVsOne).toMatchObject({ region: 'EU', rating: 2000, wins: 10, games: 20 })
       expect(await ranked.byId(302)).toBeNull()
 
+      // V0 repeated an answer with fewer games than the leaderboard showed ten minutes earlier
+      expect((await ranked.byId(303))?.snapshot?.oneVsOne).toMatchObject({ rating: 1973, games: 69 })
+
       const facts = new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
 
       expect(facts.get(300)).toMatchObject({ rating: 1973, region: 'AUS' })
       expect(facts.get(301)).toMatchObject({ rating: 2000, region: 'EU' })
       expect(facts.get(302)).toMatchObject({ name: 'Never Visited', rating: 1973, region: 'AUS' })
+      expect(facts.get(303)).toMatchObject({ rating: 1973, region: 'AUS' })
     } finally {
       await control.end()
     }

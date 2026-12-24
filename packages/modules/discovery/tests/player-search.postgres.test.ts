@@ -431,4 +431,13 @@ describe('Discovery player search', () => {
     expect(await found('.zinnia')).toEqual([840, 841])
     expect(await found('XYZ | ')).toEqual([])
   })
+
+  test('ignores a zero character, which postgres refuses', async () => {
+    const discovery = createPostgresDiscovery(database)
+
+    await discovery.rebuildPlayers({ sourceVersion: 46, facts: [fact(850, 'Yarrow', 1500, 0)] })
+
+    expect(await playerResults(discovery, 'yar\0row')).toMatchObject([{ brawlhallaId: 850 }])
+    expect(await playerResults(discovery, '\0\0')).toEqual([])
+  })
 })

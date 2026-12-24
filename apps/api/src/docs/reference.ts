@@ -1,6 +1,7 @@
 import { answerExamples, formatAnswer } from './answers'
 import type { Area } from './areas'
 import { renderEndpointIndex } from './areas'
+import { renderCurl } from './curl'
 import { escapeHtml } from './html'
 import type { MarkdownRenderer } from './markdown'
 import { renderHeading } from './markdown'
@@ -14,12 +15,16 @@ type ErrorCode = { status: string; code: string; message: string; dataFields: st
 
 // how each endpoint reads with @brawltome/api-client; a test checks every public operation has one
 export const clientCalls: Record<string, string> = {
-  'replayApi.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
-  'replayApi.parse': 'const parse = await brawltome.getParse(id)',
-  'replayApi.setVisibility': "await brawltome.setVisibility(id, 'private')",
-  'replayApi.data': 'const data = await brawltome.getData(id)',
-  'replayApi.timeline': 'const timeline = await brawltome.getTimeline(id)',
-  'replayApi.art': 'const art = await brawltome.getArt(id)',
+  'player.byId': 'const { player } = await brawltome.getPlayer(58996266)',
+  'player.byIds': 'const { players } = await brawltome.getPlayers([58996266, 2752696])',
+  'player.search': "const { players } = await brawltome.findPlayers('spung')",
+  'player.history': "const { ladders } = await brawltome.getHistory(58996266, { since: '2026-12-23T20:15:00Z' })",
+  'replays.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
+  'replays.byId': 'const parse = await brawltome.getParse(id)',
+  'replays.setVisibility': "await brawltome.setVisibility(id, 'private')",
+  'replays.data': 'const data = await brawltome.getData(id)',
+  'replays.timeline': 'const timeline = await brawltome.getTimeline(id)',
+  'replays.art': 'const art = await brawltome.getArt(id)',
 }
 
 function listErrorCodes(responses: Record<string, Response>): ErrorCode[] {
@@ -45,41 +50,7 @@ function listErrorCodes(responses: Record<string, Response>): ErrorCode[] {
   })
 }
 
-function renderCurl(endpoint: Endpoint, baseUrl: string): string {
-  const url = `${baseUrl}${endpoint.path.replaceAll(/\{(\w+)\}/g, (_, name: string) => `$${name.toUpperCase()}`)}`
-  const request = `curl ${endpoint.method === 'GET' ? '' : `-X ${endpoint.method} `}${url}`
-  const options = ['-H "Authorization: Bearer $BRAWLTOME_KEY"']
-  const body = endpoint.operation.requestBody?.content
-  const isCompressed = endpoint.operation.responses['200']?.headers?.['content-encoding'] !== undefined
-
-  if (isCompressed) {
-    options.push('--compressed')
-  }
-
-  if (body?.['multipart/form-data']) {
-    options.push('-F file=@match.replay')
-  }
-
-  if (body?.['application/json']) {
-    options.push('-H "Content-Type: application/json"', `-d '${readJsonExample(endpoint)}'`)
-  }
-
-  return [request, ...options].join(' \\\n  ')
-}
-
-function readJsonExample({ operation }: Endpoint): string {
-  const example = operation.requestBody?.content['application/json']?.example
-
-  if (example === undefined) {
-    throw new Error(`render the docs: the JSON body of ${operation.operationId} has no example`)
-  }
-
-  return JSON.stringify(example)
-}
-
-function renderParameters(allParameters: Parameter[], inline: InlineRenderer): string {
-  const parameters = allParameters.filter((parameter) => parameter.in === 'path')
-
+function renderParameters(title: string, parameters: Parameter[], inline: InlineRenderer): string {
   if (parameters.length === 0) {
     return ''
   }
@@ -94,7 +65,7 @@ function renderParameters(allParameters: Parameter[], inline: InlineRenderer): s
     required: parameters.filter((parameter) => parameter.required).map((parameter) => parameter.name),
   }
 
-  return `<h3>Path parameters</h3>${renderFields(fields, inline, 'request')}`
+  return `<h3>${title}</h3>${renderFields(fields, inline, 'request')}`
 }
 
 function renderRequestBody(operation: Operation, inline: InlineRenderer): string {
@@ -167,6 +138,9 @@ function renderEndpoint(
   inline: InlineRenderer,
 ): string {
   const { operation } = endpoint
+  const parameters = operation.parameters ?? []
+  const pathParameters = parameters.filter((parameter) => parameter.in === 'path')
+  const queryParameters = parameters.filter((parameter) => parameter.in === 'query')
 
   return `<section class="endpoint">
 <div class="endpoint-head">
@@ -176,7 +150,8 @@ ${markdown(operation.description ?? '').html}
 </div>
 ${renderExamples(endpoint, baseUrl, markdown)}
 <div class="endpoint-details">
-${renderParameters(operation.parameters ?? [], inline)}
+${renderParameters('Path parameters', pathParameters, inline)}
+${renderParameters('Query parameters', queryParameters, inline)}
 ${renderRequestBody(operation, inline)}
 ${renderResponse(operation, inline)}
 ${renderErrors(operation)}

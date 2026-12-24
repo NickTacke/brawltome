@@ -10,6 +10,15 @@ function rulesFor(repository: Parameters<typeof checkArchitecture>[0]) {
   return checkArchitecture(repository, policy).violations.map(({ rule }) => rule)
 }
 
+function withSql(source: string, path = 'packages/players/src/query.ts') {
+  const fixture = structuredClone(validFixture)
+  const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
+
+  players?.sourceFiles.push({ path, imports: [], source })
+
+  return fixture
+}
+
 describe('dependency architecture', () => {
   it('contains policy only for real workspaces', () => {
     expect(currentArchitecturePolicy.roles).not.toHaveProperty('@brawltome/identity')
@@ -19,6 +28,31 @@ describe('dependency architecture', () => {
 
   it('accepts dependencies allowed by workspace roles and capability allow-lists', () => {
     expect(checkArchitecture(validFixture, policy).violations).toEqual([])
+  })
+
+  it("rejects sql on another module's schema", () => {
+    expect(rulesFor(withSql('sql`SELECT id FROM rankings.boards`'))).toContain('cross-module-sql')
+  })
+
+  it('accepts sql on every schema of a module that owns two', () => {
+    const fixture = withSql('sql`SELECT id FROM players.profiles JOIN profiles.names USING (id)`')
+    const moduleSchemas = { ...policy.moduleSchemas, profiles: '@fixture/players' }
+
+    expect(checkArchitecture(fixture, { ...policy, moduleSchemas }).violations).toEqual([])
+  })
+
+  it("needs a migration on a module's other schema to require one of its migrations", () => {
+    const moduleSchemas = { ...policy.moduleSchemas, player_names: '@fixture/players' }
+
+    const rulesOfMigration = (requires: string) => {
+      const source = `const migration = { identity: 'players/0002', requires: [${requires}], sql: 'DROP TABLE player_names.old' }`
+      const fixture = withSql(source, 'packages/players/migrations/0002.ts')
+
+      return checkArchitecture(fixture, { ...policy, moduleSchemas }).violations.map(({ rule }) => rule)
+    }
+
+    expect(rulesOfMigration('')).toEqual(['cross-module-sql'])
+    expect(rulesOfMigration("'player-names/0001'")).toEqual([])
   })
 
   it('rejects app-to-app imports', () => {
@@ -275,6 +309,80 @@ describe('dependency architecture', () => {
     site.dependencies.push('@fixture/api')
 
     expect(rulesFor(fixture)).toContain('app-to-app')
+  })
+
+  it.each([
+    '../api/procedures',
+    '../db/tables',
+    '../db/ranked/read-profile',
+    '../jobs/refresh-job',
+    '../planners/freshness',
+    '../refresh/plan',
+    '../source/client',
+    '../source',
+    '../index',
+    '../index.js',
+    '../config',
+    '../migrations/0001-create-players',
+    '..',
+    '@fixture/players',
+    'database-client',
+    'database-client/core',
+  ])('rejects %s in the domain folder of a module on the list', (importPath) => {
+    const fixture = withImport('@fixture/players', importPath, {
+      dependency: 'database-client',
+      file: 'packages/players/domain/rating.ts',
+    })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([
+      expect.objectContaining({ rule: 'domain-import', file: 'packages/players/domain/rating.ts', importPath }),
+    ])
+  })
+
+  it.each(['./season', './seasons/start', '@fixture/game-data'])('allows %s in a domain folder', (importPath) => {
+    const fixture = withImport('@fixture/players', importPath, { file: 'packages/players/domain/rating.ts' })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([])
+  })
+
+  it('allows a nested domain folder to import the domain files above it', () => {
+    const fixture = withImport('@fixture/players', '../rating', { file: 'packages/players/domain/seasons/start.ts' })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([])
+  })
+
+  it.each(['@brawltome/foundation', 'bun', 'drizzle-orm', 'postgres'])(
+    'counts %s as a database package in this repository',
+    (packageName) => {
+      expect(currentArchitecturePolicy.databasePackages).toContain(packageName)
+    },
+  )
+
+  it('leaves other folders and modules off the list out of the domain rule', () => {
+    const outsideDomain = withImport('@fixture/players', '../db/tables', { file: 'packages/players/api/profile.ts' })
+
+    const domainTest = withImport('@fixture/players', '../../source', {
+      file: 'packages/players/tests/domain/a.test.ts',
+    })
+
+    const unlisted = withImport('@fixture/rankings', '../db/tables', { file: 'packages/rankings/domain/board.ts' })
+
+    for (const fixture of [outsideDomain, domainTest, unlisted]) {
+      expect(checkArchitecture(fixture, policy).violations).toEqual([])
+    }
+  })
+
+  // a new module with a domain folder has to go on the list. these two import types from source/ and jobs/
+  it('keeps the domain folder of every module pure, except in esports and queue', () => {
+    const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
+
+    const modulesWithDomain = repository.workspaces
+      .filter(({ path, sourceFiles }) => sourceFiles.some((file) => file.path.startsWith(`${path}/domain/`)))
+      .map(({ name }) => name)
+
+    const unlisted = modulesWithDomain.filter((name) => !currentArchitecturePolicy.pureDomainModules.includes(name))
+
+    expect(unlisted).toEqual(['@brawltome/esports', '@brawltome/queue'])
   })
 
   it('reads type-only contract imports without exposing application source', () => {

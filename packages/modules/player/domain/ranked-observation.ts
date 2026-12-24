@@ -14,21 +14,38 @@ export type RankedObservation = { [Value in keyof RankedValues]: RankedValues[Va
 type RegionalValues = RankedValues & { region: string }
 type RegionalObservation = RankedObservation & { region: string | null }
 
+// V0 keeps giving the same ranked answer for about half an hour after a read, so an answer can be this old when we get it
+const v0AnswerRepeatsMs = 30 * 60 * 1000
+
+type Standing = { games: number; at: Date }
+
+// games only grow within a season, so a V0 answer with fewer than the ladder showed shortly before is a repeated one.
+// further back it can be the first of a new season instead
+export function isRepeatedV0Answer(answer: Standing, ladder: Standing): boolean {
+  const answeredAfterMs = answer.at.getTime() - ladder.at.getTime()
+
+  return answeredAfterMs >= 0 && answeredAfterMs <= v0AnswerRepeatsMs && answer.games < ladder.games
+}
+
+export function isLadderNewer(answer: Standing, ladder: Standing): boolean {
+  return ladder.at.getTime() > answer.at.getTime() || isRepeatedV0Answer(answer, ladder)
+}
+
 function newerValues(current: RankedValues, observation: RankedObservation, refreshedAt: Date): RankedValues | null {
   const { rating, peakRating, tier, wins, games, observedAt } = observation
 
-  if (!observedAt || observedAt.getTime() <= refreshedAt.getTime()) {
+  if (!observedAt || rating === null || peakRating === null || wins === null || games === null) {
     return null
   }
 
-  if (rating === null || peakRating === null || wins === null || games === null) {
+  if (!isLadderNewer({ games: current.games, at: refreshedAt }, { games, at: observedAt })) {
     return null
   }
 
   return { rating, peakRating, tier: tier ?? current.tier, wins, games }
 }
 
-// solo queue and fixed team numbers from a leaderboard observation newer than the values shown; names, regions
+// solo queue and fixed team numbers from a leaderboard observation with newer values than the ones shown; names, regions
 // and ranks stay with the V0 snapshot
 export function withNewerObservation(
   current: RankedValues,

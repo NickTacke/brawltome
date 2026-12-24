@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { dayClimberCount, readDayClimbers } from '../db/day-climbers'
@@ -47,7 +46,7 @@ function filledBoard(first: Listed[], lowestRating: number): Listed[] {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'day_climbers', modules: [queueModule, playerModule, rankingModule] })
+  database = await createTestDatabase({ label: 'day_climbers', modules: [...playerTestModules, rankingModule] })
 
   // too old to count as the last day
   await publishBoard('EU', hoursBeforeNewest(25), [{ id: 1, rating: 1000, wins: 1 }])

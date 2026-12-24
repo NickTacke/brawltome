@@ -525,7 +525,7 @@ describe('clan leaderboard refresh job', () => {
     ])
   })
 
-  test('lets a guild that never answered rest for four hours', async () => {
+  test('lets a new guild that never answered rest for four hours', async () => {
     await saveGuilds([10])
     await refresh(() => 'missing')
 
@@ -533,13 +533,22 @@ describe('clan leaderboard refresh job', () => {
     expect((await refresh(undefined, hoursAfterNoon(5))).calls).toEqual(['profile 10', 'roster 10'])
   })
 
-  test('lets a guild that has not answered for two days rest for four hours', async () => {
+  test('lets a guild that has not answered for two days rest for a day', async () => {
     await saveGuilds([10])
     await refresh()
     await refresh(() => 'missing', hoursAfterNoon(49))
 
-    expect((await refresh(undefined, hoursAfterNoon(52))).calls).toEqual([])
-    expect((await refresh(undefined, hoursAfterNoon(54))).calls).toEqual(['profile 10', 'roster 10'])
+    expect((await refresh(undefined, hoursAfterNoon(72))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(74))).calls).toEqual(['profile 10', 'roster 10'])
+  })
+
+  test('lets a guild rest for a day when it has been known for two days and never answered', async () => {
+    await saveGuilds([10])
+    await database.sql`UPDATE clans.clans SET created_at = ${noon}`
+    await refresh(() => 'missing', hoursAfterNoon(49))
+
+    expect((await refresh(undefined, hoursAfterNoon(72))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(74))).calls).toEqual(['profile 10', 'roster 10'])
   })
 
   test('refreshes the guilds after a broken one, which get its error until V1 forgets it', async () => {

@@ -1,8 +1,8 @@
 import type { MetaLegendsContract, SeasonStartContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import type { MetaLegendGames } from '../db/read-meta-legend-games'
-import { readMetaLegendGames } from '../db/read-meta-legend-games'
-import { firstDetectedSeason } from '../ranked/season-starts'
+import type { MetaLegendGames } from '../db/legends/read-meta-legend-games'
+import { readMetaLegendGames } from '../db/legends/read-meta-legend-games'
+import { firstDetectedSeason } from '../domain/season-starts'
 
 // both over the games of every counted player together, so a player with more games weighs more
 function withRates(legends: MetaLegendGames[]) {

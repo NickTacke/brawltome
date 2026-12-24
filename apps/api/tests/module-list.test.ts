@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { accountsModule } from '@brawltome/accounts'
+import { apiKeysModule } from '@brawltome/api-keys'
 import { clanModule } from '@brawltome/clan'
 import type { BrawltomeModule, Database, ModuleRuntime } from '@brawltome/foundation'
 import { checkModuleList } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -29,6 +29,7 @@ const runtime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
   discovery: { metrics: null },
+  player: { readBoardPlaces: async () => new Map(), searchPlayers: async () => [] },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
   apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
 }
@@ -47,7 +48,7 @@ describe('module lists', () => {
   })
 
   test('leaving out a module nothing depends on still passes', () => {
-    expect(() => checkModuleList(without(apiModules, replayApiModule))).not.toThrow()
+    expect(() => checkModuleList(without(apiModules, replaysModule))).not.toThrow()
   })
 
   test('leaving out a module others depend on names a dependant', () => {
@@ -59,8 +60,8 @@ describe('module lists', () => {
       'module replays depends on accounts, which is not loaded',
     )
 
-    expect(() => checkModuleList(without(apiModules, replaysModule))).toThrow(
-      'module replay-api depends on replays, which is not loaded',
+    expect(() => checkModuleList(without(apiModules, apiKeysModule))).toThrow(
+      'depends on api-keys, which is not loaded',
     )
   })
 })
@@ -77,7 +78,6 @@ describe('oRPC router built from a module list', () => {
       'esports',
       'player',
       'ranking',
-      'replay-api',
       'replays',
       'statistics',
       'status',
@@ -120,16 +120,22 @@ describe('oRPC router built from a module list', () => {
       'myMatches',
       'replayFile',
       'playback',
-      'timeline',
+      'matchTimeline',
       'mine',
       'myOlderMatches',
+      'submit',
+      'byId',
+      'setVisibility',
+      'data',
+      'timeline',
+      'art',
     ])
 
-    expect(Object.keys(router['replay-api'])).toEqual(['submit', 'parse', 'setVisibility', 'data', 'timeline', 'art'])
-
     expect(Object.keys(router.player)).toEqual([
-      'rankedSummaries',
-      'referenceById',
+      'byId',
+      'byIds',
+      'search',
+      'history',
       'careerById',
       'seasonStarts',
       'mostPlayedLegends',
@@ -139,7 +145,6 @@ describe('oRPC router built from a module list', () => {
 
     expect(Object.keys(router.ranking)).toEqual([
       'rankedById',
-      'boardRanksById',
       'leaderboardPage',
       'leaderboardFind',
       'recentActivityPage',
@@ -180,7 +185,7 @@ describe('oRPC router built from a module list', () => {
   test('needs the runtime part each listed module asks for', () => {
     const sharedRuntime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
 
-    // @ts-expect-error replay-api's procedures need runtime.apiKeys
+    // @ts-expect-error the keyed procedures need runtime.apiKeys
     createOrpcRouter(apiModules, { ...sharedRuntime, discovery: runtime.discovery, replays: runtime.replays }, {})
 
     // @ts-expect-error replays' procedures need runtime.replays
@@ -209,7 +214,6 @@ describe('oRPC router built from a module list', () => {
       'esports',
       'player',
       'ranking',
-      'replay-api',
       'replays',
       'statistics',
       'status',

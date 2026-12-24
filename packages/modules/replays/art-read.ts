@@ -109,7 +109,7 @@ export async function readParseArt(
   return withoutEmptyAddresses(await artFor(deps, row))
 }
 
-// the same for a public replay-api key: new art goes last in the queue, and none is queued past the daily total of all
+// the same for a public replay api key: new art goes last in the queue, and none is queued past the daily total of all
 // public keys. art somebody asked for before is answered at the total too
 export async function readPublicParseArt(
   deps: ArtReadDeps,

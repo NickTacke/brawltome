@@ -15,6 +15,7 @@ const runtime: ApiRuntime = {
   database,
   logger: { error: () => undefined },
   discovery: { metrics: null },
+  player: { readBoardPlaces: async () => new Map(), searchPlayers: async () => [] },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
   apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
 }

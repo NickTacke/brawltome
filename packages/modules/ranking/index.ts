@@ -26,7 +26,8 @@ export {
   type RankingRetentionConfig,
   readRankingConfig,
 } from './config'
-export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
+export { type BoardPlaces, readBoardPlaces } from './db/board-places'
+export { type BoardPlayer, type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
 export { createPostgresRanking, type PostgresRanking } from './db/postgres-ranking'
 export {
   type LeaderboardDeepCrawlStanding,

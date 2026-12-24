@@ -3,16 +3,14 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { ApiClientAdmission } from '@brawltome/api-keys'
-import { apiKeysModule, createSiteKey, revokeSiteKey } from '@brawltome/api-keys'
+import { createSiteKey, revokeSiteKey } from '@brawltome/api-keys'
 import { replayDataSchema, replayTimelineSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { replayApiModule } from '@brawltome/replay-api'
 import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
-import { createReplayJobs, replaysModule } from '@brawltome/replays'
-import { createMemoryObjectStore } from '@brawltome/replays/testing'
+import { createReplayJobs } from '@brawltome/replays'
+import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -20,7 +18,7 @@ import { createOrpcRouter } from '../src/orpc/router'
 
 const connectionString = process.env.DATABASE_URL
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
-const modules = [...accountsTestModules, apiKeysModule, replaysModule, replayApiModule]
+const modules = replaysTestModules
 const artBaseUrl = 'https://art.brawltome.app'
 
 type Art = { state: string; manifestUrl: string | null; baseUrl: string | null }
@@ -35,7 +33,7 @@ type Parse = {
 
 type ErrorBody = { code: string; message: string; defined: boolean; data?: { retryAfterSeconds: number } }
 
-describe.skipIf(!connectionString)('replay-api over /v1', () => {
+describe.skipIf(!connectionString)('public replays over /v1', () => {
   let database: TestDatabase
   let app: Hono
   let jobs: ReplayJobs
@@ -147,7 +145,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     const headers: Record<string, string> = key ? { authorization: `Bearer ${key}` } : {}
 
-    return app.fetch(new Request('http://api.test/v1/replay-api/parses', { method: 'POST', headers, body: form }))
+    return app.fetch(new Request('http://api.test/v1/replays', { method: 'POST', headers, body: form }))
   }
 
   async function read(key: string, path: string, acceptEncoding?: string): Promise<Response> {
@@ -157,8 +155,11 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       headers['accept-encoding'] = acceptEncoding
     }
 
-    return app.fetch(new Request(`http://api.test/v1/replay-api/parses/${path}`, { headers }))
+    return app.fetch(new Request(`http://api.test/v1/replays/${path}`, { headers }))
   }
+
+  // where the replays were first, and where sites and older versions of the npm client still call them
+  const oldAddress = 'http://api.test/v1/replay-api/parses'
 
   async function sent(key: string, bytes?: Uint8Array<ArrayBuffer>): Promise<Parse> {
     const response = await send(key, bytes)
@@ -250,6 +251,36 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(response.headers.get('content-type')).toStartWith('application/json')
     expect(data).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
     expect(match?.isRanked).toBe(true)
+  })
+
+  test('every call still answers at the address it had before', async () => {
+    const authorization = `Bearer ${await clientWithKey()}`
+    const form = new FormData()
+
+    form.append('file', new File([replayBytes()], 'a.replay'))
+
+    const upload = await app.fetch(new Request(oldAddress, { method: 'POST', headers: { authorization }, body: form }))
+
+    const { id } = (await upload.json()) as Parse
+
+    await finishNext({ line: realLine() })
+
+    const hidden = await app.fetch(
+      new Request(`${oldAddress}/${id}`, {
+        method: 'PATCH',
+        headers: { authorization, 'content-type': 'application/json' },
+        body: JSON.stringify({ visibility: 'private' }),
+      }),
+    )
+
+    const reads = await Promise.all(
+      ['', '/data', '/timeline', '/art'].map((path) =>
+        app.fetch(new Request(`${oldAddress}/${id}${path}`, { headers: { authorization } })),
+      ),
+    )
+
+    expect([upload, hidden, ...reads].map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200])
+    expect(await hidden.json()).toEqual({ id, visibility: 'private' })
   })
 
   test('a sent custom room is kept private and becomes no match', async () => {
@@ -699,11 +730,11 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     }
 
     const operations = [
-      document.paths['/replay-api/parses']?.post,
-      document.paths['/replay-api/parses/{id}']?.get,
-      document.paths['/replay-api/parses/{id}/data']?.get,
-      document.paths['/replay-api/parses/{id}/timeline']?.get,
-      document.paths['/replay-api/parses/{id}/art']?.get,
+      document.paths['/replays']?.post,
+      document.paths['/replays/{id}']?.get,
+      document.paths['/replays/{id}/data']?.get,
+      document.paths['/replays/{id}/timeline']?.get,
+      document.paths['/replays/{id}/art']?.get,
     ]
 
     const dataSchema = operations[2]?.responses['200']?.content?.['application/json']?.schema

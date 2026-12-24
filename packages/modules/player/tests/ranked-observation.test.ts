@@ -3,6 +3,8 @@ import { withNewerObservation, withNewerOneVsOneObservation } from '../domain/ra
 
 const refreshedAt = new Date('2026-08-09T22:00:00.000Z')
 const justBefore = new Date('2026-08-09T21:59:59.999Z')
+const halfAnHourBefore = new Date('2026-08-09T21:30:00.000Z')
+const longBefore = new Date('2026-08-09T21:29:59.999Z')
 const justAfter = new Date('2026-08-09T22:00:00.001Z')
 
 const stored = { rating: 1_600, peakRating: 1_700, tier: 'Gold 3', wins: 60, games: 100 }
@@ -30,8 +32,22 @@ describe('solo queue and fixed team values', () => {
   })
 
   test('stay stored when the observation is older than the refresh or from the same moment', () => {
-    expect(withNewerObservation(stored, { ...observed, observedAt: justBefore }, refreshedAt)).toEqual(stored)
-    expect(withNewerObservation(stored, { ...observed, observedAt: refreshedAt }, refreshedAt)).toEqual(stored)
+    const sameGames = { ...observed, games: stored.games }
+
+    expect(withNewerObservation(stored, { ...sameGames, observedAt: justBefore }, refreshedAt)).toEqual(stored)
+    expect(withNewerObservation(stored, { ...sameGames, observedAt: refreshedAt }, refreshedAt)).toEqual(stored)
+  })
+
+  test('come from an observation shortly before the refresh when that repeated an answer with fewer games', () => {
+    const { observedAt: _observedAt, ...values } = observed
+
+    for (const observedAt of [halfAnHourBefore, justBefore, refreshedAt]) {
+      expect(withNewerObservation(stored, { ...observed, observedAt }, refreshedAt)).toEqual(values)
+    }
+  })
+
+  test('stay stored when an observation long before the refresh has more games, as after a season reset', () => {
+    expect(withNewerObservation(stored, { ...observed, observedAt: longBefore }, refreshedAt)).toEqual(stored)
   })
 
   test('stay stored when there is no observation', () => {
@@ -90,7 +106,7 @@ describe('1v1 values', () => {
     })
   })
 
-  test.each([justBefore, refreshedAt, null])('stay stored when observed at %p', (observedAt) => {
+  test.each([longBefore, null])('stay stored when observed at %p', (observedAt) => {
     expect(withNewerOneVsOneObservation(storedInEurope, { ...observedInAmerica, observedAt }, refreshedAt)).toEqual(
       storedInEurope,
     )

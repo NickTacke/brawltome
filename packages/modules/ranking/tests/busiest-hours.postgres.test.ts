@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { readBusiestHours } from '../db/busiest-hours'
@@ -36,7 +35,7 @@ function aDayEarlier(hour: Recorded): Recorded {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'busiest_hours', modules: [queueModule, playerModule, rankingModule] })
+  database = await createTestDatabase({ label: 'busiest_hours', modules: [...playerTestModules, rankingModule] })
 }, 30_000)
 
 afterEach(async () => {

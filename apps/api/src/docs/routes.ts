@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { isOpenApiDocument } from './openapi'
 import type { DocsPages } from './pages'
 import { renderDocsPages } from './pages'
-import { fontPaths, logoPath, referenceIndexPath } from './paths'
+import { fontPaths, logoPath, movedPages, referenceIndexPath } from './paths'
 import { loadPlayerScript } from './player/bundle'
 import { exampleReplayPath } from './player/element'
 import type { ReadArt } from './player/example-replay'
@@ -76,6 +76,10 @@ export function createDocsRoutes(options: {
   )
 
   routes.get(referenceIndexPath, async (c) => c.redirect((await readPages()).referenceTarget))
+
+  for (const { from, to } of movedPages) {
+    routes.get(from, (c) => c.redirect(to, 301))
+  }
 
   routes.on('GET', ['/docs', '/docs/*'], async (c, next) => {
     const html = (await readPages()).htmlByPath.get(c.req.path)

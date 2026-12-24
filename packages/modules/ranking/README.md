@@ -27,7 +27,7 @@ runtime code uses them, but the retention function `rankings.expire_v1_generatio
   - reads: `leaderboard-page.ts`, `recent-activity.ts`, `recent-movers.ts`, `valhallan-evidence.ts` and
     `regional-boards.ts`
   - writes: `publish-generation.ts`, `collection-failures.ts` and `expire-generations.ts`
-- `db/find-on-board.ts`, `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/busiest-hours.ts`, `db/record-hourly-games.ts`,
+- `db/find-on-board.ts`, `db/player-board-ranks.ts`, `db/board-places.ts`, `db/day-climbers.ts`, `db/busiest-hours.ts`, `db/record-hourly-games.ts`,
   `db/leaderboard-effects.ts` and `db/deep-crawl-progress.ts` are called directly
 - `api/`: the oRPC procedures, which put current player names on the boards
 - `jobs/`: the queue jobs, their contracts and schedules
@@ -44,12 +44,15 @@ can't delete a board halfway through a read.
 The main groups in `index.ts`:
 
 - `rankingModule`: the module object (name, migrations and the oRPC procedures under `/players/{id}/ranked`,
-  `/players/{id}/board-ranks`, `/climbers`, `/busiest-hours` and `/leaderboards/...`)
+  `/climbers`, `/busiest-hours` and `/leaderboards/...`)
 - `readRankingConfig`, `createPostgresRanking` and `createRankingJobs`, for the operations worker, and
   `rankingJobContracts`, for the app's list of job kinds
 - `fetchLeaderboardPage` and `createLeaderboardDeepCrawlProgress`, which the worker passes to those jobs
 - `createHourlyGamesRecorder`, which the worker ticks
 - `readPlayerBoardRanks`, for the desktop lobby in the API
+- `readBoardPlaces`, which the API hands to player for its public endpoints: the same places for many players at once,
+  and where the boards list them as Valhallan. It takes each player's region, because a board also lists players of
+  other regions
 - the schedule types and their `reconcile...` and `disable...` functions, for the worker's planners
 - `leaderboardDeepCrawlRegions` and the `LeaderboardDeepCrawlMode` type, for the worker's deep crawl schedules
 - the `LeaderboardOperationKind`, `LeaderboardOperationPayload` and `RankingRetentionPayload` types, for the API's tests

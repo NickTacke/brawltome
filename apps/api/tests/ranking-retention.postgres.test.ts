@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Queryable } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, ensureServerRoles } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
@@ -83,7 +83,7 @@ afterAll(async () => {
 async function migratedDatabase() {
   const database = await createTestDatabase({
     label: 'ranking_retention',
-    modules: [queueModule, requestAdmissionModule, playerModule, rankingModule],
+    modules: [...playerTestModules, requestAdmissionModule, rankingModule],
   })
 
   testDatabases.push(database)

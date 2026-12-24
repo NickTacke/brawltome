@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayerRankedSummaryContract } from '@brawltome/contracts'
-import type { Member } from '../src/components/guild/roster'
+import type { Member, MemberSummary } from '../src/components/guild/roster'
 import { countByRole, filterMembers, rankMembers, sortMembers, topContributors } from '../src/components/guild/roster'
 
 function member(brawlhallaId: number, overrides: Partial<Member> = {}): Member {
@@ -15,8 +14,8 @@ function member(brawlhallaId: number, overrides: Partial<Member> = {}): Member {
   }
 }
 
-function summary(brawlhallaId: number, rating: number | null, mainLegend: string | null): PlayerRankedSummaryContract {
-  return { brawlhallaId, rating, wins: 1, games: 2, mainLegend, updatedAt: null }
+function summary(brawlhallaId: number, rating: number | null, mainLegend: string | null): MemberSummary {
+  return { brawlhallaId, rating, wins: 1, games: 2, mainLegend, seenAt: null }
 }
 
 describe('rankMembers', () => {

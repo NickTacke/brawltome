@@ -6,7 +6,7 @@ export type ArtProgress = { loaded: number; total: number; started: boolean }
 export type ArtFetch = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
 
 export type BrawltomeArtOptions = {
-  // the match's manifest, as GET /v1/replay-api/parses/{id}/art gives it
+  // the match's manifest, as GET /v1/replays/{id}/art gives it
   manifestUrl: string
   // the art store's root, which every path inside the manifest resolves against
   baseUrl: string

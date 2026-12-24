@@ -3,11 +3,11 @@ import type { RankedLadderContract } from '@brawltome/contracts'
 import { rankedLaddersSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
-import { createPlayerProcedures } from '../api/procedures'
-import { readRankedLadders } from '../db/read-ranked-ladders'
-import { playerModule } from '../index'
+import { createInternalProcedures } from '../api/internal'
+import { readRankedLadders } from '../db/ladder/read-ladders'
+import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import { playerTestModules } from './test-modules'
 
 const lastStep = 229
 
@@ -54,7 +54,7 @@ function filledSteps({ players, games, wins }: RankedLadderContract) {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_ranked_ladders', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_ranked_ladders', modules: playerTestModules })
 
   await insertPlayer('leaderboard_ranked_observations', 1, {
     rating: 1600,
@@ -150,7 +150,11 @@ describe('player.rankedLadders', () => {
   beforeAll(insertReset)
 
   test("answers the detected season's ladders and keeps them for a while", async () => {
-    const { rankedLadders } = createPlayerProcedures({ database, logger: silentLogger })
+    const { rankedLadders } = createInternalProcedures(
+      { database, logger: silentLogger },
+      createSeasonStartsReader(database),
+    )
+
     const first = await call(rankedLadders, undefined, internalCaller)
 
     expect(first).toEqual({ ...season, lowestRating: 200, ratingStep: 10, ladders })
@@ -161,7 +165,10 @@ describe('player.rankedLadders', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { rankedLadders } = createPlayerProcedures({ database, logger: silentLogger })
+    const { rankedLadders } = createInternalProcedures(
+      { database, logger: silentLogger },
+      createSeasonStartsReader(database),
+    )
 
     expect(call(rankedLadders, undefined, outsideCaller)).rejects.toThrow()
   })

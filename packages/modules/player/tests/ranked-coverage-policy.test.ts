@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import type { RankedCoverageAttempt } from '../ranked/coverage-policy'
+import type { RankedCoverageAttempt } from '../domain/ranked-coverage-policy'
 import {
   coverageBandOf,
   dueCoverageRefreshes,
   isCoverageFresh,
   rankedCoverageMinimumRating,
   summarizeCoverage,
-} from '../ranked/coverage-policy'
+} from '../domain/ranked-coverage-policy'
 
 const hourMs = 60 * 60 * 1000
 const dayMs = 24 * hourMs

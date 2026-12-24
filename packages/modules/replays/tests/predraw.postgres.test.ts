@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { createHash, randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
@@ -10,16 +9,15 @@ import { completeArtJob } from '../art-complete'
 import { queueArtJob, queuePredrawJob, queueWarmJob } from '../art-queue'
 import { switchSetIndex } from '../art-set-switch'
 import { storeArtFile } from '../art-upload'
-import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
-import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
 import { fakeArtExport, fakeSetsExport } from './fixtures/art'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 // a worker whose export draws no sets, as every worker did before them, and one whose export does
@@ -33,7 +31,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   let deps: ReplaysDeps & { objectStore: MemoryStore; artStore: MemoryStore }
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replays_predraw', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'replays_predraw', modules: replaysTestModules })
   }, 20_000)
 
   afterAll(async () => {

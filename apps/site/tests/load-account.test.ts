@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { loadAccount } from '../src/server/load-account'
 import { loadRailAccount } from '../src/server/load-rail-account'
 import { siteTelemetry } from '../src/server/telemetry'
+import { publicPlayer } from './player-answer'
 
 const apiUrl = 'http://api.test'
 const publicApiUrl = 'https://api.brawltome.app'
@@ -61,7 +62,13 @@ function ranked(brawlhallaId: number, rating: number) {
   }
 }
 
-const reference = (brawlhallaId: number, name: string) => ({ brawlhallaId, name, aliases: [] })
+const manyPlayersCall = 'GET /players?ids=7,9,8'
+
+const manyPlayers = [
+  publicPlayer(7, { name: 'Seven' }),
+  publicPlayer(9, { name: 'Nine' }),
+  publicPlayer(8, { name: 'Eight', mainLegend: null }),
+]
 
 type Answer = { status: number; body: unknown }
 type Call = { path: string; method: string; headers: Headers }
@@ -71,11 +78,9 @@ function healthyAnswers(): Record<string, Answer> {
     'GET /account': { status: 200, body: signedIn },
     'GET /account/pinned-players': { status: 200, body: [pin(9, 0), pin(7, 1), pin(8, 2)] },
     'GET /account/primary-player': { status: 200, body: verified },
-    'GET /players/7/reference': { status: 200, body: reference(7, 'Seven') },
+    [manyPlayersCall]: { status: 200, body: { season: 43, players: manyPlayers } },
     'GET /players/7/ranked': { status: 200, body: ranked(7, 2000) },
-    'GET /players/8/reference': { status: 200, body: reference(8, 'Eight') },
     'GET /players/8/ranked': { status: 200, body: null },
-    'GET /players/9/reference': { status: 200, body: reference(9, 'Nine') },
     'GET /players/9/ranked': { status: 200, body: ranked(9, 1500) },
   }
 }
@@ -217,8 +222,12 @@ describe('loadAccount for a signed in visitor', () => {
     expect(keptUntil).toEqual([new Date('2026-11-20T12:00:00.000Z')])
   })
 
-  test('still shows a pin whose player reads fail', async () => {
-    stubApi({ ...healthyAnswers(), 'GET /players/9/reference': { status: 503, body: {} } })
+  test('still shows the pins when the player reads fail', async () => {
+    stubApi({
+      ...healthyAnswers(),
+      [manyPlayersCall]: { status: 503, body: {} },
+      'GET /players/9/ranked': { status: 503, body: {} },
+    })
 
     const page = await loadAccount(sessionWith(token).session)
 
@@ -226,7 +235,7 @@ describe('loadAccount for a signed in visitor', () => {
       throw new Error('expected a signed in page')
     }
 
-    expect(page.pins[0]).toMatchObject({ brawlhallaId: 9, name: null })
+    expect(page.pins[0]).toMatchObject({ brawlhallaId: 9, name: null, legendNameKey: null, rating: null })
   })
 })
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import type { V0CareerSnapshot } from '../../career/source'
+import type { V0CareerSnapshot } from '../../domain/career-profile'
 import type {
   InteractivePlayerRefreshJobDependencies,
   InteractivePlayerRefreshPayload,

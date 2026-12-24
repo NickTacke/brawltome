@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { createTelemetry } from '@brawltome/telemetry'
+import type { RankedCoverageCandidate } from '../../domain/ranked-coverage-policy'
 import type { RankedCoveragePlannerConfig } from '../../planners/ranked-coverage-planner'
 import { createRankedCoveragePlanner, readRankedCoveragePlannerConfig } from '../../planners/ranked-coverage-planner'
-import type { RankedCoverageCandidate } from '../../ranked/coverage-policy'
 
 const hourMs = 60 * 60 * 1000
 const dayMs = 24 * hourMs

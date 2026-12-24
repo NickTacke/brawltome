@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createPostgresLeaderboardPlayerNames, playerModule } from '../index'
-import type { TeammateName } from '../teammate-name-signals'
-import { recordTeammateNameSignals } from '../teammate-name-signals'
+import { recordTeammateNameSignals } from '../db/names/teammate-name-signals'
+import type { TeammateName } from '../domain/teammate-names'
+import { createPostgresLeaderboardPlayerNames } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 let control: ReturnType<typeof postgres>
@@ -17,7 +17,7 @@ const secondVisit = new Date('2026-10-05T13:00:00Z')
 const archiveChecksum = 'a'.repeat(64)
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_teammate_name_signals', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_teammate_name_signals', modules: playerTestModules })
   control = postgres(database.connectionString, { max: 1, onnotice: () => {} })
 }, 20_000)
 

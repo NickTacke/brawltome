@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { detectSeasonStarts } from '../ranked/season-starts'
+import { detectSeasonStarts, seasonAt, seasonSpan } from '../domain/season-starts'
 
 const seasonThirtyNine = { season: 39, startsAt: '1970-01-01T00:00:00.000Z' }
 
@@ -44,5 +44,39 @@ describe('detectSeasonStarts', () => {
       seasonThirtyNine,
       { season: 40, startsAt: '2026-03-25T14:00:00.000Z' },
     ])
+  })
+})
+
+const seasons = [
+  seasonThirtyNine,
+  { season: 40, startsAt: '2026-03-25T14:00:00.000Z' },
+  { season: 41, startsAt: '2026-06-24T14:00:00.000Z' },
+]
+
+describe('seasonAt', () => {
+  test.each([
+    ['2024-01-01T00:00:00.000Z', 39],
+    ['1970-01-01T00:00:00.000Z', 39],
+    ['2026-06-24T13:00:00.000Z', 40],
+    // the ladder still serves the old standings for a while after the start
+    ['2026-06-24T15:59:59.999Z', 40],
+    ['2026-06-24T16:00:00.000Z', 41],
+    ['2026-12-01T00:00:00.000Z', 41],
+  ])('a standing seen at %s is from season %p', (seenAt, season) => {
+    expect(seasonAt(seasons, new Date(seenAt))).toBe(season)
+  })
+})
+
+describe('seasonSpan', () => {
+  test('runs from one reset of the ladder to the next', () => {
+    expect(seasonSpan(seasons, 40)).toEqual({
+      startsAt: '2026-03-25T16:00:00.000Z',
+      endsAt: '2026-06-24T16:00:00.000Z',
+    })
+  })
+
+  test('has no end for the running season, and no span for one we do not know', () => {
+    expect(seasonSpan(seasons, 41)).toEqual({ startsAt: '2026-06-24T16:00:00.000Z', endsAt: null })
+    expect(seasonSpan(seasons, 42)).toBeNull()
   })
 })

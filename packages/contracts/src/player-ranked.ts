@@ -67,6 +67,8 @@ const soloQueueSchema = rankedValuesSchema
   })
   .strict()
 
+export const maximumRatingHistoryPoints = 2000
+
 const ratingHistorySchema = rankedValuesSchema
   .extend({
     tier: visibleText.nullable(),
@@ -79,7 +81,7 @@ const observedRatingDirectionSchema = z
   .object({
     direction: z.enum(['up', 'down', 'unchanged']),
     ratingChange: signedInt32,
-    observationCount: z.int().min(2).max(365).meta({ format: 'int32' }),
+    observationCount: z.int().min(2).max(maximumRatingHistoryPoints).meta({ format: 'int32' }),
     fromObservedAt: utcDateTime,
     toObservedAt: utcDateTime,
   })
@@ -115,7 +117,7 @@ const playerRankedSnapshotSchema = z
     mainLegend: mainLegendSchema.nullable(),
     fixedTeams: z.array(fixedTeamSchema),
     soloQueue: z.array(soloQueueSchema),
-    ratingHistory: z.array(ratingHistorySchema).max(365),
+    ratingHistory: z.array(ratingHistorySchema).max(maximumRatingHistoryPoints),
     observedRatingDirection: observedRatingDirectionSchema.nullable(),
   })
   .strict()
@@ -172,20 +174,3 @@ export type PlayerRankedProfileContract = z.infer<typeof playerRankedProfileSche
 export function parsePlayerRankedProfileOutput(value: unknown): PlayerRankedProfileContract | null {
   return nullablePlayerRankedProfileSchema.parse(value)
 }
-
-export const playerRankedSummariesInputSchema = z.object({ ids: z.array(brawlhallaIdSchema).min(1).max(250) }).strict()
-
-const playerRankedSummarySchema = z
-  .object({
-    brawlhallaId: brawlhallaIdSchema,
-    rating: positiveInt32.nullable(),
-    wins: int32,
-    games: int32,
-    // not visibleText: the column has no format check, and one odd stored key must not fail a whole guild's read
-    mainLegend: z.string().nullable(),
-    updatedAt: utcDateTime.nullable(),
-  })
-  .strict()
-
-export const playerRankedSummariesSchema = z.array(playerRankedSummarySchema)
-export type PlayerRankedSummaryContract = z.infer<typeof playerRankedSummarySchema>

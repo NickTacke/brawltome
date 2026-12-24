@@ -2,11 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { createReplayJobs, replaysModule } from '@brawltome/replays'
-import { createMemoryObjectStore } from '@brawltome/replays/testing'
+import { createReplayJobs } from '@brawltome/replays'
+import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -22,7 +21,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
   const objectStore = createMemoryObjectStore()
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'orpc_replays', modules: [...accountsTestModules, replaysModule] })
+    database = await createTestDatabase({ label: 'orpc_replays', modules: replaysTestModules })
 
     const { accounts } = createPostgresAccounts(database)
 
@@ -38,10 +37,11 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     const runtime = {
       database,
       logger: silentLogger,
+      apiKeys: { admitClient: async () => ({ outcome: 'admitted' as const }), usageReaders: [] },
       replays: { files: objectStore, art: null, operatorAccountIds: [signIn.account.id], isOpen: false },
     }
 
-    const router = createOrpcRouter([...accountsTestModules, replaysModule], runtime, {})
+    const router = createOrpcRouter(replaysTestModules, runtime, {})
 
     app = new Hono()
 
@@ -78,7 +78,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     form.append('files[0]', new File([new Uint8Array(49 * 1024 * 1024)], 'huge.replay'))
 
     const response = await app.fetch(
-      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     expect(response.status).toBe(413)
@@ -90,7 +90,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     form.append('files[0]', new File([replayBytes()], '[11.00] BigCrystalTemple.replay'))
 
     const response = await app.fetch(
-      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     const body = (await response.json()) as { outcomes: Array<{ status: string; fileName: string }> }
@@ -112,7 +112,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     }
 
     const response = await app.fetch(
-      new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
     const uploads = await database.sql<Array<{ playedAt: Date }>>`
@@ -140,7 +140,10 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     const form = new FormData()
 
     form.append('files[0]', new File([bytes], 'x.replay'))
-    await app.fetch(new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }))
+
+    await app.fetch(
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+    )
 
     const jobs = createReplayJobs({
       database,
@@ -177,7 +180,10 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     const form = new FormData()
 
     form.append('files[0]', new File([replayBytes()], 'y.replay'))
-    await app.fetch(new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }))
+
+    await app.fetch(
+      new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
+    )
 
     const jobs = createReplayJobs({
       database,
@@ -217,7 +223,6 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
 
     expect(Object.keys(document.paths)).toEqual(
       expect.arrayContaining([
-        '/replays',
         '/matches/{id}',
         '/players/{brawlhallaId}/matches',
         '/matches/{id}/replay',

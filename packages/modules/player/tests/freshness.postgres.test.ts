@@ -1,15 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createPostgresPlayerFreshness, playerModule } from '../index'
+import { createPostgresPlayerFreshness } from '../index'
+import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
 let connectionString = ''
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'player_freshness', modules: [queueModule, playerModule] })
+  database = await createTestDatabase({ label: 'player_freshness', modules: playerTestModules })
   connectionString = database.connectionString
 }, 20_000)
 

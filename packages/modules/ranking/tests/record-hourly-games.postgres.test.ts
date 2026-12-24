@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
-import { queueModule } from '@brawltome/queue'
+import { playerTestModules } from '@brawltome/player/testing'
 import { recordHourlyGames } from '../db/record-hourly-games'
 import { createHourlyGamesRecorder, rankingModule } from '../index'
 import type { Board, Listed } from './day-board-fixtures'
@@ -42,7 +41,7 @@ async function forgetScans() {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'record_hourly_games',
-    modules: [queueModule, playerModule, rankingModule],
+    modules: [...playerTestModules, rankingModule],
   })
 }, 30_000)
 

@@ -93,7 +93,7 @@ export function summaryOf(
 
 // a match as a list shows it, with what the match page works out for itself
 export function listedMatchOf(
-  row: ListedRow,
+  row: ListedRow & { arrivedAt: Date | null },
   players: ListedPlayer[],
   mapPictureUrl: string | null,
 ): MatchSummaryContract {
@@ -103,6 +103,7 @@ export function listedMatchOf(
   return {
     ...summary,
     playedAt: row.playedAt?.toISOString() ?? null,
+    arrivedAt: row.arrivedAt?.toISOString() ?? null,
     players: summary.players.map((player) => ({ ...player, bestString: bestStrings.get(player.slot) ?? null })),
   }
 }

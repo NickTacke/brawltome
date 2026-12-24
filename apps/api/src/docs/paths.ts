@@ -8,6 +8,9 @@ export type PageSlug = FixedPageSlug | AreaPageSlug
 
 export const referenceIndexPath = '/docs/reference'
 
+// pages that moved; the npm packages' published readmes still link to the old address
+export const movedPages = [{ from: '/docs/reference/replay-api', to: '/docs/reference/replays' }] as const
+
 export const logoPath = '/docs/logo.png'
 
 // the site's own typeface; the cyrillic file is left out, the docs have no cyrillic text

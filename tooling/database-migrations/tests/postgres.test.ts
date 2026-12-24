@@ -809,6 +809,30 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         await client`CREATE TABLE players.ranked_v1_pulse_state (brawlhalla_id integer PRIMARY KEY)`
         await client`CREATE TABLE players.ranked_v1_fixed_team_pulses (brawlhalla_id integer PRIMARY KEY)`
 
+        for (const [table, ids] of [
+          ['leaderboard_ranked_observations', 'brawlhalla_id integer'],
+          ['leaderboard_solo_queue_observations', 'brawlhalla_id integer'],
+          ['leaderboard_team_observations', 'brawlhalla_id_one integer, brawlhalla_id_two integer'],
+        ]) {
+          await client.unsafe(`
+            CREATE TABLE players.${table} (
+              ${ids}, region text, rating integer, peak_rating integer, tier text, wins integer, games integer,
+              observed_at timestamptz
+            )
+          `)
+        }
+
+        await client`
+          CREATE TABLE players.ranked_rating_history (
+            brawlhalla_id integer, rating integer, games integer, history_source text, legacy_source_key text
+          )
+        `
+
+        await client`
+          CREATE TRIGGER players_legacy_history_immutable BEFORE UPDATE ON players.ranked_rating_history
+          FOR EACH ROW EXECUTE FUNCTION suppress_redundant_updates_trigger()
+        `
+
         await client`
           CREATE TABLE refresh_operations.operations (
             id uuid PRIMARY KEY,

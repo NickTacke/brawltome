@@ -2,9 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { playerModule } from '@brawltome/player'
+import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
-import { queueModule } from '@brawltome/queue'
 import type {
   LeaderboardOperationKind,
   LeaderboardOperationPayload,
@@ -52,7 +51,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'ranking_regions',
-    modules: [queueModule, requestAdmissionModule, playerModule, rankingModule],
+    modules: [...playerTestModules, requestAdmissionModule, rankingModule],
   })
 }, 30_000)
 

@@ -18,9 +18,30 @@ describe('createClient', () => {
     const headers = new Headers(mock.requests[0]?.init.headers)
 
     expect(parse.status).toBe('queued')
-    expect(mock.requests[0]?.url).toBe(`https://api.brawltome.app/v1/replay-api/parses/${parseId}`)
+    expect(mock.requests[0]?.url).toBe(`https://api.brawltome.app/v1/replays/${parseId}`)
     expect(headers.get('authorization')).toBe(`Bearer ${key}`)
     expect(headers.get('accept')).toBe('application/json')
+  })
+
+  test('reads the key on each request, so a getter can hand in a new one', async () => {
+    const mock = createFetchMock([jsonResponse(parseBody('done')), jsonResponse(parseBody('done'))])
+    const keys = ['bt_first', 'bt_second']
+    let current = 0
+
+    const client = createClient({
+      get key() {
+        return keys[current] ?? ''
+      },
+      fetch: mock.fetch,
+    })
+
+    await client.getParse(parseId)
+    current = 1
+    await client.getParse(parseId)
+
+    const sent = mock.requests.map(({ init }) => new Headers(init.headers).get('authorization'))
+
+    expect(sent).toEqual(['Bearer bt_first', 'Bearer bt_second'])
   })
 
   test('takes a base URL with or without a trailing slash, and escapes the id', async () => {
@@ -29,7 +50,7 @@ describe('createClient', () => {
 
     await client.getParse('a/b')
 
-    expect(mock.requests[0]?.url).toBe('http://localhost:3001/v1/replay-api/parses/a%2Fb')
+    expect(mock.requests[0]?.url).toBe('http://localhost:3001/v1/replays/a%2Fb')
   })
 
   test('fetches the data and the timeline', async () => {
@@ -43,8 +64,8 @@ describe('createClient', () => {
     expect(timeline).toMatchObject({ stepMs: 16 })
 
     expect(mock.requests.map((request) => new URL(request.url).pathname)).toEqual([
-      `/v1/replay-api/parses/${parseId}/data`,
-      `/v1/replay-api/parses/${parseId}/timeline`,
+      `/v1/replays/${parseId}/data`,
+      `/v1/replays/${parseId}/timeline`,
     ])
   })
 
@@ -59,7 +80,7 @@ describe('createClient', () => {
     const client = createClient({ key, fetch: mock.fetch })
 
     expect(await client.getArt(parseId)).toEqual(art)
-    expect(new URL(mock.requests[0]?.url).pathname).toBe(`/v1/replay-api/parses/${parseId}/art`)
+    expect(new URL(mock.requests[0]?.url).pathname).toBe(`/v1/replays/${parseId}/art`)
   })
 })
 
@@ -75,7 +96,7 @@ describe('uploadReplay', () => {
     const request = mock.requests[0]
 
     expect(request?.init.method).toBe('POST')
-    expect(request?.url).toBe('https://api.brawltome.app/v1/replay-api/parses')
+    expect(request?.url).toBe('https://api.brawltome.app/v1/replays')
 
     const form = request?.init.body
 
@@ -147,7 +168,7 @@ describe('visibility', () => {
     const request = mock.requests[0]
     const headers = new Headers(request?.init.headers)
 
-    expect(request?.url).toBe(`https://api.brawltome.app/v1/replay-api/parses/${parseId}`)
+    expect(request?.url).toBe(`https://api.brawltome.app/v1/replays/${parseId}`)
     expect(request?.init.method).toBe('PATCH')
     expect(request?.init.body).toBe('{"visibility":"private"}')
     expect(headers.get('content-type')).toBe('application/json')

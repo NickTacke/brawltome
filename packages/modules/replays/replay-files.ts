@@ -5,7 +5,7 @@ import { MAX_REPLAY_BYTES } from './limits'
 import type { ReplaysDeps } from './model'
 import type { ObjectStore } from './object-store'
 
-// a replay file as a request hands it over, whether a site upload or a replay-api parse
+// a replay file as a request hands it over, whether a site upload or a replay api parse
 
 // a File fits; its size is checked before it's read, so an oversized file never lands in memory twice
 export type UploadFile = { name: string; size: number; arrayBuffer(): Promise<ArrayBuffer> }
