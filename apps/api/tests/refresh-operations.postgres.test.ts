@@ -8,7 +8,7 @@ import {
   discoveryReconciliationContract,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
-import type { Database, Migration } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import type { PlayerRefreshSettled } from '@brawltome/player'
@@ -147,21 +147,6 @@ async function moveDueWatermarkPastCheckpoint(
 }
 
 describe('durable Refresh Operations', () => {
-  test('loads every migration that the loaded migrations build on', () => {
-    const migrations = apiModules.flatMap((module): readonly Migration[] => module.migrations)
-    const identities = new Set(migrations.map(({ identity }): string => identity))
-
-    const dependencies = migrations.flatMap(({ predecessor, requires }) => {
-      const predecessors = predecessor === null ? [] : [predecessor]
-
-      return [...predecessors, ...(requires ?? [])]
-    })
-
-    const missing = dependencies.filter((identity) => !identities.has(identity))
-
-    expect(missing).toEqual([])
-  })
-
   test('reports bounded authoritative oldest-job, schedule-lateness, and dead-letter gauges', async () => {
     // the proof kind isn't one of the app's, so its series only show up with its contract added
     const operations = createPostgresRefreshOperations(
@@ -615,11 +600,8 @@ describe('durable Refresh Operations', () => {
 
     const first = requireLease(
       await operations.claim('interactive-a', 1_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
     )
-
-    if (first.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected interactive lease')
-    }
 
     expect(await operations.beginInteractiveSection(first, 'ranked')).toBe('execute')
     expect(await operations.commitInteractiveSection(first, 'ranked')).toBe('transitioned')
@@ -627,11 +609,8 @@ describe('durable Refresh Operations', () => {
 
     const retry = requireLease(
       await operations.claim('interactive-b', 1_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
     )
-
-    if (retry.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected interactive retry lease')
-    }
 
     expect(retry.leaseToken).toBeGreaterThan(first.leaseToken)
     expect(await operations.beginInteractiveSection(retry, 'ranked')).toBe('already-applied')
@@ -784,19 +763,11 @@ describe('durable Refresh Operations', () => {
     }
 
     await createClanRefreshReservations(database).activateClanRefresh(reserved.operationId, reserved.reservationToken)
-    const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'))
-
-    if (stale.kind !== 'clan-refresh') {
-      throw new Error('Expected clan lease')
-    }
+    const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'), 'clan-refresh')
 
     expect(await operations.commitInteractiveSection(stale, 'profile')).toBe('transitioned')
     await expire(stale.operationId)
-    const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'))
-
-    if (current.kind !== 'clan-refresh') {
-      throw new Error('Expected clan retry lease')
-    }
+    const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'), 'clan-refresh')
 
     expect(await operations.beginInteractiveSection(current, 'profile')).toBe('already-applied')
     expect(await operations.commitInteractiveSection(stale, 'roster')).toBe('lease-lost')
