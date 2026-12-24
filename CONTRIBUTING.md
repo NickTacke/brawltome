@@ -22,8 +22,9 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/api-client` | `@brawltome/api-client`, the client of the public API, published to npm; imports no workspace package |
 | `packages/replay-core` | `@brawltome/replay-core`, published to npm: plays a replay timeline back without art (poses, objects, the game's camera). The match page and the viewer share it |
 | `packages/replay-art` | Loads and draws BrawlTome's converted game art, for the match page and `packages/replay-drawing`. Not published |
-| `packages/replay-drawing` | Draws one moment of a match on a canvas, for every package that shows one. Not published: the viewer's build bundles it in, so it stays a dev dependency there |
+| `packages/replay-drawing` | Draws one moment of a match on a canvas, for every package that shows one. Not published: the viewer's and the game player's builds bundle it in, so it stays a dev dependency there |
 | `packages/replay-viewer` | `@brawltome/replay-viewer`, published to npm: the React replay viewer partner sites use, in BrawlTome's art |
+| `packages/game-player` | `@brawltome/game-player`, not published yet: shows a combo and lets people try it in the real game. The game's files come from an address and are never in this repo |
 | `packages/game-data`, `packages/telemetry` | Static game data; OpenTelemetry + metrics helpers |
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command, the list of modules it migrates and the check that no deployed migration went missing |

@@ -1,0 +1,119 @@
+// one step of the game as a match the drawing takes
+import type {
+  LineObject,
+  ReplayLook,
+  ReplayObject,
+  ReplayPlayerState,
+  ReplayTimelineInput,
+} from '@brawltome/replay-core'
+import type { Match, PlayerInfo } from '@brawltome/replay-drawing'
+import { prepareMatch, withPlayers } from '@brawltome/replay-drawing'
+import type { Look } from '../game/look'
+import { STEP_MS } from '../game/pace'
+import type { ArtNames } from './about-game'
+
+type AnimationRun = ReplayPlayerState['animation'][number]
+type Name = [string, string]
+
+// it lies about from the match's start, and practice needs no weapons from the ground
+const crateClass = 'a__AnimationWeaponCrate'
+
+const keyOf = ([animationClass, name]: Name) => `${animationClass} ${name}`
+
+function lookOf({ customArt, colorSwaps }: NonNullable<Look['objectLooks']>[number]): ReplayLook {
+  return {
+    customArt: customArt.map(([file, name, artType, right]) => ({ file, name, artType, right: right === true })),
+    colorSwaps: colorSwaps.map(([from, to, artType]) => ({ from, to, artType })),
+  }
+}
+
+// a step numbers its animations by itself, and the art has its own numbers. drawing by the step's own would show
+// whatever animation the art has there, such as another weapon's
+function numbersOf(names: Name[]) {
+  const numbers = new Map(names.map((name, index) => [keyOf(name), index]))
+
+  return (name: Name): number | undefined => numbers.get(keyOf(name))
+}
+
+// an animation without art keeps the picture before it
+function renumbered(run: AnimationRun, number: number | undefined, before: AnimationRun | undefined): AnimationRun {
+  const [step, index, frame, framesPerStep] = run
+
+  if (index === null) {
+    return run
+  }
+
+  if (number !== undefined) {
+    return [step, number, frame, framesPerStep]
+  }
+
+  return before ? [step, before[1], before[2], before[3]] : [step, null, 0, 0]
+}
+
+export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
+  const playerNumber = numbersOf(names.animations)
+  const objectNumber = numbersOf(names.objectAnimations)
+  const animations = names.animations.map(([animationClass, name]) => ({ class: animationClass, name }))
+  const objectAnimations = names.objectAnimations.map(([animationClass, name]) => ({ class: animationClass, name }))
+
+  const matchFrom = (source: ReplayTimelineInput): Match => ({
+    ...withPlayers(prepareMatch(source), players),
+    bounds: names.cameraBounds,
+  })
+
+  // an object the art doesn't have is left out
+  const objectOf = (object: LineObject, own: Name[]): ReplayObject[] => {
+    const numbers = object.animation.map(([, index]) => (index === null ? null : objectNumber(own[index])))
+
+    if (object.class === crateClass || numbers.includes(undefined)) {
+      return []
+    }
+
+    const animation = object.animation.map(([step, , frame, framesPerStep], run): AnimationRun => {
+      return [step, numbers[run] ?? null, frame, framesPerStep]
+    })
+
+    return [{ ...object, animation }]
+  }
+
+  const stateOf = (look: Look, slot: string, before: Match | undefined): ReplayPlayerState => {
+    const state = look.state[slot]
+    const last = before?.source.state.find((own) => own.slot === Number(slot))?.animation.at(-1)
+
+    const animation = state.animation.map((run) =>
+      renumbered(run, run[1] === null ? undefined : playerNumber(look.animations[run[1]]), last),
+    )
+
+    return { ...state, slot: Number(slot), animation }
+  }
+
+  // before is the step before it, for a player whose animation has no art
+  const matchOf = (look: Look, before?: Match): Match => {
+    const { every, ...tracks } = look.positions
+    const ownObjectNames = look.objectAnimations ?? []
+
+    return matchFrom({
+      stepMs: STEP_MS,
+      startStep: look.startStep,
+      endStep: look.endStep,
+      stepZeroTime: look.stepZeroTime,
+      events: [],
+      stage: null,
+      animations,
+      objectAnimations,
+      objectLooks: (look.objectLooks ?? []).map(lookOf),
+      objects: (look.objects ?? []).flatMap((object) => objectOf(object, ownObjectNames)),
+      state: Object.keys(look.state).map((slot) => stateOf(look, slot, before)),
+      positions: {
+        every,
+        slots: Object.entries(tracks).flatMap(([slot, track]) =>
+          typeof track === 'number' ? [] : [{ slot: Number(slot), ...track }],
+        ),
+      },
+    })
+  }
+
+  return { matchOf, matchFrom }
+}
+
+export type LookReader = ReturnType<typeof createLookReader>

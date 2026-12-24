@@ -16,6 +16,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/replay-art': 'browser',
     '@brawltome/replay-drawing': 'browser',
     '@brawltome/api-client': 'published',
+    '@brawltome/game-player': 'published',
     '@brawltome/replay-core': 'published',
     '@brawltome/replay-viewer': 'published',
     '@brawltome/telemetry': 'foundation',
@@ -66,6 +67,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/replay-art': ['.'],
     '@brawltome/replay-drawing': ['.', './testing'],
     '@brawltome/api-client': ['.'],
+    '@brawltome/game-player': ['.'],
     '@brawltome/replay-core': ['.'],
     '@brawltome/replay-viewer': ['.'],
     '@brawltome/telemetry': ['.', './analytics-labels', './node'],
@@ -143,8 +145,9 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/api': ['@brawltome/replay-core', '@brawltome/replay-viewer'],
     // the drawing reads the art files through the package the replay worker's export is checked with
     '@brawltome/replay-drawing': ['@brawltome/replay-art'],
-    // the viewer draws with the shared drawing, which tsdown bundles into its dist: a build dependency of a published
+    // both draw with the shared drawing, which tsdown bundles into their dist: a build dependency of a published
     // package, never one its readers have to install
+    '@brawltome/game-player': ['@brawltome/replay-drawing'],
     '@brawltome/replay-viewer': ['@brawltome/replay-drawing'],
   },
   deployedMigrations: deployedOrder,

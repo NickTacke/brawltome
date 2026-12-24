@@ -74,6 +74,7 @@ COPY packages/replay-core/package.json packages/replay-core/
 COPY packages/replay-drawing/package.json packages/replay-drawing/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/replay-viewer/package.json packages/replay-viewer/
+COPY packages/game-player/package.json packages/game-player/
 COPY packages/foundation/package.json packages/foundation/
 COPY packages/contracts/package.json packages/contracts/
 COPY tooling/analytics-review/package.json tooling/analytics-review/
