@@ -150,7 +150,7 @@ for (const { name, ranked } of players) {
   }
 
   const ladder = ladders.find(({ region }) => region === standing.region)
-  const step = ladder?.steps.findLast(({ rating }) => rating <= standing.rating)
+  const step = ladder?.steps.filter(({ rating }) => rating <= standing.rating).at(-1)
 
   if (step) {
     console.log(`${name}: top ${step.topPercent}% in ${standing.region}`)
