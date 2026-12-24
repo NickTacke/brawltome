@@ -70,7 +70,8 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
 - Most skins look the same on both sides. For a player whose skin or weapon skin doesn't, the manifest names one more
   art group (`sides`), with what a bone shows while they face right or left, where that isn't what their other groups
   have. `drawPlayer` picks by the pose's `facingRight`, and the loader fetches both sides together. An export from
-  before the sides has none, and such a player is drawn as if both were the same.
+  before the sides has none, and such a player is drawn as if both were the same, as they are when that group fails to
+  load.
 - `isReady(replay, player, animationIndex)` says whether an animation can be drawn at every frame the match shows,
   facing either way.
 - `poseAt(timeline, slot, step, frameCount?)` is a player's animation frame, position, facing, weapon and tint at a

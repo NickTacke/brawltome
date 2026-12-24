@@ -31,6 +31,7 @@ const HAND_X = 10
 const OTHER_EYES_X = 20
 const KATAR_EYES_X = 30
 const LATE_EYES_X = 40
+const KATAR_HAND_X = 50
 
 const pieceAt = (sheet: number, x: number): ArtGroup['pieces'][number] => [sheet, x, 0, 8, 8, 0, 0, 8, 8]
 
@@ -48,9 +49,9 @@ const sidesGroup: ArtGroup = {
     { src: sidesSheet, w: 64, h: 8, bytes: 30 },
     { src: lateSidesSheet, w: 64, h: 8, bytes: 5 },
   ],
-  pieces: [pieceAt(0, OTHER_EYES_X), pieceAt(0, KATAR_EYES_X), pieceAt(1, LATE_EYES_X)],
+  pieces: [pieceAt(0, OTHER_EYES_X), pieceAt(0, KATAR_EYES_X), pieceAt(1, LATE_EYES_X), pieceAt(0, KATAR_HAND_X)],
   bones: { 'a_Eyes@left': [0, 2], 'a_Eyes@right-mirrored': [0], 'a_Hand@left': [-1] },
-  weapons: { Katar: { 'a_Eyes@left': [1, 2] } },
+  weapons: { Katar: { 'a_Eyes@left': [1, 2], 'a_Hand@right': [3] } },
 }
 
 const drawOf = (name: string, spriteFrame = 0, scaleX = 1) => ({
@@ -212,6 +213,13 @@ describe.each([3, 4] as const)('a player with sides in format %p', (format) => {
     expect(piecesDrawn(replay, { facingRight: true, weapon: 'Katar' })).toEqual([EYES_X])
   })
 
+  test('shows a side only one weapon skin has while they hold that weapon', async () => {
+    const replay = await loaded(current, format)
+
+    expect(piecesDrawn(replay, { animationIndex: HAND, facingRight: true, weapon: 'Katar' })).toEqual([KATAR_HAND_X])
+    expect(piecesDrawn(replay, { animationIndex: HAND, facingRight: true })).toEqual([HAND_X])
+  })
+
   test('shows nothing where a side has a row without a piece', async () => {
     const replay = await loaded(current, format)
 
@@ -290,14 +298,15 @@ describe('loading sides', () => {
     expect(piecesDrawn(replay, { animationIndex: LATE_EYES, facingRight: false })).toEqual([LATE_EYES_X])
   })
 
-  test('marks a format 4 player missing when their sides fail to load, as for their other art', async () => {
-    const store = stubStore(manifestOf(4), [sidesPath])
-
-    store.release()
-
+  test.each([3, 4] as const)('draws both sides the same when the sides fail to load in format %p', async (format) => {
+    const store = stubStore(manifestOf(format), [sidesPath])
     const replay = await current.loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
 
-    expect(playerIn(replay).missing?.message).toBe(`load replay file ${artUrl}${sidesPath}: HTTP 404`)
+    await replay.loaded
+
+    expect(playerIn(replay).missing).toBeUndefined()
+    expect(piecesDrawn(replay, { facingRight: true })).toEqual([EYES_X])
+    expect(piecesDrawn(replay, { facingRight: false })).toEqual([EYES_X])
   })
 
   test.each([null, sidesPath, { art: 3, bytes: {} }, { art: sidesPath }])(

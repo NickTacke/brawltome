@@ -541,21 +541,25 @@ const groupPathsOf = (art: ManifestArt | ManifestPlayer): string[] =>
 
 type GroupFiles = { jsons: Map<string, AnyArtGroup>; failed: Map<string, unknown> }
 
-// loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need. in
-// format 4 a player's group may fail without failing the replay: that player is missing
+// requiredGroupsOf is the groups a replay can't be shown without. in format 4 a player's group may fail: that player is
+// missing. a player's sides may fail in either format: both their sides then look the same
+function requiredGroupsOf(manifest: AnyManifest): Set<string> {
+  const objectPaths = manifest.objects?.art ?? []
+
+  if (manifest.format === SET_FORMAT) {
+    return new Set(objectPaths)
+  }
+
+  return new Set([...Object.values(manifest.players).flatMap((player) => player.art), ...objectPaths])
+}
+
+// loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need
 async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFiles> {
   const arts = [...Object.values(manifest.players), ...(manifest.objects ? [manifest.objects] : [])]
   const urls = [...new Set(arts.flatMap(groupPathsOf))]
-
-  if (manifest.format !== SET_FORMAT) {
-    const jsons = await Promise.all(urls.map((url) => store.artGroup(url)))
-
-    return { jsons: new Map(urls.map((url, index) => [url, jsons[index]])), failed: new Map() }
-  }
-
   const results = await Promise.allSettled(urls.map((url) => store.artGroup(url)))
   const files: GroupFiles = { jsons: new Map(), failed: new Map() }
-  const objectUrls = new Set(manifest.objects?.art ?? [])
+  const required = requiredGroupsOf(manifest)
 
   store.throwIfAborted()
 
@@ -564,7 +568,7 @@ async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFil
 
     if (result.status === 'fulfilled') {
       files.jsons.set(url, result.value)
-    } else if (objectUrls.has(url)) {
+    } else if (required.has(url)) {
       throw result.reason
     } else {
       files.failed.set(url, result.reason)
@@ -586,8 +590,10 @@ function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, un
   }
 
   for (const [slot, info] of Object.entries(manifest.players)) {
+    const paths = groupPathsOf(info).filter((url) => !failed.has(url))
+
     const set = new ArtSet(
-      groupPathsOf(info).map((url) => groups.indexOf(url)),
+      paths.map((url) => groups.indexOf(url)),
       groups.jsonOf,
     )
 
@@ -630,7 +636,7 @@ function playerByLooks(
 
   const names = new Map<string, number>()
   // drawn in each look's colours already
-  const sides = info.sides ? [groups.indexOf(info.sides.art)] : []
+  const sides = info.sides && !failed.has(info.sides.art) ? [groups.indexOf(info.sides.art)] : []
 
   const lookSets = info.looks.map((look) => {
     const lookGroups = look.art.map((art) => groups.indexOf(info.art[art], look.swaps))
@@ -647,15 +653,17 @@ function missingReasonOf(slot: string, info: ManifestPlayerFormat4, failed: Map<
     return new Error(`load replay: player ${slot} has no looks`)
   }
 
-  const paths = info.looks.flatMap((look) => look.art.map((art) => info.art[art]))
+  for (const look of info.looks) {
+    for (const art of look.art) {
+      const reason = failed.get(info.art[art])
 
-  if (info.sides) {
-    paths.push(info.sides.art)
+      if (reason !== undefined) {
+        return errorOf(reason)
+      }
+    }
   }
 
-  const failedPath = paths.find((path) => failed.has(path))
-
-  return failedPath === undefined ? undefined : errorOf(failed.get(failedPath))
+  return undefined
 }
 
 const errorOf = (reason: unknown) => (reason instanceof Error ? reason : new Error(String(reason)))
