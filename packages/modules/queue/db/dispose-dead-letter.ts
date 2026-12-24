@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { and, eq } from 'drizzle-orm'
 import { toDispositionResult, validateDispositionInput } from '../domain/dead-letter-disposition'
 import type { DeadLetterDisposition, DeadLetterDispositionInput, DeadLetterDispositionResult } from '../model'
 import { deadLetterActions, operations } from './tables'
-import type { Transaction } from './transaction'
 import { notifyWakeup } from './wakeup'
 
 export type DeadLetterDisposalInput = DeadLetterDispositionInput & { disposition: DeadLetterDisposition }

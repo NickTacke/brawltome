@@ -1,17 +1,13 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
+import { readOnlySnapshot } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
 import type { StoredEsports, StoredPlacement } from '../domain'
 import type { RawMatch } from '../source/response-schemas'
 import { eventSets, placements, players } from './tables'
-import type { Transaction } from './transaction'
 
 export type PlayerRow = typeof players.$inferSelect
 
 type StoredRead = { row: PlayerRow | null; stored: StoredEsports }
-
-// every read in the transaction sees the same snapshot, so a refresh that commits meanwhile shows up whole or not
-// at all; it takes no locks, so it never waits on a writer
-const readOnlySnapshot = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const
 
 async function readPlayerRow(reader: Database['db'] | Transaction, brawlhallaId: number): Promise<PlayerRow | null> {
   const [row] = await reader.select().from(players).where(eq(players.brawlhallaId, brawlhallaId))

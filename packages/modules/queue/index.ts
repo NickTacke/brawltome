@@ -85,7 +85,6 @@ export {
 export { type ReserveForAdmissionInput, reserveForAdmission } from './db/reserve-operation'
 export { type RewritePendingOperationInput, rewritePendingOperation } from './db/rewrite-pending-operation'
 export { allSectionsCommitted, sectionCommitted } from './db/section-checkpoints'
-export type { Transaction } from './db/transaction'
 export { validateAdmissionConfig } from './domain/admission'
 export {
   type DeferCategory,

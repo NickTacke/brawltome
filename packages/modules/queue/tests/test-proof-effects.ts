@@ -1,5 +1,5 @@
-import type { Database } from '@brawltome/foundation'
-import type { Lease, Transaction } from '@brawltome/queue'
+import type { Database, Transaction } from '@brawltome/foundation'
+import type { Lease } from '@brawltome/queue'
 import { acquireActiveLease } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
 import { sql as sqlFragment } from 'drizzle-orm'
