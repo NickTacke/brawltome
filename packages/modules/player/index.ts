@@ -28,6 +28,7 @@ import { addTeammateNameSignals } from './migrations/0023-add-teammate-name-sign
 import { dropRankedPulseTables } from './migrations/0024-drop-ranked-pulse-tables'
 import { addLadderDays } from './migrations/0025-add-ladder-days'
 import { addStandingHistory } from './migrations/0026-add-standing-history'
+import { dropForeignLegacyReading } from './migrations/0027-drop-foreign-legacy-reading'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
@@ -226,6 +227,7 @@ const migrations = [
   dropRankedPulseTables,
   addLadderDays,
   addStandingHistory,
+  dropForeignLegacyReading,
 ] as const
 
 export const playerModule = {

@@ -823,6 +823,17 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         }
 
         await client`
+          CREATE TABLE players.ranked_rating_history (
+            brawlhalla_id integer, rating integer, games integer, history_source text, legacy_source_key text
+          )
+        `
+
+        await client`
+          CREATE TRIGGER players_legacy_history_immutable BEFORE UPDATE ON players.ranked_rating_history
+          FOR EACH ROW EXECUTE FUNCTION suppress_redundant_updates_trigger()
+        `
+
+        await client`
           CREATE TABLE refresh_operations.operations (
             id uuid PRIMARY KEY,
             kind text NOT NULL CONSTRAINT operations_kind_check CHECK (true),
