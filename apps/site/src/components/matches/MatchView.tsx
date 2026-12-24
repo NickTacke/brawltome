@@ -2,7 +2,7 @@ import type { MatchDetailContract } from '@brawltome/contracts'
 import { hasReliableNumbers } from '@brawltome/contracts/match-insights-rules'
 import { Link } from '@tanstack/react-router'
 import { formatDay } from '../../lib'
-import { formatDuration } from './matches-model'
+import { formatClock } from '../match/match-format'
 
 type Player = MatchDetailContract['players'][number]
 
@@ -42,7 +42,7 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
           <h1 className="text-4xl font-bold tracking-tight text-strong">{match.mapName}</h1>
           <p className="mt-1 text-soft">
             {match.isRanked ? 'Ranked' : match.isCustom ? 'Custom room' : 'Unranked'} {match.modeName} ·{' '}
-            {formatDuration(match.durationMs)} · Patch {match.patch} · Read {formatDay(match.parsedAt)}
+            {formatClock(match.durationMs)} · Patch {match.patch} · Read {formatDay(match.parsedAt)}
           </p>
         </div>
         {match.replay.available && (

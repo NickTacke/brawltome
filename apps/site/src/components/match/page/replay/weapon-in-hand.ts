@@ -1,7 +1,6 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { valueAt } from '@brawltome/replay-core'
-
-type LooseEvent = { step: number; type: string } & Record<string, unknown>
+import type { LooseEvent } from './timeline-hits'
 
 type Thrown = { player: unknown; step: number; weapon: string }
 

@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { useEffect, useRef } from 'react'
+import { prefersReducedMotion } from '../../../prefers-reduced-motion'
 
 // a list the reader is scrolling is left alone for this long
 const handsOffMs = 4000
@@ -46,8 +47,6 @@ export function useListFollow(listRef: RefObject<HTMLElement | null>, index: num
       return
     }
 
-    const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    list.scrollTo({ ...targetOf(list, row), behavior: isStill ? 'auto' : 'smooth' })
+    list.scrollTo({ ...targetOf(list, row), behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [listRef, index])
 }

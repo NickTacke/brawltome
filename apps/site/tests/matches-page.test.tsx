@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
 import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
-import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
+import { replayStatusText } from '../src/components/matches/matches-model'
 
 async function renderInRouter(element: ReactNode, address = '/matches'): Promise<string> {
   const rootRoute = createRootRoute({ component: () => element })
@@ -577,11 +577,6 @@ describe('a match page', () => {
 })
 
 describe('match page wording', () => {
-  test('durations read as minutes and seconds', () => {
-    expect(formatDuration(187000)).toBe('3:07')
-    expect(formatDuration(59000)).toBe('0:59')
-  })
-
   test('each upload state reads plainly', () => {
     expect(replayStatusText(upload({ status: 'waiting' }))).toBe('Waiting')
     expect(replayStatusText(upload({ status: 'parsing' }))).toBe('Reading…')

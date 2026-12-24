@@ -2,12 +2,12 @@ import type { SummaryPlayer } from '@brawltome/contracts'
 import { memo, useMemo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
-import { damageTextColour } from '../../match-styles'
-import type { StoryHit, StoryMoment } from '../match-story'
-import { haltOfMoment, killingHitsOf } from '../match-story'
+import type { StoryMoment } from '../match-story'
+import { haltOfMoment, hitsOfMoment } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { momentPictureOf } from '../replay/moment-picture'
 import { StillPicture } from '../replay/StillPicture'
+import { KoDamage } from './KoDamage'
 import { MoveChips } from './MoveChips'
 
 type MomentRowProps = {
@@ -23,10 +23,6 @@ type MomentRowProps = {
   onPlay: ((moment: StoryMoment) => void) | null
 }
 
-function hitsOf({ hits, ko }: StoryMoment): StoryHit[] {
-  return hits.length > 0 || !ko ? hits : killingHitsOf(ko)
-}
-
 // what a screen reader says for the row
 export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): string {
   const { attacker, victim, ko, damage } = moment
@@ -37,7 +33,7 @@ export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): stri
     return `${start}, ${nameOf(victim)} falls out at ${formatDamage(ko.damage)}`
   }
 
-  const codes = hitsOf(moment).map((hit) => hit.code)
+  const codes = hitsOfMoment(moment).map((hit) => hit.code)
   const moves = codes.length > 0 ? `: ${codes.join(', ')}` : ''
 
   if (ko && moment.hits.length === 0) {
@@ -49,20 +45,9 @@ export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): stri
 
 function MomentPicture({ moment, replay }: { moment: StoryMoment; replay: MatchReplay | null }) {
   const picture = useMemo(() => (replay ? momentPictureOf(replay, moment) : () => null), [replay, moment])
-  const label = moment.ko ? `KO at ${formatDamage(moment.ko.damage)}` : `The ${hitsOf(moment)[0]?.code ?? 'hit'}`
+  const label = moment.ko ? `KO at ${formatDamage(moment.ko.damage)}` : `The ${hitsOfMoment(moment)[0]?.code ?? 'hit'}`
 
   return <StillPicture picture={picture} label={label} className="mb-1.5 h-36 max-lg:h-32" />
-}
-
-function KoDamage({ koDamage }: { koDamage: number }) {
-  return (
-    <span className="flex shrink-0 items-baseline gap-1.5 leading-none">
-      <span className="text-[0.8125rem] font-bold text-strong">KO</span>
-      <span className="text-lg font-bold tabular-nums" style={{ color: damageTextColour(koDamage) }}>
-        {formatDamage(koDamage)}
-      </span>
-    </span>
-  )
 }
 
 // an opening as its moves and its damage; one that took a stock has its picture over it
@@ -83,11 +68,15 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
         </span>
         {actor ? <LegendMark player={actor} slot={actor.slot} className="mt-0.5 size-5 rounded" isDecorative /> : null}
         <span className="min-w-0 flex-1">
-          <MoveChips hits={hitsOf(moment)} attacker={moment.attacker} landed={moment.hits.length > 0 ? landed : null} />
+          <MoveChips
+            hits={hitsOfMoment(moment)}
+            attacker={moment.attacker}
+            landed={moment.hits.length > 0 ? landed : null}
+          />
         </span>
         <span className="flex h-6 items-center">
           {moment.ko ? (
-            <KoDamage koDamage={moment.ko.damage} />
+            <KoDamage koDamage={moment.ko.damage} lineHeight="leading-none" />
           ) : (
             <span className="text-sm font-bold text-strong tabular-nums">{formatDamage(moment.damage)}</span>
           )}

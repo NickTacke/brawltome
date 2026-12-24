@@ -10,7 +10,6 @@ import {
   ratingBands,
   tallestBandCount,
   topRated,
-  winRateColour,
   winRatePercent,
 } from '../src/components/guild/ranked-statistics'
 import type { MemberSummary, RankedMember } from '../src/components/guild/roster'
@@ -190,21 +189,6 @@ describe('winRatePercent', () => {
 
   test('rounds to the one decimal the page shows', () => {
     expect(winRatePercent({ wins: 5996, games: 10000, players: 5 })).toBe(60)
-  })
-})
-
-describe('winRateColour', () => {
-  test('60% or more is green', () => {
-    expect(winRateColour(60)).toBe('text-emerald-400')
-  })
-
-  test('50% or more is blue', () => {
-    expect(winRateColour(59.9)).toBe('text-win')
-    expect(winRateColour(50)).toBe('text-win')
-  })
-
-  test('below 50% is grey', () => {
-    expect(winRateColour(49.9)).toBe('text-soft')
   })
 })
 

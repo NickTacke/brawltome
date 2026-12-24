@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { formatDuration } from '../matches-model'
+import { formatClock } from '../../match/match-format'
 import type { AgoMark } from './ago-marks'
 import { BestString } from './BestString'
 import { LeadSide, OtherSide } from './LineSides'
@@ -37,7 +37,7 @@ export function MapCell({ match }: Pick<Line, 'match'>) {
       <span className="min-w-0 leading-tight max-xl:hidden">
         <span className="block truncate text-text">{mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
-          {queueLabel(match)} · {formatDuration(durationMs)}
+          {queueLabel(match)} · {formatClock(durationMs)}
         </span>
       </span>
     </span>
