@@ -1,5 +1,6 @@
-// how far the shadow of each weapon and gadget goes to each side, by the class of its art, in level units: half the
-// `ShadowWidth` of its row in itemTypes.csv, or half its `Width` when that is empty
+// how far the shadow of each weapon, gadget and game mode's item goes to each side, by the class of its art, in level
+// units: half the `ShadowWidth` of its row in itemTypes.csv, or half its `Width` when that is empty. the game rounds the
+// half down
 export const ITEM_SHADOW_SIDES: Readonly<Record<string, number>> = {
   a__AnimationWeaponAxe: 80,
   a__AnimationWeaponBoots: 60,
@@ -25,4 +26,16 @@ export const ITEM_SHADOW_SIDES: Readonly<Record<string, number>> = {
   a__AnimationStickyBomb: 35,
   a__AnimationSummonHorn: 70,
   a_SfxAnimationProxMine: 45,
+  a__AnimationBeachBall: 105,
+  a__AnimationCupcake: 35,
+  a__AnimationDodgeBomb: 35,
+  a__AnimationFlag: 37,
+  a__AnimationFlashBang: 17,
+  a__AnimationRobot: 30,
+  a__AnimationSnowball: 35,
+  a__AnimationTable: 140,
+  a__AnimationTablePiece: 65,
+  a__AnimationTreasure500: 60,
+  a__AnimationWaterBalloon: 37,
+  a__AnimationWaterBomb: 75,
 }
