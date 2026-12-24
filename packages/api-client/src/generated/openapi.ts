@@ -101,6 +101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/legends/{legend}/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a legend's best players
+         * @description The players with the highest Elo on a legend this season, 50 at a time.
+         */
+        get: operations["statistics.legendPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/replays": {
         parameters: {
             query?: never;
@@ -1150,6 +1170,209 @@ export interface operations {
                         /** @constant */
                         status: 401;
                         /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    "statistics.legendPlayers": {
+        parameters: {
+            query?: {
+                region?: "all" | "US-E" | "US-W" | "EU" | "SEA" | "AUS" | "BRZ" | "JPN" | "ME" | "SA";
+                page?: number;
+            };
+            header?: never;
+            path: {
+                legend: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The season running now */
+                        season: number;
+                        /**
+                         * Format: date-time
+                         * @description When that season started
+                         */
+                        seasonStartedAt: string;
+                        legend: {
+                            id: number;
+                            /** @description Like `Wu Shang` */
+                            name: string;
+                        };
+                        /** @description The region you asked for, or `all` */
+                        region: string;
+                        /** @description How many are on this board */
+                        players: number;
+                        page: number;
+                        /** @description How many pages this board has */
+                        pages: number;
+                        /** @description Best first, 50 to a page. Empty past the last page */
+                        standings: {
+                            /** @description On this board, so in the region you asked for */
+                            place: number;
+                            player: {
+                                brawlhallaId: number;
+                                /** @description Null for a player we only know by id */
+                                name: string | null;
+                                /** @description The legend they play most, in ranked if we know it */
+                                mainLegend: {
+                                    id: number;
+                                    /** @description Like `Wu Shang` */
+                                    name: string;
+                                } | null;
+                                /** @description The guild they were in when we last looked */
+                                guild: {
+                                    id: number;
+                                    name: string;
+                                } | null;
+                            };
+                            /** @description Where they play 1v1, like `EU` or `US-E` */
+                            region: string;
+                            /** @description On this legend. It is almost never above their own */
+                            rating: number;
+                            /** @description Their highest rating on this legend this season */
+                            peakRating: number;
+                            /** @description On this legend this season */
+                            wins: number;
+                            /** @description On this legend this season */
+                            games: number;
+                            /** @description Their own 1v1 standing, over all their legends */
+                            oneVsOne: {
+                                rating: number;
+                                /** @description Like `Valhallan`, `Diamond` or `Platinum 3` */
+                                tier: string | null;
+                            };
+                            /**
+                             * Format: date-time
+                             * @description When we saw both ratings
+                             */
+                            seenAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_REQUEST";
+                        /** @constant */
+                        status: 400;
+                        /** @default The message names the field and what it takes */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description LEGEND_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "LEGEND_NOT_FOUND";
+                        /** @constant */
+                        status: 404;
+                        /** @default No legend has this name or id */
                         message: string;
                         data?: unknown;
                     } | {

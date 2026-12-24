@@ -20,6 +20,7 @@ export const clientCalls: Record<string, string> = {
   'player.search': "const { players } = await brawltome.findPlayers('spung')",
   'player.history': "const { ladders } = await brawltome.getHistory(58996266, { since: '2026-12-23T20:15:00Z' })",
   'player.ladder': "const { ladders } = await brawltome.getLadder('1v1', { region: 'EU' })",
+  'statistics.legendPlayers': "const { standings } = await brawltome.getLegendPlayers('ada', { region: 'EU' })",
   'replays.submit': "const parse = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')",
   'replays.byId': 'const parse = await brawltome.getParse(id)',
   'replays.setVisibility': "await brawltome.setVisibility(id, 'private')",

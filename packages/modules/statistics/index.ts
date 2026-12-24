@@ -1,5 +1,7 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
+import type { PlayerRuntime } from '@brawltome/player'
 import { createStatisticsProcedures } from './api/procedures'
+import { legendsSection } from './api/reference'
 import { initializeStatisticsCohortTracer } from './migrations/0001-initialize-cohort-tracer'
 import { addFullLaunchCohort } from './migrations/0002-full-launch-cohort'
 import { addLegendMetaPublications } from './migrations/0003-add-legend-meta-publications'
@@ -31,7 +33,8 @@ const migrations = [
 export const statisticsModule = {
   // a literal, so the API router can serve the procedures under this name with their types
   name: 'statistics' as const,
-  dependsOn: ['queue', 'player'],
+  dependsOn: ['api-keys', 'queue', 'player'],
   migrations,
   routes: createStatisticsProcedures,
-} satisfies BrawltomeModule
+  publicApi: legendsSection,
+} satisfies BrawltomeModule<PlayerRuntime>

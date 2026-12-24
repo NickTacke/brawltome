@@ -153,7 +153,7 @@ describe('oRPC router built from a module list', () => {
       'busiestHours',
     ])
 
-    expect(Object.keys(router.statistics)).toEqual(['legendPicks'])
+    expect(Object.keys(router.statistics)).toEqual(['legendPicks', 'legendPlayers'])
   })
 
   test("puts the api's own procedures beside the modules", () => {

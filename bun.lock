@@ -350,6 +350,7 @@
     "packages/modules/statistics": {
       "name": "@brawltome/statistics",
       "dependencies": {
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
         "@brawltome/game-data": "workspace:*",

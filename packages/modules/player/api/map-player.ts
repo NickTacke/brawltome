@@ -29,7 +29,7 @@ function mapRank({ globalRank, regionRank }: PlayerBoardPlaces): RankContract {
 }
 
 // null too for a legend newer than our game data
-function mapMainLegend(legendId: number | null): PlayerContract['mainLegend'] {
+export function mapMainLegend(legendId: number | null): PlayerContract['mainLegend'] {
   const legend = legendId === null ? undefined : getLegendById(legendId)
 
   return legend ? { id: legend.heroId, name: readableLegendName(legend.displayName) } : null

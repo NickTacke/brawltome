@@ -1,8 +1,8 @@
 # @brawltome/api-client
 
-Reads Brawlhalla players and replays from the BrawlTome API, with types for every answer.
+Reads Brawlhalla players, legends and replays from the BrawlTome API, with types for every answer.
 
-For a player you get their names, their ranked standing and their rating history. For a `.replay` file you upload you
+For a player you get their names, their ranked standing and their rating history, and for a legend its best players. For a `.replay` file you upload you
 get the match in it. The [API docs](https://api.brawltome.app/docs) describe every field.
 
 ## Install
@@ -161,6 +161,21 @@ for (const { name, ranked } of players) {
 A ladder only has the season running now, and a standing can be from an earlier one. It is counted at most every 15
 minutes, so there is no use in asking more often.
 
+## Legends
+
+`getLegendPlayers` has the best players of a legend this season, 50 to a page:
+
+```ts
+const { legend, standings } = await brawltome.getLegendPlayers('ada', { region: 'EU' })
+
+for (const { place, player, rating, oneVsOne } of standings) {
+  console.log(`#${place} ${player.name}: ${rating} on ${legend.name}, ${oneVsOne.rating} overall`)
+}
+```
+
+A board starts at 1800 Elo and 10 games on the legend. Players are looked at again about a day after they played, so
+once a day is enough.
+
 ## API
 
 | Call | Returns |
@@ -171,6 +186,7 @@ minutes, so there is no use in asking more often.
 | `findPlayers(query)` | `{ season, players }`: up to 20 players by name, old name or id, best match first. `matchedName` is the old name that matched |
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
 | `getLadder(mode, { region? })` | `LadderAnswer`: how many players stand at each rating this season, and the share at it or higher. `region` is like `EU`, or `all` for every region together |
+| `getLegendPlayers(legend, { region?, page? })` | `LegendPlayersAnswer`: the best players of a legend this season, 50 to a page. `legend` is its name or id |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
 | `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |
 | `getParse(id)` | the parse: `queued`, `done`, `failed` or `expired` |
@@ -190,7 +206,7 @@ so: drawing takes 10 to 20 seconds, longer when busy. The
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
 only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer`,
-`PlayerHistory` and `LadderAnswer`. The parts have names too:
+`PlayerHistory` and `LadderAnswer`, and `getLegendPlayers` answers a `LegendPlayersAnswer`. The parts have names too:
 
 | Type | Is |
 | --- | --- |
@@ -206,6 +222,8 @@ only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAn
 | `RegionLadder` | one of the `ladders` of `getLadder` |
 | `LadderStep` | one of its `steps` |
 | `LadderRegion` | the `region` `getLadder` takes |
+| `LegendPlayer` | one of the `standings` of `getLegendPlayers` |
+| `LegendPlayersRegion` | the `region` `getLegendPlayers` takes |
 | `ReplayVisibility` | `parse.visibility`: `public` or `private` |
 | `ReplayMatch` | `data.match` |
 | `ReplayMatchResult` | `data.match.result` |

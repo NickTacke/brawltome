@@ -30,6 +30,7 @@ import { addLadderDays } from './migrations/0025-add-ladder-days'
 import { addStandingHistory } from './migrations/0026-add-standing-history'
 import { dropForeignLegacyReading } from './migrations/0027-drop-foreign-legacy-reading'
 
+export { mapMainLegend } from './api/map-player'
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
 export type { PlayerRuntime } from './api/runtime'
@@ -60,8 +61,14 @@ export {
   type PostgresLeaderboardRanked,
 } from './db/ladder/leaderboard-ranked'
 export { type LadderPlayer, type LadderStanding, readLadderPlayers } from './db/ladder/read-players'
-export { readSeasonStarts } from './db/ladder/read-season-starts'
+export { createSeasonStartsReader, readSeasonStarts } from './db/ladder/read-season-starts'
 export { createSeasonRatingsReader } from './db/ladder/season-ratings-reader'
+export {
+  type LegendFloors,
+  type LegendLook,
+  type LegendStanding,
+  readRefreshedLegendLooks,
+} from './db/legends/read-legend-looks'
 export { readSeasonPicks, type SeasonPicks } from './db/legends/read-season-picks'
 export { findPlayersNamed } from './db/names/find-players-named'
 export {

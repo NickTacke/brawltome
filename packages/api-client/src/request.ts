@@ -27,3 +27,16 @@ export function createRequestJson(options: { key: string; fetch?: FetchFunction 
     return readJson<T>(response)
   }
 }
+
+// values that are undefined stay out of the address
+export function withQuery(path: string, values: Record<string, string | number | undefined>): string {
+  const parameters = new URLSearchParams()
+
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined) {
+      parameters.set(name, String(value))
+    }
+  }
+
+  return parameters.size === 0 ? path : `${path}?${parameters}`
+}

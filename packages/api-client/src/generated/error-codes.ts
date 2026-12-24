@@ -7,6 +7,7 @@ export const apiErrorCodes = [
   "INVALID_REQUEST",
   "INVALID_VISIBILITY",
   "KEY_REVOKED",
+  "LEGEND_NOT_FOUND",
   "NOT_A_REPLAY",
   "NOT_DONE",
   "NOT_FOUND",

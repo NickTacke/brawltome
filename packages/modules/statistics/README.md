@@ -1,6 +1,7 @@
 # Statistics
 
-Reads what ranked players pick and serves how often each legend is picked and won with this season.
+Reads what ranked players pick, and serves how often each legend is picked and won with this season and who plays it
+best.
 
 ## What it owns
 
@@ -40,8 +41,8 @@ V1 drops out for everybody at once, mostly for less than a minute, and answers 4
 tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a
 rate limit or after four minutes, the run stops and the next one goes on.
 
-A row keeps each legend's rating and peak rating too. Nothing shows them yet, and rows from before 2026-12-23 don't have
-them. Players from 1800 up with such a row are read again.
+A row keeps each legend's rating and peak rating too, for the legend boards below. Rows from before 2026-12-23 don't
+have them. Players from 1800 up with such a row are read again.
 
 A new season is only noticed some time after it started. Until then its first games come in under the old season: a read
 with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a
@@ -67,11 +68,26 @@ last season's runs hardly reached platinum in the big regions, and platinum play
 
 It answers no legends until 400 players were seen, and nothing at all before a season start was found.
 
+## Legend boards
+
+`GET /v1/legends/{legend}/players` has the players with the highest Elo on a legend this season, from 1800 Elo and ten
+games on it, 50 to a page. It is in the docs at `/docs`, and our own site calls the same one: a caller needs a key, or
+our internal secret, which isn't counted. Within v1 a field is only added, never removed or changed. The shape is in
+`packages/contracts/src/legend-players.ts`.
+
+A player counts by the newest look we had at them, from `season_picks` or from a profile refresh, which is often newer
+for players whose profile somebody opened. Their own 1v1 rating comes from the same look, so the two in a row belong
+together. Their name, main legend and tier are what the player module knows now, and Valhallan comes from the boards of
+`ranking`, which the API process hands in through `PlayerRuntime`.
+
+The boards of all legends are read together, at most every five minutes, which is how often the job stores new looks.
+
 ## Layout
 
 - `domain/`: the rules behind the season's legends
 - `db/`: the picks the job stores, and the read of what the old collector stored
-- `api/`: the oRPC procedures, and what they read
+- `api/`: the oRPC procedures, and what they read. `legend-players.ts` has the public one, and `reference.ts` its
+  text for the docs
 - `jobs/`: the `season-picks` job, its contract and its schedule
 - `source.ts`: checks a player's answer from the V1 API
 
@@ -86,6 +102,7 @@ The main groups in `index.ts`:
 ## What it depends on
 
 - `queue`: the job and its schedule
-- `player`: season starts, the refreshed players, and who is on each ladder
+- `api-keys`: the public endpoint takes a key
+- `player`: season starts, the refreshed players, who is on each ladder, and who a player is
 - `game-data`: legends, weapons and the ranked regions
 - `contracts` and `foundation`: the shared API types and database helpers

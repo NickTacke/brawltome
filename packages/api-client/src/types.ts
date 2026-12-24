@@ -28,6 +28,12 @@ export type RegionLadder = LadderAnswer['ladders'][number]
 export type LadderStep = RegionLadder['steps'][number]
 export type LadderRegion = NonNullable<NonNullable<operations['player.ladder']['parameters']['query']>['region']>
 
+export type LegendPlayersAnswer = JsonContent<Responses<'statistics.legendPlayers'>[200]>
+export type LegendPlayer = LegendPlayersAnswer['standings'][number]
+export type LegendPlayersRegion = NonNullable<
+  NonNullable<operations['statistics.legendPlayers']['parameters']['query']>['region']
+>
+
 export type ReplayParse = JsonContent<Responses<'replays.byId'>[200]>
 export type ParseStatus = ReplayParse['status']
 export type ReplayVisibility = ReplayParse['visibility']

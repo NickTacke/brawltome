@@ -3,6 +3,7 @@ import { createAccountApiProcedures } from './api/account-procedures'
 import type { ApiKeysRuntime } from './api/runtime'
 import { createApiKeys } from './migrations/0001-create-api-keys'
 
+export type { InputRules } from './api/invalid-request'
 export { createKeyedOrInternalProcedure, createKeyedProcedure, keySecurity } from './api/keyed-procedure'
 export type { ApiClientAdmission, ApiKeysRuntime, UsageReader } from './api/runtime'
 export { createAccountKey, deleteAccountKey, findAccountClientId, listAccountKeys } from './db/account-keys'

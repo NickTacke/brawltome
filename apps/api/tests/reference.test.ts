@@ -26,6 +26,7 @@ describe('public API reference', () => {
 
     expect(Object.keys(document.paths).sort()).toEqual([
       '/ladders/{mode}',
+      '/legends/{legend}/players',
       '/players',
       '/players/search',
       '/players/{id}',
@@ -39,6 +40,7 @@ describe('public API reference', () => {
 
     expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([
       ['players', 'Players'],
+      ['legends', 'Legends'],
       ['replays', 'Replays'],
     ])
 

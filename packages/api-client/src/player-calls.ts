@@ -1,4 +1,5 @@
 import type { RequestJson } from './request'
+import { withQuery } from './request'
 import type {
   FoundPlayersAnswer,
   LadderAnswer,
@@ -34,18 +35,6 @@ export type PlayerCalls = {
   getHistory(id: number, options?: HistoryOptions): Promise<PlayerHistory>
   /** how many players stand at each rating this season */
   getLadder(mode: RankedMode, options?: LadderOptions): Promise<LadderAnswer>
-}
-
-function withQuery(path: string, values: Record<string, string | number | undefined>): string {
-  const parameters = new URLSearchParams()
-
-  for (const [name, value] of Object.entries(values)) {
-    if (value !== undefined) {
-      parameters.set(name, String(value))
-    }
-  }
-
-  return parameters.size === 0 ? path : `${path}?${parameters}`
 }
 
 function playerPath(id: number): string {
