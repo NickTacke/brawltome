@@ -79,26 +79,25 @@ describe('practice', () => {
 
     const start = { 1: { weapon: 'Hammer' }, 2: { damage: 60 } }
 
-    expect(game.starts).toEqual([{}, start, start])
+    expect(game.starts).toEqual([{ 1: {}, 2: {} }, start, start])
   })
 
-  test('goes on after a knockout, and gives the weapon and the damage back', () => {
-    const out = { ...momentAt(0).players[1], ...knockedOut }
-
+  test.each([1, 2] as const)('goes on after a knockout, and gives player %i back what they had', (slot) => {
     const game = fakeGame((moment, step) => {
-      const isOut = step >= 10 && step < 300
+      const own = { ...moment.players[slot], ...(step >= 10 && step < 300 ? knockedOut : {}) }
+      const them = { ...moment.players[2], damage: slot === 1 || step < 10 || step > 300 ? 60 : 0 }
 
-      return isOut ? { ...moment, players: { ...moment.players, 1: out } } : { ...moment }
+      return { ...moment, players: { ...moment.players, 2: them, [slot]: { ...(slot === 2 ? them : {}), ...own } } }
     })
 
     const practice = createPractice(game)
 
-    practice.begin({ ...setup, damage: 0 })
+    practice.begin(setup)
     game.starts.length = 0
     playSteps(practice, 2000)
 
     expect(game.starts).toEqual([])
-    expect(game.given).toEqual([[300, 1, { weapon: 'Hammer' }]])
+    expect(game.given[0]).toEqual([300, slot, slot === 1 ? { weapon: 'Hammer' } : { damage: 60 }])
   })
 
   test('puts the damage back after a pause, not while the player attacks', () => {
@@ -131,6 +130,19 @@ describe('practice', () => {
     playSteps(practice, 5)
     expect(game.given.slice(1)).toEqual([[302, 2, { damage: 120 }]])
     expect(game.starts).toHaveLength(2)
+  })
+
+  test('another opponent does something else from then on', () => {
+    const game = fakeGame()
+    const practice = createPractice(game)
+
+    practice.begin({ ...setup, damage: 0 })
+    playSteps(practice, 5)
+    expect(game.held[2]).toEqual([])
+
+    practice.change({ ...setup, damage: 0, opponent: 'walks about' })
+    playSteps(practice, 1)
+    expect(game.held[2]).toEqual(['right'])
   })
 
   test('leaves a string alone while a move has hold of them', () => {

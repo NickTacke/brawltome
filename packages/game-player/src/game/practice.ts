@@ -1,6 +1,7 @@
 // two players in the game: the page's own player, and one that does as asked
-import type { Button, Game, Moment, Start, StringSoFar } from '@brawltome/game-core'
+import type { Button, Game, Moment, PlayerStart, Slot, StringSoFar } from '@brawltome/game-core'
 import { createStringCounter, STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core'
+import { isAnyoneOut } from './is-anyone-out'
 import type { Hold, Setup } from './messages'
 import { createOpponent } from './opponent'
 import { wayBack } from './way-back'
@@ -16,18 +17,20 @@ const pauseSteps = 125
 
 type PracticeGame = Pick<Game, 'about' | 'reset' | 'give' | 'hold' | 'step'>
 
-const isAnyoneOut = ({ players }: Moment) => !players[1].isInPlay || !players[2].isInPlay
 const isAnyoneInAir = ({ players }: Moment) => players[1].isInAir || players[2].isInAir
 
 const stepsSinceHit = ({ step, players }: Moment) => step - (players[2].lastHitAt ?? Number.NEGATIVE_INFINITY)
 
-const startOf = ({ weapon, damage }: Setup): Start => ({ 1: { weapon }, 2: { damage } })
+type Both = Record<Slot, PlayerStart>
+
+// the game tells of a damage in two decimals
+const startOf = ({ weapon, damage }: Setup): Both => ({ 1: { weapon }, 2: { damage: Number(damage.toFixed(2)) } })
 
 export function createPractice(game: PracticeGame, random?: () => number) {
   const counter = createStringCounter()
   const opponent = createOpponent(random)
   const lastStep = game.about.steps
-  let start: Start = {}
+  let start: Both = { 1: {}, 2: {} }
   let opponentDoes: Setup['opponent'] = 'stands'
   let playedSteps = 0
   let quietFor = 0
@@ -80,16 +83,19 @@ export function createPractice(game: PracticeGame, random?: () => number) {
     quietFor = isQuiet ? quietFor + 1 : 0
   }
 
-  // the game brings a player back without their weapon, and after a pause the opponent is as they were asked for
-  const giveBack = (before: Moment) => {
-    const damage = start[2]?.damage ?? 0
+  const hasRespawned = (before: Moment, slot: Slot) => !before.players[slot].isInPlay && moment.players[slot].isInPlay
 
-    if (!before.players[1].isInPlay && moment.players[1].isInPlay) {
-      game.give(1, start[1] ?? {})
+  // the game brings a player back without their weapon and with no damage. after a pause the opponent is as they were
+  // asked for too
+  const giveBack = (before: Moment) => {
+    const isOtherDamage = moment.players[2].damage !== start[2].damage
+
+    if (hasRespawned(before, 1)) {
+      game.give(1, start[1])
     }
 
-    if (pausedFor > pauseSteps && Math.round(moment.players[2].damage) !== damage) {
-      game.give(2, { damage })
+    if (isOtherDamage && (hasRespawned(before, 2) || pausedFor > pauseSteps)) {
+      game.give(2, start[2])
     }
   }
 

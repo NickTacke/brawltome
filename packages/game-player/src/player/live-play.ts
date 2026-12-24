@@ -1,8 +1,9 @@
 // the page's own player in the game: what is held goes in, and what to draw comes out
-import type { Moment as GameMoment, StringSoFar } from '@brawltome/game-core'
+import type { StringSoFar } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
 import type { Verdict } from '../combo/attempt'
 import { createAttempt } from '../combo/attempt'
+import { isAnyoneOut } from '../game/is-anyone-out'
 import type { Setup, Stepped } from '../game/messages'
 import type { Session, SharedGame } from '../game/shared-game'
 import type { InputSettings } from '../input/held-buttons'
@@ -14,8 +15,6 @@ import type { LookReader } from '../picture/match-of-look'
 // how long a verdict or a knockout stays before the combo starts over, and how long nothing pressed takes to
 const verdictMs = 900
 const idleMs = 2500
-
-const isAnyoneOut = ({ players }: GameMoment) => !players[1].isInPlay || !players[2].isInPlay
 
 export type LivePlayOptions = {
   game: SharedGame

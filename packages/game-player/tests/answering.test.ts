@@ -1,15 +1,16 @@
 import { expect, mock, test } from 'bun:test'
-import type { Button, Game } from '@brawltome/game-core'
+import type { Button, Game, GameEvent } from '@brawltome/game-core'
 import { GameStopped } from '@brawltome/game-core'
 import { createAnswering } from '../src/game/answering'
 import type { Answer, Setup } from '../src/game/messages'
-import { momentAt } from './support/look'
+import { attack, momentAt } from './support/look'
 
 const setup: Setup = { weapon: 'Hammer', damage: 60, opponent: 'stands' }
 
 // a game that counts its steps, and stops when a test says so
 function fakeGame() {
   const held: Button[][] = []
+  const events: GameEvent[] = []
   let step = 0
   let stopsWith: Error | undefined
 
@@ -20,7 +21,11 @@ function fakeGame() {
 
     step++
 
-    return momentAt(step)
+    return momentAt(
+      step,
+      {},
+      events.filter((event) => event.step === step),
+    )
   }
 
   const game = {
@@ -46,6 +51,7 @@ function fakeGame() {
   return {
     game,
     held,
+    events,
     stopWith: (error: Error) => {
       stopsWith = error
     },
@@ -91,6 +97,16 @@ test('every picture is answered, also one no step is due at', async () => {
     { kind: 'waited', turn: 1 },
     { kind: 'stepped', at: 1040, moment: { step: 4 } },
   ])
+})
+
+test('a picture of several steps has the events of each', async () => {
+  const { events, picture, said } = await opened()
+
+  events.push(attack(3, 'SwordAirSide'))
+  await picture(1000)
+  await picture(1048)
+
+  expect(said.at(-1)).toMatchObject({ moment: { step: 5, events: [] }, events: [{ step: 3, type: 'attack' }] })
 })
 
 test('another damage goes on where they are, without an answer', async () => {

@@ -134,6 +134,7 @@ test('another weapon starts over, and another damage or opponent does not', () =
   expect(events.onStartOver).not.toHaveBeenCalled()
 
   live.picture(100, 1)
+  expect(worker.kinds().at(-1)).toBe('picture')
   worker.answer(answerWith(100, [landed]))
   expect(events.onString).toHaveBeenCalledTimes(1)
 
