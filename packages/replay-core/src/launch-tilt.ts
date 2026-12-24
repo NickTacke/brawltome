@@ -41,8 +41,8 @@ function lastOfRow(timeline: Timeline, launch: ReplayLaunch): ReplayLaunch {
   return hits.find(({ step }, index) => (hits[index + 1]?.step ?? Infinity) > step + 1) ?? launch
 }
 
-// bouncesOffWall says whether a hit sends a player into the wall that the last hit of its row throws them off. only that
-// flight is recorded turned around, but the game has them bounce at each hit
+// bouncesOffWall says whether a hit sends a player into the wall that the last hit of its row throws them off. only
+// that flight is recorded turned around, but the game has them bounce at each hit
 function bouncesOffWall(timeline: Timeline, launch: ReplayLaunch): boolean {
   const { victim } = launch
   const stepAfterRow = lastOfRow(timeline, launch).step + 1
