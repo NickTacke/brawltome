@@ -139,15 +139,21 @@ another site sent it as `public`, or when an opponent uploads their own recordin
 `getLadder` says how good a rating is. Read it once and place as many players as you like:
 
 ```ts
-const { player } = await brawltome.getPlayer(58996266)
-const standing = player.ranked.oneVsOne
+const { season, ladders } = await brawltome.getLadder('1v1')
+const { players } = await brawltome.getPlayers([58996266, 2752696])
 
-if (standing) {
-  const { season, ladders } = await brawltome.getLadder('1v1', { region: standing.region })
-  const step = ladders[0]?.steps.findLast(({ rating }) => rating <= standing.rating)
+for (const { name, ranked } of players) {
+  const standing = ranked.oneVsOne
 
-  if (standing.season === season && step) {
-    console.log(`Top ${step.topPercent}% in ${standing.region}`)
+  if (standing?.season !== season) {
+    continue
+  }
+
+  const ladder = ladders.find(({ region }) => region === standing.region)
+  const step = ladder?.steps.findLast(({ rating }) => rating <= standing.rating)
+
+  if (step) {
+    console.log(`${name}: top ${step.topPercent}% in ${standing.region}`)
   }
 }
 ```

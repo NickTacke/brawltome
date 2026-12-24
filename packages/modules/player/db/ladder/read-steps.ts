@@ -7,6 +7,9 @@ import { ladderResetBy } from '../../domain/season-starts'
 
 export const ladderRatingStep = 10
 
+// far above anyone, so one broken rating can't stretch a ladder over millions of steps
+const impossibleRating = 10_000
+
 export type LadderStep = RatingStep & { region: RankedRegion }
 
 const observationTables = {
@@ -28,6 +31,7 @@ export function readLadderSteps(database: Database, mode: LadderModeContract, st
     FROM ${sql(observationTables[mode])}
     WHERE observed_at >= ${ladderResetBy(startsAt)}
       AND games > 0
+      AND rating < ${impossibleRating}
       AND region = ANY(${[...rankedRegions]}::text[])
     GROUP BY 1, 2
   `

@@ -74,10 +74,11 @@ beforeAll(async () => {
   await insertPlayer('leaderboard_ranked_observations', 7, { rating: 2490, region: 'AUS' })
   await insertPlayer('leaderboard_ranked_observations', 8, { rating: 2806, region: 'AUS' })
 
-  // last season's standing, a player without games, and a region the site doesn't know
+  // last season's standing, a player without games, a region the site doesn't know, and a broken rating
   await insertPlayer('leaderboard_ranked_observations', 9, { rating: 2000, observedAt: beforeTheReset })
   await insertPlayer('leaderboard_ranked_observations', 10, { rating: 2000, wins: 0, games: 0 })
   await insertPlayer('leaderboard_ranked_observations', 11, { rating: 2000, region: 'MOON' })
+  await insertPlayer('leaderboard_ranked_observations', 13, { rating: 2_000_000_000, region: 'SEA' })
 
   await insertPlayer('leaderboard_solo_queue_observations', 1, { rating: 1200, wins: 3, games: 15 })
 

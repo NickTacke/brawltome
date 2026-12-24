@@ -34,7 +34,7 @@ export const playersSection: PublicApiSection = {
     'everyone on it. Read a ladder once and use it for all your players.',
     '',
     'It only has this season, so check that `season` is the one on their standing. On the day a season starts a ladder',
-    'fills from the best players down, and for a few hours it can still have the old number and players of both seasons.',
-    'Shares are right a day later.',
+    'fills from the best players down. Until we notice the new season, which can take the rest of that day, it still has',
+    'the old number and players of both. Shares are right a day later.',
   ].join('\n'),
 }
