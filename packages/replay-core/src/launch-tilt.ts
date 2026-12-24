@@ -13,6 +13,8 @@ const TILT = {
   // the art's origin sits this far above the feet, and this far back along the way they fly
   lift: 80,
   back: 25,
+  // how much faster a player falls in their first step after a launch
+  firstFall: 1.44,
 }
 
 // angle is in radians, clockwise. x and y go from the player's feet to where their art's origin is drawn
@@ -26,8 +28,15 @@ function launchVelocity({ strength, angle }: ReplayLaunch): Velocity {
   return { x: direction.x * strength, y: direction.y * strength }
 }
 
-// flightsSinceLaunch is how a player in hitstun has flown at each step since the launch before this one. the game poses
-// a player before the step's own hits, which stop them, so in the step of a hit they still fly as they did before it
+// movedOn is a flight a step further, going faster or slower as it did in the step before
+function movedOn(last: Velocity, before: Velocity | undefined): Velocity {
+  const from = before ?? { x: last.x, y: last.y - TILT.firstFall }
+
+  return { x: 2 * last.x - from.x, y: 2 * last.y - from.y }
+}
+
+// flightsSinceLaunch is how a player in hitstun has flown at each step since the launch before this one. a hit stops
+// them, but the game poses a player before the step's own hits, so in that step they still fly on
 function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: number): Array<Velocity | undefined> {
   const isHit = lastLaunchBefore(timeline, slot, step + 1)?.step === step
   const lastRecorded = isHit ? step - 1 : step
@@ -37,32 +46,28 @@ function flightsSinceLaunch(timeline: Timeline, slot: string | number, step: num
   }
 
   const launch = lastLaunchBefore(timeline, slot, step)
-
-  // by its strength, as a speed worked out from x and y again can come out a hair above 50
-  if (launch && launch.strength <= TILT.minSpeed) {
-    return []
-  }
-
-  if (launch?.step === lastRecorded) {
-    return [launchVelocity(launch)]
-  }
-
   const from = launch ? launch.step + 1 : lastRecorded
 
-  return Array.from({ length: lastRecorded - from + 1 }, (_, index) => velocityAt(timeline, slot, from + index))
-}
+  const flights = Array.from({ length: lastRecorded - from + 1 }, (_, index) =>
+    velocityAt(timeline, slot, from + index),
+  )
 
-// isLaunchPose says whether a player in hitstun can be drawn lying along their flight. some legends have a launch of
-// their own, like HitReactLaunchFionaBoots. the game turns any other animation as well, such as the weapon they pick up
-// on the way, but never on the ground, and never a hit that doesn't send them flying or a grab that holds them
-function isLaunchPose(animation: string, isInAir: boolean): boolean {
-  if (animation.startsWith('HitReactLaunch')) {
-    return true
+  const last = flights.at(-1) ?? (launch && launchVelocity(launch))
+
+  if (!isHit || !last) {
+    return flights
   }
 
-  const isHitOrGrab = animation.startsWith('HitReact') || animation.startsWith('GrabHitStun')
+  return [...flights, movedOn(last, flights.at(-2))]
+}
 
-  return isInAir && !isHitOrGrab
+// hasOwnPose says whether the game keeps a player in hitstun upright: a hit that doesn't send them flying, or a grab
+// that holds them. it turns them in any other animation, such as the weapon they pick up on the way. some legends have
+// their own of these, like HitReactLaunchFionaBoots
+function hasOwnPose(animation: string): boolean {
+  const isLaunch = animation.startsWith('HitReactLaunch')
+
+  return !isLaunch && (animation.startsWith('HitReact') || animation.startsWith('GrabHitStun'))
 }
 
 const isFast = (velocity: Velocity | undefined) =>
@@ -79,7 +84,7 @@ export function launchTiltAt(
   const name = timeline.animations[animation.index]?.[1] ?? ''
   const isInAir = valueAt(timeline.state[String(slot)]?.inAir, step) ?? false
 
-  if (!isLaunchPose(name, isInAir)) {
+  if (!isInAir || hasOwnPose(name)) {
     return undefined
   }
 
