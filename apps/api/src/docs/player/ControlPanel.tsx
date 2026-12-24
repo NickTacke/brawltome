@@ -1,8 +1,8 @@
 import type { CameraMode, OverlayName } from '@brawltome/replay-viewer'
-import { SPEEDS } from '@brawltome/replay-viewer'
+import { OVERLAY_NAMES, SPEEDS } from '@brawltome/replay-viewer'
 import { useState } from 'react'
 import type { Moment, Settings } from './settings'
-import { moments, overlayChoices, overlayNotes } from './settings'
+import { moments, overlayNotes } from './settings'
 
 const cameraLabels: Record<CameraMode, string> = { game: "The game's own", stage: 'Whole stage' }
 const cameras: readonly CameraMode[] = ['game', 'stage']
@@ -29,7 +29,7 @@ function OverlayToggles({ settings, onToggle }: { settings: Settings; onToggle: 
     <div role="group" aria-label="Overlays">
       <span className="player-label">Overlays</span>
       <div className="player-overlays">
-        {overlayChoices.map((name) => (
+        {OVERLAY_NAMES.map((name) => (
           <button
             key={name}
             type="button"
