@@ -31,7 +31,7 @@ The `replays` schema, made by `migrations/`. The main tables:
   (`reviveMatch`), while the file is kept. An uploaded match keeps everything, and so does one
   BrawlTome uses on its own pages, like the match in the docs (`keepMatch`).
 - `worker_reports`: the patches the worker plays, those it loads from its library included. A patch's replay files are
-  kept while it is reported (`maintenance.ts`).
+  kept while it is reported (`file-cleanup.ts`).
 - `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
