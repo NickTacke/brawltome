@@ -26,9 +26,11 @@ function EventName({ result, hasMode }: Pick<ResultRowProps, 'result' | 'hasMode
     .join(' · ')
 
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span className="truncate font-semibold text-strong">{result.title}</span>
-      <span className="shrink-0 text-sm text-soft">{details}</span>
+    <span className="flex min-w-0 flex-1 items-center gap-2.5 @max-[36rem]:flex-col @max-[36rem]:items-start @max-[36rem]:gap-0 @max-[36rem]:leading-tight">
+      <span title={result.heading} className="max-w-full truncate font-semibold text-strong">
+        {result.title}
+      </span>
+      <span className="shrink-0 text-sm text-soft @max-[36rem]:text-xs">{details}</span>
       {result.legendKey && (
         <img
           src={legendAvatarUrl(result.legendKey)}

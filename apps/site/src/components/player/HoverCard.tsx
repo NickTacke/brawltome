@@ -60,7 +60,7 @@ export function useHoverCard<Item>(containerRef: RefObject<HTMLDivElement | null
   return { card, show, hide, dismiss }
 }
 
-type HoverCardProps = { position: CardPosition; hint: string | null; children: ReactNode }
+type HoverCardProps = { position: CardPosition; hint: string; children: ReactNode }
 
 export function HoverCard({ position: { left, top, isBelow }, hint, children }: HoverCardProps) {
   return (
@@ -70,7 +70,7 @@ export function HoverCard({ position: { left, top, isBelow }, hint, children }: 
       style={{ left, top, transform: isBelow ? undefined : 'translateY(-100%)' }}
     >
       {children}
-      {hint && <CardHint>{hint}</CardHint>}
+      <CardHint>{hint}</CardHint>
     </div>
   )
 }

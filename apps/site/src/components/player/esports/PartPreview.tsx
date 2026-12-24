@@ -4,7 +4,7 @@ import type { FinishPart } from './finish-parts'
 const previewed = 3
 
 export function partHint({ results }: FinishPart): string {
-  return results.length > previewed ? `Click for all ${results.length}` : 'Click for the sets'
+  return results.length > previewed ? `Click for all ${results.length}` : 'Click to open'
 }
 
 // the best few events of a part, for its hover card

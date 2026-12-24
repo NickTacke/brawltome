@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFocusOnShow } from '../../use-focus-on-show'
 import type { EsportsResult } from './esports-format'
 import { bestFirst } from './finish-parts'
 import { ResultRow } from './ResultRow'
@@ -10,6 +11,8 @@ const fewestHidden = 3
 export function ResultRows({ results }: { results: EsportsResult[] }) {
   const [isShowingAll, setIsShowingAll] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  // the button that brings the rest leaves with the click, and would take the focus along
+  const firstNewRow = useFocusOnShow<HTMLLIElement>(isShowingAll)
   const hasMode = new Set(results.map(({ mode }) => mode)).size > 1
   const best = results.toSorted(bestFirst)
   const isShort = best.length < firstShown + fewestHidden
@@ -19,8 +22,13 @@ export function ResultRows({ results }: { results: EsportsResult[] }) {
   return (
     <div className="mt-4">
       <ul aria-label="Results">
-        {shown.map((result) => (
-          <li key={result.id} className="border-b border-line/40 last:border-b-0">
+        {shown.map((result, index) => (
+          <li
+            key={result.id}
+            ref={index === firstShown ? firstNewRow : undefined}
+            tabIndex={-1}
+            className="border-b border-line/40 last:border-b-0"
+          >
             <ResultRow
               result={result}
               hasMode={hasMode}

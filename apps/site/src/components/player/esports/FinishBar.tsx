@@ -44,7 +44,9 @@ function PartButton({ part, isOpen, isBehind, onClick, onPoint, onLeave }: PartB
 export function FinishBar({ parts, openLabel, onPick }: FinishBarProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const { card, show, hide, dismiss } = useHoverCard<FinishPart>(containerRef)
-  const columns = parts.map(({ results }) => `minmax(3.25rem, ${results.length}fr)`).join(' ')
+  // on a narrow phone six parts don't all get their room, and share what there is
+  const leastWidth = `min(3.25rem, ${100 / parts.length}% - 3px)`
+  const columns = parts.map(({ results }) => `minmax(${leastWidth}, ${results.length}fr)`).join(' ')
 
   function pick(label: string) {
     dismiss()

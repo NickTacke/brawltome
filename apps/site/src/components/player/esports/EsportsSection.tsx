@@ -4,7 +4,7 @@ import { ModeChoices } from '../history/ModeChoices'
 import { MobileCollapse } from '../MobileCollapse'
 import { sectionTitle } from '../player-styles'
 import { EsportsHeadline } from './EsportsHeadline'
-import type { EsportsResult } from './esports-format'
+import type { EsportsMode, EsportsResult } from './esports-format'
 import { FinishBar } from './FinishBar'
 import { finishParts } from './finish-parts'
 import { OfficialToggle } from './OfficialToggle'
@@ -20,7 +20,8 @@ function Finishes({ results }: { results: EsportsResult[] }) {
     <>
       <FinishBar
         parts={parts}
-        openLabel={openLabel}
+        // the official filter can take the open part away
+        openLabel={open?.label ?? null}
         onPick={(label) => setOpenLabel(label === openLabel ? null : label)}
       />
       {/* each part starts with its best few, and closed */}
@@ -29,9 +30,19 @@ function Finishes({ results }: { results: EsportsResult[] }) {
   )
 }
 
+// with both modes on the page, the ranking of the one shown
+function headline({ rankings, earnings }: EsportsProfile, mode: EsportsMode | null) {
+  const shown = rankings.filter((ranking) => mode === null || ranking.mode === mode)
+
+  if (shown.length === 0 && earnings === null) {
+    return undefined
+  }
+
+  return <EsportsHeadline rankings={shown} earnings={earnings} />
+}
+
 export function EsportsSection({ esports }: { esports: EsportsProfile }) {
-  const { rankings, earnings, results } = esports
-  const { modes, mode, setPickedMode, shown, hasBar, ...official } = useShownResults(results)
+  const { modes, mode, setPickedMode, shown, hasBar, ...official } = useShownResults(esports.results)
   const View = hasBar ? Finishes : ResultRows
 
   const controls = mode && (
@@ -49,7 +60,7 @@ export function EsportsSection({ esports }: { esports: EsportsProfile }) {
         title="Esports"
         titleId="esports"
         titleClassName={sectionTitle}
-        summary={<EsportsHeadline rankings={rankings} earnings={earnings} mode={modes.length > 1 ? mode : null} />}
+        summary={headline(esports, modes.length > 1 ? mode : null)}
         headerEnd={controls}
         isHeaderEndHiddenWhenClosed
       >

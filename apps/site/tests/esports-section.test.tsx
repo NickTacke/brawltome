@@ -288,6 +288,18 @@ describe('esports results', () => {
     expect(container.textContent).toContain('champs')
   })
 
+  test('a part the filter takes away leaves no other part dimmed', async () => {
+    const community = manyFinishes().map((each) => ({ ...each, id: `community-${each.id}`, isOfficial: false }))
+
+    await renderResults([...community, finish('champs', 1)])
+    await click('3 33rd+')
+    expect(button('4 1st')?.className).toContain('opacity-35')
+
+    await click('Official')
+    expect(rowCount()).toBe(0)
+    expect(button('1 1st')?.className).not.toContain('opacity-35')
+  })
+
   test('no official filter when it would change nothing', async () => {
     await renderResults(manyFinishes())
 
@@ -301,6 +313,8 @@ describe('esports results', () => {
     await click('4 more')
     expect(rowCount()).toBe(9)
     expect(button('more') === undefined).toBe(true)
+    // the sixth row, the first one the button brought
+    expect(document.activeElement?.textContent).toContain('event-5')
   })
 
   test('a button for only one or two more is not worth it', async () => {
