@@ -51,11 +51,10 @@ that step such as attacks and hits, and the `look`, which is everything the game
 
 A match ends when a player has no stocks left (`moment.isOver`) or its three minutes are over. Soon after, `step` throws
 a `GameStopped` with `reason: 'over'`, and a reset starts it again. With `reason: 'crashed'` something went wrong inside
-the game, and it takes a restart. A game that was closed stays
-`closed`.
+the game, and it takes a restart. A game that was closed stays `closed`.
 
 Reset it within 28 steps after `moment.isOver`: then the game plays on to the end of the match in one step and writes its
-replay, which takes seconds.
+replay, which takes a third of a second or more.
 
 ## On top of it
 
@@ -79,7 +78,7 @@ The package holds no part of the game. It takes the files from `urlFiles(address
 | `game.wasm` | the game as WebAssembly |
 | `save.bin` | the memory of the game, saved with a match about to start. It only goes with the `game.wasm` that made it |
 
-They are about 21 MB together, compressed. In memory the game takes 512 MB, and what it starts over from another 230 MB.
+They are about 21 MB together, compressed. In memory the game takes 512 MB, and what it starts over from another 210 MB.
 Opening and stepping keep a thread busy, so in a browser give the game a worker.
 
 ## Inside

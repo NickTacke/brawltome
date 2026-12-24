@@ -17,7 +17,7 @@ export type AboutPlayer = {
 export type AboutGame = {
   format: number
   patch: string
-  // how long it can be played before the saved match is over
+  // how long it can be played for sure before the saved match is over
   steps: number
   players: AboutPlayer[]
 }
