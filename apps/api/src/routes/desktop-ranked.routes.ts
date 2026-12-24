@@ -4,6 +4,7 @@ import type { PlayerReferenceQueries, PlayerRefreshReservations, RankedPlayerQue
 import { desktopPlayerRefreshKey, mapPlayerRankedProfile, requestInteractivePlayerRefresh } from '@brawltome/player'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import { Hono } from 'hono'
+import { readClientIp } from '../client-ip'
 import { admittableRequester } from '../refresh-requester'
 
 const maxConcurrentDesktopLookups = 32
@@ -18,10 +19,6 @@ interface DesktopRankedRouteDependencies {
   rankedPlayers: Pick<RankedPlayerQueries, 'byId'>
   playerRefreshReservations: PlayerRefreshReservations
   requestAdmission: ActorAdmission
-}
-
-function clientIp(headers: Headers): string {
-  return headers.get('x-client-ip') ?? '0.0.0.0'
 }
 
 export function createDesktopRankedRoutes(dependencies: DesktopRankedRouteDependencies): Hono {
@@ -82,7 +79,7 @@ export function createDesktopRankedRoutes(dependencies: DesktopRankedRouteDepend
             resolveRequester: () =>
               admittableRequester(dependencies.requestAdmission, {
                 kind: 'desktop',
-                ip: clientIp(context.req.raw.headers),
+                ip: readClientIp(context.req.raw.headers),
               }),
           })
 

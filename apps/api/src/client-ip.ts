@@ -125,12 +125,7 @@ export function requestWithVerifiedClientIp(
   return new Request(request, { headers })
 }
 
-// serve.ts puts the verified address in x-client-ip before any route runs; the others are fallbacks
+// serve.ts puts the verified address in x-client-ip before any route runs
 export function readClientIp(headers: Headers): string {
-  return (
-    headers.get('x-client-ip') ??
-    headers.get('cf-connecting-ip') ??
-    headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    '0.0.0.0'
-  )
+  return headers.get('x-client-ip') ?? '0.0.0.0'
 }

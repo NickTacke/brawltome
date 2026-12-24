@@ -5,6 +5,7 @@ import type { AcceptOperationInput, AcceptOperationResult } from '@brawltome/que
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
+import { readClientIp } from '../client-ip'
 import {
   buildStateCookie,
   buildSteamStateCookie,
@@ -282,7 +283,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     }
 
     const idempotencyKey = createHash('sha256').update(responseNonce).digest('hex')
-    const clientIp = c.req.header('x-client-ip') ?? 'unknown'
+    const clientIp = readClientIp(c.req.raw.headers)
 
     const admissionKey = createHash('sha256')
       .update(`${authentication.account.id}:${clientIp}:${idempotencyKey}`)
