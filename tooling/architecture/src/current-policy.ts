@@ -153,5 +153,4 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/replay-viewer': ['@brawltome/match-drawing'],
   },
   deployedMigrations: deployedOrder,
-  exceptions: [],
 }

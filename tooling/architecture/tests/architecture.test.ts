@@ -429,72 +429,10 @@ describe('dependency architecture', () => {
     expect(readScripts('apps/api/package.json')?.['dead-letters']).toBe('bun src/dead-letter-cli.ts')
   })
 
-  it('passes the current repository with no exceptions', () => {
+  it('passes the current repository', () => {
     const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
     const result = checkArchitecture(repository, currentArchitecturePolicy)
 
     expect(result.violations).toEqual([])
-    expect(result.staleExceptions).toEqual([])
-    expect(result.appliedExceptions).toEqual([])
-  })
-
-  it('reports named temporary exceptions without allowing new import locations', () => {
-    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
-
-    const resultPolicy = {
-      ...policy,
-      exceptions: [
-        {
-          id: 'v2-site-imports-api-router',
-          rule: 'app-to-app' as const,
-          importer: '@fixture/site',
-          dependency: '@fixture/api',
-          files: ['apps/site/package.json', 'apps/site/src/violation.ts'] as [string, ...string[]],
-          reason: 'V2 clients still consume the API router type.',
-          issue: '#186',
-          expiresWhen: 'The transport contracts package owns AppRouter.',
-        },
-      ],
-    }
-
-    const result = checkArchitecture(fixture, resultPolicy)
-
-    expect(result.violations).toEqual([])
-    expect(result.appliedExceptions.map(({ id }) => id)).toEqual(['v2-site-imports-api-router'])
-
-    const driftedFixture = withImport('@fixture/site', '@fixture/api', {
-      dependency: '@fixture/api',
-      file: 'apps/site/src/new-api-import.ts',
-    })
-
-    expect(checkArchitecture(driftedFixture, resultPolicy).violations.map(({ rule }) => rule)).toContain('app-to-app')
-  })
-
-  it('rejects unscoped exceptions and reports partially stale file scopes', () => {
-    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
-
-    const exception = {
-      id: 'v2-site-imports-api-router',
-      rule: 'app-to-app' as const,
-      importer: '@fixture/site',
-      dependency: '@fixture/api',
-      files: ['apps/site/package.json', 'apps/site/src/violation.ts', 'apps/site/src/removed.ts'] as [
-        string,
-        ...string[],
-      ],
-      reason: 'V2 clients still consume the API router type.',
-      issue: '#186',
-      expiresWhen: 'The transport contracts package owns AppRouter.',
-    }
-
-    const partial = checkArchitecture(fixture, { ...policy, exceptions: [exception] })
-
-    const unscoped = checkArchitecture(fixture, {
-      ...policy,
-      exceptions: [{ ...exception, files: undefined } as never],
-    })
-
-    expect(partial.staleExceptions.map(({ id }) => id)).toEqual([exception.id])
-    expect(unscoped.violations.map(({ rule }) => rule)).toContain('app-to-app')
   })
 })

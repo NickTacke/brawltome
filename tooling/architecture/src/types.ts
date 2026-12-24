@@ -43,18 +43,6 @@ export interface ArchitectureRepository {
   workspaces: Workspace[]
 }
 
-export interface TemporaryArchitectureException {
-  id: string
-  rule: ArchitectureRule
-  importer: string
-  dependency?: string
-  files: [string, ...string[]]
-  importPath?: string
-  reason: string
-  issue: string
-  expiresWhen: string
-}
-
 export interface ArchitecturePolicy {
   roles: Record<string, WorkspaceRole>
   // sql schema name -> the module package that owns it
@@ -76,7 +64,6 @@ export interface ArchitecturePolicy {
   workspacePackageDependencies: Record<string, string[]>
   // migration identities production has applied; their sql can't change, so the cross-module sql rule skips them
   deployedMigrations: readonly string[]
-  exceptions: TemporaryArchitectureException[]
 }
 
 export interface ArchitectureViolation {
@@ -90,6 +77,4 @@ export interface ArchitectureViolation {
 
 export interface ArchitectureResult {
   violations: ArchitectureViolation[]
-  appliedExceptions: TemporaryArchitectureException[]
-  staleExceptions: TemporaryArchitectureException[]
 }

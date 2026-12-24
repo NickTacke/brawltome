@@ -8,7 +8,6 @@ import type {
   ArchitectureResult,
   ArchitectureViolation,
   SourceFile,
-  TemporaryArchitectureException,
   Workspace,
   WorkspaceRole,
 } from './types'
@@ -55,39 +54,7 @@ export function checkArchitecture(repository: ArchitectureRepository, policy: Ar
     ...checkDomainImports(repository.workspaces, policy),
   ]
 
-  const matchedFiles = new Map<TemporaryArchitectureException, Set<string>>()
-
-  const unexcepted = violations.filter((violation) => {
-    const exception = policy.exceptions.find((candidate) => matchesException(candidate, violation))
-
-    if (!exception || !violation.file) {
-      return true
-    }
-
-    const files = matchedFiles.get(exception) ?? new Set<string>()
-
-    files.add(violation.file)
-    matchedFiles.set(exception, files)
-
-    return false
-  })
-
-  const appliedExceptions = [...matchedFiles.keys()]
-
-  return {
-    violations: unexcepted,
-    appliedExceptions,
-    staleExceptions: policy.exceptions.filter((exception) => {
-      const files = matchedFiles.get(exception)
-
-      return (
-        !Array.isArray(exception.files) ||
-        exception.files.length === 0 ||
-        !files ||
-        exception.files.some((file) => !files.has(file))
-      )
-    }),
-  }
+  return { violations }
 }
 
 function checkExports(workspaces: Workspace[], policy: ArchitecturePolicy): ArchitectureViolation[] {
@@ -662,21 +629,4 @@ function findRelativeTarget(
 
     return absoluteTarget === workspaceRoot || absoluteTarget.startsWith(`${workspaceRoot}/`)
   })
-}
-
-function matchesException(exception: TemporaryArchitectureException, violation: ArchitectureViolation): boolean {
-  return (
-    exception.rule === violation.rule &&
-    exception.importer === violation.importer &&
-    optionalMatch(exception.dependency, violation.dependency) &&
-    Array.isArray(exception.files) &&
-    exception.files.length > 0 &&
-    violation.file !== undefined &&
-    exception.files.includes(violation.file) &&
-    optionalMatch(exception.importPath, violation.importPath)
-  )
-}
-
-function optionalMatch(expected: string | undefined, actual: string | undefined): boolean {
-  return expected === undefined || expected === actual
 }

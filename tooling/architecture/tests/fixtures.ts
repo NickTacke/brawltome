@@ -49,7 +49,6 @@ export const policy: ArchitecturePolicy = {
   workspaceRoleDependencies: {},
   workspacePackageDependencies: {},
   deployedMigrations: [],
-  exceptions: [],
 }
 
 const base: ArchitectureRepository = {
