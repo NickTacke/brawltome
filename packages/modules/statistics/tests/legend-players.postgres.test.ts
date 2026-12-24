@@ -69,6 +69,13 @@ async function boardOf(legend: string, input: { region?: 'EU' | 'US-E'; page?: n
   return call(legendPlayers, { legend, ...input }, internalCaller)
 }
 
+async function foundOn(legend: string, text: string, region?: 'EU' | 'US-E') {
+  const { legendPlayersFind } = createStatisticsProcedures(playerRuntime(database))
+  const rows = await call(legendPlayersFind, { legend, text, region }, internalCaller)
+
+  return rows.map(({ place, player }) => [place, player.brawlhallaId])
+}
+
 async function placesOf(...input: Parameters<typeof boardOf>) {
   const { standings } = await boardOf(...input)
 
@@ -210,7 +217,16 @@ describe("a legend's best players", () => {
     expect(await boardOf('kor')).toMatchObject({ players: 0, pages: 0, standings: [] })
   })
 
+  test('can be searched by name, place and Elo', async () => {
+    expect(await foundOn('ada', 'ann')).toEqual([[1, anna]])
+    expect(await foundOn('ada', '#3')).toEqual([[3, bram]])
+    expect(await foundOn('ada', '2000')).toEqual([[2, finn]])
+    expect(await foundOn('ada', '1', 'US-E')).toEqual([[1, bram]])
+    expect(await foundOn('sentinel', 'refreshed')).toEqual([])
+  })
+
   test('are not found for a legend that does not exist', async () => {
     await expect(boardOf('goku')).rejects.toMatchObject({ code: 'LEGEND_NOT_FOUND', status: 404 })
+    await expect(foundOn('goku', 'anna')).rejects.toMatchObject({ code: 'LEGEND_NOT_FOUND', status: 404 })
   })
 })

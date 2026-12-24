@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LegendLook } from '@brawltome/player'
 import { findLegend } from '../api/find-legend'
-import { boardPage, legendBoards } from '../domain/legend-boards'
+import { boardPage, findOnBoard, legendBoards } from '../domain/legend-boards'
 import { newestLooks } from '../domain/newest-looks'
 
 const ada = 14
@@ -77,6 +77,40 @@ describe('a legend board', () => {
         [2, 3],
       ],
     })
+  })
+})
+
+describe('a search on a legend board', () => {
+  const board = legendBoards([lookAt(1, 2000, { region: 'US-E' }), lookAt(2, 1950), lookAt(3, 1900)]).get(ada) ?? []
+
+  function found(find: Partial<Parameters<typeof findOnBoard>[1]['find']>, names: number[] = [], region = 'all') {
+    const search = {
+      region,
+      find: { name: '', place: null, rating: null, ...find },
+      namedIds: new Set(names),
+      limit: 2,
+    }
+
+    return findOnBoard(board, search).map(({ place, look }) => [place, look.brawlhallaId])
+  }
+
+  test('finds a place, and a rating or the first one below it', () => {
+    expect(found({ place: 2 })).toEqual([[2, 2]])
+    expect(found({ rating: 1950 })).toEqual([[2, 2]])
+    expect(found({ rating: 1940 })).toEqual([[3, 3]])
+    expect(found({ rating: 1800 })).toEqual([])
+    expect(found({ place: 4 })).toEqual([])
+  })
+
+  test('has the row of the number before the names, each once and no more than asked for', () => {
+    expect(found({ place: 3 }, [1, 2, 3])).toEqual([
+      [3, 3],
+      [1, 1],
+    ])
+  })
+
+  test('counts places within the region', () => {
+    expect(found({}, [1, 2], 'EU')).toEqual([[1, 2]])
   })
 })
 

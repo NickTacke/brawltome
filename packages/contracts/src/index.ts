@@ -118,6 +118,7 @@ export {
   leaderboardRecentMoverCount,
   leaderboardRecentMoversInputSchema,
   leaderboardRecentMoversOutputSchema,
+  leaderboardRegionSchema,
   leaderboardRegions,
   parseLeaderboardOutput,
   parseLeaderboardRecentActivityOutput,
@@ -129,6 +130,9 @@ export {
   type LegendPlayersContract,
   lastLegendPlayersPage,
   legendPlayersAnswerSchema,
+  legendPlayersFindCount,
+  legendPlayersFindInputSchema,
+  legendPlayersFindSchema,
   legendPlayersInputSchema,
   legendPlayersPageSize,
 } from './legend-players'

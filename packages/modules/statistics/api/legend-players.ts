@@ -1,73 +1,21 @@
 import { createKeyedOrInternalProcedure } from '@brawltome/api-keys'
-import type { LegendPlayerContract } from '@brawltome/contracts'
 import {
   everyRegion,
   legendPlayersAnswerSchema,
   legendPlayersInputSchema,
   legendPlayersPageSize,
 } from '@brawltome/contracts'
-import { createReadCache } from '@brawltome/foundation'
-import type { createSeasonStartsReader, PlayerRuntime } from '@brawltome/player'
-import { createPlayerStandingsReader } from '@brawltome/player'
-import type { BoardPage } from '../domain/legend-boards'
+import type { PlayerRuntime } from '@brawltome/player'
 import { boardPage } from '../domain/legend-boards'
-import type { PlayerDetails } from './describe-players'
-import { describePlayers } from './describe-players'
-import { findLegend } from './find-legend'
+import { findLegend, legendNotFound } from './find-legend'
 import { inputRules } from './input-rules'
-import { readLegendBoards } from './read-legend-boards'
-
-// season-picks stores new ratings this often
-const boardsLifetimeMs = 5 * 60 * 1000
-
-const legendNotFound = { status: 404, message: 'No legend has this name or id' }
-
-function mapStanding(standing: BoardPage['standings'][number], { player, tier }: PlayerDetails): LegendPlayerContract {
-  const { place, look, rating, peakRating, wins, games } = standing
-
-  return {
-    place,
-    player,
-    region: look.region,
-    rating,
-    peakRating,
-    wins,
-    games,
-    oneVsOne: { rating: look.rating, tier },
-    seenAt: look.observedAt.toISOString(),
-  }
-}
+import type { LegendBoardReader } from './legend-board-reader'
 
 // what the docs describe and our own site calls too. it only reads what we store
 export function createLegendPlayersProcedure(
   runtime: PlayerRuntime,
-  cachedSeasonStarts: ReturnType<typeof createSeasonStartsReader>,
+  { cachedBoards, describeStandings }: LegendBoardReader,
 ) {
-  const { database, logger } = runtime
-  const standingsReader = createPlayerStandingsReader(database, cachedSeasonStarts)
-
-  const cachedBoards = createReadCache(async () => {
-    try {
-      return await readLegendBoards(database, cachedSeasonStarts)
-    } catch (error) {
-      // the cache answers with the last good ones, so nobody would notice otherwise
-      logger.error('statistics.legend_boards.read_failed', error)
-
-      throw error
-    }
-  }, boardsLifetimeMs)
-
-  async function describeStandings(standings: BoardPage['standings']): Promise<LegendPlayerContract[]> {
-    const looks = standings.map(({ look }) => look)
-    const detailsById = await describePlayers(runtime, standingsReader, looks)
-
-    return standings.flatMap((standing) => {
-      const details = detailsById.get(standing.look.brawlhallaId)
-
-      return details ? [mapStanding(standing, details)] : []
-    })
-  }
-
   return createKeyedOrInternalProcedure(runtime, inputRules)
     .route({
       method: 'GET',

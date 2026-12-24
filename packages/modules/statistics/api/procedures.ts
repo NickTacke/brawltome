@@ -2,7 +2,9 @@ import { legendPicksSchema } from '@brawltome/contracts'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import type { PlayerRuntime } from '@brawltome/player'
 import { createSeasonStartsReader } from '@brawltome/player'
+import { createLegendBoardReader } from './legend-board-reader'
 import { createLegendPlayersProcedure } from './legend-players'
+import { createLegendPlayersFindProcedure } from './legend-players-find'
 import { readLegendPicks } from './read-legend-picks'
 
 // season-picks adds a few hundred players an hour, which barely moves a share
@@ -10,6 +12,7 @@ const picksLifetimeMs = 60 * 60 * 1000
 
 export function createStatisticsProcedures(runtime: PlayerRuntime) {
   const { database, logger } = runtime
+  const legendBoards = createLegendBoardReader(runtime, createSeasonStartsReader(database))
 
   // checked before it is kept, so an answer the route can't give never replaces a good one
   const cachedLegendPicks = createReadCache(async () => {
@@ -35,5 +38,9 @@ export function createStatisticsProcedures(runtime: PlayerRuntime) {
     .output(legendPicksSchema)
     .handler(() => cachedLegendPicks())
 
-  return { legendPicks, legendPlayers: createLegendPlayersProcedure(runtime, createSeasonStartsReader(database)) }
+  return {
+    legendPicks,
+    legendPlayers: createLegendPlayersProcedure(runtime, legendBoards),
+    legendPlayersFind: createLegendPlayersFindProcedure(database, legendBoards),
+  }
 }

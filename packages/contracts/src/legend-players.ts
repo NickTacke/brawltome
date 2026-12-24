@@ -1,4 +1,5 @@
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { boardFindTextSchema } from './board-find'
 import { everyRegion } from './ladder'
 import { legendReferenceSchema, namedPlayerSchema } from './players'
 import { z } from './zod'
@@ -68,6 +69,15 @@ export const legendPlayersInputSchema = z.object({
     .meta({ examples: ['EU'] }),
   page: z.int().min(1).max(lastLegendPlayersPage).optional().describe('From 1, which it is when left out'),
 })
+
+export const legendPlayersFindCount = 7
+
+// the search on our own page, so it is not part of the public api
+export const legendPlayersFindInputSchema = legendPlayersInputSchema
+  .pick({ legend: true, region: true })
+  .extend({ text: boardFindTextSchema })
+
+export const legendPlayersFindSchema = z.array(legendPlayerSchema).max(legendPlayersFindCount)
 
 export type LegendPlayersContract = z.infer<typeof legendPlayersAnswerSchema>
 export type LegendPlayerContract = LegendPlayersContract['standings'][number]
