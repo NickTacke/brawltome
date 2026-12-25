@@ -1,16 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import type { Clip } from '../src/components/match/page/clips/clip'
-import type { StoryMoment } from '../src/components/match/page/match-story'
-import { haltOfMoment, readMatchStory } from '../src/components/match/page/match-story'
+import type { StoryKo, StoryMoment } from '../src/components/match/page/match-story'
+import { readMatchStory } from '../src/components/match/page/match-story'
 import { momentLabel } from '../src/components/match/page/moments/MomentRow'
-import {
-  isShown,
-  neighbourOf,
-  momentOf as ownMoment,
-  progressAt,
-} from '../src/components/match/page/moments/moment-progress'
+import { neighbourOf, momentOf as ownMoment, progressAt } from '../src/components/match/page/moments/moment-progress'
 import { clipOfMoment } from '../src/components/match/page/player/moment-clip'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
+import { byPlayer, matchOptionsOf } from '../src/components/match/page/search/match-options'
+import { isShown } from '../src/components/match/page/search/search-option'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
 
 const story = readMatchStory(readInsights('duel-a'))
@@ -25,7 +22,7 @@ function momentOf(index: number, startMs: number, offsets: number[]): StoryMomen
     attacker: 1,
     victim: 2,
     damage: 10,
-    hits: offsets.map((offsetMs) => ({ code: 'nair', weapon: 'Sword', damage: 5, offsetMs, isTrue: false })),
+    hits: offsets.map((offsetMs) => ({ code: 'nAir', weapon: 'Sword', damage: 5, offsetMs, isTrue: false })),
     ko: null,
     lead: null,
   }
@@ -40,7 +37,54 @@ describe('the moments of a match', () => {
     expect(moments.filter((moment) => moment.hits.length > 0)).toHaveLength(story.openings.length)
   })
 
-  test('hold the KOs no opening is credited with in a 2v2', () => {
+  test('say a hit once, also when the KO came a while after it', () => {
+    const all = (['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const).map(readInsights)
+    const knockouts = all.flatMap(({ insights }) => insights.knockouts)
+
+    expect(knockouts.some(({ punishIndex, move }) => punishIndex === null && move !== null)).toBe(true)
+
+    for (const insights of all) {
+      const own = readMatchStory(insights)
+
+      const alone = own.moments.filter(({ hits, ko }) => hits.length === 0 && ko?.killer !== null && !ko?.isByTeammate)
+
+      expect(alone).toEqual([])
+      expect(own.moments.filter(({ ko }) => ko !== null)).toHaveLength(own.kos.length)
+    }
+  })
+
+  test('say it once however long the way to the blast line took', () => {
+    const insights = structuredClone(readInsights('doubles-b'))
+
+    const late = insights.insights.knockouts.find(
+      ({ punishIndex, move, isByTeammate }) => punishIndex === null && move !== null && !isByTeammate,
+    )
+
+    const hit = insights.insights.stage.marks.hits.findLast(
+      ({ target, timeMs }) => target === late?.victim && timeMs <= late.timeMs,
+    )
+
+    if (!late || !hit) {
+      throw new Error('doubles-b has no late KO')
+    }
+
+    const key = insights.insights.moments.find(({ knockout }) => knockout?.timeMs === late.timeMs)
+    const farMs = hit.timeMs + 6100
+
+    late.timeMs = farMs
+
+    if (key?.knockout) {
+      key.knockout.timeMs = farMs
+    }
+
+    const own = readMatchStory(insights)
+    const ko = own.kos.find(({ timeMs }) => timeMs === farMs)
+
+    expect(ko?.opening).not.toBeNull()
+    expect(own.moments.filter((moment) => moment.ko === ko)).toHaveLength(1)
+  })
+
+  test('hold the KOs no opening led to in a 2v2', () => {
     const team = readMatchStory(readInsights('doubles-b'))
     const alone = team.moments.filter((moment) => moment.ko && moment.hits.length === 0)
 
@@ -67,11 +111,12 @@ describe('the moments of a match', () => {
   })
 
   test('are kept by player and by KO', () => {
-    const slot = story.players[0]?.slot ?? null
-    const kept = moments.filter((moment) => isShown(moment, { slot, isKosOnly: true }))
+    const [player] = story.players
+    const picks = [byPlayer(player), ...matchOptionsOf(story).result.filter(({ key }) => key === 'ko')]
+    const kept = moments.filter((moment) => isShown(moment, picks))
 
     expect(kept.length).toBeGreaterThan(0)
-    expect(kept.every((moment) => moment.attacker === slot && moment.ko !== null)).toBe(true)
+    expect(kept.every((moment) => moment.attacker === player.slot && moment.ko !== null)).toBe(true)
   })
 
   test('are found for a clip by who hit whom, and when', () => {
@@ -80,6 +125,15 @@ describe('the moments of a match', () => {
 
     expect(ownMoment([onSecond, onThird], clip)).toBe(onThird)
     expect(ownMoment([onSecond, onThird], { ...clip, startMs: 1200 })).toBeNull()
+  })
+
+  test('of a string on two enemies are the one the clip halts on, not the later one with the KO', () => {
+    const ko = {} as StoryKo
+    const [onSecond, onThird] = [momentOf(0, 1000, [0]), { ...momentOf(1, 1300, [0]), victim: 3, ko }]
+    const clip = { attacker: 1, startMs: 1000, slots: [1, 2, 3], hits: onSecond.hits, ko, haltMs: 1000 } as Clip
+
+    expect(ownMoment([onSecond, onThird], clip)).toBe(onSecond)
+    expect(ownMoment([onSecond, onThird], { ...clip, haltMs: 1300 })).toBe(onThird)
   })
 
   test('are found for the clip of every card, which begins before the first hit', () => {
@@ -102,8 +156,7 @@ describe('the moments of a match', () => {
     for (const moment of team.moments.filter(({ hits }) => hits.length === 0)) {
       const { ko } = moment
 
-      expect(moment.startMs).toBe(ko?.flightFromMs ?? 0)
-      expect(haltOfMoment(moment)).toBe(ko?.killer === null ? ko.timeMs - 80 : moment.startMs)
+      expect(moment.startMs).toBe(ko?.killer === null ? ko.timeMs - 80 : (ko?.flightFromMs ?? 0))
     }
   })
 
@@ -121,18 +174,18 @@ describe('a KO by a teammate', () => {
   const teamKo = (from: typeof story) => from.kos.find((ko) => ko.killer === 4 && ko.victim === 3)
 
   test('is named by the move that hit the teammate, which only the replay has', () => {
-    expect(teamKo(readMatchStory(insights, readTeamHits(timeline)))).toMatchObject({ code: 'nlight', weapon: 'Axe' })
+    expect(teamKo(readMatchStory(insights, readTeamHits(timeline)))).toMatchObject({ code: 'nLight', weapon: 'Axe' })
   })
 
   test('has no move until the replay is there, and is not taken for a fall', () => {
     expect(teamKo(readMatchStory(insights))?.code).toBeNull()
   })
 
-  test('leaves sd to the KOs nobody is credited with', () => {
+  test('leaves SD to the KOs nobody is credited with', () => {
     const { kos } = readMatchStory(insights, readTeamHits(timeline))
 
     expect(kos.some((ko) => ko.killer === null)).toBe(true)
-    expect(kos.every((ko) => (ko.code === 'sd') === (ko.killer === null))).toBe(true)
+    expect(kos.every((ko) => (ko.code === 'SD') === (ko.killer === null))).toBe(true)
   })
 })
 
@@ -143,7 +196,7 @@ describe('what a screen reader says for a moment', () => {
 
   test('names a fall, a KO without an opening and an opening', () => {
     expect(labels.some((label) => /^1:02, Player A falls out at \d+$/.test(label))).toBe(true)
-    expect(labels.some((label) => /^0:38, Player D knocks out Player C: nlight, at \d+$/.test(label))).toBe(true)
+    expect(labels.some((label) => /^0:38, Player D knocks out Player C: nLight, at \d+$/.test(label))).toBe(true)
     expect(labels.some((label) => /^\d:\d\d, Player \w hits Player \w: \w.*, \d+, KO$/.test(label))).toBe(true)
     expect(labels.join()).not.toMatch(/sd|Nobody/)
   })

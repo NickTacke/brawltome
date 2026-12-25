@@ -10,7 +10,7 @@ const shownMoves = 3
 // a string can hold the same move twice, only its place tells them apart
 function placedMoves({ moves }: ListString) {
   return moves.slice(0, shownMoves).map(({ move, weapon }, index) => ({
-    code: insightCode(move),
+    code: insightCode(move, weapon),
     weapon,
     place: `${index}-${move}`,
     isNewWeapon: weapon !== '' && weapon !== moves[index - 1]?.weapon,

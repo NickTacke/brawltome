@@ -5,9 +5,10 @@ before it is still there at `/match/<id>?page=old`.
 
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
-  as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
-  KOs on the replay's seek line (`timeline/`), the small player that shows what a mark stands for (`clips/`), the
-  sections about everybody (`stats/`), and the part about one player (`player/`).
+  as it plays, with every attack pressed in it (`replay/`), the search over the openings (`search/`), what followed
+  what in a player's strings (`strings/`), the KOs on the replay's seek line (`timeline/`), the small player that
+  shows what a mark stands for (`clips/`), the sections about everybody (`stats/`), and the part about one player
+  (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -53,6 +54,9 @@ each stock, or in grey who fell. `timeline/ko-places.ts` keeps the faces off eac
 of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was at shows in the replay's corner, and over the line for the moment pointed at. A KO opens the
 small player like any other mark, but on a phone, where they stand too close for a finger.
 
+Moves are written as players write them, such as `dAir` and `nLight` (`replay/cast-code.ts`), and a gadget by what it
+is. A greatsword string is written as the light attacks that were pressed for it.
+
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.
 
@@ -63,9 +67,24 @@ dropped follow-ups come from the replay's presses; a match without its timeline 
 ## Watching one hit
 
 A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
-hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in
-`match-story.ts`). A fall halts just before the KO, while the player is still drawn. Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
-others.
+hit of an opening, or the one that was searched for (`foundAtMs` in `search/search-option.ts`), and for a KO the one
+that took the stock (`haltOf` in `clips/clip.ts`). A fall halts just before the KO, while the player is still drawn.
+Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the others.
+
+A KO belongs to the opening whose last hit sent the player out, also when the insights credit none because the way to the
+blast line took a while. So every hit is in the list once, and only falls and KOs by a teammate stand there without an
+opening.
+
+## Searching the openings
+
+The field over the openings narrows the list by what landed, how it ended, what the enemy was caught in and, with more
+than two players, who was hit (`search/`). Only what happened in the match is offered, each with how many openings it
+leaves. A pick replaces the one of its own group, and picks of different groups narrow the list together
+(`search/search-option.ts`). The faces and the KOs button under the field are such picks too.
+
+What is found is marked on the timeline, which then shows only the KOs among it, and the replay's previous and next
+buttons go through it, halting on the move that was searched for. Under a finger the menu is a sheet from the bottom, so
+the keyboard only comes when its field is pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
 
 ## One player
 
@@ -75,7 +94,8 @@ first hit came, which the insights record as its lead: attacking, in the air, on
 stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they cost
 (`player/fixes.ts`). The openings the player won are grouped the same way by what the enemy was doing, each with the
 moves that got in, and the stocks taken come last: "What worked" (`player/wins.ts`). Every opening is listed, also a
-way that happened once, so the two add up to the player's neutral.
+way that happened once, so the two add up to the player's neutral. Early stocks, missed kill chances and stocks taken
+are openings of those same ways, so their lines have no damage of their own (`isCountedElsewhere`).
 
 Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand large beside
 it, or under its line on a narrow page (`player/FindingBoard.tsx`). A picture plays its time in the replay as one of the

@@ -2,6 +2,7 @@ import type { ArtAdapter, Match, OverlayName, Overlays } from '@brawltome/match-
 import { OVERLAY_NAMES } from '@brawltome/match-drawing'
 import { timeAt } from '@brawltome/replay-core'
 import { lineSeek } from '../hooks/clip-steering'
+import type { Skip } from '../hooks/skips'
 import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
@@ -13,6 +14,7 @@ import type { SeekTrack } from './PageTrack'
 import type { DrawMoment, ReplayFile } from './SaveMenu'
 import { SaveLine, SaveMenu } from './SaveMenu'
 import { SeekStrip } from './SeekStrip'
+import { SkipButtons } from './SkipButtons'
 import { SpeedMenu } from './SpeedMenu'
 import type { StageNoteContent } from './StageNote'
 import { BarNote } from './StageNote'
@@ -52,6 +54,8 @@ type ControlsProps = {
   // the match's own art; none while it is still drawn, or when it never will be
   art: ArtAdapter | undefined
   playback: Playback
+  // none for a match with nothing to go to
+  skip: Skip | undefined
   knockouts: Knockout[]
   marked: TrackMarkers
   fullscreen: Fullscreen
@@ -146,6 +150,7 @@ export function Controls(props: ControlsProps) {
       >
         {playback.playing ? <PauseIcon /> : <PlayIcon />}
       </button>
+      {props.skip ? <SkipButtons skip={props.skip} /> : null}
       <Clock match={props.match} playback={playback} />
       {props.note && !saving ? <BarNote {...props.note} /> : null}
       <SeekLine {...props} />

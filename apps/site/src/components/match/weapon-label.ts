@@ -6,6 +6,9 @@ const weaponLabels: Record<string, string> = {
   Katar: 'Katars',
   Chakram: 'Chakrams',
   Unarmed: 'Unarmed',
+  ProxMine: 'Mine',
+  HomingBoomerang: 'Boomerang',
+  SpawnBotFlyby: 'Sidekick',
 }
 
 export function weaponLabel(weapon: string): string {

@@ -243,12 +243,13 @@ export const VIEWER_CSS = withFallbacks(`
   transition: color 150ms, background-color 150ms;
 }
 .btv-button:hover, .btv-button[aria-expanded='true'] { background: var(--btv-control-hover); color: var(--btv-text); }
-.btv-button:disabled { cursor: default; color: var(--btv-muted); opacity: 0.5; }
-.btv-button:disabled:hover { background: transparent; }
+.btv-button:is(:disabled, [aria-disabled='true']) { cursor: default; color: var(--btv-muted); opacity: 0.5; }
+.btv-button:is(:disabled, [aria-disabled='true']):hover { background: transparent; }
 .btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-toggle:has(:focus-visible) {
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
 .btv-icon-button, .btv-menu-button { padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btv-skips { display: flex; gap: 2px; margin-left: -6px; }
 .btv-play, .btv:fullscreen .btv-play:not(:hover) { color: var(--btv-text); }
 /* the one thing to press where something failed: the page's raised button */
 .btv-raised {
@@ -454,6 +455,11 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-controls { gap: 4px; padding: 0 4px; }
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
+  .btv-skips { margin-left: 0; }
+  .btv-skips .btv-button { width: 44px; height: 48px; }
+  .btv-controls > .btv-play, .btv-bar-end .btv-button:is(.btv-icon-button, .btv-menu-button) { min-width: min(44px, 11.5cqw); height: 44px; }
+  /* those lines need the room */
+  .btv-controls:has(.btv-bar-note, .btv-save-line) .btv-skips { display: none; }
   .btv-bar-end { margin-left: 0; }
   /* the page's own line is the stage's bottom edge, as the bar has no room for one. picking a clip needs a row */
   .btv-controls:has(.btv-seek-page) .btv-bar-end { margin-left: auto; }
