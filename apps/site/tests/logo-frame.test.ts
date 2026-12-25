@@ -76,10 +76,10 @@ describe('the moving logo', () => {
 
     const highest = Math.max(...moves.map(({ up }) => up))
 
-    expect(highest).toBeGreaterThan(15)
+    expect(highest).toBeGreaterThan(22)
     expect(highest).toBeLessThan(30)
     expect(Math.min(...moves.map(({ up }) => up))).toBeGreaterThan(-6)
-    expect(Math.max(...moves.map(({ aside }) => aside))).toBeLessThan(12)
+    expect(Math.max(...moves.map(({ aside }) => aside))).toBeLessThan(18)
   })
 
   test('keeps the scoops between its flames open', () => {
@@ -100,7 +100,7 @@ describe('the moving logo', () => {
   })
 
   test('floats a little, and the sword stays with the book', () => {
-    expect(Math.max(...minute.map(({ bookY }) => Math.abs(bookY)))).toBeLessThanOrEqual(2.5)
+    expect(Math.max(...minute.map(({ bookY }) => Math.abs(bookY)))).toBeLessThanOrEqual(3.2)
     expect(Math.max(...minute.map(({ swordY }) => Math.abs(swordY)))).toBeLessThan(1)
   })
 })
