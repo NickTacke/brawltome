@@ -193,7 +193,7 @@ function DownloadLink({ file }: { file: ReplayFile }) {
       download={file.fileName}
       aria-label="Download the replay"
       title="Download the replay"
-      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-raised text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] max-lg:size-11"
+      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-raised text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] max-lg:size-11 max-md:sideways:col-start-2 max-md:sideways:row-start-4 max-md:sideways:mt-3 max-md:sideways:ml-4"
     >
       <DownloadMinimalistic className="size-5" aria-hidden />
     </a>
@@ -212,8 +212,11 @@ export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
         <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4 sideways:col-span-1 sideways:col-start-2 sideways:row-start-2 max-md:sideways:row-start-3 sideways:border-b-0 sideways:pt-4 sideways:pr-3 sideways:pb-0">
           {hasStandings(story) ? <Standings story={story} /> : <Versus story={story} />}
         </div>
-        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:justify-between max-lg:pr-16 max-lg:pl-3 sideways:col-start-2 sideways:row-start-3 sideways:h-12 sideways:self-end sideways:pr-3 sideways:pl-4 max-md:sideways:row-start-1 max-md:sideways:h-19 max-md:sideways:pt-5 max-md:sideways:pr-16">
-          <WipBadge isBesideButton />
+        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:justify-between max-lg:pr-16 max-lg:pl-3 sideways:col-start-2 sideways:row-start-3 sideways:h-12 sideways:self-end sideways:pr-3 sideways:pl-4 max-md:sideways:contents">
+          {/* beside the site's menu there is room for the badge only, so the download goes under the result */}
+          <span className="flex items-center max-md:sideways:col-start-2 max-md:sideways:row-start-1 max-md:sideways:h-19 max-md:sideways:pt-5 max-md:sideways:pl-4">
+            <WipBadge isBesideButton />
+          </span>
           {replayFile ? <DownloadLink file={replayFile} /> : null}
         </div>
       </div>

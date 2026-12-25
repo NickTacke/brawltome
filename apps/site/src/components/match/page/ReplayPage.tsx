@@ -43,7 +43,7 @@ const heroColumns =
 // stage is as high as the screen lets it be with its controls, and the header stands in the room beside it. svh, as the
 // stage would grow under the finger when the browser's bars go
 const stageColumn =
-  'min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr] sideways:grid-cols-[minmax(0,calc((100svh-48px)*16/9))_minmax(10rem,1fr)] sideways:grid-rows-[auto_auto_1fr]'
+  'min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr] sideways:grid-cols-[minmax(0,calc((100svh-48px)*16/9))_minmax(10rem,1fr)] sideways:grid-rows-[auto_auto_1fr_auto]'
 
 // the replay and what goes with it lie on a slightly darker ground than the page, so what the match says begins where it ends
 const theatre = 'border-b border-line bg-(--ground) [--ground:color-mix(in_oklab,var(--color-ink)_92%,black)]'
@@ -147,7 +147,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 />
                 <div
                   ref={stageRef}
-                  className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-3 sideways:row-start-1"
+                  className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
                 >
                   <MatchStage
                     ref={setViewer}
