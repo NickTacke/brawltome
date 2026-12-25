@@ -1,5 +1,5 @@
 import type { PlayerRankedProfileContract, SeasonStartContract } from '@brawltome/contracts'
-import { bandAt, tierOrBand } from './player-format'
+import { bandAt, isValhallan, tierOrBand } from './player-format'
 
 type RatingHistory = NonNullable<PlayerRankedProfileContract['snapshot']>['ratingHistory']
 
@@ -74,8 +74,16 @@ export function lastPoint(points: ChartPoint[]): ChartPoint {
   return last
 }
 
-// a peak from between two readings can be in a higher rank than either of them
-function tierOfPeak(highest: ChartPoint, peak: number): string | null {
+// a peak from between two readings can be in a higher rank than either of them. Valhallan goes by place, so it can come at
+// a lower rating than the peak
+function highestTier(points: ChartPoint[], peak: number): string | null {
+  const valhallan = points.find(({ tier }) => isValhallan(tier))
+
+  if (valhallan) {
+    return valhallan.tier
+  }
+
+  const highest = highestPoint(points)
   const reached = bandAt(peak)
 
   return bandAt(highest.rating) === reached ? highest.tier : reached.name
@@ -86,7 +94,7 @@ export function seasonTotals({ points }: Pick<Season, 'points'>) {
   const peak = Math.max(...points.map((point) => Math.max(point.rating, point.peakRating)))
 
   return {
-    tier: tierOfPeak(highestPoint(points), peak),
+    tier: highestTier(points, peak),
     peak,
     wins: last.wins,
     games: last.games,
