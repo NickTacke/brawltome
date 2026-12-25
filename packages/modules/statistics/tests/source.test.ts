@@ -17,46 +17,26 @@ const ranked = {
 }
 
 describe('ranked evidence from V1', () => {
-  test('accepts ranked_1v1 evidence for the requested player', () => {
+  test('reads the rating and legends of the requested player', () => {
     expect(decodeRankedEvidence(ranked, playerId)).toEqual({
-      brawlhallaId: playerId,
-      games: 20,
-      wins: 12,
       rating: 2100,
-      peakRating: 2200,
-      tier: 'Diamond',
-      region: 'EU',
-      legends: [{ legendId: 3, games: 10, wins: 6, rating: 2050, peakRating: 2150, tier: 'Diamond' }],
+      legends: [{ legendId: 3, games: 10, wins: 6, rating: 2050, peakRating: 2150 }],
     })
   })
 
-  test('preserves an omitted top-level ranked tier as unknown', () => {
-    const { tier: _omitted, ...withoutTier } = ranked
-
-    expect(decodeRankedEvidence(withoutTier, playerId)).toMatchObject({
-      brawlhallaId: playerId,
-      tier: null,
-      legends: [{ tier: 'Diamond' }],
-    })
-
-    expect(() => decodeRankedEvidence({ ...withoutTier, tier: 1 }, playerId)).toThrow('tier')
-  })
-
-  test('treats a missing or blank legend tier as unknown', () => {
+  test('reads a player whose region is blank and whose tiers are missing or blank', () => {
+    const { tier: _playerTier, ...playerWithoutTier } = ranked
     const [legend] = ranked.legends
-    const { tier: _omitted, ...legendWithoutTier } = legend
+    const { tier: _legendTier, ...legendWithoutTier } = legend
 
     for (const sourceLegend of [legendWithoutTier, { ...legend, tier: null }, { ...legend, tier: '' }]) {
-      const decoded = decodeRankedEvidence({ ...ranked, legends: [sourceLegend] }, playerId)
+      const payload = { ...playerWithoutTier, region: '', legends: [sourceLegend] }
 
-      expect(decoded.legends[0]?.tier).toBeNull()
+      expect(decodeRankedEvidence(payload, playerId)).toEqual({
+        rating: 2100,
+        legends: [{ legendId: 3, games: 10, wins: 6, rating: 2050, peakRating: 2150 }],
+      })
     }
-  })
-
-  test('still rejects a legend tier of the wrong type', () => {
-    const [legend] = ranked.legends
-
-    expect(() => decodeRankedEvidence({ ...ranked, legends: [{ ...legend, tier: 7 }] }, playerId)).toThrow('tier')
   })
 
   test.each([

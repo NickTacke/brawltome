@@ -2,8 +2,8 @@ import type { LeaderboardRecentActivityOutput } from '@brawltome/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { FilterSelect } from '../components/FilterSelect'
 import { bracketOptions } from '../components/home/home-filters'
-import { LoadError } from '../components/LoadError'
 import { Pager } from '../components/Pager'
+import { LoadError } from '../components/page-message/LoadError'
 import { QueueBody } from '../components/queue/QueueBody'
 import { QueueMovers, QueueMoversSkeleton } from '../components/queue/QueueMovers'
 import { hasPager, rowNoun, spanLabel } from '../components/queue/queue-format'
@@ -128,5 +128,5 @@ function QueuePager({ view, onPage }: { view: AvailableView; onPage: (page: numb
 }
 
 function QueueLoadError() {
-  return <LoadError title="The queue couldn't be loaded" retryHref="/queue" />
+  return <LoadError title="The queue couldn't be loaded" />
 }

@@ -2,30 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { AdmissionConfig, FailureDecision, JobDefinition, Lease, WorkClass } from '@brawltome/queue'
+import type { FailureDecision, JobDefinition, Lease } from '@brawltome/queue'
 import { createJobRegistry, createPostgresRefreshOperations, defineJob, queueModule, runOneJob } from '@brawltome/queue'
-import { createPassthroughJobContract, runJobOnce, testJobContract } from '@brawltome/queue/testing'
+import { createPassthroughJobContract, runJobOnce, testAdmission, testJobContract } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-
-const admission: AdmissionConfig = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 2,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 5,
-    leaderboard: 4,
-    'global-statistics': 3,
-    projection: 2,
-    maintenance: 1,
-  },
-}
 
 const sourceOutage = Object.assign(new Error('Brawlhalla is in maintenance'), {
   status: 503,
@@ -112,7 +92,13 @@ async function readOperation(operationId: string) {
 }
 
 function runOptions(overrides: Partial<Parameters<typeof runOneJob>[3]> = {}) {
-  return { leaseMs: 30_000, retryDelayMs: 1_000, sourceUnavailableRetryMs: 60_000, admission, ...overrides }
+  return {
+    leaseMs: 30_000,
+    retryDelayMs: 1_000,
+    sourceUnavailableRetryMs: 60_000,
+    admission: testAdmission,
+    ...overrides,
+  }
 }
 
 describe('createJobRegistry', () => {
@@ -120,15 +106,6 @@ describe('createJobRegistry', () => {
     const job = testJob({ run: async () => 'succeeded' })
 
     expect(() => createJobRegistry([job, job])).toThrow('test-job')
-  })
-
-  test('createJobRegistry throws on an unknown work class', () => {
-    const job = {
-      ...testJob({ run: async () => 'succeeded' }),
-      workClasses: ['nightly'] as unknown as readonly WorkClass[],
-    }
-
-    expect(() => createJobRegistry([job])).toThrow('nightly')
   })
 
   test('a registry names the kind it has no job for', () => {
@@ -395,7 +372,6 @@ describe('runJobOnce', () => {
           return 'succeeded'
         },
       }),
-      { admission },
     )
 
     expect(outcome).toBe('succeeded')

@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
+import { getPlayerMembership } from '../db/get-player-membership'
 import { createPostgresClans } from '../index'
-import { processRefreshClan, processRefreshClanSection } from '../jobs/refresh-clan'
+import type { ClanRefreshResult, ClanSource } from '../jobs/refresh-clan'
+import { processRefreshClanSection } from '../jobs/refresh-clan'
 import { clanTestModules } from './test-modules'
 
 let database: TestDatabase
@@ -33,6 +35,14 @@ const alpha = {
   guild_points: '900719925474099377777',
 }
 
+// a visitor's refresh has both sections, and one failing leaves the other published
+async function refreshBothSections(source: ClanSource): Promise<ClanRefreshResult[]> {
+  return Promise.all([
+    processRefreshClanSection(clans, source, 990070, 'profile'),
+    processRefreshClanSection(clans, source, 990070, 'roster'),
+  ])
+}
+
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'clan_refresh', modules: clanTestModules })
   clans = createPostgresClans(database)
@@ -44,13 +54,10 @@ afterAll(async () => {
 
 describe('Clans PostgreSQL capability', () => {
   test('publishes independently and preserves exact decimal XP through partial failures', async () => {
-    await processRefreshClan(
-      {
-        clans,
-        source: { getGuildStatsV1: async () => stats(), getGuildMembersV1: async () => roster([alpha]) },
-      },
-      990070,
-    )
+    await refreshBothSections({
+      getGuildStatsV1: async () => stats(),
+      getGuildMembersV1: async () => roster([alpha]),
+    })
 
     const first = await clans.getById(990070)
 
@@ -58,26 +65,16 @@ describe('Clans PostgreSQL capability', () => {
     expect(first?.clanLifetimeXp).toBe('1801439850948198711110')
     expect(first?.members[0].xp).toBe('900719925474099388888')
 
-    expect(await clans.getPlayerMembership(1001)).toMatchObject({
-      clanId: 990070,
-      clanName: 'Canonical',
-      personalXp: '900719925474099388888',
-    })
+    expect(await getPlayerMembership(database, 1001)).toMatchObject({ clanId: 990070, clanName: 'Canonical' })
 
     const rosterSuccess = first?.roster?.lastSuccessAt
 
-    const result = await processRefreshClan(
-      {
-        clans,
-        source: {
-          getGuildStatsV1: async () => stats('Updated'),
-          getGuildMembersV1: async () => {
-            throw new Error('timeout')
-          },
-        },
+    const result = await refreshBothSections({
+      getGuildStatsV1: async () => stats('Updated'),
+      getGuildMembersV1: async () => {
+        throw new Error('timeout')
       },
-      990070,
-    )
+    })
 
     const partial = await clans.getById(990070)
 
@@ -98,18 +95,12 @@ describe('Clans PostgreSQL capability', () => {
 
     expect(partial?.roster?.checkedAt?.getTime()).toBeGreaterThanOrEqual(rosterSuccess?.getTime() ?? 0)
 
-    await processRefreshClan(
-      {
-        clans,
-        source: {
-          getGuildStatsV1: async () => {
-            throw new Error('malformed profile')
-          },
-          getGuildMembersV1: async () => roster([alpha]),
-        },
+    await refreshBothSections({
+      getGuildStatsV1: async () => {
+        throw new Error('malformed profile')
       },
-      990070,
-    )
+      getGuildMembersV1: async () => roster([alpha]),
+    })
 
     const inversePartial = await clans.getById(990070)
 
@@ -381,7 +372,7 @@ describe('Clans PostgreSQL capability', () => {
 
     await clans.publishRoster(990071, [member], newer, { source: 'v1-guild-members', outcome: 'success' })
     await clans.publishRoster(990073, [member], older, { source: 'v1-guild-members', outcome: 'success' })
-    expect(await clans.getPlayerMembership(2001)).toMatchObject({ clanId: 990071 })
+    expect(await getPlayerMembership(database, 2001)).toMatchObject({ clanId: 990071 })
   })
 
   test('persists the exact 41-digit sum of maximum 40-digit source XP operands', async () => {
@@ -522,17 +513,14 @@ describe('Clans PostgreSQL capability', () => {
     const successAt = (await clans.getById(990070))?.roster?.lastSuccessAt
 
     for (const getGuildMembersV1 of failures) {
-      await processRefreshClan({ clans, source: { getGuildStatsV1: async () => null, getGuildMembersV1 } }, 990070)
+      await refreshBothSections({ getGuildStatsV1: async () => null, getGuildMembersV1 })
       const preserved = await clans.getById(990070)
 
       expect(preserved?.members).toHaveLength(1)
       expect(preserved?.roster?.lastSuccessAt).toEqual(successAt)
     }
 
-    await processRefreshClan(
-      { clans, source: { getGuildStatsV1: async () => null, getGuildMembersV1: async () => roster([]) } },
-      990070,
-    )
+    await refreshBothSections({ getGuildStatsV1: async () => null, getGuildMembersV1: async () => roster([]) })
 
     expect((await clans.getById(990070))?.members).toHaveLength(0)
   })

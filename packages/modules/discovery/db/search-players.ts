@@ -1,6 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
 import type { PlayerSearchHit, PlayerSearchTerm } from '../domain/model'
-import { brawlhallaIdFrom, normalizeDiscoveryTerm } from '../domain/model'
+import { brawlhallaIdFrom } from '../domain/model'
 
 type PlayerHitRow = {
   entity_id: number
@@ -39,16 +39,16 @@ async function findPlayerById(client: Sql, brawlhallaId: number): Promise<Player
   return row ? playerHit(row, null) : null
 }
 
-// the player whose brawlhalla id was typed, then the players whose name fits
-export async function searchPlayers(client: Sql, rawQuery: string): Promise<PlayerSearchHit[]> {
-  const brawlhallaId = brawlhallaIdFrom(rawQuery)
+// the player whose brawlhalla id was typed, then the players whose name fits. expects a normalized query
+export async function searchPlayers(client: Sql, query: string): Promise<PlayerSearchHit[]> {
+  const brawlhallaId = brawlhallaIdFrom(query)
 
   if (brawlhallaId === null) {
-    return searchPlayersByName(client, rawQuery)
+    return searchPlayersByName(client, query)
   }
 
   const [namedPlayers, playerWithId] = await Promise.all([
-    searchPlayersByName(client, rawQuery),
+    searchPlayersByName(client, query),
     findPlayerById(client, brawlhallaId),
   ])
 
@@ -61,13 +61,7 @@ export async function searchPlayers(client: Sql, rawQuery: string): Promise<Play
   return [playerWithId, ...otherPlayers].slice(0, largestPlayerCount)
 }
 
-async function searchPlayersByName(client: Sql, rawQuery: string): Promise<PlayerSearchHit[]> {
-  const query = normalizeDiscoveryTerm(rawQuery)
-
-  if ([...query].length < 2) {
-    return []
-  }
-
+async function searchPlayersByName(client: Sql, query: string): Promise<PlayerSearchHit[]> {
   const upperBound = `${query}\u{10ffff}`
 
   const rows = await client<Array<PlayerHitRow & { term_kind: PlayerSearchTerm['kind']; display_term: string }>>`

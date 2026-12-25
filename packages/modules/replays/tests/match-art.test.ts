@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { artAddressesOf } from '../art-addresses'
-import { artPackKey, manifestKey } from '../keys'
+import { artAddressesOf } from '../domain/art/art-addresses'
+import { artPackKey, manifestKey } from '../domain/keys'
 import { createMatchArt } from '../match-art'
 import { fakePackedExport } from './fixtures/art'
 import { createMemoryObjectStore } from './testing'

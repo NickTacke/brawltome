@@ -54,8 +54,6 @@ const clanProfileShape = {
 
 export const clanProfileSchema = z.object(clanProfileShape).strict().meta({ id: 'ClanProfile' })
 
-export const nullableClanProfileSchema = clanProfileSchema.nullable()
-
 export const playerClanMembershipSchema = z
   .object({
     clanId: clanIdSchema,
@@ -70,12 +68,13 @@ export const playerClanMembershipSchema = z
 
 export const clanByIdInputSchema = z.object({ id: clanIdSchema }).strict()
 
-export const clanRefreshInputSchema = z
+const clanRefreshInputSchema = z
   .object({
     id: clanIdSchema,
     turnstileToken: z.string().max(2_048).optional(),
   })
   .strict()
+
 export const discordClanRefreshInputSchema = z
   .object({
     id: clanIdSchema,

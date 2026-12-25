@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { LoadError } from '../components/LoadError'
+import { LoadError } from '../components/page-message/LoadError'
 import { StatsPage } from '../components/stats/StatsPage'
 import { getStats } from '../server/stats'
 
@@ -15,5 +15,5 @@ function Stats() {
 }
 
 function StatsLoadError() {
-  return <LoadError title="The statistics couldn't be loaded" retryHref="/stats" />
+  return <LoadError title="The statistics couldn't be loaded" />
 }

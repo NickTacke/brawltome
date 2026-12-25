@@ -46,7 +46,7 @@ export const discordUserIdSchema = z
     return snowflake > 0n && snowflake <= MAX_DISCORD_SNOWFLAKE
   }, 'must be a positive unsigned 64-bit Discord snowflake')
 
-export const playerRefreshInputSchema = z
+const playerRefreshInputSchema = z
   .object({ id: brawlhallaIdSchema, turnstileToken: z.string().max(2_048).optional() })
   .strict()
 

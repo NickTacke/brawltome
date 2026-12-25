@@ -1,5 +1,5 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { MAX_ATTEMPTS } from './limits'
+import { MAX_ATTEMPTS } from './domain/limits'
 
 // every answer from the worker about an art job is fenced by its lease, as for parse jobs, so an attempt that lost
 // its lease can't end or overwrite a newer one

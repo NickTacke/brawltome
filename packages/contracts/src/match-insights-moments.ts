@@ -72,7 +72,7 @@ const leadSchema = z
   })
   .strict()
 
-export const momentClasses = ['team-ko', 'fall', 'early-ko', 'ko', 'big', ...leadKinds] as const
+const momentClasses = ['team-ko', 'fall', 'early-ko', 'ko', 'big', ...leadKinds] as const
 
 // the weapon is the game's own name for it, for its icon; the name is the move alone, the move both together
 const momentHitSchema = z
@@ -104,7 +104,7 @@ const momentSchema = z
 // a dodge or a weapon throw, for the lanes of the replay's timeline
 const playerActionSchema = z.object({ slot, timeMs, type: z.enum(['dodge', 'throw']) }).strict()
 
-export const reviewScopes = ['key', 'taken', 'dealt', 'kos'] as const
+const reviewScopes = ['key', 'taken', 'dealt', 'kos'] as const
 
 // one moment a review of one player's match stops at: key moments are their KOs and big punishes either way
 const reviewStopSchema = z.object({ slot, scope: z.enum(reviewScopes), momentKey: z.string(), timeMs }).strict()
@@ -112,7 +112,6 @@ const reviewStopSchema = z.object({ slot, scope: z.enum(reviewScopes), momentKey
 export { knockoutSchema, momentSchema, playerActionSchema, punishSchema, reviewStopSchema }
 
 export type PunishCause = (typeof punishCauses)[number]
-export type PunishHit = z.infer<typeof punishHitSchema>
 export type Punish = z.infer<typeof punishSchema>
 export type Knockout = z.infer<typeof knockoutSchema>
 export type KoZone = Knockout['zone']

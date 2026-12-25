@@ -1,0 +1,60 @@
+import { isSheetPath } from './art-paths'
+
+// a format 4 art group (art/<fingerprint>.json), a pre-drawn set or a match's own group beside sets, names its sheets
+// and their weight sheets (ArtGroupFormat4 in packages/replay-art/src/format.ts). it is stored only once the bucket
+// holds them, so a stored set file means a whole set: predraw sends a set's sheets before its file. format 3 groups
+// are stored as they were, unchecked
+
+const SETS_FORMAT = 4
+
+// a group of any format but 4 names no sheets
+export function readArtGroupSheets(group: Record<string, unknown>): { paths: string[] } | { reason: string } {
+  if (group.format !== SETS_FORMAT) {
+    return { paths: [] }
+  }
+
+  if (!Array.isArray(group.sheets)) {
+    return { reason: "the art group's sheets are not a list" }
+  }
+
+  const paths: string[] = []
+
+  for (const [index, sheet] of group.sheets.entries()) {
+    const sheetPaths = sheetAndWeights(sheet)
+
+    if (!sheetPaths) {
+      return { reason: `the art group's sheets.${index} does not name sheet files` }
+    }
+
+    paths.push(...sheetPaths)
+  }
+
+  return { paths: [...new Set(paths)] }
+}
+
+// null when one isn't a sheet path
+function sheetAndWeights(sheet: unknown): string[] | null {
+  if (!isRecord(sheet) || !isSheetPath(sheet.src)) {
+    return null
+  }
+
+  if (sheet.weights === undefined) {
+    return [sheet.src]
+  }
+
+  if (!Array.isArray(sheet.weights)) {
+    return null
+  }
+
+  const weights = sheet.weights.map((weight) => (isRecord(weight) ? weight.src : null))
+
+  if (!weights.every(isSheetPath)) {
+    return null
+  }
+
+  return [sheet.src, ...weights]
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}

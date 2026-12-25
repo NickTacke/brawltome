@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import { cleanupReplayFiles } from '../file-cleanup'
 import { claimJob } from '../jobs'
-import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
+import { inspectReplayQueue } from '../queue-inspection'
+import { noteWorkerReport } from '../worker-report'
 import { fakeReplay } from './fixtures/replays'
 import { createMemoryObjectStore, replaysTestModules } from './testing'
 
@@ -90,9 +92,8 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
 
     await database.sql`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${expired.digest}`
 
-    const report = await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
+    await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
 
-    expect(report.isNewBuild).toBe(true)
     expect(await reparseJobs()).toBe(1)
   })
 
@@ -128,17 +129,20 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
       await database.sql.unsafe('DROP FUNCTION replays.refuse_job() CASCADE')
     }
 
-    expect((await noteWorkerReport(deps, report)).isNewBuild).toBe(true)
+    await noteWorkerReport(deps, report)
+
     expect(await reparseJobs()).toBe(1)
   })
 
   test('the same build reported twice queues nothing more', async () => {
+    const report = { build: 'dev-2', patches: ['11.00'], artFormat: null }
+
+    await noteWorkerReport(deps, report)
+
+    // a match of another build, which a new build would play again
     await storedReplay({ patch: '11.00', build: 'dev-1' })
-    await noteWorkerReport(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
+    await noteWorkerReport(deps, report)
 
-    const again = await noteWorkerReport(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
-
-    expect(again.isNewBuild).toBe(false)
     expect(await reparseJobs()).toBe(0)
   })
 
