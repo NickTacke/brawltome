@@ -13,8 +13,9 @@ import type { Moment } from '../picture/between-steps'
 import { createBetweenSteps } from '../picture/between-steps'
 import type { LookReader } from '../picture/match-of-look'
 
-// how long a verdict or a knockout stays before the combo starts over, and how long nothing pressed takes to
+// how long a verdict or a knockout stays before the combo starts over
 const verdictMs = 900
+// how long nothing pressed takes to start over, at the game's own speed
 const idleMs = 2500
 
 export type LivePlayOptions = {
@@ -109,10 +110,13 @@ export function startLivePlay(options: LivePlayOptions) {
     beginAgain()
   }
 
-  const isTimeToStartOver = (nowMs: number) => {
-    const isIdle = !isFreePlay && usedAt !== null && nowMs - usedAt > idleMs
+  const isTimeToStartOver = (nowMs: number, speed: number) => {
+    // what went wrong stays for its own time, also when nothing was pressed for longer
+    if (startOverAt !== null) {
+      return nowMs > startOverAt
+    }
 
-    return isIdle || (startOverAt !== null && nowMs > startOverAt)
+    return !isFreePlay && usedAt !== null && (nowMs - usedAt) * speed > idleMs
   }
 
   // what is pressed while the game is busy waits for the next one
@@ -123,7 +127,7 @@ export function startLivePlay(options: LivePlayOptions) {
       usedAt = nowMs
     }
 
-    if (isTimeToStartOver(nowMs)) {
+    if (isTimeToStartOver(nowMs, speed)) {
       startOver()
     } else {
       session.picture(nowMs, held, speed)

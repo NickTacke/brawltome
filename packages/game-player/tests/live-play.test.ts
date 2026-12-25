@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { StringSoFar } from '@brawltome/game-core'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { Tried } from '../src/combo/attempt'
@@ -182,6 +182,53 @@ test('a knockout ends a try at a combo, but not free play', () => {
   knockOut(live)
   expect(events.onStartOver).not.toHaveBeenCalled()
   expect(worker.kinds().at(-1)).toBe('picture')
+})
+
+describe('at half the speed', () => {
+  let clock: ReturnType<typeof spyOn<Performance, 'now'>>
+
+  beforeEach(() => {
+    clock = spyOn(performance, 'now')
+  })
+
+  afterEach(() => clock.mockRestore())
+
+  // the page's next picture, and the answer of the game to it
+  const pictureAt = (nowMs: number, answer: Partial<Stepped> = {}) => {
+    clock.mockReturnValue(nowMs)
+    live.picture(nowMs, 0.5)
+
+    if (worker.kinds().at(-1) === 'picture') {
+      worker.answer({ ...answerWith(nowMs), ...answer })
+    }
+  }
+
+  test('what went wrong stays as long as at the whole speed', () => {
+    live.leave()
+    worker = new FakeWorker()
+    live = begin({ inputs: ['dlight', 'jump', 'sair'], moves: ['dlight', 'sair'] })
+
+    tap('KeyJ')
+    pictureAt(1000, { strings: [landed] })
+    pictureAt(3400, { moment: momentAt(40) })
+    expect(events.onVerdict).toHaveBeenCalledTimes(1)
+
+    pictureAt(4290)
+    expect(events.onStartOver).not.toHaveBeenCalled()
+
+    pictureAt(4310)
+    expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  })
+
+  test('nothing pressed takes twice as long to start over', () => {
+    tap('KeyJ')
+    pictureAt(1000)
+    pictureAt(5990)
+    expect(events.onStartOver).not.toHaveBeenCalled()
+
+    pictureAt(6010)
+    expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  })
 })
 
 test('weapons on the ground show in free play, not in a try at a combo', () => {
