@@ -20,8 +20,8 @@ describe('the match page on a phone held sideways', () => {
 
   test('wins over what the narrow page says about the same part', async () => {
     const css = await compileClasses(headerParts.flatMap(classesOf))
-    const lastNarrow = css.lastIndexOf('.max-lg\\:')
-    const firstSideways = css.indexOf('.sideways\\:')
+    const lastNarrow = css.lastIndexOf(String.raw`.max-lg\:`)
+    const firstSideways = css.indexOf(String.raw`.sideways\:`)
 
     expect(lastNarrow).toBeGreaterThan(0)
     expect(firstSideways).toBeGreaterThan(lastNarrow)
