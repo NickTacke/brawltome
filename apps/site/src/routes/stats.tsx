@@ -15,5 +15,5 @@ function Stats() {
 }
 
 function StatsLoadError() {
-  return <LoadError title="The statistics couldn't be loaded" retryHref="/stats" />
+  return <LoadError title="The statistics couldn't be loaded" />
 }

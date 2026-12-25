@@ -128,5 +128,5 @@ function QueuePager({ view, onPage }: { view: AvailableView; onPage: (page: numb
 }
 
 function QueueLoadError() {
-  return <LoadError title="The queue couldn't be loaded" retryHref="/queue" />
+  return <LoadError title="The queue couldn't be loaded" />
 }

@@ -61,9 +61,7 @@ function PlayerNotFound() {
 }
 
 function PlayerLoadError() {
-  const { id } = Route.useParams()
-
-  return <LoadError title="This player couldn't be loaded" retryHref={`/player/${encodeURIComponent(id)}`} />
+  return <LoadError title="This player couldn't be loaded" />
 }
 
 const countView = (playerId: number) => recordPlayerView({ data: playerId })

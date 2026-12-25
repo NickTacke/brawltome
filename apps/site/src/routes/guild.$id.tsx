@@ -48,9 +48,7 @@ function GuildNotFound() {
 }
 
 function GuildLoadError() {
-  const { id } = Route.useParams()
-
-  return <LoadError title="This guild couldn't be loaded" retryHref={`/guild/${encodeURIComponent(id)}`} />
+  return <LoadError title="This guild couldn't be loaded" />
 }
 
 function useLiveGuild(page: GuildPageData) {

@@ -31,9 +31,7 @@ export const Route = createFileRoute('/match/$id')({
 })
 
 function MatchLoadError() {
-  const { id } = Route.useParams()
-
-  return <LoadError title="This match couldn't be loaded" retryHref={`/match/${encodeURIComponent(id)}`} />
+  return <LoadError title="This match couldn't be loaded" />
 }
 
 function MatchRoute() {

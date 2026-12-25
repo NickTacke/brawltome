@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LoadError } from '../src/components/page-message/LoadError'
 import { NotFound, NotFoundMessage } from '../src/components/page-message/NotFound'
+import { reloadAddress } from '../src/components/page-message/reload-address'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
 import { Route as PlayerRoute } from '../src/routes/player.$id'
 import { routeTree } from '../src/routeTree.gen'
@@ -51,22 +52,38 @@ describe('a page that is not found', () => {
 })
 
 describe('a page that could not be loaded', () => {
-  const page = <LoadError title="The statistics couldn't be loaded" retryHref="/stats" />
+  test('loads the same address again, with what was asked of it', () => {
+    const html = renderAt('/matches?q=abc&queue=1v1', <LoadError title="The matches couldn't be loaded" />)
 
-  test('offers to load it again', () => {
-    const html = renderAt('/stats', page)
-
-    expect(html).toContain('href="/stats"')
+    expect(html).toContain('href="/matches?q=abc&amp;queue=1v1"')
     expect(html).toContain('Try again</a>')
   })
 
   // the search asks the api, which is what just failed
   test('offers no search', () => {
-    expect(renderAt('/stats', page)).not.toContain('<input')
+    expect(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)).not.toContain('<input')
   })
 
   // nothing the site serves means broken, and the page has to look right when only the site itself answers
   test('is words only, with nothing to fetch', () => {
-    expect(renderAt('/stats', page)).not.toContain('<img')
+    expect(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)).not.toContain('<img')
+  })
+
+  test('never retries by itself', () => {
+    const html = renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)
+
+    expect(html).not.toContain('http-equiv')
+    expect(html).not.toContain('<script')
+  })
+})
+
+describe('the address to load again', () => {
+  test('keeps the path and the search', () => {
+    expect(reloadAddress('/leaderboard', '?page=3')).toBe('/leaderboard?page=3')
+    expect(reloadAddress('/', '')).toBe('/')
+  })
+
+  test('never names another site', () => {
+    expect(reloadAddress('//other.example/page', '')).toBe('/other.example/page')
   })
 })

@@ -20,7 +20,7 @@ export const Route = createFileRoute('/account')({
 })
 
 function AccountLoadError() {
-  return <LoadError title="Your account couldn't be loaded" retryHref="/account" />
+  return <LoadError title="Your account couldn't be loaded" />
 }
 
 function AccountRoute() {
