@@ -2,6 +2,7 @@ import type { AboutGame, AboutPlayer } from './about-game'
 import { readAbout } from './about-game'
 import type { Button } from './buttons'
 import { bitsOf } from './buttons'
+import { countLoaded } from './count-loaded'
 import type { GameFiles } from './game-files'
 import { GAME_FILES } from './game-files'
 import { readLook } from './look'
@@ -15,6 +16,11 @@ export type Start = Partial<Record<Slot, PlayerStart>>
 export type HoldOptions = {
   // the game's "Prioritize neutral over side": up, side and light is a neutral light. on unless said otherwise
   isNeutralFirst?: boolean
+}
+
+export type OpenOptions = {
+  // how much of the files is in, in whole percents. only for files that come in pieces, as those of an address do
+  onLoaded?: (percent: number) => void
 }
 
 export type Game = {
@@ -42,11 +48,11 @@ function weaponOf(player: AboutPlayer, wanted: string): string {
   return wanted
 }
 
-export async function openGame(files: GameFiles): Promise<Game> {
+export async function openGame(files: GameFiles, { onLoaded }: OpenOptions = {}): Promise<Game> {
   const about = files.read(GAME_FILES.about).then((file) => readAbout(JSON.parse(new TextDecoder().decode(file))))
   // the code compiles while the much bigger memory is still coming in
   const code = files.read(GAME_FILES.module).then((file) => WebAssembly.compile(file))
-  const parts = Promise.all([code, files.read(GAME_FILES.save)])
+  const parts = Promise.all([code, files.read(GAME_FILES.save, onLoaded && countLoaded(onLoaded))])
 
   // nobody waits for them any more when the first one fails
   parts.catch(() => undefined)

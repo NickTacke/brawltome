@@ -8,8 +8,11 @@ export const GAME_FILES = {
 
 export type GameFile = (typeof GAME_FILES)[keyof typeof GAME_FILES]
 
+export type OnPiece = (piece: Uint8Array) => void
+
 export type GameFiles = {
   // for messages: an address or a folder
   name: string
-  read: (file: GameFile) => Promise<ArrayBuffer>
+  // onPiece gets what is in of it, piece by piece, where it comes in pieces
+  read: (file: GameFile, onPiece?: OnPiece) => Promise<ArrayBuffer>
 }

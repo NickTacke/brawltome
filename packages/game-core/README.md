@@ -69,6 +69,8 @@ as a dodge only protects from its second.
 
 ## Where the files come from
 
+`openGame(files, { onLoaded })` tells how much of them is in, in whole percents, for files that come from an address.
+
 The package holds no part of the game. It takes the files from `urlFiles(address)`, or in Node and Bun also from
 `folderFiles(folder)` of `@brawltome/game-core/node`.
 

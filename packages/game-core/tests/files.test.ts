@@ -41,6 +41,12 @@ test('an address gives its files, and says which one is not there', async () => 
     const files = urlFiles(address)
 
     expect(textOf(await files.read('game.json'))).toBe('{"plain":true}')
+
+    const pieces: string[] = []
+    const watched = await files.read('game.json', (piece) => pieces.push(new TextDecoder().decode(piece)))
+
+    expect(textOf(watched)).toBe('{"plain":true}')
+    expect(pieces.join('')).toBe('{"plain":true}')
     await expect(files.read('save.bin')).rejects.toThrow(`load ${address}/save.bin: 404`)
   } finally {
     await server.stop(true)

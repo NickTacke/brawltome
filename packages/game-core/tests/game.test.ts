@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test'
-import type { Moment } from '../src'
+import type { GameFiles, Moment } from '../src'
 import { openGame, play } from '../src'
 import { ABOUT, FAILING_DAMAGE, STEPS, tinyFiles } from './support/tiny-game'
 
@@ -115,6 +115,34 @@ describe('a game', () => {
 })
 
 describe('the files', () => {
+  test('say how much of them is in, once for each whole percent', async () => {
+    const files = tinyFiles()
+    const told: number[] = []
+    let pieces = 0
+
+    // even the start of the save comes in more than one piece
+    const inPieces: GameFiles = {
+      ...files,
+      read: async (file, onPiece) => {
+        const whole = await files.read(file)
+
+        for (let at = 0; onPiece && at < whole.byteLength; at += 3) {
+          pieces++
+          onPiece(new Uint8Array(whole.slice(at, at + 3)))
+        }
+
+        return whole
+      },
+    }
+
+    await openGame(inPieces, { onLoaded: (percent) => told.push(percent) })
+
+    expect(pieces).toBeGreaterThan(100)
+    expect(told).toEqual([...new Set(told)].sort((one, other) => one - other))
+    expect(told.length).toBeGreaterThan(90)
+    expect(told.at(-1)).toBe(100)
+  })
+
   const openWith = (about: unknown) => openGame(tinyFiles({ about }))
 
   test('of another format say so', async () => {

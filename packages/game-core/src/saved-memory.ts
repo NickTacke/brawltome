@@ -15,16 +15,23 @@ const runBytes = 8
 const partBytes = 4096
 const partWords = partBytes / 4
 
-export function readSavedMemory(file: ArrayBuffer): SavedMemory {
+type Header = Pick<SavedMemory, 'pages' | 'runs'> & {
+  bytesAt: number
+  // of the file
+  wholeBytes: number
+}
+
+// undefined for a file that ends before it does
+export function readHeader(file: ArrayBuffer): Header | undefined {
   if (file.byteLength < headerBytes) {
-    throw new Error('the saved game is empty')
+    return undefined
   }
 
   const [pages, runCount] = new Uint32Array(file, 0, 2)
   const bytesAt = headerBytes + runCount * runBytes
 
   if (file.byteLength < bytesAt) {
-    throw new Error(`the saved game is cut off: ${file.byteLength} of at least ${bytesAt} bytes`)
+    return undefined
   }
 
   const numbers = new Uint32Array(file, headerBytes, runCount * 2)
@@ -34,6 +41,18 @@ export function readSavedMemory(file: ArrayBuffer): SavedMemory {
   })
 
   const wholeBytes = runs.reduce((total, [, length]) => total + length, bytesAt)
+
+  return { pages, runs, bytesAt, wholeBytes }
+}
+
+export function readSavedMemory(file: ArrayBuffer): SavedMemory {
+  const header = readHeader(file)
+
+  if (!header) {
+    throw new Error(`the saved game is cut off: ${file.byteLength} bytes`)
+  }
+
+  const { pages, runs, bytesAt, wholeBytes } = header
 
   if (file.byteLength !== wholeBytes) {
     throw new Error(`the saved game is cut off: ${file.byteLength} of ${wholeBytes} bytes`)

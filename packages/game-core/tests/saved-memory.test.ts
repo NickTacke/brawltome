@@ -57,7 +57,7 @@ test('a memory that was saved comes back as it was, whatever it grew by', () => 
 test('a saved memory that is cut off says so', () => {
   const file = fileOf([[128, filled(1, 3)]])
 
-  expect(() => readSavedMemory(new ArrayBuffer(4))).toThrow('the saved game is empty')
-  expect(() => readSavedMemory(file.slice(0, 12))).toThrow('cut off: 12 of')
+  expect(() => readSavedMemory(new ArrayBuffer(4))).toThrow('cut off: 4 bytes')
+  expect(() => readSavedMemory(file.slice(0, 12))).toThrow('cut off: 12 bytes')
   expect(() => readSavedMemory(file.slice(0, -1))).toThrow(`cut off: ${file.byteLength - 1} of ${file.byteLength}`)
 })
