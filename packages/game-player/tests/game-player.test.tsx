@@ -217,7 +217,7 @@ test('the keys and the button name the moves as players write them', async () =>
 
 test('the damages a combo is true at go with it when free play is picked', async () => {
   const gameUrl = 'http://game.test/damages/'
-  const damages = () => document.querySelector('.btg-true')?.textContent
+  const damages = () => document.querySelector('.btg-aside')?.textContent
 
   serveCombos(gameUrl, { [firstCombo]: ['dlight', 'sair'] }, [0, 60])
   show(gameUrl)

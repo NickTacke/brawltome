@@ -1,14 +1,18 @@
 // what the game's own thread does with what the page asks, one thing at a time
 import type { Game, GameEvent, StringSoFar } from '@brawltome/game-core'
 import { GameStopped } from '@brawltome/game-core'
-import type { Happened } from '../combo/attempt'
-import type { Answer, Ask, ChangeAsk, PictureAsk, Pressed, StartAsk } from './messages'
+import type { Happened, Verdict } from '../combo/attempt'
+import type { ExerciseRun } from '../exercise/exercise-run'
+import { createExerciseRun } from '../exercise/exercise-run'
+import type { Answer, Ask, ChangeAsk, Hold, PictureAsk, Pressed, Setup, StartAsk } from './messages'
 import { createPace } from './pace'
 import type { Practice } from './practice'
 import { createPractice } from './practice'
 import { createPresses } from './presses'
 
 type Opened = { game: Game; practice: Practice }
+
+type Stepping = Happened & { verdict?: Verdict }
 
 type AnsweringOptions = {
   open: (gameUrl: string, onLoaded: (percent: number) => void) => Promise<Game>
@@ -28,6 +32,8 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
   const pace = createPace()
   const presses = createPresses()
   let opened: Promise<Opened> | undefined
+  // what is played instead of the practice
+  let run: ExerciseRun | undefined
   let answered: Promise<void> = Promise.resolve()
   let crashes = 0
   let stepsSinceCrash = 0
@@ -41,8 +47,18 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     return { game, practice }
   }
 
-  const sayStepped = (practice: Practice, turn: number, at: number | null, happened: Happened) =>
-    say({ kind: 'stepped', moment: practice.moment(), ...happened, turn, at, owed: pace.owed() })
+  const sayStepped = (practice: Practice, turn: number, at: number | null, happened: Stepping) =>
+    say({ kind: 'stepped', moment: (run ?? practice).moment(), ...happened, turn, at, owed: pace.owed() })
+
+  const playStep = (practice: Practice, hold: Hold) => {
+    if (!run) {
+      return { string: practice.step(hold), moment: practice.moment() }
+    }
+
+    run.step(hold)
+
+    return { moment: run.moment(), verdict: run.verdict() }
+  }
 
   const playPicture = (practice: Practice, { at, held, speed, turn }: PictureAsk) => {
     presses.see(held)
@@ -51,6 +67,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     const strings: StringSoFar[] = []
     const events: GameEvent[] = []
     const pressed: Pressed[] = []
+    let verdict: Verdict | undefined
 
     if (steps === 0) {
       say({ kind: 'waited', turn })
@@ -60,10 +77,11 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
 
     for (let done = 0; done < steps; done++) {
       const buttons = presses.next()
-      const string = practice.step({ buttons, isNeutralFirst: held.isNeutralFirst })
-      const moment = practice.moment()
+      const played = playStep(practice, { buttons, isNeutralFirst: held.isNeutralFirst })
+      const { string, moment } = played
 
       stepsSinceCrash++
+      verdict ??= played.verdict
       events.push(...moment.events)
 
       if (presses.down().length > 0) {
@@ -75,17 +93,31 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
       }
     }
 
-    sayStepped(practice, turn, at, { strings, events, presses: pressed })
+    sayStepped(practice, turn, at, { strings, events, presses: pressed, verdict })
   }
 
-  const startOver = (practice: Practice, ask: StartAsk) => {
+  const resetPlayed = (practice: Practice) => {
+    const played = run ?? practice
+
+    played.reset()
+  }
+
+  const begin = ({ game, practice }: Opened, { exercise, ...setup }: Setup) => {
+    run = exercise && createExerciseRun(game, { ...setup, exercise })
+
+    if (!run) {
+      practice.begin(setup)
+    }
+  }
+
+  const startOver = ({ game, practice }: Opened, ask: StartAsk) => {
     pace.clear()
     presses.clear()
 
     if (ask.kind === 'setup') {
-      practice.begin(ask.setup)
+      begin({ game, practice }, ask.setup)
     } else {
-      practice.reset()
+      resetPlayed(practice)
     }
 
     sayStepped(practice, ask.turn, null, nothingYet)
@@ -110,7 +142,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     }
 
     presses.clear()
-    practice.reset()
+    resetPlayed(practice)
     sayStepped(practice, turn, null, nothingYet)
   }
 
@@ -127,7 +159,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
       } else if (ask.kind === 'change') {
         practice.change(ask.setup)
       } else {
-        startOver(practice, ask)
+        startOver({ game, practice }, ask)
       }
     } catch (error) {
       await recover({ game, practice }, ask.turn, error)

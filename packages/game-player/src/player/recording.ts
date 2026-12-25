@@ -1,21 +1,24 @@
-// a combo's recording as moments to draw, looping
+// a recording as moments to draw, looping
 import type { Match } from '@brawltome/match-drawing'
-import type { Combo } from '../combo/combo'
+import type { Combo, Recorded } from '../combo/combo'
 import { STEP_MS } from '../game/pace'
 import type { Moment } from '../picture/between-steps'
 import { joinSteps } from '../picture/between-steps'
 import type { LookReader } from '../picture/match-of-look'
 
-// how long a combo's last picture stays before it starts over
-const comboLingerSteps = 45
+// how long the last picture stays before it starts over
+const mostLingerSteps = 45
 // how long an input stays lit
 const litSteps = 9
 
-export function createRecording(combo: Combo, reader: LookReader) {
+// what free play shows is a combo without moves, and standing about goes on without a pause
+const isStandingAbout = (recorded: Recorded | Combo) => 'moves' in recorded && recorded.moves.length === 0
+
+export function createRecording(recorded: Recorded | Combo, reader: LookReader) {
   const matches: Match[] = []
 
   // without the weapons on the ground, as one would drop and be gone again every time it starts over
-  for (const look of combo.looks) {
+  for (const look of recorded.looks) {
     matches.push(reader.matchOf(look, { before: matches.at(-1) }))
   }
 
@@ -32,8 +35,7 @@ export function createRecording(combo: Combo, reader: LookReader) {
   }
 
   const lastIndex = matches.length - 1
-  // what free play shows has no moves, and standing about goes on without a pause
-  const lingerSteps = combo.moves.length > 0 ? comboLingerSteps : 0
+  const lingerSteps = isStandingAbout(recorded) ? 0 : mostLingerSteps
 
   return {
     matches,
@@ -53,7 +55,7 @@ export function createRecording(combo: Combo, reader: LookReader) {
     pressAt: (elapsedMs: number): number => {
       const index = Math.floor(elapsedMs / STEP_MS)
 
-      return combo.presses.findIndex(({ at }) => index >= at && index < at + litSteps)
+      return recorded.presses.findIndex(({ at }) => index >= at && index < at + litSteps)
     },
   }
 }

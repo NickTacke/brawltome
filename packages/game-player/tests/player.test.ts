@@ -76,9 +76,10 @@ beforeEach(() => {
   events = {
     onState: mock(),
     onLoaded: mock(),
-    onCombo: mock(),
+    onShown: mock(),
     onLit: mock(),
     onVerdict: mock(),
+    onNextTry: mock(),
     onString: mock(),
     onError: mock(),
   }
@@ -222,7 +223,7 @@ test('the combo after another is only shown once its art is in, and the first on
   open('first')
   comeIntoView()
   await Bun.sleep(1)
-  expect(events.onCombo).toHaveBeenCalledTimes(1)
+  expect(events.onShown).toHaveBeenCalledTimes(1)
 
   open('next', undefined, true)
   comeIntoView()
@@ -230,14 +231,14 @@ test('the combo after another is only shown once its art is in, and the first on
 
   comeIntoView()
   await Bun.sleep(1)
-  expect(events.onCombo).toHaveBeenCalledTimes(1)
+  expect(events.onShown).toHaveBeenCalledTimes(1)
 
   skipped.stop()
   players = players.filter((player) => player !== skipped)
   art.resolve()
   await Bun.sleep(1)
-  expect(events.onCombo).toHaveBeenCalledTimes(2)
-  expect(events.onCombo.mock.lastCall?.[0]).toMatchObject({ id: 'next' })
+  expect(events.onShown).toHaveBeenCalledTimes(2)
+  expect(events.onShown.mock.lastCall?.[0]).toMatchObject({ id: 'next' })
 })
 
 test('what they did of the combo is lit, until they leave', async () => {
@@ -416,7 +417,7 @@ test('a watched combo that does not load says so, and shows once it did', async 
   serve(async (id) => Response.json(comboOf(id)))
   player.lookAgain()
   await Bun.sleep(1)
-  expect(events.onCombo).toHaveBeenCalledTimes(1)
+  expect(events.onShown).toHaveBeenCalledTimes(1)
   expect(lastState()).toBe('watching')
   expect(worker.asked).toEqual([])
 })
@@ -445,7 +446,7 @@ test('a player that stopped leaves the page and says nothing of what comes in la
   await Bun.sleep(1)
 
   expect(leave).toHaveBeenCalledTimes(1)
-  expect(events.onCombo).not.toHaveBeenCalled()
+  expect(events.onShown).not.toHaveBeenCalled()
   expect(events.onError).not.toHaveBeenCalled()
   expect(lastState()).toBe('watching')
 })

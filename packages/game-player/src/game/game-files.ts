@@ -5,6 +5,7 @@ export const GAME_FILES = {
   about: 'game.json',
   art: 'art/',
   combos: 'combos/',
+  exercises: 'exercises/',
 } as const
 
 export function gameFileUrl(gameUrl: string, file: string): string {

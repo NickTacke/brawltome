@@ -4,6 +4,8 @@ import type { StringSoFar } from '@brawltome/game-core'
 import type { Verdict } from '../combo/attempt'
 import type { Combo } from '../combo/combo'
 import { loadCombo } from '../combo/combo'
+import type { Exercise } from '../exercise/exercise'
+import { loadExercise } from '../exercise/exercise'
 import type { Setup } from '../game/messages'
 import type { InputSettings } from '../input/held-buttons'
 import type { Room } from '../picture/camera'
@@ -25,10 +27,14 @@ export type PlayerEvents = {
   onState: (state: PlayerState) => void
   // how much of the game is in while it loads, in whole percents
   onLoaded: (percent: number) => void
-  onCombo: (combo: Combo) => void
-  // which of the combo's inputs to light: the one its recording presses, or those the player did so far
+  // what it shows now, once it is in
+  onShown: (shown: Combo | Exercise) => void
+  // which of its inputs to light: the one its recording presses, or those the player did so far
   onLit: (inputs: readonly number[]) => void
+  // null once nobody plays any more
   onVerdict: (verdict: Verdict | null) => void
+  // what it said of the try before is old from here on
+  onNextTry: () => void
   onString: (string: StringSoFar) => void
   onError: (error: Error) => void
 }
@@ -36,8 +42,9 @@ export type PlayerEvents = {
 export type PlayerOptions = {
   // the player leaves it once it stops
   page: GameOnPage
-  // free play without one
+  // one of the two, or free play without either
   comboId: string | undefined
+  exerciseId?: string | undefined
   // whether the canvas still shows the player before, which stays until this one has a whole picture
   isAfterAnother: boolean
   // whether the game's files come in before a click
@@ -46,13 +53,15 @@ export type PlayerOptions = {
   events: PlayerEvents
 }
 
-type Shown = Filmed & { combo: Combo }
+type Shown = Filmed & { recorded: Combo | Exercise }
 
 // what free play shows until it starts: the two of them standing there
 const standingId = 'standing'
 const comboRoom: Room = { leastWidth: 1150, around: 640 }
 const freePlayRoom: Room = { leastWidth: 1350, around: 760 }
 const visibleShare = 0.15
+
+const isExercise = (recorded: Combo | Exercise): recorded is Exercise => 'rule' in recorded
 
 const isSameSetup = (one: Setup, other: Setup) =>
   one.weapon === other.weapon && one.damage === other.damage && one.opponent === other.opponent
@@ -77,11 +86,11 @@ export class Player {
   private frame = 0
 
   constructor(canvas: HTMLCanvasElement, options: PlayerOptions) {
-    const { page, comboId, events } = options
+    const { page, events } = options
 
     this.options = options
     this.page = page
-    this.screen = createScreen(canvas, comboId === undefined ? freePlayRoom : comboRoom, events.onError)
+    this.screen = createScreen(canvas, this.isFreePlay() ? freePlayRoom : comboRoom, events.onError)
     this.reel = createReel(this.screen, events.onLit)
     this.observer = new IntersectionObserver(([entry]) => this.see(entry.isIntersecting), { threshold: visibleShare })
     this.observer.observe(canvas)
@@ -141,6 +150,10 @@ export class Player {
     this.leave()
     this.page.leave()
     this.isStopped = true
+  }
+
+  private isFreePlay(): boolean {
+    return this.options.comboId === undefined && this.options.exerciseId === undefined
   }
 
   // of a player that is gone nobody wants to hear
@@ -229,14 +242,16 @@ export class Player {
   }
 
   private async loadShown(): Promise<Shown | undefined> {
-    const id = this.options.comboId ?? standingId
-    const [combo, art] = await Promise.all([loadCombo(this.page.address, id), this.page.art()])
+    const { comboId, exerciseId } = this.options
+    const { address } = this.page
+    const loading = exerciseId ? loadExercise(address, exerciseId) : loadCombo(address, comboId ?? standingId)
+    const [recorded, art] = await Promise.all([loading, this.page.art()])
 
     if (this.isStopped) {
       return undefined
     }
 
-    const shown = { combo, art, recording: createRecording(combo, art.reader) }
+    const shown = { recorded, art, recording: createRecording(recorded, art.reader) }
     const loadingLooks = art.loadMatches(shown.recording.matches)
 
     if (this.options.isAfterAnother) {
@@ -261,25 +276,35 @@ export class Player {
     }
 
     this.shown = shown
-    this.options.events.onCombo(shown.combo)
+    this.options.events.onShown(shown.recorded)
 
     if (this.state === 'failed') {
       this.turn('watching')
     }
   }
 
-  private setupOf({ combo }: Shown): Setup {
+  private setupOf({ recorded }: Shown): Setup {
     const { weapon, damage, opponent } = this.options.settings()
 
-    return this.options.comboId === undefined
-      ? { weapon, damage, opponent }
-      : { weapon: combo.weapon, damage: combo.damage, opponent: 'stands' }
+    if (this.isFreePlay()) {
+      return { weapon, damage, opponent }
+    }
+
+    const setup: Setup = { weapon: recorded.weapon, damage: recorded.damage, opponent: 'stands' }
+
+    if (!isExercise(recorded)) {
+      return setup
+    }
+
+    const { start, rule, withinSteps } = recorded
+
+    return { ...setup, exercise: { start, opponent: recorded.opponent, rule, withinSteps } }
   }
 
   private async changeSetup(): Promise<void> {
     const { live, shown } = this
 
-    if (!live || !shown || this.options.comboId !== undefined) {
+    if (!live || !shown || !this.isFreePlay()) {
       return
     }
 
@@ -335,25 +360,26 @@ export class Player {
     }
   }
 
-  private startLive({ combo, art }: Shown, setup: Setup): LivePlay {
+  private startLive({ recorded, art }: Shown, setup: Setup): LivePlay {
     const { events, settings } = this.options
 
     return startLivePlay({
       game: this.page.game,
       reader: art.reader,
       setup,
-      tried: combo,
+      tried: isExercise(recorded) ? { inputs: recorded.inputs, moves: [] } : recorded,
+      exercise: isExercise(recorded) ? recorded : undefined,
       input: settings,
       onReady: () => {
         this.turn('playing')
         art.loadRest().catch((error: unknown) => this.tell(error))
       },
       onString: events.onString,
-      onDone: (count) => events.onLit(combo.inputs.slice(0, count).map((_, index) => index)),
+      onDone: (count) => events.onLit(recorded.inputs.slice(0, count).map((_, index) => index)),
       onVerdict: events.onVerdict,
       onStartOver: () => {
         this.screen.cut()
-        events.onVerdict(null)
+        events.onNextTry()
       },
       onLeft: () => this.watchAgain('watching'),
       onCrashed: events.onError,

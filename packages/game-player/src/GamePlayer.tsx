@@ -5,15 +5,18 @@ import { Inputs } from './ui/Inputs'
 import { listenWhilePlaying } from './ui/listen-while-playing'
 import { PlayMark } from './ui/PlayMark'
 import type { GamePlayerProps } from './ui/props'
-import { statusText, trueText } from './ui/status-text'
+import { scoreText, statusText, trueText } from './ui/status-text'
 import { PLAYER_CSS } from './ui/styles'
 import { useEarlyClick } from './ui/use-early-click'
 import { usePlayer } from './ui/use-player'
 import { canPlay } from './ui/visitor'
 
+// both in one file, as they share the page's one game
+export { GameLoop } from './GameLoop'
+
 export function GamePlayer(props: GamePlayerProps) {
-  const { combo, state, loadedPercent, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } =
-    usePlayer(props)
+  const { recorded, state, loadedPercent, verdict, isVerdictOld, score, ...own } = usePlayer(props)
+  const { settings, canvasRef, inputsRef, playerRef, latestSettings } = own
 
   const pictureRef = useRef<HTMLButtonElement>(null)
 
@@ -47,9 +50,12 @@ export function GamePlayer(props: GamePlayerProps) {
     })
   }, [isActive, playerRef, latestSettings, ownEvents])
 
-  // the combo that was asked for. the one in the picture can still be the one before
-  const hasCombo = props.combo !== undefined
-  const inputs = combo?.inputs ?? []
+  // what was asked for. what is in the picture can still be the one before
+  const hasTries = props.combo !== undefined || props.exercise !== undefined
+  const inputs = recorded?.inputs ?? []
+  const buttons = recorded && 'buttons' in recorded ? recorded.buttons : undefined
+  const trueAt = recorded && 'trueAt' in recorded ? recorded.trueAt : []
+  const aside = props.aside ?? (score.tries > 0 ? scoreText(score) : trueText(trueAt))
 
   return (
     <figure
@@ -70,16 +76,13 @@ export function GamePlayer(props: GamePlayerProps) {
         onClick={play}
       >
         <canvas ref={canvasRef} />
-        <span className="btg-verdict" role="status" data-kind={verdict?.kind}>
-          {verdict?.text}
-        </span>
         <PlayMark isActive={isActive} percent={loadedPercent} />
       </button>
       <figcaption className="btg-caption">
-        {hasCombo && <Inputs listRef={inputsRef} inputs={inputs} keys={settings.keys} />}
-        {hasCombo && <span className="btg-true">{trueText(combo?.trueAt ?? [])}</span>}
-        <span className="btg-note" role="status">
-          {statusText(state, score, hasCombo)}
+        {hasTries && <Inputs listRef={inputsRef} inputs={inputs} buttons={buttons} keys={settings.keys} />}
+        {hasTries && <span className="btg-aside">{aside}</span>}
+        <span className="btg-verdict" role="status" data-kind={verdict?.kind} data-old={isVerdictOld}>
+          {verdict?.text ?? statusText(state, hasTries)}
         </span>
         <span className="btg-heard" role="status">
           {state === 'loading' && 'Loading the game'}
