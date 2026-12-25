@@ -39,8 +39,15 @@ describe('player lookup', () => {
     expect(html).toContain('Try again</button>')
   })
 
-  test('shows the picture of a legend nobody knows', () => {
-    expect(renderLookup('looking')).toContain('src="/images/legends/random.svg"')
+  test.each([
+    ['looking', 'telescope'],
+    ['found', 'telescope'],
+    ['missing', 'telescope'],
+    ['refused', 'rip'],
+    ['unverified', 'rip'],
+    ['failed', 'rip'],
+  ] as const)('a %p lookup shows the legend with the %s', (status, emote) => {
+    expect(renderLookup(status)).toMatch(new RegExp(`/site/ulgrim-${emote}-[0-9a-f]{16}\\.webp`))
   })
 
   test('the status line is announced as it changes', () => {

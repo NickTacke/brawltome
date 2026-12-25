@@ -1,5 +1,6 @@
 import { useRouterState } from '@tanstack/react-router'
 import { raisedButtonStyle } from '../button-styles'
+import { EmotePicture } from './message-art'
 import { PageMessage } from './PageMessage'
 import { reloadAddress } from './reload-address'
 
@@ -13,7 +14,7 @@ export function LoadError({ title }: { title: string }) {
   })
 
   return (
-    <PageMessage title={title} detail={detail}>
+    <PageMessage art={<EmotePicture name="rip" />} title={title} detail={detail}>
       <a href={retryHref} className={`mt-7 ${raisedButtonStyle}`}>
         Try again
       </a>

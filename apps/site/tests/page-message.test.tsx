@@ -20,8 +20,17 @@ function renderAt(address: string, element: ReactNode): string {
   return renderToStaticMarkup(<RouterContextProvider router={router}>{element}</RouterContextProvider>)
 }
 
+// the pictures are backgrounds, on the art host under a name that ends in a part of their hash
 function picturesOf(html: string): string[] {
-  return [...html.matchAll(/ src="([^"]*)"/g)].map(([, address]) => address ?? '')
+  return [...html.matchAll(/background-image:url\(([^)]*)\)/g)].map(([, address]) => address ?? '')
+}
+
+const pictureOf = (emote: string) =>
+  new RegExp(`^https://art\\.brawltome\\.app/site/ulgrim-${emote}-[0-9a-f]{16}\\.webp$`)
+
+// the room a page keeps for its picture, whether the picture loads or not
+function pictureRoomOf(html: string): string | undefined {
+  return /<div aria-hidden="true" class="([^"]*)"/.exec(html)?.[1]
 }
 
 describe('a page that is not found', () => {
@@ -32,8 +41,8 @@ describe('a page that is not found', () => {
     expect(html).toContain('placeholder="Search players or guilds..."')
   })
 
-  test('shows the picture of a legend nobody knows', () => {
-    expect(picturesOf(renderAt('/nope', <NotFound />))).toEqual(['/images/legends/random.svg'])
+  test('shows a legend looking for it through a telescope', () => {
+    expect(picturesOf(renderAt('/nope', <NotFound />))).toEqual([expect.stringMatching(pictureOf('telescope'))])
   })
 
   test('names what is missing when a route knows it', () => {
@@ -68,9 +77,22 @@ describe('a page that could not be loaded', () => {
     expect(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)).not.toContain('<input')
   })
 
-  // nothing the site serves means broken, and the page has to look right when only the site itself answers
-  test('is words only, with nothing to fetch', () => {
+  test('shows a legend lying dead', () => {
+    const html = renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)
+
+    expect(picturesOf(html)).toEqual([expect.stringMatching(pictureOf('rip'))])
+  })
+
+  // the art host can be down along with the api, and an img that fails shows a broken picture mark
+  test('has no img to break when the art host is down too', () => {
     expect(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)).not.toContain('<img')
+  })
+
+  test('keeps the room of its picture, the same room a page that is not found keeps', () => {
+    const room = pictureRoomOf(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />))
+
+    expect(room).toMatch(/(^| )h-\[/)
+    expect(room).toBe(pictureRoomOf(renderAt('/nope', <NotFound />)))
   })
 
   test('never retries by itself', () => {
