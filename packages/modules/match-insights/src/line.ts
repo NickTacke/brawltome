@@ -79,7 +79,7 @@ const movementEventSchema = z.object({
 })
 
 // a weapon or an item leaving the hand
-const throwEventSchema = z.object({ step, type: z.literal('throw'), player: slot, weapon: z.string() })
+const throwEventSchema = z.object({ step, type: z.literal('throw'), player: slot, weapon: z.string().default('') })
 
 const eventSchema = z.union([
   attackEventSchema,
