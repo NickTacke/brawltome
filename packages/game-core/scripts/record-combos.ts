@@ -2,29 +2,17 @@
 // it tried in the real game against someone who stands and everyone who tries to get out
 //   bun scripts/record-combos.ts <game folder> <wanted.json> <out folder>
 //   bun scripts/record-combos.ts --check <folder> [combo ...]
-import { existsSync } from 'node:fs'
-import { cp, mkdir } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { openGame } from '../src'
 import { folderFiles } from '../src/node'
 import { checkCombo } from './combos/check'
 import { listOf, readCombos, readGame, readList, writeCombo, writeList } from './combos/combo-file'
+import { copyGame } from './combos/copy-game'
 import { recordCombo } from './combos/record'
 import { readWanted } from './combos/wanted'
 
 const usage = 'record-combos.ts <game folder> <wanted.json> <out folder>, or --check <folder> [combo ...]'
-
-// everything but the combos stays the same
-const copied = ['game.json', 'game.wasm.br', 'save.bin.br', 'art', join('combos', 'standing.json')]
-
-async function copyGame(from: string, to: string): Promise<void> {
-  await mkdir(join(to, 'combos'), { recursive: true })
-
-  for (const name of copied.filter((one) => !existsSync(join(to, one)))) {
-    await cp(join(from, name), join(to, name), { recursive: true })
-  }
-}
 
 async function record(gameFolder: string, wantedPath: string, outFolder: string): Promise<void> {
   if (resolve(gameFolder) === resolve(outFolder)) {

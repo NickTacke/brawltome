@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { checkCombo } from '../scripts/combos/check'
 import type { ComboFile } from '../scripts/combos/combo-file'
 import { listOf } from '../scripts/combos/combo-file'
+import { copyGame } from '../scripts/combos/copy-game'
 import { OPENER_AT, pressesOf } from '../scripts/combos/pressing'
 import { recordCombo } from '../scripts/combos/record'
 import type { Wanted } from '../scripts/combos/wanted'
@@ -53,6 +57,30 @@ describe('how a combo is pressed', () => {
     // pressed together it counts for that step
     expect(steersUntil(9)).toEqual({ buttons: ['right'], at: 9, until: 10 })
   })
+})
+
+test('a copy of the game that was cut off is made whole', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'copy-game-'))
+  const [from, to] = [join(folder, 'from'), join(folder, 'to')]
+
+  for (const path of ['combos', 'art/sheets']) {
+    await mkdir(join(from, path), { recursive: true })
+    await mkdir(join(to, path), { recursive: true })
+  }
+
+  for (const name of ['game.json', 'game.wasm.br', 'save.bin.br', 'art/sheets/one.webp', 'combos/standing.json']) {
+    await writeFile(join(from, name), `all of ${name}`)
+  }
+
+  await writeFile(join(from, 'combos/old.json'), 'a combo of the game it comes from')
+  await writeFile(join(to, 'save.bin.br'), 'all')
+  await copyGame(from, to)
+
+  expect(await readFile(join(to, 'save.bin.br'), 'utf8')).toBe('all of save.bin.br')
+  expect(await readFile(join(to, 'art/sheets/one.webp'), 'utf8')).toBe('all of art/sheets/one.webp')
+  expect(await readdir(join(to, 'combos'))).toEqual(['standing.json'])
+
+  await rm(folder, { recursive: true })
 })
 
 describe('the windows of a set of timings', () => {
