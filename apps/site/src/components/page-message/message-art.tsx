@@ -36,10 +36,7 @@ export function EmotePicture({ name }: { name: EmoteName }) {
   }
 
   return (
-    <div
-      aria-hidden
-      className="flex h-[calc(var(--picture-room)*1em)] items-end text-[0.8rem] sm:text-base"
-    >
+    <div aria-hidden className="flex h-[calc(var(--picture-room)*1em)] items-end text-[0.8rem] sm:text-base">
       <div style={box} className="bg-contain bg-no-repeat" />
     </div>
   )
