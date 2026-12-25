@@ -99,6 +99,19 @@ describe('Dokploy observability deployment wrapper', () => {
     expect(readFileSync(log, 'utf8')).not.toContain('compose.deploy')
   })
 
+  test('fails on an HTTP error in every API request', () => {
+    const { env, log } = fixture()
+
+    spawnSync('bash', [wrapper], { cwd: repositoryRoot, encoding: 'utf8', env })
+    const requests = readFileSync(log, 'utf8').trim().split('\n')
+
+    // the deploy request goes through the same function as this POST
+    expect(requests.some((request) => request.includes('--request POST'))).toBe(true)
+    expect(requests.some((request) => request.includes('compose.one'))).toBe(true)
+    // without the flag curl exits 0 on a 500, and a refused deploy would be reported as requested
+    expect(requests.filter((request) => !request.includes('--fail-with-body'))).toEqual([])
+  })
+
   test('rejects compose IDs before making an API request', () => {
     const { env, log } = fixture()
 

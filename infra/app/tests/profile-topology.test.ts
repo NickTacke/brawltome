@@ -166,14 +166,21 @@ describe('application profile topology', () => {
     expect(cli.ports ?? []).toHaveLength(0)
   })
 
-  test('pins base images, keeps environment files out of the build and gives the runtime role no admin rights', () => {
+  test('pins base images and keeps environment files out of the build', () => {
     const dockerfile = readFileSync(resolve(root, 'Dockerfile'), 'utf8')
     const dockerignore = readFileSync(resolve(root, '.dockerignore'), 'utf8')
-    const postgresInit = readFileSync(resolve(root, 'infra/app/postgres/10-runtime-role.sh'), 'utf8')
 
     expect(dockerfile).toContain('oven/bun:1.4.4@sha256:')
     expect(dockerfile).toContain('postgres:16.16-alpine3.25@sha256:')
     expect(dockerignore).toContain('**/.env*')
+  })
+
+  test('gives the runtime role access to new tables but no admin rights', () => {
+    const postgresInit = readFileSync(resolve(root, 'infra/app/postgres/10-runtime-role.sh'), 'utf8')
+    const defaultPrivileges = 'ALTER DEFAULT PRIVILEGES FOR ROLE brawltome_owner\n  GRANT'
+
     expect(postgresInit).toContain('NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS')
+    expect(postgresInit).toContain(`${defaultPrivileges} USAGE ON SCHEMAS TO brawltome_runtime`)
+    expect(postgresInit).toContain(`${defaultPrivileges} SELECT, INSERT, UPDATE, DELETE ON TABLES TO brawltome_runtime`)
   })
 })

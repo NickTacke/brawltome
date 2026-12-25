@@ -262,6 +262,12 @@ describe('observability deployment contract', () => {
     expect(config.limits_config.retention_period).toBe('720h')
   })
 
+  test('tempo deletes traces after 7 days', () => {
+    const config = parse(read('tempo', 'tempo.yml')) as { compactor: { compaction: { block_retention: string } } }
+
+    expect(config.compactor.compaction.block_retention).toBe('168h')
+  })
+
   test('contains no persisted webhook, credentials, or high-cardinality Loki labels', () => {
     const files = [
       read('compose.yml'),
