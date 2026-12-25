@@ -5,13 +5,12 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call, ORPCError } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
+import { REPLAY_TIMELINE_TRIM } from '../domain/keys'
 import { claimJob, completeJob } from '../jobs'
-import { REPLAY_TIMELINE_TRIM } from '../keys'
-import { uploadReplays } from '../upload'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -120,27 +119,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   }
 
   // an operator's upload of a real 1v1, which the match page reads
-  async function insightMatch(): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
+  function insightMatch(): Promise<string> {
     const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: insightLine(),
-    })
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+    return storeParsedMatch(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null }, insightLine())
   }
 
   async function errorCode(work: Promise<unknown>): Promise<string> {
@@ -337,7 +319,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect([await ofQueue('1v1'), await ofQueue('ffa')]).toEqual([2, 0])
   })
 
-  test('a listed match says when its file was last changed and each player’s best string; the match page does not', async () => {
+  test('a listed match says when its file was last changed, as its page does, and each player’s best string', async () => {
     const { account, sessionToken } = await signIn()
     const played = Date.parse('2026-11-10T18:30:00.000Z')
 
@@ -358,7 +340,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const page = await call(procedures.match, { id: listed?.id }, visitor())
 
-    expect(page).not.toHaveProperty('playedAt')
+    expect(page).toMatchObject({ playedAt: listed?.playedAt, arrivedAt: null })
     expect(page.players[0]).not.toHaveProperty('bestString')
   })
 

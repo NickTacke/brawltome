@@ -1,6 +1,7 @@
 // the replay api's timeline (GET /v1/replays/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
+import type { AnimationRun } from './animation.ts'
 import { keepTurning } from './falling-items.ts'
 import { hurtboxTracksOf } from './hurtboxes.ts'
 import { motionTracksOf } from './motion.ts'
@@ -10,8 +11,6 @@ import type { LineObject, Timeline } from './timeline.ts'
 import type { LevelTint } from './tint.ts'
 
 type Series<Value> = Array<[number, Value]>
-
-type AnimationRun = [number, number | null, number, number]
 
 export type AnimationName = { class: string; name: string }
 
@@ -74,8 +73,20 @@ export type ReplaySidekick = {
   transform: Array<[number, number, number, number, number, number, number]>
 }
 
-// a ko names the player knocked out and who did it, null for nobody
-export type ReplayEvent = { step: number; type: string; player?: number; killer?: number | null }
+// a ko names the player knocked out and who did it, null for nobody. a hit names who landed it, on whom, with what and
+// for how much
+export type ReplayEvent = {
+  step: number
+  type: string
+  player?: number
+  killer?: number | null
+  attacker?: number
+  target?: number
+  move?: string | null
+  damage?: number
+  teamDamage?: boolean
+  teamKo?: boolean
+}
 
 // [x1, y1, x2, y2]
 type CollisionLine = [number, number, number, number]

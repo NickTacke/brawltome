@@ -25,3 +25,10 @@ export function damageColor(damage: number): string {
 
   return `rgb(${mixed.join(', ')})`
 }
+
+// the game's reds go on getting darker, too dark to read as a number
+const reddestNumber = 150
+
+export function damageNumberColor(damage: number): string {
+  return damageColor(Math.min(damage, reddestNumber))
+}

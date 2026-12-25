@@ -168,7 +168,7 @@ describe('loadAccount for a signed in visitor', () => {
       throw new Error('expected a signed in page')
     }
 
-    expect(page.account).toEqual({ displayName: 'Ada', avatarUrl: account.avatarUrl, createdAt: account.createdAt })
+    expect(page.account).toEqual({ displayName: 'Ada', avatarUrl: account.avatarUrl })
     expect(page.pins.map(({ brawlhallaId }) => brawlhallaId)).toEqual([9, 8])
     expect(page.pinOrder).toEqual([9, 7, 8])
     expect(page.verifySteamUrl).toBe(`${publicApiUrl}/auth/steam/link`)
@@ -191,7 +191,6 @@ describe('loadAccount for a signed in visitor', () => {
       tier: 'Diamond',
       rating: 1500,
       peakRating: 1550,
-      wins: 10,
       games: 20,
       topLegends: [],
       seasonRatings: [],

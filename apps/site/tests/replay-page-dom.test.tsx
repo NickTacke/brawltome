@@ -130,7 +130,7 @@ describe('the match page', () => {
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     expect(container.querySelectorAll('[role="slider"]')).toHaveLength(1)
-    expect(seekLine()).not.toBeNull()
+    expect(container.querySelector('.btv-controls [aria-label="Seek"]')).not.toBeNull()
   })
 
   test('lists every opening beside it, and only the KOs when asked', async () => {
@@ -143,6 +143,81 @@ describe('the match page', () => {
 
     await act(async () => kosOnly?.click())
     expect(rows()).toHaveLength(4)
+  })
+
+  test('searches the openings: a pointer picks a weapon, then one of its moves', async () => {
+    await open(match)
+
+    const field = container.querySelector<HTMLInputElement>('[aria-label="Search openings"]')
+    const options = () => [...container.querySelectorAll<HTMLElement>('#openings-search [role="option"]')]
+    const rows = () => container.querySelectorAll('[data-moment]').length
+
+    // a real press counts its clicks, and one by key doesn't
+    const press = (option: HTMLElement) =>
+      act(async () => option.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
+
+    await act(async () => field?.focus())
+    const [weapon] = options()
+    const found = Number(labelOf(weapon)?.split(', ')[1])
+
+    await press(weapon)
+    expect(rows()).toBe(found)
+
+    // the menu stays for the weapon's moves, and closes on one
+    const move = options().find((option) => option.closest('[aria-label="Moves"]'))
+
+    expect(move).toBeDefined()
+    await press(move as HTMLElement)
+    expect(options()).toEqual([])
+    expect(rows()).toBeLessThanOrEqual(found)
+    expect(rows()).toBeGreaterThan(0)
+
+    await act(async () => container.querySelector<HTMLElement>('button[aria-label^="Remove "]')?.click())
+    expect(rows()).toBe(48)
+  })
+
+  test('searches the openings by key, and leaves no menu behind', async () => {
+    await open(match)
+
+    const field = container.querySelector<HTMLInputElement>('[aria-label="Search openings"]') as HTMLInputElement
+    const menu = () => container.querySelector('#openings-search')
+    const removes = () => container.querySelectorAll<HTMLElement>('button[aria-label^="Remove "]')
+
+    const press = (key: string, on: Element = field) =>
+      act(async () => on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+
+    await press('/', document.body)
+    expect(document.activeElement).toBe(field)
+    expect(menu()).not.toBeNull()
+
+    // the first weapon, whose moves show in the menu that stays
+    await press('ArrowDown')
+    await press('Enter')
+    expect(removes()).toHaveLength(1)
+    expect(menu()).not.toBeNull()
+
+    // taking it off from its own button leaves the keys in the field
+    await act(async () => {
+      removes()[0].focus()
+      removes()[0].click()
+    })
+
+    expect(removes()).toHaveLength(0)
+    expect(document.activeElement).toBe(field)
+
+    await press('ArrowDown')
+    await press('Enter')
+    await press('Backspace')
+    expect(removes()).toHaveLength(0)
+
+    await press('Escape')
+    expect(menu()).toBeNull()
+
+    // a press anywhere else closes it, whatever has the focus
+    await press('/', document.body)
+    expect(menu()).not.toBeNull()
+    await act(async () => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+    expect(menu()).toBeNull()
   })
 
   test('plays a replay from before casts, hitboxes and the stage were recorded', async () => {
@@ -186,7 +261,7 @@ describe('the match page', () => {
           ?.click(),
       )
 
-      const count = Number(label?.match(/, (\d+) times,/)?.[1] ?? 1)
+      const count = Number(label?.match(/, (\d+) times/)?.[1] ?? 1)
 
       expect(pickedLines()).toEqual([label])
       expect(labelOf(findingTimes())).toBe(label)
@@ -268,6 +343,10 @@ describe('the match page', () => {
 
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
     expect(timeCards().length).toBeGreaterThan(0)
+    // the line shows its KOs and seeks nothing
+    expect(seekLine()).toBeNull()
+    expect(koMarks()).toHaveLength(4)
+    expect(koMarks().every((mark) => mark.disabled)).toBe(true)
   })
 
   test('has a picture of every KO in the list', async () => {
@@ -286,13 +365,11 @@ describe('the match page', () => {
     expect(container.textContent).toContain('Player A')
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
 
-    // the lanes show the match and seek nothing, the list says what happened and plays nothing
+    // there is no line, and the list says what happened and plays nothing
     expect(seekLine()).toBeNull()
-    expect(koMarks().length).toBeGreaterThan(0)
-    expect(koMarks().every((mark) => mark.disabled)).toBe(true)
+    expect(koMarks()).toEqual([])
     expect(container.querySelector('button[data-moment]')).toBeNull()
     expect(container.querySelector('section[aria-label="Openings"] [role="group"]')).not.toBeNull()
-    expect(buttonOf('Review')).toBeUndefined()
     expect(container.querySelector('.btv button:not(:disabled)')).toBeNull()
     expect(container.querySelector('canvas')).toBeNull()
   })

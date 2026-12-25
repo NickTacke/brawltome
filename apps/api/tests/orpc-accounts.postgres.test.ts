@@ -3,10 +3,9 @@ import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-accounts-test-secret'
 
@@ -19,10 +18,8 @@ beforeAll(async () => {
   accounts = createPostgresAccounts(database).accounts
 
   const router = createOrpcRouter([queueModule, accountsModule], { database, logger: silentLogger }, {})
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
-  app = new Hono()
-  app.route('/', createOrpcRoutes({ telemetry, router, internalSecret: secret }))
+  app = createRouterApp({ router, internalSecret: secret })
 }, 30_000)
 
 afterAll(async () => {

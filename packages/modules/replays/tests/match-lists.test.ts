@@ -1,9 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { silentLogger } from '@brawltome/foundation/testing'
+import type { ResultLine } from '../domain/match-result'
+import { resultOf, winningSlots } from '../domain/match-result'
 import { backgroundIn, createMapPictures } from '../map-picture'
 import { recordOf } from '../match-lists'
-import type { ResultLine } from '../match-result'
-import { resultOf, winningSlots } from '../match-result'
 
 function line(slot: number, deaths: number, team = 0, score: number | null = null): ResultLine {
   return { slot, team, deaths, score }
@@ -11,28 +11,35 @@ function line(slot: number, deaths: number, team = 0, score: number | null = nul
 
 describe('who won', () => {
   test('a stock 1v1 goes to the player who fell least', () => {
-    expect(winningSlots([line(1, 3), line(2, 1)], false)).toEqual(new Set([2]))
+    expect(winningSlots([line(1, 3), line(2, 1)], false, 3)).toEqual(new Set([2]))
   })
 
   test('a 2v2 counts falls by team, so both players of the winning team win', () => {
     const lines = [line(1, 3, 1), line(2, 2, 1), line(3, 1, 2), line(4, 3, 2)]
 
-    expect(winningSlots(lines, true)).toEqual(new Set([3, 4]))
+    expect(winningSlots(lines, true, 3)).toEqual(new Set([3, 4]))
+  })
+
+  test('a player who lost every stock to three others lost, though the three fell more often together', () => {
+    const lines = [line(1, 3, 1), line(2, 3, 2), line(3, 3, 2), line(4, 2, 2)]
+
+    expect(winningSlots(lines, true, 3)).toEqual(new Set([2, 3, 4]))
+    expect(resultOf(lines, true, 3)).toEqual({ winningSide: 2, winningSlots: [2, 3, 4], endedBy: 'stocks' })
   })
 
   test('a self-destruct counts as a fall, so the result agrees with the falls and not the KOs', () => {
     // slot 1 took two KOs and fell three times, once on its own
-    expect(winningSlots([line(1, 3), line(2, 2)], false)).toEqual(new Set([2]))
+    expect(winningSlots([line(1, 3), line(2, 2)], false, 3)).toEqual(new Set([2]))
   })
 
   test('a timed free for all goes to the highest score', () => {
     const lines = [line(1, 4, 0, 38), line(2, 2, 0, 58), line(3, 3, 0, 52), line(4, 1, 0, 85)]
 
-    expect(winningSlots(lines, false)).toEqual(new Set([4]))
+    expect(winningSlots(lines, false, 3)).toEqual(new Set([4]))
   })
 
   test('a draw leaves both sides winning', () => {
-    expect(winningSlots([line(1, 2), line(2, 2)], false)).toEqual(new Set([1, 2]))
+    expect(winningSlots([line(1, 2), line(2, 2)], false, 3)).toEqual(new Set([1, 2]))
   })
 })
 
@@ -90,6 +97,7 @@ describe('a player’s record', () => {
     return {
       matchId,
       hasTeams: false,
+      stocks: 3,
       parsedAt: matchId === 'b' ? later : at,
       slot,
       brawlhallaId,

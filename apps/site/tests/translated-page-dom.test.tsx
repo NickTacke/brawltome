@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, test } from 'bun:test'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { act } from 'react'
@@ -11,7 +10,8 @@ import { NumberCells } from '../src/components/guilds/NumberCells'
 import { UpdatedTime } from '../src/components/refresh/RefreshStatus'
 import { HighlightedText } from '../src/components/search/HighlightedText'
 import { routeTree } from '../src/routeTree.gen'
-import { guildBoardBody } from './ranking-fixtures'
+import { installDom } from './dom'
+import { listedGuild } from './guild-fixtures'
 
 // what a browser does to the page it translates: an element with new text takes the place of each text
 function translate(node: Node): void {
@@ -43,14 +43,7 @@ function textAfterTranslation(before: ReactNode, after: ReactNode): string | nul
   return textContent
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 describe('a page the browser translated', () => {
   test('keeps working while a search goes on, with and without a match', () => {
@@ -62,12 +55,6 @@ describe('a page the browser translated', () => {
   })
 
   test('keeps working when the guild rankings are sorted by another number', () => {
-    const [guild] = guildBoardBody({ page: 1, entryCount: 1, totalRows: 1 }).entries
-
-    if (!guild) {
-      throw new Error('the board has no guild')
-    }
-
     const router = createRouter({ routeTree, history: createMemoryHistory() })
 
     const numbers = (order: GuildOrder) => (
@@ -75,7 +62,7 @@ describe('a page the browser translated', () => {
         <table>
           <tbody>
             <tr>
-              <NumberCells guild={{ ...guild, averageRating: 1654 }} order={order} />
+              <NumberCells guild={listedGuild(1)} order={order} />
             </tr>
           </tbody>
         </table>

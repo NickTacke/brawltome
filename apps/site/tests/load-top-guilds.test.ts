@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { loadTopGuilds } from '../src/server/load-top-guilds'
 import { stubFetch, useApiSettings } from './api-stub'
-import { guildBoardBody } from './ranking-fixtures'
+import { guildsAnswer } from './guild-fixtures'
 
-function answerWith(entryCount: number) {
-  return () => ({ status: 200, body: guildBoardBody({ page: 1, entryCount, totalRows: entryCount }) })
+function answerWith(rowCount: number) {
+  return () => ({ status: 200, body: guildsAnswer({ page: 1, rowCount, guilds: rowCount }) })
 }
 
 describe('loadTopGuilds', () => {
@@ -15,7 +15,7 @@ describe('loadTopGuilds', () => {
 
     await loadTopGuilds()
 
-    expect(urls).toEqual(['/clans/board?order=allTime&page=1'])
+    expect(urls).toEqual(['/guilds?order=allTime&page=1&perPage=30'])
   })
 
   test('keeps the top five in the order the api gave', async () => {

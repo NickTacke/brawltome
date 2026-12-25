@@ -1,7 +1,8 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
+import { hasReliableNumbers } from '@brawltome/contracts/match-insights-rules'
 import { Link } from '@tanstack/react-router'
 import { formatDay } from '../../lib'
-import { formatDuration } from './matches-model'
+import { formatClock } from '../match/match-format'
 
 type Player = MatchDetailContract['players'][number]
 
@@ -25,7 +26,6 @@ function PlayerName({ player }: { player: Player }) {
     <Link
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
-      preload={false}
       className="font-semibold text-strong hover:underline"
     >
       {player.name}
@@ -41,7 +41,7 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
           <h1 className="text-4xl font-bold tracking-tight text-strong">{match.mapName}</h1>
           <p className="mt-1 text-soft">
             {match.isRanked ? 'Ranked' : match.isCustom ? 'Custom room' : 'Unranked'} {match.modeName} ·{' '}
-            {formatDuration(match.durationMs)} · Patch {match.patch} · Read {formatDay(match.parsedAt)}
+            {formatClock(match.durationMs)} · Patch {match.patch} · Read {formatDay(match.parsedAt)}
           </p>
         </div>
         {match.replay.available && (
@@ -57,7 +57,7 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
           </div>
         )}
       </header>
-      {!match.isReliable && (
+      {!hasReliableNumbers(match) && (
         <p role="note" className="mt-4 text-sm text-soft">
           Some numbers in this match may be off: they didn&rsquo;t all check out against the game&rsquo;s own counters.
         </p>

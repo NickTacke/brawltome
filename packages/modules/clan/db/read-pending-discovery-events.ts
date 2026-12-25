@@ -1,8 +1,8 @@
 import type { Database } from '@brawltome/foundation'
+import { readOnlySnapshot } from '@brawltome/foundation'
 import { isNull } from 'drizzle-orm'
 import type { ClanDiscoveryEvent } from '../domain/discovery-facts'
 import { readDiscoveryFacts, readDiscoverySourceVersion } from './read-discovery-facts'
-import { readOnlySnapshot } from './read-only-snapshot'
 import { discoveryOutbox } from './tables'
 
 const maximumEventLimit = 1_000

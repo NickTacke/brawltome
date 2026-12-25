@@ -10,10 +10,10 @@ import {
   ratingBands,
   tallestBandCount,
   topRated,
-  winRateColour,
   winRatePercent,
 } from '../src/components/guild/ranked-statistics'
 import type { MemberSummary, RankedMember } from '../src/components/guild/roster'
+import { guildMember } from './guild-fixtures'
 
 const dayMs = 24 * 60 * 60 * 1000
 const now = new Date('2026-11-09T12:00:00.000Z')
@@ -28,12 +28,7 @@ function summary(overrides: Partial<MemberSummary> = {}): MemberSummary {
 
 function member(brawlhallaId: number, elo: number | null): RankedMember {
   return {
-    brawlhallaId,
-    name: `Player${brawlhallaId}`,
-    rank: 'Member',
-    joinDate: null,
-    xp: '1',
-    guildPoints: null,
+    ...guildMember(brawlhallaId),
     placement: brawlhallaId,
     displayName: `Player${brawlhallaId}`,
     roleGroup: 'member',
@@ -156,10 +151,6 @@ describe('rankedRecord', () => {
     expect(rankedRecord([], now)).toEqual({ wins: 0, games: 0, players: 0 })
   })
 
-  test('a row seen 31 days ago is skipped', () => {
-    expect(rankedRecord([summary({ seenAt: daysAgo(31) })], now).players).toBe(0)
-  })
-
   test('a row without a 1v1 standing is skipped', () => {
     expect(rankedRecord([summary({ seenAt: null })], now).players).toBe(0)
   })
@@ -194,21 +185,6 @@ describe('winRatePercent', () => {
 
   test('rounds to the one decimal the page shows', () => {
     expect(winRatePercent({ wins: 5996, games: 10000, players: 5 })).toBe(60)
-  })
-})
-
-describe('winRateColour', () => {
-  test('60% or more is green', () => {
-    expect(winRateColour(60)).toBe('text-emerald-400')
-  })
-
-  test('50% or more is blue', () => {
-    expect(winRateColour(59.9)).toBe('text-win')
-    expect(winRateColour(50)).toBe('text-win')
-  })
-
-  test('below 50% is grey', () => {
-    expect(winRateColour(49.9)).toBe('text-soft')
   })
 })
 

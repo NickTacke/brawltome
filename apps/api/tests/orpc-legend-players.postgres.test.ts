@@ -8,11 +8,10 @@ import type { PlayerRuntime } from '@brawltome/player'
 import { insertSeasonStarts, ladderWriter, playerTestModules } from '@brawltome/player/testing'
 import { rankingModule, readBoardPlaces } from '@brawltome/ranking'
 import { statisticsModule } from '@brawltome/statistics'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
 import { publishBoards } from './fixtures/boards'
+import { createRouterApp } from './fixtures/router-app'
 
 const connectionString = process.env.DATABASE_URL
 const ada = 14
@@ -35,13 +34,10 @@ describe.skipIf(!connectionString)('GET /v1/legends/{legend}/players', () => {
       },
     }
 
-    const routes = createOrpcRoutes({
-      telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
+    return createRouterApp({
       router: createOrpcRouter([statisticsModule], runtime, {}),
       internalSecret: 'orpc-legend-players-test-secret',
     })
-
-    return new Hono().route('/', routes)
   }
 
   // 51 players, so the last one is alone on the second page

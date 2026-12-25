@@ -8,7 +8,7 @@ clients sent in `db/clients/`.
 
 ## What it owns
 
-The `replays` schema, described in `db/tables.ts`. The main tables:
+The `replays` schema, made by `migrations/`. The main tables:
 
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
@@ -27,11 +27,11 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   played and the time it is listed by.
   A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
   was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
-  stay, the insights (`insights_key`) until `INSIGHTS_VERSION` goes up. Whoever opens it again has its file parsed again
+  stay, the insights (`insights_key`) until their shape changes. Whoever opens it again has its file parsed again
   (`reviveMatch`), while the file is kept. An uploaded match keeps everything, and so does one
   BrawlTome uses on its own pages, like the match in the docs (`keepMatch`).
 - `worker_reports`: the patches the worker plays, those it loads from its library included. A patch's replay files are
-  kept while it is reported (`maintenance.ts`).
+  kept while it is reported (`file-cleanup.ts`).
 - `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
@@ -47,10 +47,10 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 
 A match's art is stored in two parts. Files other matches can share (sheets, map files, sets and the objects' art
 groups) are single objects in the art bucket, listed in `art_files`. What only that match draws with (its manifest, the
-art groups cut down for it and its animation packs, about 40 files) is one object, an art pack (`art-pack.ts`), so a
-match costs one write and can be deleted on its own. `matches.art_manifest_key` names the pack, or the manifest of art
-drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the api's `/match-art` route, and
-`artAddressesOf` gives the addresses for both kinds.
+art groups cut down for it and its animation packs, about 40 files) is one object, an art pack
+(`domain/art/art-pack.ts`), so a match costs one write and can be deleted on its own. `matches.art_manifest_key` names
+the pack, or the manifest of art drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the
+api's `/match-art` route, and `artAddressesOf` gives the addresses for both kinds.
 
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
@@ -72,11 +72,11 @@ one, and null when none can be right: a time from before the match's patch was o
 from after the match was read doesn't count. The lists go by `matches.listed_at`. That is `played_at`, or without one
 the end of the patch's period, or when the match was read if that came first (`match-times.ts`).
 
-A replay the replay API was sent carries no such time. Most come in as their match ends, so the lists also say when one
-arrived, apart from `played_at` (`match-arrivals.ts`). They don't for a match somebody uploaded, one that came in after
-its patch had ended, or two of the same player that came in closer together than the later one took to play: those were
-likely sent in one go, maybe days later. An old replay that came in without another match of its players can't be told
-apart, and counts as played that day.
+A replay the replay API was sent carries no such time. Most come in as their match ends, so the lists and the match's
+own answer also say when one arrived, apart from `played_at` (`match-arrivals.ts`). They don't for a match somebody
+uploaded, one that came in after its patch had ended, or two of the same player that came in closer together than the
+later one took to play: those were likely sent in one go, maybe days later. An old replay that came in without another
+match of its players can't be told apart, and counts as played that day.
 
 `patch_releases` says when a patch came out, as the first and last day it can have been. The past ones, from 8.00 on,
 are exact and came from https://brawlhalla.wiki.gg/wiki/Patches with the migration. A new one gets its days from its
@@ -110,7 +110,7 @@ BrawlTome match with no uploader, unless its sender keeps it private; anything e
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
-Who sent which file, and how many they may send, is in three tables, described in `db/clients/tables.ts`:
+Who sent which file, and how many they may send, is in three tables:
 
 - `client_limits`: the daily limit of a client with one of its own (`daily_parse_limit`), and whether it is public
   (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public
@@ -157,11 +157,10 @@ after the key is checked.
 
 The result is trimmed on each read. The timeline has every player's and game object's state, animations and looks. It
 takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
-extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes up one whenever it keeps something new.
+extract. Its trim (`REPLAY_TIMELINE_TRIM` in `domain/keys.ts`) goes up one whenever it keeps something new.
 
-`readParseArt` follows a merge to the match that holds the art. For a public key, `readPublicParseArt` puts new art last
-in the queue, and queues none past the shared daily total. Art counts for the day it was asked for, also once a visitor
-moved it up.
+For a public key, `readPublicParseArt` puts new art last in the queue, and queues none past the shared daily total. Art
+counts for the day it was asked for, also once a visitor moved it up.
 
 ### Keys of invited sites
 
@@ -195,7 +194,7 @@ on working and it can still hide what it sent.
   by the app.
 - `readPatchNotes`, which reads the newest patch notes from Brawlhalla's news feed. The app hands it to
   `createReplayJobs`, and tests hand in their own.
-- `ObjectStore` (`object-store.ts`), the port a bucket fills. Tests get a store in memory from
+- `ObjectStore` (`domain/object-store.ts`), the port a bucket fills. Tests get a store in memory from
   `createMemoryObjectStore` in `@brawltome/replays/testing`, which only test files may import.
 
 ## What it needs

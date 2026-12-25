@@ -15,10 +15,14 @@ export const guildOrders: ReadonlyArray<FilterOption<GuildOrder>> = [
 ]
 
 // checked against the contract in the tests, whose schemas stay out of the browser bundle
-export const lastGuildBoardPage = 100_000
+export const lastGuildBoardPage = 10_000
 
-// the rows of a board that is still loading
 export const guildBoardPageSize = 30
+
+// the page with the guild at a position, which counts the rows of the whole board from 1
+export function guildBoardPageOf(position: number): number {
+  return Math.ceil(position / guildBoardPageSize)
+}
 
 // found is the id of a guild that was searched for
 export type GuildBoardSearch = { by?: GuildOrder; page?: number; found?: number }

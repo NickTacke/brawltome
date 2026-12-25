@@ -2,14 +2,14 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { OverlayName, ReplayAnswer, ReplayFailureReason, ReplayMarker, ReplayMatchInput } from '../src'
 import { OVERLAY_NAMES, ReplayViewer } from '../src'
-import { readReplayAnswer } from '../src/source/replay-answer'
+import { failureReasons, readReplayAnswer } from '../src/source/replay-answer'
 
 // ?match=duel plays the 1v1 instead of the 2v2. ?wait=<seconds> has the route answer drawing that long first.
 // ?state=parsing|drawing|failed|missing|broken shows a replay that can't play; ?reason=<failure reason> picks the
 // failure, and ?early gives a drawing or failed replay its timeline, which plays it before its art.
 // ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing.
-// ?markers=3000:Opening,5200:Edgeguard:green marks steps on the track. ?page puts a block of page content in the
-// frame, ?buttons a button of the page's own, and ?theme=cream gives the viewer a page's colours
+// ?markers=3000:Opening,5200:Edgeguard:green marks steps on the track. ?buttons puts a button of the page's own
+// in the frame, and ?theme=cream gives the viewer a page's colours
 const params = new URLSearchParams(window.location.search)
 const name = params.get('match') === 'duel' ? 'duel' : 'doubles'
 const state = params.get('state')
@@ -37,15 +37,6 @@ function markerOf(written: string, index: number): ReplayMarker {
 }
 
 const markers = (params.get('markers') ?? '').split(',').filter(Boolean).map(markerOf)
-
-const failureReasons: readonly ReplayFailureReason[] = [
-  'patch-not-supported',
-  'parse-failed',
-  'expired',
-  'no-timeline',
-  'no-art',
-  'art-failed',
-]
 
 function failureReasonOf(value: string | null): ReplayFailureReason {
   return failureReasons.find((reason) => reason === value) ?? 'art-failed'
@@ -106,28 +97,12 @@ async function stuckAnswer(wanted: string): Promise<ReplayAnswer> {
 }
 
 // stands in for what a page puts under the bar, such as notes on the moment shown
-function PageBlock() {
-  return (
-    <div style={{ padding: 12 }}>
-      <button type="button">Watch the KO</button>
-    </div>
-  )
-}
-
 function PageButtons() {
   return (
     <div style={{ padding: 12 }}>
       <button type="button">Watch the KO</button>
     </div>
   )
-}
-
-function pageContent() {
-  if (params.has('buttons')) {
-    return <PageButtons />
-  }
-
-  return params.has('page') ? <PageBlock /> : undefined
 }
 
 const isStuck = state === 'parsing' || state === 'drawing' || state === 'failed'
@@ -149,7 +124,7 @@ function Demo() {
     markers,
     activeMarker,
     onMarkerSelect: setActiveMarker,
-    children: pageContent(),
+    children: params.has('buttons') ? <PageButtons /> : undefined,
     className: params.get('theme') ?? undefined,
     // the stills are taken once the art is there
     onArtStateChange: (artState: string) => {

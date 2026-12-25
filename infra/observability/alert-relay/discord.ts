@@ -25,6 +25,9 @@ export type MessageBody = {
 // delivers the message without a push or desktop notification
 export const SUPPRESS_NOTIFICATIONS = 1 << 12
 
+const maxRateLimitRetries = 10
+const maxFailureRetries = 4
+
 export class DiscordError extends Error {
   constructor(
     readonly status: number,
@@ -39,23 +42,17 @@ export type DiscordClientOptions = {
   fetch?: typeof fetch
   sleep?: (ms: number) => Promise<void>
   log?: (level: 'info' | 'warn' | 'error', msg: string, fields?: Record<string, unknown>) => void
-  maxRateLimitRetries?: number
-  maxFailureRetries?: number
 }
 
 export class DiscordClient {
   private readonly fetch: typeof fetch
   private readonly sleep: (ms: number) => Promise<void>
   private readonly log: NonNullable<DiscordClientOptions['log']>
-  private readonly maxRateLimitRetries: number
-  private readonly maxFailureRetries: number
 
   constructor(private readonly options: DiscordClientOptions) {
     this.fetch = options.fetch ?? fetch
     this.sleep = options.sleep ?? ((ms) => Bun.sleep(ms))
     this.log = options.log ?? (() => {})
-    this.maxRateLimitRetries = options.maxRateLimitRetries ?? 10
-    this.maxFailureRetries = options.maxFailureRetries ?? 4
   }
 
   async post(body: MessageBody): Promise<string> {
@@ -114,7 +111,7 @@ export class DiscordClient {
         })
       } catch {
         failed++
-        if (failed > this.maxFailureRetries) {
+        if (failed > maxFailureRetries) {
           throw new DiscordError(0, `Discord ${method} failed: network error`)
         }
 
@@ -133,7 +130,7 @@ export class DiscordClient {
         rateLimited++
         const delay = await retryAfterMs(response)
 
-        if (rateLimited > this.maxRateLimitRetries) {
+        if (rateLimited > maxRateLimitRetries) {
           throw new DiscordError(429, `Discord ${method} stayed rate limited`)
         }
 
@@ -144,7 +141,7 @@ export class DiscordClient {
 
       if (response.status >= 500) {
         failed++
-        if (failed > this.maxFailureRetries) {
+        if (failed > maxFailureRetries) {
           throw new DiscordError(response.status, `Discord ${method} failed with ${response.status}`)
         }
 
@@ -182,9 +179,15 @@ async function retryAfterFromBody(response: Response): Promise<number | undefine
 }
 
 function retryAfterFromHeader(response: Response): number | undefined {
-  const header = Number(response.headers.get('retry-after'))
+  const header = response.headers.get('retry-after')
 
-  return Number.isFinite(header) ? header : undefined
+  if (!header) {
+    return undefined
+  }
+
+  const seconds = Number(header)
+
+  return Number.isFinite(seconds) ? seconds : undefined
 }
 
 // the allowed_mentions that let exactly DISCORD_PAGE_MENTION ping

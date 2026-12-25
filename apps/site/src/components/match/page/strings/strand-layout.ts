@@ -1,3 +1,4 @@
+import { weaponIconUrl } from '../../weapon-icon'
 import type { FollowUpNode } from './follow-up-node'
 
 // one starter's tree drawn as strands: every string that began with it is one line running left to right through
@@ -75,7 +76,9 @@ function heightOf(node: FollowUpNode, depth: number, sizes: StrandSizes): number
 }
 
 function hasOwnIcon(node: FollowUpNode, above: FollowUpNode | null): boolean {
-  return above === null || above.weapon !== node.weapon
+  const isNewWeapon = above === null || above.weapon !== node.weapon
+
+  return isNewWeapon && weaponIconUrl(node.weapon) !== null
 }
 
 // a column is as wide as the widest name in it

@@ -219,7 +219,6 @@ export default defineConfig({
         'infra/observability/*.ts',
         'infra/observability/alert-relay/main.ts',
         'apps/discord-bot/src/deploy-commands.ts',
-        'apps/discord-bot/src/smoke.ts',
         'apps/replay-worker/src/index.ts',
         'apps/desktop/ui/preview/**',
       ],
@@ -256,6 +255,11 @@ export default defineConfig({
     {
       // maps the runtime module list onto the type-level procedure map, which typescript can't express
       files: ['apps/api/src/orpc/router.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // each name in a page's memory has one caller, who gets back what it put there
+      files: ['apps/site/src/components/matches/memory/use-kept-state.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
     {

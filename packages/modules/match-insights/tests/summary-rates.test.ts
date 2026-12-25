@@ -1,36 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { eventsOf, msOf, sideOf, stateSeries, statsOf, sumDamage } from './derive'
 import { longestAirMs, pressesOf } from './derive-state'
-import type { Fixture } from './insights'
-import { fixtures, insightOf } from './insights'
+import { extrasOf, insightOf, playerCases, playerOf } from './insights'
 
-function playerOf(fixture: Fixture, slot: number) {
-  const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)
-
-  if (!player) {
-    throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
-  }
-
-  return player
-}
-
-function extrasOf(fixture: Fixture, slot: number) {
-  const extras = fixture.insights.extras.players.find((entry) => entry.slot === slot)
-
-  if (!extras) {
-    throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
-  }
-
-  return extras
-}
-
-const cases = fixtures().flatMap((fixture) =>
-  fixture.insights.summary.players.map((player) => ({
-    fixture,
-    slot: player.slot,
-    label: `${fixture.name} slot ${player.slot}`,
-  })),
-)
+const cases = playerCases()
 
 describe.each(cases)('rates and shares of $label', ({ fixture, slot }) => {
   const player = playerOf(fixture, slot)

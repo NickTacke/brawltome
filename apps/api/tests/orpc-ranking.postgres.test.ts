@@ -3,11 +3,10 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { rankingModule } from '@brawltome/ranking'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
 import { publishBoards } from './fixtures/boards'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-ranking-test-secret'
 const internalHeaders = { 'x-internal-secret': secret }
@@ -43,10 +42,8 @@ beforeAll(async () => {
   })
 
   const router = createOrpcRouter([rankingModule], { database, logger: silentLogger }, {})
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
-  app = new Hono()
-  app.route('/', createOrpcRoutes({ telemetry, router, internalSecret: secret }))
+  app = createRouterApp({ router, internalSecret: secret })
 }, 30_000)
 
 afterAll(async () => {
@@ -67,19 +64,6 @@ describe('ranking.leaderboardPage over oRPC', () => {
 
   test('refuses a caller without the secret with 403', async () => {
     expect(await getBoard('1v1/EU?page=1', {})).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } })
-  })
-
-  test('is listed in the OpenAPI document with the internal secret', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-
-    const document = (await response.json()) as {
-      paths: Record<string, Record<string, { operationId?: string; security?: unknown }>>
-    }
-
-    const operation = document.paths['/leaderboards/{mode}/{region}'].get
-
-    expect(operation.operationId).toBe('ranking.leaderboardPage')
-    expect(operation.security).toEqual([{ internalSecret: [] }])
   })
 })
 
@@ -103,25 +87,8 @@ describe('ranking recent activity over oRPC', () => {
   })
 
   test('refuses a caller without the secret with 403', async () => {
+    expect((await getBoard('1v1/EU/recent-activity', {})).status).toBe(403)
     expect((await getBoard('1v1/EU/recent-movers', {})).status).toBe(403)
-  })
-
-  test('is listed in the OpenAPI document with the internal secret', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-
-    const document = (await response.json()) as {
-      paths: Record<string, Record<string, { operationId?: string; security?: unknown }>>
-    }
-
-    const page = document.paths['/leaderboards/{mode}/{region}/recent-activity'].get
-    const movers = document.paths['/leaderboards/{mode}/{region}/recent-movers'].get
-
-    expect([page.operationId, movers.operationId]).toEqual([
-      'ranking.recentActivityPage',
-      'ranking.recentActivityMovers',
-    ])
-
-    expect([page.security, movers.security]).toEqual([[{ internalSecret: [] }], [{ internalSecret: [] }]])
   })
 })
 
@@ -139,18 +106,5 @@ describe('ranking.rankedById over oRPC', () => {
 
   test('refuses a caller without the secret with 403', async () => {
     expect((await getPlayer('73/ranked', {})).status).toBe(403)
-  })
-
-  test('is listed in the OpenAPI document with the internal secret', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-
-    const document = (await response.json()) as {
-      paths: Record<string, Record<string, { operationId?: string; security?: unknown }>>
-    }
-
-    const operation = document.paths['/players/{id}/ranked'].get
-
-    expect(operation.operationId).toBe('ranking.rankedById')
-    expect(operation.security).toEqual([{ internalSecret: [] }])
   })
 })

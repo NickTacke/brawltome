@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
-import { clanBoardInputSchema, clanBoardOrderSchema } from '@brawltome/contracts'
-import { guildOrders, lastGuildBoardPage } from '../src/components/guilds/guild-board-search'
+import { clanBoardOrderSchema, lastGuildsPage } from '@brawltome/contracts'
+import { guildBoardPageOf, guildOrders, lastGuildBoardPage } from '../src/components/guilds/guild-board-search'
 
 const getGuildBoard = mock(async (_query: { data: unknown }) => null)
 const findGuild = mock(async (_query: { data: unknown }) => [])
@@ -88,7 +88,15 @@ describe('guild board search', () => {
     expect(guildOrders.map(({ value }) => value).toSorted()).toEqual(clanBoardOrderSchema.options.toSorted())
   })
 
+  test.each([
+    [1, 1],
+    [30, 1],
+    [31, 2],
+  ])('a guild at position %d is on page %d', (position, page) => {
+    expect(guildBoardPageOf(position)).toBe(page)
+  })
+
   test('matches the last page the api accepts', () => {
-    expect(lastGuildBoardPage).toBe(clanBoardInputSchema.shape.page.maxValue as number)
+    expect(lastGuildBoardPage).toBe(lastGuildsPage)
   })
 })

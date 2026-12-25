@@ -2,12 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { JobDefinition, SourceAdmissionPort } from '@brawltome/queue'
-import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createPostgresClans } from '../../db/postgres-clans'
 import { saveLeaderboard } from '../../db/save-leaderboard'
 import type { MemberRating } from '../../domain/clan-ratings'
-import { clanModule } from '../../index'
 import type { ClanLeaderboardPayload } from '../../jobs/clan-leaderboard-contracts'
 import { clanLeaderboardLimitMs, clanLeaderboardPages, createClanLeaderboardJob } from '../../jobs/clan-leaderboard-job'
 import {
@@ -22,6 +21,7 @@ import {
   reconcileClanLeaderboardSchedule,
 } from '../../jobs/clan-leaderboard-schedules'
 import { clansRatedPerRun } from '../../jobs/rate-clans'
+import { clanTestModules } from '../test-modules'
 
 const noon = '2026-12-22T12:00:00.000Z'
 const hourMs = 60 * 60 * 1000
@@ -247,7 +247,7 @@ function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_leaderboard', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_leaderboard', modules: clanTestModules })
 }, 20_000)
 
 afterAll(async () => {

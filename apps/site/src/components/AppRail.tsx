@@ -20,7 +20,7 @@ export const railItems: RailItem[] = [
   { to: '/stats', label: 'Statistics', icon: PieChart, stage: 'wip' },
   { to: '/matches', label: 'Matches', icon: Gamepad, stage: 'wip' },
   { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
-  { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'soon' },
+  { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'wip' },
   { to: '/tournaments', label: 'Tournaments', icon: Cup, stage: 'soon' },
 ]
 

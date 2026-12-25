@@ -1,3 +1,4 @@
+import type { Match } from '@brawltome/match-drawing'
 import type { Timeline } from '@brawltome/replay-core'
 import { stepAt, timeAt } from '@brawltome/replay-core'
 import type { KeyboardEvent, PointerEvent } from 'react'
@@ -6,7 +7,6 @@ import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
 import type { ReplayMarker } from '../markers'
 import { markerAt, PICK_RADIUS_PX } from '../markers'
-import type { Match } from '../match'
 import { formatClock, formatDuration } from './format'
 
 export type TrackMarkers = {
@@ -16,7 +16,14 @@ export type TrackMarkers = {
   onMarkerSelect: ((id: string) => void) | undefined
 }
 
-type TrackProps = { match: Match; playback: Playback; knockouts: Knockout[]; marked: TrackMarkers }
+type TrackProps = {
+  match: Match
+  playback: Playback
+  knockouts: Knockout[]
+  marked: TrackMarkers
+  // the step the keys count from: the shown one, or the start of the clip they move
+  keyStep: number
+}
 
 function percent(fraction: number): string {
   return `${Math.min(Math.max(fraction, 0), 1) * 100}%`
@@ -171,13 +178,13 @@ function TrackTip({ timeline, hover }: { timeline: Timeline; hover: Hover }) {
 
 // the match as a line to drag along, with a tick at each KO in the colour of the player who was knocked out, and the
 // page's markers above it
-export function Track({ match, playback, knockouts, marked }: TrackProps) {
+export function Track({ match, playback, knockouts, marked, keyStep }: TrackProps) {
   const { timeline } = match
   const { hover, ...pointer } = useTrackPointer(timeline, playback, marked)
   const played = percent(fractionOf(timeline, playback.step))
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = trackKeyStep(timeline, event.key, playback.step)
+    const step = trackKeyStep(timeline, event.key, keyStep)
 
     if (step === undefined || event.altKey || event.ctrlKey || event.metaKey) {
       return

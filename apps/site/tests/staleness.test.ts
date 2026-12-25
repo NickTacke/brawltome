@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import type { ClanProfileContract } from '@brawltome/contracts'
 import { isGuildRefreshed, isGuildStale, isPlayerRefreshed, isPlayerStale } from '../src/components/refresh/staleness'
 import type { PlayerData } from '../src/server/load-player'
 
@@ -25,10 +24,8 @@ function player(ranked: Freshness | null, career: Freshness | null, lastSuccessA
   } as unknown as PlayerData
 }
 
-function guild(profileAt: string | null, rosterAt: string | null): ClanProfileContract {
-  const section = (lastSuccessAt: string | null) => ({ lastSuccessAt })
-
-  return { profile: section(profileAt), roster: section(rosterAt) } as unknown as ClanProfileContract
+function guild(seenAt: string | null, membersSeenAt: string | null) {
+  return { seenAt, membersSeenAt }
 }
 
 describe('player staleness', () => {

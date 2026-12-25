@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import { clanModule, createPostgresClans } from '@brawltome/clan'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import { call } from '@orpc/server'
 import type { OrpcContext } from '../src/orpc/context'
@@ -43,7 +43,7 @@ const context: OrpcContext = {
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'orpc_clan_refresh', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'orpc_clan_refresh', modules: [...apiKeysTestModules, clanModule] })
 
   for (const scenario of [completeClan, profileOnlyClan, identityOnlyClan]) {
     await seedClan(database, scenario.clan)

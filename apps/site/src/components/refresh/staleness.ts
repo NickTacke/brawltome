@@ -1,4 +1,4 @@
-import type { ClanProfileContract } from '@brawltome/contracts'
+import type { GuildDetailContract } from '@brawltome/contracts'
 import type { PlayerData } from '../../server/load-player'
 
 // the api refreshes a guild after an hour, see clanRefreshTtlMs in packages/modules/clan/refresh/refresh-plan.ts
@@ -39,19 +39,19 @@ function isOld(lastSuccessAt: string | null | undefined, now: Date): boolean {
   return now.getTime() - Date.parse(lastSuccessAt) > guildFreshForMs
 }
 
-export function isGuildStale(clan: ClanProfileContract, now: Date): boolean {
-  return isOld(clan.profile.lastSuccessAt, now) || isOld(clan.roster?.lastSuccessAt, now)
+// the times a guild and its members were seen
+type SeenGuild = Pick<GuildDetailContract, 'seenAt' | 'membersSeenAt'>
+
+export function isGuildStale(guild: SeenGuild, now: Date): boolean {
+  return isOld(guild.seenAt, now) || isOld(guild.membersSeenAt, now)
 }
 
 // every section that was stale in the baseline has a newer success now
-export function isGuildRefreshed(baseline: ClanProfileContract, current: ClanProfileContract, loadedAt: Date): boolean {
-  const isProfileDone =
-    !isOld(baseline.profile.lastSuccessAt, loadedAt) ||
-    isNewer(current.profile.lastSuccessAt, baseline.profile.lastSuccessAt)
+export function isGuildRefreshed(baseline: SeenGuild, current: SeenGuild, loadedAt: Date): boolean {
+  const isGuildDone = !isOld(baseline.seenAt, loadedAt) || isNewer(current.seenAt, baseline.seenAt)
 
-  const isRosterDone =
-    !isOld(baseline.roster?.lastSuccessAt, loadedAt) ||
-    isNewer(current.roster?.lastSuccessAt, baseline.roster?.lastSuccessAt)
+  const areMembersDone =
+    !isOld(baseline.membersSeenAt, loadedAt) || isNewer(current.membersSeenAt, baseline.membersSeenAt)
 
-  return isProfileDone && isRosterDone
+  return isGuildDone && areMembersDone
 }

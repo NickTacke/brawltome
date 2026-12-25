@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test'
-import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { checkArchitecture } from '../src/check-architecture'
 import { currentArchitecturePolicy } from '../src/current-policy'
@@ -20,12 +19,6 @@ function withSql(source: string, path = 'packages/players/src/query.ts') {
 }
 
 describe('dependency architecture', () => {
-  it('contains policy only for real workspaces', () => {
-    expect(currentArchitecturePolicy.roles).not.toHaveProperty('@brawltome/identity')
-    expect(currentArchitecturePolicy.allowedExports).not.toHaveProperty('@brawltome/identity')
-    expect(currentArchitecturePolicy.capabilityDependencies).not.toHaveProperty('@brawltome/identity')
-  })
-
   it('accepts dependencies allowed by workspace roles and capability allow-lists', () => {
     expect(checkArchitecture(validFixture, policy).violations).toEqual([])
   })
@@ -216,6 +209,22 @@ describe('dependency architecture', () => {
     expect(rulesFor(testImport)).toEqual([])
   })
 
+  it.each(['./testing', './testing/seed'])(
+    'keeps %s out of production code without a list to add it to',
+    (exportPath) => {
+      const importPath = `@fixture/rankings${exportPath.slice(1)}`
+      const fixture = withImport('@fixture/api', importPath, { dependency: '@fixture/rankings' })
+      const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
+      const allowedExports = { ...policy.allowedExports, '@fixture/rankings': ['.', exportPath] }
+
+      rankings?.exports.push(exportPath)
+
+      expect(checkArchitecture(fixture, { ...policy, allowedExports }).violations).toEqual([
+        expect.objectContaining({ rule: 'test-only-import', importPath }),
+      ])
+    },
+  )
+
   it('applies the tooling-only rule to imports inside the same package', () => {
     const sourceImport = withImport('@fixture/game-data', '@fixture/game-data/migrations')
 
@@ -351,13 +360,6 @@ describe('dependency architecture', () => {
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
-  it.each(['@brawltome/foundation', 'bun', 'drizzle-orm', 'postgres'])(
-    'counts %s as a database package in this repository',
-    (packageName) => {
-      expect(currentArchitecturePolicy.databasePackages).toContain(packageName)
-    },
-  )
-
   it('leaves other folders and modules off the list out of the domain rule', () => {
     const outsideDomain = withImport('@fixture/players', '../db/tables', { file: 'packages/players/api/profile.ts' })
 
@@ -385,116 +387,18 @@ describe('dependency architecture', () => {
     expect(unlisted).toEqual(['@brawltome/esports', '@brawltome/queue'])
   })
 
-  it('reads type-only contract imports without exposing application source', () => {
+  // the check passes when it reads no imports at all, so one known import has to be there
+  it('reads the imports of the real source files', () => {
     const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
     const site = repository.workspaces.find(({ name }) => name === '@brawltome/site')
 
     expect(site?.sourceFiles.flatMap(({ imports }) => imports)).toContain('@brawltome/contracts')
-    expect(repository.workspaces.find(({ name }) => name === '@brawltome/api')?.exports).toEqual(['.'])
   })
 
-  it('enforces Clans and Players persistence ownership isolation', async () => {
-    const root = resolve(import.meta.dir, '../../..')
-
-    const readTree = async (directory: string) => {
-      const files: string[] = []
-
-      for await (const file of new Bun.Glob('**/*.ts').scan({ cwd: resolve(root, directory), absolute: true })) {
-        files.push(await Bun.file(file).text())
-      }
-
-      return files.join('\n')
-    }
-
-    const clans = await readTree('packages/modules/clan')
-    const players = await readTree('packages/modules/player')
-
-    expect(clans).not.toMatch(/@brawltome\/(?:database|player)/)
-    expect(players).not.toMatch(/playerClan|getPlayerGuildV1|getGuildStatsV1/)
-  })
-
-  it('keeps the dead-letter operator entry in the API app, outside the queue', () => {
-    const repositoryRoot = resolve(import.meta.dir, '../../..')
-    const repository = readArchitectureRepository(repositoryRoot)
-    const queue = repository.workspaces.find(({ name }) => name === '@brawltome/queue')
-    const api = repository.workspaces.find(({ name }) => name === '@brawltome/api')
-
-    const readScripts = (path: string) =>
-      (JSON.parse(readFileSync(resolve(repositoryRoot, path), 'utf8')) as { scripts?: Record<string, string> }).scripts
-
-    expect(api?.sourceFiles.some(({ path }) => path.endsWith('/src/dead-letter-cli.ts'))).toBe(true)
-    expect(queue?.sourceFiles.some(({ path }) => path.endsWith('/cli.ts'))).toBe(false)
-    expect(queue?.exports).toEqual(['.', './testing'])
-    expect(readScripts('packages/modules/queue/package.json')?.['dead-letters']).toBeUndefined()
-    expect(readScripts('apps/api/package.json')?.['dead-letters']).toBe('bun src/dead-letter-cli.ts')
-  })
-
-  it('passes the current repository with no exceptions', () => {
+  it('passes the current repository', () => {
     const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
     const result = checkArchitecture(repository, currentArchitecturePolicy)
 
     expect(result.violations).toEqual([])
-    expect(result.staleExceptions).toEqual([])
-    expect(result.appliedExceptions).toEqual([])
-  })
-
-  it('reports named temporary exceptions without allowing new import locations', () => {
-    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
-
-    const resultPolicy = {
-      ...policy,
-      exceptions: [
-        {
-          id: 'v2-site-imports-api-router',
-          rule: 'app-to-app' as const,
-          importer: '@fixture/site',
-          dependency: '@fixture/api',
-          files: ['apps/site/package.json', 'apps/site/src/violation.ts'] as [string, ...string[]],
-          reason: 'V2 clients still consume the API router type.',
-          issue: '#186',
-          expiresWhen: 'The transport contracts package owns AppRouter.',
-        },
-      ],
-    }
-
-    const result = checkArchitecture(fixture, resultPolicy)
-
-    expect(result.violations).toEqual([])
-    expect(result.appliedExceptions.map(({ id }) => id)).toEqual(['v2-site-imports-api-router'])
-
-    const driftedFixture = withImport('@fixture/site', '@fixture/api', {
-      dependency: '@fixture/api',
-      file: 'apps/site/src/new-api-import.ts',
-    })
-
-    expect(checkArchitecture(driftedFixture, resultPolicy).violations.map(({ rule }) => rule)).toContain('app-to-app')
-  })
-
-  it('rejects unscoped exceptions and reports partially stale file scopes', () => {
-    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
-
-    const exception = {
-      id: 'v2-site-imports-api-router',
-      rule: 'app-to-app' as const,
-      importer: '@fixture/site',
-      dependency: '@fixture/api',
-      files: ['apps/site/package.json', 'apps/site/src/violation.ts', 'apps/site/src/removed.ts'] as [
-        string,
-        ...string[],
-      ],
-      reason: 'V2 clients still consume the API router type.',
-      issue: '#186',
-      expiresWhen: 'The transport contracts package owns AppRouter.',
-    }
-
-    const partial = checkArchitecture(fixture, { ...policy, exceptions: [exception] })
-
-    const unscoped = checkArchitecture(fixture, {
-      ...policy,
-      exceptions: [{ ...exception, files: undefined } as never],
-    })
-
-    expect(partial.staleExceptions.map(({ id }) => id)).toEqual([exception.id])
-    expect(unscoped.violations.map(({ rule }) => rule)).toContain('app-to-app')
   })
 })

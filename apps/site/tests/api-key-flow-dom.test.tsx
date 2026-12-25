@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, describe, expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
@@ -8,6 +7,7 @@ import { ApiKeyRow } from '../src/components/account/ApiKeyRow'
 import { requestText } from '../src/components/account/FirstRequest'
 import { MadeKey } from '../src/components/account/MadeKey'
 import { NewKeyForm } from '../src/components/account/NewKeyForm'
+import { installDom } from './dom'
 
 const secret = 'bt_k9Wd4Zr81LmQeXv7TbNc02HsYpGu5AjF'
 
@@ -50,19 +50,12 @@ function press(label: string): void {
   act(() => button(label).click())
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
+installDom()
 
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
   presses = 0
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('a made key', () => {

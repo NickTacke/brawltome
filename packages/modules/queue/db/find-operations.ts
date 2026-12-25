@@ -6,12 +6,7 @@ import { operations } from './tables'
 
 const activeStatuses = ['awaiting_admission', 'pending', 'leased'] as const
 
-type OperationStatus = typeof operations.$inferSelect.status
 type ActiveStatus = (typeof activeStatuses)[number]
-
-function isActiveStatus(status: OperationStatus): status is ActiveStatus {
-  return activeStatuses.some((active) => active === status)
-}
 
 // a drizzle database or a transaction on it
 type Reader = Pick<Database['db'], 'select'>
@@ -75,7 +70,7 @@ export async function findActiveOperationDetails(
     .select({
       operationId: operations.id,
       workClass: operations.workClass,
-      status: operations.status,
+      status: sql<ActiveStatus>`${operations.status}`,
       payload: operations.payload,
       awaitingAdmission: sql<boolean>`${operations.status} = 'awaiting_admission'`,
       reservationExpired: sql<boolean>`${operations.status} = 'awaiting_admission'
@@ -86,15 +81,7 @@ export async function findActiveOperationDetails(
       and(eq(operations.kind, input.kind), or(sameResource, sameDedupeKey), inArray(operations.status, activeStatuses)),
     )
 
-  if (!active) {
-    return null
-  }
-
-  if (!isActiveStatus(active.status)) {
-    throw new Error(`find active ${input.kind} operation ${active.operationId}: status ${active.status} is not active`)
-  }
-
-  return { ...active, status: active.status }
+  return active ?? null
 }
 
 export type CountActiveInput = {
@@ -124,4 +111,15 @@ export async function countActive(database: Database, input: CountActiveInput): 
     )
 
   return row.count
+}
+
+// which of these operations are gone. one that a replay points at is never pruned, so nothing runs for them again
+export async function findPrunedOperations(database: Database, operationIds: readonly string[]): Promise<string[]> {
+  const rows = await database.sql<Array<{ id: string }>>`
+    SELECT asked.id
+    FROM unnest(${[...operationIds]}::uuid[]) AS asked(id)
+    WHERE NOT EXISTS (SELECT 1 FROM queue.operations operation WHERE operation.id = asked.id)
+  `
+
+  return rows.map(({ id }) => id)
 }

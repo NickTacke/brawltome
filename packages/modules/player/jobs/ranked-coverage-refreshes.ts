@@ -1,19 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
-import { acceptOperation, interactiveRefreshMaxAttempts, readAttemptHistory } from '@brawltome/queue'
+import { acceptOperation, interactiveRefreshMaxAttempts } from '@brawltome/queue'
 import { activeBackgroundPlayerRefreshes, activeInteractivePlayerRefreshes } from './active-player-refreshes'
 import { interactivePlayerRefreshContract, rankedCoverageCohort } from './interactive-player-refresh-contract'
-import type { FreshnessAttempt } from './recently-viewed-refreshes'
+import type { FreshnessAttempt } from './recent-refresh-attempts'
+import { recentRefreshAttempts } from './recent-refresh-attempts'
 
-const playerRefreshKind = 'interactive-player-refresh'
 const rankedCoverageSource = 'ranked-coverage'
 
 // false when the player already has an active refresh: the active-resource index allows one at a time
 export async function enqueueRankedCoverageRefresh(database: Database, brawlhallaId: number): Promise<boolean> {
-  if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > 2_147_483_647) {
-    throw new Error(`enqueue ranked coverage refresh for player ${brawlhallaId}: not a positive 32-bit integer`)
-  }
-
   const accepted = await acceptOperation(database, {
     job: interactivePlayerRefreshContract,
     dedupeKey: `coverage:${brawlhallaId}`,
@@ -29,22 +25,11 @@ export async function enqueueRankedCoverageRefresh(database: Database, brawlhall
 }
 
 // the coverage planner's own last refresh for each player and its last dead-lettered one
-export async function recentRankedCoverageAttempts(
+export function recentRankedCoverageAttempts(
   database: Database,
   input: { windowDays: number },
 ): Promise<FreshnessAttempt[]> {
-  const history = await readAttemptHistory(database, {
-    kind: playerRefreshKind,
-    groupByPayloadField: 'brawlhallaId',
-    windowDays: input.windowDays,
-    provenanceSources: [rankedCoverageSource],
-  })
-
-  return history.map((row) => ({
-    brawlhallaId: Number(row.payloadValue),
-    lastPlannedAt: row.lastCreatedAt,
-    lastFailedAt: row.lastDeadLetteredAt,
-  }))
+  return recentRefreshAttempts(database, { source: rankedCoverageSource, windowDays: input.windowDays })
 }
 
 export function createRankedCoverageRefreshes(database: Database) {
@@ -58,5 +43,3 @@ export function createRankedCoverageRefreshes(database: Database) {
     recentRankedCoverageAttempts: (input: { windowDays: number }) => recentRankedCoverageAttempts(database, input),
   }
 }
-
-export type RankedCoverageRefreshes = ReturnType<typeof createRankedCoverageRefreshes>

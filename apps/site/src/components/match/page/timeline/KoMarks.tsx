@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { memo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
@@ -5,33 +6,35 @@ import { clipOfKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryKo } from '../match-story'
 import { isFall } from '../match-story'
-import { LaneStack } from './DamageLanes'
-import type { DamageLane } from './damage-lanes'
+import type { FoundMoment } from '../search/search-option'
+import { koPlacesOf } from './ko-places'
+import { shareOf } from './timeline-place'
 
-type KoMarkProps = { ko: StoryKo; at: number; story: MatchStory; isTabStop: boolean }
+type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean }
 
-// who took the stock, or who fell, where the life ends: in the time its player takes to come back
-function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
+// who took the stock, or in grey who fell
+function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
   const mark = useClipMarks()
-  const by = isFall(ko) ? ko.victim : ko.killer
+  const hasFallen = isFall(ko)
+  const by = hasFallen ? ko.victim : ko.killer
   const nameOf = (slot: number | null) => story.players.find((player) => player.slot === slot)?.name
   const actor = story.players.find((player) => player.slot === by)
-  const byWhom = isFall(ko) ? ', a fall' : `, by ${nameOf(by)}`
+  const byWhom = hasFallen ? ', a fall' : `, by ${nameOf(by)}`
 
   return (
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
       aria-label={`${momentClock(ko.timeMs)}, KO: ${nameOf(ko.victim)} at ${formatDamage(ko.damage)}${byWhom}`}
-      className="group pointer-events-auto absolute inset-y-0 flex w-7 items-center enabled:cursor-pointer justify-center outline-none max-lg:w-5"
-      style={{ left: `${at * 100}%` }}
+      className="group pointer-events-auto absolute top-1/2 flex h-[22px] w-(--face-step) @max-[900px]:h-[17px] -translate-1/2 items-center justify-center outline-none enabled:cursor-pointer @max-[560px]:pointer-events-none"
+      style={{ left }}
       {...mark([clipOfKo(story, ko)])}
     >
       {actor ? (
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className="size-5 rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary max-lg:size-3.5 max-lg:rounded-sm"
+          className={`size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[900px]:size-3.5 @max-[900px]:rounded-sm @max-[900px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
           isDecorative
         />
       ) : null}
@@ -39,19 +42,31 @@ function KoMark({ ko, at, story, isTabStop }: KoMarkProps) {
   )
 }
 
-// the KOs on the lanes, each to look at and to play
-export const KoMarks = memo(function KoMarks({ sides, story }: { sides: DamageLane[][]; story: MatchStory }) {
-  const [first] = story.kos
+type KoMarksProps = { story: MatchStory; found: FoundMoment[] | null }
+
+// the KOs on the seek line, each to look at and to play, with the line free to press above and below them. a finger has no room between them on a small stage, where a
+// press only seeks
+export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
+  // a line too short for all the faces has them closer together, on two thirds of it so they stay near their moment
+  const faceStep = { '--face-step': `min(var(--face-room), 66% / ${Math.max(story.kos.length, 1)})` } as CSSProperties
+  const places = koPlacesOf(story.kos.map((ko) => shareOf(ko.timeMs, story.durationMs)))
+  // each stays where it is when a search takes others away
+  const placed = story.kos.map((ko, index) => ({ ko, left: places[index] }))
+  const shown = placed.filter(({ ko }) => !found || found.some(({ moment }) => moment.ko === ko))
 
   return (
-    <div role="toolbar" tabIndex={-1} aria-label="KOs" data-mini-over onKeyDown={walkMarks} className="outline-none">
-      <LaneStack sides={sides}>
-        {({ lives }) =>
-          lives.map(({ key, to, ko }) =>
-            ko ? <KoMark key={key} ko={ko} at={to} story={story} isTabStop={ko === first} /> : null,
-          )
-        }
-      </LaneStack>
+    <div
+      role="toolbar"
+      tabIndex={-1}
+      aria-label="KOs"
+      data-mini-over
+      onKeyDown={walkMarks}
+      className="pointer-events-none absolute inset-0 outline-none [--face-room:1.4375rem] @max-[900px]:[--face-room:1.125rem]"
+      style={faceStep}
+    >
+      {shown.map(({ ko, left }, index) => (
+        <KoMark key={`${ko.victim}-${ko.timeMs}`} ko={ko} left={left} story={story} isTabStop={index === 0} />
+      ))}
     </div>
   )
 })

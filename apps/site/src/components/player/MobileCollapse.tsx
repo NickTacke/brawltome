@@ -75,6 +75,8 @@ export function MobileCollapse({
   const headerEndVisibility = !isOpen && isHeaderEndHiddenWhenClosed ? 'max-md:hidden' : ''
   // a summary can wrap onto more lines, and the header end stays level with the title
   const headerAlignment = summary ? 'items-start' : 'items-center'
+  // on a phone the summary is a line of its own, and needs the width under the header end too
+  const headerEndPlace = summary ? 'shrink-0 max-md:absolute max-md:top-0 max-md:right-0' : 'relative min-w-0'
 
   function toggleOpen() {
     pauseScrollAnchoring()
@@ -87,7 +89,7 @@ export function MobileCollapse({
     <>
       <div className={`relative flex justify-between gap-3 ${headerAlignment}`}>
         <TitleGroup title={title} titleId={titleId} titleClassName={titleClassName} summary={summary} toggle={toggle} />
-        {headerEnd && <div className={`relative z-10 min-w-0 ${headerEndVisibility}`}>{headerEnd}</div>}
+        {headerEnd && <div className={`z-10 ${headerEndPlace} ${headerEndVisibility}`}>{headerEnd}</div>}
       </div>
       <div
         data-collapse-body

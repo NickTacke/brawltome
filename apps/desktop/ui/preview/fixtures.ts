@@ -194,6 +194,6 @@ export function statusCells(): StateCell[] {
 
   return statuses.map(({ title, status }) => ({
     title,
-    view: { lobbyId: 1, cards: [{ kind: 'status', status }], visibleMs: 5_000 },
+    view: { lobbyId: 1, cards: [{ kind: 'status', status }] },
   }))
 }

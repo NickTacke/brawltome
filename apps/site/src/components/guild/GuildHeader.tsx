@@ -1,20 +1,10 @@
-import type { ClanProfileContract, ClanStandingContract } from '@brawltome/contracts'
-import { fixEncoding, formatDay, formatWhole, timeAgo } from '../../lib'
+import type { GuildDetailContract } from '@brawltome/contracts'
+import { formatDay, formatWhole, timeAgo } from '../../lib'
 import { guildNameColour, rankInWreath } from '../guilds/guild-styles'
 import { LastWeekRank } from '../guilds/WeeklyRank'
 import type { RefreshStatusProps } from '../refresh/RefreshStatus'
 import { UpdatedTime } from '../refresh/RefreshStatus'
 import { socialLinks } from '../social-links'
-
-const discordInvitePattern = /^[A-Za-z0-9-]+$/
-
-function discordInviteUrl(code: string | null): string | null {
-  if (!code || !discordInvitePattern.test(code)) {
-    return null
-  }
-
-  return `https://discord.gg/${code}`
-}
 
 const separator = <span className="hidden sm:inline">·</span>
 
@@ -50,56 +40,56 @@ function DiscordLink({ url }: { url: string }) {
 }
 
 type GuildHeaderProps = {
-  clan: ClanProfileContract
-  standing: ClanStandingContract | null
+  guild: GuildDetailContract
   refresh: RefreshStatusProps
 }
 
-export function GuildHeader({ clan, standing, refresh }: GuildHeaderProps) {
-  const message = fixEncoding(clan.notice).trim()
-  const updatedAt = clan.profile.lastSuccessAt
-  const discordUrl = discordInviteUrl(clan.discordInviteCode)
-  const memberCount = clan.members.length
-  const weekRank = rankInWreath(standing ?? {})
+export function GuildHeader({ guild, refresh }: GuildHeaderProps) {
+  const { name, tier, message, memberCount, createdAt, seenAt, discordInvite, isRecruiting } = guild
+  const weekRank = rankInWreath({ tier, weekRank: guild.lastWeek.rank })
 
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-4 pr-11 md:pr-0">
         <h1
-          className={`min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:h-14 sm:truncate sm:text-5xl ${guildNameColour(standing?.tier)}`}
+          className={`min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:h-14 sm:truncate sm:text-5xl ${guildNameColour(tier)}`}
         >
-          {fixEncoding(clan.clanName)}
+          {name}
         </h1>
         {weekRank !== null && <LastWeekRank rank={weekRank} sizeStyle="text-base sm:text-2xl" />}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-soft">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {clan.isRecruiting && (
+          {isRecruiting && (
             <>
               <RecruitingStatus />
               {separator}
             </>
           )}
-          <div>
-            {formatWhole(memberCount)} {memberCount === 1 ? 'member' : 'members'}
-          </div>
-          {separator}
-          <div>Created {formatDay(clan.clanCreateDate)}</div>
+          {memberCount !== null && (
+            <>
+              <div>
+                {formatWhole(memberCount)} {memberCount === 1 ? 'member' : 'members'}
+              </div>
+              {separator}
+            </>
+          )}
+          <div>Created {formatDay(createdAt)}</div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {(updatedAt || refresh.status !== 'idle') && (
+          {(seenAt || refresh.status !== 'idle') && (
             <div>
               <UpdatedTime
                 {...refresh}
-                updatedText={updatedAt ? `Updated ${timeAgo(updatedAt)}` : null}
+                updatedText={seenAt ? `Updated ${timeAgo(seenAt)}` : null}
                 hasTextBefore={false}
               />
             </div>
           )}
-          {updatedAt && discordUrl && separator}
-          {discordUrl && <DiscordLink url={discordUrl} />}
+          {seenAt && discordInvite && separator}
+          {discordInvite && <DiscordLink url={discordInvite} />}
         </div>
       </div>
 

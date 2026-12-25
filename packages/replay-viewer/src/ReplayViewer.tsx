@@ -1,17 +1,12 @@
+import type { ArtFetch, ArtProgress, Head, PageColors, PlayerInfo, StandInArt } from '@brawltome/match-drawing'
+import { askingOnce, brawltomeArtOver, matchColors, standInArt } from '@brawltome/match-drawing'
 import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
-import type { ArtFetch, ArtProgress } from './brawltome-art/art-options'
-import { askingOnce } from './brawltome-art/ask-once'
-import { brawltomeArtOver } from './brawltome-art/brawltome-art'
 import { useFocusReturn } from './hooks/use-focus-return'
 import type { PreloadState } from './hooks/use-preload'
 import { lateErrors } from './late-errors'
-import type { PlayerInfo } from './match'
 import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
 import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
-import type { Head } from './portraits'
-import type { PageColors } from './slot-colors'
-import { matchColors } from './slot-colors'
 import { frameMessageOf, isOnItsWay } from './source/frame-message'
 import type { Playable } from './source/playable'
 import { LOAD_FAILED_NOTE, LOADING_MAP_NOTE, playableOf } from './source/playable'
@@ -19,8 +14,6 @@ import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/re
 import { tilePictureOf } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
 import { useWait, waitingIdOf } from './source/wait'
-import type { StandInArt } from './stand-in-art/stand-in-art'
-import { standInArt } from './stand-in-art/stand-in-art'
 import { FrameState } from './ui/FrameState'
 import { IdleBar } from './ui/IdleBar'
 import type { StageNoteContent } from './ui/StageNote'
@@ -58,6 +51,7 @@ function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined, 
     portraitUrl: player.portraitUrl,
     tilePictureUrl: player.tilePictureUrl,
     head: heads.get(player.slot),
+    score: player.score,
   }))
 }
 
@@ -274,8 +268,9 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       <IdleBar
         durationMs={match?.durationMs ?? null}
         isOnItsWay={isOnItsWay(source)}
-        hasTrack={view.track ?? true}
+        track={view.track ?? true}
         note={message?.isPassing ? message.copy : undefined}
+        replayFile={view.replayFile}
       />
     ) : null
 

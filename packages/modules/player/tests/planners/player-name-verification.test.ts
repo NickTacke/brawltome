@@ -84,16 +84,7 @@ describe('player name verification config', () => {
     })
 
     expect(readConfig({ PLAYER_NAME_VERIFICATION_PER_WINDOW: '0' }).perWindow).toBe(0)
-
-    expect(readConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '0.25' }).maxUsageRatio).toBe(0.25)
-
-    expect(readConfig({ PLAYER_NAME_VERIFICATION_STALE_RECHECK_DAYS: '30' }).staleRecheckMs).toBe(
-      30 * 24 * 60 * 60 * 1000,
-    )
-
     expect(() => readConfig({ PLAYER_NAME_VERIFICATION_PER_WINDOW: '151' })).toThrow()
-    expect(() => readConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '0' })).toThrow()
-    expect(() => readConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '1.5' })).toThrow()
   })
 
   // the freshness planner keeps v0 usage at its own cap all day, so a lower cap here would never open

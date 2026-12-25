@@ -4,10 +4,10 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
 
 - Owns: the pages and their look.
   - `/docs`, the overview: `content/overview/` next to the OpenAPI document's own description (base URL,
-    authentication, errors, limits) and a list of the API areas.
+    authentication, errors, limits, terms) and a list of the API areas.
   - `/docs/guides/replays`: `content/guides/replays.md`.
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
-    `/docs/reference` goes to the only area, or to the list on the overview once there are more.
+    `/docs/reference` goes to the list of areas on the overview.
   - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: a match you can try the package on, how to set it
     up, and the `tasks.md` and `options.md` in `content/<package>/`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
@@ -93,10 +93,10 @@ package, and for an API area one for what it is about (`icons.ts`). The packages
 bottom while there is room, and follow the list of areas when it fills the sidebar. Sections show only for the page
 you are on, hanging off a line under its icon.
 
-On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
-so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and
-so is the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
-system monospace.
+On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox, so
+it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`. The tab
+icon is the site's too, at `/docs/favicon.ico`, and so is the typeface, Golos Text (SIL OFL,
+`assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the system monospace.
 
 An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
 lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.

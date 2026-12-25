@@ -1,4 +1,4 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, isNull, lte, notInArray, or, sql } from 'drizzle-orm'
 import type { ClanMemberWrite } from '../domain/guild-members'
@@ -10,7 +10,6 @@ import { ensureClanIdentity } from './ensure-clan-identity'
 import { excluded } from './excluded'
 import { checkRefreshEffect, requireRefreshEffectApplied } from './refresh-effect-fence'
 import { members, rosterState } from './tables'
-import type { Transaction } from './transaction'
 
 export type RosterPublication = {
   clanId: number

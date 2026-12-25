@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import type { ClanProfileContract } from '@brawltome/contracts'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildHeader } from '../src/components/guild/GuildHeader'
 import { PlayerPage } from '../src/components/player/PlayerPage'
 import type { RefreshStatus } from '../src/components/refresh/refresh-run'
 import type { PlayerPage as PlayerPageData } from '../src/server/load-player'
+import { guildDetail } from './guild-fixtures'
 
 const loadedAt = '2026-11-09T12:00:00.000Z'
 const updatedAt = '2026-11-09T09:00:00.000Z'
@@ -28,18 +28,7 @@ const page: PlayerPageData = {
   loadedAt,
 }
 
-const section = { checkedAt: updatedAt, checkProvenance: { source: 'v1-guild-stats', outcome: 'success' } }
-
-const clan = {
-  clanId: 77,
-  clanName: 'Valhalla',
-  clanCreateDate: '2020-01-01T00:00:00.000Z',
-  notice: null,
-  discordInviteCode: null,
-  isRecruiting: false,
-  profile: { ...section, lastSuccessAt: updatedAt },
-  members: [],
-} as unknown as ClanProfileContract
+const guild = guildDetail({ seenAt: updatedAt })
 
 // the pin button under the name is a link for a signed out visitor, so the page renders inside a small router
 async function renderPlayer(status: RefreshStatus): Promise<string> {
@@ -54,7 +43,7 @@ async function renderPlayer(status: RefreshStatus): Promise<string> {
 }
 
 function renderGuild(status: RefreshStatus): string {
-  return renderToStaticMarkup(<GuildHeader clan={clan} standing={null} refresh={{ status, onRetry: () => {} }} />)
+  return renderToStaticMarkup(<GuildHeader guild={guild} refresh={{ status, onRetry: () => {} }} />)
 }
 
 describe('updated time', () => {

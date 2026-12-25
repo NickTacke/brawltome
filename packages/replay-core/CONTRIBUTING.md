@@ -10,6 +10,7 @@ The README is what npm shows partners. Notes for working on the package itself g
 | `src/stage.ts` | the level: collision lines, blast zones and camera bounds |
 | `src/timeline.ts` | a player's pose and the objects drawn at a step of a replay line |
 | `src/state.ts` | a player's status, damage, stocks, move and buttons at a step |
+| `src/move-notation.ts` | move names as players write them |
 | `src/path.ts` | where a player went between two steps |
 | `src/stocks.ts` | a player's lives as spans of steps |
 | `src/steps.ts` | reads a line's lists of changes by step |

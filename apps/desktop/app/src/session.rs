@@ -307,14 +307,9 @@ impl Session {
             matches!(self.status.service, ServiceStatus::UpdateRequired { .. });
 
         let view = if is_update_required {
-            failed_view(
-                lobby_id,
-                CARDS_VISIBLE_MS,
-                &opponents,
-                update_required_failure(),
-            )
+            failed_view(lobby_id, &opponents, update_required_failure())
         } else {
-            loading_view(lobby_id, CARDS_VISIBLE_MS, &opponents)
+            loading_view(lobby_id, &opponents)
         };
         let mut lobby = Lobby {
             lobby_id,
@@ -374,7 +369,6 @@ impl Session {
             && lobby.fires_before_hide(now_ms, REFRESH_REASK_DELAY_MS);
         let Some(view) = answered_view(
             lobby.lobby_id,
-            CARDS_VISIBLE_MS,
             &lobby.opponents,
             &answer,
             is_refresh_pending,
@@ -400,13 +394,7 @@ impl Session {
 
         if let Some(answer) = &lobby.answer {
             // only the refresh failed: the first answer is still worth showing
-            if let Some(view) = answered_view(
-                lobby.lobby_id,
-                CARDS_VISIBLE_MS,
-                &lobby.opponents,
-                answer,
-                false,
-            ) {
+            if let Some(view) = answered_view(lobby.lobby_id, &lobby.opponents, answer, false) {
                 lobby.view = view;
             }
             return self.show_lobby_view();
@@ -419,12 +407,7 @@ impl Session {
             retry_in_seconds: retry_after_ms.map(whole_seconds_rounded_up),
             can_retry: can_pass(failure),
         };
-        lobby.view = failed_view(
-            lobby.lobby_id,
-            CARDS_VISIBLE_MS,
-            &lobby.opponents,
-            card_failure,
-        );
+        lobby.view = failed_view(lobby.lobby_id, &lobby.opponents, card_failure);
         lobby.retry_count += 1;
         let retry = retry_after_ms.map(|after_ms| lobby.wait_then_ask(now_ms, after_ms));
 
@@ -609,7 +592,6 @@ impl Session {
         let view = OverlayView {
             lobby_id,
             cards: vec![card],
-            visible_ms,
         };
 
         let mut effects = self.change_phase(Phase::Notice {
@@ -1307,7 +1289,6 @@ mod tests {
                 }),
                 data: CardData::Loading,
             }],
-            visible_ms: 12_000,
         };
         let request = LobbyRequest {
             kind: LobbyKind::OneVsOne,

@@ -1,7 +1,7 @@
 import { z } from './zod'
 
 export const MAX_SAVED_THEMES = 8
-export const MAX_THEME_NAME_LENGTH = 24
+const MAX_THEME_NAME_LENGTH = 24
 
 const hexColourSchema = z.string().regex(/^#[0-9a-f]{6}$/)
 
@@ -35,5 +35,4 @@ export const deleteThemeInputSchema = accountThemeSchema.pick({ id: true })
 
 export const selectThemeInputSchema = z.object({ id: themeIdSchema }).strict()
 
-export type AccountThemeContract = z.infer<typeof accountThemeSchema>
 export type AccountThemesContract = z.infer<typeof accountThemesSchema>

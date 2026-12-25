@@ -53,7 +53,3 @@ export function readableLegendName(legendName: string): string {
 export function normalizeWeaponName(name: string): string {
   return WEAPON_NAME_MAP[name] ?? name
 }
-
-export function legendAvatarUrl(legendNameKey: string): string {
-  return `/images/legends/avatars/${encodeURIComponent(legendNameKey)}.png`
-}

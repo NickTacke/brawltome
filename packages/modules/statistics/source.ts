@@ -40,19 +40,6 @@ function text(value: unknown, path: string): string {
   return value
 }
 
-function optionalText(value: unknown, path: string): string | null {
-  return value === undefined || value === null ? null : text(value, path)
-}
-
-// statistics never reads a legend's tier, so a missing or blank one must not cost the player's whole observation
-function optionalLegendTier(value: unknown, path: string): string | null {
-  if (typeof value === 'string' && value.trim() === '') {
-    return null
-  }
-
-  return optionalText(value, path)
-}
-
 function array(value: unknown, path: string, maximumLength?: number): unknown[] {
   if (!Array.isArray(value)) {
     throw new Error(`${path} must be an array`)
@@ -65,7 +52,7 @@ function array(value: unknown, path: string, maximumLength?: number): unknown[] 
   return value
 }
 
-function player(source: SourceRecord, requestedBrawlhallaId: number, path: string): number {
+function player(source: SourceRecord, requestedBrawlhallaId: number, path: string): void {
   const brawlhallaId = positiveInteger(source.brawlhalla_id, `${path}.brawlhalla_id`)
 
   if (brawlhallaId !== requestedBrawlhallaId) {
@@ -78,8 +65,6 @@ function player(source: SourceRecord, requestedBrawlhallaId: number, path: strin
       throw new Error(`${path} cannot contain ${forbidden} data`)
     }
   }
-
-  return brawlhallaId
 }
 
 function gamesAndWins(source: SourceRecord, path: string) {
@@ -94,27 +79,20 @@ function gamesAndWins(source: SourceRecord, path: string) {
 }
 
 export type RankedEvidence = {
-  brawlhallaId: number
-  games: number
-  wins: number
   rating: number
-  peakRating: number
-  tier: string | null
-  region: string
   legends: Array<{
     legendId: number
     games: number
     wins: number
     rating: number
     peakRating: number
-    tier: string | null
   }>
 }
 
 export function decodeRankedEvidence(payload: unknown, requestedBrawlhallaId: number): RankedEvidence {
   const source = record(payload, 'ranked evidence')
-  const brawlhallaId = player(source, requestedBrawlhallaId, 'ranked evidence')
 
+  player(source, requestedBrawlhallaId, 'ranked evidence')
   array(source.region_ranks, 'ranked evidence.region_ranks')
   const legendIds = new Set<number>()
 
@@ -134,17 +112,8 @@ export function decodeRankedEvidence(payload: unknown, requestedBrawlhallaId: nu
       ...gamesAndWins(legend, path),
       rating: integer(legend.rating, `${path}.rating`),
       peakRating: integer(legend.peak_rating, `${path}.peak_rating`),
-      tier: optionalLegendTier(legend.tier, `${path}.tier`),
     }
   })
 
-  return {
-    brawlhallaId,
-    ...gamesAndWins(source, 'ranked evidence'),
-    rating: integer(source.rating, 'ranked evidence.rating'),
-    peakRating: integer(source.peak_rating, 'ranked evidence.peak_rating'),
-    tier: optionalText(source.tier, 'ranked evidence.tier'),
-    region: text(source.region, 'ranked evidence.region'),
-    legends,
-  }
+  return { rating: integer(source.rating, 'ranked evidence.rating'), legends }
 }

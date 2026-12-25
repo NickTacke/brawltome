@@ -3,7 +3,13 @@ import { GuildBoard } from '../components/guilds/GuildBoard'
 import { GuildControls } from '../components/guilds/GuildControls'
 import { GuildFind } from '../components/guilds/GuildFind'
 import type { GuildOrder } from '../components/guilds/guild-board-search'
-import { defaultGuildOrder, lastGuildBoardPage, parseGuildBoardSearch } from '../components/guilds/guild-board-search'
+import {
+  defaultGuildOrder,
+  guildBoardPageOf,
+  guildBoardPageSize,
+  lastGuildBoardPage,
+  parseGuildBoardSearch,
+} from '../components/guilds/guild-board-search'
 import { BoardRange } from '../components/leaderboard/BoardRange'
 import { usePickedSearch } from '../components/leaderboard/use-picked-search'
 import { useShowRow } from '../components/leaderboard/use-show-row'
@@ -39,11 +45,13 @@ function Guilds() {
     void navigate({ search: ({ by }) => ({ by, page: nextPage > 1 ? nextPage : undefined }) })
   }
 
-  function openGuild(guild: FoundGuild) {
-    showOnceLoaded(guild.clanId)
+  function openGuild({ guild, position }: FoundGuild) {
+    const guildPage = guildBoardPageOf(position)
+
+    showOnceLoaded(guild.id)
 
     void navigate({
-      search: ({ by }) => ({ by, page: guild.page > 1 ? guild.page : undefined, found: guild.clanId }),
+      search: ({ by }) => ({ by, page: guildPage > 1 ? guildPage : undefined, found: guild.id }),
       resetScroll: false,
     })
   }
@@ -57,8 +65,8 @@ function Guilds() {
         board && (
           <BoardRange
             page={page}
-            pageSize={board.pageSize}
-            totalRows={board.totalRows}
+            pageSize={guildBoardPageSize}
+            totalRows={board.guilds}
             lastPage={lastGuildBoardPage}
             onPage={openPage}
           />

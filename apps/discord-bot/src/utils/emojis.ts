@@ -8,8 +8,6 @@ interface DiscordEmoji {
 }
 
 let emojiCache: Map<string, DiscordEmoji> | null = null
-let restClient: REST | null = null
-let appClientId: string | null = null
 
 function hasItems(response: unknown): response is { items: unknown[] } {
   return typeof response === 'object' && response !== null && 'items' in response && Array.isArray(response.items)
@@ -23,46 +21,30 @@ function isDiscordEmoji(value: unknown): value is DiscordEmoji {
   return 'id' in value && typeof value.id === 'string' && 'name' in value && typeof value.name === 'string'
 }
 
-export async function initEmojis(rest: REST, clientId: string): Promise<void> {
-  restClient = rest
-  appClientId = clientId
-  await loadEmojis()
-}
-
-export async function loadEmojis(): Promise<Map<string, DiscordEmoji>> {
-  if (!restClient || !appClientId) {
-    discordTelemetry.logger.warn('discord.emojis.not_initialized')
-
-    return new Map()
-  }
-
+export async function loadEmojis(rest: REST, clientId: string): Promise<void> {
   try {
-    const response = await restClient.get(Routes.applicationEmojis(appClientId))
+    const response = await rest.get(Routes.applicationEmojis(clientId))
 
     if (!hasItems(response)) {
-      throw new Error(`load application emojis for ${appClientId}: the response has no items list`)
+      throw new Error(`load application emojis for ${clientId}: the response has no items list`)
     }
 
     const emojis = response.items.filter(isDiscordEmoji)
 
     emojiCache = new Map(emojis.map((emoji) => [emoji.name, emoji]))
     discordTelemetry.logger.info('discord.emojis.loaded', { emojiCount: emojiCache.size })
-
-    return emojiCache
   } catch (error) {
     discordTelemetry.logger.error('discord.emojis.failed', error)
     emojiCache = new Map()
-
-    return emojiCache
   }
 }
 
-export function getEmoji(name: string, fallback = ''): string {
-  if (!emojiCache) {
-    return fallback
-  }
+export function findEmoji(name: string): DiscordEmoji | undefined {
+  return emojiCache?.get(name)
+}
 
-  const emoji = emojiCache.get(name)
+export function getEmoji(name: string, fallback = ''): string {
+  const emoji = findEmoji(name)
 
   if (emoji) {
     return `<:${emoji.name}:${emoji.id}>`
@@ -90,12 +72,4 @@ function getTierFallback(tier: string): string {
   }
 
   return fallbacks[tier] || '➖'
-}
-
-export function getEmojiCount(): number {
-  return emojiCache?.size || 0
-}
-
-export function getEmojiCache(): Map<string, DiscordEmoji> | null {
-  return emojiCache
 }

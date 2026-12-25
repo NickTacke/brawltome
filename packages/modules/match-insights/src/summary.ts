@@ -5,8 +5,7 @@ import type { LinePlayer } from './line'
 import { readMoveRows, readWeaponRows } from './moves'
 import type { MatchRecord } from './record'
 import { sideOf, statsOf, toMs } from './record'
-import type { SideResult } from './sides'
-import { isWinningSide, readSideResult } from './sides'
+import { winningSides } from './sides'
 
 function readKos(record: MatchRecord): SummaryKo[] {
   return record.events.flatMap((event): SummaryKo[] =>
@@ -38,11 +37,12 @@ function perMinute(record: MatchRecord, value: number): number {
   return minutes > 0 ? value / minutes : 0
 }
 
-function readPlayer(facts: MatchFacts, result: SideResult, player: LinePlayer): SummaryPlayer {
+function readPlayer(facts: MatchFacts, winners: Set<number>, player: LinePlayer): SummaryPlayer {
   const { record } = facts
   const stats = statsOf(record, player.slot)
   const strikes = facts.strikes.filter((strike) => strike.attacker === player.slot)
-  const moves = readMoveRows(stats, strikes)
+  const throws = record.events.filter((event) => event.type === 'throw').filter((event) => event.player === player.slot)
+  const moves = readMoveRows(stats, strikes, throws)
   const directions = dodgeDirections(record, player.slot)
   const dodges = Object.values(directions).reduce((total, count) => total + count, 0)
   const timeTotal = stats.TimeInAir + stats.TimeOnGround + stats.TimeOnWall
@@ -55,7 +55,7 @@ function readPlayer(facts: MatchFacts, result: SideResult, player: LinePlayer): 
     name: player.name,
     ...legendNamesOf(player.legend),
     side,
-    isWinner: isWinningSide(result, side),
+    isWinner: winners.has(side),
     stocksLeft: Math.max(0, (record.line.match.rules.stocks ?? 0) - stats.Deaths),
     score: stats.Score ?? null,
     kos: stats.KOs,
@@ -78,7 +78,7 @@ function readPlayer(facts: MatchFacts, result: SideResult, player: LinePlayer): 
 export function readSummary(facts: MatchFacts): InsightSummary {
   const { record } = facts
   const { match } = record.line
-  const result = readSideResult(record)
+  const winners = winningSides(record)
 
   return {
     mapId: match.map.id,
@@ -86,7 +86,7 @@ export function readSummary(facts: MatchFacts): InsightSummary {
     modeName: match.rules.mode.name,
     patch: record.line.patch,
     durationMs: record.durationMs,
-    players: match.players.map((player) => readPlayer(facts, result, player)),
+    players: match.players.map((player) => readPlayer(facts, winners, player)),
     kos: readKos(record),
   }
 }

@@ -9,6 +9,7 @@ import type { PlayerNameVerificationPayload } from '../jobs/player-name-verifica
 import { playerNameVerificationContract } from '../jobs/player-name-verification-contract'
 import type { V0RankedSource } from '../refresh/ranked-section'
 import { refreshCanonicalRankedPlayer } from '../refresh/ranked-section'
+import { recorder } from './recorder'
 
 // V1 leaderboard names can be stale upstream caches or newer than a months-old V0 name. a capped trickle of V0 ranked
 // calls settles which. it stops when visitors push V0 usage up, so it never competes with them
@@ -29,16 +30,6 @@ type MetricOutcome = 'renamed' | 'unchanged' | 'failed' | 'skipped_budget' | 're
 
 const dayMs = 24 * 60 * 60 * 1000
 
-function ratio(value: string | undefined, fallback: number, name: string): number {
-  const parsed = value === undefined ? fallback : Number(value)
-
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1) {
-    throw new Error(`${name} must be in (0, 1]`)
-  }
-
-  return parsed
-}
-
 export function readPlayerNameVerificationConfig(
   env: Record<string, string | undefined>,
   sourceWindowMs: number,
@@ -53,51 +44,16 @@ export function readPlayerNameVerificationConfig(
     }),
     // above the freshness planner's cap (0.5) plus this trickle: that planner holds usage at its cap all day, so a
     // lower cap here was open about 1% of the time and renamed players waited days to be found by their new name
-    maxUsageRatio: ratio(
-      env.PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO,
-      0.65,
-      'PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO',
-    ),
-    dedupeMs:
-      parseBoundedInteger(env.PLAYER_NAME_VERIFICATION_DEDUPE_DAYS, {
-        name: 'PLAYER_NAME_VERIFICATION_DEDUPE_DAYS',
-        fallback: 14,
-        minimum: 1,
-        maximum: 365,
-      }) * dayMs,
-    staleRecheckMs:
-      parseBoundedInteger(env.PLAYER_NAME_VERIFICATION_STALE_RECHECK_DAYS, {
-        name: 'PLAYER_NAME_VERIFICATION_STALE_RECHECK_DAYS',
-        fallback: 60,
-        minimum: 1,
-        maximum: 365,
-      }) * dayMs,
-    intervalMs: parseBoundedInteger(env.PLAYER_NAME_VERIFICATION_INTERVAL_MS, {
-      name: 'PLAYER_NAME_VERIFICATION_INTERVAL_MS',
-      fallback: 60_000,
-      minimum: 5_000,
-      maximum: 15 * 60 * 1000,
-    }),
+    maxUsageRatio: 0.65,
+    dedupeMs: 14 * dayMs,
+    staleRecheckMs: 60 * dayMs,
+    intervalMs: 60_000,
     windowMs: sourceWindowMs,
   }
 }
 
 export function sourceBudgetOpen(usage: SourceUsage, maxUsageRatio: number): boolean {
   return usage.used < Math.floor(usage.limit * maxUsageRatio)
-}
-
-function recorder(telemetry: Telemetry | undefined) {
-  return (write: (active: Telemetry) => void) => {
-    if (!telemetry) {
-      return
-    }
-
-    try {
-      write(telemetry)
-    } catch {
-      return
-    }
-  }
 }
 
 export function createPlayerNameVerificationPlanner(deps: {

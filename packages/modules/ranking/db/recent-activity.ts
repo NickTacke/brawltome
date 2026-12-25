@@ -4,7 +4,7 @@ import { readActivityInterval, readComparedSnapshots } from './activity-interval
 import type { ActivityRow } from './activity-rows'
 import { activityColumns, activityEntry, playedRows } from './activity-rows'
 import type { BoardPageInput, BoardReadOptions } from './board-request'
-import { boundedPagination, validateMode, validateScope } from './board-request'
+import { defaultBoardPageSize } from './board-request'
 import { publishedProvenance } from './board-snapshot'
 
 type ActivityStandingRow = ActivityRow & { total_count: number }
@@ -14,9 +14,7 @@ export async function readRecentActivity(
   input: BoardPageInput,
   options: BoardReadOptions,
 ): Promise<RecentActivityView> {
-  validateMode(input.mode)
-  validateScope(input.region)
-  const { page, pageSize } = boundedPagination(input.page, input.pageSize)
+  const { page, pageSize = defaultBoardPageSize } = input
 
   // one repeatable-read snapshot, so retention can't delete the selected snapshot between the metadata read and
   // the row read

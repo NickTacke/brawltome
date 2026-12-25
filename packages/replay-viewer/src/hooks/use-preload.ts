@@ -1,7 +1,7 @@
+import type { ArtAdapter } from '@brawltome/match-drawing'
+import { reportError, toError } from '@brawltome/match-drawing'
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { useEffect, useState } from 'react'
-import type { ArtAdapter } from '../art-adapter'
-import { reportError, toError } from '../errors'
 import { useLatest } from './use-latest'
 
 export type PreloadState = 'loading' | 'ready' | 'failed'

@@ -1,0 +1,62 @@
+// a combo's recording as moments to draw, looping
+import type { Match } from '@brawltome/match-drawing'
+import type { Combo } from '../combo/combo'
+import { STEP_MS } from '../game/pace'
+import type { Moment } from '../picture/between-steps'
+import { joinSteps } from '../picture/between-steps'
+import type { LookReader } from '../picture/match-of-look'
+
+// how long a combo's last picture stays before it starts over
+const comboLingerSteps = 45
+// how long an input stays lit
+const litSteps = 9
+
+export function createRecording(combo: Combo, reader: LookReader) {
+  const matches: Match[] = []
+  // free play is shown without any
+  const hasMoves = combo.moves.length > 0
+
+  for (const look of combo.looks) {
+    matches.push(reader.matchOf(look, { before: matches.at(-1), hasCrates: !hasMoves }))
+  }
+
+  const movements = new Map<number, Match>()
+
+  // the movement up to a step
+  const movementTo = (index: number): Match => {
+    const known = movements.get(index) ?? joinSteps(matches[index - 1], matches[index], reader.matchFrom)
+    const movement = known ?? matches[index]
+
+    movements.set(index, movement)
+
+    return movement
+  }
+
+  const lastIndex = matches.length - 1
+  // standing about goes on without a pause
+  const lingerSteps = hasMoves ? comboLingerSteps : 0
+
+  return {
+    matches,
+    isOver: (elapsedMs: number) => elapsedMs / STEP_MS >= matches.length + lingerSteps,
+    at: (elapsedMs: number): Moment => {
+      const played = Math.max(0, elapsedMs / STEP_MS)
+      const index = Math.min(Math.floor(played), lastIndex)
+      const { endStep } = matches[index].source
+
+      if (index === 0 || played > lastIndex) {
+        return { match: matches[index], step: endStep }
+      }
+
+      return { match: movementTo(index), step: endStep - 1 + (played - index) }
+    },
+    // which input is being pressed, or -1
+    pressAt: (elapsedMs: number): number => {
+      const index = Math.floor(elapsedMs / STEP_MS)
+
+      return combo.presses.findIndex(({ at }) => index >= at && index < at + litSteps)
+    },
+  }
+}
+
+export type Recording = ReturnType<typeof createRecording>

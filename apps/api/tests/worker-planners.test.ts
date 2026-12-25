@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createTelemetry } from '@brawltome/telemetry'
+import { createRuntimeTelemetry } from '../src/telemetry'
+import { plannerNames } from '../src/worker/planner-names'
 import type { PlannerDependencies } from '../src/worker/planners'
 import { createPlanners, runPlanners } from '../src/worker/planners'
 
@@ -107,6 +109,13 @@ function createFakes(options: FakeOptions = {}) {
         return 17
       },
     },
+    refreshEffects: {
+      tick: async () => {
+        calls.push(['refresh-effects'])
+
+        return 31
+      },
+    },
     schedules: {
       store: {
         leaderboard: scheduleStore('leaderboard-schedule'),
@@ -130,7 +139,7 @@ function createFakes(options: FakeOptions = {}) {
       },
       clanWeeklySnapshot: {
         scheduleKey: 'clans:weekly-snapshot:v1',
-        firstDueAt: '2026-11-19T10:30:00.000Z',
+        firstDueAt: '2026-12-30T10:30:00.000Z',
       } as never,
       clanLeaderboard: { scheduleKey: 'clans:leaderboard:v1' } as never,
       clanLeaderboardRefresh: { scheduleKey: 'clans:leaderboard-refresh:v1' } as never,
@@ -156,24 +165,13 @@ describe('worker planners', () => {
 
     const planners = createPlanners(dependencies)
 
-    expect(planners.map(({ name }) => name)).toEqual([
-      'interactive-admissions',
-      'primary-monitoring',
-      'discovery',
-      'player-name-verification',
-      'freshness',
-      'ranked-coverage',
-      'leaderboard-schedules',
-      'hourly-games',
-      'ladder-days',
-      'operation-retention',
-    ])
+    expect(planners.map(({ name }) => name)).toEqual([...plannerNames])
 
     // 2 activated + 7 monitoring + 19 discovery + 7 name verification + 11 freshness + 13 coverage
-    // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
+    // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned + 31 effects
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 8 + 23 + 29 + 17 + 31)
     // the schedules are already in place on the second tick
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 23 + 29 + 17)
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 23 + 29 + 17 + 31)
   })
 
   test('runs the planners in a fixed order', async () => {
@@ -199,6 +197,7 @@ describe('worker planners', () => {
       'hourly-games',
       'ladder-days',
       'operation-retention',
+      'refresh-effects',
     ])
   })
 
@@ -216,7 +215,7 @@ describe('worker planners', () => {
 
   test('runs the other planners when one throws, and logs and counts its failure', async () => {
     const { dependencies, calls } = createFakes({ failMonitoring: true })
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', plannerNames, drainIntervalMs: 0 })
     const errors: Array<{ event: string; fields: unknown }> = []
 
     telemetry.logger.error = (event, _error, fields) => {
@@ -225,13 +224,31 @@ describe('worker planners', () => {
 
     // 19 discovery + 7 name verification + 11 freshness + 13 coverage + 8 schedules
     // + 17 pruned, without primary monitoring
-    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
+    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 7 + 11 + 13 + 8 + 23 + 29 + 17 + 31)
     expect(callNames(calls)).toContain('clan-weekly-snapshot-schedule')
     expect(errors).toEqual([{ event: 'worker.planner.failed', fields: { planner: 'primary-monitoring' } }])
 
     const failures = telemetry.metrics.snapshot().find(({ name }) => name === 'worker_planner_failures_total')
 
     expect(failures?.series).toEqual([{ labels: { planner: 'primary-monitoring' }, value: 1 }])
+  })
+
+  test('counts a failure of every planner under its own name', async () => {
+    const telemetry = createRuntimeTelemetry('operations-worker')
+
+    const failingPlanners = createPlanners(createFakes().dependencies).map(({ name }) => ({
+      name,
+      tick: () => Promise.reject(new Error('planner unavailable')),
+    }))
+
+    telemetry.logger.error = () => {}
+
+    await runPlanners(failingPlanners, telemetry)
+
+    const failures = telemetry.metrics.snapshot().find(({ name }) => name === 'worker_planner_failures_total')
+
+    expect(failures?.series).toEqual(failingPlanners.map(({ name }) => ({ labels: { planner: name }, value: 1 })))
+    await telemetry.shutdown(10)
   })
 
   describe('schedules', () => {
@@ -322,7 +339,7 @@ describe('worker planners', () => {
         { event: 'leaderboard.deep_crawl.scheduled', fields: { enabled: false, intervalMs: 3_600_000 } },
         {
           event: 'clan.weekly_snapshot.scheduled',
-          fields: { outcome: 'already-disabled', firstDueAt: '2026-11-19T10:30:00.000Z' },
+          fields: { outcome: 'already-disabled', firstDueAt: '2026-12-30T10:30:00.000Z' },
         },
         {
           event: 'clan.leaderboard.scheduled',

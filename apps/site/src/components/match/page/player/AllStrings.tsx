@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { momentClock } from '../../match-format'
 import { clipOfDrop, clipOfRun } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
@@ -40,7 +40,17 @@ type AllStringsProps = { story: MatchStory; replay: MatchReplay; swings: Swings;
 
 // what only the replay knows: every try after every starter, and the follow-ups that should have landed
 export function AllStrings({ story, replay, swings, slot }: AllStringsProps) {
-  const starters = useMemo(() => landedStartersOf(readStarters(swings, slot)), [swings, slot])
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // it opens under the moves, which often end where the window does
+  useEffect(() => {
+    rootRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+
+  const starters = useMemo(
+    () => landedStartersOf(readStarters(swings, slot)).filter(({ children }) => children.length > 0),
+    [swings, slot],
+  )
 
   const dropped = useMemo(
     () => readDroppedFollowUps({ swings, hurtboxes: replay.timeline.hurtboxes }, slot),
@@ -48,7 +58,7 @@ export function AllStrings({ story, replay, swings, slot }: AllStringsProps) {
   )
 
   return (
-    <div className="mt-8">
+    <div ref={rootRef} className="mt-8 scroll-mt-20 scroll-mb-9">
       <div className="grid grid-flow-dense grid-cols-1 gap-x-12 gap-y-9 md:grid-cols-2 xl:grid-cols-3">
         {starters.map((starter) => (
           <div key={starter.key} className={isWideTree(starter) ? 'min-w-0 md:col-span-2' : 'min-w-0'}>
@@ -56,6 +66,7 @@ export function AllStrings({ story, replay, swings, slot }: AllStringsProps) {
           </div>
         ))}
       </div>
+      {starters.length + dropped.length === 0 ? <p className="text-soft">No follow-ups</p> : null}
       {dropped.length > 0 ? <DroppedList story={story} dropped={dropped} /> : null}
     </div>
   )

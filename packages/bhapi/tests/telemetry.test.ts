@@ -91,6 +91,10 @@ describe('Brawlhalla source telemetry', () => {
     await telemetry.flush(50)
 
     expect(consoleLines).toEqual([])
+    const acquired = sink.records.filter((record) => record.event === 'source.queue.acquired')
+
+    expect(acquired.map(({ attributes }) => attributes?.remainingCalls)).toEqual([10, 10, 10])
+
     const responses = sink.records.filter((record) => record.event === 'source.call.response')
 
     expect(responses.map(({ level, attributes }) => ({ level, ...attributes }))).toEqual([

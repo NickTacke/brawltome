@@ -1,4 +1,3 @@
-import type { RefreshOutcomeContract } from '@brawltome/contracts'
 import type { PlayerRefreshReservations } from '@brawltome/player'
 import { desktopPlayerRefreshKey, requestInteractivePlayerRefresh, sourceBudgetOpen } from '@brawltome/player'
 import type { PostgresRequestAdmission } from '@brawltome/request-admission'
@@ -8,12 +7,11 @@ import { admittableRequester } from '../refresh-requester'
 // desktop refreshes stop at this share of the V0 window, so the rest stays for people on the site
 export const opponentRefreshMaxUsageRatio = 0.75
 
-export type DesktopRefreshState = { state: 'requested' | 'limited' | 'unavailable'; retryAfterSeconds: number }
-
 export type DesktopRefresher = {
   // false when V0 usage is at or over the ratio, and when the usage can't be read
   isBudgetOpen(maxUsageRatio: number): Promise<boolean>
-  request(input: { brawlhallaId: number; lastSuccessAt: Date | null; clientIp: string }): Promise<DesktopRefreshState>
+  // whether a refresh of this player is running now, started here or before
+  request(input: { brawlhallaId: number; lastSuccessAt: Date | null; clientIp: string }): Promise<boolean>
 }
 
 type DesktopRefresherDependencies = {
@@ -23,20 +21,6 @@ type DesktopRefresherDependencies = {
     'admitActor' | 'admitActorOnce' | 'hasActorReservation' | 'inspectCurrentUsage'
   >
   telemetry: Pick<Telemetry, 'metrics' | 'logger'>
-}
-
-const unavailable: DesktopRefreshState = { state: 'unavailable', retryAfterSeconds: 30 }
-
-function refreshStateOf(refresh: RefreshOutcomeContract): DesktopRefreshState {
-  if (refresh.outcome === 'accepted' || refresh.outcome === 'alreadyRefreshing') {
-    return { state: 'requested', retryAfterSeconds: 2 }
-  }
-
-  if (refresh.outcome === 'rateLimited') {
-    return { state: 'limited', retryAfterSeconds: refresh.retry.afterSeconds }
-  }
-
-  return unavailable
 }
 
 export function createDesktopRefresher(dependencies: DesktopRefresherDependencies): DesktopRefresher {
@@ -59,7 +43,7 @@ export function createDesktopRefresher(dependencies: DesktopRefresherDependencie
     }
   }
 
-  async function request(input: Parameters<DesktopRefresher['request']>[0]): Promise<DesktopRefreshState> {
+  async function request(input: Parameters<DesktopRefresher['request']>[0]): Promise<boolean> {
     const refresh = await requestInteractivePlayerRefresh({
       brawlhallaId: input.brawlhallaId,
       dedupeKey: desktopPlayerRefreshKey(input.brawlhallaId, input.lastSuccessAt),
@@ -77,7 +61,7 @@ export function createDesktopRefresher(dependencies: DesktopRefresherDependencie
       source: 'desktop-api',
     })
 
-    return refreshStateOf(refresh)
+    return refresh.outcome === 'accepted' || refresh.outcome === 'alreadyRefreshing'
   }
 
   return { isBudgetOpen, request }

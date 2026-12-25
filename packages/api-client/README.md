@@ -1,9 +1,9 @@
 # @brawltome/api-client
 
-Reads Brawlhalla players, legends and replays from the BrawlTome API, with types for every answer.
+Reads Brawlhalla players, legends, guilds and replays from the BrawlTome API, with types for every answer.
 
 For a player you get their names, their ranked standing and their rating history, and for a legend its best players.
-For a `.replay` file you upload you get the match in it. The [API docs](https://api.brawltome.app/docs) describe every field.
+The guilds come in four rankings, each with its members. For a `.replay` file you upload you get the match in it. The [API docs](https://api.brawltome.app/docs) describe every field.
 
 ## Install
 
@@ -176,6 +176,25 @@ for (const { place, player, rating, oneVsOne } of standings) {
 A board starts at 1800 Elo and 10 games on the legend. It changes at most every 5 minutes, and each player usually once
 a day.
 
+## Guilds
+
+`getGuilds` ranks them, 100 to a page, and `getGuild` has one with all its members:
+
+```ts
+const { standings } = await brawltome.getGuilds({ order: 'allTime' })
+
+for (const { place, guild } of standings) {
+  console.log(`#${place} ${guild.name}: ${guild.guildPoints} guild points`)
+}
+
+const { guild } = await brawltome.getGuild(1083041)
+
+console.log(guild.name, guild.members.length, guild.places.xp)
+```
+
+`lastWeek` changes once a week, on Wednesday, and `averageElo` follows the ladder within the hour. The points of last week
+are null on Wednesday until BrawlTome has counted them, so read those on Thursday. Guild points in all and XP are read twice a day at the top and once a week for the others. `seenAt` says when, and `membersSeenAt` when the members were.
+
 ## API
 
 | Call | Returns |
@@ -187,6 +206,8 @@ a day.
 | `getHistory(id, { season?, since?, mode? })` | `{ season, ladders }`: rating changes, and when they played 1v1. `since` is an ISO time or a `Date`, `mode` is `1v1`, `2v2` or `solo2v2` |
 | `getLadder(mode, { region? })` | `LadderAnswer`: how many players stand at each rating this season, and the share at it or higher. `region` is like `EU`, or `all` for every region together |
 | `getLegendPlayers(legend, { region?, page? })` | `LegendPlayersAnswer`: the best players of a legend this season, 50 to a page. `legend` is its name or id |
+| `getGuilds({ order?, page?, perPage? })` | `GuildsAnswer`: the best guilds, up to 100 to a page. `order` is `lastWeek`, `allTime`, `xp` or `averageElo` |
+| `getGuild(id)` | `{ guild }`: its points, its places and all its members |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
 | `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |
 | `getParse(id)` | the parse: `queued`, `done`, `failed` or `expired` |
@@ -206,7 +227,8 @@ so: drawing takes 10 to 20 seconds, longer when busy. The
 
 The response types are generated from the [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1
 only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAnswer`, `FoundPlayersAnswer`,
-`PlayerHistory` and `LadderAnswer`, and `getLegendPlayers` answers a `LegendPlayersAnswer`. The parts have names too:
+`PlayerHistory` and `LadderAnswer`, `getLegendPlayers` answers a `LegendPlayersAnswer`, and the guild calls a
+`GuildsAnswer` and a `GuildAnswer`. The parts have names too:
 
 | Type | Is |
 | --- | --- |
@@ -224,6 +246,11 @@ only adds fields. The answers of the player calls are `PlayerAnswer`, `PlayersAn
 | `LadderRegion` | the `region` `getLadder` takes |
 | `LegendPlayer` | one of the `standings` of `getLegendPlayers` |
 | `LegendPlayersRegion` | the `region` `getLegendPlayers` takes |
+| `GuildOrder` | the `order` `getGuilds` takes |
+| `GuildStanding` | one of the `standings` of `getGuilds` |
+| `Guild` | its `guild` |
+| `GuildDetail` | the `guild` of `getGuild`: a `Guild` with its members and what it says about itself |
+| `GuildMember` | one of its `members` |
 | `ReplayVisibility` | `parse.visibility`: `public` or `private` |
 | `ReplayMatch` | `data.match` |
 | `ReplayMatchResult` | `data.match.result` |
@@ -260,8 +287,10 @@ try {
 | --- | --- | --- |
 | `UNAUTHORIZED`, `KEY_REVOKED` | 401 | the key is missing, wrong or revoked |
 | `RATE_LIMITED` | 429 | too many requests; has `retryAfterSeconds` |
-| `INVALID_REQUEST` | 400 | a player call got a value it doesn't take; `message` says which and what it takes |
+| `INVALID_REQUEST` | 400 | a call got a value it doesn't take; `message` says which and what it takes |
 | `PLAYER_NOT_FOUND` | 404 | BrawlTome never saw a player with this id |
+| `LEGEND_NOT_FOUND` | 404 | no legend has this name or id |
+| `GUILD_NOT_FOUND` | 404 | BrawlTome never saw a guild with this id |
 | `DAILY_LIMIT` | 429 | no uploads left today; has `retryAfterSeconds` |
 | `TOO_MANY_PENDING` | 429 | 50 of your replays are still being read |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |

@@ -1,22 +1,11 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  mock,
-  setSystemTime,
-  spyOn,
-  test,
-} from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { StatsPageData } from '../src/server/load-stats'
+import { installDom } from './dom'
 import { climberOf, climbersIn, hoursOf, laddersOf, legendOf, regionLadder, seasonOf } from './stats-fixtures'
 
 const ladders = laddersOf([
@@ -124,10 +113,7 @@ function tileNames(within: Element | null | undefined): string[] {
   return [...(within?.querySelectorAll('[data-tile]') ?? [])].map((tile) => tile.getAttribute('aria-label') ?? '')
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register({ url: 'http://localhost/stats' })
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
+installDom({ url: 'http://localhost/stats' })
 
 beforeEach(() => {
   // ten past six in the evening in utc, an hour later for this visitor
@@ -140,10 +126,6 @@ afterEach(() => {
   container.remove()
   mock.restore()
   setSystemTime()
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('the stats page', () => {
@@ -416,7 +398,7 @@ describe('biggest climbers', () => {
 })
 
 describe('the rail', () => {
-  test('shows the stage as a badge in the tooltip', async () => {
+  test('shows the stage of a page in its tooltip, and dims only the pages that are not there yet', async () => {
     const { RailLink, railItems } = await import('../src/components/AppRail')
 
     await mount(
@@ -433,24 +415,14 @@ describe('the rail', () => {
 
     expect(tooltips).toContainEqual(['Home'])
     expect(tooltips).toContainEqual(['Statistics', 'WIP'])
-    expect(tooltips).toContainEqual(['Learn', 'Soon'])
-  })
-
-  test('dims only the pages that are not there yet', async () => {
-    const { RailLink, railItems } = await import('../src/components/AppRail')
-
-    await mount(
-      <>
-        {railItems.map((item) => (
-          <RailLink key={item.to} {...item} />
-        ))}
-      </>,
-    )
+    expect(tooltips).toContainEqual(['Learn', 'WIP'])
+    expect(tooltips).toContainEqual(['Tournaments', 'Soon'])
 
     const iconOf = (name: string) => container.querySelector(`a[aria-label="${name}"] > svg`)
 
     expect(iconOf('Statistics (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
     expect(iconOf('Matches (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
-    expect(iconOf('Learn (Soon)')?.getAttribute('class')).toContain('opacity-60')
+    expect(iconOf('Learn (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
+    expect(iconOf('Tournaments (Soon)')?.getAttribute('class')).toContain('opacity-60')
   })
 })

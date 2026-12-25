@@ -1,8 +1,14 @@
-import type { OverlayFrame, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
+import type {
+  OverlayFrame,
+  ReplayClip,
+  ReplaySkip,
+  ReplayViewerHandle,
+  ReplayViewerProps,
+} from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
-import type { CSSProperties, ReactNode, Ref } from 'react'
+import type { CSSProperties, ReactElement, Ref } from 'react'
 import { memo, useCallback, useMemo } from 'react'
-import type { TimeStore } from '../viewer/time-store'
+import type { Store, TimeStore } from '../viewer/time-store'
 import type { ViewerClock } from '../viewer/use-viewer-review'
 import { timeOfStep } from '../viewer/use-viewer-review'
 import { viewerTheme } from '../viewer/viewer-theme'
@@ -16,11 +22,9 @@ const Viewer = memo(ReplayViewer)
 
 const gameShape = 16 / 9
 // the stage runs to its column's edges, so it has no corners of its own, and lies on the page's ground
-const stageTheme = { ...viewerTheme, '--btv-radius': '0', '--btv-background': 'transparent' } as CSSProperties
-// the timeline shows a picture over itself, which the viewer's own scrolling would cut off in fullscreen
-const pageInFullscreen = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
+const stageTheme = { ...viewerTheme, '--btv-radius': '0', '--btv-background': 'var(--ground)' } as CSSProperties
 // the map and the kind of match stand in the header right over the stage
-const stageLook = `${pageInFullscreen} [&_.btv-lineup-about]:hidden!`
+const stageLook = '[&_.btv-lineup-about]:hidden!'
 
 type MatchStageProps = {
   ref: Ref<ReplayViewerHandle>
@@ -30,10 +34,18 @@ type MatchStageProps = {
   replay: MatchReplay | null
   drive: MomentDrive
   time: TimeStore
+  // the clip being picked in the viewer's save menu
+  clip: Store<ReplayClip | null>
+  // its previous and next buttons
+  skip: ReplaySkip
+  // keep it the same between renders
+  replayFile: ReplayViewerProps['replayFile']
+  // so does this
+  momentLink: ReplayViewerProps['momentLink']
   onArtStateChange: ReplayViewerProps['onArtStateChange']
   onRetry: ReplayViewerProps['onRetry']
   // the seek line. keep it the same between renders
-  children: ReactNode
+  timeline: ReactElement
 }
 
 // as in the game's own replays, on top of the viewer's damage and stocks
@@ -51,9 +63,13 @@ export function MatchStage({
   replay,
   drive,
   time,
+  clip,
+  skip,
+  replayFile,
+  momentLink,
   onArtStateChange,
   onRetry,
-  children,
+  timeline,
 }: MatchStageProps) {
   // the viewer keeps one set of callbacks, so the page drawing again never draws it again
   const driveRef = useLatest(drive)
@@ -82,7 +98,7 @@ export function MatchStage({
       replay={answer}
       playerColors={playerColors}
       aspectRatio={gameShape}
-      track={false}
+      track={timeline}
       defaultOverlays={gameOverlays}
       drawOverlay={drawOverlay}
       overlaySwitch={liveSwitch}
@@ -91,10 +107,12 @@ export function MatchStage({
       onRetry={onRetry}
       onPlayingChange={onPlayingChange}
       onSeek={onSeek}
+      onClipChange={clip.set}
+      skip={skip}
+      replayFile={replayFile}
+      momentLink={momentLink}
       className={stageLook}
       style={stageTheme}
-    >
-      {children}
-    </Viewer>
+    />
   )
 }

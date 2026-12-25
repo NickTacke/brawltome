@@ -1,15 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { ClanBoardOrder } from '@brawltome/contracts'
-import { clanBoardFindSchema, clanBoardSchema } from '@brawltome/contracts'
+import { foundGuildsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
-import { findClansOnBoard, readClanBoard } from '../api/read-clan-board'
+import { findGuilds } from '../api/find-guilds'
+import { readClanBoardPage } from '../db/read-clan-board'
 import { saveClanRatings } from '../db/save-clan-ratings'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { MemberRating } from '../domain/clan-ratings'
 import { rateClan } from '../domain/clan-ratings'
-import { clanModule } from '../index'
+import { clanTestModules } from './test-modules'
 
 type Guild = {
   clanId: number
@@ -36,15 +36,21 @@ const horns: Guild = {
 
 const rockwell: Guild = { clanId: 11, name: 'Rockwell', clanXp: '3019999', points: '9007199254740992', rank: 2 }
 
-// one good player isn't a good guild
-const solo: Guild = { clanId: 12, name: 'Horn Solo', points: null, rank: 4, ratings: [2500] }
+// a few good players aren't a good guild
+const solo: Guild = {
+  clanId: 12,
+  name: 'Horn Solo',
+  points: null,
+  rank: 4,
+  ratings: Array.from({ length: 9 }, () => 2500),
+}
 
 const quiet: Guild = {
   clanId: 13,
   name: 'Quiet 4',
   lifetimeXp: '99000000',
   points: '5',
-  ratings: Array.from({ length: 20 }, () => 1600),
+  ratings: Array.from({ length: 10 }, () => 1600),
 }
 
 // enough guilds for a second page
@@ -109,20 +115,24 @@ function daysAgo(days: number): Date {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 }
 
-async function placesBy(order: ClanBoardOrder) {
-  const { entries } = await readClanBoard(database, { order, page: 1 })
+function readBoard(order: ClanBoardOrder, page = 1) {
+  return readClanBoardPage(database, { order, page, pageSize: 30 })
+}
 
-  return entries.slice(0, 4).map(({ place, clanName }) => [place, clanName])
+async function placesBy(order: ClanBoardOrder) {
+  const { rows } = await readBoard(order)
+
+  return rows.slice(0, 4).map(({ place, clanName }) => [place, clanName])
 }
 
 async function find(order: ClanBoardOrder, text: string) {
-  const found = clanBoardFindSchema.parse(await findClansOnBoard(database, { order, text }))
+  const found = foundGuildsSchema.parse(await findGuilds(database, { order, text }))
 
-  return found.map(({ place, clanName, page }) => [place, clanName, page])
+  return found.map(({ place, guild, position }) => [place, guild.name, position])
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_board', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_board', modules: clanTestModules })
 
   for (const guild of guilds) {
     await storeGuild(guild)
@@ -157,39 +167,49 @@ afterAll(async () => {
   await database?.drop()
 }, 20_000)
 
-describe('readClanBoard', () => {
+describe('readClanBoardPage', () => {
   test('gives a guild everything its row shows', async () => {
-    const board = clanBoardSchema.parse(await readClanBoard(database, { order: 'lastWeek', page: 1 }))
+    const { rows } = await readBoard('lastWeek')
 
-    expect(board.entries[0]).toEqual({
+    expect(rows[0]).toEqual({
+      position: 1,
       place: 2,
       clanId: horns.clanId,
       clanName: 'Horns',
-      tier: 5,
+      clanXp: '3020000',
       memberCount: 20,
-      memberLimit: 200,
       weekRank: 2,
       previousWeekRank: 1,
       lastWeekPoints: '250',
       guildPoints: '9007199254740993',
       lifetimeXp: '9000000',
       averageRating: 1500,
-      ranks: { valhallan: 0, diamond: 0, platinum: 0, gold: 20, silverOrLower: 0 },
-      topPlayer: { brawlhallaId: memberId(horns, 0), name: 'Member 0', rating: 1500, legend: 'bodvar' },
+      ratedMembers: 20,
+      valhallan: 0,
+      diamond: 0,
+      platinum: 0,
+      gold: 20,
+      silverOrLower: 0,
+      topPlayerId: memberId(horns, 0),
+      topPlayerName: 'Member 0',
+      topRating: 1500,
+      topLegend: 'bodvar',
+      seenAt: null,
+      membersSeenAt: null,
     })
   })
 
   test('leaves empty what is not known of a guild', async () => {
-    const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
+    const { rows } = await readBoard('lastWeek')
 
-    expect(entries[1]).toMatchObject({
+    expect(rows[1]).toMatchObject({
       clanName: 'Rockwell',
-      tier: 4,
       memberCount: 0,
       previousWeekRank: null,
       lastWeekPoints: null,
       averageRating: null,
-      topPlayer: null,
+      ratedMembers: 0,
+      topPlayerId: null,
     })
   })
 
@@ -203,7 +223,7 @@ describe('readClanBoard', () => {
   })
 
   test('ranks every stored guild by points as numbers, without those that have none', async () => {
-    const { totalRows } = await readClanBoard(database, { order: 'allTime', page: 1 })
+    const { totalRows } = await readBoard('allTime')
 
     expect(totalRows).toBe(guilds.length - 1)
 
@@ -230,65 +250,93 @@ describe('readClanBoard', () => {
   })
 
   test('shows no points of last week while the snapshot of the ranked week is missing', async () => {
-    const tenDaysAfterSnapshot = daysAgo(-6).toISOString().slice(0, 10)
+    // the newest snapshot is of 4 days ago, and a week later the board ranks the next one
+    const weekAfterSnapshot = daysAgo(-3).toISOString().slice(0, 10)
 
     await saveLeaderboard(database, {
-      collectedOn: tenDaysAfterSnapshot,
+      collectedOn: weekAfterSnapshot,
       entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
     })
 
-    const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
+    const { rows } = await readBoard('lastWeek')
 
-    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${tenDaysAfterSnapshot}`
+    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${weekAfterSnapshot}`
 
-    expect(entries).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: null }])
+    expect(rows).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: null }])
+  })
+
+  test('shows no points of last week while the next week is being counted', async () => {
+    const weekAfterSnapshot = daysAgo(-3)
+
+    await database.sql`INSERT INTO clans.weekly_snapshot_runs (week_starting) VALUES (${weekAfterSnapshot})`
+
+    const { rows } = await readBoard('lastWeek')
+
+    await database.sql`DELETE FROM clans.weekly_snapshot_runs WHERE completed_at IS NULL`
+
+    expect(rows[0]).toMatchObject({ clanName: 'Horns', weekRank: 2, lastWeekPoints: null })
+  })
+
+  test('shows the points of last week until the day before the next week', async () => {
+    const sixDaysAfterSnapshot = daysAgo(-2).toISOString().slice(0, 10)
+
+    await saveLeaderboard(database, {
+      collectedOn: sixDaysAfterSnapshot,
+      entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
+    })
+
+    const { rows } = await readBoard('lastWeek')
+
+    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${sixDaysAfterSnapshot}`
+
+    expect(rows).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: '250' }])
   })
 
   test('cuts pages by row, and has no rows past the last page', async () => {
-    const second = await readClanBoard(database, { order: 'lastWeek', page: 2 })
-    const third = await readClanBoard(database, { order: 'lastWeek', page: 3 })
+    const second = await readBoard('lastWeek', 2)
+    const third = await readBoard('lastWeek', 3)
 
-    expect(second.entries.map(({ place }) => place)).toEqual([77, 78, 79])
-    expect(third).toMatchObject({ totalRows: 33, mostRatedMembers: 20, entries: [] })
+    expect(second.rows.map(({ place }) => place)).toEqual([77, 78, 79])
+    expect(third).toEqual({ totalRows: 33, rows: [] })
   })
 
   test('drops a best player who has left the guild', async () => {
     await database.sql`DELETE FROM clans.members WHERE brawlhalla_id = ${memberId(solo, 0)}`
 
-    const { entries } = await readClanBoard(database, { order: 'lastWeek', page: 1 })
+    const { rows } = await readBoard('lastWeek')
 
-    expect(entries[2]).toMatchObject({ clanName: 'Horn Solo', topPlayer: null })
+    expect(rows[2]).toMatchObject({ clanName: 'Horn Solo', topPlayerId: null })
   })
 })
 
-describe('findClansOnBoard', () => {
+describe('findGuilds', () => {
   test('finds part of a name in any case, from the top down', async () => {
     expect(await find('lastWeek', 'hORN')).toEqual([
       [2, 'Horns', 1],
-      [4, 'Horn Solo', 1],
+      [4, 'Horn Solo', 3],
     ])
   })
 
   test('puts everyone at the asked place before a name with that number in it', async () => {
     expect(await find('allTime', '2')).toEqual([
-      [2, 'Rockwell', 1],
-      [4, 'Filler 2', 1],
-      [4, 'Filler 12', 1],
-      [4, 'Filler 20', 1],
-      [4, 'Filler 21', 1],
-      [4, 'Filler 22', 1],
-      [4, 'Filler 23', 1],
+      [2, 'Rockwell', 2],
+      [4, 'Filler 2', 6],
+      [4, 'Filler 12', 16],
+      [4, 'Filler 20', 24],
+      [4, 'Filler 21', 25],
+      [4, 'Filler 22', 26],
+      [4, 'Filler 23', 27],
     ])
 
     expect(await find('lastWeek', '#2')).toEqual([
       [2, 'Horns', 1],
-      [2, 'Rockwell', 1],
+      [2, 'Rockwell', 2],
     ])
   })
 
-  test('gives the next place when nobody has the asked one, on the page it is on', async () => {
-    expect(await find('lastWeek', '#5')).toEqual([[50, 'Filler 0', 1]])
-    expect(await find('lastWeek', '#79')).toEqual([[79, 'Filler 29', 2]])
+  test('gives the next place when nobody has the asked one, with the row it is on', async () => {
+    expect(await find('lastWeek', '#5')).toEqual([[50, 'Filler 0', 4]])
+    expect(await find('lastWeek', '#79')).toEqual([[79, 'Filler 29', 33]])
   })
 
   test('takes no place before the first', async () => {

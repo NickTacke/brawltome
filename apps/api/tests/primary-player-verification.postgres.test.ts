@@ -1,23 +1,18 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsModule, createPostgresAccounts, primaryPlayerVerificationContract } from '@brawltome/accounts'
+import {
+  accountsModule,
+  createAccountsJobs,
+  createPostgresAccounts,
+  primaryPlayerVerificationContract,
+} from '@brawltome/accounts'
 import { readProofEffectRows } from '@brawltome/accounts/testing'
-import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { JobDefinition, WorkClass } from '@brawltome/queue'
-import { acceptOperation, assertValidJobInput, queueModule } from '@brawltome/queue'
+import type { JobDefinition } from '@brawltome/queue'
+import { acceptOperation, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import type { WorkerAccountsDependencies } from '../src/worker/job-list'
-import { createWorkerJobs } from '../src/worker/job-list'
-import {
-  createTestDeadLetters,
-  createTestQueue,
-  idleEsportsDependencies,
-  idlePlayerDependencies,
-  idleRankingDependencies,
-  idleStatisticsDependencies,
-} from './fixtures/queue'
+import { createTestDeadLetters, createTestQueue, idleAccounts } from './fixtures/queue'
 
 let database: TestDatabase
 let queue: ReturnType<typeof createTestQueue>
@@ -37,9 +32,10 @@ afterAll(async () => {
 
 type Verify = (attemptId: string) => Promise<void>
 
-// the worker's job list, with the Steam verification replaced by the given function
-function createVerificationJobs(verify: Verify) {
-  const accounts: WorkerAccountsDependencies = {
+// the job the worker runs, with the Steam verification replaced by the given function
+function createVerificationJob(verify: Verify): JobDefinition<unknown> {
+  const [verification] = createAccountsJobs({
+    ...idleAccounts,
     accounts: {
       resolvePrimaryPlayerVerification: async (attemptId) => {
         await verify(attemptId)
@@ -47,41 +43,10 @@ function createVerificationJobs(verify: Verify) {
         return {} as never
       },
     },
-    createEvidenceResolver: () => ({ resolve: async () => null }),
-    primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
     proofEffects: createPostgresAccounts(database).proofEffects,
-  }
-
-  const jobs = createWorkerJobs({
-    ranking: idleRankingDependencies,
-    discovery: {
-      work: {} as DiscoveryJobDependencies['work'],
-      checks: { projectionEffectState: async () => 'none', reconciliationEffectApplied: async () => false },
-      playerSource: {} as DiscoveryJobDependencies['playerSource'],
-      clanSource: {} as DiscoveryJobDependencies['clanSource'],
-      leaseActive: async () => true,
-    },
-    clan: {
-      clans: {} as never,
-      createBrawlhallaClient: () => ({}) as never,
-      weeklySnapshot: {} as never,
-      leaderboard: {} as never,
-    },
-    accounts,
-    player: idlePlayerDependencies,
-    statistics: idleStatisticsDependencies,
-    esports: idleEsportsDependencies,
   })
 
-  return (kind: string): JobDefinition<unknown> => {
-    const job = jobs.find((candidate) => candidate.kind === kind)
-
-    if (!job) {
-      throw new Error(`job list has no job for ${kind}`)
-    }
-
-    return job
-  }
+  return verification
 }
 
 function acceptAttempt(attemptId: string, maxAttempts = 3) {
@@ -101,9 +66,9 @@ describe('primary player verification on the real queue', () => {
     const attemptId = randomUUID()
     const verified: string[] = []
 
-    const job = createVerificationJobs(async (attempt) => {
+    const job = createVerificationJob(async (attempt) => {
       verified.push(attempt)
-    })('primary-player-verification')
+    })
 
     const accepted = await acceptAttempt(attemptId)
 
@@ -120,11 +85,11 @@ describe('primary player verification on the real queue', () => {
     const attemptId = randomUUID()
     let shouldFail = true
 
-    const job = createVerificationJobs(async () => {
+    const job = createVerificationJob(async () => {
       if (shouldFail) {
         throw new Error('steam lookup failed')
       }
-    })('primary-player-verification')
+    })
 
     const accepted = await acceptAttempt(attemptId, 1)
 
@@ -160,14 +125,14 @@ describe('primary player verification on the real queue', () => {
     let accountWrites = 0
 
     // like the accounts module, which leaves an attempt that is no longer pending alone
-    const job = createVerificationJobs(async (attempt) => {
+    const job = createVerificationJob(async (attempt) => {
       if (resolved.has(attempt)) {
         return
       }
 
       resolved.add(attempt)
       accountWrites += 1
-    })('primary-player-verification')
+    })
 
     // the same operation key under another dedupe key, so both rows are accepted
     const accept = (dedupeKey: string) =>
@@ -206,15 +171,5 @@ describe('primary player verification on the real queue', () => {
 
     expect(await readProofEffectRows(database, secondRow.operationId)).toHaveLength(0)
     expect(accountWrites).toBe(1)
-  })
-
-  test('the kind runs only on the interactive work class with a string value', () => {
-    const check = (workClass: WorkClass, payload: Record<string, unknown>) =>
-      assertValidJobInput(primaryPlayerVerificationContract, workClass, payload)
-
-    expect(() => check('interactive', { value: 'attempt' })).not.toThrow()
-    expect(() => check('maintenance', { value: 'attempt' })).toThrow('work class maintenance')
-    expect(() => check('interactive', { value: 42 })).toThrow('proof value must be a string')
-    expect(() => check('interactive', {})).toThrow('proof value must be a string')
   })
 })

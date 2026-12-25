@@ -37,7 +37,7 @@ export function playerMatches(
 ): PlayerMatch[] {
   return matches.map((match) => {
     const line = lineOf(match, playerId)
-    const playedAt = playedAtOf(match) ?? match.arrivedAt ?? null
+    const playedAt = playedAtOf(match)
 
     return { line, partner: partnerIn(line, onLadder), playedAt: playedAt === null ? null : Date.parse(playedAt) }
   })

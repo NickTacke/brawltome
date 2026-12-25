@@ -34,7 +34,7 @@ const summaryPlayerSchema = z
     legendName: z.string(),
     // the team in a team match, the player's own slot otherwise
     side: z.number().int(),
-    // the side that fell least won; ranked replays have no score to tell
+    // the side with the most stocks left won, or the one that scored most in a timed match
     isWinner: z.boolean(),
     stocksLeft: count,
     score: z.number().int().nullable(),

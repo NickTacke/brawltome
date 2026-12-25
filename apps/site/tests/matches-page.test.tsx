@@ -1,21 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, MatchSummaryContract, MyReplayContract } from '@brawltome/contracts'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
 import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
-import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
+import { replayStatusText } from '../src/components/matches/matches-model'
+import { matchPlayer, matchSummary } from './match-summary'
+import { renderAtAddress } from './render-in-router'
 
-async function renderInRouter(element: ReactNode, address = '/matches'): Promise<string> {
-  const rootRoute = createRootRoute({ component: () => element })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: [address] }) })
-
-  await router.load()
-
-  return renderToStaticMarkup(<RouterProvider router={router} />)
-}
+const renderInRouter = (element: ReactNode, address = '/matches') => renderAtAddress(address, element)
 
 function upload(overrides: Partial<MyReplayContract>): MyReplayContract {
   return {
@@ -81,37 +74,17 @@ const match: MatchDetailContract = {
 }
 
 function summary(overrides: Partial<MatchSummaryContract> = {}): MatchSummaryContract {
-  const player = (slot: number, brawlhallaId: number, name: string, deaths: number, isWinner: boolean) => ({
-    slot,
-    brawlhallaId,
-    name,
-    team: 0,
-    legendId: 3,
-    legendName: 'Ember',
-    legendKey: 'ember',
-    kos: 3 - deaths,
-    deaths,
-    damageDealt: 250,
-    score: null,
-    isWinner,
-  })
+  const players = [
+    matchPlayer(1001, { slot: 1, name: 'Alpha', kos: 2, damageDealt: 250 }),
+    matchPlayer(1002, { slot: 2, name: 'Bravo', damageDealt: 250, isWinner: false }),
+  ]
 
-  return {
-    id: match.id,
+  return matchSummary(match.id, players, {
     patch: '11.01',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 90_000,
     parsedAt: '2026-11-18T21:48:00.000Z',
     mapPictureUrl: 'https://art.brawltome.app/sheets/0a595e48e9f677f4.webp',
-    players: [player(1, 1001, 'Alpha', 1, true), player(2, 1002, 'Bravo', 3, false)],
     ...overrides,
-  }
+  })
 }
 
 const loadedAt = '2026-11-18T22:00:00.000Z'
@@ -148,7 +121,7 @@ describe('the matches page', () => {
     expect(html).toContain('href="https://api.test/auth/discord/login"')
     expect(html).toContain(`href="/match/${match.id}"`)
     expect(html).toContain('Mishima Dojo')
-    expect(html).toContain('>12m<')
+    expect(html).toContain('>12m ago<')
     expect(html).not.toContain('type="file"')
     expect(html).not.toContain('Yours')
   })
@@ -165,7 +138,6 @@ describe('the matches page', () => {
 
     expect(html).toContain('type="file"')
     expect(html).toContain('Ranked 1v1')
-    expect(html).toContain('>1L<')
     expect(html).toContain('>1–3<')
     expect(html).not.toContain('Show more')
   })
@@ -177,12 +149,15 @@ describe('the matches page', () => {
     expect(html).toContain('Show more')
   })
 
-  test('a session that may go on behind Show more tells no record yet', async () => {
-    const mine = { ...yourMatches, matches: [summary()], nextCursor: 'next' }
+  test('a session tells its record, unless it is one match or may go on behind Show more', async () => {
+    const two = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
 
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
+    const listed = (matches: Array<ReturnType<typeof summary>>, nextCursor: string | null) =>
+      renderInRouter(<MatchesView page={signedInPage({ mine: { ...yourMatches, matches, nextCursor } })} />)
 
-    expect(html).not.toContain('>1L<')
+    expect(await listed(two, null)).toContain('>2L<')
+    expect(await listed(two, 'next')).not.toContain('>2L<')
+    expect(await listed([summary()], null)).not.toContain('>1L<')
   })
 
   test('a sitting that may go on behind Show more tells no record yet', async () => {
@@ -211,8 +186,8 @@ describe('the matches page', () => {
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
-    expect(html).toContain('dlight')
-    expect(html).toContain('sair')
+    expect(html).toContain('dLight')
+    expect(html).toContain('sAir')
     expect(html).toContain('Best string · 48')
   })
 
@@ -225,21 +200,35 @@ describe('the matches page', () => {
     expect(current).toEqual(['Everyone', '2v2'])
   })
 
-  test('a line that shares its time with the one above still says it to a screen reader', async () => {
-    const mine = { ...yourMatches, matches: [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })] }
-
-    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
-
-    expect(html.match(/>12m</g)).toHaveLength(2)
-    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
-  })
-
   test('a queue without matches says which one', async () => {
     const mine = { ...yourMatches, matches: [] }
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={{ queue: '2v2' }} />)
 
     expect(html).toContain('No 2v2 matches yet.')
+  })
+
+  test('your list without matches leads to everyone’s, with the same queue and search', async () => {
+    const mine = { ...yourMatches, matches: [] }
+    const page = signedInPage({ mine })
+
+    const queue = await renderInRouter(<MatchesView page={page} filter={{ queue: 'ffa' }} />)
+    const search = await renderInRouter(<MatchesView page={page} filter={{ q: 'ember' }} />)
+
+    expect(queue).toMatch(/<a [^>]*href="\/matches\?[^"]*list=everyone[^>]*>Everyone’s FFA<\/a>/)
+    expect(search).toContain('>Everyone’s matches</a>')
+  })
+
+  test('and leads nowhere when everyone’s is as empty', async () => {
+    const nothing = { matches: [], nextCursor: null }
+    const page = signedInPage({ mine: { ...yourMatches, matches: [] }, recent: nothing })
+
+    for (const list of ['yours', 'everyone'] as const) {
+      const html = await renderInRouter(<MatchesView page={page} list={list} filter={{ queue: 'ffa' }} />)
+
+      expect(html).toContain('No FFA matches yet.')
+      expect(html).not.toContain('Everyone’s')
+    }
   })
 
   test('with no matches yet, it shows where to drop replays and where the game keeps them', async () => {
@@ -313,12 +302,28 @@ describe('a search of the matches', () => {
     expect(html).toContain('Show more')
   })
 
+  test('tells on its lines when each was, also to a screen reader where the one above said it', async () => {
+    const matches = [summary(), summary({ id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e70' })]
+    const mine = { ...yourMatches, matches, found: { games: 2, wins: 0, draws: 0 } }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)
+
+    expect(html.match(/>12m</g)).toHaveLength(2)
+    expect(html.match(/opacity-0">12m</g)).toHaveLength(1)
+  })
+
   test('says one match, not one matches', async () => {
     const mine = { ...yourMatches, found: { games: 1, wins: 0, draws: 0 } }
 
     expect(await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)).toContain(
       '>1 match</h2>',
     )
+  })
+
+  test('has no record over a single match, whose line says how it went', async () => {
+    const mine = { ...yourMatches, found: { games: 1, wins: 0, draws: 0 } }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)
+
+    expect(html).not.toMatch(recordHtml(0, 1))
   })
 
   test('says so when nothing was found, and keeps the lists there are to pick', async () => {
@@ -556,6 +561,12 @@ describe('a match page', () => {
     expect(html).not.toContain('/player/')
   })
 
+  test('says nothing about the numbers of a mode that only isn’t proven yet', async () => {
+    const html = await renderInRouter(<MatchView match={{ ...match, isReliable: false, failedChecks: ['mode'] }} />)
+
+    expect(html).not.toContain('may be off')
+  })
+
   test('warns when the numbers could not be checked, and hides the save button once the file is gone', async () => {
     const html = await renderInRouter(
       <MatchView
@@ -569,11 +580,6 @@ describe('a match page', () => {
 })
 
 describe('match page wording', () => {
-  test('durations read as minutes and seconds', () => {
-    expect(formatDuration(187000)).toBe('3:07')
-    expect(formatDuration(59000)).toBe('0:59')
-  })
-
   test('each upload state reads plainly', () => {
     expect(replayStatusText(upload({ status: 'waiting' }))).toBe('Waiting')
     expect(replayStatusText(upload({ status: 'parsing' }))).toBe('Reading…')

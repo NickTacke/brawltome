@@ -1,13 +1,8 @@
-import type { ReplayEvent, Timeline } from '@brawltome/replay-core'
+import type { Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import { WATCHING_MS } from './markers'
 
 export type Knockout = { step: number; slot: number }
-
-// false for a player who fell out alone
-export function isByAnother({ type, player, killer }: ReplayEvent): boolean {
-  return type === 'ko' && typeof killer === 'number' && killer !== player
-}
 
 // how far before a KO the next and previous keys land, so the hit that caused it plays first
 const leadInMs = 2000

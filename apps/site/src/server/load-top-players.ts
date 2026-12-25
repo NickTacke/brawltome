@@ -1,24 +1,12 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
-import { leaderboardOutputSchema } from '@brawltome/contracts'
 import type { BoardMode, BoardRegion } from '../components/home/home-filters'
-import { readApi } from './api'
-import { readOptional } from './optional-read'
+import { loadLeaderboardPage } from './load-leaderboard-page'
 
 const topPlayerCount = 5
 
-async function readTopPlayers(mode: BoardMode, region: BoardRegion): Promise<LeaderboardEntry[]> {
-  const description = `load top players for ${mode} ${region}`
-  const board = await readApi(`/leaderboards/${mode}/${region}?page=1`, leaderboardOutputSchema, description)
-
-  // a board that isn't published yet has nobody on it, same as an empty one
-  if (board.status === 'unavailable') {
-    return []
-  }
-
-  return board.entries.slice(0, topPlayerCount)
-}
-
 // null on a failed read, so the rest of Home still shows
-export function loadTopPlayers(mode: BoardMode, region: BoardRegion): Promise<LeaderboardEntry[] | null> {
-  return readOptional(() => readTopPlayers(mode, region), null)
+export async function loadTopPlayers(mode: BoardMode, region: BoardRegion): Promise<LeaderboardEntry[] | null> {
+  const board = await loadLeaderboardPage({ mode, region, page: 1 })
+
+  return board?.entries.slice(0, topPlayerCount) ?? null
 }

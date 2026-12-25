@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Game player demo</title>
+    <style>
+      body { margin: 0; background: #14171d; color: #e8e9ec; font: 15px/22px system-ui, sans-serif; }
+      main { max-width: 1500px; margin: 0 auto; padding: 24px 16px; }
+      .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 620px), 1fr)); gap: 26px 28px; }
+      .settings { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0; }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <p id="error" role="alert"></p>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

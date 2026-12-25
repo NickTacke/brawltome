@@ -1,11 +1,10 @@
+export type { Match, OverlayFrame, PlayerStillOptions, StillOptions } from '@brawltome/match-drawing'
+export { DEFAULT_OVERLAYS, OVERLAY_NAMES, type OverlayName, type Overlays } from '@brawltome/match-drawing'
 export type { PlayerState, ReplayTimelineInput } from '@brawltome/replay-core'
-export type { StillOptions } from './draw/draw-still'
-export type { OverlayFrame, PlayerStillOptions } from './draw/frame'
 export type { PlayToOptions, PlayToResult } from './hooks/play-to'
+export type { Skip as ReplaySkip } from './hooks/skips'
 export { SPEEDS } from './hooks/use-playback'
 export type { ReplayMarker } from './markers'
-export type { Match } from './match'
-export { DEFAULT_OVERLAYS, OVERLAY_NAMES, type OverlayName, type Overlays } from './overlays'
 export type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
 export { ReplayViewer, type ReplayViewerProps } from './ReplayViewer'
 export type {
@@ -17,3 +16,6 @@ export type {
   ReplayPlayerInput,
 } from './source/replay-answer'
 export type { CameraMode } from './ui/Controls'
+export { canMakeVideo } from './video/encoder'
+export type { Stretch as ReplayClip } from './video/stretch'
+export type { MakeVideoOptions } from './video/use-saved-video'

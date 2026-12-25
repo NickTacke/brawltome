@@ -1,7 +1,7 @@
-const siteOrigin = 'https://brawltome.app'
+import { siteOrigin } from '../site-origin'
 
 // only pages with their own content, the coming soon placeholders and the sign-in page stay out
-const listedPaths = ['/', '/leaderboard', '/leaderboard/guilds', '/queue', '/stats', '/matches']
+const listedPaths = ['/', '/leaderboard', '/leaderboard/guilds', '/queue', '/stats', '/matches', '/learn']
 
 export function sitemapXml(): string {
   const entries = listedPaths.map((path) => `  <url><loc>${siteOrigin}${path}</loc></url>`)

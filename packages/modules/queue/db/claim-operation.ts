@@ -23,6 +23,8 @@ export type InvalidRow = { operationId: string; kind: string; reason: string }
 
 type AdmissionPolicy = ReturnType<typeof admissionConfigHash>
 
+type StoredError = { code: string; message: string; retryable?: boolean }
+
 type ActiveCounts = { byClass: Map<WorkClass, number>; total: number }
 
 type WorkClassSelection = { workClass: WorkClass; nextCredits?: Map<BackgroundWorkClass, number> }
@@ -219,12 +221,12 @@ async function expireAttempt(sql: Queryable, candidate: OperationRow): Promise<v
   `
 }
 
-async function deadLetterExhausted(sql: Queryable, candidate: OperationRow): Promise<void> {
+async function moveToDeadLetter(sql: Queryable, candidate: OperationRow, error: StoredError): Promise<void> {
   await sql`
     UPDATE queue.operations
     SET status = 'dead_letter', lease_owner = NULL, lease_expires_at = NULL,
         completed_at = clock_timestamp(), updated_at = clock_timestamp(),
-        last_error = ${sql.json({ code: 'lease_expired', message: 'Maximum attempts exhausted' })}
+        last_error = ${sql.json(error)}
     WHERE id = ${candidate.id}
   `
 }
@@ -255,13 +257,7 @@ async function deadLetterInvalidCandidate(sql: Queryable, candidate: OperationRo
       AND finished_at IS NULL
   `
 
-  await sql`
-    UPDATE queue.operations
-    SET status = 'dead_letter', lease_owner = NULL, lease_expires_at = NULL,
-        completed_at = clock_timestamp(), updated_at = clock_timestamp(),
-        last_error = ${sql.json(failure)}
-    WHERE id = ${candidate.id}
-  `
+  await moveToDeadLetter(sql, candidate, failure)
 }
 
 // true when the expired lease ended the operation, so this candidate must not be leased again
@@ -286,7 +282,7 @@ async function finishOrExpireLease(
     return false
   }
 
-  await deadLetterExhausted(sql, candidate)
+  await moveToDeadLetter(sql, candidate, { code: 'lease_expired', message: 'Maximum attempts exhausted' })
 
   return true
 }

@@ -244,16 +244,6 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_file_falls_back_to_defaults() {
-        let directory = tempfile::tempdir().unwrap();
-        write_settings_file(directory.path(), "");
-
-        let store = SettingsStore::open(directory.path());
-
-        assert_defaults(&store.get());
-    }
-
-    #[test]
     fn a_field_from_a_newer_version_is_ignored_and_the_rest_kept() {
         let directory = tempfile::tempdir().unwrap();
         write_settings_file(

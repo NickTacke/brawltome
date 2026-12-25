@@ -1,20 +1,23 @@
 import { useSyncExternalStore } from 'react'
 
-// the match time the viewer shows, kept out of React state so only what reads it draws again each frame
-export type TimeStore = {
-  get: () => number
-  set: (timeMs: number) => void
+// a value kept out of React state, so only what reads it draws again when it changes
+export type Store<Value> = {
+  get: () => Value
+  set: (value: Value) => void
   subscribe: (listener: () => void) => () => void
 }
 
-export function createTimeStore(): TimeStore {
-  let timeMs = 0
+// the match time the viewer shows, which changes every frame
+export type TimeStore = Store<number>
+
+export function createStore<Value>(initial: Value): Store<Value> {
+  let value = initial
   const listeners = new Set<() => void>()
 
   return {
-    get: () => timeMs,
+    get: () => value,
     set: (next) => {
-      timeMs = next
+      value = next
 
       for (const listener of listeners) {
         listener()
@@ -28,6 +31,8 @@ export function createTimeStore(): TimeStore {
   }
 }
 
-export function useStoreTime(store: TimeStore): number {
+export const createTimeStore = (): TimeStore => createStore(0)
+
+export function useStoreValue<Value>(store: Store<Value>): Value {
   return useSyncExternalStore(store.subscribe, store.get, store.get)
 }
