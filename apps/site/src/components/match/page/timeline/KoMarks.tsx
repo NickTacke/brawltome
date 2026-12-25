@@ -10,10 +10,10 @@ import type { FoundMoment } from '../search/search-option'
 import { koPlacesOf } from './ko-places'
 import { shareOf } from './timeline-place'
 
-type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean; isFound: boolean }
+type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean }
 
 // who took the stock, or in grey who fell
-function KoMark({ ko, left, story, isTabStop, isFound }: KoMarkProps) {
+function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
   const mark = useClipMarks()
   const hasFallen = isFall(ko)
   const by = hasFallen ? ko.victim : ko.killer
@@ -34,7 +34,7 @@ function KoMark({ ko, left, story, isTabStop, isFound }: KoMarkProps) {
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className={`${isFound ? '' : 'opacity-35'} size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[900px]:size-3.5 @max-[900px]:rounded-sm @max-[900px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
+          className={`size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[900px]:size-3.5 @max-[900px]:rounded-sm @max-[900px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
           isDecorative
         />
       ) : null}
@@ -50,6 +50,9 @@ export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
   // a line too short for all the faces has them closer together, on two thirds of it so they stay near their moment
   const faceStep = { '--face-step': `min(var(--face-room), 66% / ${Math.max(story.kos.length, 1)})` } as CSSProperties
   const places = koPlacesOf(story.kos.map((ko) => shareOf(ko.timeMs, story.durationMs)))
+  // each stays where it is when a search takes others away
+  const placed = story.kos.map((ko, index) => ({ ko, left: places[index] }))
+  const shown = placed.filter(({ ko }) => !found || found.some(({ moment }) => moment.ko === ko))
 
   return (
     <div
@@ -61,15 +64,8 @@ export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
       className="pointer-events-none absolute inset-0 outline-none [--face-room:1.4375rem] @max-[900px]:[--face-room:1.125rem]"
       style={faceStep}
     >
-      {story.kos.map((ko, index) => (
-        <KoMark
-          key={`${ko.victim}-${ko.timeMs}`}
-          ko={ko}
-          left={places[index]}
-          story={story}
-          isTabStop={index === 0}
-          isFound={!found || found.some(({ moment }) => moment.ko === ko)}
-        />
+      {shown.map(({ ko, left }, index) => (
+        <KoMark key={`${ko.victim}-${ko.timeMs}`} ko={ko} left={left} story={story} isTabStop={index === 0} />
       ))}
     </div>
   )
