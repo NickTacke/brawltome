@@ -82,9 +82,9 @@ than two players, who was hit (`search/`). Only what happened in the match is of
 leaves. A pick replaces the one of its own group, and picks of different groups narrow the list together
 (`search/search-option.ts`). The faces and the KOs button under the field are such picks too.
 
-What is found is marked on the timeline, which then shows only the KOs among it, and the replay's previous and next buttons go through it, halting on the move
-that was searched for. Under a finger the menu is a sheet from the bottom, so the keyboard only comes when its field is
-pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
+What is found is marked on the timeline, which then shows only the KOs among it, and the replay's previous and next
+buttons go through it, halting on the move that was searched for. Under a finger the menu is a sheet from the bottom, so
+the keyboard only comes when its field is pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
 
 ## One player
 
