@@ -27,7 +27,8 @@ type SideProps = { side: StorySide; isLeft: boolean; look: NameLook }
 // three names a side only fit beside where it was played with each name under its face
 const crowdedSide = 3
 
-// the header is as high for two rows as for one, so rows are small where they stand over each other
+// the header is as high for two rows as for one, so rows are small where they stand over each other. more rows than two
+// make it higher
 const nameLooks: Record<NameLook, { root: string; face: string; name: string; legend: string }> = {
   row: { root: '', face: '', name: '', legend: '' },
   stacked: {
@@ -37,9 +38,9 @@ const nameLooks: Record<NameLook, { root: string; face: string; name: string; le
     legend: '@max-[64rem]:hidden',
   },
   underFace: {
-    root: 'lg:w-20 lg:flex-col lg:gap-0.5 lg:text-center @min-[64rem]:w-24 @min-[72rem]:w-32',
-    face: 'lg:size-8',
-    name: 'lg:text-xs @min-[64rem]:text-[0.8125rem]',
+    root: '@min-[56rem]:w-20 @min-[56rem]:flex-col @min-[56rem]:gap-0.5 @min-[56rem]:text-center @min-[64rem]:w-24 @min-[72rem]:w-32',
+    face: '@max-[56rem]:size-6 @min-[56rem]:size-8',
+    name: '@max-[56rem]:text-sm @min-[56rem]:text-xs @min-[64rem]:text-[0.8125rem]',
     legend: 'hidden',
   },
 }
@@ -83,10 +84,11 @@ function PlayerName({ player, isLeft, look }: PlayerNameProps) {
 function Side({ side, isLeft, look }: SideProps) {
   const isUnderFace = look === 'underFace'
   const stacked = `@max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? '@max-[64rem]:items-end' : '@max-[64rem]:items-start'}`
+  const narrow = `@max-[56rem]:flex-col @max-[56rem]:gap-1.5 ${isLeft ? '@max-[56rem]:items-end' : '@max-[56rem]:items-start'}`
 
   return (
     <div
-      className={`flex min-w-0 items-center ${isUnderFace ? 'gap-3 max-xl:gap-1' : `gap-6 ${stacked}`} max-lg:flex-col max-lg:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end' : 'max-lg:items-start'}`}
+      className={`flex min-w-0 items-center ${isUnderFace ? `gap-3 ${narrow}` : `gap-6 ${stacked}`} max-lg:flex-col max-lg:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end' : 'max-lg:items-start'}`}
     >
       {side.players.map((player) => (
         <PlayerName key={player.slot} player={player} isLeft={isLeft} look={look} />
@@ -203,7 +205,7 @@ function DownloadLink({ file }: { file: ReplayFile }) {
 export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
   return (
     <header className="max-lg:contents lg:@container">
-      <div className="grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 max-lg:contents lg:grid lg:h-18">
+      <div className="grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 max-lg:contents lg:grid lg:min-h-18 lg:py-1">
         <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4">
           <Venue insights={insights} />
         </div>
