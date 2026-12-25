@@ -36,7 +36,7 @@ describe('hits on a teammate', () => {
     const [hit, ...others] = readTeamHits(timelineOf([hitAt(100), hitAt(110, { x: 90 }), hitAt(120)]))
 
     expect(others).toHaveLength(0)
-    expect(hit).toMatchObject({ timeMs: 1600, lastMs: 1920, code: 'sair', damage: 15, at: { x: 40, y: -20 } })
+    expect(hit).toMatchObject({ timeMs: 1600, lastMs: 1920, code: 'sAir', damage: 15, at: { x: 40, y: -20 } })
   })
 
   test('are apart when the move, the target or the time is another', () => {

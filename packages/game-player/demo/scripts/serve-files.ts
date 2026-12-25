@@ -1,5 +1,5 @@
-// serves a folder of game files as the site's file host will: compressed where there is a .br next to it, with byte
-// ranges for the whole saved game, and to any origin. serve-files.ts <folder> [port]
+// serves a folder of game files as the site's file host will: compressed where there is a .br next to it, and to any
+// origin. serve-files.ts <folder> [port]
 import { existsSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 
@@ -20,22 +20,9 @@ const headersOf = (path: string) => ({
   'content-type': types[extname(path)] ?? 'application/octet-stream',
 })
 
-const rangeIn = (request: Request) => /^bytes=(\d+)-(\d+)$/.exec(request.headers.get('range') ?? '')
-
 function answer(request: Request): Response {
   const path = join(folder, normalize(decodeURIComponent(new URL(request.url).pathname)))
-  const range = rangeIn(request)
   const headers = headersOf(path)
-
-  if (range) {
-    const [from, to] = [Number(range[1]), Number(range[2])]
-    const file = Bun.file(path)
-
-    return new Response(file.slice(from, to + 1), {
-      status: 206,
-      headers: { ...headers, 'content-range': `bytes ${from}-${to}/${file.size}` },
-    })
-  }
 
   if (existsSync(`${path}.br`)) {
     return new Response(Bun.file(`${path}.br`), { headers: { ...headers, 'content-encoding': 'br' } })

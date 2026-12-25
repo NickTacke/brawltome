@@ -1,6 +1,4 @@
 import { OpenAPIRegistry, OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi'
-import { clanProfileSchema, clanRefreshResponseSchema } from './clan'
-import { desktopRankedLookupInputSchema, desktopRankedLookupSchema } from './desktop-ranked'
 import {
   desktopLobbyInputSchema,
   desktopLobbySchema,
@@ -8,43 +6,13 @@ import {
   desktopVersionHeader,
   desktopVersionSchema,
 } from './desktop-v1'
-import { playerCareerProfileSchema } from './player-career'
-import { playerRankedProfileSchema } from './player-ranked'
-import { playerRefreshResponseSchema, refreshOutcomeSchema } from './refresh-outcome'
 import { z } from './zod'
 
 export function generateContractOpenApi() {
   const registry = new OpenAPIRegistry()
-  const desktopRankedResponseSchema = registry.register('DesktopRankedLookup', desktopRankedLookupSchema)
   const desktopLobbyResponseSchema = registry.register('DesktopLobby', desktopLobbySchema)
   const desktopUpdateRequiredResponseSchema = registry.register('DesktopUpdateRequired', desktopUpdateRequiredSchema)
   const desktopLobbyRequestSchema = registry.register('DesktopLobbyInput', desktopLobbyInputSchema)
-
-  registry.register('RefreshOutcome', refreshOutcomeSchema)
-  registry.register('PlayerRefreshResponse', playerRefreshResponseSchema)
-  registry.register('PlayerCareerProfile', playerCareerProfileSchema)
-  registry.register('PlayerRankedProfile', playerRankedProfileSchema)
-  registry.register('ClanProfile', clanProfileSchema)
-  registry.register('ClanRefreshResponse', clanRefreshResponseSchema)
-
-  registry.registerPath({
-    method: 'get',
-    path: '/api/overlay/opponent/{brawlhallaId}',
-    operationId: 'getDesktopRankedLookup',
-    request: {
-      params: desktopRankedLookupInputSchema,
-    },
-    responses: {
-      200: {
-        description: 'Canonical ranked player snapshot with desktop refresh admission',
-        content: {
-          'application/json': {
-            schema: desktopRankedResponseSchema,
-          },
-        },
-      },
-    },
-  })
 
   registry.registerPath({
     method: 'post',

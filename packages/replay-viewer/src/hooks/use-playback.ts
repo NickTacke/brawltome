@@ -1,6 +1,8 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { clampStep, stepMsOf } from '@brawltome/replay-core'
+import type { RefObject } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
+import type { Stretch } from '../video/stretch'
 import type { PlayToOptions, PlayToResult, Target } from './play-to'
 import { rateTowards, reachesTarget } from './play-to'
 import { useControllable } from './use-controllable'
@@ -55,6 +57,8 @@ export type PlaybackOptions = {
   resetKey?: unknown
   // the art's preload is still running: the clock stands still, however long it takes
   isLoading?: boolean
+  // a part of the match to play over and over at the match's own speed, such as a clip being picked; null for none
+  withinRef?: RefObject<Stretch | null>
 }
 
 export type Playback = {
@@ -95,7 +99,20 @@ export function nextStep(
   return { step: timeline.endStep, isAtEnd: true }
 }
 
-function useFrameLoop(isRunning: boolean, onFrame: (elapsedMs: number) => void) {
+// nextStepWithin is where the clock is after a frame while only a part of the match plays, from its start again once it
+// is over or was left
+export function nextStepWithin(
+  timeline: Timeline,
+  step: number,
+  elapsedMs: number,
+  { fromStep, toStep }: Stretch,
+): number {
+  const next = step + elapsedMs / stepMsOf(timeline)
+
+  return next >= toStep || step < fromStep - 0.5 ? fromStep : next
+}
+
+export function useFrameLoop(isRunning: boolean, onFrame: (elapsedMs: number) => void) {
   const onFrameRef = useLatest(onFrame)
 
   useEffect(() => {
@@ -208,6 +225,14 @@ export function usePlayback(options: PlaybackOptions): Playback {
     // step it moved to
     const from = isOwnStep(stepRef.current, movedToRef.current) ? movedToRef.current : stepRef.current
     const target = targetRef.current
+    const within = options.withinRef?.current
+
+    if (within && target === null) {
+      moveTo(nextStepWithin(timeline, from, elapsedMs, within))
+
+      return
+    }
+
     const pace = speed * rateTowards(target, from)
     // heading for a target, the clock stops at the end instead of wrapping past it
     const next = nextStep(timeline, from, elapsedMs, pace, loop && target === null)

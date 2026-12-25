@@ -18,7 +18,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/foundation` | Shared database client, the migration and module types, and the migration runner (`@brawltome/foundation/migrations`, which only tooling and tests may import) |
 | `packages/bhapi` | Brawlhalla API client (V0 keyed, V1 keyless) |
 | `packages/s3` | S3 client: the R2 object store for the api's replay files and art |
-| `packages/contracts` | Generated OpenAPI + Rust contracts (CI checks they are up to date) |
+| `packages/contracts` | Schemas of the API's answers, and the OpenAPI document + Rust client generated from the desktop app's ones (CI checks they are up to date) |
 | `packages/api-client` | `@brawltome/api-client`, the client of the public API, published to npm; imports no workspace package |
 | `packages/replay-core` | `@brawltome/replay-core`, published to npm: plays a replay timeline back without art (poses, objects, the game's camera). The match page and the viewer share it |
 | `packages/replay-art` | Loads and draws BrawlTome's converted game art, for the match page and `packages/match-drawing`. Not published |
@@ -66,10 +66,10 @@ The tests run in six shards of two workers each, which leaves room on the four-c
 processes the tests start. The shards are split by the per-file times in `.github/test-timings.json`. When they drift
 apart, refresh it with `bun test --timings=.github/test-timings.json --update-timings`.
 `observability-ci.yml` runs when `infra/observability/**`, `packages/telemetry/**` or root dependency/TS config change;
-`desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/**`, `.gitmodules` or root dependency/TS config
-change. Check each workflow's `paths` before assuming a change is covered. The observability job starts a real
-pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun
-the failed job before looking for a cause in the change.
+`desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/rust/**`, the lobby fixtures its tests read,
+`.gitmodules` or root dependency/TS config change. Check each workflow's `paths` before assuming a change is
+covered. The observability job starts a real pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and
+now and then fails there on its own; rerun the failed job before looking for a cause in the change.
 
 ### The published api client
 

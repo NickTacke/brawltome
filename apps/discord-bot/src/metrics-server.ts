@@ -3,11 +3,14 @@ import type { Telemetry } from '@brawltome/telemetry'
 import { renderPrometheus } from '@brawltome/telemetry'
 
 function authorized(provided: string | null, expected: string | undefined): boolean {
-  if (!provided || !expected || provided.length !== expected.length) {
+  if (!provided || !expected) {
     return false
   }
 
-  return timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
+  const providedBytes = Buffer.from(provided)
+  const expectedBytes = Buffer.from(expected)
+
+  return providedBytes.length === expectedBytes.length && timingSafeEqual(providedBytes, expectedBytes)
 }
 
 export function startDiscordMetricsServer(options: {

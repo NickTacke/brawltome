@@ -1,4 +1,5 @@
 import { brawlhallaIdSchema } from './player-reference'
+import { int32, utcDateTime } from './scalars'
 import { z } from './zod'
 
 // none of the objects below is strict: within v1 fields are only ever added, and generated clients must accept them
@@ -7,20 +8,13 @@ export const desktopVersionHeader = 'x-desktop-version'
 // 0.2.0 or 0.2.0-beta.1
 export const desktopVersionSchema = z.string().regex(/^\d{1,5}\.\d{1,5}\.\d{1,5}(-[0-9A-Za-z.-]{1,20})?$/)
 
-const int32 = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
-
-const utcDateTime = z.iso
-  .datetime({ offset: false })
-  .regex(/Z$/, 'date-time must use the UTC Z suffix')
-  .meta({ format: 'date-time' })
-
 const maxLobbyPlayers = 4
 
 export const desktopUpdateRequiredSchema = z
   .object({ minimumVersion: desktopVersionSchema })
   .meta({ id: 'DesktopUpdateRequired' })
 
-export const desktopStandingSchema = z.object({
+const desktopStandingSchema = z.object({
   rating: int32,
   peakRating: int32,
   tier: z.string().min(1).nullable(),

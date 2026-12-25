@@ -7,7 +7,8 @@ export function formatGrouped(value: number): string {
 }
 
 export function formatCompact(value: number): string {
-  if (value >= 1_000_000) {
+  // from here on, rounding to thousands would give 1000.0K
+  if (value >= 999_950) {
     return `${(value / 1_000_000).toFixed(2)}M`
   }
 

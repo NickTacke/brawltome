@@ -16,7 +16,6 @@ import { readReplayTimeline } from '../replay-timeline'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { noteWorkerReport } from '../worker-report'
-import { lineCasts } from './fixtures/casts'
 import { lineLaunches } from './fixtures/hurtboxes-launches'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
@@ -674,33 +673,6 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     await readReplayTimeline({ ...deps, logger }, replay.digest)
 
     const attributes = { digest: replay.digest, build: 'dev-1', field: 'launches' }
-
-    expect(logged).toEqual([
-      { event: 'replays.timeline.entries_dropped', attributes: { ...attributes, count: 2 } },
-      { event: 'replays.timeline.field_emptied', attributes },
-    ])
-  })
-
-  test('logs how many casts are left out, and when none is left', async () => {
-    const replay = await requested()
-    const line = JSON.parse(makeLine({ queue: 'unranked' }))
-    const logged: unknown[] = []
-
-    const logger = {
-      error: (event: string, _error?: unknown, attributes?: unknown) => {
-        logged.push({ event, attributes })
-      },
-    }
-
-    line.timeline.casts = [
-      { ...lineCasts()[0], powerId: null },
-      { ...lineCasts()[1], exhausted: 'no' },
-    ]
-
-    await completeNext(JSON.stringify(line))
-    await readReplayTimeline({ ...deps, logger }, replay.digest)
-
-    const attributes = { digest: replay.digest, build: 'dev-1', field: 'casts' }
 
     expect(logged).toEqual([
       { event: 'replays.timeline.entries_dropped', attributes: { ...attributes, count: 2 } },

@@ -11,7 +11,7 @@ import { readSummary } from './summary'
 
 // names the stored insights. bumped when a figure is worked out differently or more matches get them, so they are worked
 // out again
-export const INSIGHTS_VERSION = 3
+export const INSIGHTS_VERSION = 4
 
 const shapeVersion = 2 satisfies MatchInsights['version']
 

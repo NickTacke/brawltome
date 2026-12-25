@@ -1,18 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { INSIGHTS_VERSION } from '@brawltome/match-insights'
 import { readMatchInsightsFor } from '../insights'
-import { claimJob, completeJob } from '../jobs'
 import type { ReplaysDeps } from '../model'
 import { getMatch } from '../reads'
-import { uploadReplays } from '../upload'
 import { fakeLayout } from './fixtures/art'
 import { brokenLine, insightLine, timedLine } from './fixtures/insight-lines'
-import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const artBaseUrl = 'https://art.brawltome.app'
@@ -64,28 +61,8 @@ describe.skipIf(!connectionString)('match insights', () => {
   })
 
   // an operator's upload, parsed by the worker into a stored match
-  async function storedMatch(line = insightLine()): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
-
-    const outcome = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line,
-    })
-
-    expect(outcome).toBe('completed')
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+  function storedMatch(line = insightLine()): Promise<string> {
+    return storeParsedMatch(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null }, line)
   }
 
   function insightKeys(matchId: string): string[] {
