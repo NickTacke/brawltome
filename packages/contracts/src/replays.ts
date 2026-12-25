@@ -1,3 +1,4 @@
+import { MAX_REPLAYS_PER_UPLOAD } from './limits'
 import { matchInsightsSchema } from './match-insights'
 import { brawlhallaIdSchema } from './player-reference'
 import { replayArtStates } from './replay-art'
@@ -236,7 +237,7 @@ export const playerMatchesInputSchema = matchPageInputSchema.extend({
   brawlhallaId: z.coerce.number().pipe(brawlhallaIdSchema),
 })
 
-export const myReplaySchema = z
+const myReplaySchema = z
   .object({
     uploadId: z.uuid(),
     fileName: z.string().nullable(),
@@ -256,7 +257,7 @@ export const myReplaysSchema = z
   })
   .strict()
 
-export const replayUploadOutcomeSchema = z
+const replayUploadOutcomeSchema = z
   .object({
     uploadId: z.uuid().nullable(),
     fileName: z.string(),
@@ -270,9 +271,6 @@ export const replayUploadResultSchema = z
   .object({ outcomes: z.array(replayUploadOutcomeSchema) })
   .strict()
   .meta({ id: 'ReplayUploadResult' })
-
-// one request carries at most this many files; the site sends a dropped batch in chunks of it
-export const MAX_REPLAYS_PER_UPLOAD = 20
 
 export const replayUploadInputSchema = z.object({
   files: z.array(z.file()).min(1).max(MAX_REPLAYS_PER_UPLOAD),
@@ -288,7 +286,6 @@ export const replayAccessSchema = z
   .strict()
   .meta({ id: 'ReplayAccess' })
 
-export type ReplayAccessContract = z.infer<typeof replayAccessSchema>
 export type MatchSummaryContract = z.infer<typeof matchSummarySchema>
 export type MatchDetailContract = z.infer<typeof matchDetailSchema>
 export type PlayerMatchesContract = z.infer<typeof playerMatchesSchema>

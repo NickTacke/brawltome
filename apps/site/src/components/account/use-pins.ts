@@ -1,4 +1,4 @@
-import { MAX_PINNED_PLAYERS } from '@brawltome/contracts'
+import { MAX_PINNED_PLAYERS } from '@brawltome/contracts/limits'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { pinAccountPlayer, reorderAccountPins, unpinAccountPlayer } from '../../server/account'

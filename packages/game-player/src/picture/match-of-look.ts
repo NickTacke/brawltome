@@ -16,7 +16,7 @@ import type { ArtNames } from './about-game'
 type AnimationRun = ReplayPlayerState['animation'][number]
 type Name = [string, string]
 
-// it lies about from the match's start, and practice needs no weapons from the ground
+// a weapon lies about from the match's start, which a combo has no use for
 const crateClass = 'a__AnimationWeaponCrate'
 
 const keyOf = ([animationClass, name]: Name) => `${animationClass} ${name}`
@@ -36,6 +36,13 @@ function numbersOf(names: Name[]) {
   return (name: Name): number | undefined => numbers.get(keyOf(name))
 }
 
+// the same goes for the ways an object is drawn: a thrown hammer's number would be the sword's art
+function lookNumbersOf(looks: ReplayLook[]) {
+  const numbers = new Map(looks.map((look, index) => [JSON.stringify(look), index]))
+
+  return (look: ReplayLook): number | undefined => numbers.get(JSON.stringify(look))
+}
+
 // an animation without art keeps the picture before it
 function renumbered(run: AnimationRun, number: number | undefined, before: AnimationRun | undefined): AnimationRun {
   const [step, index, frame, framesPerStep] = run
@@ -51,9 +58,18 @@ function renumbered(run: AnimationRun, number: number | undefined, before: Anima
   return before ? [step, before[1], before[2], before[3]] : [step, null, 0, 0]
 }
 
+export type MatchOptions = {
+  // the step before it, for a player whose animation has no art
+  before?: Match
+  // whether the weapons on the ground show
+  hasCrates?: boolean
+}
+
 export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
   const playerNumber = numbersOf(names.animations)
   const objectNumber = numbersOf(names.objectAnimations)
+  const objectLooks = names.objectLooks.map(lookOf)
+  const lookNumber = lookNumbersOf(objectLooks)
   const animations = names.animations.map(([animationClass, name]) => ({ class: animationClass, name }))
   const objectAnimations = names.objectAnimations.map(([animationClass, name]) => ({ class: animationClass, name }))
 
@@ -63,10 +79,15 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
   })
 
   // an object the art doesn't have is left out
-  const objectOf = (object: LineObject, own: Name[]): ReplayObject[] => {
+  const objectOf = (
+    object: LineObject,
+    { objectAnimations: own = [], objectLooks: ownLooks = [] }: Look,
+  ): ReplayObject[] => {
     const numbers = object.animation.map(([, index]) => (index === null ? null : objectNumber(own[index])))
+    const look = object.look === undefined ? undefined : lookNumber(lookOf(ownLooks[object.look]))
+    const hasLook = look !== undefined || object.look === undefined
 
-    if (object.class === crateClass || numbers.includes(undefined)) {
+    if (numbers.includes(undefined) || !hasLook) {
       return []
     }
 
@@ -74,7 +95,7 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
       return [step, numbers[run] ?? null, frame, framesPerStep]
     })
 
-    return [{ ...object, animation }]
+    return [{ ...object, look, animation }]
   }
 
   const stateOf = (look: Look, slot: string, before: Match | undefined): ReplayPlayerState => {
@@ -88,10 +109,9 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
     return { ...state, slot: Number(slot), animation }
   }
 
-  // before is the step before it, for a player whose animation has no art
-  const matchOf = (look: Look, before?: Match): Match => {
+  const matchOf = (look: Look, { before, hasCrates = false }: MatchOptions = {}): Match => {
     const { every, ...tracks } = look.positions
-    const ownObjectNames = look.objectAnimations ?? []
+    const objects = (look.objects ?? []).filter((object) => hasCrates || object.class !== crateClass)
 
     return matchFrom({
       stepMs: STEP_MS,
@@ -102,8 +122,8 @@ export function createLookReader(names: ArtNames, players: PlayerInfo[]) {
       stage: null,
       animations,
       objectAnimations,
-      objectLooks: (look.objectLooks ?? []).map(lookOf),
-      objects: (look.objects ?? []).flatMap((object) => objectOf(object, ownObjectNames)),
+      objectLooks,
+      objects: objects.flatMap((object) => objectOf(object, look)),
       state: Object.keys(look.state).map((slot) => stateOf(look, slot, before)),
       positions: {
         every,

@@ -15,6 +15,8 @@ export type Finding = {
   // what the times came to, which the findings are ranked by. for a stock that went early, the damage it still had
   // in it
   damage: number
+  // its openings are in the other findings too, so its damage doesn't stand with theirs
+  isCountedElsewhere: boolean
   // what there is to say beside the damage
   note: string | null
   // the damage a stock went at, for one that went early

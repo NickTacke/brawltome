@@ -17,8 +17,11 @@ const opponentLabels: Record<Opponent, string> = {
 const opponentOptions = OPPONENTS.map((opponent) => ({ value: opponent, label: opponentLabels[opponent] }))
 const damageOptions = ['0', '50', '100', '150'].map((damage) => ({ value: damage, label: `${damage}%` }))
 
+// what the picture shows them with until the game starts
+const shownWeapon = 'Sword'
+
 export function TrainingRoom({ gameUrl, weapons, isNeutralFirst }: TrainingRoomProps) {
-  const [weapon, setWeapon] = useState(weapons[0])
+  const [weapon, setWeapon] = useState(weapons.includes(shownWeapon) ? shownWeapon : weapons[0])
   const [opponent, setOpponent] = useState<Opponent>('stands')
   const [damage, setDamage] = useState('0')
   const [string, setString] = useState<StringSoFar | null>(null)

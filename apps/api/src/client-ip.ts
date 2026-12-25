@@ -1,5 +1,5 @@
 import { BlockList, isIP } from 'node:net'
-import { internalSecretValid } from './auth/internal-secret'
+import { secretsMatch } from './auth/secrets-match'
 
 // Bun reports IPv4 peers on a dual-stack socket as IPv4-mapped IPv6 (::ffff:10.0.5.114)
 function withoutIpv4MappedPrefix(address: string): string {
@@ -80,7 +80,7 @@ function visitorBehindIngress(ingressPeer: string, cloudflareVisitor: string | n
 // the site calls the api for its visitors, so it forwards the ingress evidence of its own request under its own names;
 // only a caller holding the internal secret may name a visitor this way
 function visitorForwardedByInternalCaller(headers: Headers, internalSecret: string | undefined): string | null {
-  if (!internalSecretValid(headers.get('x-internal-secret') ?? undefined, internalSecret)) {
+  if (!secretsMatch(headers.get('x-internal-secret') ?? undefined, internalSecret)) {
     return null
   }
 

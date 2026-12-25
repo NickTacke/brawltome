@@ -70,7 +70,6 @@ export const primaryPlayerVerificationStateSchema = z
 
 export const pinnedPlayerInputSchema = z.object({ brawlhallaId: brawlhallaIdSchema }).strict()
 
-export const MAX_PINNED_PLAYERS = 20
 // accounts that pinned more before the limit can still reorder all of them
 const MAX_ORDERED_PINNED_PLAYERS = 100
 
@@ -82,7 +81,6 @@ export const pinnedPlayerOrderInputSchema = z
     'Pinned Player order cannot contain duplicates',
   )
 
-export type AccountContract = z.infer<typeof accountSchema>
 export type PrimaryPlayerVerificationStateContract = z.infer<typeof primaryPlayerVerificationStateSchema>
 
 export function parsePrimaryPlayerVerificationStateOutput(value: unknown): PrimaryPlayerVerificationStateContract {

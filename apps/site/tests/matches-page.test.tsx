@@ -213,8 +213,8 @@ describe('the matches page', () => {
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
-    expect(html).toContain('dlight')
-    expect(html).toContain('sair')
+    expect(html).toContain('dLight')
+    expect(html).toContain('sAir')
     expect(html).toContain('Best string · 48')
   })
 

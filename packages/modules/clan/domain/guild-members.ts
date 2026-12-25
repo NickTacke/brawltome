@@ -5,6 +5,7 @@ import {
   parseOptionalDecimal,
   parseOptionalSourceDate,
   parseOptionalText,
+  withoutNulCharacters,
 } from './source-values'
 
 // name, rank, join date and guild points are null when the source left them out
@@ -36,7 +37,9 @@ function parseMemberDetails(raw: Record<string, unknown>, index: number, brawlha
 }
 
 // only a complete, valid roster passes, because publishing it removes every member it leaves out
-export function parseGuildMembers(payload: unknown, clanId: number): ClanMemberWrite[] {
+export function parseGuildMembers(source: unknown, clanId: number): ClanMemberWrite[] {
+  const payload = withoutNulCharacters(source)
+
   if (!isSourceRecord(payload) || payload.guild_id !== clanId) {
     throw new Error('guild members payload has an unexpected guild ID')
   }

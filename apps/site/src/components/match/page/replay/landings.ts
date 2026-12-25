@@ -37,7 +37,7 @@ function isClash(hit: TimelineHit): boolean {
 // too. anything else was thrown, a weapon or an item
 function pressOfHit(presses: Press[], hit: TimelineHit): Press | null {
   const before = presses.filter((press) => press.player === hit.attacker && press.step <= hit.step)
-  const swung = before.findLast((press) => press.code !== 'throw')
+  const swung = before.findLast((press) => press.code !== 'Throw')
 
   if (swung && (hit.weapon === swung.weapon || isClash(hit))) {
     return swung
@@ -45,7 +45,7 @@ function pressOfHit(presses: Press[], hit: TimelineHit): Press | null {
 
   const thrown = thrownNameOf(hit)
 
-  return before.findLast((press) => press.code === 'throw' && press.weapon === thrown) ?? null
+  return before.findLast((press) => press.code === 'Throw' && press.weapon === thrown) ?? null
 }
 
 function readBlows(presses: Press[], enemyHits: TimelineHit[]): Blow[] {

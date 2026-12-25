@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { parseDesktopRankedLookupOutput } from '../src'
-import { generateContractOpenApi } from '../src/openapi'
+import { desktopRankedLookupInputSchema, parseDesktopRankedLookupOutput } from '../src'
 
 describe('desktop ranked lookup contract', () => {
   test('preserves measured zero and nullable ranked values from the shared fixture', async () => {
@@ -9,7 +8,7 @@ describe('desktop ranked lookup contract', () => {
     expect(parseDesktopRankedLookupOutput(fixture)).toEqual(fixture)
   })
 
-  test('shares missing, unavailable, stale, blocked, and refreshing fixtures with Rust', async () => {
+  test('accepts the missing, unavailable, stale, blocked, and refreshing fixtures', async () => {
     const names = [
       'missing-accepted',
       'unavailable-verification-required',
@@ -33,21 +32,11 @@ describe('desktop ranked lookup contract', () => {
     ])
   })
 
-  test('declares the preserved desktop lookup route for generated clients', () => {
-    const operation = generateContractOpenApi().paths['/api/overlay/opponent/{brawlhallaId}']?.get
+  test('looks up any positive int32 player id and nothing else', () => {
+    const accepts = (brawlhallaId: number) => desktopRankedLookupInputSchema.safeParse({ brawlhallaId }).success
 
-    expect(operation).toMatchObject({
-      operationId: 'getDesktopRankedLookup',
-      parameters: [
-        {
-          in: 'path',
-          name: 'brawlhallaId',
-          required: true,
-          schema: { type: 'integer', minimum: 0, exclusiveMinimum: true, maximum: 2_147_483_647 },
-        },
-      ],
-      responses: { 200: expect.any(Object) },
-    })
+    expect([1, 2_147_483_647].map(accepts)).toEqual([true, true])
+    expect([0, 1.5, 2_147_483_648].map(accepts)).toEqual([false, false, false])
   })
 
   test('rejects malformed, non-UTC, contradictory, and unknown transport values', async () => {

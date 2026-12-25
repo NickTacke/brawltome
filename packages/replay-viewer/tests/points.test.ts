@@ -80,12 +80,24 @@ describe('the points of a timed match', () => {
     expect(pointsAt(timedMatch({ events, casts: [cast], score: 2 }), 1, 210)).toBe(2)
   })
 
-  test('are never more than the game ended with, which the last step has', () => {
-    const events = [hit(200, 40)]
+  test('end on the game’s number, with what was counted stretched to it', () => {
+    const events = [hit(200, 20), hit(300, 20)]
 
-    expect(pointsAt(timedMatch({ events, score: 3 }), 1, 300)).toBe(3)
-    expect(pointsAt(timedMatch({ events, score: 5 }), 1, 300)).toBe(4)
-    expect(pointsAt(timedMatch({ events, score: 5 }), 1, 625)).toBe(5)
+    const pointsOf = (score: number) => {
+      const match = timedMatch({ events, score })
+
+      return [199, 200, 300, 625].map((step) => pointsAt(match, 1, step))
+    }
+
+    expect(pointsOf(4)).toEqual([0, 2, 4, 4])
+    expect(pointsOf(3)).toEqual([0, 2, 3, 3])
+    expect(pointsOf(6)).toEqual([0, 3, 6, 6])
+  })
+
+  test('stay at none until the end when none were counted', () => {
+    const match = timedMatch({ events: [], score: 2 })
+
+    expect([300, 625].map((step) => pointsAt(match, 1, step))).toEqual([0, 2])
   })
 
   test('are only there at the end of a match that went by other rules', () => {

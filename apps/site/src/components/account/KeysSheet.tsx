@@ -1,5 +1,5 @@
 import type { AccountApiContract } from '@brawltome/contracts'
-import { MAX_API_KEYS } from '@brawltome/contracts'
+import { MAX_API_KEYS } from '@brawltome/contracts/limits'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ApiUsage } from './ApiUsage'

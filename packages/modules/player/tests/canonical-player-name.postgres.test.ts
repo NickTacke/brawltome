@@ -3,6 +3,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { createPostgresCareerPlayers, createPostgresPlayerDiscoverySource, createPostgresRankedPlayers } from '../index'
+import { playerFactsById } from './fixtures/player-facts'
 import { insertCareer, insertRanked } from './fixtures/profiles'
 import { playerTestModules } from './test-modules'
 
@@ -35,7 +36,7 @@ describe('canonical Player names', () => {
       await insertCareer(control, 202, 'Fresh Career', '2026-10-05T12:00:00Z')
       await insertRanked(control, 202, 'Older Ranked', '2026-10-01T00:00:00Z')
 
-      const facts = new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
+      const facts = await playerFactsById(source)
 
       expect(facts.get(201)).toMatchObject({ name: 'Fresh Ranked', aliases: ['Imported Legacy'] })
       expect(facts.get(202)).toMatchObject({ name: 'Fresh Career', aliases: ['Older Ranked'] })

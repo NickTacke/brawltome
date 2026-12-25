@@ -46,8 +46,8 @@ async function sourceVersion(sql: Queryable): Promise<number> {
   return Number(state.source_version)
 }
 
-async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
-  if (requestedIds?.length === 0) {
+async function readFacts(sql: Queryable, requestedIds: number[]): Promise<PlayerDiscoveryFact[]> {
+  if (requestedIds.length === 0) {
     return []
   }
 
@@ -56,32 +56,32 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
   const ranked = await sql<FactRow[]>`
     SELECT brawlhalla_id, last_success_at, region, rating, games, ranked_main_legend_name_key
     FROM players.ranked_profiles
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
+    WHERE brawlhalla_id IN ${sql(requestedIds)}
   `
 
   const leaderboardRanked = await sql<LeaderboardRankedRow[]>`
     SELECT brawlhalla_id, region, rating, games, observed_at
     FROM players.leaderboard_ranked_observations
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
+    WHERE brawlhalla_id IN ${sql(requestedIds)}
   `
 
   const careerLegends = await sql<CareerLegendRow[]>`
     SELECT DISTINCT ON (brawlhalla_id) brawlhalla_id, legend_name_key
     FROM players.career_legends
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
+    WHERE brawlhalla_id IN ${sql(requestedIds)}
     ORDER BY brawlhalla_id, xp DESC, level DESC, ordinal
   `
 
   const legacy = await sql<LegacyRow[]>`
     SELECT brawlhalla_id, region, rating, view_count, NULL::integer AS best_legend
     FROM players.legacy_discovery_profiles
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
+    WHERE brawlhalla_id IN ${sql(requestedIds)}
   `
 
   const profileLegacy = await sql<LegacyRow[]>`
     SELECT brawlhalla_id, NULL::text AS region, rating, 0 AS view_count, best_legend
     FROM players.legacy_profile_discovery
-    ${requestedIds ? sql`WHERE brawlhalla_id IN ${sql(requestedIds)}` : sql``}
+    WHERE brawlhalla_id IN ${sql(requestedIds)}
   `
 
   const rankedById = new Map(ranked.map((row) => [row.brawlhalla_id, row]))
@@ -287,22 +287,6 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
       return consumed.value
     },
 
-    snapshot() {
-      return client.begin('isolation level repeatable read read only', async (sql) => {
-        const [pending] = await sql<Array<{ pending_count: number; oldest_pending_at: Date | null }>>`
-          SELECT count(*)::integer AS pending_count, min(created_at) AS oldest_pending_at
-          FROM players.discovery_outbox WHERE delivered_at IS NULL
-        `
-
-        return {
-          sourceVersion: await sourceVersion(sql),
-          facts: await readFacts(sql),
-          pendingEventCount: pending.pending_count,
-          oldestPendingAt: pending.oldest_pending_at,
-        }
-      })
-    },
-
     async lag() {
       const [row] = await client<Array<{ count: number }>>`
         SELECT count(*)::integer AS count FROM players.discovery_outbox WHERE delivered_at IS NULL
@@ -312,5 +296,3 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
   }
 }
-
-export type PostgresPlayerDiscoverySource = ReturnType<typeof createPostgresPlayerDiscoverySource>

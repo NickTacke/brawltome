@@ -7,6 +7,7 @@ import { readPresses } from '../src/components/match/page/replay/presses'
 import type { Swings } from '../src/components/match/page/replay/swings'
 import { readSwings } from '../src/components/match/page/replay/swings'
 import type { FollowUpNode } from '../src/components/match/page/strings/follow-up-node'
+import { emptyNode } from '../src/components/match/page/strings/follow-up-node'
 import { landedStartersOf, readStarters } from '../src/components/match/page/strings/follow-up-tree'
 import { layoutStrands } from '../src/components/match/page/strings/strand-layout'
 import type { StringRun } from '../src/components/match/page/strings/string-run'
@@ -95,7 +96,7 @@ function startersOf(match: Match, slot = 1): FollowUpNode[] {
 
 const pressesOf = (casts: CastRow[]) => readPresses(timelineOf({ casts }))
 
-// slight at 100 with its phases, landing at 105
+// sLight at 100 with its phases, landing at 105
 const slightCasts: CastRow[] = [
   [100, 1, 'SwordSide'],
   [104, 1, 'SwordSideHit', 0],
@@ -113,8 +114,8 @@ describe('readPresses', () => {
     ])
 
     expect(presses.map((press) => [press.code, press.step])).toEqual([
-      ['nlight', 10],
-      ['nair', 40],
+      ['nLight', 10],
+      ['nAir', 40],
     ])
   })
 
@@ -125,7 +126,7 @@ describe('readPresses', () => {
       [30, 1, 'GreatswordNSBridgeHit', 1],
     ])
 
-    expect(presses.map((press) => press.code)).toEqual(['nlight', 'sbridge'])
+    expect(presses.map((press) => press.code)).toEqual(['nLight', 'sLight'])
   })
 
   test('what a move sets off by itself is no press', () => {
@@ -140,7 +141,7 @@ describe('readPresses', () => {
       [137, 1, 'GreatswordAirDBGFX'],
     ])
 
-    expect(presses.map((press) => press.code)).toEqual(['dsig', 'sair', 'dair'])
+    expect(presses.map((press) => press.code)).toEqual(['dSig', 'sAir', 'dAir'])
   })
 
   test('an attack that joins or splits the chakrams is a press of that attack', () => {
@@ -149,7 +150,7 @@ describe('readPresses', () => {
       [60, 1, 'ChakramModeSwapAirDown'],
     ])
 
-    expect(presses.map((press) => press.code)).toEqual(['slight', 'dair'])
+    expect(presses.map((press) => press.code)).toEqual(['sLight', 'dAir'])
   })
 
   test('dashes, jumps and a weapon in flight are no presses', () => {
@@ -178,8 +179,8 @@ describe('readPresses', () => {
     }
 
     expect(readPresses(timelineOf(throwing)).map((press) => [press.code, press.weapon])).toEqual([
-      ['throw', 'Sword'],
-      ['throw', 'SpikeBall'],
+      ['Throw', 'Sword'],
+      ['Throw', 'SpikeBall'],
     ])
   })
 })
@@ -202,8 +203,8 @@ describe('readSwings', () => {
     ]
 
     expect(landed({ casts, hits })).toEqual([
-      [1, 'slight', 9],
-      [2, 'nlight', 10],
+      [1, 'sLight', 9],
+      [2, 'nLight', 10],
     ])
   })
 
@@ -213,7 +214,7 @@ describe('readSwings', () => {
       [106, 1, 'SwordAirDStanceClose'],
     ]
 
-    expect(landed({ casts, hits: [[108, 1, 2, 'SwordAirDStanceClose', 14]] })).toEqual([[1, 'dair', 14]])
+    expect(landed({ casts, hits: [[108, 1, 2, 'SwordAirDStanceClose', 14]] })).toEqual([[1, 'dAir', 14]])
   })
 
   test('a thrown weapon or item lands its throw, also after another attack', () => {
@@ -274,17 +275,17 @@ describe('readSwings', () => {
 
 describe('readStarters', () => {
   test('a starter counts its swings in neutral and the ones that landed', () => {
-    const [slight] = startersOf({
+    const [sLight] = startersOf({
       casts: [...slightCasts, [400, 1, 'SwordSide'], [404, 1, 'SwordSideMiss', 2]],
       hits: [slightHit],
     })
 
-    expect(slight).toMatchObject({ code: 'slight', weapon: 'Sword', tries: 2, landed: 1, damageFrom: 12 })
-    expect(slight?.runs.map((run) => run.startMs)).toEqual([105 * 16])
+    expect(sLight).toMatchObject({ code: 'sLight', weapon: 'Sword', tries: 2, landed: 1, damageFrom: 12 })
+    expect(sLight?.runs.map((run) => run.startMs)).toEqual([105 * 16])
   })
 
   test('an attack pressed after a landed one is its follow-up, true while the target is still stunned', () => {
-    const [slight] = startersOf({
+    const [sLight] = startersOf({
       casts: [...slightCasts, [120, 1, 'SwordAirSide'], [150, 1, 'SwordAir']],
       hits: [slightHit, [125, 1, 2, 'SwordAirSide', 14]],
       hitstun: {
@@ -295,19 +296,19 @@ describe('readStarters', () => {
       },
     })
 
-    const [sair] = slight?.children ?? []
+    const [sAir] = sLight?.children ?? []
 
-    expect(slight).toMatchObject({ landed: 1, damageFrom: 26, stringDamage: 26 })
-    expect(sair).toMatchObject({ code: 'sair', tries: 1, landed: 1, trueLinks: 1, damageFrom: 14, stringDamage: 26 })
-    expect(sair?.children[0]).toMatchObject({ code: 'nair', tries: 1, landed: 0 })
+    expect(sLight).toMatchObject({ landed: 1, damageFrom: 26, stringDamage: 26 })
+    expect(sAir).toMatchObject({ code: 'sAir', tries: 1, landed: 1, trueLinks: 1, damageFrom: 14, stringDamage: 26 })
+    expect(sAir?.children[0]).toMatchObject({ code: 'nAir', tries: 1, landed: 0 })
   })
 
   test('a press after the reset gap starts over', () => {
     const starters = startersOf({ casts: [...slightCasts, [300, 1, 'SwordAirSide']], hits: [slightHit] })
 
     expect(starters.map((starter) => [starter.code, starter.tries, starter.landed, starter.children.length])).toEqual([
-      ['slight', 1, 1, 0],
-      ['sair', 1, 0, 0],
+      ['sLight', 1, 1, 0],
+      ['sAir', 1, 0, 0],
     ])
   })
 
@@ -318,11 +319,11 @@ describe('readStarters', () => {
         hits: [slightHit, [step, 1, 2, 'SwordAirSide', 14]],
       }).map((starter) => [starter.code, starter.stringDamage])
 
-    expect(lands(195)).toEqual([['slight', 26]])
+    expect(lands(195)).toEqual([['sLight', 26]])
 
     expect(lands(196)).toEqual([
-      ['sair', 14],
-      ['slight', 12],
+      ['sAir', 14],
+      ['sLight', 12],
     ])
   })
 
@@ -343,11 +344,11 @@ describe('readStarters', () => {
     const starters = startersOf(throwing)
 
     expect(starters.map((starter) => [starter.code, starter.landed, starter.stringDamage])).toEqual([
-      ['throw', 1, 22],
-      ['sair', 0, 0],
+      ['Throw', 1, 22],
+      ['sAir', 0, 0],
     ])
 
-    expect(starters[0]?.children.map((child) => child.code)).toEqual(['slight'])
+    expect(starters[0]?.children.map((child) => child.code)).toEqual(['sLight'])
   })
 
   test('being hit ends the string, also in a trade', () => {
@@ -358,8 +359,8 @@ describe('readStarters', () => {
       }).map((starter) => [starter.code, starter.stringDamage, starter.children.length])
 
     const apart = [
-      ['sair', 14, 0],
-      ['slight', 12, 0],
+      ['sAir', 14, 0],
+      ['sLight', 12, 0],
     ]
 
     expect(afterHitAt(115)).toEqual(apart)
@@ -367,9 +368,9 @@ describe('readStarters', () => {
   })
 
   test('a hit on a teammate lands nothing', () => {
-    const [slight] = startersOf({ casts: slightCasts, teamHits: [slightHit] })
+    const [sLight] = startersOf({ casts: slightCasts, teamHits: [slightHit] })
 
-    expect(slight).toMatchObject({ tries: 1, landed: 0 })
+    expect(sLight).toMatchObject({ tries: 1, landed: 0 })
   })
 })
 
@@ -381,32 +382,32 @@ describe('a string in a 2v2', () => {
     })
 
     expect(starters.map((starter) => [starter.code, starter.stringDamage, starter.children.length])).toEqual([
-      ['sair', 14, 0],
-      ['slight', 12, 0],
+      ['sAir', 14, 0],
+      ['sLight', 12, 0],
     ])
   })
 
   test('goes on with either of two enemies one move hit, with the damage on both', () => {
-    const [slight] = startersOf({
+    const [sLight] = startersOf({
       casts: [...slightCasts, [120, 1, 'SwordAirSide']],
       hits: [slightHit, [106, 1, 3, 'SwordSideHit', 11], [125, 1, 3, 'SwordAirSide', 14]],
     })
 
-    expect(slight).toMatchObject({ code: 'slight', stringDamage: 37 })
-    expect(slight?.children).toMatchObject([{ code: 'sair', landed: 1, stringDamage: 37 }])
-    expect(slight?.runs).toMatchObject([{ targets: [2, 3], damage: 37 }])
+    expect(sLight).toMatchObject({ code: 'sLight', stringDamage: 37 })
+    expect(sLight?.children).toMatchObject([{ code: 'sAir', landed: 1, stringDamage: 37 }])
+    expect(sLight?.runs).toMatchObject([{ targets: [2, 3], damage: 37 }])
   })
 })
 
 describe('a follow-up', () => {
   const nairAt = (step: number, hitstun: Record<number, Hitstun>, hits: HitRow[] = []) => {
-    const [slight] = startersOf({
+    const [sLight] = startersOf({
       casts: [...slightCasts, [step - 5, 1, 'SwordAir']],
       hits: [slightHit, ...hits, [step, 1, 2, 'SwordAir', 10]],
       hitstun,
     })
 
-    return slight?.children[0]
+    return sLight?.children[0]
   }
 
   test('is true up to two steps after the stun ended, as a dodge takes that long', () => {
@@ -455,21 +456,21 @@ describe('a KO', () => {
   const hits: HitRow[] = [slightHit, [125, 1, 2, 'SwordAirSide', 14]]
 
   test('goes to every move of the string, and a swing after the killing hit is no follow-up', () => {
-    const [slight] = startersOf({ casts, hits, kos: [[170, 2]] })
-    const [sair] = slight?.children ?? []
+    const [sLight] = startersOf({ casts, hits, kos: [[170, 2]] })
+    const [sAir] = sLight?.children ?? []
 
-    expect([slight?.kos, sair?.kos]).toEqual([1, 1])
-    expect(sair?.children).toEqual([])
+    expect([sLight?.kos, sAir?.kos]).toEqual([1, 1])
+    expect(sAir?.children).toEqual([])
   })
 
   test('counts long after the last hit, as it does everywhere on the page', () => {
-    const [slight] = startersOf({ casts: casts.slice(0, 3), hits, kos: [[400, 2]] })
+    const [sLight] = startersOf({ casts: casts.slice(0, 3), hits, kos: [[400, 2]] })
 
-    expect(slight?.runs).toMatchObject([{ kos: [{ victim: 2, timeMs: 6400 }] }])
+    expect(sLight?.runs).toMatchObject([{ kos: [{ victim: 2, timeMs: 6400 }] }])
   })
 
   test('counts for each of two enemies one string took out', () => {
-    const [slight] = startersOf({
+    const [sLight] = startersOf({
       casts: slightCasts,
       hits: [slightHit, [105, 1, 3, 'SwordSideHit', 12]],
       kos: [
@@ -478,9 +479,9 @@ describe('a KO', () => {
       ],
     })
 
-    expect(slight?.kos).toBe(2)
+    expect(sLight?.kos).toBe(2)
 
-    expect(slight?.runs[0]?.kos).toEqual([
+    expect(sLight?.runs[0]?.kos).toEqual([
       { victim: 3, timeMs: 2560 },
       { victim: 2, timeMs: 2720 },
     ])
@@ -488,10 +489,10 @@ describe('a KO', () => {
 
   test('goes to nobody else, whether a teammate took it or the player fell', () => {
     for (const killer of [4, null]) {
-      const [slight] = startersOf({ casts, hits, kos: [[170, 2, killer]] })
+      const [sLight] = startersOf({ casts, hits, kos: [[170, 2, killer]] })
 
-      expect(slight?.kos).toBe(0)
-      expect(slight?.children[0]?.children).toMatchObject([{ code: 'nair', tries: 1, landed: 0 }])
+      expect(sLight?.kos).toBe(0)
+      expect(sLight?.children[0]?.children).toMatchObject([{ code: 'nAir', tries: 1, landed: 0 }])
     }
   })
 })
@@ -510,7 +511,7 @@ describe('the strings of a real 2v2', () => {
   test.each([1, 2, 3, 4])('add up to what the insights say of player %d', (slot) => {
     const runs = runsOf(readStarters(swings, slot))
     const own = matchPlayersOf(insights).find((player) => player.slot === slot)
-    const attacks = swings.presses.filter((press) => press.player === slot && press.code !== 'throw')
+    const attacks = swings.presses.filter((press) => press.player === slot && press.code !== 'Throw')
     const openings = story.openings.filter((opening) => opening.attacker === slot)
     const kos = story.kos.filter((ko) => ko.killer === slot && !ko.isByTeammate)
 
@@ -553,38 +554,47 @@ function nodeOf(code: string, counts: Partial<FollowUpNode>, children: FollowUpN
   }
 }
 
-// slight landed 5 of 9: sair after it 3 times (2 landed, 1 true, 1 went on to a killing nsig), dlight once and
+// sLight landed 5 of 9: sAir after it 3 times (2 landed, 1 true, 1 went on to a killing nSig), dLight once and
 // missed, and once nothing
-const sair = nodeOf('sair', { tries: 3, landed: 2, trueLinks: 1, stringDamage: 60, kos: 1 }, [
-  nodeOf('nsig', { tries: 1, landed: 1, stringDamage: 55, kos: 1 }),
+const sAir = nodeOf('sAir', { tries: 3, landed: 2, trueLinks: 1, stringDamage: 60, kos: 1 }, [
+  nodeOf('nSig', { tries: 1, landed: 1, stringDamage: 55, kos: 1 }),
 ])
 
-const slight = nodeOf('slight', { tries: 9, landed: 5, stringDamage: 120, kos: 1 }, [
-  sair,
-  nodeOf('dlight', { tries: 1 }),
+const sLight = nodeOf('sLight', { tries: 9, landed: 5, stringDamage: 120, kos: 1 }, [
+  sAir,
+  nodeOf('dLight', { tries: 1 }),
 ])
 
 test('the starter that landed most comes first, and one that never landed is left out', () => {
-  const [dair, rec] = [nodeOf('dair', { tries: 9, landed: 2 }), nodeOf('rec', { tries: 12 })]
+  const [dAir, rec] = [nodeOf('dAir', { tries: 9, landed: 2 }), nodeOf('rec', { tries: 12 })]
 
-  expect(landedStartersOf([rec, dair, slight]).map((starter) => starter.code)).toEqual(['slight', 'dair'])
+  expect(landedStartersOf([rec, dAir, sLight]).map((starter) => starter.code)).toEqual(['sLight', 'dAir'])
 })
 
 describe('layoutStrands', () => {
   const sizes = { runWidth: 20, curveWidth: 30, endWidth: 30, tailWidth: 100, rowHeight: 26, pitch: 5 }
-  const layout = layoutStrands(slight, sizes, () => 80)
+  const layout = layoutStrands(sLight, sizes, () => 80)
   const strandsThat = (hasLanded: boolean) => layout.strands.filter((strand) => strand.hasLanded === hasLanded)
+
+  test('keeps no room for the icon of a thing that has none', () => {
+    const iconOf = (weapon: string) =>
+      layoutStrands(emptyNode(weapon, 'Throw'), sizes, () => 40).moves[0]?.hasWeaponIcon
+
+    expect(iconOf('ThrowAxe')).toBe(true)
+    expect(iconOf('StickyBomb')).toBe(true)
+    expect(iconOf('TablePiece1')).toBe(false)
+  })
 
   test('draws one strand per string and one link per try', () => {
     expect(layout.moves.map((move) => [move.codes.join('>'), move.x])).toEqual([
-      ['slight', 0],
-      ['slight>sair', 130],
-      ['slight>sair>nsig', 260],
-      ['slight>dlight', 130],
+      ['sLight', 0],
+      ['sLight>sAir', 130],
+      ['sLight>sAir>nSig', 260],
+      ['sLight>dLight', 130],
     ])
 
     expect(strandsThat(false)).toHaveLength(2)
-    // 8 runs after the names, 3 links that landed, and a string each that went no further than slight and sair
+    // 8 runs after the names, 3 links that landed, and a string each that went no further than sLight and sAir
     expect(strandsThat(true)).toHaveLength(13)
   })
 

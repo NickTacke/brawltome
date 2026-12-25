@@ -14,7 +14,7 @@ import {
   playerNameVerificationContract,
   readPlayerConfig,
 } from '@brawltome/player'
-import { playerTestModules } from '@brawltome/player/testing'
+import { playerFactsById, playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
@@ -217,7 +217,7 @@ describe('Player name verification through durable operations', () => {
 
     expect(statuses.map(({ status }) => status)).toEqual(['succeeded', 'succeeded', 'succeeded'])
 
-    const facts = new Map((await discovery.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
+    const facts = await playerFactsById(discovery)
 
     expect(facts.get(501)?.name).toBe('New A')
     expect(facts.get(502)).toMatchObject({ name: 'Old B', aliases: ['Cached B'] })

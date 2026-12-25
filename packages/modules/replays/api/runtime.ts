@@ -1,6 +1,6 @@
 import type { ApiKeysRuntime } from '@brawltome/api-keys'
-import type { ArtHosts } from '../art-addresses'
-import type { ObjectStore } from '../object-store'
+import type { ArtHosts } from '../domain/art/art-addresses'
+import type { ObjectStore } from '../domain/object-store'
 
 // api-keys' part counts the requests of a key
 export type ReplaysRuntime = ApiKeysRuntime & {

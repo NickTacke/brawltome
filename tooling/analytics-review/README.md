@@ -1,7 +1,7 @@
 # analytics-review
 
-Generates a markdown product-analytics review (search misses, refresh waits, dead ends, vitals, daily uniques) from the
-observability Grafana instance.
+Generates a markdown product-analytics review (search misses, vitals, client errors, daily uniques) from the observability
+Grafana instance.
 
 ## Setup
 

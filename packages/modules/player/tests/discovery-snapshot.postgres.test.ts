@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
-import type { PlayerDiscoveryFact } from '../index'
 import { createPostgresPlayerDiscoverySource } from '../index'
+import { readPlayerFacts } from './fixtures/player-facts'
 import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
@@ -40,7 +40,7 @@ const legacyIds = [1_000, ...range(3, 2_600, 7).filter((id) => id !== 1_000)]
 const profileLegacyIds = [1_000, ...range(5_000, 5_300)]
 
 describe('Player discovery snapshot stream', () => {
-  test('streams every id once, in order, across pages, with the same facts as the full snapshot', async () => {
+  test('streams every id once, in order, across pages, with the facts of every table', async () => {
     const control = postgres(connectionString, { max: 1 })
     const source = createPostgresPlayerDiscoverySource(database)
     const archiveChecksum = 'a'.repeat(64)
@@ -85,24 +85,18 @@ describe('Player discovery snapshot stream', () => {
         ...new Set([...rankedIds, ...careerIds, ...leaderboardIds, ...legacyIds, ...profileLegacyIds]),
       ].sort((left, right) => left - right)
 
-      const full = await source.snapshot()
-
-      if (!source.withSnapshot) {
-        throw new Error('Expected streaming Player snapshot')
-      }
-
-      const streamed = await source.withSnapshot(async (snapshot) => {
-        const facts: PlayerDiscoveryFact[] = []
-
-        for await (const fact of snapshot.facts()) {
-          facts.push(fact)
-        }
-
-        return facts
-      })
+      const streamed = await readPlayerFacts(source)
 
       expect(streamed.map((fact) => fact.brawlhallaId)).toEqual(expectedIds)
-      expect(streamed).toEqual(full.facts)
+
+      const factsById = new Map(streamed.map((fact) => [fact.brawlhallaId, fact]))
+
+      // an id that only one table holds, for each of the five
+      expect(factsById.get(1)).toMatchObject({ name: 'Ranked 1', region: 'EU', rating: 2000 })
+      expect(factsById.get(1_515)).toMatchObject({ name: 'Legacy 1515', region: 'US-E', rating: 1700 })
+      expect(factsById.get(2_200)).toMatchObject({ name: 'Career 2200' })
+      expect(factsById.get(2_599)).toMatchObject({ name: 'Leaderboard 2599' })
+      expect(factsById.get(5_300)).toMatchObject({ name: 'Profile 5300', rating: 1600 })
     } finally {
       await control.end()
     }
