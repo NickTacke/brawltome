@@ -1,6 +1,7 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
 import { createNodeRuntimeTelemetry } from '@brawltome/telemetry/node'
 import { operationKinds } from './job-contracts'
+import { plannerNames } from './worker/planner-names'
 
 // telemetry must never stop the process, so a bad setting falls back to the default instead of throwing
 function telemetrySetting(text: string | undefined, name: string, fallback: number, maximum: number): number {
@@ -21,6 +22,7 @@ export function createRuntimeTelemetry(service: 'api' | 'operations-worker') {
   return createNodeRuntimeTelemetry({
     service,
     operationKinds,
+    plannerNames,
     endpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
     authorization: process.env.OTEL_EXPORTER_OTLP_AUTHORIZATION,
     capacity: telemetrySetting(process.env.TELEMETRY_BUFFER_CAPACITY, 'TELEMETRY_BUFFER_CAPACITY', 1_000, 10_000),

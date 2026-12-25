@@ -53,16 +53,52 @@ describe('Discord sign-in PostgreSQL', () => {
     })
   }, 15_000)
 
-  test('signs in a new user', async () => {
-    const signIn = await runtime.accounts.signInWithDiscord({
-      providerAccountId: 'discord-concurrent',
-      displayName: 'Concurrent Ada',
-      avatarHash: null,
+  test('keeps the account and takes over a new name and avatar when a known user signs in', async () => {
+    const first = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-known',
+      displayName: 'Ada',
+      avatarHash: 'old-avatar',
     })
 
-    expect(await runtime.accounts.authenticate(signIn.sessionToken)).toMatchObject({
+    const second = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-known',
+      displayName: 'Ada Updated',
+      avatarHash: 'new-avatar',
+    })
+
+    expect(second.account).toEqual({
+      ...first.account,
+      displayName: 'Ada Updated',
+      avatarUrl: 'https://cdn.discordapp.com/avatars/discord-known/new-avatar.png',
+    })
+
+    expect(await runtime.accounts.authenticate(second.sessionToken)).toMatchObject({
       status: 'signedIn',
-      account: { id: signIn.account.id, displayName: 'Concurrent Ada' },
+      account: second.account,
+    })
+  })
+
+  test('shows the Discord name and avatar first, and the name of another provider without its avatar', async () => {
+    const { account, sessionToken } = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-42',
+      displayName: 'Ada',
+      avatarHash: 'avatar',
+    })
+
+    // sorts before discord, so only the rule that prefers Discord puts it second
+    await database.sql`
+      INSERT INTO accounts.oauth_identities (provider, provider_account_id, account_id, display_name, avatar_hash)
+      VALUES ('another', 'another-42', ${account.id}, 'Ada elsewhere', 'not-discord')
+    `
+
+    expect(await runtime.accounts.authenticate(sessionToken)).toMatchObject({
+      account: { displayName: 'Ada', avatarUrl: 'https://cdn.discordapp.com/avatars/discord-42/avatar.png' },
+    })
+
+    await database.sql`DELETE FROM accounts.oauth_identities WHERE provider = 'discord'`
+
+    expect(await runtime.accounts.authenticate(sessionToken)).toMatchObject({
+      account: { displayName: 'Ada elsewhere', avatarUrl: null },
     })
   }, 15_000)
 })

@@ -38,7 +38,7 @@ export {
   reconcileClanWeeklySnapshotSchedule,
 } from './jobs/clan-weekly-snapshot-schedule'
 export type { ClanSource } from './jobs/refresh-clan'
-export { type ClanRequesterResolution, requestInteractiveClanRefresh } from './refresh/interactive-refresh'
+export { requestInteractiveClanRefresh } from './refresh/interactive-refresh'
 export { planClanRefresh } from './refresh/refresh-plan'
 
 const migrations = [

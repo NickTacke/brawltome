@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { believedPlayedAt } from '../played-time'
+import { believedPlayedAt } from '../domain/played-time'
 
 const now = new Date('2026-12-22T12:00:00.000Z')
 const minuteMs = 60 * 1000

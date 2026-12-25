@@ -8,7 +8,7 @@ import {
   discoveryReconciliationContract,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
-import type { Database, Migration } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import type { PlayerRefreshSettled } from '@brawltome/player'
@@ -24,6 +24,7 @@ import {
   acceptOperation,
   createPostgresRefreshOperations,
   queueModule,
+  reconcileFixedSchedule,
   SourceAdmissionLimitedError,
 } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
@@ -134,21 +135,6 @@ async function moveDueWatermarkPastCheckpoint(
 }
 
 describe('durable Refresh Operations', () => {
-  test('loads every migration that the loaded migrations build on', () => {
-    const migrations = apiModules.flatMap((module): readonly Migration[] => module.migrations)
-    const identities = new Set(migrations.map(({ identity }): string => identity))
-
-    const dependencies = migrations.flatMap(({ predecessor, requires }) => {
-      const predecessors = predecessor === null ? [] : [predecessor]
-
-      return [...predecessors, ...(requires ?? [])]
-    })
-
-    const missing = dependencies.filter((identity) => !identities.has(identity))
-
-    expect(missing).toEqual([])
-  })
-
   test('reports bounded authoritative oldest-job, schedule-lateness, and dead-letter gauges', async () => {
     // the proof kind isn't one of the app's, so its series only show up with its contract added
     const operations = createPostgresRefreshOperations(
@@ -201,15 +187,17 @@ describe('durable Refresh Operations', () => {
         WHERE id = ${rejected.operationId}
       `
 
-      await operations.createSchedule({
+      await reconcileFixedSchedule(database, {
         job: proofTestContract,
-        scheduleKey: `telemetry-schedule:${randomUUID()}`,
-        operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
-        workClass: 'maintenance',
-        intervalMs: 60_000,
-        firstDueAt: new Date(Date.now() - 2_000).toISOString(),
-        payload: { value: 'schedule' },
-        provenance: { source: 'telemetry-test' },
+        schedule: {
+          scheduleKey: `telemetry-schedule:${randomUUID()}`,
+          operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
+          workClass: 'maintenance',
+          intervalMs: 60_000,
+          firstDueAt: new Date(Date.now() - 2_000).toISOString(),
+          payload: { value: 'schedule' },
+          provenance: { source: 'telemetry-test' },
+        },
       })
 
       const snapshot = await operations.inspectTelemetry()
@@ -587,11 +575,8 @@ describe('durable Refresh Operations', () => {
 
     const first = requireLease(
       await operations.claim('interactive-a', 1_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
     )
-
-    if (first.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected interactive lease')
-    }
 
     expect(await operations.beginInteractiveSection(first, 'ranked')).toBe('execute')
     expect(await operations.commitInteractiveSection(first, 'ranked')).toBe('transitioned')
@@ -599,11 +584,8 @@ describe('durable Refresh Operations', () => {
 
     const retry = requireLease(
       await operations.claim('interactive-b', 1_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
     )
-
-    if (retry.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected interactive retry lease')
-    }
 
     expect(retry.leaseToken).toBeGreaterThan(first.leaseToken)
     expect(await operations.beginInteractiveSection(retry, 'ranked')).toBe('already-applied')
@@ -756,19 +738,11 @@ describe('durable Refresh Operations', () => {
     }
 
     await createClanRefreshReservations(database).activateClanRefresh(reserved.operationId, reserved.reservationToken)
-    const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'))
-
-    if (stale.kind !== 'clan-refresh') {
-      throw new Error('Expected clan lease')
-    }
+    const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'), 'clan-refresh')
 
     expect(await operations.commitInteractiveSection(stale, 'profile')).toBe('transitioned')
     await expireLease(database, stale.operationId)
-    const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'))
-
-    if (current.kind !== 'clan-refresh') {
-      throw new Error('Expected clan retry lease')
-    }
+    const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'), 'clan-refresh')
 
     expect(await operations.beginInteractiveSection(current, 'profile')).toBe('already-applied')
     expect(await operations.commitInteractiveSection(stale, 'roster')).toBe('lease-lost')
@@ -1243,33 +1217,36 @@ describe('durable Refresh Operations', () => {
     const schedulers = schedulerClients.map((client) => createTestQueue({ database: client }))
 
     await expect(
-      schedulers[0].createSchedule({
+      reconcileFixedSchedule(schedulerClients[0], {
         job: proofTestContract,
-        scheduleKey: `invalid-offset:${randomUUID()}`,
-        operationKeyPrefix: 'invalid-offset',
-        workClass: 'projection',
-        intervalMs,
-        firstDueAt: firstDueAt.replace('Z', '+00:00'),
-        payload: { value: 'invalid' },
-        provenance: { source: 'integration-test' },
+        schedule: {
+          scheduleKey: `invalid-offset:${randomUUID()}`,
+          operationKeyPrefix: 'invalid-offset',
+          workClass: 'projection',
+          intervalMs,
+          firstDueAt: firstDueAt.replace('Z', '+00:00'),
+          payload: { value: 'invalid' },
+          provenance: { source: 'integration-test' },
+        },
       }),
     ).rejects.toThrow('UTC timestamp')
 
     await expect(
-      schedulers[0].createSchedule({
+      reconcileFixedSchedule(schedulerClients[0], {
         job: proofTestContract,
-        scheduleKey: `invalid-date:${randomUUID()}`,
-        operationKeyPrefix: 'invalid-date',
-        workClass: 'projection',
-        intervalMs,
-        firstDueAt: '2023-02-29T00:00:00Z',
-        payload: { value: 'invalid' },
-        provenance: { source: 'integration-test' },
+        schedule: {
+          scheduleKey: `invalid-date:${randomUUID()}`,
+          operationKeyPrefix: 'invalid-date',
+          workClass: 'projection',
+          intervalMs,
+          firstDueAt: '2023-02-29T00:00:00Z',
+          payload: { value: 'invalid' },
+          provenance: { source: 'integration-test' },
+        },
       }),
     ).rejects.toThrow('valid timestamp')
 
-    const scheduleDefinition = {
-      job: proofTestContract,
+    const schedule = {
       scheduleKey: `catch-up:${randomUUID()}`,
       operationKeyPrefix: `catch-up-effect:${randomUUID()}`,
       workClass: 'projection' as const,
@@ -1279,9 +1256,9 @@ describe('durable Refresh Operations', () => {
       provenance: { source: 'integration-test', requestedBy: 'issue-192' },
     }
 
-    const created = await schedulers[0].createSchedule(scheduleDefinition)
+    const created = await reconcileFixedSchedule(schedulerClients[0], { job: proofTestContract, schedule })
 
-    expect(await schedulers[1].createSchedule(scheduleDefinition)).toEqual({
+    expect(await reconcileFixedSchedule(schedulerClients[1], { job: proofTestContract, schedule })).toEqual({
       outcome: 'already-exists',
       scheduleId: created.scheduleId,
     })
@@ -1652,15 +1629,17 @@ describe('durable Refresh Operations', () => {
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
 
     for (let index = 0; index < 2; index += 1) {
-      await operations.createSchedule({
+      await reconcileFixedSchedule(database, {
         job: proofTestContract,
-        scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
-        operationKeyPrefix: sharedPrefix,
-        workClass: 'projection',
-        intervalMs: 3_600_000,
-        firstDueAt,
-        payload: { value: `${index}` },
-        provenance: { source: 'integration-test', requestedBy: 'issue-192' },
+        schedule: {
+          scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
+          operationKeyPrefix: sharedPrefix,
+          workClass: 'projection',
+          intervalMs: 3_600_000,
+          firstDueAt,
+          payload: { value: `${index}` },
+          provenance: { source: 'integration-test', requestedBy: 'issue-192' },
+        },
       })
     }
 

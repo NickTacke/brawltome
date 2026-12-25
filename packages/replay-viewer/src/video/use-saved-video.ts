@@ -6,13 +6,23 @@ import { canMakeVideo } from './encoder'
 import type { VideoProgress, VideoSource } from './make-video'
 import { makeVideo } from './make-video'
 import type { Stretch } from './stretch'
-import { clampedTo, wholeMatchOf, withinMatch } from './stretch'
+import { movedClip, movedTo, wholeMatchOf, windowOf, withinMatch } from './stretch'
+
+// the part being saved, and the part of the match the seek line shows meanwhile
+type Picked = { stretch: Stretch; window: Stretch }
 
 export type SaveState =
   | { status: 'idle' }
-  | { status: 'picking'; stretch: Stretch }
-  | { status: 'saving'; stretch: Stretch; percent: number }
-  | { status: 'failed'; stretch: Stretch }
+  // held while the seek line is pressed, when it stays where it is under the pointer
+  | ({ status: 'picking'; isHeld: boolean } & Picked)
+  | ({ status: 'saving'; percent: number } & Picked)
+  | ({ status: 'failed' } & Picked)
+  | ({ status: 'saved' } & Picked)
+
+export type BusyState = Exclude<SaveState, { status: 'idle' }>
+
+// whether it is the whole match that is saved, and no clip, which can be as long
+export const isMatchSaved = ({ stretch, window }: BusyState): boolean => stretch === window
 
 export type MakeVideoOptions = Partial<VideoProgress> & {
   // the whole match without one
@@ -24,20 +34,30 @@ export type MakeVideoOptions = Partial<VideoProgress> & {
 export type SavedVideo = {
   state: SaveState
   pick: (stretch: Stretch) => void
-  // moves the clip that is being picked and answers where it went; null while none is
+  // moves the clip that is being picked and answers where it went; null while none is. one that failed is picked again
   move: (wanted: Stretch) => Stretch | null
-  save: (stretch: Stretch) => void
+  // the same for the page, which never knows of one that failed
+  setClip: (wanted: Stretch) => Stretch | null
+  // a pointer is on the seek line, until it is let go
+  hold: (pointerId: number) => void
+  release: (pointerId: number) => void
+  // shows another part of the match on the seek line, for a clip that is dragged to the line's edge
+  slide: (bySteps: number) => void
+  saveClip: () => void
+  saveMatch: () => void
   cancel: () => void
   // a video for the page itself: nothing is downloaded, and what the bar is doing goes on
   make: (options?: MakeVideoOptions) => Promise<Blob>
 }
 
 const idle: SaveState = { status: 'idle' }
+// how long the bar says that it is saved
+const savedShownMs = 2000
 
 function withoutArt(state: SaveState): SaveState {
   switch (state.status) {
     case 'saving': {
-      return { status: 'failed', stretch: state.stretch }
+      return { status: 'failed', stretch: state.stretch, window: state.window }
     }
 
     case 'picking': {
@@ -45,6 +65,7 @@ function withoutArt(state: SaveState): SaveState {
     }
 
     case 'idle':
+    case 'saved':
     case 'failed': {
       return state
     }
@@ -193,13 +214,25 @@ function useOwnVideos(match: Match, art: ViewerArt | null, getSource: () => Vide
   }
 }
 
+// the state with a ref that is ahead of the render, as a drag moves the clip more than once between two
+function useSaveState() {
+  const [state, showState] = useState<SaveState>(idle)
+  const stateRef = useRef(state)
+
+  const setState = useCallback((next: SaveState) => {
+    stateRef.current = next
+    showState(next)
+  }, [])
+
+  return { state, stateRef, setState }
+}
+
 export function useSavedVideo(match: Match, art: ViewerArt | null, options: SavedVideoOptions): SavedVideo {
-  const [state, setState] = useState<SaveState>(idle)
+  const { state, stateRef, setState } = useSaveState()
+  // the pointers that are down on the seek line
+  const heldByRef = useRef(new Set<number>())
   const jobRef = useRef<AbortController | null>(null)
   const make = useOwnVideos(match, art, options.getSource)
-
-  // before the page is told, as it may move the clip right then
-  const stateRef = useLatest(state)
 
   useClipReport(state, options.onClipChange)
 
@@ -207,21 +240,33 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     jobRef.current?.abort()
     jobRef.current = null
     setState(idle)
-  }, [])
+  }, [setState])
 
   // art that is loaded again lets go of what a video was being drawn with, and may never come back for a clip
   useEffect(
     () => () => {
       jobRef.current?.abort()
-      setState(withoutArt)
+      setState(withoutArt(stateRef.current))
     },
-    [art],
+    [art, setState, stateRef],
   )
 
   // another match, or a page that takes the viewer away, ends the job
   useEffect(() => cancel, [cancel, match.source])
 
-  const save = async (stretch: Stretch) => {
+  const isSaved = state.status === 'saved'
+
+  useEffect(() => {
+    if (!isSaved) {
+      return
+    }
+
+    const timer = setTimeout(() => setState(idle), savedShownMs)
+
+    return () => clearTimeout(timer)
+  }, [isSaved, setState])
+
+  const save = async (picked: Picked) => {
     const source = options.getSource()
 
     if (!source) {
@@ -233,7 +278,7 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     // a percent at a time, so a long match doesn't draw the viewer again for every few frames
     const onProgress = (percent: number) => {
       if (!job.signal.aborted) {
-        setState({ status: 'saving', stretch, percent })
+        setState({ status: 'saving', ...picked, percent })
       }
     }
 
@@ -242,49 +287,98 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     onProgress(0)
 
     try {
-      const video = await makeVideo(source, { stretch }, { signal: job.signal, onProgress })
+      const video = await makeVideo(source, { stretch: picked.stretch }, { signal: job.signal, onProgress })
 
       if (!job.signal.aborted) {
         download(video, videoNameOf(source.match))
-        setState(idle)
+        setState({ status: 'saved', ...picked })
       }
     } catch (error) {
       if (!job.signal.aborted) {
         reportError(options.onError, toError(error, 'save the video'))
-        setState({ status: 'failed', stretch })
+        setState({ status: 'failed', ...picked })
       }
     }
   }
 
   const pick = (stretch: Stretch) => {
     jobRef.current?.abort()
-    setState({ status: 'picking', stretch })
+    heldByRef.current.clear()
+    setState({ status: 'picking', stretch, window: windowOf(match.timeline, stretch), isHeld: false })
+  }
+
+  const pickedNow = () => {
+    const { current: now } = stateRef
+    const canMove = now.status === 'picking' || (now.status === 'failed' && !isMatchSaved(now))
+
+    return canMove ? now : null
   }
 
   const move = (wanted: Stretch) => {
-    if (stateRef.current.status !== 'picking') {
+    const picked = pickedNow()
+
+    if (!picked) {
       return null
     }
 
-    const { stretch } = stateRef.current
-    const moved = clampedTo(match.timeline, wanted, stretch)
-
+    const { timeline } = match
+    const isHeld = heldByRef.current.size > 0
+    // a line that is held stays where it is, so a pointer that leaves it takes the clip no further than its edge
+    const moved = movedClip(timeline, wanted, picked.stretch, isHeld ? picked.window : undefined)
+    const isSame = moved.fromStep === picked.stretch.fromStep && moved.toStep === picked.stretch.toStep
     // a page that answers every change with setClip would go on forever if a clip that stays put counted as one
-    if (moved.fromStep === stretch.fromStep && moved.toStep === stretch.toStep) {
-      return stretch
+    const stretch = isSame ? picked.stretch : moved
+    const window = isHeld ? picked.window : windowOf(timeline, stretch, picked.window)
+    const wasHeld = picked.status === 'picking' && picked.isHeld
+
+    if (!isSame || window !== picked.window || wasHeld !== isHeld) {
+      setState({ status: 'picking', stretch, window, isHeld })
     }
 
-    setState({ status: 'picking', stretch: moved })
-
-    return moved
+    return stretch
   }
 
-  return {
-    state,
-    pick,
-    move,
-    save: (stretch) => void save(stretch),
-    cancel,
-    make,
+  const setClip = (wanted: Stretch) => (stateRef.current.status === 'picking' ? move(wanted) : null)
+
+  const hold = (pointerId: number) => {
+    heldByRef.current.add(pointerId)
   }
+
+  const settle = () => {
+    const { current: now } = stateRef
+
+    if (heldByRef.current.size === 0 && now.status === 'picking' && now.isHeld) {
+      move(now.stretch)
+    }
+  }
+
+  const release = (pointerId: number) => {
+    heldByRef.current.delete(pointerId)
+    // the line moves once what is under the pointer has read where it was let go
+    setTimeout(settle)
+  }
+
+  const slide = (bySteps: number) => {
+    const { current: now } = stateRef
+
+    if (now.status === 'picking') {
+      setState({ ...now, window: movedTo(match.timeline, now.window, now.window.fromStep + bySteps) })
+    }
+  }
+
+  const saveClip = () => {
+    const picked = pickedNow()
+
+    if (picked) {
+      void save({ stretch: picked.stretch, window: picked.window })
+    }
+  }
+
+  const saveMatch = () => {
+    const whole = wholeMatchOf(match.timeline)
+
+    void save({ stretch: whole, window: whole })
+  }
+
+  return { state, pick, move, setClip, hold, release, slide, saveClip, saveMatch, cancel, make }
 }

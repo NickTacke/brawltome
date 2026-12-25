@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 const siteRoot = join(import.meta.dir, '..')
 const repoRoot = join(siteRoot, '..', '..')
@@ -8,6 +8,13 @@ const databaseClients = ['postgres', 'drizzle-orm']
 
 function readPackage(root: string) {
   return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+}
+
+// type imports are left out, they never reach the browser
+function valueImports(file: string): string[] {
+  const transpiler = new Bun.Transpiler({ loader: file.endsWith('x') ? 'tsx' : 'ts' })
+
+  return transpiler.scanImports(readFileSync(file, 'utf8')).map(({ path }) => path)
 }
 
 function sourceFiles(): string[] {
@@ -29,6 +36,14 @@ describe('site workspace', () => {
       databaseClients.some((name) => readFileSync(file, 'utf8').includes(`from '${name}`))
 
     expect(sourceFiles().filter(importsDatabase)).toEqual([])
+  })
+
+  // the contracts' main entry brings every schema of the api along. its numbers and rules have entries of their own
+  test('only the server takes values from the main contracts entry', () => {
+    const browserFiles = sourceFiles().filter((file) => !relative(siteRoot, file).startsWith('src/server/'))
+    const offenders = browserFiles.filter((file) => valueImports(file).includes('@brawltome/contracts'))
+
+    expect(offenders.map((file) => relative(siteRoot, file))).toEqual([])
   })
 
   // tanstack's plugin is hoisted to the root and checks the dev server against the root vite, a mismatch 404s every page

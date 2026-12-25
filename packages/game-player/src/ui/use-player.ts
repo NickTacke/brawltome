@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Verdict } from '../combo/attempt'
-import type { Combo } from '../combo/combo'
 import { DEFAULT_KEYS } from '../input/buttons'
 import { gamesOnPage } from '../player/game-on-page'
-import type { PlayerEvents, PlayerSettings, PlayerState } from '../player/player'
+import type { PlayerEvents, PlayerSettings } from '../player/player'
 import { Player } from '../player/player'
 import type { GamePlayerProps } from './props'
-import type { Score } from './status-text'
+import { afterVerdict, nothingYet } from './shown'
 import { useLatest } from './use-latest'
-
-type Shown = { combo: Combo | null; state: PlayerState; verdict: Verdict | null; score: Score }
-
-const nothingYet: Shown = { combo: null, state: 'watching', verdict: null, score: { tries: 0, landed: 0 } }
+import { mayPreload } from './visitor'
 
 function settingsOf(props: GamePlayerProps): PlayerSettings {
   return {
@@ -24,13 +20,9 @@ function settingsOf(props: GamePlayerProps): PlayerSettings {
   }
 }
 
-function scoreAfter({ tries, landed }: Score, verdict: Verdict): Score {
-  return { tries: tries + 1, landed: landed + (verdict.kind === 'landed' ? 1 : 0) }
-}
-
-function lightInput(inputs: HTMLElement | null, pressed: number): void {
+function lightInputs(inputs: HTMLElement | null, lit: readonly number[]): void {
   inputs?.querySelectorAll('.btg-input').forEach((input, index) => {
-    input.toggleAttribute('data-on', index === pressed)
+    input.toggleAttribute('data-on', lit.includes(index))
   })
 }
 
@@ -48,7 +40,7 @@ export function usePlayer(props: GamePlayerProps) {
 
   const onVerdict = useCallback(
     (verdict: Verdict | null) => {
-      setShown((before) => ({ ...before, verdict, score: verdict ? scoreAfter(before.score, verdict) : before.score }))
+      setShown((before) => afterVerdict(before, verdict))
 
       if (verdict) {
         latest.current.onVerdict?.(verdict)
@@ -64,16 +56,24 @@ export function usePlayer(props: GamePlayerProps) {
 
     const events: PlayerEvents = {
       onState: (state) => setShown((before) => ({ ...before, state })),
+      onLoaded: (loadedPercent) => setShown((before) => ({ ...before, loadedPercent })),
       onCombo: (combo) => setShown((before) => ({ ...before, combo })),
       // without a render of the page each frame
-      onPress: (index) => lightInput(inputsRef.current, index),
+      onLit: (lit) => lightInputs(inputsRef.current, lit),
       onString: (string) => latest.current.onString?.(string),
       onError: (error) => latest.current.onError?.(error),
       onVerdict,
     }
 
     const page = gamesOnPage.join(gameUrl)
-    const player = new Player(canvasRef.current, { page, comboId, settings: () => latestSettings.current, events })
+
+    const player = new Player(canvasRef.current, {
+      page,
+      comboId,
+      isPreloaded: () => latest.current.isPreloaded === true && mayPreload(),
+      settings: () => latestSettings.current,
+      events,
+    })
 
     playerRef.current = player
 

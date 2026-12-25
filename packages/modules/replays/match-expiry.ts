@@ -174,11 +174,10 @@ async function dropLine(sql: Sql, { id, digest }: Candidate, insightsKey: string
   })
 }
 
-// one that is being parsed or drawn waits for a later run. a merged match and the one it became stay as they are
+// one that is being parsed or drawn waits for a later run
 function isExpired(sql: Sql | TransactionSql) {
   return sql`
-    match.timeline_key IS NOT NULL AND match.kept_until <= clock_timestamp() AND match.merged_into IS NULL
-    AND NOT EXISTS (SELECT 1 FROM replays.matches AS merged WHERE merged.merged_into = match.id)
+    match.timeline_key IS NOT NULL AND match.kept_until <= clock_timestamp()
     AND NOT EXISTS (SELECT 1 FROM replays.match_uploads WHERE match_id = match.id)
     AND NOT EXISTS (SELECT 1 FROM replays.uploads WHERE digest = match.digest AND status = 'queued')
     AND NOT EXISTS (

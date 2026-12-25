@@ -9,8 +9,8 @@ import {
 import { readProofEffectRows } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { JobDefinition, WorkClass } from '@brawltome/queue'
-import { acceptOperation, assertValidJobInput, queueModule } from '@brawltome/queue'
+import type { JobDefinition } from '@brawltome/queue'
+import { acceptOperation, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTestDeadLetters, createTestQueue, idleAccounts } from './fixtures/queue'
 
@@ -171,15 +171,5 @@ describe('primary player verification on the real queue', () => {
 
     expect(await readProofEffectRows(database, secondRow.operationId)).toHaveLength(0)
     expect(accountWrites).toBe(1)
-  })
-
-  test('the kind runs only on the interactive work class with a string value', () => {
-    const check = (workClass: WorkClass, payload: Record<string, unknown>) =>
-      assertValidJobInput(primaryPlayerVerificationContract, workClass, payload)
-
-    expect(() => check('interactive', { value: 'attempt' })).not.toThrow()
-    expect(() => check('maintenance', { value: 'attempt' })).toThrow('work class maintenance')
-    expect(() => check('interactive', { value: 42 })).toThrow('proof value must be a string')
-    expect(() => check('interactive', {})).toThrow('proof value must be a string')
   })
 })

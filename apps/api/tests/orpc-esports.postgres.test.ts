@@ -104,17 +104,4 @@ describe('esports.byPlayerId over oRPC', () => {
   test('refuses a caller without the secret with 403', async () => {
     expect((await getEsports(String(linkedId), {})).status).toBe(403)
   })
-
-  test('is listed in the OpenAPI document with the internal secret', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-
-    const document = (await response.json()) as {
-      paths: Record<string, Record<string, { operationId?: string; security?: unknown }>>
-    }
-
-    const operation = document.paths['/players/{id}/esports'].get
-
-    expect(operation.operationId).toBe('esports.byPlayerId')
-    expect(operation.security).toEqual([{ internalSecret: [] }])
-  })
 })

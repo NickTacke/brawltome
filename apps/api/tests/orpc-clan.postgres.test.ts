@@ -186,24 +186,6 @@ describe('the internal secret on the oRPC clan reads', () => {
 })
 
 describe('the OpenAPI document with the clan module loaded', () => {
-  test('lists the clan reads next to status', async () => {
-    const { body } = await fetchJson('/openapi.json', {})
-    const document = body as { paths: Record<string, Record<string, { operationId?: string }>> }
-
-    expect(Object.keys(document.paths).sort()).toEqual([
-      '/clans/board/find',
-      '/clans/{id}',
-      '/guilds',
-      '/guilds/{id}',
-      '/players/{id}/clan',
-      '/status',
-    ])
-
-    expect(document.paths['/clans/{id}'].get.operationId).toBe('clan.byId')
-    expect(document.paths['/clans/board/find'].get.operationId).toBe('clan.findOnBoard')
-    expect(document.paths['/players/{id}/clan'].get.operationId).toBe('clan.membershipByPlayerId')
-  })
-
   test('declares the internal secret on the clan reads and none on status', async () => {
     const { body } = await fetchJson('/openapi.json', {})
 

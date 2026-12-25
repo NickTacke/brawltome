@@ -66,7 +66,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
     let operations = createTestQueue({ database: operationsClient }, discovery)
 
     const projectionJobDependencies = {
-      projectionEffectState: discovery.clanProjectionEffectState,
+      projectionEffectState: (operationId: string) => discovery.projectionEffectState('clan', operationId),
       leaseActive: async () => true,
     }
 

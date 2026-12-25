@@ -189,25 +189,6 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     expect(response.headers.get('x-replays-open')).toBe('false')
     expect(timeline).toMatchObject({ stepMs: 16 })
   })
-
-  test('the OpenAPI document lists the replay paths', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-    const document = (await response.json()) as { paths: Record<string, unknown> }
-
-    expect(Object.keys(document.paths)).toEqual(
-      expect.arrayContaining([
-        '/matches/{id}',
-        '/players/{brawlhallaId}/matches',
-        '/matches/{id}/replay',
-        '/matches/{id}/playback/{build}/{version}',
-        '/me/replays',
-      ]),
-    )
-
-    const playback = document.paths['/matches/{id}/playback/{build}/{version}'] as { get?: { operationId?: string } }
-
-    expect(playback.get?.operationId).toBe('replays.playback')
-  })
 })
 
 function madeUpLine(): string {

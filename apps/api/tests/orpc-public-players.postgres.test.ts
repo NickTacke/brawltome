@@ -133,7 +133,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       all: [{ id: anna, teammateId: nameless, region: 'EU', rating: 2300, tier: 'Valhallan' }],
     })
 
-    await createPostgresDiscovery(database).rebuildPlayersFrom(createPostgresPlayerDiscoverySource(database))
+    await createPostgresDiscovery(database).reconcilePlayers(createPostgresPlayerDiscoverySource(database))
   }
 
   beforeAll(async () => {

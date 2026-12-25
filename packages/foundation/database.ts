@@ -13,6 +13,13 @@ export type Database = {
   close(): Promise<void>
 }
 
+// a drizzle transaction on a Database
+export type Transaction = Parameters<Parameters<Database['db']['transaction']>[0]>[0]
+
+// every read in the transaction sees the same snapshot, so results read together agree with each other; it takes
+// no locks, so it never waits on a writer
+export const readOnlySnapshot = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const
+
 export type CreateDatabaseOptions = {
   maxConnections: number
   applicationName: string

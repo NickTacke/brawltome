@@ -2,25 +2,19 @@ import type { ReplayDataContract } from '@brawltome/contracts'
 import { REPLAY_DATA_VERSION, replayDataSchema } from '@brawltome/contracts'
 import { isRealWeapon, legendNamesOf } from '@brawltome/match-insights'
 import { z } from 'zod'
+import type { PlayedLine } from './domain/line'
+import { readReplayLine } from './domain/line'
+import { playerSlotsOf, seriesOf, step, trackSchema } from './domain/line-timeline'
+import { resultOf, sideOf } from './domain/match-result'
+import { readEvents } from './domain/replay-events'
+import { weaponStatsOf } from './domain/weapon-stats'
 import { findStoredLine } from './extracts'
-import type { PlayedLine } from './line'
-import { readReplayLine } from './line'
 import { noteOpened } from './match-expiry'
-import { resultOf, sideOf } from './match-result'
 import type { ReplaysDeps } from './model'
-import { readEvents } from './replay-events'
 import { gzipJson, readStoredLine } from './stored-json'
-import { weaponStatsOf } from './weapon-stats'
 
 // the replay api's data for one replay, trimmed from its line. only what the schemas below name is kept: no looks,
 // animations, game objects or inputs, which the full timeline (replay-timeline.ts) carries
-
-const step = z.number().int()
-
-// a series a line from an older bh-native doesn't record comes out empty
-function seriesOf<Value extends z.ZodType>(value: Value) {
-  return z.array(z.tuple([step, value])).default([])
-}
 
 const stateSchema = z.object({
   facingRight: seriesOf(z.boolean()),
@@ -37,8 +31,6 @@ const stateSchema = z.object({
   afterRespawn: seriesOf(z.boolean()),
   lastHit: seriesOf(step),
 })
-
-const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
 
 const timelineSchema = z.object({
   stepMs: z.number().int().positive(),
@@ -141,29 +133,14 @@ function realWeaponsOf(weapons: PlayedLine['players'][number]['weapons']): Recor
 function timelineOf(timeline: Timeline, line: PlayedLine): NonNullable<ReplayDataContract['timeline']> {
   const { every, ...tracks } = timeline.positions
 
-  const slots = Object.entries(tracks)
-    .filter(([key]) => isPlayerSlot(key))
-    .map(([slot, track]) => ({ slot: Number(slot), ...track }))
-
-  const state = Object.entries(timeline.state)
-    .filter(([key]) => isPlayerSlot(key))
-    .map(([slot, series]) => ({ slot: Number(slot), ...series }))
-
   return {
     stepMs: timeline.stepMs,
     startStep: timeline.startStep,
     endStep: timeline.endStep,
     events: readEvents(timeline.events, line),
-    positions: { every, slots },
-    state,
+    positions: { every, slots: playerSlotsOf(tracks) },
+    state: playerSlotsOf(timeline.state),
   }
-}
-
-// the line keys state and positions by player slot; a key that is no slot names something else and is left out
-function isPlayerSlot(key: string): boolean {
-  const slot = Number(key)
-
-  return Number.isInteger(slot) && slot >= 1
 }
 
 // gzipped JSON, trimmed from the stored line on each read, which takes 10 to 30 ms; null while there is no line

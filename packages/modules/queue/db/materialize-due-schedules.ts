@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { and, asc, eq, lte, sql } from 'drizzle-orm'
 import type { DueWindows } from '../domain/schedule-windows'
 import { describeDueWindows, scheduledDedupeKey } from '../domain/schedule-windows'
 import type { AppliedEffectsReader, JobContract } from '../jobs/job-definition'
 import type { MaterializeSchedulesResult } from '../model'
 import { operations, scheduleOccurrences, schedules } from './tables'
-import type { Transaction } from './transaction'
 import { notifyWakeup } from './wakeup'
 
 type Occurrence = MaterializeSchedulesResult['occurrences'][number]

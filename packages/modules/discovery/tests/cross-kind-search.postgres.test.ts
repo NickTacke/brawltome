@@ -3,20 +3,17 @@ import { randomUUID } from 'node:crypto'
 import type { ClanProjectionSource } from '@brawltome/discovery'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import postgres from 'postgres'
+import { searchClans } from '../db/search-clans'
 
 let database: TestDatabase
-let connectionString = ''
 
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'discovery_cross_kind_search',
     modules: [queueModule, discoveryModule],
   })
-
-  connectionString = database.connectionString
 }, 20_000)
 
 afterAll(async () => {
@@ -76,7 +73,7 @@ describe('Discovery cross-kind search', () => {
     expect(result.clans).toHaveLength(5)
   })
 
-  test('concurrent Clan rebuild and delivery converge on the same current owner fact', async () => {
+  test('concurrent Clan reconciliation and delivery converge on the same current owner fact', async () => {
     const discovery = createPostgresDiscovery(database)
     const currentFact = clan(42, 'Concurrent Current', '12345678901234567890', 9)
     const eventId = randomUUID()
@@ -96,7 +93,7 @@ describe('Discovery cross-kind search', () => {
       lag: async () => 1,
     }
 
-    await Promise.all([discovery.deliverPendingClans(source, 100), discovery.rebuildClansFrom(source)])
+    await Promise.all([discovery.deliverPendingClans(source, 100), discovery.reconcileClans(source)])
     expect(acknowledged).toEqual([eventId])
 
     expect((await discovery.search('concurrent')).clans).toEqual([
@@ -104,47 +101,27 @@ describe('Discovery cross-kind search', () => {
     ])
   })
 
-  test('uses the cross-kind prefix index for the production Clan query under normal planner settings', async () => {
-    const client = postgres(connectionString, { max: 1 })
+  test('finds clan names by the prefix index on the generic plan', async () => {
+    await database.sql`
+      INSERT INTO discovery.terms
+        (entity_kind, generation_id, entity_id, term_kind, display_term, normalized_term,
+         canonical_name, clan_xp, member_count)
+      SELECT 'clan', generation_id, 100000 + value, 'canonical',
+             'Noise Clan ' || value, 'noise clan ' || lpad(value::text, 6, '0'), 'Noise Clan ' || value, value, 0
+      FROM discovery.generations, generate_series(1, 15000) AS value
+      WHERE entity_kind = 'clan' AND active
+    `
 
-    try {
-      const [generation] = await client<Array<{ generation_id: string }>>`
-        SELECT generation_id FROM discovery.generations WHERE entity_kind = 'clan' AND active
-      `
+    await database.sql`ANALYZE discovery.terms`
 
-      await client`
-        INSERT INTO discovery.terms
-          (entity_kind, generation_id, entity_id, term_kind, display_term, normalized_term,
-           canonical_name, clan_xp, member_count)
-        SELECT 'clan', ${generation.generation_id}, 100000 + value, 'canonical',
-               'Noise Clan ' || value, 'noise clan ' || lpad(value::text, 6, '0'),
-               'Noise Clan ' || value, value, 0
-        FROM generate_series(1, 15000) AS value
-      `
+    const [statement, ...others] = await captureStatements(database.connectionString, (client) =>
+      searchClans(client.sql, 'shared'),
+    )
 
-      await client`ANALYZE discovery.terms`
+    expect(others).toEqual([])
+    const nodes = await genericPlanNodes(database.sql, statement)
 
-      const plan = await client`
-        EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
-        SELECT term.entity_id, term.canonical_name, term.clan_xp::text, term.member_count
-        FROM discovery.terms term
-        JOIN discovery.generations generation
-          ON generation.entity_kind = term.entity_kind
-         AND generation.generation_id = term.generation_id AND generation.active
-        WHERE term.entity_kind = 'clan'
-          AND term.normalized_term >= 'shared' COLLATE "C"
-          AND term.normalized_term < ${'shared\u{10ffff}'} COLLATE "C"
-        ORDER BY (term.normalized_term = 'shared' COLLATE "C") DESC,
-                 term.clan_xp DESC, term.entity_id
-        LIMIT 5
-      `
-
-      const serializedPlan = JSON.stringify(plan)
-
-      expect(serializedPlan).toContain('discovery_terms_prefix')
-      expect(serializedPlan).not.toContain('Seq Scan on terms')
-    } finally {
-      await client.end()
-    }
+    expect(nodes.flatMap((node) => node['Index Name'] ?? [])).toContain('discovery_terms_prefix')
+    expect(nodes.filter((node) => node['Node Type'] === 'Seq Scan' && node['Relation Name'] === 'terms')).toEqual([])
   })
 })

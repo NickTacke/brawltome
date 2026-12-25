@@ -1,3 +1,4 @@
+import { readRetryAfterSeconds } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { Caller, RequestQueue } from './request-queue'
 import { createBhApiRequestQueue, createBhApiV1RequestQueue } from './request-queue'
@@ -129,7 +130,7 @@ export class BhApiClient {
       path: logPath(path),
       caller,
       waitMs,
-      remainingTokens: caller === 'on-demand' ? queue.remainingOnDemand : queue.remainingBackground,
+      remainingCalls: caller === 'on-demand' ? queue.remainingOnDemand : queue.remainingBackground,
     })
   }
 
@@ -220,17 +221,7 @@ export class BhApiClient {
     }
 
     if (res.status === 429) {
-      const retryAfterHeader = res.headers.get('retry-after') ?? ''
-      const parsed = Number.parseInt(retryAfterHeader, 10)
-      const parsedDateMs = Date.parse(retryAfterHeader)
-
-      const retryAfter =
-        Number.isFinite(parsed) && parsed > 0
-          ? parsed
-          : Number.isFinite(parsedDateMs) && parsedDateMs > Date.now()
-            ? Math.ceil((parsedDateMs - Date.now()) / 1000)
-            : 5
-
+      const retryAfter = readRetryAfterSeconds(res.headers, 5)
       const pauseMs = (retryAfter + 1) * 1000
 
       // the queue should have prevented this, the pause protects the shared upstream quota

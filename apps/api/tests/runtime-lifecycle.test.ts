@@ -135,7 +135,7 @@ describe('runtime lifecycle', () => {
 
     expect(await shutdown).toEqual({ drained: true, cleanupCompleted: true, errors: [] })
     expect(events).toEqual(['admission-stopped', 'work-finished', 'telemetry-closed'])
-    expect(lifecycle.state).toBe('stopped')
+    expect(await lifecycle.readiness()).toEqual({ ready: false, reason: 'stopped' })
   })
 
   test('bounds drain time and still attempts cleanup', async () => {

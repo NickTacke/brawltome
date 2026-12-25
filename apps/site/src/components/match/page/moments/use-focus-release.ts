@@ -2,9 +2,11 @@ import type { RefObject } from 'react'
 import { useEffect } from 'react'
 
 function leaveFocus(event: MouseEvent): void {
-  // a press by key counts as a click too, without a click count
-  if (event.detail > 0 && document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur()
+  const focused = document.activeElement
+
+  // a press by key counts as a click too, without a click count. the search keeps its cursor while its menu is used
+  if (event.detail > 0 && focused instanceof HTMLElement && !(focused instanceof HTMLInputElement)) {
+    focused.blur()
   }
 }
 

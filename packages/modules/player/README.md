@@ -20,6 +20,7 @@ player discovery facts. The migrations in `migrations/` own it.
   - `ladder/`: the ladder standings, their history, the ladder days, and which season they belong to
   - `standings/`: where many players stand in each mode, and every ladder of one player in a season
   - `legends/`: legend games and picks over many players
+  - `refresh-effects/`: deleting the effects of refreshes the queue no longer has
   - `discovery/`: the player facts and changes the search index reads
   - `background-refresh/`: what decides who is refreshed without being asked: profile views, how old each profile is,
     the players ranked coverage looks after, and when primary monitoring was last reconciled
@@ -28,7 +29,8 @@ player discovery facts. The migrations in `migrations/` own it.
   `interactive-refresh.ts` joins a running refresh or reserves a new one, and `refresh-settled.ts` tells when it is
   over. `ranked-section.ts` and `career-section.ts` fetch one section and store it; the refresh job runs them.
 - `jobs/`: the player refresh and the name verification, how they are reserved and queued, and the monitoring schedules.
-- `planners/`: which players to refresh next, checking the names that wait for V0, and the recorder of the ladder days.
+- `planners/`: which players to refresh next, checking the names that wait for V0, the recorder of the ladder days, and
+  the pruner of the refresh effects.
 - `api/`: the oRPC procedures. `players.ts` has the public ones, `internal.ts` those only our site and bot may call, and
   `procedures.ts` puts the two together. `runtime.ts` says what the API process hands in, `reference.ts` holds the text
   for the docs. The other files read or map one answer each.
@@ -123,6 +125,13 @@ telemetry splits the kind's dead letters by cohort. A new cohort also goes in `o
 Each verified Primary player has a queue schedule that refreshes them once a day. The refresh contract sets
 `satisfiedBySections` to ranked and stats, so a due window starts no run when a refresh of that player committed both
 sections since the window came due. The window's occurrence points at that refresh instead.
+
+## Refresh effects
+
+`players.interactive_refresh_effects` holds which sections of a refresh are stored, so a refresh that runs again, or is
+replayed from a dead letter, doesn't store them twice. A row is needed as long as the queue has its operation: a
+succeeded refresh for 30 days, a dead letter for good. `planners/refresh-effect-pruner.ts` goes round the table, looking
+at 2,000 refreshes a minute, and deletes the rows whose operation is gone.
 
 ## Refresh settled notification
 

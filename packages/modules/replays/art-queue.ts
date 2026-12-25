@@ -57,14 +57,13 @@ export async function queueMatchArt(
   return queued.count === 1
 }
 
-// for a match somebody uploaded: queues art nobody asked for yet, and moves up art that waits with low priority. a
-// merged match is left alone, since the match it became holds the art
+// for a match somebody uploaded: queues art nobody asked for yet, and moves up art that waits with low priority
 export async function queueUploadedArt(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   matchId: string,
 ): Promise<void> {
   const [match] = await deps.database.sql<Array<{ artState: string }>>`
-    SELECT art_state AS "artState" FROM replays.matches WHERE id = ${matchId} AND merged_into IS NULL
+    SELECT art_state AS "artState" FROM replays.matches WHERE id = ${matchId}
   `
 
   if (match?.artState === 'none') {
@@ -152,7 +151,7 @@ export async function queueArtForFormat(transaction: TransactionSql, format: num
   // could leave each waiting on the other. a match nobody uploaded or opened is drawn when it is first opened instead
   await transaction`
     SELECT id FROM replays.matches AS match
-    WHERE art_format IS DISTINCT FROM ${format} AND timeline_key IS NOT NULL AND has_timeline AND merged_into IS NULL
+    WHERE art_format IS DISTINCT FROM ${format} AND timeline_key IS NOT NULL AND has_timeline
       AND ${isWaitedOn(transaction)}
     ORDER BY id
     FOR UPDATE
@@ -162,7 +161,7 @@ export async function queueArtForFormat(transaction: TransactionSql, format: num
     WITH queued AS (
       INSERT INTO replays.art_jobs (kind, match_id, patch)
       SELECT 'match', id, patch FROM replays.matches AS match
-      WHERE art_format IS DISTINCT FROM ${format} AND timeline_key IS NOT NULL AND has_timeline AND merged_into IS NULL
+      WHERE art_format IS DISTINCT FROM ${format} AND timeline_key IS NOT NULL AND has_timeline
         AND ${isWaitedOn(transaction)}
       ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
       RETURNING match_id

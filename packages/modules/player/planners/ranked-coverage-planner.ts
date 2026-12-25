@@ -1,4 +1,3 @@
-import { parseBoundedInteger } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { DueCoverageRefresh, RankedCoverageCandidate } from '../domain/ranked-coverage-policy'
 import {
@@ -8,10 +7,11 @@ import {
   rankedCoveragePolicy,
   summarizeCoverage,
 } from '../domain/ranked-coverage-policy'
-import type { FreshnessAttempt } from '../jobs/recently-viewed-refreshes'
+import type { FreshnessAttempt } from '../jobs/recent-refresh-attempts'
 import type { SourceUsage } from './player-name-verification'
 import { sourceBudgetOpen } from './player-name-verification'
 import { requirePlayerRefreshHistory } from './player-refresh-history'
+import { recorder } from './recorder'
 
 const dayMs = 24 * 60 * 60 * 1000
 // how long one read of the boards is worked through before the next; each pick is re-checked against the database
@@ -45,21 +45,7 @@ export function readRankedCoveragePlannerConfig(env: Record<string, string | und
     throw new Error('RANKED_COVERAGE_ENABLED must be true or false')
   }
 
-  const maxUsageRatio =
-    env.RANKED_COVERAGE_V0_MAX_USAGE_RATIO === undefined ? 0.5 : Number(env.RANKED_COVERAGE_V0_MAX_USAGE_RATIO)
-
-  if (!Number.isFinite(maxUsageRatio) || maxUsageRatio <= 0 || maxUsageRatio > 0.8) {
-    throw new Error('RANKED_COVERAGE_V0_MAX_USAGE_RATIO must be in (0, 0.8]')
-  }
-
-  const callSpacingMs = parseBoundedInteger(env.RANKED_COVERAGE_CALL_SPACING_MS, {
-    name: 'RANKED_COVERAGE_CALL_SPACING_MS',
-    fallback: 15_000,
-    minimum: 5_000,
-    maximum: 10 * 60 * 1000,
-  })
-
-  return { enabled: enabled === 'true', callSpacingMs, maxUsageRatio }
+  return { enabled: enabled === 'true', callSpacingMs: 15_000, maxUsageRatio: 0.5 }
 }
 
 export type RankedCoveragePlannerDependencies = {
@@ -88,21 +74,10 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
   requirePlayerRefreshHistory('ranked coverage planner', attemptHistoryDays)
 
   const now = deps.now ?? Date.now
+  const record = recorder(deps.telemetry)
   let due: DueCoverageRefresh[] = []
   let nextReloadAt = 0
   let nextRunAt = 0
-
-  const record = (write: (active: Telemetry) => void) => {
-    if (!deps.telemetry) {
-      return
-    }
-
-    try {
-      write(deps.telemetry)
-    } catch {
-      return
-    }
-  }
 
   async function readCoverage(): Promise<void> {
     const readAt = now()

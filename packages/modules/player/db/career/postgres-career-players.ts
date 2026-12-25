@@ -8,6 +8,7 @@ import type {
   V0CareerSnapshot,
 } from '../../domain/career-profile'
 import { CAREER_FRESHNESS_SECONDS, careerFreshness } from '../../domain/career-profile'
+import { republishToDiscovery } from '../discovery/republish-to-discovery'
 
 export type CanonicalCareerEffect = {
   operationId: string
@@ -452,16 +453,7 @@ export function createPostgresCareerPlayers(
           `
         }
 
-        await sql`
-          WITH version AS (
-            UPDATE players.discovery_state
-            SET source_version = source_version + 1
-            WHERE singleton
-            RETURNING source_version
-          )
-          INSERT INTO players.discovery_outbox (brawlhalla_id, source_version)
-          SELECT ${snapshot.brawlhallaId}, source_version FROM version
-        `
+        await republishToDiscovery(sql, [snapshot.brawlhallaId])
 
         return 'applied' as const
       })
