@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MoveChips } from '../src/components/match/page/moments/MoveChips'
+import { WeaponMark } from '../src/components/match/review/WeaponMark'
 import { WeaponIcon } from '../src/components/match/WeaponIcon'
 import { heldWeaponPictureUrls, weaponIconUrl } from '../src/components/match/weapon-icon'
 
@@ -33,5 +35,17 @@ describe('weapon icons', () => {
   test('an icon says its name unless the name stands beside it', () => {
     expect(renderToStaticMarkup(<WeaponIcon weapon="ProxMine" className="size-4" />)).toContain('alt="Mine"')
     expect(renderToStaticMarkup(<WeaponIcon weapon="ProxMine" className="size-4" isDecorative />)).toContain('alt=""')
+  })
+
+  test('a thing without an icon is named where only its icon would stand', () => {
+    expect(renderToStaticMarkup(<WeaponMark weapon="TablePiece" />)).toContain('table piece')
+  })
+
+  test('a chip with the name of its gadget has that name once', () => {
+    const chipOf = (weapon: string, code: string) =>
+      renderToStaticMarkup(<MoveChips hits={[{ code, weapon, damage: 10, offsetMs: 0, isTrue: false }]} attacker={1} />)
+
+    expect(chipOf('StickyBomb', 'Sticky Bomb')).toContain('alt=""')
+    expect(chipOf('Axe', 'nLight')).toContain('alt="Axe"')
   })
 })
