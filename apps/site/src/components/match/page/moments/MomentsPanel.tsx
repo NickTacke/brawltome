@@ -33,22 +33,17 @@ type MomentsPanelProps = {
 
 export type ReplayPlay = 'live' | 'coming' | 'none'
 
-const choice =
-  'flex h-7 shrink-0 cursor-pointer items-center rounded-md text-[0.8125rem] font-semibold transition-colors'
-
-function choiceLook(isOn: boolean): string {
-  return isOn ? 'bg-raised text-strong' : 'text-soft hover:text-strong'
-}
-
 type FilterProps = { options: MatchOptions; players: SummaryPlayer[]; drive: MomentDrive }
 
 // who landed the hits, and whether they took a stock
 function Filters({ options, players, drive }: FilterProps) {
   const { picks, setPicks } = drive
   const knockouts = options.result.find(({ key }) => key === 'ko')
+  const isOneOn = options.by.some((option) => isPicked(picks, option))
+  const areKnockoutsOn = knockouts !== undefined && isPicked(picks, knockouts)
 
   return (
-    <div className="mt-1 flex h-8 items-center gap-0.5 sm:max-lg:mt-0 sm:max-lg:flex-1">
+    <div className="mt-1 flex h-8 items-center pointer-coarse:h-11 sm:max-lg:mt-0 sm:max-lg:flex-1">
       {options.by.map((option) => {
         const player = players.find(({ slot }) => slot === option.slot)
 
@@ -59,18 +54,25 @@ function Filters({ options, players, drive }: FilterProps) {
             aria-pressed={isPicked(picks, option)}
             aria-label={`Hits by ${option.label}`}
             title={option.label}
-            className={`${choice} px-1 ${choiceLook(isPicked(picks, option))}`}
+            className={`flex h-full shrink-0 cursor-pointer items-center px-1 transition-opacity pointer-coarse:px-1.5 ${isOneOn && !isPicked(picks, option) ? 'opacity-40 hover:opacity-100' : ''}`}
             onClick={() => setPicks(toggled(picks, option))}
           >
-            {player ? <LegendMark player={player} slot={player.slot} className="size-5 rounded" isDecorative /> : null}
+            {player ? (
+              <LegendMark
+                player={player}
+                slot={player.slot}
+                className="size-5 rounded pointer-coarse:size-7"
+                isDecorative
+              />
+            ) : null}
           </button>
         )
       })}
       {knockouts ? (
         <button
           type="button"
-          aria-pressed={isPicked(picks, knockouts)}
-          className={`${choice} ml-auto px-2 ${choiceLook(isPicked(picks, knockouts))}`}
+          aria-pressed={areKnockoutsOn}
+          className={`ml-1.5 flex h-7 shrink-0 cursor-pointer items-center rounded-md px-2 text-[0.8125rem] font-semibold transition-colors pointer-coarse:h-11 pointer-coarse:px-3 ${areKnockoutsOn ? 'bg-raised text-strong' : 'text-soft hover:text-strong'}`}
           onClick={() => setPicks(toggled(picks, knockouts))}
         >
           KOs
@@ -80,11 +82,12 @@ function Filters({ options, players, drive }: FilterProps) {
   )
 }
 
+// how many there are, and which of them the replay is at
 function Counter({ place, count }: { place: number; count: number }) {
   return (
-    <span className="shrink-0 text-[0.8125rem] leading-none font-semibold text-strong tabular-nums">
-      {place >= 0 ? place + 1 : '–'}
-      <span className="font-normal text-soft"> / {count}</span>
+    <span className="shrink-0 text-[0.8125rem] leading-none text-soft tabular-nums">
+      {place >= 0 ? <span className="font-semibold text-strong">{place + 1} </span> : null}
+      {place >= 0 ? `/ ${count}` : count}
     </span>
   )
 }
@@ -125,13 +128,14 @@ export function MomentsPanel({ story, replay, drive, time, isStrip, play, search
 
   return (
     <section aria-label="Openings" ref={panelRef} className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-2 pt-2 pb-1 sm:max-lg:flex sm:max-lg:items-center sm:max-lg:gap-3">
+      <div className="shrink-0 px-2 pt-2 pb-1 max-lg:px-4 sm:max-lg:flex sm:max-lg:items-center sm:max-lg:gap-3">
         <div className="flex sm:max-lg:w-[26rem]">
           <SearchField
             search={search}
             players={players}
             picks={picks}
             onPicks={setPicks}
+            count={shown.length}
             counter={play === 'none' ? null : <Counter place={place} count={shown.length} />}
           />
         </div>
@@ -140,7 +144,7 @@ export function MomentsPanel({ story, replay, drive, time, isStrip, play, search
       <div
         {...ownScroll}
         ref={listRef}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-width:thin] max-lg:flex max-lg:snap-x max-lg:gap-1 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:[&>*]:w-60 max-lg:[&>*]:shrink-0 max-lg:[&>*]:snap-start"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-width:thin] max-lg:flex max-lg:snap-x max-lg:scroll-px-2 max-lg:gap-1 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:[&>*]:w-60 max-lg:[&>*]:shrink-0 max-lg:[&>*]:snap-start"
       >
         {shown.map((moment) => {
           const isCurrent = isFollowing && moment.index === progress.index

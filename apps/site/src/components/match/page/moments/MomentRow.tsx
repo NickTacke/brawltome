@@ -86,7 +86,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
   const { moment, players, isCurrent, landed, onPlay } = props
   const isPictured = props.hasPicture || moment.ko !== null
   const actor = players.find((player) => player.slot === (moment.attacker ?? moment.victim))
-  const room = `block w-full rounded-md px-2 text-left ${isPictured ? 'py-2' : 'py-1.5'}`
+  const room = `block w-full rounded-md px-2 text-left ${isPictured ? 'py-2 not-first:lg:mt-2' : 'py-1.5'}`
 
   const said = (
     <>
@@ -105,7 +105,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
             landed={moment.hits.length > 0 ? landed : null}
             isHit={props.isHit ?? undefined}
           />
-          {props.hasBeginning ? <Beginning moment={moment} players={players} /> : null}
+          {props.hasBeginning && !props.hasPicture ? <Beginning moment={moment} players={players} /> : null}
         </span>
         <span className="flex h-6 items-center">
           {moment.ko ? (
@@ -115,6 +115,8 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
           )}
         </span>
       </span>
+      {/* a card is too narrow for it beside the time */}
+      {props.hasBeginning && props.hasPicture ? <Beginning moment={moment} players={players} /> : null}
     </>
   )
 

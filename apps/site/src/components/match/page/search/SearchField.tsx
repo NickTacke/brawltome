@@ -18,6 +18,7 @@ type SearchFieldProps = {
   players: SummaryPlayer[]
   picks: SearchOption[]
   onPicks: (picks: SearchOption[]) => void
+  count: number
   // where the replay is in what is found, as a browser's own search says it
   counter: ReactNode
 }
@@ -40,7 +41,7 @@ function SheetButton({ search, hint }: { search: SearchMenuState; hint: string }
 }
 
 // the way into the list: pressed, it shows what the match holds, and typing narrows that
-export function SearchField({ search, players, picks, onPicks, counter }: SearchFieldProps) {
+export function SearchField({ search, players, picks, onPicks, count, counter }: SearchFieldProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const { isTouch, sheetRef } = useSearchSheet(search)
   const isPanelOpen = !isTouch && search.isOpen
@@ -69,7 +70,7 @@ export function SearchField({ search, players, picks, onPicks, counter }: Search
         </div>
         {counter}
       </div>
-      {isTouch ? <SearchSheet ref={sheetRef} search={search} players={players} /> : null}
+      {isTouch ? <SearchSheet ref={sheetRef} search={search} players={players} count={count} /> : null}
       {isPanelOpen ? (
         <div
           role="presentation"

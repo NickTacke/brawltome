@@ -5,6 +5,7 @@ import { LegendMark } from '../../LegendMark'
 import { weaponImageUrl } from '../../modules/weapon-image'
 import { weaponIconName } from '../../weapon-icon'
 import { weaponLabel } from '../../weapon-label'
+import { groundMoves } from './match-options'
 import type { MenuOption } from './menu-sections'
 import type { SearchGroup, SearchOption } from './search-option'
 import type { SearchMenuState } from './use-search-menu'
@@ -120,6 +121,30 @@ function Group({ name, options, isWide = false, ...shared }: GroupProps) {
   )
 }
 
+function isOnGround({ option }: MenuOption): boolean {
+  return groundMoves.includes(option.label)
+}
+
+// the moves of the weapon in hand, the ones on the ground beside the ones in the air
+function Moves({ moves, ...shared }: Shared & { moves: MenuOption[] }) {
+  const columns = [
+    { key: 'ground', entries: moves.filter(isOnGround) },
+    { key: 'air', entries: moves.filter((move) => !isOnGround(move)) },
+  ]
+
+  return (
+    <div role="group" aria-label="Moves" className={`p-1 ${twoColumns}`}>
+      {columns.map(({ key, entries }) => (
+        <div key={key} className="min-w-0">
+          {entries.map((entry) => (
+            <Row key={entry.option.key} {...entry} {...shared} />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // what this match can be searched for, with how many openings each leaves
 export function SearchMenu({ search, players }: Shared) {
   const { weapons, moves, result, began, on, found } = search.sections
@@ -140,13 +165,7 @@ export function SearchMenu({ search, players }: Shared) {
   return (
     <div id={searchMenuId} role="listbox" aria-label="Openings to show" className="divide-y divide-line/60">
       <WeaponTiles weapons={weapons} search={search} />
-      {moves.length > 0 ? (
-        <div role="group" aria-label="Moves" className={`p-1 ${twoColumns}`}>
-          {moves.map((entry) => (
-            <Row key={entry.option.key} {...entry} {...shared} />
-          ))}
-        </div>
-      ) : null}
+      {moves.length > 0 ? <Moves moves={moves} {...shared} /> : null}
       {result.length + began.length > 0 ? (
         <div className={`p-1 ${twoColumns}`}>
           <Group name="Result" options={result} {...shared} />

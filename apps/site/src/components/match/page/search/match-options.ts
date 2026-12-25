@@ -7,7 +7,7 @@ import { isFall, saidHitsOf } from '../match-story'
 import { killChancesOf } from '../player/kill-chances'
 import type { SearchOption } from './search-option'
 
-// a weapon with every move of it that landed, the most landed first
+// a weapon with every move of it that landed, always in the same order
 export type WeaponOptions = { weapon: SearchOption; moves: SearchOption[] }
 
 // everything a match's openings can be narrowed to. what never happened in it isn't there
@@ -91,6 +91,16 @@ const longNames: Record<string, string[]> = {
   dSig: ['down sig signature'],
 }
 
+// the order the moves of a weapon stand in, whatever landed most: the ones on the ground, then the ones in the air
+export const groundMoves = ['nLight', 'sLight', 'dLight', 'nSig', 'sSig', 'dSig']
+const moveOrder = [...groundMoves, 'nAir', 'sAir', 'dAir', 'Rec', 'GP', 'Throw']
+
+function placeOf(code: string): number {
+  const place = moveOrder.indexOf(code)
+
+  return place < 0 ? moveOrder.length : place
+}
+
 function moveOption(
   option: Pick<SearchOption, 'key' | 'label' | 'words' | 'weapon'>,
   isHit: (hit: StoryHit) => boolean,
@@ -153,12 +163,14 @@ function weaponOptionsOf(weapon: string, landed: Landed[]): WeaponOptions {
       { key: weapon, label, words: isGadget(weapon) ? [weapon, ...codes] : [weapon], weapon },
       (hit) => hit.weapon === weapon,
     ),
-    moves: codes.map((code) =>
-      moveOption(
-        { key: `${weapon} ${code}`, label: code, words: [...(longNames[code] ?? []), label, weapon], weapon },
-        (hit) => hit.weapon === weapon && hit.code === code,
+    moves: codes
+      .toSorted((left, right) => placeOf(left) - placeOf(right))
+      .map((code) =>
+        moveOption(
+          { key: `${weapon} ${code}`, label: code, words: [...(longNames[code] ?? []), label, weapon], weapon },
+          (hit) => hit.weapon === weapon && hit.code === code,
+        ),
       ),
-    ),
   }
 }
 
