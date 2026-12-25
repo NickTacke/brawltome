@@ -182,6 +182,27 @@ describe('recording a combo', () => {
     ])
   })
 
+  test('the check finds a window that begins too late, one that is gone, and a wrong count', () => {
+    const [[jumps], sairs] = recorded.windows
+    const [after4, ...others] = sairs
+    const late = { ...recorded, windows: [[jumps], [{ ...after4, first: after4.first + 1 }, ...others]] }
+    const gone = { ...recorded, windows: [[jumps], others] }
+    const [, jumpAt] = recorded.presses.map(({ at }) => at - recorded.openerHitAt)
+    const elsewhere = sairs.filter(({ after }) => after[0] !== jumpAt)
+
+    expect(problemsOf(late)).toEqual([`at 0%, sair after 4: step ${after4.first} holds as well`])
+    expect(problemsOf(gone)).toEqual(['at 0%, jump: step 4 has no window after it'])
+
+    expect(problemsOf({ ...recorded, windows: [[jumps], elsewhere] })).toEqual([
+      'its recording is pressed outside its own windows',
+      `at 0%, jump: step ${jumpAt} has no window after it`,
+    ])
+
+    expect(problemsOf({ ...recorded, openerHitAt: recorded.openerHitAt + 1 })).toContain(
+      `its opener doesn't hit last at step ${recorded.openerHitAt + 1}`,
+    )
+  })
+
   test('the list has the weapons in the order of the game, then what works earliest, then what is easiest', () => {
     const one = (id: string, change: Partial<ComboFile>): ComboFile => ({ ...recorded, id, ...change })
     const tight = [[{ after: [], first: 0, last: 9 }], [{ after: [], first: 0, last: 0 }]]
