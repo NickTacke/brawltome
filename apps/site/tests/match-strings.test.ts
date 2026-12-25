@@ -7,6 +7,7 @@ import { readPresses } from '../src/components/match/page/replay/presses'
 import type { Swings } from '../src/components/match/page/replay/swings'
 import { readSwings } from '../src/components/match/page/replay/swings'
 import type { FollowUpNode } from '../src/components/match/page/strings/follow-up-node'
+import { emptyNode } from '../src/components/match/page/strings/follow-up-node'
 import { landedStartersOf, readStarters } from '../src/components/match/page/strings/follow-up-tree'
 import { layoutStrands } from '../src/components/match/page/strings/strand-layout'
 import type { StringRun } from '../src/components/match/page/strings/string-run'
@@ -574,6 +575,15 @@ describe('layoutStrands', () => {
   const sizes = { runWidth: 20, curveWidth: 30, endWidth: 30, tailWidth: 100, rowHeight: 26, pitch: 5 }
   const layout = layoutStrands(sLight, sizes, () => 80)
   const strandsThat = (hasLanded: boolean) => layout.strands.filter((strand) => strand.hasLanded === hasLanded)
+
+  test('keeps no room for the icon of a thing that has none', () => {
+    const iconOf = (weapon: string) =>
+      layoutStrands(emptyNode(weapon, 'Throw'), sizes, () => 40).moves[0]?.hasWeaponIcon
+
+    expect(iconOf('ThrowAxe')).toBe(true)
+    expect(iconOf('StickyBomb')).toBe(true)
+    expect(iconOf('TablePiece1')).toBe(false)
+  })
 
   test('draws one strand per string and one link per try', () => {
     expect(layout.moves.map((move) => [move.codes.join('>'), move.x])).toEqual([
