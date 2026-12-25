@@ -63,5 +63,5 @@ test('a string says where they were free', () => {
     '',
   )
 
-  expect(text).toBe('dLight → sAir (free for 5 frames)28 damage, up to 128%')
+  expect(text).toBe('dLightsAirfree for 5 frames28 damage, up to 128%')
 })

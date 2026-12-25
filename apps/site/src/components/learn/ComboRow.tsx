@@ -1,5 +1,6 @@
 import type { ComboSummary } from '@brawltome/game-player'
 import { inputName } from '@brawltome/game-player'
+import { MoveChip } from './MoveChip'
 import { barOf, trueRangeOf } from './true-range'
 
 // the rows and the line over them
@@ -15,14 +16,15 @@ function Inputs({ inputs }: { inputs: string[] }) {
 
   return (
     <span className="flex items-center gap-1 text-[0.8125rem] leading-none whitespace-nowrap">
-      {placed.map(({ input, place }) => (
-        <span
-          key={place}
-          className={`flex h-6 items-center ${steps.has(input) ? 'px-0.75 text-soft' : 'bg-white/[0.09] px-1.5 font-semibold text-strong'}`}
-        >
-          {inputName(input)}
-        </span>
-      ))}
+      {placed.map(({ input, place }) =>
+        steps.has(input) ? (
+          <span key={place} className="px-0.75 text-soft">
+            {inputName(input)}
+          </span>
+        ) : (
+          <MoveChip key={place} move={input} />
+        ),
+      )}
     </span>
   )
 }
