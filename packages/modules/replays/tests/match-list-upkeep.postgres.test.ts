@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -8,10 +7,8 @@ import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob, createReplayJobs } from '../jobs'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
-import { uploadReplays } from '../upload'
 import { brokenLine, insightLine, timedLine } from './fixtures/insight-lines'
-import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const readPatchNotes = async () => []
@@ -61,21 +58,8 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   }
 
   // an operator's upload, parsed into a match
-  async function parsedMatch(line = insightLine()): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-
-    await complete(line)
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+  function parsedMatch(line = insightLine()): Promise<string> {
+    return storeParsedMatch(deps, report, line)
   }
 
   async function queueReparse(matchId: string): Promise<void> {

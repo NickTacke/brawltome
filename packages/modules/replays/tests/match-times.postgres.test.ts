@@ -5,7 +5,7 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { PatchReleaseDeps } from '../patch-release-upkeep'
 import { settlePatchesIfDue } from '../patch-release-upkeep'
 import { fakeReplay } from './fixtures/replays'
-import { replaysTestModules } from './testing'
+import { replaysTestModules, untilLockWait } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const now = new Date('2027-02-10T12:00:00.000Z')
@@ -75,17 +75,6 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
     `
 
     return { playedAt: match?.playedAt?.toISOString() ?? null, listedAt: match?.listedAt.toISOString() }
-  }
-
-  async function untilSomeoneWaits(): Promise<void> {
-    const [{ isWaiting }] = await database.sql<Array<{ isWaiting: boolean }>>`
-      SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted) AS "isWaiting"
-    `
-
-    if (!isWaiting) {
-      await Bun.sleep(5)
-      await untilSomeoneWaits()
-    }
   }
 
   test('is when it was played, on an old patch too', async () => {
@@ -184,7 +173,7 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
 
     const settled = settlePatchesIfDue(deps, now)
 
-    await untilSomeoneWaits()
+    await untilLockWait(database)
     mayCommit.resolve()
     await Promise.all([upload, settled])
 
