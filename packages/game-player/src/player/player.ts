@@ -26,7 +26,8 @@ export type PlayerEvents = {
   // how much of the game is in while it loads, in whole percents
   onLoaded: (percent: number) => void
   onCombo: (combo: Combo) => void
-  onPress: (index: number) => void
+  // which of the combo's inputs to light: the one its recording presses, or those the player did so far
+  onLit: (inputs: readonly number[]) => void
   onVerdict: (verdict: Verdict | null) => void
   onString: (string: StringSoFar) => void
   onError: (error: Error) => void
@@ -79,7 +80,7 @@ export class Player {
     this.options = options
     this.page = page
     this.screen = createScreen(canvas, comboId === undefined ? freePlayRoom : comboRoom, events.onError)
-    this.reel = createReel(this.screen, events.onPress)
+    this.reel = createReel(this.screen, events.onLit)
     this.observer = new IntersectionObserver(([entry]) => this.see(entry.isIntersecting), { threshold: visibleShare })
     this.observer.observe(canvas)
   }
@@ -188,7 +189,6 @@ export class Player {
     if (!this.isLiveShown) {
       this.isLiveShown = true
       this.screen.cut()
-      this.options.events.onPress(-1)
     }
 
     this.screen.show(moment, this.shown.art.art, nowMs)
@@ -302,12 +302,14 @@ export class Player {
       reader: art.reader,
       setup,
       moves: combo.moves,
+      inputs: combo.inputs,
       input: settings,
       onReady: () => {
         this.turn('playing')
         art.loadRest().catch((error: unknown) => this.tell(error))
       },
       onString: events.onString,
+      onDone: (count) => events.onLit(combo.inputs.slice(0, count).map((_, index) => index)),
       onVerdict: events.onVerdict,
       onStartOver: () => {
         this.screen.cut()

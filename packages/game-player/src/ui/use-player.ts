@@ -5,7 +5,7 @@ import { gamesOnPage } from '../player/game-on-page'
 import type { PlayerEvents, PlayerSettings } from '../player/player'
 import { Player } from '../player/player'
 import type { GamePlayerProps } from './props'
-import { afterState, afterVerdict, nothingYet } from './shown'
+import { afterVerdict, nothingYet } from './shown'
 import { useLatest } from './use-latest'
 import { mayPreload } from './visitor'
 
@@ -20,9 +20,9 @@ function settingsOf(props: GamePlayerProps): PlayerSettings {
   }
 }
 
-function lightInput(inputs: HTMLElement | null, pressed: number): void {
+function lightInputs(inputs: HTMLElement | null, lit: readonly number[]): void {
   inputs?.querySelectorAll('.btg-input').forEach((input, index) => {
-    input.toggleAttribute('data-on', index === pressed)
+    input.toggleAttribute('data-on', lit.includes(index))
   })
 }
 
@@ -55,11 +55,11 @@ export function usePlayer(props: GamePlayerProps) {
     }
 
     const events: PlayerEvents = {
-      onState: (state) => setShown((before) => afterState(before, state)),
+      onState: (state) => setShown((before) => ({ ...before, state })),
       onLoaded: (loadedPercent) => setShown((before) => ({ ...before, loadedPercent })),
       onCombo: (combo) => setShown((before) => ({ ...before, combo })),
       // without a render of the page each frame
-      onPress: (index) => lightInput(inputsRef.current, index),
+      onLit: (lit) => lightInputs(inputsRef.current, lit),
       onString: (string) => latest.current.onString?.(string),
       onError: (error) => latest.current.onError?.(error),
       onVerdict,

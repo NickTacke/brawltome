@@ -1,8 +1,8 @@
 import type { SyntheticEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { Inputs } from './ui/Inputs'
-import { Loading } from './ui/Loading'
 import { listenWhilePlaying } from './ui/listen-while-playing'
+import { PlayMark } from './ui/PlayMark'
 import type { GamePlayerProps } from './ui/props'
 import { statusText, trueText } from './ui/status-text'
 import { PLAYER_CSS } from './ui/styles'
@@ -10,19 +10,8 @@ import { usePlayer } from './ui/use-player'
 import { canPlay } from './ui/visitor'
 
 export function GamePlayer(props: GamePlayerProps) {
-  const {
-    combo,
-    state,
-    loadedPercent,
-    isYourTurn,
-    verdict,
-    score,
-    settings,
-    canvasRef,
-    inputsRef,
-    playerRef,
-    latestSettings,
-  } = usePlayer(props)
+  const { combo, state, loadedPercent, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } =
+    usePlayer(props)
 
   // the clicks react says are inside, which a menu elsewhere in the page can be too
   const [ownEvents] = useState(() => new WeakSet<Event>())
@@ -66,22 +55,20 @@ export function GamePlayer(props: GamePlayerProps) {
         }}
       >
         <canvas ref={canvasRef} />
-        <span className="btg-said btg-verdict" role="status" data-kind={verdict?.kind}>
+        <span className="btg-verdict" role="status" data-kind={verdict?.kind}>
           {verdict?.text}
         </span>
-        <Loading percent={loadedPercent} />
-        {isYourTurn && (
-          <span className="btg-said btg-cue" aria-hidden="true">
-            Your turn
-          </span>
-        )}
+        <PlayMark isActive={isActive} percent={loadedPercent} />
       </button>
       <figcaption className="btg-caption">
         {props.combo !== undefined && <Inputs listRef={inputsRef} inputs={inputs} keys={settings.keys} />}
         <span className="btg-note" role="status">
-          {statusText(state, score)}
+          {statusText(state, score, props.combo !== undefined)}
         </span>
         <span className="btg-note">{trueText(combo?.trueAt ?? [])}</span>
+        <span className="btg-heard" role="status">
+          {state === 'loading' && 'Loading the game'}
+        </span>
       </figcaption>
       {props.children}
     </figure>

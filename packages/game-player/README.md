@@ -12,9 +12,10 @@ import { GamePlayer } from '@brawltome/game-player'
 <GamePlayer gameUrl="https://games.example.com/11.00/" weapon="Hammer" opponent="dodges out" damage={60} />
 ```
 
-It loops the combo until someone clicks it. Then it stands still while the game loads, with how much of it is in, and
-the game goes on from the same start. It says whether the combo landed, how long they were free, or what went wrong.
-Escape or a click elsewhere gives the keys back to the page, and R starts over. On a phone it only shows the combo.
+It loops the combo until someone clicks it. Then it stands still while the ring in its middle fills with the loading
+game, and the game goes on from the same start. The keys below light up as they get through the combo, and it says
+whether the combo landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back
+to the page, and R starts over. On a phone it only shows the combo.
 
 In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
 back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where
@@ -49,7 +50,7 @@ Set these on the player or any parent.
 | `--btg-text`, `--btg-muted` | the text, and the text that matters less |
 | `--btg-background`, `--btg-radius` | behind the picture, and its corners |
 | `--btg-control` | the keys |
-| `--btg-accent` | the line around a player in use |
+| `--btg-accent` | the line around a player that has the keyboard's focus |
 | `--btg-good`, `--btg-bad` | a combo that landed, and one that dropped |
 
 ## One game for the whole page

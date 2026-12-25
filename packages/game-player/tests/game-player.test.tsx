@@ -149,23 +149,28 @@ test('a click plays, and a click elsewhere or escape gives the keys back', async
   expect(stateNow()).toBe('watching')
 })
 
-test('the picture says how much of the game is in', async () => {
+test('the ring fills with the game', async () => {
   const answerPercent = (percent: number) =>
     act(async () => {
       workers.at(-1)?.answer({ kind: 'loading', percent })
       await Bun.sleep(60)
     })
 
+  const leftToFill = () => Number(document.querySelector<SVGElement>('.btg-mark-arc')?.style.strokeDashoffset)
+
   show('http://game.test/loading/')
   comeIntoView()
   await click('.btg-picture')
-  expect(find('.btg-loading').textContent).toBe('Loading 0%')
+  expect(leftToFill()).toBe(100)
 
   await answerPercent(40)
-  expect(find('.btg-loading').textContent).toBe('Loading 40%')
+  expect(leftToFill()).toBe(66)
 
   await answerPercent(100)
-  expect(find('.btg-loading').textContent).toBe('Starting')
+  expect(leftToFill()).toBe(0)
+
+  await click('#elsewhere')
+  expect(leftToFill()).toBe(100)
 })
 
 test('a text field among the controls keeps its focus and its letters', async () => {

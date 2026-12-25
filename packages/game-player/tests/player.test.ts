@@ -74,7 +74,7 @@ beforeEach(() => {
     onState: mock(),
     onLoaded: mock(),
     onCombo: mock(),
-    onPress: mock(),
+    onLit: mock(),
     onVerdict: mock(),
     onString: mock(),
     onError: mock(),
@@ -153,29 +153,29 @@ test('a click waits for the files that are already on their way, unless they lef
 })
 
 test('the combo stands still while the game loads, and goes on when they leave', async () => {
-  const lit = () => events.onPress.mock.lastCall?.[0]
+  const lit = () => events.onLit.mock.lastCall?.[0]
   const { player } = open('pressed')
 
   // of one step, so its input is lit whenever it moves
   serve(async (id) => Response.json({ ...comboOf(id), presses: [{ at: 0, until: 2, buttons: 1 }] }))
   comeIntoView()
   await Bun.sleep(60)
-  expect(lit()).toBe(0)
+  expect(lit()).toEqual([0])
 
   player.play()
   await Bun.sleep(60)
-  expect(lit()).toBe(-1)
+  expect(lit()).toEqual([])
 
   worker.answer({ kind: 'loading', percent: 40 })
   await Bun.sleep(60)
   worker.answer({ kind: 'loading', percent: 70 })
   await Bun.sleep(60)
   expect(events.onLoaded.mock.calls).toEqual([[40], [70]])
-  expect(lit()).toBe(-1)
+  expect(lit()).toEqual([])
 
   player.leave()
   await Bun.sleep(60)
-  expect(lit()).toBe(0)
+  expect(lit()).toEqual([0])
 })
 
 test('says how much of the game is in from the click on, also what came in before it', async () => {

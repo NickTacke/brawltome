@@ -1,23 +1,30 @@
 // scoped by the btg- prefix. a site gives it other colours through the --btg- custom properties, on the player or any
 // parent
 export const PLAYER_CSS = `
-.btg { margin: 0; color: var(--btg-text, #e8e9ec); font-size: 15px; line-height: 22px; }
+.btg { position: relative; margin: 0; color: var(--btg-text, #e8e9ec); font-size: 15px; line-height: 22px; }
 .btg-picture { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--btg-radius, 8px); background: var(--btg-background, #0f1012); font: inherit; color: inherit; cursor: pointer; }
-.btg-picture:focus-visible, .btg[data-state='loading'] .btg-picture, .btg[data-state='playing'] .btg-picture { outline: 2px solid var(--btg-accent, #8ab4f8); outline-offset: 2px; }
+.btg-picture:focus-visible { outline: 2px solid var(--btg-accent, #8ab4f8); outline-offset: 2px; }
 .btg-picture canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: inherit; }
-.btg-said { position: absolute; inset: 7% 0 auto; text-align: center; font-size: 28px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; -webkit-text-stroke: 5px #0f1012; paint-order: stroke fill; pointer-events: none; }
+.btg-verdict { position: absolute; inset: 7% 0 auto; text-align: center; font-size: 28px; line-height: 34px; font-weight: 700; -webkit-text-stroke: 5px #0f1012; paint-order: stroke fill; pointer-events: none; }
 .btg-verdict[data-kind='landed'] { color: var(--btg-good, #34d399); }
 .btg-verdict[data-kind='dropped'] { color: var(--btg-bad, #f87171); }
-.btg-loading { position: absolute; inset: 0; border-radius: inherit; background: rgb(15 16 18 / 50%); opacity: 0; transition: opacity 150ms ease-out; pointer-events: none; }
-.btg[data-state='loading'] .btg-loading { opacity: 1; }
-.btg-loading .btg-said { opacity: 0; }
-.btg[data-state='loading'] .btg-loading .btg-said { opacity: 1; transition: opacity 150ms ease-out 300ms; }
-.btg-bar { display: block; width: min(240px, 50%); height: 4px; margin: 12px auto 0; border-radius: 2px; overflow: hidden; background: rgb(255 255 255 / 30%); }
-.btg-bar span { display: block; height: 100%; background: currentColor; transform-origin: left; }
-.btg-cue { opacity: 0; animation: btg-cue 1500ms ease-out; }
-.btg[data-state='playing'] .btg-input:first-child kbd { animation: btg-first 1500ms ease-out; }
-@keyframes btg-cue { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes btg-first { 0%, 70% { background: var(--btg-text, #e8e9ec); color: var(--btg-background, #0f1012); } }
+.btg-picture::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(15 16 18 / 30%); opacity: 0; transition: opacity 300ms ease-out; pointer-events: none; }
+.btg[data-state='loading'] .btg-picture::after { opacity: 1; transition-duration: 150ms; }
+.btg-mark { position: absolute; z-index: 1; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgb(15 16 18 / 78%); color: var(--btg-text, #e8e9ec); opacity: 0; transition: opacity 140ms ease-out, transform 140ms ease-out; pointer-events: none; }
+.btg-mark svg { position: absolute; transition: opacity 140ms ease-out; }
+.btg-mark-play { left: 14px; top: 13px; width: 18px; height: 18px; }
+.btg-mark-ring { inset: 0; opacity: 0; }
+.btg-mark-arc { transform: rotate(-90deg); transform-origin: center; stroke-linecap: butt; stroke-dasharray: 100; }
+.btg[data-state='loading'] .btg-mark { opacity: 1; }
+.btg:is([data-state='loading'], [data-state='playing']) .btg-mark-play { opacity: 0; }
+.btg:is([data-state='loading'], [data-state='playing']) .btg-mark-ring { opacity: 1; }
+.btg:is([data-state='loading'], [data-state='playing']) .btg-mark-arc { transition: stroke-dashoffset 300ms linear; }
+.btg:is([data-state='loading'], [data-state='playing']) .btg-mark-arc[data-last='true'] { transition: stroke-dashoffset 500ms ease-out; }
+.btg:is([data-state='watching'], [data-state='failed']) .btg-picture:focus-visible .btg-mark { opacity: 1; }
+.btg:is([data-state='watching'], [data-state='failed']) .btg-picture:active .btg-mark { transform: scale(0.94); }
+@media (hover: hover) {
+  .btg:is([data-state='watching'], [data-state='failed']) .btg-picture:hover .btg-mark { opacity: 1; }
+}
 .btg-caption { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin-top: 10px; align-content: start; }
 .btg-caption:has(.btg-inputs) { min-height: 58px; }
 .btg-inputs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; min-height: 28px; }
@@ -26,9 +33,10 @@ export const PLAYER_CSS = `
 .btg-input[data-on] kbd { background: var(--btg-text, #e8e9ec); color: var(--btg-background, #0f1012); }
 .btg-input span { margin-left: 4px; }
 .btg-note { color: var(--btg-muted, #9a9ea8); }
+.btg-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) {
   .btg-picture { cursor: default; }
-  .btg-input kbd, .btg-note[role='status'] { display: none; }
+  .btg-mark, .btg-input kbd, .btg-note[role='status'] { display: none; }
   .btg-input[data-on] { color: var(--btg-good, #34d399); }
 }
 `
