@@ -1,6 +1,7 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
 import type { ReplayClip, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { momentAddress } from '../link/moment-address'
 import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
 import type { Store } from '../viewer/time-store'
@@ -54,11 +55,16 @@ function replayFileOf({ id, replay }: MatchDetailContract): ReplayViewerProps['r
   return replay.available ? { href: `/match/${id}/replay`, fileName: replay.fileName } : undefined
 }
 
-type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
+type ReplayPageProps = {
+  match: MatchDetailContract
+  insights: MatchInsights
+  // the moment the replay waits at when the page opens, null for the start of the match
+  openAtMs?: number | null
+}
 
 // the match page round its replay: the stage first, with who played over it, the KOs on its seek line and
 // every opening beside it. what the match says about each player follows below
-export function ReplayPage({ match, insights }: ReplayPageProps) {
+export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors, retryTimeline } = useReplayAnswer(match, insights, art)
   const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
@@ -83,9 +89,10 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const [time] = useState(createTimeStore)
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
-  const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip })
+  const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip, openAtMs })
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
+  const momentLink = useCallback((timeMs: number) => momentAddress(location.origin, match.id, timeMs), [match.id])
 
   const searchRef = useRef<(() => void) | null>(null)
 
@@ -151,6 +158,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     clip={clip}
                     skip={skip}
                     replayFile={replayFile}
+                    momentLink={momentLink}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
                     timeline={timeline}

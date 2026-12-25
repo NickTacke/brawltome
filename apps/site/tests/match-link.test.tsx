@@ -4,6 +4,7 @@ import { createMemoryHistory, createRootRoute, createRouter, HeadContent, Router
 import { renderToString } from 'react-dom/server'
 import { matchMeta } from '../src/components/match/link/link-meta'
 import { linkWordsOf } from '../src/components/match/link/link-words'
+import { momentAddress, momentMsOf, parseMoment } from '../src/components/match/link/moment-address'
 import { matchDetailOf } from './match-fixtures'
 
 type Line = { name: string; legend: string; team?: number; deaths?: number; score?: number; isWinner?: boolean }
@@ -122,6 +123,28 @@ describe('what a match link says', () => {
   })
 })
 
+describe('the address of a moment', () => {
+  test('is exact enough to open on the same frame, and reads back as it was written', () => {
+    for (const step of [1, 77, 5082]) {
+      const timeMs = step * 16
+      const address = new URL(momentAddress('https://brawltome.app', 'x', timeMs))
+      const read = momentMsOf(parseMoment(Number(address.searchParams.get('t'))), 100_000)
+
+      expect(Math.round((read ?? 0) / 16)).toBe(step)
+    }
+  })
+
+  test('is the match’s own at its start', () => {
+    expect(momentAddress('https://brawltome.app', 'x', 0)).toBe('https://brawltome.app/match/x')
+  })
+
+  test('is left alone once the match was over', () => {
+    expect(momentMsOf(90, 80_000)).toBeNull()
+    expect(momentMsOf(undefined, 80_000)).toBeNull()
+    expect(momentMsOf(79, 80_000)).toBe(79_000)
+  })
+})
+
 type Tag = Record<string, string>
 
 function contentsOf(match: MatchDetailContract): Tag {
@@ -140,6 +163,17 @@ describe('the tags of a match link', () => {
       'og:image': picture,
       'twitter:image': picture,
       'twitter:card': 'summary_large_image',
+    })
+  })
+
+  test('lead to the moment the link was to', () => {
+    const tags = matchMeta(duelOf('a', 'b'), 83_460)
+
+    expect(tags).toContainEqual({ property: 'og:url', content: `https://brawltome.app/match/${base.id}?t=83.46` })
+
+    expect(tags).toContainEqual({
+      property: 'og:description',
+      content: 'Ranked 1v1 · Priya vs Lin Fei · at 1:23',
     })
   })
 

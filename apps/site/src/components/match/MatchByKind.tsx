@@ -5,9 +5,15 @@ import { LazyMatchPage } from './lazy-match-page'
 import { pageKindOf } from './match-page-model'
 import { ReplayPage } from './page/ReplayPage'
 
-type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isOldPage?: boolean }
+type MatchByKindProps = {
+  match: MatchDetailContract
+  isViewer?: boolean
+  isOldPage?: boolean
+  // the moment of the match its link is to
+  openAtMs?: number | null
+}
 
-export function MatchByKind({ match, isViewer = false, isOldPage = false }: MatchByKindProps) {
+export function MatchByKind({ match, isViewer = false, isOldPage = false, openAtMs = null }: MatchByKindProps) {
   const { insights } = match
 
   if (pageKindOf(match) !== 'review' || !insights) {
@@ -23,5 +29,5 @@ export function MatchByKind({ match, isViewer = false, isOldPage = false }: Matc
     )
   }
 
-  return <ReplayPage key={match.id} match={match} insights={insights} />
+  return <ReplayPage key={match.id} match={match} insights={insights} openAtMs={openAtMs} />
 }

@@ -33,7 +33,8 @@ gone with the rest of the control bar where there is nothing to play.
 ## Saving
 
 The viewer's save menu has everything there is to save: an mp4 of the whole match or of a clip, and the replay file. A
-match that can't play has no menu, so then the header links to the file. While a clip is picked the viewer
+match that can't play has no menu, so then the header links to the file. The menu also copies a link to the moment shown
+(`../link/`). While a clip is picked the viewer
 plays it over and over, and shows only the part of the timeline round it, with a frame to drag. Anything pressed
 meanwhile, such as a KO, an opening or the timeline itself, moves the clip there (`clips/saved-clip.ts`) instead of the
 replay.
