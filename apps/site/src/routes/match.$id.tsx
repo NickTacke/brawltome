@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { matchMeta } from '../components/match/link/link-meta'
-import { momentMsOf, parseMoment } from '../components/match/link/moment-address'
+import { linkedMomentOf, parseMoment } from '../components/match/link/moment-address'
 import { MatchByKind } from '../components/match/MatchByKind'
 import { useFreshMatch } from '../components/match/use-fresh-match'
 import { LoadError } from '../components/page-message/LoadError'
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/match/$id')({
   },
   head: ({ loaderData, match }) => ({
     meta: loaderData
-      ? matchMeta(loaderData, momentMsOf(match.search.t, loaderData.durationMs))
+      ? matchMeta(loaderData, linkedMomentOf(loaderData, match.search.t))
       : [{ title: 'Match | BrawlTome' }],
   }),
   notFoundComponent: MatchNotFound,
@@ -59,7 +59,7 @@ function MatchRoute() {
       match={match}
       isViewer={player === 'viewer'}
       isOldPage={page === 'old'}
-      openAtMs={momentMsOf(t, match.durationMs)}
+      openAtMs={linkedMomentOf(match, t)}
     />
   )
 }

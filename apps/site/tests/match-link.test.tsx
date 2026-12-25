@@ -134,6 +134,17 @@ describe('the address of a moment', () => {
     }
   })
 
+  // a replay that has played out stands on its last step, and an even number of ms can round up
+  test('opens on the end when it was copied there', () => {
+    for (const durationMs of [180_000, 102_096, 102_128]) {
+      const address = new URL(momentAddress('https://brawltome.app', 'x', durationMs))
+      const read = momentMsOf(parseMoment(Number(address.searchParams.get('t'))), durationMs)
+
+      expect(Math.round((read ?? 0) / 16)).toBe(durationMs / 16)
+      expect(read).toBeLessThanOrEqual(durationMs)
+    }
+  })
+
   test('is the match’s own at its start', () => {
     expect(momentAddress('https://brawltome.app', 'x', 0)).toBe('https://brawltome.app/match/x')
   })

@@ -83,6 +83,18 @@ describe('the head of a match page', () => {
     expect(headOf(match, { t: 99_999 })).toEqual({ meta: matchMeta(match) })
   })
 
+  test('says no moment of a match without a replay, but does while it is being read', () => {
+    const expired = {
+      ...matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null }),
+      timelinePath: null,
+    }
+
+    const read = { ...expired, art: { state: 'queued', manifestUrl: null, baseUrl: null } } as const
+
+    expect(headOf(expired, { t: 13.5 })).toEqual({ meta: matchMeta(expired) })
+    expect(headOf(read, { t: 13.5 })).toEqual({ meta: matchMeta(read, 13_500) })
+  })
+
   test('claims nothing of a match that is not there or did not load', () => {
     expect(headOf(undefined)).toEqual({ meta: [{ title: 'Match | BrawlTome' }] })
   })
