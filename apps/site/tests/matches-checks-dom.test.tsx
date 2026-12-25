@@ -1,43 +1,29 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import type { MyReplayContract } from '@brawltome/contracts'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act, useEffect } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import type { ListFilter, MatchesPage, Queue } from '../src/components/matches/matches-model'
 import { useChecksWhileReading } from '../src/components/matches/upload/use-checks-while-reading'
 import { useFreshPage } from '../src/components/matches/use-fresh-page'
+import { installDomRoot } from './dom'
 
 type SignedInPage = Extract<MatchesPage, { kind: 'signedIn' }>
 type LoadPage = Parameters<typeof useFreshPage>[2]
 
 const startedAt = new Date('2026-12-22T12:00:00.000Z')
 
-let root: Root
-let container: HTMLElement
+const dom = installDomRoot()
 let isHidden = false
 
 beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => isHidden })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 beforeEach(() => {
   jest.useFakeTimers({ now: startedAt })
   isHidden = false
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
 })
 
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
+afterEach(() => {
   jest.useRealTimers()
 })
 
@@ -75,7 +61,7 @@ function Checks({ routePage, loadPage }: { routePage: SignedInPage; loadPage: Lo
 async function show(loadPage: LoadPage): Promise<void> {
   const routePage = pageWith('waiting')
 
-  await act(async () => root.render(<Checks routePage={routePage} loadPage={loadPage} />))
+  await act(async () => dom.root.render(<Checks routePage={routePage} loadPage={loadPage} />))
 }
 
 async function pass(ms: number): Promise<void> {
@@ -100,13 +86,13 @@ describe('while a replay is read', () => {
     })
 
     await pass(3000)
-    expect([checks, container.textContent]).toEqual([1, 'waiting'])
+    expect([checks, dom.container.textContent]).toEqual([1, 'waiting'])
 
     await pass(3000)
-    expect(container.textContent).toBe('parsing')
+    expect(dom.container.textContent).toBe('parsing')
 
     await pass(3000)
-    expect(container.textContent).toBe('done')
+    expect(dom.container.textContent).toBe('done')
 
     await pass(60_000)
     expect(checks).toBe(3)
@@ -155,7 +141,7 @@ describe('a refresh from before another queue or text was picked', () => {
   async function narrow(filter: ListFilter, loadPage: LoadPage): Promise<void> {
     const routePage = { ...pageWith('done'), loadedAt: startedAt.toISOString() }
 
-    await act(async () => root.render(<Statuses routePage={routePage} filter={filter} loadPage={loadPage} />))
+    await act(async () => dom.root.render(<Statuses routePage={routePage} filter={filter} loadPage={loadPage} />))
   }
 
   beforeEach(() => {
@@ -176,7 +162,7 @@ describe('a refresh from before another queue or text was picked', () => {
     await pass(1000)
     await act(async () => firstRefresh?.())
 
-    expect([asked, container.textContent]).toEqual([['1v1'], 'waiting'])
+    expect([asked, dom.container.textContent]).toEqual([['1v1'], 'waiting'])
   })
 
   test('never puts the answer for an older text over the newer one', async () => {
@@ -193,10 +179,10 @@ describe('a refresh from before another queue or text was picked', () => {
 
     await search('kelpo', loadPage)
     await act(async () => answers[0]?.())
-    expect(container.textContent).toBe('done')
+    expect(dom.container.textContent).toBe('done')
 
     await act(async () => answers[1]?.())
-    expect(container.textContent).toBe('waiting')
+    expect(dom.container.textContent).toBe('waiting')
   })
 
   test('asks again when the queue changed before its answer came', async () => {
@@ -213,10 +199,10 @@ describe('a refresh from before another queue or text was picked', () => {
     await act(async () => void firstRefresh?.())
     await pick('1v1', loadPage)
     await act(async () => answers[0]?.())
-    expect(container.textContent).toBe('done')
+    expect(dom.container.textContent).toBe('done')
 
     await act(async () => answers[1]?.())
-    expect(container.textContent).toBe('waiting')
+    expect(dom.container.textContent).toBe('waiting')
   })
 
   test('is made up for when its answer is newer than the page of the queue picked', async () => {
@@ -225,9 +211,9 @@ describe('a refresh from before another queue or text was picked', () => {
     await pick('2v2', loadPage)
     await pass(1000)
     await act(async () => firstRefresh?.())
-    expect(container.textContent).toBe('parsing')
+    expect(dom.container.textContent).toBe('parsing')
 
     await pick('1v1', loadPage)
-    expect(container.textContent).toBe('waiting')
+    expect(dom.container.textContent).toBe('waiting')
   })
 })

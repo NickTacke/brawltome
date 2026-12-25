@@ -1,21 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, MatchSummaryContract, MyReplayContract } from '@brawltome/contracts'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
 import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
 import { replayStatusText } from '../src/components/matches/matches-model'
+import { matchPlayer, matchSummary } from './match-summary'
+import { renderAtAddress } from './render-in-router'
 
-async function renderInRouter(element: ReactNode, address = '/matches'): Promise<string> {
-  const rootRoute = createRootRoute({ component: () => element })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: [address] }) })
-
-  await router.load()
-
-  return renderToStaticMarkup(<RouterProvider router={router} />)
-}
+const renderInRouter = (element: ReactNode, address = '/matches') => renderAtAddress(address, element)
 
 function upload(overrides: Partial<MyReplayContract>): MyReplayContract {
   return {
@@ -81,37 +74,17 @@ const match: MatchDetailContract = {
 }
 
 function summary(overrides: Partial<MatchSummaryContract> = {}): MatchSummaryContract {
-  const player = (slot: number, brawlhallaId: number, name: string, deaths: number, isWinner: boolean) => ({
-    slot,
-    brawlhallaId,
-    name,
-    team: 0,
-    legendId: 3,
-    legendName: 'Ember',
-    legendKey: 'ember',
-    kos: 3 - deaths,
-    deaths,
-    damageDealt: 250,
-    score: null,
-    isWinner,
-  })
+  const players = [
+    matchPlayer(1001, { slot: 1, name: 'Alpha', kos: 2, damageDealt: 250 }),
+    matchPlayer(1002, { slot: 2, name: 'Bravo', damageDealt: 250, isWinner: false }),
+  ]
 
-  return {
-    id: match.id,
+  return matchSummary(match.id, players, {
     patch: '11.01',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 90_000,
     parsedAt: '2026-11-18T21:48:00.000Z',
     mapPictureUrl: 'https://art.brawltome.app/sheets/0a595e48e9f677f4.webp',
-    players: [player(1, 1001, 'Alpha', 1, true), player(2, 1002, 'Bravo', 3, false)],
     ...overrides,
-  }
+  })
 }
 
 const loadedAt = '2026-11-18T22:00:00.000Z'

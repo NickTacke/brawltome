@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, describe, expect, test } from 'bun:test'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
@@ -9,6 +8,7 @@ import type { SavedTheme } from '../src/components/theme/theme-storage'
 import { activeThemeStorageKey, readSavedThemes, savedThemesStorageKey } from '../src/components/theme/theme-storage'
 import type { ThemeDrafting } from '../src/components/theme/use-theme-draft'
 import { useThemeDraft } from '../src/components/theme/use-theme-draft'
+import { installDom } from './dom'
 
 const mine = { id: 'mine', name: 'Mine', colours: { page: '#101010', accent: '#ffc799' } }
 const vesper = themePresets.find(({ id }) => id === 'vesper') ?? themePresets[0]
@@ -45,18 +45,11 @@ function showStored(theme: SavedTheme): void {
   localStorage.setItem(activeThemeStorageKey, JSON.stringify({ id: theme.id, variables }))
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
+installDom()
 
 afterEach(() => {
   act(() => root.unmount())
   localStorage.clear()
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('the picker', () => {
