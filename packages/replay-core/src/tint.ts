@@ -93,9 +93,6 @@ export function damageColour(damage: number): number {
 const isBlinkOn = (timeMs: number) =>
   Math.floor(timeMs / RESPAWN_BLINK.onMs) % (RESPAWN_BLINK.periodMs / RESPAWN_BLINK.onMs) === 0
 
-// hasTints says whether a line records what the tint reads
-export const hasTints = (timeline: Timeline) => timeline.stepZeroTime !== undefined
-
 // tintAt is the tint the game draws a player with right after a step (a fractional step uses the step before), or
 // undefined for none, also for a line without the fields
 export function tintAt(timeline: Timeline, slot: string | number, step: number): Tint | undefined {

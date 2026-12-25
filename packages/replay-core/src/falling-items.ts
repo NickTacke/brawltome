@@ -1,7 +1,7 @@
 // a weapon in the air turns over and over: the game starts its Fall animation again whenever it plays out. the parser
 // holds the last frame there instead, so the turns it left out are put back here. no Node APIs
 
-type AnimationRun = [step: number, animation: number | null, frame: number, framesPerStep: number]
+import type { AnimationRun } from './animation.ts'
 
 const FALL = 'Fall'
 
