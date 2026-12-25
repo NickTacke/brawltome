@@ -127,6 +127,13 @@ describe('recording a combo', () => {
     expect(problemsOf(narrow)).toEqual(['at 0%, sair after 4: step 9 holds as well'])
   })
 
+  test('the check tells of an opener that never hits, and goes on', () => {
+    const problems = problemsOf({ ...recorded, inputs: ['jump', 'jump', 'gravity cancel'] })
+
+    expect(problems).toContain(`its opener doesn't hit last at step ${recorded.openerHitAt}`)
+    expect(problems).toContain("at 0%, pressed at 24, 32, 34, it doesn't hold against one who stands")
+  })
+
   test('the check plays every damage and the recording again', () => {
     const [proof] = recorded.provenAt
     const more = { trueAt: [...recorded.trueAt, 60], provenAt: [...recorded.provenAt, { ...proof, damage: 60 }] }

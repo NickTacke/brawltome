@@ -25,7 +25,7 @@ function* checkRecording(game: Game, combo: ComboFile): Problems {
     yield 'its presses give another recording'
   }
 
-  if (tryOnce(game, combo, at).hits[0].lastAt !== combo.openerHitAt) {
+  if (tryOnce(game, combo, at).hits.at(0)?.lastAt !== combo.openerHitAt) {
     yield `its opener doesn't hit last at step ${combo.openerHitAt}`
   }
 
