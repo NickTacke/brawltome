@@ -10,6 +10,7 @@ import { TopPlayers } from '../components/home/TopPlayers'
 import { usePickedSearch } from '../components/leaderboard/use-picked-search'
 import { useSlowNavigation } from '../components/use-slow-navigation'
 import { getMetaLegends, getMostPlayedLegends, getPatches, getTopGuilds, getTopPlayers } from '../server/home'
+import { siteOrigin } from '../site-origin'
 
 export const Route = createFileRoute('/')({
   validateSearch: parseBoardSearch,
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/')({
     return { board, guilds, mostPlayedLegends, metaLegends, patches }
   },
   // filters live in the address, so every board variant points search engines at the one home page
-  head: () => ({ links: [{ rel: 'canonical', href: 'https://brawltome.app/' }] }),
+  head: () => ({ links: [{ rel: 'canonical', href: `${siteOrigin}/` }] }),
   component: Home,
 })
 

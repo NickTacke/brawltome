@@ -1,4 +1,4 @@
-const siteOrigin = 'https://brawltome.app'
+import { siteOrigin } from '../site-origin'
 
 // only pages with their own content, the coming soon placeholders and the sign-in page stay out
 const listedPaths = ['/', '/leaderboard', '/leaderboard/guilds', '/queue', '/stats', '/matches', '/learn']

@@ -1,6 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { isNotFound } from '@tanstack/react-router'
 import { runWithStartContext } from '@tanstack/start-storage-context'
+import { matchMeta } from '../src/components/match/link/link-meta'
+import { matchDetailOf } from './match-fixtures'
 
 const server = await import('../src/server/replays')
 // taken out before the mock below replaces it
@@ -48,6 +50,24 @@ describe('the match address', () => {
     expect(read({ page: 'old' })).toEqual({ page: 'old' })
     expect(read({ player: 'viewer' })).toEqual({ player: 'viewer' })
     expect(read({ page: 'old', player: 'viewer' })).toEqual({ page: 'old', player: 'viewer' })
+  })
+})
+
+describe('the head of a match page', () => {
+  const headOf = (loaderData: unknown) => {
+    const { head } = Route.options as unknown as { head: (context: { loaderData: unknown }) => unknown }
+
+    return head({ loaderData })
+  }
+
+  test('names the match that was loaded', () => {
+    const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
+
+    expect(headOf(match)).toEqual({ meta: matchMeta(match) })
+  })
+
+  test('claims nothing of a match that is not there or did not load', () => {
+    expect(headOf(undefined)).toEqual({ meta: [{ title: 'Match | BrawlTome' }] })
   })
 })
 

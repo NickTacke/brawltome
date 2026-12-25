@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { LoadError } from '../components/LoadError'
+import { matchMeta } from '../components/match/link/link-meta'
 import { MatchByKind } from '../components/match/MatchByKind'
 import { useFreshMatch } from '../components/match/use-fresh-match'
 import { NotFound } from '../components/NotFound'
@@ -24,7 +25,7 @@ export const Route = createFileRoute('/match/$id')({
 
     return match
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.mapName ?? 'Match'} | BrawlTome` }] }),
+  head: ({ loaderData }) => ({ meta: loaderData ? matchMeta(loaderData) : [{ title: 'Match | BrawlTome' }] }),
   notFoundComponent: NotFound,
   errorComponent: MatchLoadError,
   component: MatchRoute,
