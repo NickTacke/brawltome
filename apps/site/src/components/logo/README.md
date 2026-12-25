@@ -10,4 +10,6 @@ The moving logo on Home and the sign-in page: the book floats a little, and the 
   on it by number.
 
 Only one can be on a page, because its colours have fixed ids. `public/images/logo.png` is the same logo at rest, for the
-readme and the Discord bot's messages.
+Discord bot's messages. The repository's readme shows `.github/logo-moving.svg`, 9 seconds of the movement in a loop, and
+the picture to visitors who ask for less motion. That file is drawn from `logo-frame.ts` by hand, so it needs a new
+export when the logo changes.

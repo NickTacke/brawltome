@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="apps/site/public/images/logo.png" alt="BrawlTome" width="400" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="apps/site/public/images/logo.png" />
+    <img src=".github/logo-moving.svg" alt="BrawlTome" width="400" />
+  </picture>
 </p>
 
 <p align="center">
@@ -8,7 +11,6 @@
 
 <p align="center">
   <a href="https://github.com/NickTacke/brawltome/actions/workflows/ci.yml"><img src="https://github.com/NickTacke/brawltome/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
-  <a href="https://deepwiki.com/NickTacke/brawltome"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/NickTacke/brawltome" alt="GPL-3.0 license" /></a>
 </p>
 
