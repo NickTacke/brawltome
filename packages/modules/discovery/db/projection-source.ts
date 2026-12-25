@@ -38,10 +38,6 @@ export function eagerClanSnapshot(snapshot: ClanProjectionSnapshot): Reconciliat
   return { owner: 'clan', stream: eagerStream(snapshot, (left, right) => left.clanId - right.clanId) }
 }
 
-export async function readEagerSnapshot(owned: OwnedSource): Promise<ReconciliationSnapshot> {
-  if (owned.owner === 'player') {
-    return eagerPlayerSnapshot(await owned.source.snapshot())
-  }
-
-  return eagerClanSnapshot(await owned.source.snapshot())
+export async function readClanSnapshot(source: ClanProjectionSource): Promise<ReconciliationSnapshot> {
+  return eagerClanSnapshot(await source.snapshot())
 }

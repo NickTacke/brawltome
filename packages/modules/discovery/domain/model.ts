@@ -50,8 +50,7 @@ export type ProjectionSnapshotStream<T> = {
 export interface PlayerProjectionSource {
   pendingEvents(limit: number): Promise<PlayerProjectionEvent[]>
   acknowledgeEvents(eventIds: string[]): Promise<void>
-  snapshot(): Promise<PlayerProjectionSnapshot>
-  withSnapshot?<T>(consume: (snapshot: ProjectionSnapshotStream<PlayerDiscoveryFact>) => Promise<T>): Promise<T>
+  withSnapshot<T>(consume: (snapshot: ProjectionSnapshotStream<PlayerDiscoveryFact>) => Promise<T>): Promise<T>
   lag(): Promise<number>
 }
 
