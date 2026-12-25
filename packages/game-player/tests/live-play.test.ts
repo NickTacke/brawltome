@@ -94,13 +94,21 @@ const tap = (code: string) => {
   window.dispatchEvent(new KeyboardEvent('keyup', { code }))
 }
 
-test('a game that is slow gets one picture at a time, with everything pressed meanwhile', () => {
+test('a press goes along with the next picture, also when the game has not answered the one before', () => {
+  live.picture(100, 1)
+  tap('KeyJ')
+  live.picture(116, 1)
+  expect(worker.asked.at(-1)).toMatchObject({ at: 116, held: { tapped: ['light'] } })
+})
+
+test('a game that is slower still gets everything pressed meanwhile once it answers', () => {
+  live.picture(84, 1)
   live.picture(100, 1)
   tap('KeyJ')
   live.picture(116, 1)
   tap('Space')
   live.picture(132, 1)
-  expect(worker.kinds().filter((kind) => kind === 'picture')).toHaveLength(1)
+  expect(worker.kinds().filter((kind) => kind === 'picture')).toHaveLength(2)
 
   worker.answer(answerWith(100))
   live.picture(148, 1)

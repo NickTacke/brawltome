@@ -4,7 +4,7 @@ import type { Answer, Ask, Held, Setup, Stepped } from './messages'
 import { startWorker } from './start-worker'
 
 export type Session = {
-  // whether the game is done with what it was asked, so a slow one is late and never runs behind
+  // whether the game can be asked for more, so a slow one is late and never runs far behind
   isFree: () => boolean
   // asks for the steps due at this picture, with what is held
   picture: (at: number, held: Held, speed: number) => void
@@ -13,6 +13,10 @@ export type Session = {
   reset: () => void
   leave: () => void
 }
+
+// after a key a browser may hold back messages until its next picture is drawn, the game's answer among them. so the
+// press goes along with that picture, answer or not
+const mostUnanswered = 2
 
 export type Holder = {
   setup: Setup
@@ -29,7 +33,7 @@ export type Holder = {
 export function createSharedGame(gameUrl: string, start: () => Worker = startWorker) {
   let worker: Worker | undefined
   let isReady = false
-  let isAsked = false
+  let unanswered = 0
   let loadedPercent = 0
   let holder: Holder | undefined
   let turn = 0
@@ -37,14 +41,22 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
   const errorOf = (message: string) => new Error(`play the game of ${gameUrl}: ${message}`)
 
   const ask = (asked: Ask) => {
-    isAsked = true
+    unanswered++
     worker?.postMessage(asked)
+  }
+
+  // what was asked before it doesn't count any more
+  const askAnew = (asked: (turn: number) => Ask) => {
+    turn++
+    unanswered = 0
+    ask(asked(turn))
   }
 
   const begin = () => {
     if (holder) {
-      turn++
-      ask({ kind: 'setup', setup: holder.setup, turn })
+      const { setup } = holder
+
+      askAnew((newTurn) => ({ kind: 'setup', setup, turn: newTurn }))
       holder.onReady()
     }
   }
@@ -77,7 +89,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
       return
     }
 
-    isAsked = false
+    unanswered--
 
     if (played.kind === 'stepped') {
       holder?.onStep(played)
@@ -112,7 +124,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
     const isPlaying = () => holder === own && isReady
 
     return {
-      isFree: () => isPlaying() && !isAsked,
+      isFree: () => isPlaying() && unanswered < mostUnanswered,
       picture: (at, held, speed) => {
         if (isPlaying()) {
           ask({ kind: 'picture', at, held, speed, turn })
@@ -128,8 +140,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
         }
 
         if (isStart) {
-          turn++
-          ask({ kind: 'setup', setup, turn })
+          askAnew((newTurn) => ({ kind: 'setup', setup, turn: newTurn }))
         } else {
           worker?.postMessage({ kind: 'change', setup, turn } satisfies Ask)
         }
@@ -138,8 +149,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
       },
       reset: () => {
         if (isPlaying()) {
-          turn++
-          ask({ kind: 'reset', turn })
+          askAnew((newTurn) => ({ kind: 'reset', turn: newTurn }))
         }
       },
       leave: () => {
