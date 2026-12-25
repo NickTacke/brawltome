@@ -259,6 +259,11 @@ export default defineConfig({
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
     {
+      // each name in a page's memory has one caller, who gets back what it put there
+      files: ['apps/site/src/components/matches/memory/use-kept-state.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
       // Object.create returns any, and the client view must inherit from the shared client
       files: ['packages/foundation/database.ts'],
       rules: { 'typescript/no-unsafe-return': 'off' },

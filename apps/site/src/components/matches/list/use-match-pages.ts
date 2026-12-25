@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { ListMatch, MatchList } from '../matches-model'
+import { useKeptState } from '../memory/use-kept-state'
 import { holdLine, matchesInView } from './hold-line'
 import type { FirstPage, LaterPages, LoadPage } from './match-pages'
 import { joinPages, openPages, versionOf } from './match-pages'
@@ -16,6 +17,12 @@ export type MatchPages<Match = ListMatch> = {
 
 type Shown<Match> = { first: FirstPage<Match>; later: LaterPages<Match>; showMoreCount: number }
 
+function nextFrame(): Promise<number> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(resolve)
+  })
+}
+
 function alone<Match extends { id: string }>(first: FirstPage<Match>): LaterPages<Match> {
   return { version: versionOf(first), pages: [] }
 }
@@ -28,20 +35,34 @@ export function useMatchPages<Match extends { id: string }>(
   loadPage: LoadPage<Match>,
   listElement: RefObject<HTMLElement | null>,
 ): MatchPages<Match> {
-  const [shown, setShown] = useState<Shown<Match>>(() => ({ first, later: alone(first), showMoreCount: 0 }))
+  const [shown, setShown] = useKeptState<Shown<Match>>('pages', () => ({
+    first,
+    later: alone(first),
+    showMoreCount: 0,
+  }))
+
   const [isLoading, setIsLoading] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
   // how many pages after the first the visitor asked for
-  const askedCount = useRef(0)
-  const pressCount = useRef(0)
+  const askedCount = useRef(shown.later.pages.length)
+  const pressCount = useRef(shown.showMoreCount)
   const lastLoad = useRef(0)
 
   const version = versionOf(first)
   const isCurrent = shown.later.version === version
   const opened = shown.later.pages
+  // the visitor came back to a list whose first page changed meanwhile
+  const isBack = useRef(!isCurrent)
 
   async function load() {
     const thisLoad = ++lastLoad.current
+
+    // the browser scrolls to where they were once the list is drawn. before that nothing is in view
+    if (isBack.current) {
+      isBack.current = false
+      await nextFrame()
+    }
+
     const wanted = { pageCount: askedCount.current, ids: matchesInView(listElement.current) }
     const later = await openPages(first, isCurrent ? opened : [], wanted, loadPage).catch(() => null)
 

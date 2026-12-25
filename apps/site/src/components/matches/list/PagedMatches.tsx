@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { useRef } from 'react'
 import { getMoreMatches } from '../../../server/replays'
 import type { ListFilter, ListName } from '../matches-model'
+import { Remembered } from '../memory/Remembered'
 import { EmptyList } from './EmptyList'
 import { FoundList } from './FoundList'
 import type { FirstPage } from './match-pages'
@@ -23,7 +24,13 @@ type PagedMatchesProps = {
 
 // a list and its Show more. another list, queue or search starts from its own first page
 export function PagedMatches(props: PagedMatchesProps) {
-  return <Pages key={`${props.name}-${props.filter.queue}-${props.filter.q}`} {...props} />
+  const listKey = `${props.name}-${props.filter.queue}-${props.filter.q}`
+
+  return (
+    <Remembered key={listKey} part={listKey}>
+      <Pages {...props} />
+    </Remembered>
+  )
 }
 
 type YourMatchesProps = ComponentProps<typeof SessionList> & Pick<FirstPage, 'found'>

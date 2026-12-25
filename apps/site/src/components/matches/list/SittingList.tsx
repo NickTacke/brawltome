@@ -13,7 +13,7 @@ import { useKeptKeys } from './use-kept-keys'
 type SittingSectionProps = { id: string; sitting: Sitting; now: Date; showMoreCount: number }
 
 function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps) {
-  const { isLong, isOpen, toggle } = useFold(sitting.matches, showMoreCount)
+  const { isLong, isOpen, toggle } = useFold(id, sitting.matches, showMoreCount)
   const { matches, players, isWhole } = sitting
   const lead = players[0]
 
