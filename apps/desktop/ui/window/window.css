@@ -61,9 +61,20 @@ body {
 }
 
 .window .title-icon {
-  width: 14px;
+  width: 16px;
   height: 16px;
-  object-fit: contain;
+  /* the tray's pictures, so each display scale gets one drawn for its size */
+  background:
+    center / contain no-repeat
+    image-set(
+      url("../../app/icons/tray/16.png") 1x,
+      url("../../app/icons/tray/20.png") 1.25x,
+      url("../../app/icons/tray/24.png") 1.5x,
+      url("../../app/icons/tray/28.png") 1.75x,
+      url("../../app/icons/tray/32.png") 2x,
+      url("../../app/icons/tray/40.png") 2.5x,
+      url("../../app/icons/tray/48.png") 3x
+    );
 }
 
 .window .title {
