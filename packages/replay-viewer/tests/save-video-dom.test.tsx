@@ -293,6 +293,33 @@ describe('saving a video', () => {
     expect(rows()).toEqual(['Replay file'])
   })
 
+  test('copies a link to the moment the menu was opened at', async () => {
+    const copied: string[] = []
+    const write = spyOn(navigator.clipboard, 'writeText').mockImplementation(async (text) => void copied.push(text))
+
+    const linkRow = () => container.querySelector('button.btv-save-row')
+    const momentLink = (timeMs: number) => `https://example.com/replays/1?t=${timeMs / 1000}`
+
+    const handle = await show({ defaultStep: 100, momentLink })
+
+    await press('Save')
+    expect(linkRow()?.textContent).toBe('Link to 0:01Copy')
+
+    // the match plays on meanwhile
+    act(() => handle.current?.seek(400))
+    await act(async () => linkRow()?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+
+    expect(copied).toEqual(['https://example.com/replays/1?t=1.6'])
+    expect(linkRow()?.textContent).toBe('Link copied')
+    expect(container.querySelector('.btv-save-rows [role=status]')?.textContent).toBe('Link copied')
+
+    write.mockRejectedValueOnce(new Error('not allowed'))
+    await act(async () => linkRow()?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    expect(linkRow()?.textContent).toBe("Couldn't copy")
+
+    write.mockRestore()
+  })
+
   test("offers the match's own file while the match is still loading", async () => {
     await act(async () => {
       container = document.createElement('div')

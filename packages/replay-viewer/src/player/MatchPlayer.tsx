@@ -48,7 +48,7 @@ import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
 import type { SeekTrack } from '../ui/PageTrack'
-import type { ReplayFile } from '../ui/SaveMenu'
+import type { MomentLink, ReplayFile } from '../ui/SaveMenu'
 import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
@@ -116,6 +116,9 @@ export type ViewOptions = {
   onClipChange?: (clip: Stretch | null) => void
   // the match's own .replay file, for a page that has it: one more row in the save menu
   replayFile?: ReplayFile
+  // the address that opens the match at a time, in ms from its first step, for a page that has one: a row in the save
+  // menu that copies the link to the moment shown
+  momentLink?: MomentLink
   // the replay failing to load, the art failing, a video that can't be saved or a draw call throwing
   onError?: (error: Error) => void
   // whether the match's art is there, for a page that draws pictures with drawStill
@@ -612,6 +615,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       moments={moments}
       drawMoment={drawMoment}
       replayFile={props.replayFile}
+      momentLink={props.momentLink}
     />
   ) : null
 
