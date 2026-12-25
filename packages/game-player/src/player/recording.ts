@@ -13,11 +13,10 @@ const litSteps = 9
 
 export function createRecording(combo: Combo, reader: LookReader) {
   const matches: Match[] = []
-  // free play is shown without any
-  const hasMoves = combo.moves.length > 0
 
+  // without the weapons on the ground, as one would drop and be gone again every time it starts over
   for (const look of combo.looks) {
-    matches.push(reader.matchOf(look, { before: matches.at(-1), hasCrates: !hasMoves }))
+    matches.push(reader.matchOf(look, { before: matches.at(-1) }))
   }
 
   const movements = new Map<number, Match>()
@@ -33,8 +32,8 @@ export function createRecording(combo: Combo, reader: LookReader) {
   }
 
   const lastIndex = matches.length - 1
-  // standing about goes on without a pause
-  const lingerSteps = hasMoves ? comboLingerSteps : 0
+  // what free play shows has no moves, and standing about goes on without a pause
+  const lingerSteps = combo.moves.length > 0 ? comboLingerSteps : 0
 
   return {
     matches,
