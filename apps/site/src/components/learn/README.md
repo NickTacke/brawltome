@@ -11,5 +11,7 @@ try is judged are in [`packages/game-player`](../../../../../packages/game-playe
 - `TrainingRoom.tsx` is what goes under the picture without a combo, and `PlaySettings.tsx` holds for all of them.
   `play-choices.ts` has their options and what they start at.
 
+The list is beside the picture while the page is at least 58rem wide, and below it in a narrower one.
+
 On a touch screen nobody plays, so there is only the picture and the combos. Without an address for the game's files, or
 while they can't be reached, the page says it is coming soon (`server/load-learn.ts`).

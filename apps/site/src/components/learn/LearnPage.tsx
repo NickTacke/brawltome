@@ -16,9 +16,11 @@ type LearnPageProps = LearnPageData & { search: LearnSearch; onPick: (search: Le
 // the list goes beside the picture where both have room. the picture leaves enough of the window's height for the title
 // and what is under it, and the last row takes what the list is longer
 const sideBySide =
-  '@min-[68rem]:grid @min-[68rem]:grid-cols-[clamp(40rem,min(63.3rem,(100dvh-24rem)*16/9),100%-28rem)_minmax(0,1fr)] @min-[68rem]:grid-rows-[auto_auto_1fr] @min-[68rem]:gap-x-12'
+  '@min-[58rem]:grid @min-[58rem]:grid-cols-[clamp(30rem,min(63.3rem,(100dvh-24rem)*16/9),100%-28rem)_minmax(0,1fr)] @min-[58rem]:grid-rows-[auto_auto_1fr] @min-[58rem]:gap-x-12'
 
-const besidePicture = 'mt-6 @min-[68rem]:mt-0 @min-[68rem]:col-start-2 @min-[68rem]:row-span-3 @min-[68rem]:row-start-1'
+// under the picture the list stays narrow, so a bar is next to its combo
+const listPlace =
+  'mt-6 max-w-[35rem] @min-[58rem]:mt-0 @min-[58rem]:max-w-none @min-[58rem]:col-start-2 @min-[58rem]:row-span-3 @min-[58rem]:row-start-1'
 
 export function LearnPage({ gameUrl, combos, search, onPick }: LearnPageProps) {
   const [playChoices, setPlayChoices] = useState(firstPlayChoices)
@@ -55,7 +57,7 @@ export function LearnPage({ gameUrl, combos, search, onPick }: LearnPageProps) {
         className={`border-t border-line/60 pt-6 ${sideBySide}`}
       >
         {isRoom && <TrainingRoom string={string} choices={roomChoices} onChange={setRoomChoices} />}
-        <div className={besidePicture}>
+        <div className={listPlace}>
           <ComboList combos={combos} choice={choice} onPick={pick} />
           <PlaySettings choices={playChoices} onChange={setPlayChoices} />
         </div>
