@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from 'bun:test'
 import { isNotFound } from '@tanstack/react-router'
 import { runWithStartContext } from '@tanstack/start-storage-context'
 import { matchMeta } from '../src/components/match/link/link-meta'
+import { replayPreloads } from '../src/components/match/replay-preloads'
 import { matchDetailOf } from './match-fixtures'
 
 const server = await import('../src/server/replays')
@@ -65,22 +66,27 @@ describe('the head of a match page', () => {
   type HeadContext = { loaderData: unknown; match: { search: { t?: number } } }
 
   const headOf = (loaderData: unknown, search = {}) => {
-    const { head } = Route.options as unknown as { head: (context: HeadContext) => unknown }
+    const { head } = Route.options as unknown as {
+      head: (context: HeadContext) => { meta: unknown; links: unknown }
+    }
 
     return head({ loaderData, match: { search } })
   }
 
+  const metaOf = (loaderData: unknown, search = {}) => headOf(loaderData, search).meta
+  const linksOf = (loaderData: unknown, search = {}) => headOf(loaderData, search).links
+
   test('names the match that was loaded', () => {
     const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
 
-    expect(headOf(match)).toEqual({ meta: matchMeta(match) })
+    expect(metaOf(match)).toEqual(matchMeta(match))
   })
 
   test('says which moment the link is to, unless the match was over by then', () => {
     const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
 
-    expect(headOf(match, { t: 13.5 })).toEqual({ meta: matchMeta(match, 13_500) })
-    expect(headOf(match, { t: 99_999 })).toEqual({ meta: matchMeta(match) })
+    expect(metaOf(match, { t: 13.5 })).toEqual(matchMeta(match, 13_500))
+    expect(metaOf(match, { t: 99_999 })).toEqual(matchMeta(match))
   })
 
   test('says no moment of a match without a replay, but does while it is being read', () => {
@@ -91,12 +97,21 @@ describe('the head of a match page', () => {
 
     const read = { ...expired, art: { state: 'queued', manifestUrl: null, baseUrl: null } } as const
 
-    expect(headOf(expired, { t: 13.5 })).toEqual({ meta: matchMeta(expired) })
-    expect(headOf(read, { t: 13.5 })).toEqual({ meta: matchMeta(read, 13_500) })
+    expect(metaOf(expired, { t: 13.5 })).toEqual(matchMeta(expired))
+    expect(metaOf(read, { t: 13.5 })).toEqual(matchMeta(read, 13_500))
+  })
+
+  test('has the browser fetch the replay early, except on the old page, which plays it another way', () => {
+    const none = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
+    const match = { ...none, timelinePath: '/match/duel-a/timeline', mapPictureUrl: null }
+
+    expect(linksOf(match)).toEqual(replayPreloads(match))
+    expect(linksOf(match)).toHaveLength(1)
+    expect(linksOf(match, { page: 'old' })).toEqual([])
   })
 
   test('claims nothing of a match that is not there or did not load', () => {
-    expect(headOf(undefined)).toEqual({ meta: [{ title: 'Match | BrawlTome' }] })
+    expect(metaOf(undefined)).toEqual([{ title: 'Match | BrawlTome' }])
   })
 })
 
