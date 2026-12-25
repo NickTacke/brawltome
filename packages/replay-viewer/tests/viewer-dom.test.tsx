@@ -1710,6 +1710,43 @@ describe('the control bar', () => {
     expect(ticks[0]?.style.left).toBe(`${(400 / 625) * 100}%`)
   })
 
+  test('goes to the next KO and back with a button too, as far as there are any', () => {
+    const { handle } = render({ defaultStep: 10 })
+
+    expect(button('Previous KO').getAttribute('aria-disabled')).toBe('true')
+    act(() => button('Next KO').click())
+    expect(stepOf(handle)).toBe(400 - 125)
+    expect(button('Next KO').getAttribute('aria-disabled')).toBe('true')
+
+    act(() => handle.current?.seek(500))
+    act(() => button('Previous KO').click())
+    expect(stepOf(handle)).toBe(400 - 125)
+  })
+
+  test("goes to the page's own stops where it has them, by button and by key", () => {
+    const skipped: number[] = []
+
+    const skip = {
+      previousLabel: 'Previous opening',
+      nextLabel: 'Next opening',
+      hasPrevious: false,
+      hasNext: true,
+      onSkip: (direction: number) => skipped.push(direction),
+    }
+
+    const { handle, rerender } = render({ defaultStep: 10, skip })
+
+    act(() => button('Next opening').click())
+    act(() => button('Previous opening').click())
+    button('Play').focus()
+    press('p')
+    expect(skipped).toEqual([1, -1])
+    expect(stepOf(handle)).toBe(10)
+
+    rerender({ skip: false })
+    expect(container.querySelector('.btv-skips')).toBeNull()
+  })
+
   test('N jumps to two seconds before the next KO, P back', () => {
     const { handle } = render({ defaultStep: 10 })
 

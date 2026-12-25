@@ -173,6 +173,7 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
+| `skip` | `ReplaySkip \| false` | KOs, or `markers` | what the two buttons after play and N and P go to, for a page with stops of its own: `{ previousLabel, nextLabel, hasPrevious, hasNext, onSkip }`. `onSkip(-1)` goes back and `onSkip(1)` on. `false` leaves the buttons out |
 | `track` | `boolean \| ReactElement` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children`, or an element to stand in its place. On a stage of 560 px or less that element is the stage's bottom edge |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
@@ -364,7 +365,7 @@ itself.
 | Shift + ← → | one second |
 | J, L | five seconds |
 | Home, End | start, end |
-| N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back |
+| N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back. The two buttons after play do the same |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | Tab, held | the whole `names`, as in the game |
