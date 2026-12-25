@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import type { StringSoFar } from '@brawltome/game-core'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { Tried } from '../src/combo/attempt'
 import type { Stepped } from '../src/game/messages'
 import { createSharedGame } from '../src/game/shared-game'
 import { DEFAULT_KEYS } from '../src/input/buttons'
@@ -59,12 +60,12 @@ const answerWith = (at: number | null, strings: StringSoFar[] = [], moment = mom
   owed: 0,
 })
 
-function begin(moves: string[]): LivePlay {
+function begin(tried: Tried): LivePlay {
   const begun = startLivePlay({
     game: createSharedGame('http://game.test/', () => worker),
     reader,
     setup: { weapon: 'Sword', damage: 0, opponent: 'stands' },
-    tried: { moves, inputs: moves },
+    tried,
     input: () => ({ keys: DEFAULT_KEYS, isNeutralFirst: true }),
     ...events,
     ...errors,
@@ -83,7 +84,7 @@ beforeEach(() => {
 
   worker = new FakeWorker()
 
-  live = begin(['dlight'])
+  live = begin({ inputs: ['dlight'], moves: ['dlight'] })
 })
 
 afterEach(() => live.leave())
@@ -121,6 +122,35 @@ test('what was hit before a start over is no part of the next try', () => {
   expect(events.onVerdict).toHaveBeenCalledWith({ kind: 'landed', text: 'Landed' })
 })
 
+test('the presses the game had are judged by the windows of the combo', () => {
+  live.leave()
+  worker = new FakeWorker()
+
+  live = begin({
+    inputs: ['dlight', 'jump', 'sair'],
+    moves: ['dlight', 'sair'],
+    windows: [[{ after: [], first: 4, last: 6 }], [{ after: [4], first: 4, last: 8 }]],
+  })
+
+  live.picture(100, 1)
+
+  worker.answer({
+    ...answerWith(100, [landed], momentAt(10)),
+    events: [attack(2, 'SwordDown')],
+    presses: [
+      { step: 2, buttons: ['light'], held: ['down', 'light'] },
+      { step: 10, buttons: ['jump'], held: ['right', 'jump'] },
+    ],
+  })
+
+  expect(events.onVerdict).not.toHaveBeenCalled()
+
+  // they have been free for long enough
+  live.picture(116, 1)
+  worker.answer(answerWith(116, [], momentAt(40)))
+  expect(events.onVerdict).toHaveBeenCalledWith({ kind: 'dropped', text: 'Jump 3 frames early' })
+})
+
 test('what they did of the combo counts from every start over', () => {
   live.picture(100, 1)
   worker.answer({ ...answerWith(100), events: [attack(9, 'SwordDown')] })
@@ -146,7 +176,7 @@ test('a knockout ends a try at a combo, but not free play', () => {
 
   live.leave()
   worker = new FakeWorker()
-  live = begin([])
+  live = begin({ inputs: [], moves: [] })
   events.onStartOver.mockClear()
 
   knockOut(live)
@@ -163,7 +193,7 @@ test('weapons on the ground show in free play, not in a try at a combo', () => {
 
   live.leave()
   worker = new FakeWorker()
-  live = begin([])
+  live = begin({ inputs: [], moves: [] })
   expect(matchOf.mock.lastCall?.[1]).toMatchObject({ hasCrates: true })
   matchOf.mockRestore()
 })

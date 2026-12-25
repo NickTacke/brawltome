@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ReactNode } from 'react'
 import { act } from 'react'
@@ -7,7 +7,10 @@ import type { Root } from 'react-dom/client'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { GamePlayer } from '../src/GamePlayer'
+import { createLookReader } from '../src/picture/match-of-look'
+import { gamesOnPage } from '../src/player/game-on-page'
 import { FakeWorker } from './support/fake-worker'
+import { lookAt } from './support/look'
 
 type Answering = (url: string) => Promise<Response>
 
@@ -148,6 +151,54 @@ test('a click plays, and a click elsewhere or escape gives the keys back', async
   })
 
   expect(stateNow()).toBe('watching')
+})
+
+test('the keys and the button name the moves as players write them', async () => {
+  const names = {
+    cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
+    animations: [],
+    objectAnimations: [],
+    objectLooks: [],
+    bytes: {},
+  }
+
+  const art = {
+    art: { drawPlayer: () => true, loadAnimations: async () => {} },
+    reader: createLookReader(names, []),
+    loadMatches: async () => {},
+    loadWeapon: async () => {},
+    loadRest: async () => {},
+  }
+
+  const inputs = ['dlight', 'jump', 'gravity cancel', 'sair']
+  const page = gamesOnPage.join('http://game.test/names/')
+  const join = spyOn(gamesOnPage, 'join').mockReturnValue({ ...page, art: async () => art })
+
+  answering = async () =>
+    Response.json({
+      id: 'one',
+      weapon: 'Sword',
+      damage: 0,
+      inputs,
+      moves: [],
+      trueAt: [],
+      presses: [],
+      looks: [lookAt({ step: 1 })],
+    })
+
+  show('http://game.test/names/')
+
+  await act(async () => {
+    comeIntoView()
+    await Bun.sleep(5)
+  })
+
+  join.mockRestore()
+
+  const named = [...document.querySelectorAll('.btg-input > span')].map((name) => name.textContent)
+
+  expect(named).toEqual(['dLight', 'jump', 'GC', 'sAir'])
+  expect(find('.btg-picture').getAttribute('aria-label')).toBe('Play dLight, jump, GC, sAir')
 })
 
 test('the ring fills with the game', async () => {

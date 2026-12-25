@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
 import type { ArtAdapter, OnDemandArt } from '@brawltome/match-drawing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { Stepped } from '../src/game/messages'
 import { createSharedGame } from '../src/game/shared-game'
 import { DEFAULT_KEYS } from '../src/input/buttons'
 import type { GameArt } from '../src/picture/game-art'
@@ -201,6 +202,40 @@ test('what they did of the combo is lit, until they leave', async () => {
 
   player.leave()
   expect(events.onLit).toHaveBeenLastCalledWith([])
+})
+
+test("a miss is judged by the windows of the combo's file", async () => {
+  const { player } = open('measured')
+
+  serve(async (id) =>
+    Response.json({
+      ...comboOf(id),
+      inputs: ['dlight', 'jump', 'sair'],
+      moves: ['dlight', 'sair'],
+      windows: [[{ after: [], first: 4, last: 6 }], [{ after: [4], first: 4, last: 8 }]],
+    }),
+  )
+
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+
+  const dlight = { at: 9, lastAt: 9, move: 'dlight', isTrue: true, freeSteps: 0 }
+
+  const stepped: Stepped = {
+    kind: 'stepped',
+    moment: momentAt(9),
+    strings: [{ hits: [dlight], damage: 9, totalDamage: 9 }],
+    events: [attack(2, 'SwordDown')],
+    presses: [{ step: 8, buttons: ['jump'], held: ['jump'] }],
+    turn: worker.turn(),
+    at: null,
+    owed: 0,
+  }
+
+  worker.answer(stepped)
+  worker.answer({ ...stepped, moment: momentAt(40), strings: [], events: [], presses: [] })
+  expect(events.onVerdict).toHaveBeenLastCalledWith({ kind: 'dropped', text: 'Jump 5 frames early' })
 })
 
 test('says how much of the game is in from the click on, also what came in before it', async () => {
