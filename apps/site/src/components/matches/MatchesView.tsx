@@ -2,8 +2,9 @@ import { getMatchesPage } from '../../server/replays'
 import { ComingSoonPage } from '../coming-soon/ComingSoonPage'
 import { HeadAction, UploadAction } from './head/HeadActions'
 import { MatchesHead } from './head/MatchesHead'
+import { FailedList } from './list/FailedList'
 import { PagedMatches } from './list/PagedMatches'
-import type { ListFilter, MatchesPage, ViewName } from './matches-model'
+import type { ListFilter, LoadedPage, MatchesPage, ViewName } from './matches-model'
 import { hiddenInList, readyMatchesOf, uploadsInView, viewsOf } from './matches-model'
 import { OlderMatches } from './older/OlderMatches'
 import { SearchStatus } from './search/SearchStatus'
@@ -13,6 +14,7 @@ import { PendingUploads } from './upload/PendingUploads'
 import { useChecksWhileReading } from './upload/use-checks-while-reading'
 import { useReplayUpload } from './upload/use-replay-upload'
 import { useFreshPage } from './use-fresh-page'
+import { useForgetFailure, useLoadAgain } from './use-load-again'
 
 // as wide as the stats page and the leaderboards, centred by margin: a translate would hold fixed children in the page
 const widePage =
@@ -21,12 +23,21 @@ const widePage =
 type SignedInPage = Extract<MatchesPage, { kind: 'signedIn' }>
 type VisitorPage = Exclude<MatchesPage, { kind: 'comingSoon' }>
 
-type MatchesViewProps<Page> = { page: Page; filter?: ListFilter; list?: ViewName | undefined }
+type MatchesViewProps = { page: LoadedPage; filter?: ListFilter; list?: ViewName | undefined }
 
-type FilteredProps<Page> = MatchesViewProps<Page> & { filter: ListFilter }
+type FilteredProps<Page> = {
+  page: Page
+  filter: ListFilter
+  // the page is of another queue or search, and the lists of this one didn't come
+  hasFailed: boolean
+  loadAgain: () => Promise<void>
+}
 
-export function MatchesView({ page: routePage, list, filter = {} }: MatchesViewProps<MatchesPage>) {
-  const { page, refresh } = useFreshPage(routePage, filter, getMatchesPage)
+export function MatchesView({ page: loaded, list, filter = {} }: MatchesViewProps) {
+  const { page, hasFailed, refresh } = useFreshPage(loaded, filter, getMatchesPage)
+  const loadAgain = useLoadAgain()
+
+  useForgetFailure(loaded)
 
   if (page.kind === 'comingSoon') {
     return <ComingSoonPage slug="matches" />
@@ -35,30 +46,62 @@ export function MatchesView({ page: routePage, list, filter = {} }: MatchesViewP
   return (
     <div className={widePage}>
       {page.kind === 'signedIn' && page.canUpload ? (
-        <UploaderMatches page={page} list={list} filter={filter} refresh={refresh} />
+        <UploaderMatches
+          page={page}
+          list={list}
+          filter={filter}
+          hasFailed={hasFailed}
+          loadAgain={loadAgain}
+          refresh={refresh}
+        />
       ) : (
-        <VisitorMatches page={page} filter={filter} />
+        <VisitorMatches page={page} filter={filter} hasFailed={hasFailed} loadAgain={loadAgain} />
       )}
     </div>
   )
 }
 
 // a visitor who can't upload sees everyone's matches, with the one step that would let them
-function VisitorMatches({ page, filter }: FilteredProps<VisitorPage>) {
+function VisitorMatches({ page, filter, hasFailed, loadAgain }: FilteredProps<VisitorPage>) {
   return (
     <>
       <MatchesHead action={<HeadAction page={page} />} views={['everyone']} current="everyone" filter={filter} />
-      <SearchStatus q={filter.q} list={page.recent} />
-      <PagedMatches name="everyone" first={page.recent} filter={filter} yourId={null} loadedAt={page.loadedAt} />
+      <SearchStatus q={filter.q} list={page.recent} hasFailed={hasFailed} />
+      {hasFailed ? (
+        <FailedList onRetry={loadAgain} />
+      ) : (
+        <PagedMatches name="everyone" first={page.recent} filter={filter} yourId={null} loadedAt={page.loadedAt} />
+      )}
     </>
   )
 }
 
 const noMatches = { matches: [], nextCursor: null }
 
-type UploaderMatchesProps = FilteredProps<SignedInPage> & { refresh: () => Promise<void> }
+type UploaderMatchesProps = FilteredProps<SignedInPage> & { list: ViewName | undefined; refresh: () => Promise<void> }
 
-function UploaderMatches({ page, list, filter, refresh }: UploaderMatchesProps) {
+type PickedListProps = Pick<UploaderMatchesProps, 'page' | 'filter'> & { current: ViewName }
+
+function PickedList({ page, filter, current }: PickedListProps) {
+  if (current === 'older') {
+    return <OlderMatches first={page.older ?? noMatches} filter={filter} />
+  }
+
+  const isYours = current === 'yours'
+
+  return (
+    <PagedMatches
+      name={current}
+      first={isYours ? page.mine : page.recent}
+      filter={filter}
+      yourId={isYours ? (page.mine.player?.brawlhallaId ?? null) : null}
+      loadedAt={page.loadedAt}
+      hasEveryones={isYours && page.recent.matches.length > 0}
+    />
+  )
+}
+
+function UploaderMatches({ page, list, filter, hasFailed, loadAgain, refresh }: UploaderMatchesProps) {
   const upload = useReplayUpload(refresh)
   const loadedAt = new Date(page.loadedAt)
   const uploads = uploadsInView(page.replays, loadedAt)
@@ -75,19 +118,9 @@ function UploaderMatches({ page, list, filter, refresh }: UploaderMatchesProps) 
     <DropZone upload={upload}>
       <MatchesHead action={<UploadAction upload={upload} />} views={views} current={current} filter={filter} />
       <PendingUploads uploads={uploads} ready={linked} message={upload.message} refusals={upload.refusals} />
-      <SearchStatus q={filter.q} list={lists[current]} />
+      <SearchStatus q={filter.q} list={lists[current]} hasFailed={hasFailed} />
       {views.includes('yours') ? null : <DropHere upload={upload} />}
-      {current === 'older' ? (
-        <OlderMatches first={lists.older} filter={filter} />
-      ) : (
-        <PagedMatches
-          name={current}
-          first={lists[current]}
-          filter={filter}
-          yourId={current === 'yours' ? (page.mine.player?.brawlhallaId ?? null) : null}
-          loadedAt={page.loadedAt}
-        />
-      )}
+      {hasFailed ? <FailedList onRetry={loadAgain} /> : <PickedList page={page} filter={filter} current={current} />}
     </DropZone>
   )
 }

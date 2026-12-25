@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { listPlayerMatches } from '../match-lists'
+import { getMatch } from '../reads'
 import { fakeReplay } from './fixtures/replays'
-import { replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const evening = Date.parse('2026-12-22T19:00:00.000Z')
@@ -139,5 +140,34 @@ describe.skipIf(!connectionString)('when a match another site sent arrived', () 
     await sent({ arrived: 10 })
 
     expect(await arrivalsOf(you)).toEqual([null, null])
+  })
+
+  // as the match's own page is told them
+  async function timesOf(matchId: string) {
+    const match = await getMatch(
+      {
+        database,
+        objectStore: createMemoryObjectStore(),
+        artStore: null,
+        artHosts: null,
+        mapPictures: async () => new Map(),
+        logger: silentLogger,
+      },
+      matchId,
+    )
+
+    return { playedAt: match?.playedAt, arrivedAt: match?.arrivedAt }
+  }
+
+  test('is told on the match’s own page as in the lists', async () => {
+    const played = await sent({ arrived: 9000, playedAt: at(8900) })
+    const arrived = await sent({ arrived: 0 })
+    const uploaded = await sent({ arrived: 4000 })
+
+    await upload(uploaded)
+
+    expect(await timesOf(played)).toEqual({ playedAt: at(8900).toISOString(), arrivedAt: null })
+    expect(await timesOf(arrived)).toEqual({ playedAt: null, arrivedAt: at(0).toISOString() })
+    expect(await timesOf(uploaded)).toEqual({ playedAt: null, arrivedAt: null })
   })
 })

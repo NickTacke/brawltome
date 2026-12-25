@@ -1,4 +1,4 @@
-import type { MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
 import type { ReplayViewerProps } from '@brawltome/replay-viewer'
 import { DownloadMinimalistic } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
@@ -8,11 +8,13 @@ import { WipBadge } from '../../../page-stage'
 import { LegendMark } from '../../LegendMark'
 import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
+import { PlayedWhen } from './PlayedWhen'
 import { hasStandings, scoreOf } from './score'
 
 type ReplayFile = NonNullable<ReplayViewerProps['replayFile']>
 
 type MatchHeaderProps = {
+  match: MatchDetailContract
   insights: MatchInsights
   story: MatchStory
   // for a match whose viewer can't offer it
@@ -176,12 +178,17 @@ function Standings({ story }: { story: MatchStory }) {
   )
 }
 
-// where and how it was played, as a player's name and legend are shown
-function Venue({ insights }: { insights: MatchInsights }) {
+type VenueProps = { match: MatchDetailContract; insights: MatchInsights }
+
+// where, how and when it was played, as a player's name and legend are shown
+function Venue({ match, insights }: VenueProps) {
   return (
     <span className="min-w-0 leading-tight">
       <span className="block truncate font-bold text-strong">{insights.summary.mapName}</span>
-      <span className="block truncate text-[0.8125rem] text-soft">{queueName(insights)}</span>
+      <span className="block truncate text-[0.8125rem] text-soft">
+        {queueName(insights)}
+        <PlayedWhen match={match} />
+      </span>
     </span>
   )
 }
@@ -202,12 +209,12 @@ function DownloadLink({ file }: { file: ReplayFile }) {
 
 // who won and who played, round the score over the middle of the replay, with where it was on the left. on a narrow page
 // its parts are the page's own: only where it was stands over the replay, beside the site's menu, and the result under it
-export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
+export function MatchHeader({ match, insights, story, replayFile }: MatchHeaderProps) {
   return (
     <header className="max-lg:contents lg:@container">
       <div className="grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 max-lg:contents lg:grid lg:min-h-18 lg:py-1">
         <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4 sideways:col-start-2 sideways:pt-3 sideways:pr-1 max-md:sideways:row-start-2 max-md:sideways:pt-0 sideways:text-balance sideways:**:whitespace-normal">
-          <Venue insights={insights} />
+          <Venue match={match} insights={insights} />
         </div>
         <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4 sideways:col-span-1 sideways:col-start-2 sideways:row-start-2 max-md:sideways:row-start-3 sideways:border-b-0 sideways:pt-4 sideways:pr-3 sideways:pb-0">
           {hasStandings(story) ? <Standings story={story} /> : <Versus story={story} />}

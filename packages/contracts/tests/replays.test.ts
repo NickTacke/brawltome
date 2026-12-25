@@ -206,12 +206,13 @@ describe('the fields a match list gained later', () => {
     expect(matchSummarySchema.safeParse(match).success).toBe(false)
   })
 
-  test('the match page is not sent them', () => {
+  test('the match page reads with and without its times, and is not sent the strings', () => {
     const detail = { ...earlierMatch, insights: null, art, playbackPath: null, timelinePath: null }
+    const timed = { ...detail, playedAt: null, arrivedAt: '2026-11-18T20:14:00.000Z' }
     const withString = { ...detail, players: [{ ...player, bestString }] }
 
-    expect(matchDetailSchema.safeParse(detail).success).toBe(true)
-    expect(matchDetailSchema.safeParse({ ...detail, playedAt: null }).success).toBe(false)
+    expect(matchDetailSchema.parse(detail)).toEqual(detail)
+    expect(matchDetailSchema.parse(timed)).toEqual(timed)
     expect(matchDetailSchema.safeParse(withString).success).toBe(false)
   })
 })
