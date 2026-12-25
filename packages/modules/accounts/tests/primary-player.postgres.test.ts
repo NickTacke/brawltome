@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createPostgresAccounts } from '../index'
@@ -159,7 +159,7 @@ describe('Primary Player PostgreSQL', () => {
     expect((immutableError as Error).message).toContain('immutable')
   }, 10_000)
 
-  test('a failed attempt stays failed when a later run finds the player', async () => {
+  test('a failed attempt stays failed when another run finds the player', async () => {
     const { account } = await runtime.accounts.signInWithDiscord({
       providerAccountId: 'discord-failed',
       displayName: 'Ada',
@@ -172,19 +172,28 @@ describe('Primary Player PostgreSQL', () => {
       idempotencyKey: 'nonce-failed',
     })
 
-    const failed = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: async () => null })
+    const evidence = {
+      brawlhallaId: 4242,
+      name: 'Ada',
+      checkedAt: new Date('2026-08-10T10:01:00.000Z'),
+      source: 'brawlhalla-v0-steam-search' as const,
+    }
 
-    const replayed = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, {
-      resolve: async () => ({
-        brawlhallaId: 4242,
-        name: 'Ada',
-        checkedAt: new Date('2026-08-10T10:01:00.000Z'),
-        source: 'brawlhalla-v0-steam-search',
-      }),
+    // the attempt fails in one run while another run is still looking the player up
+    const overtaken = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, {
+      resolve: async () => {
+        await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: async () => null })
+
+        return evidence
+      },
     })
 
-    expect(failed.status).toBe('failed')
-    expect(replayed).toEqual(failed)
+    const resolveAgain = mock(async () => evidence)
+    const replayed = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: resolveAgain })
+
+    expect(overtaken.status).toBe('failed')
+    expect(replayed).toEqual(overtaken)
+    expect(resolveAgain).not.toHaveBeenCalled()
     expect((await runtime.accounts.getPrimaryPlayerVerificationState(account.id)).primaryPlayer).toBeNull()
   })
 })
