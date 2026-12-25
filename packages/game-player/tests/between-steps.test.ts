@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Look } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
-import type { LineObject } from '@brawltome/replay-core'
+import type { LineObject, ReplayPlayerState } from '@brawltome/replay-core'
 import { objectsAt, poseAt } from '@brawltome/replay-core'
 import { createBetweenSteps, joinSteps } from '../src/picture/between-steps'
 import { createLookReader } from '../src/picture/match-of-look'
@@ -84,6 +84,31 @@ describe('between two steps', () => {
       [1, 50, 6],
       [3, 40, 6],
     ])
+  })
+
+  test('everything but the places is the newer step from the start, also a few steps later', () => {
+    const looksAt = (step: number): ReplayPlayerState => ({
+      slot: 1,
+      animation: [[step, 1, 9, 0]],
+      status: [[step, 'held']],
+      damage: [[step, 20]],
+      weapon: [[step, 'Sword']],
+      facingRight: [[step, false]],
+      hitstun: [[step, true]],
+      airJumpsUsed: [[step, 2]],
+      invulnerable: [[step, true]],
+      afterRespawn: [[step, true]],
+      lastHit: [[step, 7]],
+      look: [[step, 3]],
+      order: [[step, 4]],
+    })
+
+    const thrown: LineObject = { ...objectAt(8, { owner: 1, x: 40 }), from: 8, alpha: [[8, 0.5]], order: [[8, 2]] }
+    const after = reader.matchFrom({ ...matchWith(8, [thrown]).source, state: [looksAt(8)] })
+    const joined = joinSteps(matchAt(5, 0), after, reader.matchFrom)
+
+    expect(joined?.source.state).toEqual([looksAt(5)])
+    expect(joined && objectsAt(joined.timeline, 5)).toEqual(objectsAt(after.timeline, 8))
   })
 
   test('steps far apart or out of order are no movement', () => {
