@@ -38,6 +38,8 @@ export const PLAYER_CSS = `
 @media (pointer: coarse) {
   .btg-picture { cursor: default; }
   .btg-mark, .btg-input kbd { display: none; }
+  .btg-input span { margin-left: 0; }
+  .btg-caption:has(.btg-inputs) { min-height: 0; }
   .btg-input[data-on] { color: var(--btg-good, #34d399); }
 }
 `
