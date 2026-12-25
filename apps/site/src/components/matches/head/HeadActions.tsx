@@ -1,4 +1,4 @@
-import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts'
+import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts/limits'
 import { UploadMinimalistic } from '@solar-icons/react'
 import type { ReactNode } from 'react'
 import type { MatchesPage } from '../matches-model'

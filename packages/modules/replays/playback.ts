@@ -1,6 +1,6 @@
 import { isInsightMatch } from '@brawltome/match-insights'
 import { z } from 'zod'
-import { playbackKey } from './keys'
+import { playbackKey } from './domain/keys'
 import { findShownMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
 import { gzipJson, readStoredLine } from './stored-json'

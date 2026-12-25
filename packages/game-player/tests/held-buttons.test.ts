@@ -7,9 +7,12 @@ import { listenToButtons } from '../src/input/held-buttons'
 let settings: InputSettings
 let buttons: HeldButtons
 
+const plugIn = (...pads: object[]) =>
+  Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true })
+
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/' })
-  Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true })
+  plugIn()
 })
 
 afterAll(async () => {
@@ -41,6 +44,20 @@ test('a tap between two pictures counts for one', () => {
 
   expect(buttons.take()).toEqual({ buttons: [], tapped: ['light'], isNeutralFirst: true })
   expect(buttons.take().tapped).toEqual([])
+})
+
+test('a weapon is thrown with a key, its spare and a controller', () => {
+  for (const code of ['KeyL', 'KeyV']) {
+    press('keydown', code)
+    expect(heldNow()).toEqual(['throw'])
+    press('keyup', code)
+  }
+
+  const pressed = Array.from({ length: 16 }, (_, index) => ({ pressed: index === 1 }))
+
+  plugIn({ connected: true, axes: [0, 0], buttons: pressed })
+  expect(heldNow()).toEqual(['throw'])
+  plugIn()
 })
 
 test('a key keeps the button it was pressed for when the keys change under it', () => {

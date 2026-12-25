@@ -3,17 +3,23 @@ import type { ArtResult, PackedArtResult } from './art-complete'
 import { completeArtJob, completePackedArtJob } from './art-complete'
 import type { ArtFailure, ArtJobKind, LiveArtJob } from './art-lease'
 import { failExhaustedArtJobs, findLiveArtJob, finishArtWithFailure, giveBack } from './art-lease'
-import { parseArtPath } from './art-paths'
 import { queueArtJob, queuePredrawJob, queueWarmJob } from './art-queue'
 import { switchSetIndex } from './art-set-switch'
 import { unstoredArtPaths } from './art-stored'
 import { isLongestWaitingTurn } from './art-turn'
 import type { StoreArtOutcome } from './art-upload'
 import { storeArtFile } from './art-upload'
+import { parseArtPath } from './domain/art/art-paths'
+import {
+  ART_RETRY_WAIT_SECONDS,
+  LEASE_SECONDS,
+  MAX_ART_PATHS_PER_CALL,
+  MAX_ATTEMPTS,
+  SET_WAIT_SECONDS,
+} from './domain/limits'
 import type { CompleteOutcome } from './jobs'
-import { ART_RETRY_WAIT_SECONDS, LEASE_SECONDS, MAX_ART_PATHS_PER_CALL, MAX_ATTEMPTS, SET_WAIT_SECONDS } from './limits'
-import { noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
+import { noteWorkerReport } from './worker-report'
 
 // after a match is stored, the worker on VM 106 exports its legends' art: it claims an art job, asks which files the
 // art bucket lacks, sends those, then the match's art pack: the manifest and the files no other match draws with. the

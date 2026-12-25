@@ -91,5 +91,3 @@ async function withinTimeout<T>(query: CancellableQuery<T>, timeoutMs: number): 
 function cancelQuietly(query: CancellableQuery<unknown>): void {
   Promise.resolve(query.cancel()).catch(() => undefined)
 }
-
-export type PostgresReadiness = ReturnType<typeof createPostgresReadiness>

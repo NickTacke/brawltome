@@ -1,4 +1,5 @@
 import type { Database, Queryable } from '@brawltome/foundation'
+import { republishToDiscovery } from '../discovery/republish-to-discovery'
 
 export type LeaderboardRankedObservation = {
   brawlhallaId: number
@@ -141,8 +142,6 @@ export function createPostgresLeaderboardRanked(database: Database) {
   const client = database.sql
 
   return {
-    // only changed values are written and keep their first observation time: V1 serves cached rows, so an unchanged
-    // row says nothing newer than a V0 refresh taken in between
     async applyLeaderboardRanked(input: {
       observedAt: Date
       players: readonly LeaderboardRankedObservation[]
@@ -161,18 +160,10 @@ export function createPostgresLeaderboardRanked(database: Database) {
         }
 
         // search shows rating and region, so republish these identities to discovery
-        await sql`
-          WITH version AS (
-            UPDATE players.discovery_state
-            SET source_version = source_version + 1
-            WHERE singleton
-            RETURNING source_version
-          )
-          INSERT INTO players.discovery_outbox (brawlhalla_id, source_version)
-          SELECT changed.brawlhalla_id, version.source_version
-          FROM unnest(${changed.map(({ brawlhalla_id }) => brawlhalla_id)}::integer[]) AS changed(brawlhalla_id)
-          CROSS JOIN version
-        `
+        await republishToDiscovery(
+          sql,
+          changed.map(({ brawlhalla_id }) => brawlhalla_id),
+        )
 
         return { changed: changed.length }
       })

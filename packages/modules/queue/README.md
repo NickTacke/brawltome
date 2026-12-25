@@ -53,12 +53,12 @@ Everything other packages may import is exported from `index.ts`:
   doesn't take a failed admission for one
 - `createJobRegistry` and `runOneJob`: for the worker's dispatch
 - `runSections` and `waitForRenewal`: pieces a job can use to run
-- `decideSourceFailure`, `decideExecutionFailure`, `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what
-  happens when a job fails
+- `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what happens when a job fails
 - `readPayloadObject`, `isIntegerBetween`, `isOneOf` and the other payload helpers: for a job's `parsePayload`
 - `acceptOperation`, `reserveForAdmission`, `activateReserved`, `activateAdmitted`, `rejectReserved`, `rejectExpired`,
   `rewritePendingOperation`: for writing work
 - `findActiveOperation`, `findActiveOperationDetails`, `countActive`, `readAttemptHistory`: for reading it
+- `findPrunedOperations`: which operations are gone, for an owner that keeps rows per operation in its own tables
 - `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the module that owns the job,
   with `FixedSchedule<Payload>`, the shape an owner builds its schedule types on
 - `succeededRetention`: the retention windows of the worker's jobs, for the retention planner

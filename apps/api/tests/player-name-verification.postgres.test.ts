@@ -14,7 +14,7 @@ import {
   playerNameVerificationContract,
   readPlayerConfig,
 } from '@brawltome/player'
-import { playerTestModules } from '@brawltome/player/testing'
+import { playerFactsById, playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
@@ -199,7 +199,11 @@ describe('Player name verification through durable operations', () => {
     expect(await run()).toBe(false)
 
     expect(v0Calls.toSorted((left, right) => left - right)).toEqual([501, 502])
-    expect((await sourceAdmission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
+
+    expect((await sourceAdmission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 2, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 0, limit: 180 },
+    ])
 
     const outcomes = await control<Array<{ brawlhalla_id: number; outcome: string }>>`
       SELECT brawlhalla_id, outcome FROM players.name_verifications ORDER BY brawlhalla_id
@@ -217,7 +221,7 @@ describe('Player name verification through durable operations', () => {
 
     expect(statuses.map(({ status }) => status)).toEqual(['succeeded', 'succeeded', 'succeeded'])
 
-    const facts = new Map((await discovery.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
+    const facts = await playerFactsById(discovery)
 
     expect(facts.get(501)?.name).toBe('New A')
     expect(facts.get(502)).toMatchObject({ name: 'Old B', aliases: ['Cached B'] })

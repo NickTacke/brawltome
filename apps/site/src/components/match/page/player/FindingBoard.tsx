@@ -6,7 +6,7 @@ import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { pageSides } from '../stats/page-sides'
 import { useIsWide } from '../use-is-wide'
-import { CountedMoves, FindingFigure, FindingHead, GroupTitle, spokenFinding } from './FindingHead'
+import { CountedMoves, FindingCount, FindingHead, GroupTitle, KoAt, spokenFinding } from './FindingHead'
 import type { Finding } from './finding'
 import { holdPlace, isPushedUp, showStart } from './hold-place'
 import { MomentCard } from './MomentCard'
@@ -33,7 +33,7 @@ function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesPr
     <section
       aria-label={spokenFinding(finding)}
       data-title={group.title}
-      className="min-w-0 rounded-md bg-raised p-6 lg:sticky lg:top-16 max-lg:mt-1 max-lg:mb-3 max-lg:px-4 max-lg:py-4"
+      className="min-w-0 rounded-md bg-raised p-6 lg:sticky lg:top-16 max-lg:mt-2 max-lg:mb-4 max-lg:bg-transparent max-lg:p-0"
     >
       <div role="toolbar" tabIndex={-1} aria-label={finding.title} onKeyDown={walkMarks} className="outline-none">
         <FindingHead finding={finding} slot={slot} clips={clips} isTitled={isTitled} />
@@ -46,6 +46,7 @@ function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesPr
               index={index}
               caption={captionOf(finding.caption, story, moment)}
               replay={replay}
+              isAlone={shown.length === 1}
             />
           ))}
         </div>
@@ -58,7 +59,7 @@ type LineProps = { finding: Finding; slot: number; isPicked: boolean; onPick: (l
 
 // one finding on a line: how often, what, with which moves and what it came to
 function FindingLine({ finding, slot, isPicked, onPick }: LineProps) {
-  const { title, damage, koDamage, moves } = finding
+  const { title, damage, koDamage, moves, isCountedElsewhere } = finding
   const look = isPicked ? 'bg-raised text-strong' : 'text-text hover:bg-white/[0.05]'
 
   return (
@@ -72,13 +73,17 @@ function FindingLine({ finding, slot, isPicked, onPick }: LineProps) {
       <span
         className={`w-12 shrink-0 text-right text-2xl font-bold tracking-tight tabular-nums ${isPicked ? '' : 'text-soft'}`}
       >
-        <FindingFigure count={finding.count} koDamage={finding.koDamage} />
+        <FindingCount count={finding.count} />
       </span>
       <span className="min-w-0 flex-1 truncate text-lg font-bold">{title}</span>
       <CountedMoves moves={moves.slice(0, 2)} slot={slot} className="shrink-0 flex-nowrap max-2xl:hidden" />
       {koDamage === null ? (
-        <span className="w-10 shrink-0 text-right text-soft tabular-nums">{formatDamage(damage)}</span>
-      ) : null}
+        <span className="w-10 shrink-0 text-right text-soft tabular-nums">
+          {isCountedElsewhere ? null : formatDamage(damage)}
+        </span>
+      ) : (
+        <KoAt damage={koDamage} />
+      )}
     </button>
   )
 }

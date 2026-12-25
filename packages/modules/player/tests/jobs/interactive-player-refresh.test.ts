@@ -567,14 +567,4 @@ describe('interactive player refresh job', () => {
     expect(broken.transitions[0]?.kind).toBe('fail')
     expect(broken.paused).toEqual([])
   })
-
-  test('declares its kind, work classes, failure code and effect check', async () => {
-    const { dependencies } = createDependencies()
-    const job = createInteractivePlayerRefreshJob(dependencies)
-
-    expect(job.kind).toBe('interactive-player-refresh')
-    expect(job.workClasses).toEqual(['interactive', 'primary-monitoring'])
-    expect(job.failureCode).toBe('interactive_player_refresh_failed')
-    expect(job.effectState).toBeDefined()
-  })
 })

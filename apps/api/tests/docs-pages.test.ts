@@ -97,6 +97,7 @@ describe('docs pages', () => {
     const { html } = await fetchPage('/docs')
 
     expect(html).toContain('Authentication')
+    expect(html).toContain('id="terms"')
 
     for (const path of await listPagePaths()) {
       expect(html).toContain(`href="${path}"`)

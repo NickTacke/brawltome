@@ -92,52 +92,52 @@ function droppedIn(swings: Swing[], hits: Hit[], extra: Extra = {}) {
   return drops.map(({ run, ...drop }) => ({ ...drop, startMs: run.startMs }))
 }
 
-const slight: Swing = { player: 1, step: 100, move: 'SwordSide' }
-const sair = (step: number, extra: Partial<Swing> = {}): Swing => ({ player: 1, step, move: 'SwordAirSide', ...extra })
+const sLight: Swing = { player: 1, step: 100, move: 'SwordSide' }
+const sAir = (step: number, extra: Partial<Swing> = {}): Swing => ({ player: 1, step, move: 'SwordAirSide', ...extra })
 // the target can act at 131
 const slightHit: Hit = { step: 110, attacker: 1, target: 2, move: 'SwordSide', stunSteps: 21 }
 
 describe('a dropped follow-up', () => {
   test('missed when it could hit in the stun and came near', () => {
-    expect(droppedIn([slight, sair(120)], [slightHit])).toEqual([
-      { startMs: 110 * 16, after: 'slight', code: 'sair', hitMs: 125 * 16, lateSteps: 0 },
+    expect(droppedIn([sLight, sAir(120)], [slightHit])).toEqual([
+      { startMs: 110 * 16, after: 'sLight', code: 'sAir', hitMs: 125 * 16, lateSteps: 0 },
     ])
   })
 
   test('was late when it came after the stun by no more than the attacker waited', () => {
     // free at 120, pressed at 128, out at 136: 3 steps after the last true one, 133
-    expect(droppedIn([slight, sair(128, { hitboxAfterSteps: 8 })], [slightHit])).toMatchObject([{ lateSteps: 3 }])
+    expect(droppedIn([sLight, sAir(128, { hitboxAfterSteps: 8 })], [slightHit])).toMatchObject([{ lateSteps: 3 }])
   })
 
   test('is not one that was too slow however fast it was pressed', () => {
-    expect(droppedIn([slight, sair(120, { hitboxAfterSteps: 16 })], [slightHit])).toEqual([])
+    expect(droppedIn([sLight, sAir(120, { hitboxAfterSteps: 16 })], [slightHit])).toEqual([])
   })
 
   test('is not one that landed', () => {
     const sairHit = { step: 126, attacker: 1, target: 2, move: 'SwordAirSide', stunSteps: 20 }
 
-    expect(droppedIn([slight, sair(120)], [slightHit, sairHit])).toEqual([])
+    expect(droppedIn([sLight, sAir(120)], [slightHit, sairHit])).toEqual([])
   })
 
   test('is not one swung nowhere near the target', () => {
-    expect(droppedIn([slight, sair(120)], [slightHit], { targetX: 600 })).toEqual([])
+    expect(droppedIn([sLight, sAir(120)], [slightHit], { targetX: 600 })).toEqual([])
   })
 
   test('is not one pressed after the target could act', () => {
-    expect(droppedIn([slight, sair(140)], [slightHit])).toEqual([])
+    expect(droppedIn([sLight, sAir(140)], [slightHit])).toEqual([])
   })
 
   test('belongs to the string it would have gone on from', () => {
-    const nair = { player: 1, step: 140, move: 'SwordAir' }
+    const nAir = { player: 1, step: 140, move: 'SwordAir' }
     const sairHit = { step: 126, attacker: 1, target: 2, move: 'SwordAirSide', stunSteps: 25 }
 
-    expect(droppedIn([slight, sair(120), nair], [{ ...slightHit, stunSteps: 14 }, sairHit])).toMatchObject([
-      { startMs: 110 * 16, after: 'sair', code: 'nair' },
+    expect(droppedIn([sLight, sAir(120), nAir], [{ ...slightHit, stunSteps: 14 }, sairHit])).toMatchObject([
+      { startMs: 110 * 16, after: 'sAir', code: 'nAir' },
     ])
   })
 
   test('is not one that met the attack of the enemy', () => {
-    const nlight = { player: 2, step: 115, move: 'SwordNeutral' }
+    const nLight = { player: 2, step: 115, move: 'SwordNeutral' }
     const clash = { step: 126, move: 'ClashLight', stunSteps: 20, weapon: 'null' }
 
     const met: Hit[] = [
@@ -145,38 +145,38 @@ describe('a dropped follow-up', () => {
       { ...clash, attacker: 2, target: 1 },
     ]
 
-    expect(droppedIn([slight, nlight, sair(120)], [slightHit])).toHaveLength(1)
-    expect(droppedIn([slight, nlight, sair(120)], [slightHit, ...met])).toEqual([])
+    expect(droppedIn([sLight, nLight, sAir(120)], [slightHit])).toHaveLength(1)
+    expect(droppedIn([sLight, nLight, sAir(120)], [slightHit, ...met])).toEqual([])
   })
 
   test('is not one after another enemy hit the attacker', () => {
-    const nlight = { player: 3, step: 110, move: 'SwordNeutral' }
+    const nLight = { player: 3, step: 110, move: 'SwordNeutral' }
     const hitBack = { step: 116, attacker: 3, target: 1, move: 'SwordNeutral', stunSteps: 2 }
 
-    expect(droppedIn([slight, nlight, sair(120)], [slightHit, hitBack])).toEqual([])
+    expect(droppedIn([sLight, nLight, sAir(120)], [slightHit, hitBack])).toEqual([])
   })
 
   test('is counted once when the hit before it was on two enemies', () => {
     // they can act at 124 and 131
     const both = [{ ...slightHit, target: 3, stunSteps: 14 }, slightHit]
 
-    expect(droppedIn([slight, sair(120)], both)).toHaveLength(1)
+    expect(droppedIn([sLight, sAir(120)], both)).toHaveLength(1)
     // out at 128, late for the first and in time for the other
-    expect(droppedIn([slight, sair(122, { hitboxAfterSteps: 6 })], both)).toMatchObject([{ lateSteps: 0 }])
+    expect(droppedIn([sLight, sAir(122, { hitboxAfterSteps: 6 })], both)).toMatchObject([{ lateSteps: 0 }])
   })
 
   test('is not a signature, which can be charged, unless it landed elsewhere in the match', () => {
-    const ssig = (step: number) => ({ player: 1, step, move: 'SwordSmashSideHero' })
+    const sSig = (step: number) => ({ player: 1, step, move: 'SwordSmashSideHero' })
     const ssigHit = { step: 406, attacker: 1, target: 2, move: 'SwordSmashSideHero', stunSteps: 20 }
 
-    expect(droppedIn([slight, ssig(120)], [slightHit])).toEqual([])
-    expect(droppedIn([slight, ssig(120), ssig(400)], [slightHit, ssigHit])).toMatchObject([{ code: 'ssig' }])
+    expect(droppedIn([sLight, sSig(120)], [slightHit])).toEqual([])
+    expect(droppedIn([sLight, sSig(120), sSig(400)], [slightHit, ssigHit])).toMatchObject([{ code: 'sSig' }])
   })
 
   test('could first hit when the same move did soonest, not when its hitbox is first tested', () => {
     const late = (hitSteps: number[]) =>
       droppedIn(
-        [slight, sair(128), ...hitSteps.map((_, index) => sair(300 + index * 200))],
+        [sLight, sAir(128), ...hitSteps.map((_, index) => sAir(300 + index * 200))],
         [
           slightHit,
           ...hitSteps.map((steps, index) => ({
@@ -195,7 +195,7 @@ describe('a dropped follow-up', () => {
   })
 
   test('could first hit after the step or two a move reaches out', () => {
-    const swings = [slight, sair(120)]
+    const swings = [sLight, sAir(120)]
     const timeline = timelineOf(swings, [slightHit], {})
     const part: [number, number, number, number, number] = [0, 0, 0, 40, 40]
 
@@ -208,17 +208,17 @@ describe('a dropped follow-up', () => {
 
   test('is not one on an enemy already on the way out, whoever sent them', () => {
     for (const killer of [1, 3]) {
-      expect(droppedIn([slight, sair(120)], [slightHit], { kos: [{ step: 128, player: 2, killer }] })).toEqual([])
+      expect(droppedIn([sLight, sAir(120)], [slightHit], { kos: [{ step: 128, player: 2, killer }] })).toEqual([])
     }
 
-    expect(droppedIn([slight, sair(120)], [slightHit], { kos: [{ step: 300, player: 2, killer: 1 }] })).toEqual([])
-    expect(droppedIn([slight, sair(120)], [slightHit], { kos: [{ step: 300, player: 2, killer: 3 }] })).toHaveLength(1)
+    expect(droppedIn([sLight, sAir(120)], [slightHit], { kos: [{ step: 300, player: 2, killer: 1 }] })).toEqual([])
+    expect(droppedIn([sLight, sAir(120)], [slightHit], { kos: [{ step: 300, player: 2, killer: 3 }] })).toHaveLength(1)
   })
 
   test('is found after every hit of an exchange, not only the last', () => {
-    const nlight = { player: 1, step: 150, move: 'SwordNeutral' }
+    const nLight = { player: 1, step: 150, move: 'SwordNeutral' }
     const nlightHit = { step: 155, attacker: 1, target: 2, move: 'SwordNeutral', stunSteps: 21 }
 
-    expect(droppedIn([slight, sair(120), nlight], [slightHit, nlightHit])).toMatchObject([{ after: 'slight' }])
+    expect(droppedIn([sLight, sAir(120), nLight], [slightHit, nlightHit])).toMatchObject([{ after: 'sLight' }])
   })
 })

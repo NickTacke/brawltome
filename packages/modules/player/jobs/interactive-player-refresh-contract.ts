@@ -19,7 +19,7 @@ export type InteractivePlayerRefreshPayload = {
   cohort?: string
 }
 
-const playerRefreshSections: readonly PlayerRefreshSection[] = ['ranked', 'stats']
+export const playerRefreshSections: readonly PlayerRefreshSection[] = ['ranked', 'stats']
 
 // coverage keeps leaderboard players' ranked data fresh, so it fetches the ranked section alone: one V0 call, not two
 function assertCoveragePayload(payload: Record<string, unknown>, sections: readonly PlayerRefreshSection[]): void {

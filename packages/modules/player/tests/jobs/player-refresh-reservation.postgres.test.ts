@@ -5,17 +5,12 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
 import { createPostgresRefreshOperations, interactiveRefreshMaxAttempts } from '@brawltome/queue'
 import { proofTestContract, reserveProofOperation } from '@brawltome/queue/testing'
-import {
-  activateAdmittedInteractivePlayerRefresh,
-  activateInteractivePlayerRefresh,
-  findActiveInteractivePlayerRefresh,
-  rejectExpiredInteractivePlayerRefresh,
-  rejectInteractivePlayerRefresh,
-  reserveInteractivePlayerRefresh,
-} from '../../jobs/player-refresh-reservation'
+import type { PlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
+import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
 import { playerTestModules } from '../test-modules'
 
 let database: TestDatabase
+let reservations: PlayerRefreshReservations
 let queue: ReturnType<typeof createPostgresRefreshOperations>
 
 beforeAll(async () => {
@@ -23,6 +18,8 @@ beforeAll(async () => {
     label: 'player_refresh_reservation',
     modules: playerTestModules,
   })
+
+  reservations = createPlayerRefreshReservations(database)
 
   queue = createPostgresRefreshOperations(
     { database },
@@ -48,7 +45,7 @@ function reservationInput(key: string = randomUUID(), brawlhallaId = nextBrawlha
 }
 
 async function reservePlayer(key?: string, brawlhallaId?: number) {
-  const reserved = await reserveInteractivePlayerRefresh(database, reservationInput(key, brawlhallaId))
+  const reserved = await reservations.reserveInteractivePlayerRefresh(reservationInput(key, brawlhallaId))
 
   if (reserved.outcome !== 'reserved') {
     throw new Error('expected a player reservation')
@@ -87,24 +84,12 @@ describe('player refresh reservations', () => {
     })
   })
 
-  test('finds the active reservation by dedupe key or by player, and reports a repeat as already active', async () => {
+  test('reports a repeat as already active', async () => {
     const key = randomUUID()
     const brawlhallaId = nextBrawlhallaId++
     const reserved = await reservePlayer(key, brawlhallaId)
 
-    expect(await findActiveInteractivePlayerRefresh(database, `player:${key}`)).toMatchObject({
-      operationId: reserved.operationId,
-      awaitingAdmission: true,
-      reservationExpired: false,
-    })
-
-    expect(await findActiveInteractivePlayerRefresh(database, 'no-such-key', brawlhallaId)).toMatchObject({
-      operationId: reserved.operationId,
-    })
-
-    expect(await findActiveInteractivePlayerRefresh(database, 'no-such-key')).toBeNull()
-
-    expect(await reserveInteractivePlayerRefresh(database, reservationInput(key, brawlhallaId))).toEqual({
+    expect(await reservations.reserveInteractivePlayerRefresh(reservationInput(key, brawlhallaId))).toEqual({
       outcome: 'already-active',
       operationId: reserved.operationId,
     })
@@ -113,9 +98,9 @@ describe('player refresh reservations', () => {
   test('activates a held reservation into the queue', async () => {
     const reserved = await reservePlayer()
 
-    expect(await activateInteractivePlayerRefresh(database, reserved.operationId, randomUUID())).toBe('lease-lost')
+    expect(await reservations.activateInteractivePlayerRefresh(reserved.operationId, randomUUID())).toBe('lease-lost')
 
-    expect(await activateInteractivePlayerRefresh(database, reserved.operationId, reserved.reservationToken)).toBe(
+    expect(await reservations.activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)).toBe(
       'transitioned',
     )
 
@@ -125,7 +110,7 @@ describe('player refresh reservations', () => {
   test('activates an admitted reservation without its token', async () => {
     const reserved = await reservePlayer()
 
-    expect(await activateAdmittedInteractivePlayerRefresh(database, reserved.operationId)).toBe('transitioned')
+    expect(await reservations.activateAdmittedInteractivePlayerRefresh(reserved.operationId)).toBe('transitioned')
     expect((await queue.inspect(reserved.operationId)).operation).toMatchObject({ status: 'pending' })
   })
 
@@ -133,8 +118,7 @@ describe('player refresh reservations', () => {
     const reserved = await reservePlayer()
 
     expect(
-      await rejectInteractivePlayerRefresh(
-        database,
+      await reservations.rejectInteractivePlayerRefresh(
         reserved.operationId,
         reserved.reservationToken,
         'actor_rate_limited',
@@ -150,24 +134,28 @@ describe('player refresh reservations', () => {
   test('leaves an unexpired reservation alone when asked to reject it as expired', async () => {
     const reserved = await reservePlayer()
 
-    expect(await rejectExpiredInteractivePlayerRefresh(database, reserved.operationId)).toBe('lease-lost')
+    expect(await reservations.rejectExpiredInteractivePlayerRefresh(reserved.operationId)).toBe('lease-lost')
     expect((await queue.inspect(reserved.operationId)).operation).toMatchObject({ status: 'awaiting_admission' })
   })
 
   test('leaves operations of other kinds alone', async () => {
     const other = await reserveProofOperation(database)
 
-    expect(await activateInteractivePlayerRefresh(database, other.operationId, other.reservationToken)).toBe(
+    expect(await reservations.activateInteractivePlayerRefresh(other.operationId, other.reservationToken)).toBe(
       'lease-lost',
     )
 
-    expect(await activateAdmittedInteractivePlayerRefresh(database, other.operationId)).toBe('lease-lost')
+    expect(await reservations.activateAdmittedInteractivePlayerRefresh(other.operationId)).toBe('lease-lost')
 
     expect(
-      await rejectInteractivePlayerRefresh(database, other.operationId, other.reservationToken, 'actor_rate_limited'),
+      await reservations.rejectInteractivePlayerRefresh(
+        other.operationId,
+        other.reservationToken,
+        'actor_rate_limited',
+      ),
     ).toBe('lease-lost')
 
-    expect(await rejectExpiredInteractivePlayerRefresh(database, other.operationId)).toBe('lease-lost')
+    expect(await reservations.rejectExpiredInteractivePlayerRefresh(other.operationId)).toBe('lease-lost')
     expect((await queue.inspect(other.operationId)).operation).toMatchObject({ status: 'awaiting_admission' })
   })
 
@@ -175,7 +163,7 @@ describe('player refresh reservations', () => {
     const brawlhallaId = nextBrawlhallaId++
     const queued = await queueRecentlyViewed(brawlhallaId)
 
-    const reservation = await reserveInteractivePlayerRefresh(database, reservationInput(undefined, brawlhallaId))
+    const reservation = await reservations.reserveInteractivePlayerRefresh(reservationInput(undefined, brawlhallaId))
 
     expect(reservation).toEqual({ outcome: 'already-active', operationId: queued })
     // promoting it is for a visitor who passed admission, which the reservation hasn't checked yet

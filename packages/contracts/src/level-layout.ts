@@ -47,8 +47,5 @@ export const levelLayoutSchema = z
   .strict()
   .meta({ id: 'LevelLayout' })
 
-export type LevelBounds = z.infer<typeof levelBoundsSchema>
-export type LevelSegment = z.infer<typeof levelSegmentSchema>
-export type LevelArt = z.infer<typeof levelArtSchema>
 export type LevelMovement = z.infer<typeof levelMovementSchema>
 export type LevelLayout = z.infer<typeof levelLayoutSchema>

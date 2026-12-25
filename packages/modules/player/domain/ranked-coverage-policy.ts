@@ -54,16 +54,6 @@ function isWithin(at: Date | null, windowMs: number, now: number): boolean {
   return at !== null && now - at.getTime() < windowMs
 }
 
-export function isCoverageFresh(candidate: RankedCoverageCandidate, now: number): boolean {
-  const band = coverageBandOf(candidate.rating)
-
-  if (!band) {
-    return false
-  }
-
-  return isWithin(candidate.lastSuccessAt, band.refreshIntervalMs, now)
-}
-
 function isDue(
   candidate: RankedCoverageCandidate,
   band: RankedCoverageBandPolicy,

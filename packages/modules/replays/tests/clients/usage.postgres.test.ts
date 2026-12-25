@@ -5,10 +5,7 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import { setClientLimits } from '../../db/clients/limits'
 import { recordParse } from '../../db/clients/parses'
 import { readReplayUsage } from '../../db/clients/usage'
-import { moveClientTables } from '../../migrations/0017-move-client-tables'
-import { addDailyFiles } from '../../migrations/replay-api/0008-add-daily-files'
 import { replaysTestModules } from '../testing'
-import { modulesBefore } from './modules-before'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -83,21 +80,5 @@ describe.skipIf(!connectionString)('what a client sent each day', () => {
     )
 
     expect((await readReplayUsage(database.sql, client)).dailyLimit).toBe(3000)
-  })
-
-  test('starts from the files sent before the days were counted', async () => {
-    database = await createTestDatabase({ label: 'replays_usage', modules: modulesBefore('replay-api/0008') })
-
-    const client = await makeClient('site-a')
-
-    await database.sql`
-      INSERT INTO replay_api.parses (client_id, digest, requested_at)
-      SELECT ${client}, 'sha256:' || back, now() - make_interval(days => back) FROM unnest(ARRAY[0, 29, 30, 31]) AS back
-    `
-
-    await database.sql.begin((transaction) => transaction.unsafe(addDailyFiles.sql + moveClientTables.sql))
-
-    expect(await readUsed(client)).toEqual([1, ...Array.from({ length: 28 }, () => 0), 1])
-    expect(await database.sql`SELECT day FROM replays.client_daily_files`).toHaveLength(2)
   })
 })

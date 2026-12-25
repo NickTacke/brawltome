@@ -12,6 +12,8 @@ const names = {
     ['a__Sword', 'Ready'],
   ] satisfies Look['animations'],
   objectAnimations: [],
+  objectLooks: [],
+  bytes: {},
 }
 
 const reader = createLookReader(names, [
@@ -32,7 +34,7 @@ describe('a step of the game', () => {
   test('keeps the picture before it when an animation has no art', () => {
     const unknown = lookAt({ step: 6, animations: [['a__Sword', 'Nobody drew this']] })
 
-    expect(shownBy(reader.matchOf(unknown, matchAt(5, 0)))).toEqual([[6, 1, 0, 1]])
+    expect(shownBy(reader.matchOf(unknown, { before: matchAt(5, 0) }))).toEqual([[6, 1, 0, 1]])
     expect(shownBy(reader.matchOf(unknown))).toEqual([[6, null, 0, 0]])
   })
 })

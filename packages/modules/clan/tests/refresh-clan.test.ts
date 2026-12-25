@@ -465,6 +465,40 @@ describe('Clans PostgreSQL capability', () => {
     ])
   })
 
+  test('publishes guild and member text that holds zero characters', async () => {
+    const clanId = 990076
+
+    const profile = {
+      ...stats('Zero\u0000 Guild'),
+      guild_id: clanId,
+      notice: 'Join\u0000 us',
+      tags: ['pvp\u0000'],
+      discord_invite_code: 'ab\u0000cd',
+    }
+
+    const member = { ...alpha, brawlhalla_id: 4001, name: 'Al\u0000pha', rank: 'Lea\u0000der' }
+
+    const source = {
+      getGuildStatsV1: async () => profile,
+      getGuildMembersV1: async () => ({ guild_id: clanId, guild_members: [member] }),
+    }
+
+    const sections = await Promise.all([
+      processRefreshClanSection(clans, source, clanId, 'profile'),
+      processRefreshClanSection(clans, source, clanId, 'roster'),
+    ])
+
+    expect(sections.map(({ outcome }) => outcome)).toEqual(['published', 'published'])
+
+    expect(await clans.getById(clanId)).toMatchObject({
+      clanName: 'Zero Guild',
+      notice: 'Join us',
+      tags: ['pvp'],
+      discordInviteCode: 'abcd',
+      members: [{ brawlhallaId: 4001, name: 'Alpha', rank: 'Leader' }],
+    })
+  })
+
   test('only a complete validated empty roster clears membership', async () => {
     const failures: Array<() => Promise<unknown | null>> = [
       async () => null,
