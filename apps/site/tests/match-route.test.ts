@@ -1,7 +1,10 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { isNotFound } from '@tanstack/react-router'
+import { runWithStartContext } from '@tanstack/start-storage-context'
 
 const server = await import('../src/server/replays')
+// taken out before the mock below replaces it
+const { getMatch: realGetMatch } = server
 const getMatch = mock(async (): Promise<{ id: string } | null> => null)
 
 await mock.module('../src/server/replays', () => ({ ...server, getMatch }))
@@ -18,6 +21,21 @@ function load(id: string): Promise<unknown> {
 
 function read(search: Record<string, unknown>) {
   return typeof validateSearch === 'function' ? validateSearch(search) : null
+}
+
+// outside the site's build this runs the input check of a server function, not its handler
+function checkMatchInput(data: unknown): Promise<unknown> {
+  const context = {
+    getRouter: () => {
+      throw new Error('check match input: no router in this test')
+    },
+    request: new Request('http://site.test'),
+    startOptions: {},
+    contextAfterGlobalMiddlewares: {},
+    handlerType: 'serverFn' as const,
+  }
+
+  return runWithStartContext(context, () => realGetMatch.__executeServer({ method: 'GET', data }))
 }
 
 describe('the match address', () => {
@@ -38,6 +56,12 @@ describe('loading a match', () => {
     getMatch.mockResolvedValueOnce(null)
 
     expect(isNotFound(await load('some-match'))).toBe(true)
+  })
+
+  // a refused id would show the page for a failed load, loadMatch answers it with not found
+  test('a malformed id gets past the input check of the server function', async () => {
+    expect(await checkMatchInput('not-an-id')).not.toHaveProperty('error')
+    expect(await checkMatchInput(undefined)).toHaveProperty('error')
   })
 
   test('a failed load reaches the error component', async () => {
