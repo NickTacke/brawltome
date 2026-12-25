@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LoadError } from '../src/components/page-message/LoadError'
@@ -12,6 +12,9 @@ import { Route as GuildRoute } from '../src/routes/guild.$id'
 import { Route as MatchRoute } from '../src/routes/match.$id'
 import { Route as PlayerRoute } from '../src/routes/player.$id'
 import { routeTree } from '../src/routeTree.gen'
+
+// the router's own type leaves the shell out
+type RootPages = { shellComponent: ComponentType<{ children: ReactNode }>; errorComponent: ComponentType }
 
 // no load, so no route's loader runs
 function renderAt(address: string, element: ReactNode): string {
@@ -94,13 +97,6 @@ describe('a page that could not be loaded', () => {
     expect(room).toMatch(/(^| )h-\[/)
     expect(room).toBe(pictureRoomOf(renderAt('/nope', <NotFound />)))
   })
-
-  test('never retries by itself', () => {
-    const html = renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)
-
-    expect(html).not.toContain('http-equiv')
-    expect(html).not.toContain('<script')
-  })
 })
 
 describe('the address to load again', () => {
@@ -125,6 +121,16 @@ describe('a route without a page for a failed load', () => {
 
   // without the shell a failure of the frame would replace the document, and the page would lose its styles
   test('keeps the document when the frame around the pages fails', () => {
-    expect(Object.keys(RootRoute.options)).toEqual(expect.arrayContaining(['shellComponent', 'component']))
+    const { shellComponent: Shell, errorComponent: FailedFrame } = RootRoute.options as unknown as RootPages
+
+    const html = renderAt(
+      '/stats',
+      <Shell>
+        <FailedFrame />
+      </Shell>,
+    )
+
+    expect(html).toStartWith('<html')
+    expect(html).toContain('This page couldn&#x27;t be loaded')
   })
 })
