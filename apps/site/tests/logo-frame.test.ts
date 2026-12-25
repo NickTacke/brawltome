@@ -5,6 +5,8 @@ import { logoFrameAt } from '../src/components/logo/logo-frame'
 type Place = [x: number, y: number]
 
 const minute = Array.from({ length: 241 }, (_, index) => logoFrameAt(index / 4))
+// where the crown's hook and the right flame come closest in the first twenty minutes
+const tightestScoop = logoFrameAt(765.7)
 
 // the corners of the sword's glow that the fire comes closest to
 const swordCorners: Place[] = [
@@ -84,7 +86,7 @@ describe('the moving logo', () => {
 
   test('keeps the scoops between its flames open', () => {
     // the left flame's end against the crown's side, and the crown's hook against the right flame's end
-    const gaps = minute.map(({ fire }) => {
+    const gaps = [...minute, tightestScoop].map(({ fire }) => {
       const edge = placesOf(fire)
 
       const gapBetween = (from: number, to: number) => {
@@ -100,7 +102,10 @@ describe('the moving logo', () => {
   })
 
   test('floats a little, and the sword stays with the book', () => {
-    expect(Math.max(...minute.map(({ bookY }) => Math.abs(bookY)))).toBeLessThanOrEqual(3.2)
+    const farthest = Math.max(...minute.map(({ bookY }) => Math.abs(bookY)))
+
+    expect(farthest).toBeGreaterThan(2.8)
+    expect(farthest).toBeLessThanOrEqual(3.2)
     expect(Math.max(...minute.map(({ swordY }) => Math.abs(swordY)))).toBeLessThan(1)
   })
 })
