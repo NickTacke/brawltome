@@ -19,64 +19,77 @@ type MatchHeaderProps = {
   replayFile: ReplayFile | undefined
 }
 
-type SideProps = { side: StorySide; isLeft: boolean }
+// a row to itself, one of two rows where the header is narrow, or its name under its face
+type NameLook = 'row' | 'stacked' | 'underFace'
+
+type SideProps = { side: StorySide; isLeft: boolean; look: NameLook }
 
 // three names a side only fit beside where it was played with each name under its face
 const crowdedSide = 3
 
-const underFace =
-  '@min-[64rem]:w-24 @min-[64rem]:flex-col @min-[64rem]:gap-0.5 @min-[64rem]:text-center @min-[84rem]:w-32'
+// the header is as high for two rows as for one, so rows are small where they stand over each other
+const nameLooks: Record<NameLook, { root: string; face: string; name: string; legend: string }> = {
+  row: { root: '', face: '', name: '', legend: '' },
+  stacked: {
+    root: '',
+    face: '@max-[64rem]:size-6',
+    name: '@max-[64rem]:text-sm @max-[64rem]:leading-tight',
+    legend: '@max-[64rem]:hidden',
+  },
+  underFace: {
+    root: 'lg:w-20 lg:flex-col lg:gap-0.5 lg:text-center @min-[64rem]:w-24 @min-[72rem]:w-32',
+    face: 'lg:size-8',
+    name: 'lg:text-xs @min-[64rem]:text-[0.8125rem]',
+    legend: 'hidden',
+  },
+}
 
 // more sides than this stand in two rows
 const mostInRow = 4
 
 // the picture stands on the score's side, so both teams face it. a player without an id has no profile to link to
-type PlayerNameProps = { player: SummaryPlayer; isLeft: boolean; isUnderFace: boolean }
+type PlayerNameProps = { player: SummaryPlayer; isLeft: boolean; look: NameLook }
 
-function PlayerName({ player, isLeft, isUnderFace }: PlayerNameProps) {
-  const look = `flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''} ${isUnderFace ? underFace : ''}`
+function PlayerName({ player, isLeft, look }: PlayerNameProps) {
+  const { root, face, name, legend } = nameLooks[look]
+  const rootLook = `flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''} ${root}`
 
   const content = (
     <>
       <LegendMark
         player={player}
         slot={player.slot}
-        className={`size-9 rounded-md max-lg:size-6 ${isUnderFace ? '@min-[64rem]:size-8' : ''}`}
+        className={`size-9 rounded-md max-lg:size-6 ${face}`}
         isDecorative
       />
-      <span
-        className={`max-w-full min-w-0 leading-tight max-lg:text-sm ${isUnderFace ? '@min-[64rem]:text-[0.8125rem]' : ''}`}
-      >
+      <span className={`max-w-full min-w-0 leading-tight max-lg:text-sm ${name}`}>
         <span className="block truncate font-bold text-strong group-hover:underline">{player.name}</span>
-        <span
-          className={`block truncate text-[0.8125rem] text-soft max-lg:hidden ${isUnderFace ? '@min-[64rem]:hidden' : ''}`}
-        >
-          {player.legendName}
-        </span>
+        <span className={`block truncate text-[0.8125rem] text-soft max-lg:hidden ${legend}`}>{player.legendName}</span>
       </span>
     </>
   )
 
   if (player.brawlhallaId === null) {
-    return <div className={look}>{content}</div>
+    return <div className={rootLook}>{content}</div>
   }
 
   return (
-    <Link to="/player/$id" params={{ id: String(player.brawlhallaId) }} className={`group ${look}`}>
+    <Link to="/player/$id" params={{ id: String(player.brawlhallaId) }} className={`group ${rootLook}`}>
       {content}
     </Link>
   )
 }
 
-function Side({ side, isLeft }: SideProps) {
-  const isCrowded = side.players.length >= crowdedSide
+function Side({ side, isLeft, look }: SideProps) {
+  const isUnderFace = look === 'underFace'
+  const stacked = `@max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? '@max-[64rem]:items-end' : '@max-[64rem]:items-start'}`
 
   return (
     <div
-      className={`flex min-w-0 items-center ${isCrowded ? 'gap-3' : 'gap-6'} max-lg:flex-col max-lg:gap-1.5 @max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end @max-[64rem]:items-end' : 'max-lg:items-start @max-[64rem]:items-start'}`}
+      className={`flex min-w-0 items-center ${isUnderFace ? 'gap-3 max-xl:gap-1' : `gap-6 ${stacked}`} max-lg:flex-col max-lg:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end' : 'max-lg:items-start'}`}
     >
       {side.players.map((player) => (
-        <PlayerName key={player.slot} player={player} isLeft={isLeft} isUnderFace={isCrowded} />
+        <PlayerName key={player.slot} player={player} isLeft={isLeft} look={look} />
       ))}
     </div>
   )
@@ -99,15 +112,26 @@ function Score({ story }: { story: MatchStory }) {
   )
 }
 
+function lookOf({ sides }: MatchStory): NameLook {
+  const most = Math.max(...sides.map(({ players }) => players.length))
+
+  if (most >= crowdedSide) {
+    return 'underFace'
+  }
+
+  return most > 1 ? 'stacked' : 'row'
+}
+
 // two sides face each other over their score
 function Versus({ story }: { story: MatchStory }) {
   const [winners, losers] = story.sides
+  const look = lookOf(story)
 
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
-      {winners ? <Side side={winners} isLeft /> : null}
+      {winners ? <Side side={winners} isLeft look={look} /> : null}
       <Score story={story} />
-      {losers ? <Side side={losers} isLeft={false} /> : null}
+      {losers ? <Side side={losers} isLeft={false} look={look} /> : null}
     </div>
   )
 }
@@ -142,7 +166,7 @@ function Standings({ story }: { story: MatchStory }) {
         {story.sides.map((side) => (
           <li key={side.side} className="flex min-w-0 items-center gap-2.5">
             <Place side={side} isSmall={isMany} />
-            <Side side={side} isLeft={false} />
+            <Side side={side} isLeft={false} look="stacked" />
           </li>
         ))}
       </ol>
@@ -179,7 +203,7 @@ function DownloadLink({ file }: { file: ReplayFile }) {
 export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
   return (
     <header className="max-lg:contents lg:@container">
-      <div className="min-h-16 grid-cols-[minmax(6.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 py-2 max-lg:contents lg:grid">
+      <div className="grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 max-lg:contents lg:grid lg:h-18">
         <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4">
           <Venue insights={insights} />
         </div>
