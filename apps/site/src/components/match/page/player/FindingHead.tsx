@@ -28,12 +28,19 @@ export function CountedMoves({
   )
 }
 
-// how often, or for a stock that went early the damage it went at
-export function FindingFigure({ count, koDamage }: Pick<Finding, 'count' | 'koDamage'>) {
-  if (koDamage !== null) {
-    return <span style={{ color: damageTextColour(koDamage) }}>{formatDamage(koDamage)}</span>
-  }
+// the damage a stock went at
+export function KoAt({ damage }: { damage: number }) {
+  return (
+    <span className="whitespace-nowrap text-soft tabular-nums">
+      KO at{' '}
+      <span className="font-bold" style={{ color: damageTextColour(damage) }}>
+        {formatDamage(damage)}
+      </span>
+    </span>
+  )
+}
 
+export function FindingCount({ count }: { count: number }) {
   return (
     <>
       {count}
@@ -95,7 +102,7 @@ type FindingHeadProps = {
 // what a finding is and what it came to, over the pictures of its times
 export function FindingHead({ finding, slot, clips, isTitled }: FindingHeadProps) {
   const { title, damage, note, koDamage, moves } = finding
-  const said = [koDamage === null ? `${formatDamage(damage)} damage` : null, note].filter(Boolean).join(', ')
+  const said = [`${formatDamage(damage)} damage`, note].filter(Boolean).join(', ')
 
   return (
     <div className="min-w-0">
@@ -103,14 +110,15 @@ export function FindingHead({ finding, slot, clips, isTitled }: FindingHeadProps
         {isTitled ? (
           <h3 aria-label={spokenFinding(finding)} className="flex items-baseline gap-2.5 font-bold text-strong">
             <span className="text-4xl leading-none tracking-tight tabular-nums max-lg:text-3xl">
-              <FindingFigure count={finding.count} koDamage={koDamage} />
+              <FindingCount count={finding.count} />
             </span>
             <span className="text-xl leading-9 tracking-tight max-lg:text-lg">{title}</span>
           </h3>
         ) : null}
-        {said ? (
+        {koDamage === null ? (
           <p className={`text-soft tabular-nums ${isTitled ? 'max-sm:order-last max-sm:basis-full' : ''}`}>{said}</p>
         ) : null}
+        {koDamage !== null && isTitled ? <KoAt damage={koDamage} /> : null}
         {clips.length > 1 ? (
           <div className="ml-auto">
             <WatchAll clips={clips} />

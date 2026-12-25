@@ -74,7 +74,7 @@ function StringMark({ string, slot, story }: StringMarkProps) {
       className={`flex min-h-9 w-full items-center gap-3 text-left transition-[filter] duration-100 enabled:hover:brightness-125 ${cardPress}`}
       {...mark(clips)}
     >
-      <span className="w-9 shrink-0 text-right text-xl font-bold tracking-tight text-strong tabular-nums">
+      <span className="w-9 shrink-0 text-xl font-bold tracking-tight text-strong tabular-nums">
         {formatDamage(damage)}
       </span>
       <span className="min-w-0 flex-1">
@@ -116,6 +116,7 @@ export function MovesSection({ story, replay, player }: MovesSectionProps) {
         </div>
         {strings.length > 0 ? (
           <div className="grid content-start gap-y-2">
+            <h3 className="mb-1 flex h-7 items-center text-lg font-bold text-strong">Best strings</h3>
             {strings.map((string) => (
               <StringMark key={string.key} string={string} slot={slot} story={story} />
             ))}

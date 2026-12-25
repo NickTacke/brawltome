@@ -232,6 +232,16 @@ describe('what worked', () => {
     expect(readWins(story, 1).map(({ key }) => key)).toEqual(['won-ground'])
   })
 
+  test('says of the stocks taken that their openings are listed above too', () => {
+    const story = readMatchStory(readInsights('duel-a'))
+
+    for (const { slot } of story.players) {
+      for (const { key, isCountedElsewhere } of readWins(story, slot)) {
+        expect(isCountedElsewhere).toBe(key === 'kos')
+      }
+    }
+  })
+
   test('calls them KOs in a timed match, which has no stocks', () => {
     const story = readMatchStory(readInsights('doubles-b'))
     const [player] = story.players.filter(({ kos }) => kos > 1)
@@ -303,6 +313,7 @@ describe('the moves a player pressed', () => {
       for (const player of story.players) {
         const weapons = readUsedWeapons(story, player)
         const played = new Set(weapons.flatMap(({ moves }) => moves.flatMap(({ moments }) => moments)))
+
         // a bot flies in on its own, nobody pressed it
         const won = momentsWonBy(story, player.slot).filter(({ hits }) =>
           hits.some(({ weapon }) => weapon !== 'SpawnBotFlyby'),
