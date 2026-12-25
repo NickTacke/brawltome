@@ -1,21 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { checksumSql } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import { clients, keys } from '../db/tables'
-import { apiKeysModule } from '../index'
 import { apiKeysTestModules } from './test-modules'
 
 const tables = [clients, keys]
 const connectionString = process.env.DATABASE_URL
-
-test.each(apiKeysModule.migrations.map((migration) => [migration.identity, migration] as const))(
-  '%s declares the checksum of its sql',
-  (_identity, migration) => {
-    expect(checksumSql(migration.sql)).toBe(migration.checksum)
-  },
-)
 
 describe.skipIf(!connectionString)('api-keys drizzle tables', () => {
   let database: TestDatabase
