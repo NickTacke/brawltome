@@ -457,7 +457,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time-total, .btv-speed { display: none; }
   .btv-skips { margin-left: 0; }
   .btv-skips .btv-button { width: 44px; height: 48px; }
-  .btv-controls > .btv-play, .btv-bar-end .btv-button:is(.btv-icon-button, .btv-menu-button) { min-width: 44px; height: 44px; }
+  .btv-controls > .btv-play, .btv-bar-end .btv-button:is(.btv-icon-button, .btv-menu-button) { min-width: min(44px, 11.5cqw); height: 44px; }
   /* those lines need the room */
   .btv-controls:has(.btv-bar-note, .btv-save-line) .btv-skips { display: none; }
   .btv-bar-end { margin-left: 0; }
