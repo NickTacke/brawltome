@@ -140,6 +140,26 @@ test('a picture has the presses of its steps, each with the step it went in on',
   expect(said.at(-1)).toMatchObject({ presses: [{ step: 5, buttons: ['jump'] }] })
 })
 
+test('a press that goes in on a later step of a picture has that step', async () => {
+  const { answer, picture, said } = await opened()
+
+  await picture(1000, 'light')
+
+  // let go and pressed again since, so it is up for the first step
+  await answer({
+    kind: 'picture',
+    at: 1032,
+    held: { buttons: ['light'], tapped: ['light'], isNeutralFirst: true },
+    speed: 1,
+    turn: 1,
+  })
+
+  expect(said.at(-1)).toMatchObject({
+    moment: { step: 4 },
+    presses: [{ step: 4, buttons: ['light'], held: ['light'] }],
+  })
+})
+
 test('another damage goes on where they are, without an answer', async () => {
   const { answer, game, picture, said } = await opened()
 

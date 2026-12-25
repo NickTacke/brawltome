@@ -73,12 +73,10 @@ describe('a try at a combo with windows', () => {
     expect(tell(missed, [press(0, 'jump'), press(8, 'light')])).toEqual(['dropped: Jump 4 frames early'])
     expect(tell(missed, [press(3, 'jump'), press(8, 'light')])).toEqual(['dropped: Jump 1 frame early'])
     expect(tell(missed, [press(5, 'jump'), press(5, 'light')])).toEqual(['dropped: sAir missed'])
-    expect(tell(missed, [press(-12, 'jump')])).toEqual(['dropped: Jump too early'])
   })
 
   test('a press after its window', () => {
     expect(tell(downLight, [press(4, 'jump'), press(10, 'light')])).toEqual(['dropped: sAir 2 frames late'])
-    expect(tell(downLight, [press(4, 'jump'), press(24, 'light')])).toEqual(['dropped: sAir too late'])
   })
 
   test('a hit so late that the game starts another string with it', () => {
@@ -98,6 +96,19 @@ describe('a try at a combo with windows', () => {
     const again = [...downLight, attack(66, 'SwordDown'), hit(76, 'SwordDown')]
 
     expect(tell(again, [press(36, 'light')], free)).toEqual(['dropped: No jump'])
+  })
+
+  test('up to 15 frames it says how many', () => {
+    expect(tell(downLight, [press(-11, 'jump')])).toEqual(['dropped: Jump 15 frames early'])
+    expect(tell(downLight, [press(-12, 'jump')])).toEqual(['dropped: Jump too early'])
+    expect(tell(downLight, [press(4, 'jump'), press(23, 'light')])).toEqual(['dropped: sAir 15 frames late'])
+    expect(tell(downLight, [press(4, 'jump'), press(24, 'light')])).toEqual(['dropped: sAir too late'])
+  })
+
+  test('what came before the opener that hit is no part of the try', () => {
+    const whiffed = [attack(2, 'SwordDown'), ...downLight]
+
+    expect(tell(whiffed, [{ step: 5, buttons: ['jump'], held: ['jump'] }])).toEqual(['dropped: No jump'])
   })
 
   test('off, though the game counted every hit true', () => {
