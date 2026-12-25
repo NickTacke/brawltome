@@ -16,7 +16,7 @@ const realTools: StageTools = {
   loadReplay,
   drawMoment,
   readMatchArt: async (matchId) => (await getMatch({ data: matchId }))?.art ?? null,
-  artCheckEveryMs: 10_000,
+  artCheckEveryMs: 4_000,
 }
 
 export const StageToolsContext = createContext<StageTools>(realTools)

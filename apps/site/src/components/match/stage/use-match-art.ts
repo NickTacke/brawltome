@@ -10,8 +10,8 @@ function isBeingDrawn(art: Art): boolean {
   return art.state === 'queued' && !art.manifestUrl
 }
 
-// polls while the replay worker draws the art, so the legends show up without a reload. half of all matches are drawn
-// within 79 s and nine in ten within 17 minutes, so most are there within the quick checks
+// polls while the replay worker draws the art, so the match opens without a reload. half of all matches are drawn
+// within 8 seconds and nine in ten within 15, so most are there within a few checks
 export function useMatchArt(matchId: string, firstArt: Art): Art {
   const { readMatchArt, artCheckEveryMs } = useStageTools()
   const [art, setArt] = useState(firstArt)

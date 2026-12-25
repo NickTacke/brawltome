@@ -23,10 +23,14 @@ stands beside it. A timed match's points count up in the replay's corner, where 
 
 ## Before the replay can play
 
-A match plays as soon as its timeline is there. Until its art is drawn the viewer shows each player as their portrait
-on the real map, and the page's pictures are drawn the same way; both change to the art in place when it arrives. The
-page asks for the art every 10 seconds for five minutes, then once a minute, and only while its tab is shown
-(`stage/use-match-art.ts`).
+A match opens with its art. Until then the viewer shows who plays on the map's picture, with the start button between
+them: its rim fills while the art loads, and turns while the replay worker still draws it. Play can be pressed at once,
+and the match starts when it can. A match that never gets art, such as an unranked one, plays with the players'
+portraits, and so does one whose art fails or takes more than two minutes to be drawn. The page asks for art that is
+being drawn every 4 seconds for two minutes, then every 24, and only while its tab is shown (`stage/use-match-art.ts`).
+
+The page's head asks for the map's picture, the timeline and the art's manifest (`../replay-preloads.ts`), so they load
+beside the scripts and not after them.
 
 While the timeline downloads, and for a match that has none, nothing on the page plays: the marks are disabled and the
 openings are plain rows (`isPlayable` in `viewer/viewer-answer.ts`). The line shows the KOs while it downloads, and is
