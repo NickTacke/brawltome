@@ -10,9 +10,10 @@ import type { ActorAdmission } from '@brawltome/request-admission'
 import type { CreateSeasonPicksSchedule } from '@brawltome/statistics'
 import type { Telemetry } from '@brawltome/telemetry'
 import { reconcileInteractiveAdmissions } from './interactive-admissions'
+import type { PlannerName } from './planner-names'
 
 // one concern of the reconcile step: tick() does its planning and returns how many things it changed
-export type Planner = { name: string; tick(): Promise<number> }
+export type Planner = { name: PlannerName; tick(): Promise<number> }
 
 type ScheduleResult = { outcome: string }
 
@@ -44,6 +45,7 @@ export type PlannerDependencies = {
   hourlyGames: Pick<Planner, 'tick'>
   ladderDays: Pick<Planner, 'tick'>
   operationRetention: Pick<Planner, 'tick'>
+  refreshEffects: Pick<Planner, 'tick'>
   schedules: {
     store: ScheduleStore
     leaderboard: readonly CreateLeaderboardSchedule[]
@@ -203,6 +205,7 @@ export function createPlanners(dependencies: PlannerDependencies): readonly Plan
     { name: 'hourly-games', tick: () => dependencies.hourlyGames.tick() },
     { name: 'ladder-days', tick: () => dependencies.ladderDays.tick() },
     { name: 'operation-retention', tick: () => dependencies.operationRetention.tick() },
+    { name: 'refresh-effects', tick: () => dependencies.refreshEffects.tick() },
   ]
 }
 

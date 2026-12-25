@@ -35,6 +35,12 @@ describe('Discord metrics and health listener', () => {
       )?.status,
     ).toBe(401)
 
+    // as many characters as the secret but one more byte
+    expect(
+      (await handler?.(new Request('http://localhost/metrics', { headers: { 'x-metrics-secret': 'internal-secrét' } })))
+        ?.status,
+    ).toBe(401)
+
     expect(
       (await handler?.(new Request('http://localhost/metrics', { headers: { 'x-metrics-secret': 'internal-secret' } })))
         ?.status,

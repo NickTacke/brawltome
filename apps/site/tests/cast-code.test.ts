@@ -3,36 +3,42 @@ import { castCode, hitCode, insightCode } from '../src/components/match/page/rep
 
 describe('a move as players write it', () => {
   test('is read from the name of its cast', () => {
-    expect(castCode('SwordAirSideCombo')).toBe('sair')
-    expect(castCode('AxeNeutral')).toBe('nlight')
-    expect(castCode('SwordAirUpHeavy')).toBe('rec')
-    expect(castCode('BaseSmashDown')).toBe('dsig')
-    expect(castCode('GreatswordNN2Ender')).toBe('nender')
-    expect(castCode('GreatswordSNBridge')).toBe('nbridge')
+    expect(castCode('SwordAirSideCombo')).toBe('sAir')
+    expect(castCode('AxeNeutral')).toBe('nLight')
+    expect(castCode('SwordAirUpHeavy')).toBe('Rec')
+    expect(castCode('BaseSmashDown')).toBe('dSig')
+    expect(castCode('GreatswordNN2Ender')).toBe('nLight')
+    expect(castCode('GreatswordSNBridge')).toBe('nLight')
     expect(castCode('DashCloud')).toBeNull()
   })
 
   test('is the same attack when it also joins or splits the chakrams', () => {
-    expect(castCode('ChakramModeSwapSide')).toBe('slight')
-    expect(castCode('ChakramModeSwapAirDown')).toBe('dair')
-    expect(insightCode('ModeSwapAirDown')).toBe('dair')
+    expect(castCode('ChakramModeSwapSide')).toBe('sLight')
+    expect(castCode('ChakramModeSwapAirDown')).toBe('dAir')
+    expect(insightCode('ModeSwapAirDown', 'Chakram')).toBe('dAir')
   })
 
   test('is a throw for a weapon in flight, which nobody pressed', () => {
-    expect(hitCode('SwordThrown')).toBe('throw')
+    expect(hitCode('SwordThrown', 'Sword')).toBe('Throw')
     expect(castCode('SwordThrown')).toBeNull()
   })
 
+  test('goes by what a gadget is, which has no moves', () => {
+    expect(hitCode('BombPassPower', 'StickyBomb')).toBe('Sticky Bomb')
+    expect(insightCode('Thrown', 'ProxMine')).toBe('Mine')
+    expect(insightCode('BotFlyby', 'SpawnBotFlyby')).toBe('Sidekick')
+  })
+
   test('is a clash when two hits met', () => {
-    expect(hitCode('ClashHeavy')).toBe('clash')
+    expect(hitCode('ClashHeavy', 'null')).toBe('Clash')
   })
 
   test('keeps its own name when no rule knows it', () => {
-    expect(hitCode('BaseDash')).toBe('basedash')
+    expect(hitCode('BaseDash', 'Sword')).toBe('basedash')
     expect(castCode('BaseDash')).toBeNull()
   })
 
   test('comes from an insight as the insight has it', () => {
-    expect(insightCode('Side air')).toBe('sair')
+    expect(insightCode('Side air', 'Chakram')).toBe('sAir')
   })
 })

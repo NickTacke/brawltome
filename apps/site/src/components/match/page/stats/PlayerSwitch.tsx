@@ -16,7 +16,7 @@ export function PlayerSwitch({ players, picked, onPick }: PlayerSwitchProps) {
             type="button"
             aria-pressed={isPicked}
             onClick={() => onPick(slot)}
-            className={`flex h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm font-semibold transition-colors ${isPicked ? 'bg-raised text-strong' : 'text-soft hover:text-strong'}`}
+            className={`flex h-9 cursor-pointer pointer-coarse:h-11 items-center gap-2 rounded-md px-2.5 text-sm font-semibold transition-colors ${isPicked ? 'bg-raised text-strong' : 'text-soft hover:text-strong'}`}
           >
             <LegendMark player={player} slot={slot} className="size-5 rounded" isDecorative />
             {/* four names don't fit a phone, so there only the picked one has its name beside it */}

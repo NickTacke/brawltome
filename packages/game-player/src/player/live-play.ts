@@ -3,6 +3,7 @@ import type { StringSoFar } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
 import type { Verdict } from '../combo/attempt'
 import { createAttempt } from '../combo/attempt'
+import { createProgress } from '../combo/progress'
 import { isAnyoneOut } from '../game/is-anyone-out'
 import type { Setup, Stepped } from '../game/messages'
 import type { Session, SharedGame } from '../game/shared-game'
@@ -22,9 +23,13 @@ export type LivePlayOptions = {
   setup: Setup
   // the moves to land, or none for free play
   moves: string[]
+  // what to press for them
+  inputs: string[]
   input: () => InputSettings
   onReady: () => void
   onString: (string: StringSoFar) => void
+  // how many of the inputs they did so far
+  onDone: (count: number) => void
   onVerdict: (verdict: Verdict | null) => void
   onStartOver: () => void
   // the game crashed, and starts over by itself
@@ -38,18 +43,21 @@ export function startLivePlay(options: LivePlayOptions) {
   const isFreePlay = options.moves.length === 0
   const between = createBetweenSteps(reader.matchFrom)
   const attempt = createAttempt(options.moves)
+  const progress = createProgress(options.inputs)
   const buttons = listenToButtons(options.input)
   let last: Match | undefined
   let startOverAt: number | null = null
   let usedAt: number | null = null
 
   const onStep = ({ moment, strings, events, at, owed }: Stepped) => {
-    last = reader.matchOf(moment.look, last)
+    last = reader.matchOf(moment.look, { before: last, hasCrates: isFreePlay })
     between.add(last, { askedAt: at, arrivedAt: performance.now(), owed })
 
     for (const string of strings) {
       options.onString(string)
     }
+
+    options.onDone(progress.read(events))
 
     const verdict = attempt.read(moment, { strings, events })
 
@@ -65,6 +73,7 @@ export function startLivePlay(options: LivePlayOptions) {
 
   const beginAgain = () => {
     attempt.clear()
+    progress.clear()
     startOverAt = null
     usedAt = null
     options.onStartOver()

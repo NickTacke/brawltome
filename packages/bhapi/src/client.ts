@@ -129,7 +129,7 @@ export class BhApiClient {
       path: logPath(path),
       caller,
       waitMs,
-      remainingTokens: caller === 'on-demand' ? queue.remainingOnDemand : queue.remainingBackground,
+      remainingCalls: caller === 'on-demand' ? queue.remainingOnDemand : queue.remainingBackground,
     })
   }
 

@@ -11,12 +11,13 @@ import { createPresses } from './presses'
 type Opened = { game: Game; practice: Practice }
 
 type AnsweringOptions = {
-  open: (gameUrl: string) => Promise<Game>
+  open: (gameUrl: string, onLoaded: (percent: number) => void) => Promise<Game>
   say: (answer: Answer) => void
 }
 
-// the rest of the saved game comes in between steps, a little at a time
-const restMs = 3
+// a game that crashes this often, each time soon after the last, would never stop doing so
+const mostCrashes = 3
+const soonSteps = 625
 
 const nothingYet: Happened = { strings: [], events: [] }
 
@@ -28,9 +29,11 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
   const presses = createPresses()
   let opened: Promise<Opened> | undefined
   let answered: Promise<void> = Promise.resolve()
+  let crashes = 0
+  let stepsSinceCrash = 0
 
   const start = async (gameUrl: string): Promise<Opened> => {
-    const game = await open(gameUrl)
+    const game = await open(gameUrl, (percent) => say({ kind: 'loading', percent }))
     const practice = createPractice(game)
 
     say({ kind: 'ready' })
@@ -57,6 +60,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     for (let done = 0; done < steps; done++) {
       const string = practice.step({ buttons: presses.next(), isNeutralFirst: held.isNeutralFirst })
 
+      stepsSinceCrash++
       events.push(...practice.moment().events)
 
       if (string) {
@@ -80,11 +84,22 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     sayStepped(practice, ask.turn, null, nothingYet)
   }
 
+  const countCrash = () => {
+    crashes = stepsSinceCrash > soonSteps ? 1 : crashes + 1
+    stepsSinceCrash = 0
+  }
+
   // a game that stops starts over, rather than leave the player with none
   const recover = async ({ game, practice }: Opened, turn: number, error: unknown) => {
     if (!isMatchOver(error)) {
-      await game.restart()
+      countCrash()
+
+      if (crashes >= mostCrashes) {
+        throw error
+      }
+
       say({ kind: 'crashed', error: messageOf(error), turn })
+      await game.restart()
     }
 
     presses.clear()
@@ -110,8 +125,6 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     } catch (error) {
       await recover({ game, practice }, ask.turn, error)
     }
-
-    game.takeRest(restMs)
   }
 
   const stop = (error: unknown) => say({ kind: 'stopped', error: messageOf(error) })

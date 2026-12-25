@@ -538,6 +538,22 @@ describe('Discord client', () => {
     expect(JSON.parse(requests[0]?.body ?? '{}')).not.toHaveProperty('flags')
   })
 
+  test('waits a second after a 429 that names no wait time', async () => {
+    const sleeps: number[] = []
+    const responses = [new Response('<html>slow down</html>', { status: 429 }), ok('6')]
+
+    const client = new DiscordClient({
+      webhookUrl: 'https://discord.test/api/webhooks/1/secret-token',
+      fetch: (async () => responses.shift() as Response) as unknown as typeof fetch,
+      sleep: async (ms) => {
+        sleeps.push(ms)
+      },
+    })
+
+    expect(await client.post({ content: 'x', allowed_mentions: { parse: [] } })).toBe('6')
+    expect(sleeps).toEqual([1_100])
+  })
+
   test('reports a missing message on edit and gives up on persistent failures without leaking the token', async () => {
     const client = (status: number) =>
       new DiscordClient({

@@ -2,6 +2,7 @@ import { discordInviteUrl } from '../social-links'
 import type { LegalSection } from './LegalPage'
 
 const discordLink = <a href={discordInviteUrl}>our Discord</a>
+const apiTermsLink = <a href="https://api.brawltome.app/docs#terms">public API</a>
 
 export const termsSections: LegalSection[] = [
   {
@@ -33,6 +34,7 @@ export const termsSections: LegalSection[] = [
           <li>use it to harass other players</li>
         </ul>
         <p>We may block access for anyone who does.</p>
+        <p>Want the data in your own project? Use the {apiTermsLink}, which has its own terms.</p>
       </>
     ),
   },

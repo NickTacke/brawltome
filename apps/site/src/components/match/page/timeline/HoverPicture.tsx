@@ -70,7 +70,7 @@ export function HoverPicture({ timeMs, share, story, replay }: HoverPictureProps
         style={{ left: 0, transform: `translateX(-${share * 100}%)` }}
       >
         {canDraw ? <canvas ref={canvasRef} className="block aspect-video w-full bg-ink" aria-hidden="true" /> : null}
-        <div className="flex items-center gap-3 px-2.5 py-1.5 text-sm font-bold tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5 text-sm font-bold tabular-nums">
           {replay && step !== null
             ? story.players.map((player) => (
                 <PlayerDamage key={player.slot} player={player} timeline={replay.timeline} step={step} />

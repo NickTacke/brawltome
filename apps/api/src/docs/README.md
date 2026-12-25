@@ -4,7 +4,7 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
 
 - Owns: the pages and their look.
   - `/docs`, the overview: `content/overview/` next to the OpenAPI document's own description (base URL,
-    authentication, errors, limits) and a list of the API areas.
+    authentication, errors, limits, terms) and a list of the API areas.
   - `/docs/guides/replays`: `content/guides/replays.md`.
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
     `/docs/reference` goes to the only area, or to the list on the overview once there are more.

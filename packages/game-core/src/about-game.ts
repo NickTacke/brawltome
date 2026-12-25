@@ -1,7 +1,7 @@
 import type { Slot } from './moment'
 
 // raised when files of an older or newer kind can't be read by the same code
-const FILES_FORMAT = 1
+const FILES_FORMAT = 3
 
 export type AboutPlayer = {
   slot: Slot
@@ -17,7 +17,7 @@ export type AboutPlayer = {
 export type AboutGame = {
   format: number
   patch: string
-  // how long it can be played before the saved match is over
+  // how long it can be played for sure before the saved match is over
   steps: number
   players: AboutPlayer[]
 }
