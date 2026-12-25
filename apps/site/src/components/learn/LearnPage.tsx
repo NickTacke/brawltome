@@ -1,12 +1,12 @@
 import type { StringSoFar } from '@brawltome/game-player'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { LearnPageData } from '../../server/load-learn'
 import { WipBadge } from '../page-stage'
 import { wideRankingPageStyle } from '../rankings-layout'
 import { ComboList } from './ComboList'
 import { ComboPlayer } from './ComboPlayer'
 import type { LearnChoice, LearnSearch } from './learn-choice'
-import { choiceOf, searchOf } from './learn-choice'
+import { choiceOf, firstOf, searchOf } from './learn-choice'
 import { PlaySettings } from './PlaySettings'
 import { firstPlayChoices, firstRoomChoices } from './play-choices'
 import { TrainingRoom } from './TrainingRoom'
@@ -28,6 +28,15 @@ export function LearnPage({ gameUrl, combos, search, onPick }: LearnPageProps) {
   const [string, setString] = useState<StringSoFar | null>(null)
   const choice = choiceOf(combos, search)
   const isRoom = choice.combo === null
+
+  // a touch screen has no controls for the training room, so there a link to it leads to a combo
+  useEffect(() => {
+    const first = firstOf(combos, choice.weapon)
+
+    if (isRoom && first.combo && matchMedia('(pointer: coarse)').matches) {
+      onPick(searchOf(first))
+    }
+  }, [isRoom, combos, choice.weapon, onPick])
 
   const pick = (picked: LearnChoice) => {
     setString(null)

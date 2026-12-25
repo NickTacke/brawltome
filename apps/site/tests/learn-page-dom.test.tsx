@@ -195,4 +195,15 @@ describe('the learn page', () => {
     await click('Hammer')
     expect(roomForRows()).toBe('5.25rem')
   })
+
+  test('opens a combo for a link to the training room on a touch screen', async () => {
+    const isTouch = (query: string) => ({ matches: query === '(pointer: coarse)' }) as MediaQueryList
+
+    spyOn(window, 'matchMedia').mockImplementation(isTouch)
+
+    await open({ room: 'hammer' })
+
+    expect(picked).toEqual([{ combo: 'hammer-one' }])
+    expect(playerGets()).toMatchObject({ combo: 'hammer-one' })
+  })
 })

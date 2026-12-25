@@ -13,5 +13,6 @@ try is judged are in [`packages/game-player`](../../../../../packages/game-playe
 
 The list is beside the picture while the page is at least 58rem wide, and below it in a narrower one.
 
-On a touch screen nobody plays, so there is only the picture and the combos. Without an address for the game's files, or
-while they can't be reached, the page says it is coming soon (`server/load-learn.ts`).
+On a touch screen nobody plays, so there is only the picture and the combos, and a link to the training room opens the
+weapon's first combo. Without an address for the game's files, or while they can't be reached, the page says it is
+coming soon (`server/load-learn.ts`).
