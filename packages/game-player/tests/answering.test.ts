@@ -84,6 +84,24 @@ test('a start over gives its first moment, for no picture', async () => {
   expect(game.reset).toHaveBeenLastCalledWith({ 1: { weapon: 'Hammer' }, 2: { damage: 60 } })
 })
 
+test('says how much of the game is in before it is ready', async () => {
+  const said: Answer[] = []
+
+  const answer = createAnswering({
+    open: async (_gameUrl, onLoaded) => {
+      onLoaded(40)
+
+      return fakeGame().game
+    },
+    say: (one) => {
+      said.push(one)
+    },
+  })
+
+  await answer({ kind: 'open', gameUrl: 'http://game.test/' })
+  expect(said).toEqual([{ kind: 'loading', percent: 40 }, { kind: 'ready' }])
+})
+
 test('every picture is answered, also one no step is due at', async () => {
   const { picture, said } = await opened()
 

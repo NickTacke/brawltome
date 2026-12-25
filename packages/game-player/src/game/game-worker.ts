@@ -4,7 +4,7 @@ import { createAnswering } from './answering'
 import type { Ask } from './messages'
 
 const answer = createAnswering({
-  open: (gameUrl) => openGame(urlFiles(gameUrl)),
+  open: (gameUrl, onLoaded) => openGame(urlFiles(gameUrl), { onLoaded }),
   say: (answered) => self.postMessage(answered),
 })
 

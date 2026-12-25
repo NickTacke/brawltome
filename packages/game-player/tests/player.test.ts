@@ -64,7 +64,17 @@ beforeEach(() => {
   loadWeapon = mock(async () => {})
   loadRest = mock(async () => {})
   settings = { keys: DEFAULT_KEYS, isNeutralFirst: true, speed: 1, weapon: 'Sword', damage: 0, opponent: 'stands' }
-  events = { onState: mock(), onCombo: mock(), onPress: mock(), onVerdict: mock(), onString: mock(), onError: mock() }
+
+  events = {
+    onState: mock(),
+    onLoaded: mock(),
+    onCombo: mock(),
+    onPress: mock(),
+    onVerdict: mock(),
+    onString: mock(),
+    onError: mock(),
+  }
+
   serve(async (id) => Response.json(comboOf(id)))
 })
 
@@ -80,13 +90,15 @@ function open(comboId?: string, preloading?: Promise<void>) {
   const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest }
   const leave = mock()
   const preload = mock()
+  const game = createSharedGame('http://game.test/', () => worker)
 
   const page = {
     address: 'http://game.test/',
-    game: createSharedGame('http://game.test/', () => worker),
+    game,
     art: () => Promise.resolve(art),
     preload,
     finishPreload: () => preloading ?? Promise.resolve(),
+    loadedPercent: game.loadedPercent,
     leave,
   }
 
@@ -133,6 +145,19 @@ test('a click waits for the files that are already on their way, unless they lef
   player.play()
   await Bun.sleep(1)
   expect(worker.kinds()).toEqual(['open'])
+})
+
+test('says how much of the game is in from the click on, also what came in before it', async () => {
+  const { player } = open()
+
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'loading', percent: 40 })
+  player.leave()
+  expect(events.onLoaded).not.toHaveBeenCalled()
+
+  player.play()
+  expect(events.onLoaded.mock.calls).toEqual([[40]])
 })
 
 test('a combo that fails says so at once, and leaves the next click alone', async () => {

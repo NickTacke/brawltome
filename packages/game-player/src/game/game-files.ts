@@ -13,6 +13,8 @@ export function gameFileUrl(gameUrl: string, file: string): string {
   return `${base}${file}`
 }
 
+export const saveFileUrl = (gameUrl: string) => gameFileUrl(gameUrl, CORE_FILES.save)
+
 // the game itself, about 21 MB
 export function coreFileUrls(gameUrl: string): string[] {
   return Object.values(CORE_FILES).map((file) => gameFileUrl(gameUrl, file))

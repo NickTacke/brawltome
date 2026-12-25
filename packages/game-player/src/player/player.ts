@@ -23,6 +23,8 @@ export type PlayerSettings = InputSettings & Setup & { speed: number }
 
 export type PlayerEvents = {
   onState: (state: PlayerState) => void
+  // how much of the game is in while it loads, in whole percents
+  onLoaded: (percent: number) => void
   onCombo: (combo: Combo) => void
   onPress: (index: number) => void
   onVerdict: (verdict: Verdict | null) => void
@@ -67,6 +69,8 @@ export class Player {
   private isLiveShown = false
   private isWanted = false
   private isStopped = false
+  private state: PlayerState = 'watching'
+  private loadedPercent = 0
   private frame = 0
 
   constructor(canvas: HTMLCanvasElement, options: PlayerOptions) {
@@ -86,7 +90,9 @@ export class Player {
     }
 
     this.isWanted = true
-    this.options.events.onState('loading')
+    this.reel.hold()
+    this.tellLoaded()
+    this.turn('loading')
 
     this.begin().catch((error: unknown) => {
       this.tell(error)
@@ -98,7 +104,7 @@ export class Player {
     if (this.live) {
       this.live.leave()
     } else if (this.isWanted) {
-      this.options.events.onState('watching')
+      this.watchAgain('watching')
     }
 
     this.isWanted = false
@@ -128,10 +134,24 @@ export class Player {
     }
   }
 
+  private turn(state: PlayerState): void {
+    this.state = state
+    this.options.events.onState(state)
+  }
+
+  private tellLoaded(): void {
+    const percent = this.page.loadedPercent()
+
+    if (percent !== this.loadedPercent) {
+      this.loadedPercent = percent
+      this.options.events.onLoaded(percent)
+    }
+  }
+
   private giveUp(): void {
     if (this.isWanted) {
       this.isWanted = false
-      this.options.events.onState('failed')
+      this.watchAgain('failed')
     }
   }
 
@@ -148,6 +168,10 @@ export class Player {
 
   private readonly draw = (nowMs: number): void => {
     this.frame = requestAnimationFrame(this.draw)
+
+    if (this.state === 'loading') {
+      this.tellLoaded()
+    }
 
     if (!this.shown) {
       return
@@ -280,7 +304,7 @@ export class Player {
       moves: combo.moves,
       input: settings,
       onReady: () => {
-        events.onState('playing')
+        this.turn('playing')
         art.loadRest().catch((error: unknown) => this.tell(error))
       },
       onString: events.onString,
@@ -301,8 +325,8 @@ export class Player {
   private watchAgain(state: PlayerState): void {
     this.live = undefined
     this.isLiveShown = false
-    this.reel.rewind()
+    this.reel.goOn()
     this.options.events.onVerdict(null)
-    this.options.events.onState(state)
+    this.turn(state)
   }
 }

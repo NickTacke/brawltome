@@ -115,6 +115,17 @@ test('a game that is still loading starts with the last setup asked for', () => 
   expect(workers[0].asked[1]).toMatchObject({ setup: { damage: 60 } })
 })
 
+test('a game says how much of it is in, from nothing again after it failed', () => {
+  const { game, workers } = open()
+
+  game.load()
+  workers[0].answer({ kind: 'loading', percent: 40 })
+  expect(game.loadedPercent()).toBe(40)
+
+  workers[0].answer({ kind: 'stopped', error: 'load save.bin: 404' })
+  expect(game.loadedPercent()).toBe(0)
+})
+
 test('a game that fails tells its player, and the next one loads it again', () => {
   const { game, workers } = open()
   const player = holder()

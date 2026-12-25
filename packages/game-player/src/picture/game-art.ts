@@ -74,7 +74,7 @@ export async function loadGameArt(gameUrl: string, signal: AbortSignal): Promise
 
     const files = Object.keys(names.bytes).map((path) => `${baseUrl}${path}`)
 
-    await fetchIntoCache(files, signal)
+    await fetchIntoCache(files, { signal })
   }
 
   let rest: Promise<void> | undefined

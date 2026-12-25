@@ -11,7 +11,7 @@ import { createPresses } from './presses'
 type Opened = { game: Game; practice: Practice }
 
 type AnsweringOptions = {
-  open: (gameUrl: string) => Promise<Game>
+  open: (gameUrl: string, onLoaded: (percent: number) => void) => Promise<Game>
   say: (answer: Answer) => void
 }
 
@@ -33,7 +33,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
   let stepsSinceCrash = 0
 
   const start = async (gameUrl: string): Promise<Opened> => {
-    const game = await open(gameUrl)
+    const game = await open(gameUrl, (percent) => say({ kind: 'loading', percent }))
     const practice = createPractice(game)
 
     say({ kind: 'ready' })

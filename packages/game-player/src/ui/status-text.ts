@@ -11,7 +11,7 @@ export function statusText(state: PlayerState, score: Score): string {
     case 'watching':
       return hasTried ? scoreText(score) : 'Click to play'
     case 'loading':
-      return 'Loading the game'
+      return 'Loading the game, Esc to cancel'
     case 'playing':
       return `${hasTried ? scoreText(score) : 'Your turn'}, Esc to stop`
     case 'failed':

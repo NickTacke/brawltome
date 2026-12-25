@@ -10,9 +10,21 @@ import type { Score } from './status-text'
 import { useLatest } from './use-latest'
 import { mayPreload } from './visitor'
 
-type Shown = { combo: Combo | null; state: PlayerState; verdict: Verdict | null; score: Score }
+type Shown = {
+  combo: Combo | null
+  state: PlayerState
+  loadedPercent: number
+  verdict: Verdict | null
+  score: Score
+}
 
-const nothingYet: Shown = { combo: null, state: 'watching', verdict: null, score: { tries: 0, landed: 0 } }
+const nothingYet: Shown = {
+  combo: null,
+  state: 'watching',
+  loadedPercent: 0,
+  verdict: null,
+  score: { tries: 0, landed: 0 },
+}
 
 function settingsOf(props: GamePlayerProps): PlayerSettings {
   return {
@@ -65,6 +77,7 @@ export function usePlayer(props: GamePlayerProps) {
 
     const events: PlayerEvents = {
       onState: (state) => setShown((before) => ({ ...before, state })),
+      onLoaded: (loadedPercent) => setShown((before) => ({ ...before, loadedPercent })),
       onCombo: (combo) => setShown((before) => ({ ...before, combo })),
       // without a render of the page each frame
       onPress: (index) => lightInput(inputsRef.current, index),
