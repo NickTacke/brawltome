@@ -6,7 +6,7 @@ export function StringLine({ string }: { string: StringSoFar | null }) {
   const hits = string?.hits ?? []
 
   return (
-    <p className="numeric min-h-9 content-center text-body text-text" role="status">
+    <p className="numeric mt-1 min-h-9 content-center text-body text-text" role="status">
       {hits.map((hit, index) => (
         <span key={hit.at}>
           {index > 0 && <span className="text-soft"> → </span>}

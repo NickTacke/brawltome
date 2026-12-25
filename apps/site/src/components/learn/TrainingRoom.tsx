@@ -14,8 +14,7 @@ type TrainingRoomProps = {
 export function TrainingRoom({ string, choices, onChange }: TrainingRoomProps) {
   return (
     <div className="pointer-coarse:hidden">
-      <StringLine string={string} />
-      <div className="mt-1 flex flex-wrap items-center gap-x-11">
+      <div className="flex flex-wrap items-center gap-x-11">
         <LabelledChoices
           label="Opponent"
           value={choices.opponent}
@@ -29,6 +28,7 @@ export function TrainingRoom({ string, choices, onChange }: TrainingRoomProps) {
           onChange={(damage) => onChange({ ...choices, damage })}
         />
       </div>
+      <StringLine string={string} />
     </div>
   )
 }
