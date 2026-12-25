@@ -33,6 +33,7 @@ function trackBetween(before: PositionTrack | undefined, after: PositionTrack, s
 }
 
 type Animation = ReplayPlayerState['animation']
+type Transform = ReplayObject['transform']
 
 // what a step says, for the whole way to it
 function heldFrom<Value>(list: Array<[number, Value]> | undefined, startStep: number) {
@@ -63,15 +64,28 @@ function stateFrom(state: ReplayPlayerState, startStep: number): ReplayPlayerSta
   }
 }
 
+// how it is turned is the newer step's too: halfway to its mirror image an object would be flat
+function transformBetween(before: Transform, after: Transform, startStep: number): Transform {
+  const last = before.at(-1)
+
+  if (!last) {
+    return after
+  }
+
+  const start = after.slice(0, 1).map(([, a, b, c, d]): Transform[number] => [startStep, a, b, c, d, last[5], last[6]])
+
+  return [...start, ...after]
+}
+
 // the same goes for objects, and only where they are is in between
 function objectsBetween(before: ReplayObject[], after: ReplayObject[], startStep: number): ReplayObject[] {
-  const places = new Map(before.map((object) => [keyOf(object), object.transform.slice(-1)]))
+  const transforms = new Map(before.map((object) => [keyOf(object), object.transform]))
 
   return after.map((object) => ({
     ...object,
     from: startStep,
     animation: animationFrom(object.animation, startStep),
-    transform: [...(places.get(keyOf(object)) ?? []), ...object.transform],
+    transform: transformBetween(transforms.get(keyOf(object)) ?? [], object.transform, startStep),
     alpha: heldFrom(object.alpha, startStep),
     order: heldFrom(object.order, startStep),
   }))

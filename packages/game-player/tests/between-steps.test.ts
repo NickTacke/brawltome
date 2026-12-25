@@ -111,6 +111,13 @@ describe('between two steps', () => {
     expect(joined && objectsAt(joined.timeline, 5)).toEqual(objectsAt(after.timeline, 8))
   })
 
+  test('a thrown weapon that turns over never gets flat on the way', () => {
+    const turned: LineObject = { ...objectAt(6, { owner: 1, x: 100 }), transform: [[6, -1, 0, 0, 1, 100, 0]] }
+    const joined = joinSteps(matchWith(5, [objectAt(5, { owner: 1, x: 0 })]), matchWith(6, [turned]), reader.matchFrom)
+
+    expect(joined && objectsAt(joined.timeline, 5.5)[0].matrix).toEqual([-1, 0, 0, 1, 50, 0])
+  })
+
   test('steps far apart or out of order are no movement', () => {
     expect(joinSteps(matchAt(5, 0), matchAt(60, 0), reader.matchFrom)).toBeUndefined()
     expect(joinSteps(matchAt(60, 0), matchAt(5, 0), reader.matchFrom)).toBeUndefined()
