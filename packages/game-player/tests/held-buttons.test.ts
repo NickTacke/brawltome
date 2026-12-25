@@ -7,12 +7,22 @@ import { listenToButtons } from '../src/input/held-buttons'
 let settings: InputSettings
 let buttons: HeldButtons
 
-const plugIn = (...pads: object[]) =>
-  Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true })
+const letAskForPads = (getGamepads: unknown) =>
+  Object.defineProperty(navigator, 'getGamepads', { value: getGamepads, configurable: true })
+
+// the browser keeps an empty place for a controller that was pulled out
+const plugIn = (...pads: Array<object | null>) => letAskForPads(() => pads)
+
+const padHolding = (pressed: number[], more: object = {}) => ({
+  connected: true,
+  mapping: 'standard',
+  axes: [0, 0],
+  buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: pressed.includes(index) })),
+  ...more,
+})
 
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/' })
-  plugIn()
 })
 
 afterAll(async () => {
@@ -20,6 +30,7 @@ afterAll(async () => {
 })
 
 beforeEach(() => {
+  plugIn()
   settings = { keys: DEFAULT_KEYS, isNeutralFirst: true }
   buttons = listenToButtons(() => settings)
 })
@@ -46,18 +57,71 @@ test('a tap between two pictures counts for one', () => {
   expect(buttons.take().tapped).toEqual([])
 })
 
-test('a weapon is thrown with a key, its spare and a controller', () => {
+test('a weapon is thrown with a key and its spare', () => {
   for (const code of ['KeyL', 'KeyV']) {
     press('keydown', code)
     expect(heldNow()).toEqual(['throw'])
     press('keyup', code)
   }
+})
 
-  const pressed = Array.from({ length: 16 }, (_, index) => ({ pressed: index === 1 }))
+test.each([
+  ['A', 0, ['jump']],
+  ['B', 1, ['heavy']],
+  ['X', 2, ['light']],
+  ['Y', 3, ['heavy']],
+  ['LB', 4, ['throw']],
+  ['RB', 5, ['throw']],
+  ['LT', 6, ['dodge']],
+  ['RT', 7, ['dodge']],
+  ['View', 8, []],
+  ['Menu', 9, []],
+])('%s on a controller is the button brawlhalla gives it', (_, index, buttonsHeld) => {
+  plugIn(padHolding([index]))
+  expect(heldNow()).toEqual(buttonsHeld)
+})
 
-  plugIn({ connected: true, axes: [0, 0], buttons: pressed })
-  expect(heldNow()).toEqual(['throw'])
-  plugIn()
+test('two controllers and the keyboard play together', () => {
+  plugIn(null, padHolding([2]), padHolding([0, 2], { axes: [1, 0] }))
+  press('keydown', 'KeyS')
+
+  expect(heldNow().toSorted()).toEqual(['down', 'jump', 'light', 'right'])
+})
+
+test('a headset listed first does not silence the controller', () => {
+  plugIn(padHolding([], { mapping: '', axes: [], buttons: [] }), padHolding([2]))
+  expect(heldNow()).toEqual(['light'])
+})
+
+test('a controller without the standard layout only counts when there is no other', () => {
+  const unknown = padHolding([0], { mapping: '' })
+
+  plugIn(unknown, padHolding([2]))
+  expect(heldNow()).toEqual(['light'])
+
+  plugIn(unknown, padHolding([2], { connected: false }))
+  expect(heldNow()).toEqual(['jump'])
+})
+
+test('the keyboard plays where controllers are forbidden, and they are asked for once', () => {
+  let asked = 0
+
+  letAskForPads(() => {
+    asked += 1
+    throw new DOMException('disallowed by permissions policy', 'SecurityError')
+  })
+
+  press('keydown', 'KeyJ')
+  expect(heldNow()).toEqual(['light'])
+  expect(heldNow()).toEqual(['light'])
+  expect(asked).toBe(1)
+})
+
+test('the keyboard plays in a browser without controllers', () => {
+  letAskForPads(undefined)
+  press('keydown', 'KeyJ')
+
+  expect(heldNow()).toEqual(['light'])
 })
 
 test('a key keeps the button it was pressed for when the keys change under it', () => {

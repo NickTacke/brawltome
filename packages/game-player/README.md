@@ -41,6 +41,22 @@ after a player's third knockout, or after about two minutes, as the match under 
 The component is for the browser. A server can render it, and call `loadCombos` and the rest itself.
 `loadCombos` takes a signal, for a time limit.
 
+## Controllers
+
+A controller has the buttons Brawlhalla gives it. All that are connected play, next to the keyboard.
+
+| Button | |
+| --- | --- |
+| left stick, d-pad | move and aim |
+| A | jump |
+| X | light attack |
+| Y, B | heavy attack |
+| LB, RB | throw |
+| LT, RT | dodge |
+
+One the browser has no standard layout for only counts when no other is connected, and its buttons can be in another
+order. In a frame that may not use controllers the keyboard still plays.
+
 ## Colours
 
 Set these on the player or any parent.
