@@ -41,7 +41,8 @@ function readPlayer(facts: MatchFacts, winners: Set<number>, player: LinePlayer)
   const { record } = facts
   const stats = statsOf(record, player.slot)
   const strikes = facts.strikes.filter((strike) => strike.attacker === player.slot)
-  const moves = readMoveRows(stats, strikes)
+  const throws = record.events.filter((event) => event.type === 'throw').filter((event) => event.player === player.slot)
+  const moves = readMoveRows(stats, strikes, throws)
   const directions = dodgeDirections(record, player.slot)
   const dodges = Object.values(directions).reduce((total, count) => total + count, 0)
   const timeTotal = stats.TimeInAir + stats.TimeOnGround + stats.TimeOnWall

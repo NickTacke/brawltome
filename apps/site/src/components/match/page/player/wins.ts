@@ -26,6 +26,7 @@ function situationWin(situation: Situation, moments: StoryMoment[]): Finding {
     title: titles[situation],
     count: moments.length,
     damage: damageOf(moments),
+    isCountedElsewhere: false,
     note: null,
     koDamage: null,
     moves: countMoves(openers),
@@ -61,8 +62,7 @@ function takenTitle(story: MatchStory, count: number): string {
   return count > 1 ? 'Stocks taken' : 'Stock taken'
 }
 
-// every stock they took, also one that went too long after the last hit for an opening to be credited with it, beside
-// how many chances there were
+// every stock they took, beside how many chances there were
 function koWins(story: MatchStory, slot: number): Finding[] {
   const taken = story.moments.filter(({ ko }) => ko !== null && isTakenBy(ko, slot))
   const chances = killChancesOf(story, slot).all.length
@@ -76,6 +76,7 @@ function koWins(story: MatchStory, slot: number): Finding[] {
     title: takenTitle(story, taken.length),
     count: taken.length,
     damage: damageOf(taken),
+    isCountedElsewhere: true,
     note: chances > 0 ? `${countOpenings(chances)} on an enemy in the red` : null,
     koDamage: null,
     moves: countMoves(taken.flatMap(({ ko }) => (ko ? killingHitsOf(ko).slice(-1) : []))),

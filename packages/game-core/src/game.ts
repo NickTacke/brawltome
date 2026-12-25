@@ -2,19 +2,25 @@ import type { AboutGame, AboutPlayer } from './about-game'
 import { readAbout } from './about-game'
 import type { Button } from './buttons'
 import { bitsOf } from './buttons'
+import { countLoaded } from './count-loaded'
 import type { GameFiles } from './game-files'
 import { GAME_FILES } from './game-files'
 import { readLook } from './look'
 import { startModule } from './module'
 import type { Moment, Slot } from './moment'
 import { momentOf } from './moment'
-import { readPack } from './pack'
+import { readSavedMemory } from './saved-memory'
 
 export type PlayerStart = { weapon?: string; damage?: number }
 export type Start = Partial<Record<Slot, PlayerStart>>
 export type HoldOptions = {
   // the game's "Prioritize neutral over side": up, side and light is a neutral light. on unless said otherwise
   isNeutralFirst?: boolean
+}
+
+export type OpenOptions = {
+  // how much of the files is in, in whole percents. only for files that come in pieces, as those of an address do
+  onLoaded?: (percent: number) => void
 }
 
 export type Game = {
@@ -30,16 +36,8 @@ export type Game = {
   step: () => Moment
   // for a game that crashed, which no reset helps. it still needs a reset after
   restart: () => Promise<void>
-  // for a game opened early: takes in what came later, for so many milliseconds. call it between steps
-  takeRest: (forMs: number) => void
-  // gives its memory back, and whatever its files hold
+  // gives its memory back
   close: () => void
-}
-
-export type OpenOptions = {
-  // opens as soon as it can be played and leaves the rest of the save for takeRest. meanwhile a step may have to wait
-  // for a piece
-  isEarly?: boolean
 }
 
 function weaponOf(player: AboutPlayer, wanted: string): string {
@@ -50,26 +48,19 @@ function weaponOf(player: AboutPlayer, wanted: string): string {
   return wanted
 }
 
-export async function openGame(files: GameFiles, { isEarly = false }: OpenOptions = {}): Promise<Game> {
+export async function openGame(files: GameFiles, { onLoaded }: OpenOptions = {}): Promise<Game> {
   const about = files.read(GAME_FILES.about).then((file) => readAbout(JSON.parse(new TextDecoder().decode(file))))
-  const parts = Promise.all([files.read(GAME_FILES.module), files.read(GAME_FILES.save)])
+  // the code compiles while the much bigger memory is still coming in
+  const code = files.read(GAME_FILES.module).then((file) => WebAssembly.compile(file))
+  const parts = Promise.all([code, files.read(GAME_FILES.save, onLoaded && countLoaded(onLoaded))])
 
   // nobody waits for them any more when the first one fails
   parts.catch(() => undefined)
 
   // files of another kind say so here, whatever else is wrong with them
   const known = await about
-  const [code, save] = await parts
-  const module = await startModule(await WebAssembly.compile(code), readPack(save), files.readPiece)
-
-  const rest = files.read(GAME_FILES.more).then((more) => module.add(readPack(more)))
-
-  if (isEarly) {
-    // it plays on without, a piece at a time
-    rest.catch(() => undefined)
-  } else {
-    await rest
-  }
+  const [compiled, save] = await parts
+  const module = await startModule(compiled, readSavedMemory(save))
 
   const step = () => momentOf(readLook(module.step()))
 
@@ -116,10 +107,6 @@ export async function openGame(files: GameFiles, { isEarly = false }: OpenOption
     hold: (slot, buttons, { isNeutralFirst = true } = {}) => module.hold(slot, bitsOf(buttons, isNeutralFirst)),
     step,
     restart: module.restart,
-    takeRest: module.addSome,
-    close: () => {
-      module.close()
-      files.close?.()
-    },
+    close: module.close,
   }
 }

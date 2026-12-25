@@ -58,6 +58,7 @@ export {
   type FindActiveOperationInput,
   findActiveOperation,
   findActiveOperationDetails,
+  findPrunedOperations,
 } from './db/find-operations'
 export { createPostgresDeadLetterOperations } from './db/postgres-dead-letters'
 export {

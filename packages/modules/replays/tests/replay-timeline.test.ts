@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { replayTimelineSchema } from '@brawltome/contracts'
+import { REPLAY_TIMELINE_TRIM } from '../keys'
 import type { Dropped } from '../replay-timeline'
 import { trimReplayTimeline } from '../replay-timeline'
 import { lineCasts, lineExhaustedCast } from './fixtures/casts'
@@ -36,6 +38,48 @@ const maxBytes: Record<'duel' | 'doubles', { raw: number; gzipped: number }> = {
   doubles: { raw: 1.6 * 1024 * 1024, gzipped: 350 * 1024 },
 }
 
+// what the trim made of fullLine() at that trim number
+const keptTrim = { trim: 9, sha256: 'e8d6d3a577ccbc24350a2d19e03e73ec36bc371bf6df38193911130e86deb114' }
+
+// a real match with every part the fixture's older parser didn't write yet
+function fullLine(): RawLine {
+  const line = readFixtureLine()
+  const [object, ...objects] = line.timeline.objects
+  const look = { customArt: [['Gfx.swf', 'Pet', 2]], colorSwaps: [[1, 2, 0]] }
+  const drawn = { follows: 2, look: 0, behind: true, order: [[380, 4]], alpha: [[390, 0.5]], tint: [0, 5518660, 0.24] }
+
+  line.timeline.state['1'] = { ...line.timeline.state['1'], look: [[0, 0]], order: [[0, 3]] }
+
+  return {
+    ...line,
+    timeline: {
+      ...line.timeline,
+      objects: [{ ...object, ...drawn }, ...objects],
+      playerLooks: [look],
+      stage: lineStage(),
+      motion: lineMotion(),
+      hitboxes: lineHitboxes(),
+      hurtboxes: lineHurtboxes(),
+      launches: lineLaunches(),
+      casts: lineCasts(),
+      shakes: [[40, 6]],
+      sidekicks: [
+        {
+          slot: 1,
+          file: 'Animation_Robot.swf',
+          class: 'a__AnimationRobot',
+          area: [-1000, -450, 2000, 1050],
+          states: [[0, 'waiting']],
+          animation: [[0, 0, 0, 0.5]],
+          transform: [],
+          look: 0,
+          tint: [0, 7563118, 0.44],
+        },
+      ],
+    },
+  }
+}
+
 function readFixtureLine(name: InsightFixtureName = 'duel-a'): RawLine {
   return JSON.parse(insightLine(name)) as RawLine
 }
@@ -57,6 +101,16 @@ describe('replay timeline', () => {
     // the schema strips any key it doesn't name, so equality means the timeline has none
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
     expect(timeline).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00', stepMs: 16 })
+  })
+
+  test('gives a new trim number to an output that changed', () => {
+    const json = JSON.stringify(trimmed(fullLine()))
+    const sha256 = createHash('sha256').update(json).digest('hex')
+
+    expect(
+      { trim: REPLAY_TIMELINE_TRIM, sha256 },
+      'the trimmed timeline changed: raise REPLAY_TIMELINE_TRIM in keys.ts, or matches read before keep their old copy. then update keptTrim',
+    ).toEqual(keptTrim)
   })
 
   test.each([...insightFixtureNames])('%s stays within its size', (name: InsightFixtureName) => {

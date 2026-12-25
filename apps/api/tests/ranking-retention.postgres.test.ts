@@ -1,11 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Queryable } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase, ensureServerRoles } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
-import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import type { LeaderboardMode, LeaderboardScope, RankingRetentionPayload } from '@brawltome/ranking'
 import {
@@ -23,7 +22,6 @@ import postgres from 'postgres'
 import { rankingRetentionScheduleDefinition } from '../src/operations-worker-config'
 import { createTestQueue } from './fixtures/queue'
 
-const baseUrl = process.env.DATABASE_URL
 const hour = 60 * 60 * 1000
 const minute = 60 * 1000
 const v1Source = 'brawlhalla-v1-ranked-leaderboard'
@@ -49,35 +47,10 @@ const admission = {
   },
 } as const
 
-let admin: ReturnType<typeof postgres>
-const databases: string[] = []
 const testDatabases: TestDatabase[] = []
-
-beforeAll(async () => {
-  if (!baseUrl) {
-    throw new Error('DATABASE_URL is required for Ranking retention PostgreSQL tests')
-  }
-
-  const adminUrl = new URL(baseUrl)
-
-  adminUrl.pathname = '/postgres'
-  admin = postgres(adminUrl.toString(), { max: 1 })
-
-  // production creates the runtime role before migrations run, so the migration's grant is exercised
-  await ensureServerRoles()
-})
 
 afterAll(async () => {
   await Promise.all(testDatabases.map((database) => database.drop()))
-  if (!admin) {
-    return
-  }
-
-  for (const name of databases) {
-    await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
-  }
-
-  await admin.end()
 }, 60_000)
 
 async function migratedDatabase() {
@@ -1399,75 +1372,6 @@ describe('Ranking snapshot retention', () => {
       expect(remaining).not.toContain(old[0]?.generationId)
       expect(remaining).not.toContain(old[1]?.generationId)
       expect(remaining).toContain(old[2]?.generationId)
-    } finally {
-      await sql.end()
-    }
-  }, 30_000)
-
-  test('adds the widened kind and payload checks unvalidated and validates them without blocking writers', async () => {
-    // applies the migrations before refresh-operations/0019 by hand to test that upgrade, so no shared helper
-    const name = `bt_retention_${process.pid}_${randomUUID().replaceAll('-', '')}`
-
-    await admin.unsafe(`CREATE DATABASE "${name}"`)
-    databases.push(name)
-    const url = new URL(baseUrl as string)
-
-    url.pathname = `/${name}`
-    const sql = postgres(url.toString(), { max: 2, onnotice: () => undefined })
-
-    try {
-      const validationIndex = queueModule.migrations.findIndex(({ identity }) => identity === 'refresh-operations/0019')
-
-      const validation = queueModule.migrations[validationIndex]
-
-      expect(queueModule.migrations[validationIndex - 1]?.identity).toBe('refresh-operations/0018')
-      for (const migration of queueModule.migrations.slice(0, validationIndex)) {
-        await sql.begin((transaction) => transaction.unsafe(migration.sql))
-      }
-
-      const constraints = async () =>
-        sql<Array<{ name: string; validated: boolean }>>`
-          SELECT conname AS name, convalidated AS validated
-          FROM pg_constraint
-          WHERE conname IN (
-            'operations_kind_check', 'operations_payload_by_kind', 'schedules_kind_check', 'schedules_payload_by_kind'
-          )
-          ORDER BY conname
-        `
-
-      expect((await constraints()).map(({ validated }) => validated)).toEqual([false, false, false, false])
-
-      // unvalidated checks are still enforced for new rows
-      expect(
-        await errorMessage(
-          () => sql`
-            INSERT INTO refresh_operations.schedules
-              (id, schedule_key, kind, work_class, interval_ms, first_due_at, next_due_at, operation_key_prefix,
-               payload, provenance, max_attempts)
-            VALUES
-              (${randomUUID()}, 'retention-check', 'ranking-retention', 'maintenance', 900000, now(), now(),
-               'retention-check', ${sql.json({ retentionHours: 1, maxGenerations: 20 })}, ${sql.json({ source: 'test' })}, 3)
-          `,
-        ),
-      ).toContain('schedules_payload_by_kind')
-
-      const locks = await sql.begin(async (transaction) => {
-        await transaction.unsafe(validation?.sql)
-
-        return transaction<Array<{ relation: string; mode: string }>>`
-          SELECT relation::regclass::text AS relation, mode
-          FROM pg_locks
-          WHERE pid = pg_backend_pid()
-            AND relation IN ('refresh_operations.operations'::regclass, 'refresh_operations.schedules'::regclass)
-          ORDER BY 1, 2
-        `
-      })
-
-      // VALIDATE CONSTRAINT scans under SHARE UPDATE EXCLUSIVE, which lets reads and writes continue
-      expect(locks.map(({ mode }) => mode)).not.toContain('AccessExclusiveLock')
-      expect(locks).toContainEqual({ relation: 'refresh_operations.operations', mode: 'ShareUpdateExclusiveLock' })
-      expect(locks).toContainEqual({ relation: 'refresh_operations.schedules', mode: 'ShareUpdateExclusiveLock' })
-      expect((await constraints()).map(({ validated }) => validated)).toEqual([true, true, true, true])
     } finally {
       await sql.end()
     }

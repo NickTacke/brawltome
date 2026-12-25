@@ -16,12 +16,14 @@ const spareKeys: Partial<Record<string, Button>> = {
   KeyC: 'light',
   KeyX: 'heavy',
   KeyZ: 'dodge',
+  KeyV: 'throw',
   ShiftRight: 'dodge',
 }
 
 // the standard gamepad's numbers
 const padButtons: Array<[number, Button]> = [
   [0, 'jump'],
+  [1, 'throw'],
   [2, 'light'],
   [3, 'heavy'],
   [6, 'dodge'],

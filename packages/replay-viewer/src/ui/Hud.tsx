@@ -66,6 +66,7 @@ function Corner({ match, knockouts, step }: HudProps) {
   return (
     <div
       className="btv-hud-rows"
+      data-points={match.scores.size > 0}
       role="group"
       aria-label={match.scores.size > 0 ? 'Damage and points' : 'Damage and stocks'}
     >

@@ -13,9 +13,11 @@ const litSteps = 9
 
 export function createRecording(combo: Combo, reader: LookReader) {
   const matches: Match[] = []
+  // free play is shown without any
+  const hasMoves = combo.moves.length > 0
 
   for (const look of combo.looks) {
-    matches.push(reader.matchOf(look, matches.at(-1)))
+    matches.push(reader.matchOf(look, { before: matches.at(-1), hasCrates: !hasMoves }))
   }
 
   const movements = new Map<number, Match>()
@@ -32,7 +34,7 @@ export function createRecording(combo: Combo, reader: LookReader) {
 
   const lastIndex = matches.length - 1
   // standing about goes on without a pause
-  const lingerSteps = combo.moves.length > 0 ? comboLingerSteps : 0
+  const lingerSteps = hasMoves ? comboLingerSteps : 0
 
   return {
     matches,

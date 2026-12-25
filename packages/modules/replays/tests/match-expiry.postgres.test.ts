@@ -23,7 +23,7 @@ import { uploadReplays } from '../upload'
 import { fakeLayout } from './fixtures/art'
 import { insightLine } from './fixtures/insight-lines'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, untilLockWait } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
@@ -314,7 +314,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
       reading = read(match)
 
-      await untilSomebodyWaits()
+      await untilLockWait(database)
     })
 
     expect(await reading).toEqual(expected)
@@ -333,7 +333,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
       cleanup = expireMatches(deps)
 
-      await untilSomebodyWaits()
+      await untilLockWait(database)
       await noteOpened(database.sql, match.digest, 'watched')
     })
 
@@ -572,20 +572,6 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     `
 
     return row?.count
-  }
-
-  async function untilSomebodyWaits(): Promise<void> {
-    const isWaiting = async () => {
-      const waiting = await database.sql`
-        SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
-      `
-
-      return waiting.length > 0
-    }
-
-    while (!(await isWaiting())) {
-      await Bun.sleep(5)
-    }
   }
 
   async function linesLeft(): Promise<number> {

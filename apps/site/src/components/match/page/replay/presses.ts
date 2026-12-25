@@ -8,7 +8,7 @@ import { weaponReaderOf } from './weapon-in-hand'
 export type Press = {
   player: number
   step: number
-  // as players write it, such as `nlight`
+  // as players write it, such as `nLight`
   code: string
   // the game's name for the cast that started it
   move: string
@@ -22,7 +22,7 @@ const pressedFlag = 0x80_0000
 
 // a chained throw is the weapon leaving the hand, not another press
 function isPressed({ flags, parent }: ReplayCast, code: string): boolean {
-  return code === 'throw' ? parent === null : (flags & pressedFlag) !== 0
+  return code === 'Throw' ? parent === null : (flags & pressedFlag) !== 0
 }
 
 // every press of the match in order
@@ -37,6 +37,6 @@ export function readPresses(timeline: ReplayTimelineInput): Press[] {
       return []
     }
 
-    return [{ player, step, code, move, weapon: weaponAt(player, step, code === 'throw') }]
+    return [{ player, step, code, move, weapon: weaponAt(player, step, code === 'Throw') }]
   })
 }

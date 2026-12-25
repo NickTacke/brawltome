@@ -1,20 +1,9 @@
 import { brawlhallaIdSchema } from './player-reference'
+import { int32, positiveInt32, utcDateTime, visibleText } from './scalars'
 import { z } from './zod'
 
-const int32 = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
-const positiveInt32 = int32.min(1)
 const fraction = z.number().min(0).max(1)
 const decimal = z.string().regex(/^(0|[1-9]\d*)$/, 'must be a canonical non-negative decimal string')
-
-const utcDateTime = z.iso
-  .datetime({ offset: false })
-  .regex(/Z$/, 'date-time must use the UTC Z suffix')
-  .meta({ format: 'date-time' })
-
-const visibleText = z
-  .string()
-  .min(1)
-  .refine((value) => /[^\p{Separator}\p{Format}]/u.test(value))
 
 const damageKosSchema = z.object({ damage: decimal, kos: int32 }).strict()
 const weaponSlotSchema = damageKosSchema.extend({ heldTime: int32 }).strict()

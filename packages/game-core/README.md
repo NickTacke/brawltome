@@ -6,8 +6,7 @@ browser's worker, Node and Bun.
 Not published yet. [`@brawltome/game-player`](../game-player) is the ready React player built on it.
 
 ```ts
-import { buttonsOf, createStringCounter, openGame, play } from '@brawltome/game-core'
-import { urlFiles } from '@brawltome/game-core/node'
+import { buttonsOf, createStringCounter, openGame, play, urlFiles } from '@brawltome/game-core'
 
 const game = await openGame(urlFiles('https://games.example.com/11.00/'))
 const strings = createStringCounter()
@@ -45,15 +44,17 @@ play. The same buttons after the same reset always play out the same.
 | `game.step()` | one step on, as a moment |
 | `game.about` | the patch, the players and the weapons each can start with |
 | `game.restart()` | for a game that crashed, which a reset doesn't help. Reset it after |
-| `game.close()` | gives back its memory, about 1.4 GB, and whatever its files hold |
+| `game.close()` | gives back its memory |
 
 A moment has the `step`, both `players` (place, weapon, move, damage, stunned, in the air and so on), the `events` of
 that step such as attacks and hits, and the `look`, which is everything the game said about the step.
 
 A match ends when a player has no stocks left (`moment.isOver`) or its three minutes are over. Soon after, `step` throws
 a `GameStopped` with `reason: 'over'`, and a reset starts it again. With `reason: 'crashed'` something went wrong inside
-the game, such as a piece of its memory that couldn't be loaded, and it takes a restart. A game that was closed stays
-`closed`. The last part of a match can stutter, so `game.about.steps` says how long to play at most.
+the game, and it takes a restart. A game that was closed stays `closed`.
+
+Reset it within 28 steps after `moment.isOver`: then the game plays on to the end of the match in one step and writes its
+replay, which takes a third of a second or more.
 
 ## On top of it
 
@@ -68,29 +69,23 @@ as a dodge only protects from its second.
 
 ## Where the files come from
 
-The package holds no part of the game. It takes the files from
+`openGame(files, { onLoaded })` tells how much of them is in, in whole percents, for files that come from an address.
 
-- `webFiles(address)` in a browser. This only works in a worker, as the game can't wait for a promise halfway through a
-  step.
-- `urlFiles(address)` or `folderFiles(folder)` from `@brawltome/game-core/node` everywhere else.
+The package holds no part of the game. It takes the files from `urlFiles(address)`, or in Node and Bun also from
+`folderFiles(folder)` of `@brawltome/game-core/node`.
 
 | File | |
 | --- | --- |
 | `game.json` | what `game.about` gives, and the `format` of the files. Files of another format are refused |
 | `game.wasm` | the game as WebAssembly |
-| `save.bin` | the part of the started game's memory that play begins with |
-| `more.bin` | the part it needs later |
-| `whole.bin` | all of that memory. The odd piece the other two lack is taken from it, with a `Range` request |
+| `save.bin` | the memory of the game, saved with a match about to start. It only goes with the `game.wasm` that made it |
 
-The first four compress well: about 10 MB together. `whole.bin` is 1.4 GB, is never read whole, and must stay
-uncompressed for its ranges.
-
-`openGame(files, { isEarly: true })` opens before `more.bin` is there. Call `game.takeRest(ms)` between steps to take it
-in, a little at a time.
+They are about 21 MB together, compressed. In memory the game takes 512 MB, and what it starts over from another 210 MB.
+Opening and stepping keep a thread busy, so in a browser give the game a worker.
 
 ## Inside
 
-- **Owns** the game's memory (`paged-memory.ts`, `block-map.ts`, `pack.ts`), the calls into it (`module.ts`), and what they mean
+- **Owns** the game's memory (`saved-memory.ts`), the calls into it (`module.ts`), and what they mean
   (`moment.ts`, `string-counter.ts`, `buttons.ts`).
 - **Exposes** `src/index.ts`, and `src/node/index.ts` for everything that needs Node.
 - **Depends on** `@brawltome/replay-core` for the shape of a step's look and the names of moves.
