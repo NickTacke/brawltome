@@ -23,8 +23,11 @@ export type PlayerSettings = InputSettings & Setup & { speed: number }
 
 export type PlayerEvents = {
   onState: (state: PlayerState) => void
+  // how much of the game is in while it loads, in whole percents
+  onLoaded: (percent: number) => void
   onCombo: (combo: Combo) => void
-  onPress: (index: number) => void
+  // which of the combo's inputs to light: the one its recording presses, or those the player did so far
+  onLit: (inputs: readonly number[]) => void
   onVerdict: (verdict: Verdict | null) => void
   onString: (string: StringSoFar) => void
   onError: (error: Error) => void
@@ -35,6 +38,8 @@ export type PlayerOptions = {
   page: GameOnPage
   // free play without one
   comboId: string | undefined
+  // whether the game's files come in before a click
+  isPreloaded: () => boolean
   settings: () => PlayerSettings
   events: PlayerEvents
 }
@@ -65,6 +70,8 @@ export class Player {
   private isLiveShown = false
   private isWanted = false
   private isStopped = false
+  private state: PlayerState = 'watching'
+  private loadedPercent = 0
   private frame = 0
 
   constructor(canvas: HTMLCanvasElement, options: PlayerOptions) {
@@ -73,7 +80,7 @@ export class Player {
     this.options = options
     this.page = page
     this.screen = createScreen(canvas, comboId === undefined ? freePlayRoom : comboRoom, events.onError)
-    this.reel = createReel(this.screen, events.onPress)
+    this.reel = createReel(this.screen, events.onLit)
     this.observer = new IntersectionObserver(([entry]) => this.see(entry.isIntersecting), { threshold: visibleShare })
     this.observer.observe(canvas)
   }
@@ -84,7 +91,9 @@ export class Player {
     }
 
     this.isWanted = true
-    this.options.events.onState('loading')
+    this.reel.hold()
+    this.tellLoaded()
+    this.turn('loading')
 
     this.begin().catch((error: unknown) => {
       this.tell(error)
@@ -96,7 +105,7 @@ export class Player {
     if (this.live) {
       this.live.leave()
     } else if (this.isWanted) {
-      this.options.events.onState('watching')
+      this.watchAgain('watching')
     }
 
     this.isWanted = false
@@ -126,10 +135,24 @@ export class Player {
     }
   }
 
+  private turn(state: PlayerState): void {
+    this.state = state
+    this.options.events.onState(state)
+  }
+
+  private tellLoaded(): void {
+    const percent = this.page.loadedPercent()
+
+    if (percent !== this.loadedPercent) {
+      this.loadedPercent = percent
+      this.options.events.onLoaded(percent)
+    }
+  }
+
   private giveUp(): void {
     if (this.isWanted) {
       this.isWanted = false
-      this.options.events.onState('failed')
+      this.watchAgain('failed')
     }
   }
 
@@ -147,6 +170,10 @@ export class Player {
   private readonly draw = (nowMs: number): void => {
     this.frame = requestAnimationFrame(this.draw)
 
+    if (this.state === 'loading') {
+      this.tellLoaded()
+    }
+
     if (!this.shown) {
       return
     }
@@ -162,7 +189,6 @@ export class Player {
     if (!this.isLiveShown) {
       this.isLiveShown = true
       this.screen.cut()
-      this.options.events.onPress(-1)
     }
 
     this.screen.show(moment, this.shown.art.art, nowMs)
@@ -194,6 +220,10 @@ export class Player {
     await art.loadMatches(this.shown.recording.matches)
     this.reel.start()
 
+    if (!this.isStopped && this.options.isPreloaded()) {
+      this.page.preload()
+    }
+
     return this.shown
   }
 
@@ -223,8 +253,10 @@ export class Player {
   }
 
   private async begin(): Promise<void> {
-    // both load at once
-    this.page.game.load()
+    // both load at once, and one that fails says so without waiting for the other
+    const loadingGame = this.loadGame()
+
+    loadingGame.catch(() => undefined)
 
     const shown = await this.load()
 
@@ -233,6 +265,8 @@ export class Player {
 
       return
     }
+
+    await loadingGame
 
     const setup = this.setupOf(shown)
 
@@ -252,6 +286,14 @@ export class Player {
     }
   }
 
+  private async loadGame(): Promise<void> {
+    await this.page.finishPreload()
+
+    if (this.isWanted) {
+      this.page.game.load()
+    }
+  }
+
   private startLive({ combo, art }: Shown, setup: Setup): LivePlay {
     const { events, settings } = this.options
 
@@ -260,9 +302,14 @@ export class Player {
       reader: art.reader,
       setup,
       moves: combo.moves,
+      inputs: combo.inputs,
       input: settings,
-      onReady: () => events.onState('playing'),
+      onReady: () => {
+        this.turn('playing')
+        art.loadRest().catch((error: unknown) => this.tell(error))
+      },
       onString: events.onString,
+      onDone: (count) => events.onLit(combo.inputs.slice(0, count).map((_, index) => index)),
       onVerdict: events.onVerdict,
       onStartOver: () => {
         this.screen.cut()
@@ -280,8 +327,10 @@ export class Player {
   private watchAgain(state: PlayerState): void {
     this.live = undefined
     this.isLiveShown = false
-    this.reel.rewind()
+    this.reel.goOn()
+    // out of view the recording doesn't do it
+    this.options.events.onLit([])
     this.options.events.onVerdict(null)
-    this.options.events.onState(state)
+    this.turn(state)
   }
 }

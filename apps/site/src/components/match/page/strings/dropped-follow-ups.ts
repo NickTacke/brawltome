@@ -37,7 +37,7 @@ type Reading = { swings: Swings; hurtboxes: Timeline['hurtboxes'] }
 const nearUnits = 120
 
 // they can be charged, so their hitbox says little about when they could hit
-const heavyCodes = new Set(['nsig', 'ssig', 'dsig', 'rec', 'gp'])
+const heavyCodes = new Set(['nSig', 'sSig', 'dSig', 'Rec', 'GP'])
 
 // the first step after a press its player is in no move
 function endStepOf({ timeline }: Swings, { player, step }: Press): number {
@@ -51,7 +51,7 @@ function missAfter(swings: Swings, run: StringRun): Press | null {
   const { lastStep } = run.lastLanding
 
   const next = swings.presses.find(
-    ({ player, step, code }) => player === run.attacker && step > lastStep && code !== 'throw',
+    ({ player, step, code }) => player === run.attacker && step > lastStep && code !== 'Throw',
   )
 
   return next && !swings.landings.has(next) && isTryAt(swings, run, next) ? next : null

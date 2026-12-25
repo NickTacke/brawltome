@@ -10,9 +10,10 @@ import type { ActorAdmission } from '@brawltome/request-admission'
 import type { CreateSeasonPicksSchedule } from '@brawltome/statistics'
 import type { Telemetry } from '@brawltome/telemetry'
 import { reconcileInteractiveAdmissions } from './interactive-admissions'
+import type { PlannerName } from './planner-names'
 
 // one concern of the reconcile step: tick() does its planning and returns how many things it changed
-export type Planner = { name: string; tick(): Promise<number> }
+export type Planner = { name: PlannerName; tick(): Promise<number> }
 
 type ScheduleResult = { outcome: string }
 

@@ -2,16 +2,17 @@ import type { SyntheticEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { Inputs } from './ui/Inputs'
 import { listenWhilePlaying } from './ui/listen-while-playing'
+import { PlayMark } from './ui/PlayMark'
 import type { GamePlayerProps } from './ui/props'
 import { statusText, trueText } from './ui/status-text'
 import { PLAYER_CSS } from './ui/styles'
 import { usePlayer } from './ui/use-player'
-
-// a phone has no keys to play with, so there it is only to watch
-const canPlay = () => !matchMedia('(pointer: coarse)').matches
+import { canPlay } from './ui/visitor'
 
 export function GamePlayer(props: GamePlayerProps) {
-  const { combo, state, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } = usePlayer(props)
+  const { combo, state, loadedPercent, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } =
+    usePlayer(props)
+
   // the clicks react says are inside, which a menu elsewhere in the page can be too
   const [ownEvents] = useState(() => new WeakSet<Event>())
   const addOwn = ({ nativeEvent }: SyntheticEvent) => ownEvents.add(nativeEvent)
@@ -57,13 +58,18 @@ export function GamePlayer(props: GamePlayerProps) {
         <span className="btg-verdict" role="status" data-kind={verdict?.kind}>
           {verdict?.text}
         </span>
+        <PlayMark isActive={isActive} percent={loadedPercent} />
       </button>
       <figcaption className="btg-caption">
         {props.combo !== undefined && <Inputs listRef={inputsRef} inputs={inputs} keys={settings.keys} />}
         <span className="btg-note" role="status">
-          {statusText(state, score)}
+          {statusText(state, score, props.combo !== undefined)}
         </span>
         <span className="btg-note">{trueText(combo?.trueAt ?? [])}</span>
+        <span className="btg-heard" role="status">
+          {state === 'loading' && 'Loading the game'}
+          {state === 'playing' && 'Playing'}
+        </span>
       </figcaption>
       {props.children}
     </figure>

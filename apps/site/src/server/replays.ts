@@ -1,4 +1,4 @@
-import { MAX_SEARCH_LENGTH, matchIdSchema, matchListQueues } from '@brawltome/contracts'
+import { MAX_SEARCH_LENGTH, matchListQueues } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
@@ -37,7 +37,7 @@ export const uploadReplays = createServerFn({ method: 'POST' })
   .handler(({ data }) => uploadForVisitor(readReplayForm(data), currentWriteRequest()))
 
 export const getMatch = createServerFn({ method: 'GET' })
-  .validator((id: unknown) => matchIdSchema.parse(id))
+  .validator(z.string())
   .handler(({ data: id }) => {
     // the visitor's session decides whether they may see replays yet
     setResponseHeader('cache-control', 'private, no-store')

@@ -2,12 +2,12 @@ import { useEffect } from 'react'
 import { useLatest } from '../use-latest'
 import type { MomentDrive } from './use-moment-drive'
 
-type StepDrive = Pick<MomentDrive, 'step' | 'replay' | 'togglePlay'>
+type StepDrive = Pick<MomentDrive, 'step' | 'replay' | 'togglePlay'> & { search: () => void }
 
 const typedInto = 'input:not([type="checkbox"]), textarea, select, [contenteditable]'
 
-// steps with N, P and R wherever focus is, and plays with Space while nothing has it, as long as the replay can be
-// seen. it listens before the viewer, which has KOs on the same keys
+// steps with N, P and R wherever focus is, searches with /, and plays with Space while nothing has it, as long as the
+// replay can be seen. it listens before the viewer, which has KOs on the same keys
 export function useStepKeys(drive: StepDrive, isSeen: () => boolean): void {
   const driveRef = useLatest(drive)
 
@@ -19,9 +19,9 @@ export function useStepKeys(drive: StepDrive, isSeen: () => boolean): void {
         return
       }
 
-      const { step, replay, togglePlay } = driveRef.current
+      const { step, replay, togglePlay, search } = driveRef.current
       const hasNoFocus = event.target === document.body
-      const actions: Record<string, () => unknown> = { n: () => step(1), p: () => step(-1), r: replay }
+      const actions: Record<string, () => unknown> = { n: () => step(1), p: () => step(-1), r: replay, '/': search }
       const action = event.key === ' ' && hasNoFocus && !event.repeat ? togglePlay : actions[event.key.toLowerCase()]
 
       if (!action) {

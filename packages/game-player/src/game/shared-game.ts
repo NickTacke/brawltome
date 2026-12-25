@@ -30,6 +30,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
   let worker: Worker | undefined
   let isReady = false
   let isAsked = false
+  let loadedPercent = 0
   let holder: Holder | undefined
   let turn = 0
 
@@ -53,6 +54,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
     worker?.terminate()
     worker = undefined
     isReady = false
+    loadedPercent = 0
     holder = undefined
   }
 
@@ -63,14 +65,15 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
     failed?.onFailed(errorOf(message))
   }
 
-  const onPlayed = (played: Exclude<Answer, { kind: 'ready' | 'stopped' }>) => {
-    if (played.turn !== turn) {
-      return
-    }
-
+  const onPlayed = (played: Exclude<Answer, { kind: 'loading' | 'ready' | 'stopped' }>) => {
+    // also when they started over meanwhile, or nobody would hear of it
     if (played.kind === 'crashed') {
       holder?.onCrashed(errorOf(played.error))
 
+      return
+    }
+
+    if (played.turn !== turn) {
       return
     }
 
@@ -84,6 +87,8 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
   const onAnswer = ({ data }: MessageEvent<Answer>) => {
     if (data.kind === 'stopped') {
       fail(data.error)
+    } else if (data.kind === 'loading') {
+      loadedPercent = data.percent
     } else if (data.kind === 'ready') {
       isReady = true
       begin()
@@ -160,7 +165,7 @@ export function createSharedGame(gameUrl: string, start: () => Worker = startWor
     return sessionOf(next)
   }
 
-  return { load, take, close }
+  return { load, take, close, loadedPercent: () => loadedPercent }
 }
 
 export type SharedGame = ReturnType<typeof createSharedGame>

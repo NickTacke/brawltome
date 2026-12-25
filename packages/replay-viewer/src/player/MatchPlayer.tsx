@@ -12,9 +12,14 @@ import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { keyPlayback } from '../hooks/clip-steering'
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
+import type { Skip } from '../hooks/skips'
+import { ownSkip } from '../hooks/skips'
 import { useCanvasSize } from '../hooks/use-canvas-size'
+import { useClipEscape } from '../hooks/use-clip-escape'
+import { useClipPlayback } from '../hooks/use-clip-playback'
 import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
@@ -31,9 +36,9 @@ import type { ShownArt } from '../hooks/use-shown-art'
 import { useShownArt } from '../hooks/use-shown-art'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
-import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
+import { knockoutsOf } from '../knockouts'
 import type { ReplayMarker } from '../markers'
-import { markersIn, nextMarker, previousMarker, WATCHING_MS } from '../markers'
+import { markersIn } from '../markers'
 import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
@@ -48,6 +53,8 @@ import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
 import type { PageOverlay } from '../ui/ViewMenu'
+import { closeUpOf } from '../video/close-up'
+import { fightMomentsOf } from '../video/moments'
 import type { Stretch } from '../video/stretch'
 import type { MakeVideoOptions } from '../video/use-saved-video'
 import { useCanSaveVideo, useSavedVideo } from '../video/use-saved-video'
@@ -83,7 +90,8 @@ export type ViewOptions = {
   // the control bar under the stage
   controls?: boolean
   // the seek line in the control bar. false leaves it out, for a page with a timeline of its own under it, and an
-  // element stands in its place. keep that the same between renders
+  // element stands in its place. keep that the same between renders, and what lies on it in percent, as it is made wider
+  // while a clip is picked
   track?: SeekTrack
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
@@ -95,6 +103,9 @@ export type ViewOptions = {
   // a marker picked on the track or with N and P, once the viewer has moved to its step (or asked to, through
   // onStepChange, when the page controls the step)
   onMarkerSelect?: (id: string) => void
+  // what the two buttons after play and N and P go to, for a page with stops of its own. left out, that is the markers,
+  // or the KOs without any. false leaves the buttons out
+  skip?: Skip | false
   // the stage's width over its height
   aspectRatio?: number
   // a seek the viewer's own controls or keys made, with the step it moved to (or asked for, when the page owns step):
@@ -172,34 +183,9 @@ export const GAME_ASPECT_RATIO = 16 / 9
 type KeyContext = {
   playback: Playback
   timeline: Timeline
-  knockouts: Knockout[]
-  markers: ReplayMarker[]
-  onMarkerSelect: ((id: string) => void) | undefined
+  skip: Skip
   toggleCamera: () => void
   toggleFullscreen: () => void
-}
-
-function jumpToMarker(context: KeyContext, direction: -1 | 1): void {
-  const { playback, markers } = context
-  const watchingSteps = WATCHING_MS / stepMsOf(context.timeline)
-
-  const marker =
-    direction === 1 ? nextMarker(markers, playback.step) : previousMarker(markers, playback.step, watchingSteps)
-
-  if (marker) {
-    playback.seek(marker.step)
-    context.onMarkerSelect?.(marker.id)
-  }
-}
-
-function jumpToKnockout(context: KeyContext, direction: -1 | 1): void {
-  const { playback, timeline, knockouts } = context
-  const pick = direction === 1 ? nextKnockoutStep : previousKnockoutStep
-  const step = pick(timeline, knockouts, playback.step)
-
-  if (step !== undefined) {
-    playback.seek(step)
-  }
 }
 
 function runKeyAction(action: KeyAction, context: KeyContext): void {
@@ -254,11 +240,8 @@ function runKeyAction(action: KeyAction, context: KeyContext): void {
       return
     }
 
-    // the page's markers when it gives any, else the KOs
     case 'knockout': {
-      const jump = context.markers.length > 0 ? jumpToMarker : jumpToKnockout
-
-      jump(context, action.direction)
+      context.skip.onSkip(action.direction)
     }
   }
 }
@@ -443,8 +426,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const isMeasured = size.width > 0 && size.height > 0
   const shownRatio = fullscreen.isFullscreen && isMeasured ? size.width / size.height : aspectRatio
 
+  const withinRef = useRef<Stretch | null>(null)
+
   const playback = usePlayback({
     ...props,
+    withinRef,
     timeline: match.timeline,
     resetKey: timeline,
     isLoading: shown.drawn === null,
@@ -455,6 +441,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const pageOverlay = usePageOverlay(props)
   const headUrls = useMemo(() => headUrlsOf(match, overlays), [match, overlays])
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
+  const moments = useMemo(() => fightMomentsOf(match, knockouts), [match, knockouts])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
@@ -537,6 +524,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       },
   })
 
+  useClipPlayback({ state: video.state, playback: byHand, resetKey: timeline, withinRef })
+
+  useClipEscape(rootRef, video.state.status === 'picking' || video.state.status === 'failed', video.cancel)
+
   const videoRef = useLatest(video)
 
   useImperativeHandle(
@@ -552,19 +543,23 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       getStep: () => playbackRef.current.step,
       getCanvas: () => canvasRef.current,
       drawStill: (canvas, options) => stillRef.current(canvas, options),
-      setClip: (clip) => videoRef.current.move(clip),
+      setClip: (clip) => videoRef.current.setClip(clip),
       makeVideo: (options) => videoRef.current.make(options),
     }),
     [playbackRef, timelineRef, stillRef, videoRef],
   )
 
+  const steered = keyPlayback({ playback: byHand, video, timeline: match.timeline })
+  const { onMarkerSelect } = props
+  const ownSkips = ownSkip({ playback: steered, timeline: match.timeline, knockouts, markers, onMarkerSelect })
+  const skip = props.skip || ownSkips
+  const hasSkips = props.skip !== false && (props.skip !== undefined || markers.length + knockouts.length > 0)
+
   useViewerKeys(rootRef, keyboard, (action) => {
     runKeyAction(action, {
-      playback: byHand,
+      playback: steered,
       timeline: match.timeline,
-      knockouts,
-      markers,
-      onMarkerSelect: props.onMarkerSelect,
+      skip,
       toggleCamera: () => setCamera(camera === 'game' ? 'stage' : 'game'),
       toggleFullscreen: fullscreen.toggle,
     })
@@ -594,13 +589,17 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     />
   )
 
+  const drawMoment = (canvas: HTMLCanvasElement, step: number, slots: number[] = []) =>
+    stillRef.current(canvas, { step, view: closeUpOf(match, slots, step, canvas.width / canvas.height) })
+
   const bar = controls ? (
     <Controls
       match={match}
       art={artState === 'failed' ? undefined : art}
       playback={byHand}
+      skip={hasSkips ? skip : undefined}
       knockouts={knockouts}
-      marked={{ markers, activeMarker: props.activeMarker, onMarkerSelect: props.onMarkerSelect }}
+      marked={{ markers, activeMarker: props.activeMarker, onMarkerSelect }}
       fullscreen={fullscreen}
       camera={camera}
       onCameraChange={setCamera}
@@ -610,6 +609,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       track={props.track ?? true}
       note={note}
       video={canSaveVideo && videoArt ? video : undefined}
+      moments={moments}
+      drawMoment={drawMoment}
       replayFile={props.replayFile}
     />
   ) : null
