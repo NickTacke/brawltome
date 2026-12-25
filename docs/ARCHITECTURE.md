@@ -52,6 +52,7 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 `@brawltome/foundation` (`packages/foundation`) is what every module builds on:
 
 - `createDatabase` and the `Database` and `Sql` types, a thin wrapper over postgres.js
+- the `Transaction` type and `readOnlySnapshot`, the options for reads that have to agree with each other
 - `jsonb()` and `json()`, the column builders for json in drizzle tables
 - `parsePositiveInteger`, `parseBoundedInteger` and `requirePositiveInteger` for reading config
 - `createReadCache`, which shares one slow read between callers and keeps its last answer when a refresh fails

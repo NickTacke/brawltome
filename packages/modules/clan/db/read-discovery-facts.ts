@@ -1,7 +1,7 @@
+import type { Transaction } from '@brawltome/foundation'
 import { count, eq, inArray } from 'drizzle-orm'
 import type { ClanDiscoveryFact } from '../domain/discovery-facts'
 import { discoveryState, members, profiles } from './tables'
-import type { Transaction } from './transaction'
 
 export async function readDiscoveryFacts(transaction: Transaction, clanIds?: number[]): Promise<ClanDiscoveryFact[]> {
   if (clanIds?.length === 0) {
