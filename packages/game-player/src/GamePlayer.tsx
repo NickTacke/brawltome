@@ -47,6 +47,8 @@ export function GamePlayer(props: GamePlayerProps) {
     })
   }, [isActive, playerRef, latestSettings, ownEvents])
 
+  // the combo that was asked for. the one in the picture can still be the one before
+  const hasCombo = props.combo !== undefined
   const inputs = combo?.inputs ?? []
 
   return (
@@ -74,11 +76,11 @@ export function GamePlayer(props: GamePlayerProps) {
         <PlayMark isActive={isActive} percent={loadedPercent} />
       </button>
       <figcaption className="btg-caption">
-        {props.combo !== undefined && <Inputs listRef={inputsRef} inputs={inputs} keys={settings.keys} />}
+        {hasCombo && <Inputs listRef={inputsRef} inputs={inputs} keys={settings.keys} />}
+        {hasCombo && <span className="btg-true">{trueText(combo?.trueAt ?? [])}</span>}
         <span className="btg-note" role="status">
-          {statusText(state, score, props.combo !== undefined)}
+          {statusText(state, score, hasCombo)}
         </span>
-        <span className="btg-note">{trueText(combo?.trueAt ?? [])}</span>
         <span className="btg-heard" role="status">
           {state === 'loading' && 'Loading the game'}
           {state === 'playing' && 'Playing'}

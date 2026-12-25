@@ -173,7 +173,7 @@ const noArt: GameArt = {
 }
 
 // the address has these combos, by their id, and art that is in at once
-function serveCombos(gameUrl: string, inputsById: Record<string, string[]>): void {
+function serveCombos(gameUrl: string, inputsById: Record<string, string[]>, trueAt: number[] = []): void {
   const page = gamesOnPage.join(gameUrl)
   const join = spyOn(gamesOnPage, 'join').mockImplementation(() => ({ ...page, art: async () => noArt }))
 
@@ -188,7 +188,7 @@ function serveCombos(gameUrl: string, inputsById: Record<string, string[]>): voi
       damage: 0,
       inputs: inputsById[id] ?? [],
       moves: [],
-      trueAt: [],
+      trueAt,
       presses: [],
       looks: [lookAt({ step: 1 })],
     })
@@ -213,6 +213,20 @@ test('the keys and the button name the moves as players write them', async () =>
 
   expect(namedInputs()).toEqual(['dLight', 'jump', 'GC', 'sAir'])
   expect(find('.btg-picture').getAttribute('aria-label')).toBe('Play dLight, jump, GC, sAir')
+})
+
+test('the damages a combo is true at go with it when free play is picked', async () => {
+  const gameUrl = 'http://game.test/damages/'
+  const damages = () => document.querySelector('.btg-true')?.textContent
+
+  serveCombos(gameUrl, { [firstCombo]: ['dlight', 'sair'] }, [0, 60])
+  show(gameUrl)
+  await lookIn()
+  expect(damages()).toBe('true at 0–60%')
+
+  act(() => root.render(<GamePlayer gameUrl={gameUrl} />))
+  expect(damages()).toBeUndefined()
+  expect(namedInputs()).toEqual([])
 })
 
 describe('another combo', () => {
