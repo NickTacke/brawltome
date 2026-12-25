@@ -15,7 +15,7 @@ import { pressKeepingFocus } from './StageNote'
 // the match's own .replay file, on the page's server
 export type ReplayFile = { href: string; fileName: string }
 
-// the address that opens the match at a time, in ms from its first step
+// the address that opens the match at a time, in whole ms from its first step
 export type MomentLink = (timeMs: number) => string
 
 const sizeOf = (videoMs: number) => `${Math.max(1, Math.round(megabytesOf(videoMs)))} MB`
@@ -108,7 +108,7 @@ export type LinkedMoment = { timeline: Timeline; step: number; linkTo: MomentLin
 // stays open on a press, to say that the link is copied
 function LinkChoice({ timeline, step, linkTo }: LinkedMoment) {
   // the moment the menu was opened at, also while the match plays on
-  const [timeMs] = useState(() => timeAt(timeline, step))
+  const [timeMs] = useState(() => Math.round(timeAt(timeline, step)))
   const [copy, setCopy] = useState<keyof typeof copiedWords>()
 
   const copyLink = async () => {

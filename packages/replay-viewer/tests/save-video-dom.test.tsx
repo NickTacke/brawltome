@@ -293,6 +293,7 @@ describe('saving a video', () => {
     expect(rows()).toEqual(['Replay file'])
   })
 
+  // paused between two steps
   test('copies a link to the moment the menu was opened at', async () => {
     const copied: string[] = []
     const write = spyOn(navigator.clipboard, 'writeText').mockImplementation(async (text) => void copied.push(text))
@@ -300,7 +301,7 @@ describe('saving a video', () => {
     const linkRow = () => container.querySelector('button.btv-save-row')
     const momentLink = (timeMs: number) => `https://example.com/replays/1?t=${timeMs / 1000}`
 
-    const handle = await show({ defaultStep: 100, momentLink })
+    const handle = await show({ defaultStep: 100.3, momentLink })
 
     await press('Save')
     expect(linkRow()?.textContent).toBe('Link to 0:01Copy')
@@ -309,7 +310,7 @@ describe('saving a video', () => {
     act(() => handle.current?.seek(400))
     await act(async () => linkRow()?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
 
-    expect(copied).toEqual(['https://example.com/replays/1?t=1.6'])
+    expect(copied).toEqual(['https://example.com/replays/1?t=1.605'])
     expect(linkRow()?.textContent).toBe('Link copied')
     expect(container.querySelector('.btv-save-rows [role=status]')?.textContent).toBe('Link copied')
 

@@ -116,7 +116,7 @@ export type ViewOptions = {
   onClipChange?: (clip: Stretch | null) => void
   // the match's own .replay file, for a page that has it: one more row in the save menu
   replayFile?: ReplayFile
-  // the address that opens the match at a time, in ms from its first step, for a page that has one: a row in the save
+  // the address that opens the match at a time, in whole ms from its first step, for a page that has one: a row in the save
   // menu that copies the link to the moment shown
   momentLink?: MomentLink
   // the replay failing to load, the art failing, a video that can't be saved or a draw call throwing

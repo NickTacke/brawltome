@@ -178,7 +178,7 @@ them.
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
 | `replayFile` | `{ href: string; fileName: string }` | | the match's own `.replay` file, one more row in the [Save menu](#saving-a-video) |
-| `momentLink` | `(timeMs: number) => string` | | the address that opens the match at a time, in ms from its first step: a row in the [Save menu](#saving-a-video) copies the one to the moment shown |
+| `momentLink` | `(timeMs: number) => string` | | the address that opens the match at a time, in whole ms from its first step: a row in the [Save menu](#saving-a-video) copies the one to the moment shown |
 | `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |
 | `style` | `CSSProperties` | | on the outer element |
