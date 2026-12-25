@@ -403,6 +403,36 @@ test('a combo that does not load is told of once, and the next click tries again
   expect(lastState()).toBe('playing')
 })
 
+test('a watched combo that does not load says so, and shows once it did', async () => {
+  const { player } = open('gone', undefined, true)
+
+  serve(async () => new Response(null, { status: 503 }))
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(events.onError).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('failed')
+
+  // without a click to play, as on a phone
+  serve(async (id) => Response.json(comboOf(id)))
+  player.lookAgain()
+  await Bun.sleep(1)
+  expect(events.onCombo).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('watching')
+  expect(worker.asked).toEqual([])
+})
+
+test('a watched combo that did not load is tried again when it comes back into view', async () => {
+  open('gone')
+  serve(async () => new Response(null, { status: 503 }))
+  comeIntoView()
+  await Bun.sleep(1)
+
+  serve(async (id) => Response.json(comboOf(id)))
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(lastState()).toBe('watching')
+})
+
 test('a player that stopped leaves the page and says nothing of what comes in late', async () => {
   const late = Promise.withResolvers<Response>()
   const { player, leave } = open('slow')

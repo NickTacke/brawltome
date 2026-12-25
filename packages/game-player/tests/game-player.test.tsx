@@ -301,6 +301,24 @@ describe('another combo', () => {
     expect(namedInputs()).toEqual(['dLight', 'sLight'])
   })
 
+  test('says it when it does not load, and a click tries again', async () => {
+    const answer = answering
+
+    await lookIn()
+    answering = async () => new Response(null, { status: 503 })
+    showNext()
+    await lookIn()
+    expect(stateNow()).toBe('failed')
+    expect(find('.btg-caption').textContent).toContain("The game didn't load, click to try again")
+
+    answering = answer
+    isPhone = true
+    await click('.btg-picture')
+    await settle()
+    expect(stateNow()).toBe('watching')
+    expect(namedInputs()).toEqual(['dLight', 'sLight'])
+  })
+
   test('of another game waits for a click of its own', async () => {
     await startPlaying()
     show(`${gameUrl}other/`, undefined, 'next')

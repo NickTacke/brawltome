@@ -19,7 +19,8 @@ it only shows the combo. When a server rendered the page, a click from before it
 
 Another `combo` goes on where the one before was: somebody who plays goes on playing without a click or a reload, and
 somebody who watches keeps the old picture until the new one is there. So one player can show a whole list, given to it
-as `children`: a click on the list then doesn't end the try.
+as `children`: a click on the list then doesn't end the try. A combo that doesn't load says so, and a click tries it
+again.
 
 In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
 back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where

@@ -23,6 +23,8 @@ export function GamePlayer(props: GamePlayerProps) {
 
     if (canPlay()) {
       playerRef.current?.play()
+    } else {
+      playerRef.current?.lookAgain()
     }
   }
 

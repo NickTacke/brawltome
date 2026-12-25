@@ -103,6 +103,14 @@ export class Player {
     })
   }
 
+  // what a click does for who can't play: a combo that didn't load is tried again
+  lookAgain(): void {
+    if (this.state === 'failed') {
+      this.turn('watching')
+      void this.load()
+    }
+  }
+
   // whether nobody plays it or waits for it to load
   isWatching(): boolean {
     return !this.live && !this.isWanted
@@ -209,6 +217,11 @@ export class Player {
       this.loading = undefined
       this.tell(error)
 
+      // who clicked is told by what waits for it
+      if (!this.isStopped && this.isWatching()) {
+        this.turn('failed')
+      }
+
       return undefined
     })
 
@@ -243,9 +256,15 @@ export class Player {
 
   // nothing of a player that stopped while its art came in
   private present(shown: Shown): void {
-    if (!this.isStopped) {
-      this.shown = shown
-      this.options.events.onCombo(shown.combo)
+    if (this.isStopped) {
+      return
+    }
+
+    this.shown = shown
+    this.options.events.onCombo(shown.combo)
+
+    if (this.state === 'failed') {
+      this.turn('watching')
     }
   }
 

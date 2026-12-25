@@ -36,7 +36,7 @@ export const PLAYER_CSS = `
 .btg-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) {
   .btg-picture { cursor: default; }
-  .btg-mark, .btg-input kbd, .btg-note[role='status'] { display: none; }
+  .btg-mark, .btg-input kbd { display: none; }
   .btg-input[data-on] { color: var(--btg-good, #34d399); }
 }
 `
