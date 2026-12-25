@@ -17,6 +17,10 @@ game, and the game goes on from the same start. The keys below light up as they 
 [how it went](#what-it-says). Escape or a click elsewhere gives the keys back to the page, and R starts over. On a phone
 it only shows the combo. When a server rendered the page, a click from before its script was ready starts the game too.
 
+Another `combo` goes on where the one before was: somebody who plays goes on playing without a click or a reload, and
+somebody who watches keeps the old picture until the new one is there. So one player can show a whole list, given to it
+as `children`: a click on the list then doesn't end the try.
+
 In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
 back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where
 they are, another weapon starts over. Whoever is knocked out respawns like in the game. It only starts over by itself

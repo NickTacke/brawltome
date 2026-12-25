@@ -34,12 +34,12 @@ export function GamePlayer(props: GamePlayerProps) {
   const isActive = state === 'loading' || state === 'playing'
 
   useEffect(() => {
-    if (!isActive || !playerRef.current) {
+    if (!isActive) {
       return undefined
     }
 
     return listenWhilePlaying({
-      player: playerRef.current,
+      player: () => playerRef.current,
       keys: () => latestSettings.current.keys,
       isOwn: (event) => ownEvents.has(event),
     })

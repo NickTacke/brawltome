@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ReactNode } from 'react'
 import { act } from 'react'
@@ -7,6 +7,7 @@ import type { Root } from 'react-dom/client'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { GamePlayer } from '../src/GamePlayer'
+import type { GameArt } from '../src/picture/game-art'
 import { createLookReader } from '../src/picture/match-of-look'
 import { gamesOnPage } from '../src/player/game-on-page'
 import { FakeWorker } from './support/fake-worker'
@@ -14,6 +15,7 @@ import { lookAt } from './support/look'
 
 type Answering = (url: string) => Promise<Response>
 
+const firstCombo = 'sword-dlight-sair'
 const never: Answering = () => new Promise(() => {})
 let isPhone = false
 let answering = never
@@ -40,6 +42,7 @@ let comeIntoView: () => void
 
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/' })
+  Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true })
 })
 
 afterAll(async () => {
@@ -103,10 +106,10 @@ function find(selector: string): HTMLElement {
 }
 
 // each test has its own address, as a page keeps one game for each
-function show(gameUrl: string, children?: ReactNode): void {
+function show(gameUrl: string, children?: ReactNode, combo = firstCombo): void {
   act(() => {
     root.render(
-      <GamePlayer gameUrl={gameUrl} combo="sword-dlight-sair" onError={({ message }) => errors.push(message)}>
+      <GamePlayer gameUrl={gameUrl} combo={combo} onError={({ message }) => errors.push(message)}>
         {children}
       </GamePlayer>,
     )
@@ -153,52 +156,142 @@ test('a click plays, and a click elsewhere or escape gives the keys back', async
   expect(stateNow()).toBe('watching')
 })
 
-test('the keys and the button name the moves as players write them', async () => {
-  const names = {
-    cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
-    animations: [],
-    objectAnimations: [],
-    objectLooks: [],
-    bytes: {},
-  }
+const noNames = {
+  cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
+  animations: [],
+  objectAnimations: [],
+  objectLooks: [],
+  bytes: {},
+}
 
-  const art = {
-    art: { drawPlayer: () => true, loadAnimations: async () => {} },
-    reader: createLookReader(names, []),
-    loadMatches: async () => {},
-    loadWeapon: async () => {},
-    loadRest: async () => {},
-  }
+const noArt: GameArt = {
+  art: { drawPlayer: () => true, loadAnimations: async () => {} },
+  reader: createLookReader(noNames, []),
+  loadMatches: async () => {},
+  loadWeapon: async () => {},
+  loadRest: async () => {},
+}
 
-  const inputs = ['dlight', 'jump', 'gravity cancel', 'sair']
-  const page = gamesOnPage.join('http://game.test/names/')
-  const join = spyOn(gamesOnPage, 'join').mockReturnValue({ ...page, art: async () => art })
+// the address has these combos, by their id, and art that is in at once
+function serveCombos(gameUrl: string, inputsById: Record<string, string[]>): void {
+  const page = gamesOnPage.join(gameUrl)
+  const join = spyOn(gamesOnPage, 'join').mockImplementation(() => ({ ...page, art: async () => noArt }))
 
-  answering = async () =>
-    Response.json({
-      id: 'one',
+  restoreGlobals.push(() => join.mockRestore())
+
+  answering = async (url) => {
+    const id = url.replaceAll(/^.*\/|\.json$/g, '')
+
+    return Response.json({
+      id,
       weapon: 'Sword',
       damage: 0,
-      inputs,
+      inputs: inputsById[id] ?? [],
       moves: [],
       trueAt: [],
       presses: [],
       looks: [lookAt({ step: 1 })],
     })
+  }
+}
 
-  show('http://game.test/names/')
+const settle = () => act(() => Bun.sleep(5))
 
-  await act(async () => {
-    comeIntoView()
-    await Bun.sleep(5)
+const lookIn = async () => {
+  act(() => comeIntoView())
+  await settle()
+}
+
+const namedInputs = () => [...document.querySelectorAll('.btg-input > span')].map((name) => name.textContent)
+
+test('the keys and the button name the moves as players write them', async () => {
+  const gameUrl = 'http://game.test/names/'
+
+  serveCombos(gameUrl, { [firstCombo]: ['dlight', 'jump', 'gravity cancel', 'sair'] })
+  show(gameUrl)
+  await lookIn()
+
+  expect(namedInputs()).toEqual(['dLight', 'jump', 'GC', 'sAir'])
+  expect(find('.btg-picture').getAttribute('aria-label')).toBe('Play dLight, jump, GC, sAir')
+})
+
+describe('another combo', () => {
+  let gameUrl = 'http://game.test/next/'
+  const worker = () => workers.at(-1)
+  const answerReady = () => act(async () => worker()?.answer({ kind: 'ready' }))
+  const showNext = () => show(gameUrl, undefined, 'next')
+
+  beforeEach(() => {
+    gameUrl += 'next/'
+    serveCombos(gameUrl, { [firstCombo]: ['dlight', 'sair'], next: ['dlight', 'slight'] })
+    show(gameUrl)
   })
 
-  join.mockRestore()
+  async function startPlaying(): Promise<void> {
+    await lookIn()
+    await click('.btg-picture')
+    await settle()
+    await answerReady()
+    expect(stateNow()).toBe('playing')
+  }
 
-  const named = [...document.querySelectorAll('.btg-input > span')].map((name) => name.textContent)
+  test('goes on playing with the same game, without a click', async () => {
+    await startPlaying()
+    showNext()
+    expect(stateNow()).toBe('loading')
 
-  expect(named).toEqual(['dLight', 'jump', 'GC', 'sAir'])
-  expect(find('.btg-picture').getAttribute('aria-label')).toBe('Play dLight, jump, GC, sAir')
+    await settle()
+    expect(stateNow()).toBe('playing')
+    expect(namedInputs()).toEqual(['dLight', 'sLight'])
+    expect(workers).toHaveLength(1)
+    expect(worker()?.kinds()).toEqual(['open', 'setup', 'setup'])
+  })
+
+  test('can be left with escape as well', async () => {
+    await startPlaying()
+    showNext()
+    await settle()
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))
+    })
+
+    expect(stateNow()).toBe('watching')
+  })
+
+  test('is what the game starts with when it was still loading', async () => {
+    await lookIn()
+    await click('.btg-picture')
+    await settle()
+    showNext()
+    await settle()
+    expect(stateNow()).toBe('loading')
+
+    await answerReady()
+    expect(stateNow()).toBe('playing')
+    expect(worker()?.kinds()).toEqual(['open', 'setup'])
+  })
+
+  test('is only watched when the one before was', async () => {
+    await lookIn()
+    showNext()
+    // the old picture is still there, and what it shows is named until the next one is in
+    expect(namedInputs()).toEqual(['dLight', 'sAir'])
+
+    await lookIn()
+    expect(namedInputs()).toEqual(['dLight', 'sLight'])
+    expect(stateNow()).toBe('watching')
+    expect(workers).toHaveLength(0)
+  })
+
+  test('is only watched after they left the one before', async () => {
+    await startPlaying()
+    await click('#elsewhere')
+    showNext()
+    await lookIn()
+
+    expect(stateNow()).toBe('watching')
+  })
 })
 
 test('the ring fills with the game', async () => {

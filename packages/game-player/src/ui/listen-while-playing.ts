@@ -3,7 +3,8 @@ import { isTextField, isTyped } from '../input/text-fields'
 import type { Player } from '../player/player'
 
 type ListenOptions = {
-  player: Pick<Player, 'leave' | 'startOver'>
+  // another one after its combo changed
+  player: () => Pick<Player, 'leave' | 'startOver'> | null
   keys: () => Keys
   // whether a click was on the player or on the page's own controls for it
   isOwn: (event: Event) => boolean
@@ -16,19 +17,19 @@ const keepsFocus = (element: Element | null) => isTextField(element) || element 
 export function listenWhilePlaying({ player, keys, isOwn }: ListenOptions): () => void {
   const onKey = (event: KeyboardEvent) => {
     if (event.code === 'Escape') {
-      player.leave()
+      player()?.leave()
     }
 
     const isPlain = !event.repeat && !event.metaKey && !event.ctrlKey && !isTyped(event)
 
     if (event.code === 'KeyR' && isPlain && !Object.values(keys()).includes(event.code)) {
-      player.startOver()
+      player()?.startOver()
     }
   }
 
   const onPointer = (event: PointerEvent) => {
     if (!isOwn(event)) {
-      player.leave()
+      player()?.leave()
     }
   }
 

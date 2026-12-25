@@ -24,6 +24,7 @@ let worker: FakeWorker
 let settings: PlayerSettings
 let events: { [Name in keyof PlayerEvents]: ReturnType<typeof mock> }
 let loadWeapon: ReturnType<typeof mock<GameArt['loadWeapon']>>
+let loadMatches: ReturnType<typeof mock<GameArt['loadMatches']>>
 let loadRest: ReturnType<typeof mock<GameArt['loadRest']>>
 let players: Player[]
 let comeIntoView: () => void
@@ -69,6 +70,7 @@ beforeEach(() => {
   players = []
   loadWeapon = mock(async () => {})
   loadRest = mock(async () => {})
+  loadMatches = mock(async () => {})
   settings = { keys: DEFAULT_KEYS, isNeutralFirst: true, speed: 1, weapon: 'Sword', damage: 0, opponent: 'stands' }
 
   events = {
@@ -90,10 +92,10 @@ afterEach(() => {
   }
 })
 
-function open(comboId?: string, preloading?: Promise<void>) {
+function open(comboId?: string, preloading?: Promise<void>, isAfterAnother = false) {
   const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
   const reader = createLookReader(names, [])
-  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest }
+  const art: GameArt = { art: noArt, reader, loadMatches, loadWeapon, loadRest }
   const leave = mock()
   const preload = mock()
   const game = createSharedGame('http://game.test/', () => worker)
@@ -111,6 +113,7 @@ function open(comboId?: string, preloading?: Promise<void>) {
   const player = new Player(document.createElement('canvas'), {
     page,
     comboId,
+    isAfterAnother,
     isPreloaded: () => preloading !== undefined,
     settings: () => settings,
     events,
@@ -177,6 +180,31 @@ test('the combo stands still while the game loads, and goes on when they leave',
   player.leave()
   await Bun.sleep(60)
   expect(lit()).toEqual([0])
+})
+
+test('the combo after another is only shown once its art is in, and the first one at once', async () => {
+  const art = Promise.withResolvers<void>()
+
+  loadMatches.mockReturnValue(art.promise)
+  open('first')
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(events.onCombo).toHaveBeenCalledTimes(1)
+
+  open('next', undefined, true)
+  comeIntoView()
+  const { player: skipped } = open('skipped', undefined, true)
+
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(events.onCombo).toHaveBeenCalledTimes(1)
+
+  skipped.stop()
+  players = players.filter((player) => player !== skipped)
+  art.resolve()
+  await Bun.sleep(1)
+  expect(events.onCombo).toHaveBeenCalledTimes(2)
+  expect(events.onCombo.mock.lastCall?.[0]).toMatchObject({ id: 'next' })
 })
 
 test('what they did of the combo is lit, until they leave', async () => {

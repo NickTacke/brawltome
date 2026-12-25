@@ -9,6 +9,9 @@ import { afterVerdict, nothingYet } from './shown'
 import { useLatest } from './use-latest'
 import { mayPreload } from './visitor'
 
+// the player its combo was changed on. somebody who played it goes on with the next combo
+type PlayerBefore = { gameUrl: string; isWanted: boolean }
+
 function settingsOf(props: GamePlayerProps): PlayerSettings {
   return {
     keys: props.keys ?? DEFAULT_KEYS,
@@ -34,6 +37,7 @@ export function usePlayer(props: GamePlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const inputsRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<Player | null>(null)
+  const beforeRef = useRef<PlayerBefore | null>(null)
   const [shown, setShown] = useState(nothingYet)
   const latest = useLatest(props)
   const latestSettings = useLatest(settings)
@@ -66,10 +70,12 @@ export function usePlayer(props: GamePlayerProps) {
     }
 
     const page = gamesOnPage.join(gameUrl)
+    const before = beforeRef.current
 
     const player = new Player(canvasRef.current, {
       page,
       comboId,
+      isAfterAnother: before !== null,
       isPreloaded: () => latest.current.isPreloaded === true && mayPreload(),
       settings: () => latestSettings.current,
       events,
@@ -77,10 +83,16 @@ export function usePlayer(props: GamePlayerProps) {
 
     playerRef.current = player
 
+    if (before?.isWanted && before.gameUrl === gameUrl) {
+      player.play()
+    }
+
     return () => {
+      beforeRef.current = { gameUrl, isWanted: !player.isWatching() }
       player.stop()
       playerRef.current = null
-      setShown(nothingYet)
+      // the canvas keeps its picture until the next player has one, and the keys under it stay with it
+      setShown(({ combo }) => ({ ...nothingYet, combo }))
     }
   }, [gameUrl, comboId, latest, latestSettings, onVerdict])
 

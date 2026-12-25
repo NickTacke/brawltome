@@ -38,6 +38,8 @@ export type PlayerOptions = {
   page: GameOnPage
   // free play without one
   comboId: string | undefined
+  // whether the canvas still shows the player before, which stays until this one has a whole picture
+  isAfterAnother: boolean
   // whether the game's files come in before a click
   isPreloaded: () => boolean
   settings: () => PlayerSettings
@@ -86,7 +88,7 @@ export class Player {
   }
 
   play(): void {
-    if (this.live || this.isWanted) {
+    if (!this.isWatching()) {
       return
     }
 
@@ -99,6 +101,11 @@ export class Player {
       this.tell(error)
       this.giveUp()
     })
+  }
+
+  // whether nobody plays it or waits for it to load
+  isWatching(): boolean {
+    return !this.live && !this.isWanted
   }
 
   leave(): void {
@@ -216,16 +223,30 @@ export class Player {
       return undefined
     }
 
-    this.shown = { combo, art, recording: createRecording(combo, art.reader) }
-    this.options.events.onCombo(combo)
-    await art.loadMatches(this.shown.recording.matches)
+    const shown = { combo, art, recording: createRecording(combo, art.reader) }
+    const loadingLooks = art.loadMatches(shown.recording.matches)
+
+    if (this.options.isAfterAnother) {
+      await loadingLooks
+    }
+
+    this.present(shown)
+    await loadingLooks
     this.reel.start()
 
     if (!this.isStopped && this.options.isPreloaded()) {
       this.page.preload()
     }
 
-    return this.shown
+    return shown
+  }
+
+  // nothing of a player that stopped while its art came in
+  private present(shown: Shown): void {
+    if (!this.isStopped) {
+      this.shown = shown
+      this.options.events.onCombo(shown.combo)
+    }
   }
 
   private setupOf({ combo }: Shown): Setup {
