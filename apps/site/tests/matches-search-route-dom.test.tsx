@@ -192,10 +192,14 @@ describe('back from a match', () => {
 
     const signedOut = { ...pageFor({}), recent: { matches: [matchOf('everyones')], nextCursor: null } } as MatchesPage
 
-    getMatchesPage.mockResolvedValueOnce(signedOut)
-    await act(async () => router.history.back())
-    expect(shownIds()).not.toContain('later')
+    const { promise, resolve } = Promise.withResolvers<MatchesPage>()
 
+    // the page is asked for again, and what is kept would show until it comes
+    getMatchesPage.mockImplementationOnce(() => promise)
+    await goBack()
+    expect(shownIds()).toEqual([])
+
+    resolve(signedOut)
     await settle()
     expect(shownIds()).toEqual(['everyones'])
   })
