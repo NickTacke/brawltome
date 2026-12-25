@@ -30,7 +30,9 @@ export const Route = createRootRoute({
         type: 'font/woff2',
         crossOrigin: 'anonymous',
       },
-      { rel: 'icon', href: '/favicon.png' },
+      // a tab shows 16 or 32 px, where only a picture made for that size stays sharp
+      { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { rel: 'icon', href: '/favicon.png', type: 'image/png', sizes: '192x192' },
     ],
   }),
   // the document stays when the frame below it fails, so that page still has its styles and scripts
