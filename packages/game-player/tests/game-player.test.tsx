@@ -258,7 +258,12 @@ describe('another combo', () => {
     expect(stateNow()).toBe('playing')
     expect(namedInputs()).toEqual(['dLight', 'sLight'])
     expect(workers).toHaveLength(1)
-    expect(worker()?.kinds().filter((kind) => kind !== 'picture')).toEqual(['open', 'setup', 'setup'])
+
+    expect(
+      worker()
+        ?.kinds()
+        .filter((kind) => kind !== 'picture'),
+    ).toEqual(['open', 'setup', 'setup'])
   })
 
   test('can be left with escape as well', async () => {

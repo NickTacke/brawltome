@@ -83,6 +83,25 @@ test('a game takes one more picture while it is busy, and no third', () => {
   // also when no step was due
   worker.answer({ kind: 'waited', turn: worker.turn() })
   expect(session.isFree()).toBe(true)
+
+  // an answer makes room for one
+  session.picture(32, nothingHeld, 1)
+  expect(session.isFree()).toBe(false)
+})
+
+test('another damage gets no answer, so the game stays free after any number of them', () => {
+  const { game, workers } = open()
+  const session = game.take(holder())
+  const [worker] = workers
+
+  worker.answer({ kind: 'ready' })
+  worker.answer(stepped(worker.turn(), null))
+
+  for (const damage of [50, 100, 150]) {
+    session.change({ ...setup, damage })
+  }
+
+  expect(session.isFree()).toBe(true)
 })
 
 test('what comes in from before a start over is dropped', () => {
