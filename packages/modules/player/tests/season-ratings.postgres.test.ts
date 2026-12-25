@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createSeasonRatingsReader } from '../db/ladder/season-ratings-reader'
+import { insertReset } from './fixtures/standings'
 import { playerTestModules } from './test-modules'
 
 // a wednesday, so the season starts that day at 14:00 UTC
@@ -55,20 +56,6 @@ async function insertCareer(brawlhallaId: number, legends: Array<[nameKey: strin
   }
 }
 
-// thirty players whose game counts fell on one day, which is how a season start is found
-async function insertReset() {
-  for (let brawlhallaId = 1000; brawlhallaId < 1030; brawlhallaId += 1) {
-    await insertProfile(brawlhallaId, null)
-  }
-
-  await database.sql`
-    INSERT INTO players.ranked_rating_history (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
-    SELECT id, 1500, 1500, 'Gold 1', 1, games, recorded_at::timestamptz
-    FROM generate_series(1000, 1029) id,
-         (VALUES (40, ${beforeTheReset}), (2, ${afterTheReset})) AS points (games, recorded_at)
-  `
-}
-
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'player_season_ratings', modules: playerTestModules })
 
@@ -96,7 +83,7 @@ describe('createSeasonRatingsReader', () => {
   test('reads nothing until a season start is known, then the asked players seen since the ladder was reset', async () => {
     expect(await createSeasonRatingsReader(database)([1, 2, 3])).toEqual([])
 
-    await insertReset()
+    await insertReset(database.sql, { before: beforeTheReset, after: afterTheReset })
 
     const ratings = await createSeasonRatingsReader(database)([1, 2, 3, 5])
 
