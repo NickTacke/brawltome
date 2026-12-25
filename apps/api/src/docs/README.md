@@ -93,10 +93,10 @@ package, and for an API area one for what it is about (`icons.ts`). The packages
 bottom while there is room, and follow the list of areas when it fills the sidebar. Sections show only for the page
 you are on, hanging off a line under its icon.
 
-On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
-so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and
-so are the tab icon and the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
-system monospace.
+On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox, so
+it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`. The tab
+icon is the site's too, at `/docs/favicon.ico`, and so is the typeface, Golos Text (SIL OFL,
+`assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the system monospace.
 
 An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
 lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.
