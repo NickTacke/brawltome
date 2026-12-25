@@ -95,7 +95,7 @@ you are on, hanging off a line under its icon.
 
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and
-so is the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
+so are the tab icon and the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
 system monospace.
 
 An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
