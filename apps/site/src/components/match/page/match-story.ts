@@ -215,6 +215,11 @@ export function killingHitsOf({ opening, code, weapon }: StoryKo): StoryHit[] {
   return code === null ? [] : [{ code, weapon: weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }]
 }
 
+// what a moment is told by: its hits, or the one that took the stock when it has none
+export function saidHitsOf({ hits, ko }: StoryMoment): StoryHit[] {
+  return hits.length > 0 || !ko ? hits : killingHitsOf(ko)
+}
+
 // nobody took the stock
 export function isFall({ killer, victim }: Pick<StoryKo, 'killer' | 'victim'>): boolean {
   return killer === null || killer === victim

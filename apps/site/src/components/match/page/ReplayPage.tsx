@@ -17,11 +17,13 @@ import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
 import { MomentsPanel } from './moments/MomentsPanel'
 import { useMomentDrive } from './moments/use-moment-drive'
+import { useSkip } from './moments/use-skip'
 import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
 import type { ArtState } from './replay/stills'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
+import { isShown } from './search/search-option'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
 import { MatchTimeline } from './timeline/MatchTimeline'
@@ -85,6 +87,9 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
+  const skip = useSkip(time, story.moments, drive)
+  const searchRef = useRef<(() => void) | null>(null)
+
   const isFromMark = wayBack.title !== null
 
   // the keys go through the clips of the mark that was pressed, or else through the list
@@ -92,6 +97,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
     step: isFromMark && wayBack.count > 1 ? wayBack.step : drive.step,
     replay: isFromMark ? wayBack.replay : drive.replay,
     togglePlay: drive.togglePlay,
+    search: () => searchRef.current?.(),
   }
 
   useStepKeys(keys, isSeen)
@@ -102,6 +108,11 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   const clipStartMs = useCallback(() => driveRef.current.clipStartMs(), [driveRef])
 
+  const found = useMemo(
+    () => (drive.picks.length > 0 ? story.moments.filter((moment) => isShown(moment, drive.picks)) : null),
+    [story, drive.picks],
+  )
+
   const timeline = useMemo(
     () => (
       <MatchTimeline
@@ -110,10 +121,11 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
         time={time}
         picked={clip}
         clipStartMs={clipStartMs}
+        found={found}
         onSeek={canPlay ? seekTo : null}
       />
     ),
-    [story, replay, time, clip, clipStartMs, seekTo, canPlay],
+    [story, replay, time, clip, clipStartMs, found, seekTo, canPlay],
   )
 
   return (
@@ -139,6 +151,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     drive={drive}
                     time={time}
                     clip={clip}
+                    skip={skip}
                     replayFile={replayFile}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
@@ -150,7 +163,15 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
               {/* the list is as tall as the replay beside it, however many openings it holds */}
               <aside className="relative min-w-0 border-line/50 lg:border-x">
                 <div className="flex flex-col lg:absolute lg:inset-0">
-                  <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} play={play} />
+                  <MomentsPanel
+                    story={story}
+                    replay={replay}
+                    drive={drive}
+                    time={time}
+                    isStrip={!isWide}
+                    play={play}
+                    searchRef={searchRef}
+                  />
                 </div>
               </aside>
             </div>

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
 import type { Store, TimeStore } from '../../viewer/time-store'
 import { useStoreValue } from '../../viewer/time-store'
-import type { MatchStory } from '../match-story'
+import type { MatchStory, StoryMoment } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import { FoundMarks } from './FoundMarks'
 import { HoverPicture } from './HoverPicture'
 import { KoMarks } from './KoMarks'
 import { shareOf, timeAfterKey } from './timeline-place'
@@ -20,6 +21,8 @@ type MatchTimelineProps = {
   picked: Store<ReplayClip | null>
   // the keys move that clip from where it starts, and the replay from where it is without one
   clipStartMs: () => number | null
+  // the openings that were searched for, null while everything is shown
+  found: StoryMoment[] | null
 }
 
 // moves the playhead without drawing the timeline again
@@ -108,13 +111,14 @@ function Playhead() {
 // the replay's seek line with the KOs on it, in the viewer's control bar. it shows any moment as a picture on the way
 // there
 export function MatchTimeline({ onSeek, ...line }: MatchTimelineProps) {
-  const { story } = line
+  const { story, found } = line
 
   if (!onSeek) {
     return (
       <div className={lineLook}>
         <Rail />
-        <KoMarks story={story} />
+        {found ? <FoundMarks moments={found} durationMs={story.durationMs} /> : null}
+        <KoMarks story={story} found={found} />
       </div>
     )
   }
@@ -124,7 +128,7 @@ export function MatchTimeline({ onSeek, ...line }: MatchTimelineProps) {
 
 type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & { onSeek: (timeMs: number) => void }
 
-function SeekLine({ story, replay, time, onSeek, picked, clipStartMs }: SeekLineProps) {
+function SeekLine({ story, replay, time, onSeek, picked, clipStartMs, found }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
@@ -156,13 +160,14 @@ function SeekLine({ story, replay, time, onSeek, picked, clipStartMs }: SeekLine
       >
         <div ref={trackRef} className="pointer-events-none relative h-full">
           <Rail />
+          {found ? <FoundMarks moments={found} durationMs={durationMs} /> : null}
           <Playhead />
           {hoverMs === null || isPicking ? null : (
             <HoverPicture timeMs={hoverMs} share={shareOf(hoverMs, durationMs)} story={story} replay={replay} />
           )}
         </div>
       </div>
-      <KoMarks story={story} />
+      <KoMarks story={story} found={found} />
     </div>
   )
 }

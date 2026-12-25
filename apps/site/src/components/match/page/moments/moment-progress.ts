@@ -17,14 +17,6 @@ export function progressAt(moments: StoryMoment[], timeMs: number, stop: number 
   return { index, landed: moment.hits.filter((hit) => moment.startMs + hit.offsetMs <= timeMs).length }
 }
 
-export type MomentFilter = { slot: number | null; isKosOnly: boolean }
-
-export function isShown(moment: StoryMoment, filter: MomentFilter): boolean {
-  const isOfPlayer = filter.slot === null || moment.attacker === filter.slot
-
-  return isOfPlayer && (!filter.isKosOnly || moment.ko !== null)
-}
-
 // the next or previous moment of a list, seen from one that may not be in it
 export function neighbourOf(shown: StoryMoment[], from: number, direction: -1 | 1): StoryMoment | null {
   const found =

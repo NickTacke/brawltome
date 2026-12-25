@@ -4,15 +4,15 @@ import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { clipOfKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
-import type { MatchStory, StoryKo } from '../match-story'
+import type { MatchStory, StoryKo, StoryMoment } from '../match-story'
 import { isFall } from '../match-story'
 import { koPlacesOf } from './ko-places'
 import { shareOf } from './timeline-place'
 
-type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean }
+type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean; isFound: boolean }
 
 // who took the stock, or in grey who fell
-function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
+function KoMark({ ko, left, story, isTabStop, isFound }: KoMarkProps) {
   const mark = useClipMarks()
   const hasFallen = isFall(ko)
   const by = hasFallen ? ko.victim : ko.killer
@@ -33,7 +33,7 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
         <LegendMark
           player={actor}
           slot={actor.slot}
-          className={`size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[900px]:size-3.5 @max-[900px]:rounded-sm @max-[900px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
+          className={`${isFound ? '' : 'opacity-35'} size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[900px]:size-3.5 @max-[900px]:rounded-sm @max-[900px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
           isDecorative
         />
       ) : null}
@@ -41,9 +41,11 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
   )
 }
 
+type KoMarksProps = { story: MatchStory; found: StoryMoment[] | null }
+
 // the KOs on the seek line, each to look at and to play, with the line free to press above and below them. a finger has no room between them on a small stage, where a
 // press only seeks
-export const KoMarks = memo(function KoMarks({ story }: { story: MatchStory }) {
+export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
   // a line too short for all the faces has them closer together, on two thirds of it so they stay near their moment
   const faceStep = { '--face-step': `min(var(--face-room), 66% / ${Math.max(story.kos.length, 1)})` } as CSSProperties
   const places = koPlacesOf(story.kos.map((ko) => shareOf(ko.timeMs, story.durationMs)))
@@ -59,7 +61,14 @@ export const KoMarks = memo(function KoMarks({ story }: { story: MatchStory }) {
       style={faceStep}
     >
       {story.kos.map((ko, index) => (
-        <KoMark key={`${ko.victim}-${ko.timeMs}`} ko={ko} left={places[index]} story={story} isTabStop={index === 0} />
+        <KoMark
+          key={`${ko.victim}-${ko.timeMs}`}
+          ko={ko}
+          left={places[index]}
+          story={story}
+          isTabStop={index === 0}
+          isFound={!found || found.some((moment) => moment.ko === ko)}
+        />
       ))}
     </div>
   )

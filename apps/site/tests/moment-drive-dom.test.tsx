@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import type { SummaryPlayer } from '@brawltome/contracts'
 import type { ReplayClip, ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
@@ -9,6 +10,8 @@ import type { StoryKo, StoryMoment } from '../src/components/match/page/match-st
 import type { MomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useMomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useStepKeys } from '../src/components/match/page/moments/use-step-keys'
+import { byPlayer } from '../src/components/match/page/search/match-options'
+import type { SearchOption } from '../src/components/match/page/search/search-option'
 import { createStore } from '../src/components/match/viewer/time-store'
 
 // a step is 10 ms here, so a time in ms is ten times its step
@@ -36,6 +39,8 @@ function clipFrom(attacker: number, startMs: number): Clip {
   return { key: '', startMs, endMs: startMs + 500, slots: [1, 2], attacker, hits: [], damage: 5, ko: null }
 }
 
+// only their place in the match counts here
+const first = { slot: 1, name: 'Ada' } as SummaryPlayer
 const moments = [momentOf(0, 1), momentOf(1, 2), momentOf(2, 1, {} as StoryKo)]
 const calls: string[] = []
 const picked = createStore<ReplayClip | null>(null)
@@ -113,7 +118,7 @@ type PageProps = { handle: ReplayViewerHandle | null; of: StoryMoment[]; onDrive
 function Page({ handle, of, onDrive }: PageProps) {
   const own = useMomentDrive({ viewer: handle, clock, moments: of, picked })
 
-  useStepKeys(own, () => isSeen)
+  useStepKeys({ ...own, search: () => calls.push('search') }, () => isSeen)
   onDrive(own)
 
   return null
@@ -184,29 +189,9 @@ describe('playing the match moment by moment', () => {
     expect(drive.stop).toBeNull()
   })
 
-  test('with stops on it halts as the first hit lands', () => {
-    open()
-    act(() => drive.switchStopping())
-    expect(calls).toEqual(['play to 1006 from 850'])
-
-    // the reader plays on from the stop
-    haltAt(1006)
-    act(() => drive.onPlaying(true))
-    expect(calls.at(-1)).toBe('play to 2006 from here')
-  })
-
-  test('turning the stops off lets the replay play on', () => {
-    open()
-    act(() => drive.switchStopping())
-    playOnTo(900)
-    act(() => drive.switchStopping())
-
-    expect(calls.at(-1)).toBe('seek 900')
-  })
-
   test('a filter leaves its own moments to step through', () => {
     open()
-    act(() => drive.setFilter({ slot: 1, isKosOnly: false }))
+    act(() => drive.setPicks([byPlayer(first)]))
     playOnTo(1500)
     act(() => drive.step(1))
 
@@ -214,9 +199,43 @@ describe('playing the match moment by moment', () => {
     expect(drive.target).toBe(2)
   })
 
+  test('halts on the move that was searched for, also when it comes later in the string', () => {
+    const [nair] = moments[0].hits
+    const string = { ...moments[0], hits: [nair, { ...nair, code: 'dair', offsetMs: 300 }] }
+
+    const dair: SearchOption = {
+      group: 'move',
+      key: 'any dair',
+      label: 'dair',
+      words: [],
+      isMatch: ({ hits }) => hits.some(({ code }) => code === 'dair'),
+      isHit: ({ code }) => code === 'dair',
+    }
+
+    open(viewer, [string, moments[1]])
+    act(() => drive.setPicks([dair]))
+    press('n')
+
+    expect(drive.shown).toEqual([string])
+    expect(calls).toEqual(['play to 1036 from 850'])
+  })
+
+  test('P begins an opening again once it is well past its hit, and goes back until then', () => {
+    open()
+    act(() => drive.goTo(moments[1]))
+    haltAt(2006)
+    playOnTo(2150)
+    press('p')
+    expect(calls.at(-1)).toBe('play to 2006 from 1850')
+
+    haltAt(2006)
+    press('p')
+    expect(calls.at(-1)).toBe('play to 1006 from 850')
+  })
+
   test("a mark's clip plays from its own start, and the list goes along when it holds it", () => {
     open()
-    act(() => drive.setFilter({ slot: 1, isKosOnly: false }))
+    act(() => drive.setPicks([byPlayer(first)]))
     act(() => drive.playClip(clipFrom(2, 20_030)))
 
     expect(calls.at(-1)).toBe('play to 2009 from 1853')
@@ -244,6 +263,9 @@ describe('playing the match moment by moment', () => {
     press(' ')
     expect(calls.at(-1)).toBe('toggle')
 
+    press('/')
+    expect(calls.at(-1)).toBe('search')
+
     calls.length = 0
     isSeen = false
     press('n')
@@ -254,66 +276,10 @@ describe('playing the match moment by moment', () => {
     open(null)
     act(() => drive.goTo(moments[0]))
     act(() => drive.seekTo(5000))
-    act(() => drive.switchStopping())
 
     expect(calls).toEqual([])
     expect(drive.hasStarted).toBe(false)
     expect(drive.target).toBeNull()
-  })
-
-  test('with stops on, a seek while playing heads for the stop after the new place', () => {
-    open()
-    act(() => drive.switchStopping())
-    playOnTo(950)
-    act(() => drive.seekTo(15_000))
-
-    expect(calls.slice(-2)).toEqual(['seek 1500', 'play to 2006 from here'])
-    expect(step).toBe(1500)
-  })
-
-  test("with stops on, the viewer's own keys keep them: Home, End and play at the end", () => {
-    open()
-    act(() => drive.switchStopping())
-    playOnTo(950)
-
-    // the End key, while it plays: nothing is left to stop at
-    act(() => {
-      moveTo(endStep)
-      drive.onSeek()
-    })
-
-    expect(calls).toHaveLength(1)
-    act(() => drive.onPlaying(false))
-    shownStep = endStep
-
-    // the space bar at the end starts again
-    press(' ')
-    expect(calls.at(-1)).toBe('play to 1006 from here')
-
-    playOnTo(3500)
-    calls.length = 0
-
-    act(() => {
-      moveTo(0)
-      drive.onSeek()
-    })
-
-    expect(calls).toEqual(['play to 1006 from here'])
-    expect(step).toBe(0)
-  })
-
-  test('with stops on it halts for a moment that begins inside an earlier one', () => {
-    const long = { ...momentOf(0, 1), endMs: 12_000 }
-    const inside = { ...momentOf(1, 2), startMs: 10_200, endMs: 10_700 }
-
-    open(viewer, [long, inside, momentOf(2, 1)])
-    act(() => drive.switchStopping())
-    act(() => drive.seekTo(9000))
-    expect(calls.at(-1)).toBe('play to 1006 from here')
-
-    haltAt(1006)
-    act(() => drive.onPlaying(true))
-    expect(calls.at(-1)).toBe('play to 1026 from here')
   })
 
   test('N steps from the moment it halted on, not past one that began meanwhile', () => {
@@ -321,7 +287,7 @@ describe('playing the match moment by moment', () => {
     const overlapping = { ...second, startMs: first.startMs + 40, endMs: first.endMs + 100 }
 
     open(viewer, [first, overlapping, momentOf(2, 1)])
-    act(() => drive.switchStopping())
+    act(() => drive.goTo(first))
     haltAt(1006)
     expect(drive.stop).toBe(0)
 
@@ -368,14 +334,5 @@ describe('playing the match moment by moment', () => {
     await act(async () => {})
     act(() => picked.set(null))
     expect(drive.target).toBeNull()
-  })
-
-  test('turning the stops on leaves a clip that is being picked alone, and it plays on', () => {
-    open()
-    picked.set({ fromStep: 900, toStep: 1200 })
-    act(() => drive.switchStopping())
-    act(() => drive.onPlaying(true))
-
-    expect(calls).toEqual([])
   })
 })

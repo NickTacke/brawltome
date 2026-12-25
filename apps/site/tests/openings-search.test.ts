@@ -1,0 +1,102 @@
+import { describe, expect, test } from 'bun:test'
+import { readMatchStory } from '../src/components/match/page/match-story'
+import { matchOptionsOf } from '../src/components/match/page/search/match-options'
+import { inReadingOrder, menuSectionsOf } from '../src/components/match/page/search/menu-sections'
+import type { SearchOption } from '../src/components/match/page/search/search-option'
+import { countOf, hitTestOf, isShown, toggled } from '../src/components/match/page/search/search-option'
+import { readInsights } from './match-fixtures'
+
+const story = readMatchStory(readInsights('duel-a'))
+const options = matchOptionsOf(story)
+const { moments } = story
+
+const menuOf = (picks: SearchOption[], typed = '') => menuSectionsOf(options, moments, picks, typed)
+const [sword] = options.weapons
+
+describe('what the openings can be searched for', () => {
+  test('holds only what happened in the match, with how many openings each leaves', () => {
+    const everything = [...options.result, ...options.began, ...options.kinds, ...options.anywhere]
+
+    expect(everything.length).toBeGreaterThan(5)
+
+    for (const option of everything) {
+      expect(countOf(moments, [], option)).toBe(moments.filter(option.isMatch).length)
+      expect(countOf(moments, [], option)).toBeGreaterThan(0)
+    }
+  })
+
+  test('names who was hit only where that is not simply the other one', () => {
+    const team = matchOptionsOf(readMatchStory(readInsights('doubles-a')))
+
+    expect(options.on).toEqual([])
+    expect(team.on).toHaveLength(4)
+  })
+
+  test('puts what has no picture under one name for gadgets, apart from the weapons', () => {
+    const [first, ...others] = moments
+    const mine = { ...first, hits: first.hits.map((hit) => ({ ...hit, weapon: 'StickyBomb' })) }
+    const withMine = matchOptionsOf({ ...story, moments: [mine, ...others] })
+
+    expect(withMine.weapons.map(({ weapon }) => weapon.key)).not.toContain('StickyBomb')
+    expect(withMine.gadgets.map(({ label }) => label)).toEqual(['Gadgets', 'Sticky Bomb'])
+    expect(options.gadgets).toEqual([])
+  })
+})
+
+describe('the menu', () => {
+  test('shows the match at a glance, and the moves of a weapon in its place', () => {
+    const atRest = menuOf([])
+
+    expect(atRest.weapons).toHaveLength(options.weapons.length)
+    expect(atRest.moves).toEqual([])
+    // the panel has its own button for those
+    expect(atRest.result.map(({ option }) => option.key)).not.toContain('ko')
+
+    const withWeapon = menuOf([sword.weapon])
+
+    expect(withWeapon.weapons).toHaveLength(options.weapons.length)
+    expect(withWeapon.moves).toHaveLength(sword.moves.length)
+    expect([...withWeapon.result, ...withWeapon.began]).toEqual([])
+  })
+
+  test('finds a move by its short and its long name, any weapon first', () => {
+    const [move] = options.anywhere.filter(({ label }) => label === 'nlight' || label === 'slight')
+    const long = move.label === 'nlight' ? 'neutral light' : 'side light'
+    const byShort = inReadingOrder(menuOf([], move.label))
+
+    expect(byShort[0]).toBe(move)
+    expect(byShort.length).toBeGreaterThan(1)
+    expect(inReadingOrder(menuOf([], long))).toEqual(byShort)
+    expect(menuOf([], 'nothing like it').found).toEqual([])
+  })
+
+  test('leaves out what would find nothing beside what is picked', () => {
+    const [whiff] = options.began
+    const left = menuOf([whiff]).weapons
+
+    for (const { option, count } of left) {
+      expect(count).toBe(moments.filter((moment) => isShown(moment, [whiff, option])).length)
+      expect(count).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('picking', () => {
+  test('narrows by groups together, and a second press takes one off', () => {
+    const [ada] = options.by
+    const both = toggled(toggled([], ada), sword.weapon)
+
+    expect(both).toEqual([ada, sword.weapon])
+    expect(toggled(both, sword.moves[0])).toEqual([ada, sword.moves[0]])
+    expect(toggled(both, ada)).toEqual([sword.weapon])
+  })
+
+  test('tells the hits it is about from the others only for a move', () => {
+    const [move] = sword.moves
+    const hit = moments.flatMap(({ hits }) => hits).find((each) => move.isHit?.(each))
+
+    expect(hit?.code).toBe(move.label)
+    expect(hitTestOf([move])).toBe(move.isHit ?? null)
+    expect(hitTestOf([options.result[0]])).toBeNull()
+  })
+})

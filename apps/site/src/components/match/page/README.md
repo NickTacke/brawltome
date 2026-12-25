@@ -5,7 +5,7 @@ before it is still there at `/match/<id>?page=old`.
 
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
-  as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
+  as it plays, with every attack pressed in it (`replay/`), the search over the openings (`search/`), what followed what in a player's strings (`strings/`), the
   KOs on the replay's seek line (`timeline/`), the small player that shows what a mark stands for (`clips/`), the
   sections about everybody (`stats/`), and the part about one player (`player/`).
 - Exposes: `ReplayPage`.
@@ -66,6 +66,17 @@ A press on anything that stands for a part of the match plays it and halts on it
 hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in
 `match-story.ts`). A fall halts just before the KO, while the player is still drawn. Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
 others.
+
+## Searching the openings
+
+The field over the openings narrows the list by what landed, how it ended, what the enemy was caught in and, with more
+than two players, who was hit (`search/`). Only what happened in the match is offered, each with how many openings it
+leaves. A pick replaces the one of its own group, and picks of different groups narrow the list together
+(`search/search-option.ts`). The faces and the KOs button under the field are such picks too.
+
+What is found is marked on the timeline, and the replay's previous and next buttons go through it, halting on the move
+that was searched for. Under a finger the menu is a sheet from the bottom, so the keyboard only comes when its field is
+pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
 
 ## One player
 

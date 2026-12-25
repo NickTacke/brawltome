@@ -145,6 +145,37 @@ describe('the match page', () => {
     expect(rows()).toHaveLength(4)
   })
 
+  test('searches the openings: a pointer picks a weapon, then one of its moves', async () => {
+    await open(match)
+
+    const field = container.querySelector<HTMLInputElement>('[aria-label="Search openings"]')
+    const options = () => [...container.querySelectorAll<HTMLElement>('#openings-search [role="option"]')]
+    const rows = () => container.querySelectorAll('[data-moment]').length
+
+    // a real press counts its clicks, and one by key doesn't
+    const press = (option: HTMLElement) =>
+      act(async () => option.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
+
+    await act(async () => field?.focus())
+    const [weapon] = options()
+    const found = Number(labelOf(weapon)?.split(', ')[1])
+
+    await press(weapon)
+    expect(rows()).toBe(found)
+
+    // the menu stays for the weapon's moves, and closes on one
+    const move = options().find((option) => option.closest('[aria-label="Moves"]'))
+
+    expect(move).toBeDefined()
+    await press(move as HTMLElement)
+    expect(options()).toEqual([])
+    expect(rows()).toBeLessThanOrEqual(found)
+    expect(rows()).toBeGreaterThan(0)
+
+    await act(async () => container.querySelector<HTMLElement>('button[aria-label^="Remove "]')?.click())
+    expect(rows()).toBe(48)
+  })
+
   test('plays a replay from before casts, hitboxes and the stage were recorded', async () => {
     await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
 
@@ -295,7 +326,6 @@ describe('the match page', () => {
     expect(koMarks()).toEqual([])
     expect(container.querySelector('button[data-moment]')).toBeNull()
     expect(container.querySelector('section[aria-label="Openings"] [role="group"]')).not.toBeNull()
-    expect(buttonOf('Review')).toBeUndefined()
     expect(container.querySelector('.btv button:not(:disabled)')).toBeNull()
     expect(container.querySelector('canvas')).toBeNull()
   })

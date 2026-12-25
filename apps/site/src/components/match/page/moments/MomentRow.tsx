@@ -3,8 +3,9 @@ import { memo, useMemo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour } from '../../match-styles'
+import { leadEvidence } from '../../review/moment-text'
 import type { StoryHit, StoryMoment } from '../match-story'
-import { haltOfMoment, killingHitsOf } from '../match-story'
+import { haltOfMoment, saidHitsOf } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { momentPictureOf } from '../replay/moment-picture'
 import { StillPicture } from '../replay/StillPicture'
@@ -19,12 +20,12 @@ type MomentRowProps = {
   landed: number | null
   // one that took a stock always has its picture
   hasPicture: boolean
+  // says what the player who was hit had just done
+  hasBeginning: boolean
+  // the hits that were searched for
+  isHit: ((hit: StoryHit) => boolean) | null
   // null on a match without a replay, where the row only says what happened
   onPlay: ((moment: StoryMoment) => void) | null
-}
-
-function hitsOf({ hits, ko }: StoryMoment): StoryHit[] {
-  return hits.length > 0 || !ko ? hits : killingHitsOf(ko)
 }
 
 // what a screen reader says for the row
@@ -37,7 +38,7 @@ export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): stri
     return `${start}, ${nameOf(victim)} falls out at ${formatDamage(ko.damage)}`
   }
 
-  const codes = hitsOf(moment).map((hit) => hit.code)
+  const codes = saidHitsOf(moment).map((hit) => hit.code)
   const moves = codes.length > 0 ? `: ${codes.join(', ')}` : ''
 
   if (ko && moment.hits.length === 0) {
@@ -49,9 +50,24 @@ export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): stri
 
 function MomentPicture({ moment, replay }: { moment: StoryMoment; replay: MatchReplay | null }) {
   const picture = useMemo(() => (replay ? momentPictureOf(replay, moment) : () => null), [replay, moment])
-  const label = moment.ko ? `KO at ${formatDamage(moment.ko.damage)}` : `The ${hitsOf(moment)[0]?.code ?? 'hit'}`
+  const label = moment.ko ? `KO at ${formatDamage(moment.ko.damage)}` : `The ${saidHitsOf(moment)[0]?.code ?? 'hit'}`
 
   return <StillPicture picture={picture} label={label} className="mb-1.5 h-36 max-lg:h-32" />
+}
+
+// with more than two players it says who it is about
+function Beginning({ moment, players }: Pick<MomentRowProps, 'moment' | 'players'>) {
+  const evidence = leadEvidence(moment.lead)
+  const victim = players.length > 2 ? players.find((player) => player.slot === moment.victim) : undefined
+
+  return (
+    <span className="mt-0.5 flex h-5 items-center gap-1.5 text-xs text-soft">
+      {victim && evidence ? (
+        <LegendMark player={victim} slot={victim.slot} className="size-3.5 rounded-sm" isDecorative />
+      ) : null}
+      <span className="truncate">{evidence}</span>
+    </span>
+  )
 }
 
 function KoDamage({ koDamage }: { koDamage: number }) {
@@ -83,7 +99,13 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
         </span>
         {actor ? <LegendMark player={actor} slot={actor.slot} className="mt-0.5 size-5 rounded" isDecorative /> : null}
         <span className="min-w-0 flex-1">
-          <MoveChips hits={hitsOf(moment)} attacker={moment.attacker} landed={moment.hits.length > 0 ? landed : null} />
+          <MoveChips
+            hits={saidHitsOf(moment)}
+            attacker={moment.attacker}
+            landed={moment.hits.length > 0 ? landed : null}
+            isHit={props.isHit ?? undefined}
+          />
+          {props.hasBeginning ? <Beginning moment={moment} players={players} /> : null}
         </span>
         <span className="flex h-6 items-center">
           {moment.ko ? (
@@ -109,6 +131,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
       type="button"
       data-moment={moment.index}
       aria-current={isCurrent}
+      title={isCurrent ? 'Watch it again (R)' : undefined}
       aria-label={momentLabel(moment, players)}
       onClick={() => onPlay(moment)}
       className={`cursor-pointer transition-colors ${room} ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}

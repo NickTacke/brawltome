@@ -8,6 +8,8 @@ type MoveChipsProps = {
   attacker: number | null
   // how many have landed in the replay, for the string being played
   landed?: number | null
+  // the hits that were searched for, which stand out from the rest
+  isHit?: (hit: StoryHit) => boolean
   // the others are only names, for a figure that says the damage in numbers
   look?: 'sized' | 'plain' | 'small'
 }
@@ -15,12 +17,18 @@ type MoveChipsProps = {
 // a hit is as wide as its damage, down to what its name needs
 const remPerDamage = 0.15
 
-function fillOf(index: number, landed: number | null, colour: string): string {
+const noFill = 'rgb(255 255 255 / 0.07)'
+
+function fillOf(index: number, landed: number | null, isSought: boolean, colour: string): string {
+  if (landed === null && !isSought) {
+    return noFill
+  }
+
   if (landed === null) {
     return `color-mix(in oklab, ${colour} 32%, transparent)`
   }
 
-  return index < landed ? colour : 'rgb(255 255 255 / 0.07)'
+  return index < landed ? colour : noFill
 }
 
 // two hits of a string can be the same move on the same step, so a hit is told apart by its place
@@ -41,7 +49,7 @@ const chipLooks = {
 }
 
 // a string in the order it landed. hits the target could do nothing about are joined to the one before
-export function MoveChips({ hits, attacker, landed = null, look = 'sized' }: MoveChipsProps) {
+export function MoveChips({ hits, attacker, landed = null, isHit, look = 'sized' }: MoveChipsProps) {
   const colour = actorColour(attacker)
 
   return (
@@ -49,14 +57,15 @@ export function MoveChips({ hits, attacker, landed = null, look = 'sized' }: Mov
       {inOrder(hits).map(({ hit, index }) => {
         const isNewWeapon = hit.weapon !== '' && hit.weapon !== hits[index - 1]?.weapon
         const isApart = index > 0 && !hit.isTrue && look === 'sized'
-        const isToCome = landed !== null && index >= landed
+        const isSought = !isHit || isHit(hit)
+        const isSoft = landed === null ? !isSought : index >= landed
 
         return (
           <span
             key={index}
-            className={`flex shrink-0 items-center gap-1 leading-none font-semibold transition-[background-color,color] duration-100 ${chipLooks[look]} ${isApart ? 'ml-1' : ''} ${isToCome ? 'text-soft' : 'text-strong'}`}
+            className={`flex shrink-0 items-center gap-1 leading-none font-semibold transition-[background-color,color] duration-100 ${chipLooks[look]} ${isApart ? 'ml-1' : ''} ${isSoft ? 'text-soft' : 'text-strong'}`}
             style={{
-              background: fillOf(index, landed, colour),
+              background: fillOf(index, landed, isSought, colour),
               minWidth: look === 'sized' ? `${hit.damage * remPerDamage}rem` : undefined,
             }}
           >

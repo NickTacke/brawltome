@@ -3,14 +3,11 @@ import type { Clip } from '../src/components/match/page/clips/clip'
 import type { StoryMoment } from '../src/components/match/page/match-story'
 import { haltOfMoment, readMatchStory } from '../src/components/match/page/match-story'
 import { momentLabel } from '../src/components/match/page/moments/MomentRow'
-import {
-  isShown,
-  neighbourOf,
-  momentOf as ownMoment,
-  progressAt,
-} from '../src/components/match/page/moments/moment-progress'
+import { neighbourOf, momentOf as ownMoment, progressAt } from '../src/components/match/page/moments/moment-progress'
 import { clipOfMoment } from '../src/components/match/page/player/moment-clip'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
+import { byPlayer, matchOptionsOf } from '../src/components/match/page/search/match-options'
+import { isShown } from '../src/components/match/page/search/search-option'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
 
 const story = readMatchStory(readInsights('duel-a'))
@@ -67,11 +64,12 @@ describe('the moments of a match', () => {
   })
 
   test('are kept by player and by KO', () => {
-    const slot = story.players[0]?.slot ?? null
-    const kept = moments.filter((moment) => isShown(moment, { slot, isKosOnly: true }))
+    const [player] = story.players
+    const picks = [byPlayer(player), ...matchOptionsOf(story).result.filter(({ key }) => key === 'ko')]
+    const kept = moments.filter((moment) => isShown(moment, picks))
 
     expect(kept.length).toBeGreaterThan(0)
-    expect(kept.every((moment) => moment.attacker === slot && moment.ko !== null)).toBe(true)
+    expect(kept.every((moment) => moment.attacker === player.slot && moment.ko !== null)).toBe(true)
   })
 
   test('are found for a clip by who hit whom, and when', () => {
