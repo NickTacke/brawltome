@@ -52,4 +52,29 @@ describe('Discord sign-in PostgreSQL', () => {
       session_count: 8,
     })
   }, 15_000)
+
+  test('keeps the account and takes over a new name and avatar when a known user signs in', async () => {
+    const first = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-known',
+      displayName: 'Ada',
+      avatarHash: 'old-avatar',
+    })
+
+    const second = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-known',
+      displayName: 'Ada Updated',
+      avatarHash: 'new-avatar',
+    })
+
+    expect(second.account).toEqual({
+      ...first.account,
+      displayName: 'Ada Updated',
+      avatarUrl: 'https://cdn.discordapp.com/avatars/discord-known/new-avatar.png',
+    })
+
+    expect(await runtime.accounts.authenticate(second.sessionToken)).toMatchObject({
+      status: 'signedIn',
+      account: second.account,
+    })
+  })
 })
