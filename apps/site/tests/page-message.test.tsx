@@ -9,6 +9,7 @@ import { reloadAddress } from '../src/components/page-message/reload-address'
 import { getRouter } from '../src/router'
 import { Route as RootRoute } from '../src/routes/__root'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
+import { Route as MatchRoute } from '../src/routes/match.$id'
 import { Route as PlayerRoute } from '../src/routes/player.$id'
 import { routeTree } from '../src/routeTree.gen'
 
@@ -45,6 +46,7 @@ describe('a page that is not found', () => {
   test.each([
     [PlayerRoute, 'Player not found'],
     [GuildRoute, 'Guild not found'],
+    [MatchRoute, 'Match not found'],
   ])('%#: a route with its own message uses the same page', (route, title) => {
     const html = renderAt('/nope', createElement(route.options.notFoundComponent as () => ReactNode))
 
