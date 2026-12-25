@@ -248,9 +248,11 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 
 ## Saving a video
 
-The Save menu in the bar makes an mp4, of the whole match or of a clip. A clip starts as the ten seconds up to the
-step shown, and both its ends can be dragged on the seek line. The video is made in the visitor's browser and
-downloaded there, so it costs you nothing and is never uploaded. The match keeps playing meanwhile.
+The Save menu in the bar makes an mp4, of the whole match or of a clip, each with a picture of what it saves. The clip
+is the KO that is being watched or was just seen, and else the last ten seconds. Once it is picked it plays over and
+over, and the seek line shows only the part of the match round it. It is dragged there by either end or as a whole, or
+moved with a press beside it. Escape lets go of it, and the replay goes back to where it was. The video is made in the
+visitor's browser and downloaded there, so it costs you nothing and is never uploaded.
 
 It is 1280 × 720 at 60 frames a second and shows what the viewer shows: the camera, the overlays and your
 `drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB. One of up to 57 seconds is made to fit in 20 MB,
@@ -292,8 +294,9 @@ if (await canMakeVideo()) {
 It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
 and where `canMakeVideo` is `false`. How long it takes depends on the visitor's graphics chip and browser.
 
-A page with a `track` of its own, or none, shows the clip on its own timeline: `onClipChange` tells it the clip while
-one is picked, and `setClip` on the [handle](#handle) moves it.
+A `track` of your page's own gets the same frame over it, and is made wider while a clip is picked, so place what lies on
+it in percent. A page without one (`track={false}`) shows the clip on a timeline of its own: `onClipChange` tells it the
+clip while one is picked, and `setClip` on the [handle](#handle) moves it.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)

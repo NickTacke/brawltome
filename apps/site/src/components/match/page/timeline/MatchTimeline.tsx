@@ -1,7 +1,9 @@
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import type { ReplayClip } from '@brawltome/replay-viewer'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
-import type { TimeStore } from '../../viewer/time-store'
+import type { Store, TimeStore } from '../../viewer/time-store'
+import { useStoreValue } from '../../viewer/time-store'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { HoverPicture } from './HoverPicture'
@@ -14,8 +16,10 @@ type MatchTimelineProps = {
   time: TimeStore
   // null on a match without a replay: the line then only shows its KOs
   onSeek: ((timeMs: number) => void) | null
-  // what lies over the line, as wide and high as it is
-  children?: ReactNode
+  // the clip being picked, when the viewer shows only the part of the line round it
+  picked: Store<ReplayClip | null>
+  // the keys move that clip from where it starts, and the replay from where it is without one
+  clipStartMs: () => number | null
 }
 
 // moves the playhead without drawing the timeline again
@@ -103,7 +107,9 @@ function Playhead() {
 
 // the replay's seek line with the KOs on it, in the viewer's control bar. it shows any moment as a picture on the way
 // there
-export function MatchTimeline({ story, replay, time, onSeek, children }: MatchTimelineProps) {
+export function MatchTimeline({ onSeek, ...line }: MatchTimelineProps) {
+  const { story } = line
+
   if (!onSeek) {
     return (
       <div className={lineLook}>
@@ -113,23 +119,20 @@ export function MatchTimeline({ story, replay, time, onSeek, children }: MatchTi
     )
   }
 
-  return (
-    <SeekLine story={story} replay={replay} time={time} onSeek={onSeek}>
-      {children}
-    </SeekLine>
-  )
+  return <SeekLine {...line} onSeek={onSeek} />
 }
 
 type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & { onSeek: (timeMs: number) => void }
 
-function SeekLine({ story, replay, time, onSeek, children }: SeekLineProps) {
+function SeekLine({ story, replay, time, onSeek, picked, clipStartMs }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
+  const isPicking = useStoreValue(picked) !== null
 
   const onKeyDown = (event: KeyboardEvent) => {
     const isShortcut = event.altKey || event.ctrlKey || event.metaKey
-    const timeMs = isShortcut ? null : timeAfterKey(event.key, time.get(), durationMs)
+    const timeMs = isShortcut ? null : timeAfterKey(event.key, clipStartMs() ?? time.get(), durationMs)
 
     if (timeMs !== null) {
       event.preventDefault()
@@ -154,13 +157,12 @@ function SeekLine({ story, replay, time, onSeek, children }: SeekLineProps) {
         <div ref={trackRef} className="pointer-events-none relative h-full">
           <Rail />
           <Playhead />
-          {hoverMs === null ? null : (
+          {hoverMs === null || isPicking ? null : (
             <HoverPicture timeMs={hoverMs} share={shareOf(hoverMs, durationMs)} story={story} replay={replay} />
           )}
         </div>
       </div>
       <KoMarks story={story} />
-      <div className="pointer-events-none absolute inset-x-0 top-1/2 h-5 -translate-y-1/2">{children}</div>
     </div>
   )
 }

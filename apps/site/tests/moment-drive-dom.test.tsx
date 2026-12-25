@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { ReplayClip, ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
@@ -9,6 +9,7 @@ import type { StoryKo, StoryMoment } from '../src/components/match/page/match-st
 import type { MomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useMomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useStepKeys } from '../src/components/match/page/moments/use-step-keys'
+import { createStore } from '../src/components/match/viewer/time-store'
 
 // a step is 10 ms here, so a time in ms is ten times its step
 const clock = { startStep: 0, stepMs: 10 }
@@ -37,6 +38,7 @@ function clipFrom(attacker: number, startMs: number): Clip {
 
 const moments = [momentOf(0, 1), momentOf(1, 2), momentOf(2, 1, {} as StoryKo)]
 const calls: string[] = []
+const picked = createStore<ReplayClip | null>(null)
 // where the clock is, and the step of the last render, which is all the real handle's getStep knows
 let step = 0
 let shownStep = 0
@@ -77,6 +79,13 @@ const viewer = {
     return new Promise(() => {})
   },
   getStep: () => shownStep,
+  setClip: (clip: ReplayClip) => {
+    calls.push(`clip ${clip.fromStep} to ${clip.toStep}`)
+    // the page hears of it once the viewer has drawn it
+    queueMicrotask(() => picked.set(clip))
+
+    return clip
+  },
 } as unknown as ReplayViewerHandle
 
 // the clock gets to a step by playing
@@ -102,7 +111,7 @@ function keepDrive(next: MomentDrive): void {
 type PageProps = { handle: ReplayViewerHandle | null; of: StoryMoment[]; onDrive: typeof keepDrive }
 
 function Page({ handle, of, onDrive }: PageProps) {
-  const own = useMomentDrive({ viewer: handle, clock, moments: of })
+  const own = useMomentDrive({ viewer: handle, clock, moments: of, picked })
 
   useStepKeys(own, () => isSeen)
   onDrive(own)
@@ -135,6 +144,7 @@ beforeEach(() => {
   step = 0
   shownStep = 0
   isSeen = true
+  picked.set(null)
   root = createRoot(document.createElement('div'))
 })
 
@@ -317,5 +327,55 @@ describe('playing the match moment by moment', () => {
 
     press('n')
     expect(drive.target).toBe(1)
+  })
+
+  test('a moment or a time picked while a clip is being saved becomes the clip', async () => {
+    open()
+    picked.set({ fromStep: 100, toStep: 600 })
+    act(() => drive.goTo(moments[1]))
+
+    // three seconds before its first hit and two after its last, and it plays as a clip does, with no halt
+    expect(calls).toEqual(['clip 1700 to 2250', 'seek 1700', 'play'])
+    expect(drive.stop).toBeNull()
+    await act(async () => {})
+    expect(drive.target).toBe(1)
+    expect(drive.clipStartMs()).toBe(17_000)
+
+    calls.length = 0
+    await act(async () => drive.seekTo(5000))
+    expect(calls).toEqual(['clip 500 to 1050', 'seek 500'])
+    // the list no longer stays on the moment
+    expect(drive.target).toBeNull()
+  })
+
+  test('N goes on from the moment the clip was made of, until the clip is dragged or over', async () => {
+    open()
+    picked.set({ fromStep: 100, toStep: 600 })
+    press('n')
+    await act(async () => {})
+    expect(drive.target).toBe(0)
+
+    // the clip starts before its moment, and is past it a while later
+    playOnTo(1040)
+    press('n')
+    await act(async () => {})
+    expect(drive.target).toBe(1)
+
+    act(() => picked.set({ fromStep: 1710, toStep: 2250 }))
+    expect(drive.target).toBeNull()
+
+    press('n')
+    await act(async () => {})
+    act(() => picked.set(null))
+    expect(drive.target).toBeNull()
+  })
+
+  test('turning the stops on leaves a clip that is being picked alone, and it plays on', () => {
+    open()
+    picked.set({ fromStep: 900, toStep: 1200 })
+    act(() => drive.switchStopping())
+    act(() => drive.onPlaying(true))
+
+    expect(calls).toEqual([])
   })
 })
