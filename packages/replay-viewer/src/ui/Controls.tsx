@@ -11,7 +11,7 @@ import type { SavedVideo } from '../video/use-saved-video'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
 import type { SeekTrack } from './PageTrack'
-import type { DrawMoment, ReplayFile } from './SaveMenu'
+import type { DrawMoment, MomentLink, ReplayFile } from './SaveMenu'
 import { SaveLine, SaveMenu } from './SaveMenu'
 import { SeekStrip } from './SeekStrip'
 import { SkipButtons } from './SkipButtons'
@@ -72,6 +72,7 @@ type ControlsProps = {
   moments: FightMoment[]
   drawMoment: DrawMoment
   replayFile?: ReplayFile
+  momentLink?: MomentLink
   // what isn't there yet, said beside the time
   note?: StageNoteContent
 }
@@ -136,9 +137,10 @@ export function Controls(props: ControlsProps) {
   const { playback, video } = props
   // a clip or a video takes the place of what the bar says about the art, as there is room for one
   const saving = video && video.state.status !== 'idle' ? video.state : undefined
-  const { moments, drawMoment } = props
+  const { moments, drawMoment, momentLink } = props
   const { timeline } = props.match
   const videos = video ? { timeline, step: playback.step, video, moments, drawMoment } : undefined
+  const link = momentLink ? { timeline, step: playback.step, linkTo: momentLink } : undefined
 
   return (
     <div className="btv-controls">
@@ -166,7 +168,7 @@ export function Controls(props: ControlsProps) {
           onOverlaysChange={props.onOverlaysChange}
           pageOverlay={props.pageOverlay}
         />
-        {saving ? null : <SaveMenu videos={videos} file={props.replayFile} />}
+        {saving ? null : <SaveMenu videos={videos} file={props.replayFile} link={link} />}
         <FullscreenButton fullscreen={props.fullscreen} />
       </div>
     </div>
