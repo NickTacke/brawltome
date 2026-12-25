@@ -1,7 +1,8 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
-import { LoadError } from '../components/LoadError'
 import { PlayerLookup } from '../components/lookup/PlayerLookup'
 import { usePlayerLookup } from '../components/lookup/use-player-lookup'
+import { LoadError } from '../components/page-message/LoadError'
+import { NotFoundMessage } from '../components/page-message/NotFound'
 import { PlayerPage as PlayerProfile } from '../components/player/PlayerPage'
 import { usePlayerView } from '../components/player/use-player-view'
 import { RefreshChallenge } from '../components/refresh/RefreshChallenge'
@@ -56,12 +57,7 @@ export const Route = createFileRoute('/player/$id')({
 })
 
 function PlayerNotFound() {
-  return (
-    <div className="py-16">
-      <h1 className="text-heading font-semibold">Player not found</h1>
-      <p className="mt-2 text-soft">Check the player id, or search for the player by name.</p>
-    </div>
-  )
+  return <NotFoundMessage title="Player not found" detail="Check the ID, or search for the player by name." />
 }
 
 function PlayerLoadError() {

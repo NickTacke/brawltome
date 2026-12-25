@@ -1,5 +1,5 @@
 import { createRouter } from '@tanstack/react-router'
-import { NotFound } from './components/NotFound'
+import { NotFound } from './components/page-message/NotFound'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {

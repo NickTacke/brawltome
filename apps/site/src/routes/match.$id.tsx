@@ -1,8 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { LoadError } from '../components/LoadError'
 import { MatchByKind } from '../components/match/MatchByKind'
 import { useFreshMatch } from '../components/match/use-fresh-match'
-import { NotFound } from '../components/NotFound'
+import { LoadError } from '../components/page-message/LoadError'
+import { NotFound } from '../components/page-message/NotFound'
 import { getMatch } from '../server/replays'
 
 const readMatch = (id: string) => getMatch({ data: id })
