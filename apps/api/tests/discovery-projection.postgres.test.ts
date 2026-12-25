@@ -6,50 +6,25 @@ import {
   discoveryModule,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
-import type { BrawltomeModule } from '@brawltome/foundation'
-import { migratePostgres, orderMigrations } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPostgresPlayerDiscoverySource } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
-import type { AdmissionConfig, Lease } from '@brawltome/queue'
+import type { Lease } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
 
 let connectionString = ''
 let database: TestDatabase
 
-// starts empty: player migration 0005 adds its triggers only when the legacy public.player tables exist
-// before it runs, so they are created before migrating
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'discovery_projection', modules: [] })
+  database = await createTestDatabase({
+    label: 'discovery_projection',
+    modules: [...playerTestModules, discoveryModule],
+  })
+
   connectionString = database.connectionString
-  const setup = postgres(connectionString, { max: 1 })
-
-  try {
-    await setup.unsafe(`
-      CREATE TABLE public.player (
-        brawlhalla_id integer PRIMARY KEY,
-        name text NOT NULL,
-        region text,
-        rating integer NOT NULL DEFAULT 0,
-        view_count integer NOT NULL DEFAULT 0
-      );
-      CREATE TABLE public.player_alias (
-        brawlhalla_id integer NOT NULL REFERENCES public.player(brawlhalla_id) ON DELETE CASCADE,
-        key text NOT NULL,
-        value text NOT NULL,
-        created_at timestamp NOT NULL DEFAULT now(),
-        PRIMARY KEY (brawlhalla_id, key)
-      );
-    `)
-  } finally {
-    await setup.end()
-  }
-
-  const modules: readonly BrawltomeModule[] = [...playerTestModules, discoveryModule]
-
-  await migratePostgres(connectionString, orderMigrations(modules.flatMap((module) => module.migrations)))
 }, 20_000)
 
 afterAll(async () => {
@@ -69,26 +44,6 @@ async function enqueueImportedPlayers(client: ReturnType<typeof postgres>, brawl
     INSERT INTO players.discovery_outbox (brawlhalla_id, source_version)
     SELECT identity, ${state.source_version}::bigint FROM unnest(${brawlhallaIds}::integer[]) AS identity
   `
-}
-
-const admission: AdmissionConfig = {
-  totalConcurrency: 2,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 1,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
 }
 
 describe('Players to Discovery projection delivery', () => {
@@ -202,7 +157,7 @@ describe('Players to Discovery projection delivery', () => {
         await runOneWithJobs(operations, 'projection-worker', {
           leaseMs: 10_000,
           retryDelayMs: 10,
-          admission,
+          admission: testAdmission,
           jobs: [
             createPlayerDiscoveryProjectionJob({
               deliverPending: async (batchSize, effectOperationId) => {
@@ -292,7 +247,7 @@ describe('Players to Discovery projection delivery', () => {
       const lease = (await operations.claim(
         'crashing-projection-worker',
         10_000,
-        admission,
+        testAdmission,
         'player-discovery-projection',
       )) as Lease<{ batchSize: number }> | null
 
@@ -308,7 +263,7 @@ describe('Players to Discovery projection delivery', () => {
         WHERE id = ${lease.operationId}
       `
 
-      expect(await operations.claim('recovery-worker', 10_000, admission, 'player-discovery-projection')).toBeNull()
+      expect(await operations.claim('recovery-worker', 10_000, testAdmission, 'player-discovery-projection')).toBeNull()
       expect((await operations.inspect(finalAttempt.operationId)).operation.status).toBe('succeeded')
 
       await control`UPDATE players.legacy_discovery_profiles SET view_count = 101 WHERE brawlhalla_id = 10`
@@ -327,7 +282,7 @@ describe('Players to Discovery projection delivery', () => {
         await runOneWithJobs(operations, 'failed-ack-worker', {
           leaseMs: 10_000,
           retryDelayMs: 0,
-          admission,
+          admission: testAdmission,
           jobs: [
             createPlayerDiscoveryProjectionJob({
               deliverPending: (batchSize, effectOperationId) =>
@@ -374,7 +329,7 @@ describe('Players to Discovery projection delivery', () => {
         await runOneWithJobs(operations, 'restarted-projection-worker', {
           leaseMs: 10_000,
           retryDelayMs: 0,
-          admission,
+          admission: testAdmission,
           jobs: [
             createPlayerDiscoveryProjectionJob({
               deliverPending: (batchSize, effectOperationId) =>

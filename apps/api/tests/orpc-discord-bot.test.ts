@@ -1,103 +1,34 @@
 import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
-import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
 import { createTelemetry, renderPrometheus } from '@brawltome/telemetry'
-import { Hono } from 'hono'
 import type { DiscordBotDependencies } from '../src/orpc/discord-bot'
 import { createDiscordBotProcedures } from '../src/orpc/discord-bot'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import { createOrpcRouter } from '../src/orpc/router'
+import { createRouterApp } from './fixtures/router-app'
+import type { RefreshFakeOptions } from './fixtures/visitor-refreshes'
+import { createRefreshFakes, freshAt } from './fixtures/visitor-refreshes'
 
 const internalSecret = 'discord-bot-test-internal-secret-0123456789'
 const discordInternalSecret = 'discord-bot-test-discord-secret-0123456789'
 const discordUserId = '123456789012345678'
-const now = Date.parse('2026-11-09T12:00:00.000Z')
-const freshAt = new Date(now - 60_000)
-const staleAt = new Date(now - 2 * 24 * 60 * 60 * 1_000)
 const botHeaders = { 'x-internal-secret': internalSecret, 'x-discord-internal-secret': discordInternalSecret }
 
-type HarnessOptions = { lastSuccessAt?: Date; actor?: ActorAdmissionResult }
-
-function section(lastSuccessAt: Date) {
-  return { checkedAt: lastSuccessAt, lastSuccessAt, checkProvenance: { source: 'v1-guild-stats', outcome: 'success' } }
-}
-
-function storedClan(lastSuccessAt: Date) {
-  return {
-    clanId: 77,
-    clanName: 'Valhalla',
-    clanCreateDate: new Date('2026-01-01T00:00:00.000Z'),
-    clanXp: '10',
-    clanLifetimeXp: '10',
-    notice: null,
-    tags: null,
-    discordInviteCode: null,
-    guildPoints: null,
-    isRecruiting: null,
-    profile: section(lastSuccessAt),
-    roster: section(lastSuccessAt),
-    members: [],
-  }
-}
-
-function reservations(reserved: unknown[]) {
-  const reservation = { outcome: 'reserved', operationId: crypto.randomUUID(), reservationToken: crypto.randomUUID() }
-
-  const reserve = async (input: unknown) => {
-    reserved.push(input)
-
-    return reservation
-  }
-
-  return {
-    takeOverPlayerRefresh: async () => ({ outcome: 'none' as const }),
-    findActiveInteractivePlayerRefresh: async () => null,
-    reserveInteractivePlayerRefresh: reserve,
-    activateInteractivePlayerRefresh: async () => 'transitioned',
-    rejectInteractivePlayerRefresh: async () => 'transitioned',
-    findActiveClanRefresh: async () => null,
-    reserveClanRefresh: reserve,
-    activateClanRefresh: async () => 'transitioned',
-    rejectClanRefresh: async () => 'transitioned',
-  }
-}
-
-function createDependencies(options: HarnessOptions, admitted: AdmissionActor[], reserved: unknown[]) {
-  const lastSuccessAt = options.lastSuccessAt ?? staleAt
-  const sharedReservations = reservations(reserved)
-
-  return {
-    playerReferenceQueries: { byId: async () => ({ brawlhallaId: 7, name: 'Seven', aliases: [] }) },
-    rankedPlayerQueries: { byId: async () => ({ lastSuccessAt }) },
-    careerPlayerQueries: { byId: async () => ({ lastSuccessAt, snapshotSource: 'v0-player-snapshot' }) },
-    playerRefreshReservations: sharedReservations,
-    clanRepo: { getById: async () => storedClan(lastSuccessAt) },
-    clanRefreshReservations: sharedReservations,
-    requestAdmission: {
-      admitActor: async (actor: AdmissionActor) => {
-        admitted.push(actor)
-
-        return options.actor ?? { outcome: 'admitted' }
-      },
-      hasActorReservation: async () => false,
-    },
+function createProcedures(dependencies: ReturnType<typeof createRefreshFakes>['dependencies']) {
+  return createDiscordBotProcedures({
+    ...dependencies,
     verifyRefreshChallenge: async () => {
       throw new Error('a Discord refresh never asks for the challenge')
     },
-    now: () => now,
-  } as unknown as DiscordBotDependencies
+  } as unknown as DiscordBotDependencies)
 }
 
-function createHarness(options: HarnessOptions = {}) {
-  const admitted: AdmissionActor[] = []
-  const reserved: unknown[] = []
+function createHarness(options: RefreshFakeOptions = {}) {
+  const { dependencies, admitted, reserved } = createRefreshFakes(options)
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-  const discord = createDiscordBotProcedures(createDependencies(options, admitted, reserved))
+  const discord = createProcedures(dependencies)
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { discord })
-  const app = new Hono()
-
-  app.route('/', createOrpcRoutes({ telemetry, internalSecret, discordInternalSecret, router }))
+  const app = createRouterApp({ telemetry, internalSecret, discordInternalSecret, router })
 
   async function call(
     method: 'GET' | 'POST',
@@ -150,12 +81,9 @@ describe('Discord bot procedures', () => {
   }
 
   test('refuse everyone when the api has no Discord secret set', async () => {
-    const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-    const discord = createDiscordBotProcedures(createDependencies({}, [], []))
+    const discord = createProcedures(createRefreshFakes().dependencies)
     const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { discord })
-    const app = new Hono()
-
-    app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
+    const app = createRouterApp({ internalSecret, router })
 
     const response = await app.fetch(new Request('http://api.test/v1/discord/ready', { headers: botHeaders }))
 

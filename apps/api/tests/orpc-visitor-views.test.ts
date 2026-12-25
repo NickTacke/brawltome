@@ -2,12 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
 import { requestWithVerifiedClientIp } from '../src/client-ip'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import { createOrpcRouter } from '../src/orpc/router'
 import { createVisitorViewProcedures } from '../src/orpc/visitor-views'
+import { createRouterApp } from './fixtures/router-app'
 
 const internalSecret = 'visitor-views-test-internal-secret-0123456'
 const siteAddress = '172.18.0.9'
@@ -50,10 +48,7 @@ function createHarness({ admission, isAdmissionDown, isStoreDown }: HarnessOptio
 
   const views = createVisitorViewProcedures({ requestAdmission, profileViews } as never)
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { views })
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-  const app = new Hono()
-
-  app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
+  const app = createRouterApp({ internalSecret, router })
 
   // goes through the same address check serve.ts runs before any route
   async function view(headers: Record<string, string> = siteHeaders, playerId = 7) {

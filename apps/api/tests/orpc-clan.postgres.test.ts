@@ -3,12 +3,10 @@ import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import { clanModule } from '@brawltome/clan'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { createTelemetry } from '@brawltome/telemetry'
 import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/fetch'
 import type { RouterClient } from '@orpc/server'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import type { OrpcRouter } from '../src/orpc/router'
 import { createOrpcRouter } from '../src/orpc/router'
 import type { ClanScenario } from './fixtures/clans'
@@ -21,6 +19,7 @@ import {
   sparseMembersClan,
   unpublishedProfileClan,
 } from './fixtures/clans'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-clan-test-secret'
 const unknownClanId = 999_999
@@ -63,10 +62,7 @@ beforeAll(async () => {
     {},
   )
 
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-
-  app = new Hono()
-  app.route('/', createOrpcRoutes({ telemetry, router, internalSecret: secret }))
+  app = createRouterApp({ router, internalSecret: secret })
 }, 20_000)
 
 afterAll(async () => {
