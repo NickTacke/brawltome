@@ -155,13 +155,7 @@ async function existingPublication(
   return isSamePublication ? 'already-published' : 'effect-conflict'
 }
 
-function validateWindowScopes(candidate: LeaderboardGenerationCandidate): void {
-  for (const scope of candidate.snapshots.keys()) {
-    if (scope !== 'all' && !regionalLeaderboardScopes.includes(scope)) {
-      throw new Error(`candidate scope ${scope} is not a leaderboard scope`)
-    }
-  }
-
+function requireGlobalBoard(candidate: LeaderboardGenerationCandidate): void {
   if (!candidate.snapshots.get('all')?.length) {
     throw new Error('candidate scope all is empty')
   }
@@ -179,7 +173,7 @@ export async function publishWindowGeneration(
   }
 
   validateCandidateMode(authorization, candidate.mode)
-  validateWindowScopes(candidate)
+  requireGlobalBoard(candidate)
 
   const effect = await recordLeaderboardEffect(sql, authorization)
 

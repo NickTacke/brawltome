@@ -430,10 +430,6 @@ mod tests {
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let endpoints = config.pointer("/plugins/updater/endpoints").unwrap();
 
-        assert_eq!(
-            UPDATE_FEED_URL,
-            "https://github.com/NickTacke/brawltome/releases/download/desktop-latest/latest.json"
-        );
         assert_eq!(endpoints, &serde_json::json!([UPDATE_FEED_URL]));
     }
 

@@ -8,7 +8,7 @@ import {
   discoveryReconciliationContract,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
-import type { Database, Migration } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import type { PlayerRefreshSettled } from '@brawltome/player'
@@ -24,6 +24,7 @@ import {
   acceptOperation,
   createPostgresRefreshOperations,
   queueModule,
+  reconcileFixedSchedule,
   SourceAdmissionLimitedError,
 } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
@@ -37,7 +38,8 @@ import { createOperationsTelemetryObserver } from '../src/operations-worker-runt
 import { createPostgresReadiness } from '../src/postgres-readiness'
 import { createRefreshEventStreams } from '../src/refresh-event-streams'
 import { createRuntimeTelemetry } from '../src/telemetry'
-import { createProofJob, createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
+import { queuePlayerRefresh } from './fixtures/player-refreshes'
+import { createProofJob, createTestDeadLetters, createTestQueue, expireLease, runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
 let connectionString = ''
@@ -103,20 +105,6 @@ afterAll(async () => {
   await database?.drop()
 })
 
-async function expire(operationId: string) {
-  const control = postgres(connectionString, { max: 1 })
-
-  try {
-    await control`
-      UPDATE queue.operations
-      SET lease_expires_at = clock_timestamp() - interval '1 second'
-      WHERE id = ${operationId}
-    `
-  } finally {
-    await control.end()
-  }
-}
-
 // the scheduler reads due watermarks as millisecond-precision JS Dates, so the watermark must be a whole millisecond
 // strictly after the checkpoint, or a fast database can place both in one millisecond and the truncated watermark
 // would count the checkpoint as post-watermark
@@ -147,21 +135,6 @@ async function moveDueWatermarkPastCheckpoint(
 }
 
 describe('durable Refresh Operations', () => {
-  test('loads every migration that the loaded migrations build on', () => {
-    const migrations = apiModules.flatMap((module): readonly Migration[] => module.migrations)
-    const identities = new Set(migrations.map(({ identity }): string => identity))
-
-    const dependencies = migrations.flatMap(({ predecessor, requires }) => {
-      const predecessors = predecessor === null ? [] : [predecessor]
-
-      return [...predecessors, ...(requires ?? [])]
-    })
-
-    const missing = dependencies.filter((identity) => !identities.has(identity))
-
-    expect(missing).toEqual([])
-  })
-
   test('reports bounded authoritative oldest-job, schedule-lateness, and dead-letter gauges', async () => {
     // the proof kind isn't one of the app's, so its series only show up with its contract added
     const operations = createPostgresRefreshOperations(
@@ -214,15 +187,17 @@ describe('durable Refresh Operations', () => {
         WHERE id = ${rejected.operationId}
       `
 
-      await operations.createSchedule({
+      await reconcileFixedSchedule(database, {
         job: proofTestContract,
-        scheduleKey: `telemetry-schedule:${randomUUID()}`,
-        operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
-        workClass: 'maintenance',
-        intervalMs: 60_000,
-        firstDueAt: new Date(Date.now() - 2_000).toISOString(),
-        payload: { value: 'schedule' },
-        provenance: { source: 'telemetry-test' },
+        schedule: {
+          scheduleKey: `telemetry-schedule:${randomUUID()}`,
+          operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
+          workClass: 'maintenance',
+          intervalMs: 60_000,
+          firstDueAt: new Date(Date.now() - 2_000).toISOString(),
+          payload: { value: 'schedule' },
+          provenance: { source: 'telemetry-test' },
+        },
       })
 
       const snapshot = await operations.inspectTelemetry()
@@ -467,7 +442,7 @@ describe('durable Refresh Operations', () => {
     const lease = requireLease<TestJobPayload>(await worker.claim('worker-a', 1_000, testAdmission), 'proof')
 
     expect(await proofEffects().commit(lease)).toBe('applied')
-    await expire(lease.operationId)
+    await expireLease(database, lease.operationId)
     expect(await proofEffects().commit(lease)).toBe('lease-lost')
     expect(await worker.claim('worker-b', 1_000, testAdmission)).toBeNull()
 
@@ -505,7 +480,7 @@ describe('durable Refresh Operations', () => {
 
     const stale = requireLease<TestJobPayload>(await operations.claim('worker-a', 1_000, testAdmission), 'proof')
 
-    await expire(stale.operationId)
+    await expireLease(database, stale.operationId)
     expect(await proofEffects().commit(stale)).toBe('lease-lost')
     const current = requireLease<TestJobPayload>(await operations.claim('worker-b', 1_000, testAdmission), 'proof')
 
@@ -596,42 +571,21 @@ describe('durable Refresh Operations', () => {
   test('checkpoints completed interactive sections across lease expiry', async () => {
     const operations = createTestQueue({ database })
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `interactive:${randomUUID()}`,
-      operationKey: `interactive:${randomUUID()}`,
-      brawlhallaId: 42,
-      staleSections: ['ranked', 'stats'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    expect(
-      await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken),
-    ).toBe('transitioned')
+    await queuePlayerRefresh(database, 42, ['ranked', 'stats'])
 
     const first = requireLease(
       await operations.claim('interactive-a', 1_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
     )
-
-    if (first.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected interactive lease')
-    }
 
     expect(await operations.beginInteractiveSection(first, 'ranked')).toBe('execute')
     expect(await operations.commitInteractiveSection(first, 'ranked')).toBe('transitioned')
-    await expire(first.operationId)
+    await expireLease(database, first.operationId)
 
     const retry = requireLease(
       await operations.claim('interactive-b', 1_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
     )
-
-    if (retry.kind !== 'interactive-player-refresh') {
-      throw new Error('Expected interactive retry lease')
-    }
 
     expect(retry.leaseToken).toBeGreaterThan(first.leaseToken)
     expect(await operations.beginInteractiveSection(retry, 'ranked')).toBe('already-applied')
@@ -784,19 +738,11 @@ describe('durable Refresh Operations', () => {
     }
 
     await createClanRefreshReservations(database).activateClanRefresh(reserved.operationId, reserved.reservationToken)
-    const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'))
-
-    if (stale.kind !== 'clan-refresh') {
-      throw new Error('Expected clan lease')
-    }
+    const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'), 'clan-refresh')
 
     expect(await operations.commitInteractiveSection(stale, 'profile')).toBe('transitioned')
-    await expire(stale.operationId)
-    const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'))
-
-    if (current.kind !== 'clan-refresh') {
-      throw new Error('Expected clan retry lease')
-    }
+    await expireLease(database, stale.operationId)
+    const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'), 'clan-refresh')
 
     expect(await operations.beginInteractiveSection(current, 'profile')).toBe('already-applied')
     expect(await operations.commitInteractiveSection(stale, 'roster')).toBe('lease-lost')
@@ -1271,33 +1217,36 @@ describe('durable Refresh Operations', () => {
     const schedulers = schedulerClients.map((client) => createTestQueue({ database: client }))
 
     await expect(
-      schedulers[0].createSchedule({
+      reconcileFixedSchedule(schedulerClients[0], {
         job: proofTestContract,
-        scheduleKey: `invalid-offset:${randomUUID()}`,
-        operationKeyPrefix: 'invalid-offset',
-        workClass: 'projection',
-        intervalMs,
-        firstDueAt: firstDueAt.replace('Z', '+00:00'),
-        payload: { value: 'invalid' },
-        provenance: { source: 'integration-test' },
+        schedule: {
+          scheduleKey: `invalid-offset:${randomUUID()}`,
+          operationKeyPrefix: 'invalid-offset',
+          workClass: 'projection',
+          intervalMs,
+          firstDueAt: firstDueAt.replace('Z', '+00:00'),
+          payload: { value: 'invalid' },
+          provenance: { source: 'integration-test' },
+        },
       }),
     ).rejects.toThrow('UTC timestamp')
 
     await expect(
-      schedulers[0].createSchedule({
+      reconcileFixedSchedule(schedulerClients[0], {
         job: proofTestContract,
-        scheduleKey: `invalid-date:${randomUUID()}`,
-        operationKeyPrefix: 'invalid-date',
-        workClass: 'projection',
-        intervalMs,
-        firstDueAt: '2023-02-29T00:00:00Z',
-        payload: { value: 'invalid' },
-        provenance: { source: 'integration-test' },
+        schedule: {
+          scheduleKey: `invalid-date:${randomUUID()}`,
+          operationKeyPrefix: 'invalid-date',
+          workClass: 'projection',
+          intervalMs,
+          firstDueAt: '2023-02-29T00:00:00Z',
+          payload: { value: 'invalid' },
+          provenance: { source: 'integration-test' },
+        },
       }),
     ).rejects.toThrow('valid timestamp')
 
-    const scheduleDefinition = {
-      job: proofTestContract,
+    const schedule = {
       scheduleKey: `catch-up:${randomUUID()}`,
       operationKeyPrefix: `catch-up-effect:${randomUUID()}`,
       workClass: 'projection' as const,
@@ -1307,9 +1256,9 @@ describe('durable Refresh Operations', () => {
       provenance: { source: 'integration-test', requestedBy: 'issue-192' },
     }
 
-    const created = await schedulers[0].createSchedule(scheduleDefinition)
+    const created = await reconcileFixedSchedule(schedulerClients[0], { job: proofTestContract, schedule })
 
-    expect(await schedulers[1].createSchedule(scheduleDefinition)).toEqual({
+    expect(await reconcileFixedSchedule(schedulerClients[1], { job: proofTestContract, schedule })).toEqual({
       outcome: 'already-exists',
       scheduleId: created.scheduleId,
     })
@@ -1464,25 +1413,7 @@ describe('durable Refresh Operations', () => {
     expect(await reconcilePrimaryMonitoring(restartedClient, reassignedSnapshot)).toEqual({ created: 1, retired: 0 })
     expect(await reconcilePrimaryMonitoring(restartedClient, reassignedSnapshot)).toEqual({ created: 0, retired: 0 })
 
-    const interactiveFirst = await playerRefreshes(restartedClient).reserveInteractivePlayerRefresh({
-      dedupeKey: `interactive-first:${randomUUID()}`,
-      operationKey: `interactive-first:${randomUUID()}`,
-      brawlhallaId: 4343,
-      staleSections: ['ranked', 'stats'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (interactiveFirst.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    expect(
-      await playerRefreshes(restartedClient).activateInteractivePlayerRefresh(
-        interactiveFirst.operationId,
-        interactiveFirst.reservationToken,
-      ),
-    ).toBe('transitioned')
+    const interactiveFirstId = await queuePlayerRefresh(restartedClient, 4343, ['ranked', 'stats'])
 
     expect(await restarted.materializeDueSchedules()).toMatchObject({ occurrencesCreated: 0 })
 
@@ -1498,7 +1429,7 @@ describe('durable Refresh Operations', () => {
       'interactive-player-refresh',
     )
 
-    expect(interactiveLease.operationId).toBe(interactiveFirst.operationId)
+    expect(interactiveLease.operationId).toBe(interactiveFirstId)
     expect(await restarted.commitInteractiveSection(interactiveLease, 'ranked')).toBe('transitioned')
     expect(await restarted.commitInteractiveSection(interactiveLease, 'stats')).toBe('transitioned')
     expect(await restarted.complete(interactiveLease)).toBe('transitioned')
@@ -1507,7 +1438,7 @@ describe('durable Refresh Operations', () => {
     expect((await restarted.inspectSchedule(reassignedSchedule.id)).occurrences[0]).toMatchObject({
       disposition: 'deduplicated',
       operation_id: null,
-      deduplicated_to_operation_id: interactiveFirst.operationId,
+      deduplicated_to_operation_id: interactiveFirstId,
       operation_status: 'succeeded',
     })
 
@@ -1618,22 +1549,7 @@ describe('durable Refresh Operations', () => {
 
     expect(await operations.complete(afterAbandoned)).toBe('transitioned')
 
-    const split = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `split:${randomUUID()}`,
-      operationKey: `split:${randomUUID()}`,
-      brawlhallaId: splitTarget.brawlhallaId,
-      staleSections: ['ranked', 'stats'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (split.outcome !== 'reserved') {
-      throw new Error('Expected split reservation')
-    }
-
-    expect(await playerRefreshes().activateInteractivePlayerRefresh(split.operationId, split.reservationToken)).toBe(
-      'transitioned',
-    )
+    await queuePlayerRefresh(database, splitTarget.brawlhallaId, ['ranked', 'stats'])
 
     const splitLease = requireLease(
       await operations.claim('split-worker', 10_000, testAdmission, 'interactive-player-refresh'),
@@ -1674,22 +1590,7 @@ describe('durable Refresh Operations', () => {
 
     await reconcilePrimaryMonitoring(database, { observedAt: new Date(), targets: [earlyTarget] })
 
-    const early = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `early:${randomUUID()}`,
-      operationKey: `early:${randomUUID()}`,
-      brawlhallaId: earlyTarget.brawlhallaId,
-      staleSections: ['ranked', 'stats'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (early.outcome !== 'reserved') {
-      throw new Error('Expected early reservation')
-    }
-
-    expect(await playerRefreshes().activateInteractivePlayerRefresh(early.operationId, early.reservationToken)).toBe(
-      'transitioned',
-    )
+    await queuePlayerRefresh(database, earlyTarget.brawlhallaId, ['ranked', 'stats'])
 
     const earlyLease = requireLease(
       await operations.claim('early-worker', 10_000, testAdmission, 'interactive-player-refresh'),
@@ -1728,15 +1629,17 @@ describe('durable Refresh Operations', () => {
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
 
     for (let index = 0; index < 2; index += 1) {
-      await operations.createSchedule({
+      await reconcileFixedSchedule(database, {
         job: proofTestContract,
-        scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
-        operationKeyPrefix: sharedPrefix,
-        workClass: 'projection',
-        intervalMs: 3_600_000,
-        firstDueAt,
-        payload: { value: `${index}` },
-        provenance: { source: 'integration-test', requestedBy: 'issue-192' },
+        schedule: {
+          scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
+          operationKeyPrefix: sharedPrefix,
+          workClass: 'projection',
+          intervalMs: 3_600_000,
+          firstDueAt,
+          payload: { value: `${index}` },
+          provenance: { source: 'integration-test', requestedBy: 'issue-192' },
+        },
       })
     }
 
@@ -1855,22 +1758,7 @@ describe('durable Refresh Operations', () => {
     expect(discovery.kind).toBe('player-discovery-projection')
     expect(await operations.claim('reserved-slot', 10_000, admission)).toBeNull()
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `player-refresh:${randomUUID()}`,
-      operationKey: `player-refresh:${randomUUID()}`,
-      brawlhallaId: 42,
-      staleSections: ['ranked', 'stats'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    expect(
-      await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken),
-    ).toBe('transitioned')
+    await queuePlayerRefresh(database, 42, ['ranked', 'stats'])
 
     const interactive = requireLease(await operations.claim('player-refresh', 10_000, admission))
 
@@ -2094,25 +1982,6 @@ async function acceptReconciliation(operations: Operations): Promise<string> {
   return accepted.operationId
 }
 
-async function reserveInteractivePlayer(): Promise<string> {
-  const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-    dedupeKey: uniqueKey('claim-player'),
-    operationKey: uniqueKey('claim-player-effect'),
-    brawlhallaId: 987_001,
-    staleSections: ['ranked'],
-    provenance: claimTestProvenance,
-    reservationTtlSeconds: 30,
-  })
-
-  if (reserved.outcome !== 'reserved') {
-    throw new Error('Expected a player reservation')
-  }
-
-  await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-
-  return reserved.operationId
-}
-
 async function reserveInteractiveClan(): Promise<string> {
   const reserved = await reserveClanRefresh(database, {
     dedupeKey: uniqueKey('claim-clan'),
@@ -2181,7 +2050,7 @@ const effectFixtures: Record<KindWithEffects, EffectFixture> = {
     },
   },
   'interactive-player-refresh': {
-    create: reserveInteractivePlayer,
+    create: () => queuePlayerRefresh(database, 987_001, ['ranked']),
     recordEffect: (control, lease) => recordInteractiveSection(control, lease, 'ranked'),
   },
   'clan-refresh': {
@@ -2280,7 +2149,7 @@ describe('claiming durable operations', () => {
       const lease = requireLease(await operations.claim('token-worker', 1_000, testAdmission, 'proof'))
 
       tokens.push(lease.leaseToken)
-      await expire(operationId)
+      await expireLease(database, operationId)
     }
 
     expect(tokens).toEqual([1, 2, 3])
@@ -2301,7 +2170,7 @@ describe('claiming durable operations', () => {
       const lease = requireLease(await operations.claim('effect-worker', 1_000, testAdmission, kind))
 
       await fixture.recordEffect(control, lease)
-      await expire(operationId)
+      await expireLease(database, operationId)
 
       expect(await operations.claim('effect-reaper', 1_000, testAdmission, kind)).toBeNull()
 
@@ -2329,7 +2198,7 @@ describe('claiming durable operations', () => {
       await operations.claim('projection-a', 1_000, testAdmission, 'player-discovery-projection'),
     )
 
-    await expire(operationId)
+    await expireLease(database, operationId)
 
     const retry = requireLease(
       await operations.claim('projection-b', 1_000, testAdmission, 'player-discovery-projection'),
@@ -2351,7 +2220,7 @@ describe('claiming durable operations', () => {
     const operationId = await acceptProof(operations, 1)
 
     requireLease(await operations.claim('final-a', 1_000, testAdmission, 'proof'))
-    await expire(operationId)
+    await expireLease(database, operationId)
 
     expect(await operations.claim('final-b', 1_000, testAdmission, 'proof')).toBeNull()
 

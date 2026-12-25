@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import type { InsightSummary, MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
-import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { leadSamplesFor } from '../src/components/match/lead/lead-samples'
 import { MatchHeader } from '../src/components/match/page/header/MatchHeader'
 import { exactTimeOf } from '../src/components/match/page/header/PlayedWhen'
@@ -9,8 +7,8 @@ import { scoreOf } from '../src/components/match/page/header/score'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { placedSidesOf, playersInOrder } from '../src/components/match/places'
 import { queueName } from '../src/components/match/queue-name'
-import { routeTree } from '../src/routeTree.gen'
 import { matchDetailOf, readInsights } from './match-fixtures'
+import { renderWithRoutes } from './render-in-router'
 
 type Change = Partial<SummaryPlayer>
 type Fall = { victim: number; timeMs: number }
@@ -57,12 +55,9 @@ type Times = Pick<MatchDetailContract, 'playedAt' | 'arrivedAt'>
 
 async function headerOf(insights: MatchInsights, times: Times = {}): Promise<string> {
   const match = { ...matchDetailOf('doubles-a', { state: 'none', manifestUrl: null, baseUrl: null }), ...times }
-  const router = createRouter({ routeTree, history: createMemoryHistory() })
 
-  return renderToStaticMarkup(
-    <RouterContextProvider router={router}>
-      <MatchHeader match={match} insights={insights} story={readMatchStory(insights)} replayFile={undefined} />
-    </RouterContextProvider>,
+  return renderWithRoutes(
+    <MatchHeader match={match} insights={insights} story={readMatchStory(insights)} replayFile={undefined} />,
   )
 }
 

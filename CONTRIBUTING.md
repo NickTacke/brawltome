@@ -14,7 +14,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `apps/discord-bot` | discord.js slash-command bot (`/player`, `/clan`, `/status`) |
 | `apps/replay-worker` | Parses uploaded replays with bh-native on the replay VM (deployed from the private `ax42-infra` repo) |
 | `apps/desktop` | Tauri Windows overlay; `detection/` is a private submodule, Windows only |
-| `packages/modules/*` | Domain modules (`@brawltome/<name>`): accounts, analytics, api-keys, clan, discovery, esports, player, queue, ranking, replays, request-admission, statistics. Each owns its schema and migrations, and exposes one `index.ts` with a `<name>Module` object; layout in [`packages/modules/README.md`](packages/modules/README.md) |
+| `packages/modules/*` | Domain modules (`@brawltome/<name>`): accounts, analytics, api-keys, clan, discovery, esports, match-insights, player, queue, ranking, replays, request-admission, statistics. Each owns its schema and migrations, and exposes one `index.ts` with a `<name>Module` object; layout in [`packages/modules/README.md`](packages/modules/README.md). `match-insights` is the exception: only functions that work out what the match page shows from a parsed replay, with no tables and no `<name>Module` |
 | `packages/foundation` | Shared database client, the migration and module types, and the migration runner (`@brawltome/foundation/migrations`, which only tooling and tests may import) |
 | `packages/bhapi` | Brawlhalla API client (V0 keyed, V1 keyless) |
 | `packages/s3` | S3 client: the R2 object store for the api's replay files and art |
@@ -65,11 +65,12 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, migrations, tests, contrac
 The tests run in six shards of two workers each, which leaves room on the four-core runner for Postgres and the
 processes the tests start. The shards are split by the per-file times in `.github/test-timings.json`. When they drift
 apart, refresh it with `bun test --timings=.github/test-timings.json --update-timings`.
-`observability-ci.yml` runs when `infra/observability/**`, `packages/telemetry/**` or root dependency/TS config change;
-`desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/rust/**`, the lobby fixtures its tests read,
-`.gitmodules` or root dependency/TS config change. Check each workflow's `paths` before assuming a change is
-covered. The observability job starts a real pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and
-now and then fails there on its own; rerun the failed job before looking for a cause in the change.
+`observability-ci.yml` runs when `infra/observability/**`, `infra/rendered-topology.ts`, `packages/telemetry/**` or root
+dependency/TS config change; `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/rust/**`, the lobby
+fixtures its tests read, `.gitmodules` or root dependency/TS config change. Check each workflow's `paths` before
+assuming a change is covered. The observability job starts a real pipeline in Docker
+(`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun the failed job before
+looking for a cause in the change.
 
 ### The published api client
 

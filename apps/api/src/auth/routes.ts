@@ -5,6 +5,7 @@ import type { AcceptOperationInput, AcceptOperationResult } from '@brawltome/que
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
+import { readClientIp } from '../client-ip'
 import {
   buildStateCookie,
   buildSteamStateCookie,
@@ -272,7 +273,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     }
 
     const idempotencyKey = createHash('sha256').update(responseNonce).digest('hex')
-    const clientIp = c.req.header('x-client-ip') ?? 'unknown'
+    const clientIp = readClientIp(c.req.raw.headers)
 
     const admissionKey = createHash('sha256')
       .update(`${authentication.account.id}:${clientIp}:${idempotencyKey}`)
@@ -302,7 +303,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     }
 
     if (attempt.status === 'pending') {
-      const operation = await verificationOperations.accept({
+      await verificationOperations.accept({
         job: primaryPlayerVerificationContract,
         dedupeKey: `primary-player:${attempt.id}`,
         operationKey: `primary-player:${attempt.id}`,
@@ -311,10 +312,6 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         provenance: { source: 'steam-openid', requestedBy: authentication.account.id },
         maxAttempts: 3,
       })
-
-      if (operation.outcome === 'already-active') {
-        return c.redirect(`${config.webOrigin}/account`)
-      }
     }
 
     return c.redirect(`${config.webOrigin}/account`)

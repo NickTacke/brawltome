@@ -35,8 +35,11 @@ export async function applyRankedSnapshot(
       return 'already-applied' as const
     }
 
-    const [current] = await sql<Array<{ v0_effect_created_at: string | null; v0_effect_operation_id: string | null }>>`
-      SELECT to_char(v0_effect_created_at AT TIME ZONE 'UTC',
+    const [current] = await sql<
+      Array<{ player_name: string | null; v0_effect_created_at: string | null; v0_effect_operation_id: string | null }>
+    >`
+      SELECT player_name,
+             to_char(v0_effect_created_at AT TIME ZONE 'UTC',
                'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS v0_effect_created_at,
              v0_effect_operation_id
       FROM players.ranked_profiles
@@ -57,10 +60,6 @@ export async function applyRankedSnapshot(
     const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
     const observedAt = clock.observed_at
 
-    const [previous] = await sql<Array<{ player_name: string | null }>>`
-      SELECT player_name FROM players.ranked_profiles WHERE brawlhalla_id = ${snapshot.brawlhallaId}
-    `
-
     const [reference] = snapshot.name
       ? []
       : await sql<Array<{ player_name: string | null }>>`
@@ -76,7 +75,7 @@ export async function applyRankedSnapshot(
           LIMIT 1
         `
 
-    const playerName = snapshot.name ?? previous?.player_name ?? reference?.player_name ?? null
+    const playerName = snapshot.name ?? current?.player_name ?? reference?.player_name ?? null
     const one = snapshot.oneVsOne
 
     await sql`
@@ -108,10 +107,10 @@ export async function applyRankedSnapshot(
         v0_effect_operation_id = EXCLUDED.v0_effect_operation_id
     `
 
-    if (snapshot.name && previous?.player_name && previous.player_name !== snapshot.name) {
+    if (snapshot.name && current?.player_name && current.player_name !== snapshot.name) {
       await sql`
         INSERT INTO players.discovery_aliases (brawlhalla_id, normalized_alias, display_alias, observed_at)
-        VALUES (${snapshot.brawlhallaId}, ${previous.player_name.toLowerCase()}, ${previous.player_name}, ${observedAt})
+        VALUES (${snapshot.brawlhallaId}, ${current.player_name.toLowerCase()}, ${current.player_name}, ${observedAt})
         ON CONFLICT (brawlhalla_id, normalized_alias) DO UPDATE
         SET display_alias = EXCLUDED.display_alias, observed_at = EXCLUDED.observed_at
       `

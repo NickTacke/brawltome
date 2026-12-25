@@ -4,6 +4,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import type {
   LeaderboardOperationKind,
   LeaderboardOperationPayload,
@@ -25,26 +26,6 @@ import { createTestQueue } from './fixtures/queue'
 
 const minuteMs = 60 * 1000
 const intervalMs = 15 * minuteMs
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 4,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 let database: TestDatabase
 
@@ -91,7 +72,7 @@ async function leaseScan(operations: ReturnType<typeof createTestQueue>, label: 
     provenance: { source: 'ranking-regions-test' },
   })
 
-  return requireLeaderboardLease(await operations.claim(`worker:${label}`, 10_000, admission, 'leaderboard-1v1'))
+  return requireLeaderboardLease(await operations.claim(`worker:${label}`, 10_000, testAdmission, 'leaderboard-1v1'))
 }
 
 function playerIdOf(region: RegionalLeaderboardScope): number {
@@ -317,7 +298,7 @@ describe('leaderboard regions publish apart', () => {
     await operations.materializeDueSchedules()
 
     const superseded = requireLeaderboardLease(
-      await operations.claim('slow-scan', 10_000, admission, 'leaderboard-1v1'),
+      await operations.claim('slow-scan', 10_000, testAdmission, 'leaderboard-1v1'),
     )
 
     const usual = scanSource(40)
@@ -372,7 +353,7 @@ describe('leaderboard regions publish apart', () => {
     expect(usWest.status !== 'unavailable' && usWest.entries).toMatchObject([{ wins: 40 }])
 
     // the newer window collects every region again, US-E and US-W included
-    const next = requireLeaderboardLease(await operations.claim('next-scan', 10_000, admission, 'leaderboard-1v1'))
+    const next = requireLeaderboardLease(await operations.claim('next-scan', 10_000, testAdmission, 'leaderboard-1v1'))
     const calls: RegionalLeaderboardScope[] = []
     const nextSource = scanSource(41)
 

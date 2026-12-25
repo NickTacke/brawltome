@@ -7,7 +7,7 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
     authentication, errors, limits, terms) and a list of the API areas.
   - `/docs/guides/replays`: `content/guides/replays.md`.
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
-    `/docs/reference` goes to the only area, or to the list on the overview once there are more.
+    `/docs/reference` goes to the list of areas on the overview.
   - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: a match you can try the package on, how to set it
     up, and the `tasks.md` and `options.md` in `content/<package>/`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.

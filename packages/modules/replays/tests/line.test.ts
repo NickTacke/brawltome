@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayedLine } from '../line'
-import { candidateKey, parseReplayLine, UnknownFormatError } from '../line'
+import type { PlayedLine } from '../domain/line'
+import { candidateKey, parseReplayLine, UnknownFormatError } from '../domain/line'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 

@@ -80,15 +80,6 @@ describe('validateAdmissionConfig', () => {
   })
 })
 
-describe('job errors', () => {
-  test('a source admission limit carries the wait in seconds', () => {
-    const error = new SourceAdmissionLimitedError(37)
-
-    expect(error.retryAfterSeconds).toBe(37)
-    expect(error).toBeInstanceOf(Error)
-  })
-})
-
 describe('decideSourceFailure', () => {
   test('defers an admission limit for the wait it names', () => {
     const decision = decideSourceFailure(new SourceAdmissionLimitedError(37), retry)

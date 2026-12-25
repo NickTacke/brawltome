@@ -1,6 +1,6 @@
-import { formatGrouped } from '../player/player-format'
+import { bandAt, formatGrouped } from '../player/player-format'
 import type { LadderBar } from './ladder'
-import { chartPosition, tierAt, topPlace } from './ladder'
+import { chartPosition, topPlace } from './ladder'
 
 const labelFlipsAt = 0.7
 // share of the width a label needs to its right
@@ -9,7 +9,7 @@ const topLabelRoom = 0.85
 type MarkerProps = { position: number; rating: number; place: string }
 
 function RatingMarker({ position, rating, place }: MarkerProps) {
-  const tier = tierAt(rating)
+  const tier = bandAt(rating)
 
   return (
     <div

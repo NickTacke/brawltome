@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { TransactionSql } from '@brawltome/foundation'
-import { replayKey } from './keys'
-import { MAX_REPLAY_BYTES } from './limits'
+import { replayKey } from './domain/keys'
+import { MAX_REPLAY_BYTES } from './domain/limits'
+import type { ObjectStore } from './domain/object-store'
 import type { ReplaysDeps } from './model'
-import type { ObjectStore } from './object-store'
 
 // a replay file as a request hands it over, whether a site upload or a replay api parse
 

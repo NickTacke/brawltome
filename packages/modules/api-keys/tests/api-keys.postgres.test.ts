@@ -2,23 +2,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createPostgresAccounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { ApiClient, ApiKey } from '../index'
+import { createAccountKey, deleteAccountKey, findAccountClientId, listAccountKeys } from '../db/account-keys'
+import { MAX_ACCOUNT_KEYS, TooManyKeysError } from '../domain/clients'
+import type { ApiKey } from '../domain/keys'
+import type { ApiClient } from '../index'
 import {
   authenticateKey,
-  createAccountKey,
   createSiteKey,
   DEFAULT_REQUEST_LIMIT_PER_WINDOW,
-  deleteAccountKey,
-  findAccountClientId,
   KeyRevokedError,
-  listAccountKeys,
   listSiteKeys,
   lockApiClient,
-  MAX_ACCOUNT_KEYS,
   revokeSiteKey,
   SiteHasKeyError,
   setSiteRequestLimit,
-  TooManyKeysError,
 } from '../index'
 import { apiKeysTestModules } from './test-modules'
 

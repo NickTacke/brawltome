@@ -95,7 +95,7 @@ export type Replay = {
 }
 
 // a folder, so a baseUrl written without its trailing slash keeps its last part
-function storeRootOf(baseUrl: string | URL): URL {
+export function storeRootOf(baseUrl: string | URL): URL {
   const root = new URL(baseUrl, globalThis.location?.href)
 
   if (!root.pathname.endsWith('/')) {

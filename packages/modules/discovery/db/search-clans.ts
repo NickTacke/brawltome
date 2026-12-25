@@ -1,14 +1,8 @@
 import type { Sql } from '@brawltome/foundation'
 import type { ClanSearchHit } from '../domain/model'
-import { normalizeDiscoveryTerm } from '../domain/model'
 
-export async function searchClans(client: Sql, rawQuery: string): Promise<ClanSearchHit[]> {
-  const query = normalizeDiscoveryTerm(rawQuery)
-
-  if ([...query].length < 2) {
-    return []
-  }
-
+// expects a normalized query
+export async function searchClans(client: Sql, query: string): Promise<ClanSearchHit[]> {
   const upperBound = `${query}\u{10ffff}`
 
   const rows = await client<

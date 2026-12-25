@@ -12,7 +12,6 @@ export function RowFaces({ players }: { players: EntryPlayer[] }) {
           key={`${brawlhallaId}-${name}`}
           to="/player/$id"
           params={{ id: String(brawlhallaId) }}
-          preload={false}
           tabIndex={-1}
           aria-hidden="true"
           className={`flex size-10 overflow-hidden rounded-md bg-raised md:size-9 ${index > 0 ? aboveRowLinkStyle : ''}`}

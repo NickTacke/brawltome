@@ -1,11 +1,11 @@
 import type { Habit, HabitMoment } from '@brawltome/contracts'
+import { weaponLabel } from '@brawltome/contracts/match-insights-rules'
 import type { Cost, MatchFacts } from '../facts'
 import { costWithin } from '../facts'
 import { moveCode } from '../move-notation'
 import { stateOf, toMs } from '../record'
 import { valueAt } from '../series'
 import type { Strike } from '../strikes'
-import { weaponLabel } from '../weapon-names'
 import { makeHabit, minimumSample } from './habit'
 
 const swingLabels = { hit: 'Hit', missed: 'Missed' }

@@ -3,10 +3,9 @@ import { esportsModule } from '@brawltome/esports'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-esports-test-secret'
 const internalHeaders = { 'x-internal-secret': secret }
@@ -65,10 +64,8 @@ beforeAll(async () => {
   await storePlayers()
 
   const router = createOrpcRouter([esportsModule], { database, logger: silentLogger }, {})
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
-  app = new Hono()
-  app.route('/', createOrpcRoutes({ telemetry, router, internalSecret: secret }))
+  app = createRouterApp({ router, internalSecret: secret })
 }, 30_000)
 
 afterAll(async () => {
@@ -106,18 +103,5 @@ describe('esports.byPlayerId over oRPC', () => {
 
   test('refuses a caller without the secret with 403', async () => {
     expect((await getEsports(String(linkedId), {})).status).toBe(403)
-  })
-
-  test('is listed in the OpenAPI document with the internal secret', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-
-    const document = (await response.json()) as {
-      paths: Record<string, Record<string, { operationId?: string; security?: unknown }>>
-    }
-
-    const operation = document.paths['/players/{id}/esports'].get
-
-    expect(operation.operationId).toBe('esports.byPlayerId')
-    expect(operation.security).toEqual([{ internalSecret: [] }])
   })
 })

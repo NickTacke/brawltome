@@ -2,19 +2,13 @@ import { siteEventInputSchema, siteVisitInputSchema } from '@brawltome/contracts
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { recordSiteEvent, recordVisit } from './record-visit'
-import { isSameOriginRequest } from './same-origin'
 import type { VisitSignals } from './visit-signals'
 import { currentVisitor } from './visitor'
+import { isFromThisSite } from './write-request'
 
 function currentVisitSignals(): VisitSignals {
-  const source = {
-    fetchSite: getRequestHeader('sec-fetch-site'),
-    origin: getRequestHeader('origin'),
-    host: getRequestHeader('host'),
-  }
-
   return {
-    isSameOrigin: isSameOriginRequest(source),
+    isSameOrigin: isFromThisSite(),
     userAgent: getRequestHeader('user-agent'),
     acceptLanguage: getRequestHeader('accept-language'),
     doNotTrack: getRequestHeader('dnt'),

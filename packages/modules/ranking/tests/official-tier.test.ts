@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { PlayerRankedProfileContract } from '@brawltome/contracts'
+import type { PlayerValhallanEvidence } from '../domain/leaderboard-views'
 import { withOfficialValhallanTier } from '../domain/official-tier'
-import type { PlayerValhallanEvidence } from '../index'
 
 const values = { rating: 2100, peakRating: 2200, wins: 10, games: 20 }
 const teamBase = { ...values, teamName: 'Team', region: 'EU', globalRank: null }

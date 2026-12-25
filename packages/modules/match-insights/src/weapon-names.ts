@@ -1,14 +1,3 @@
-// the names players know the weapons by, where the game's own name differs
-
-const weaponLabels: Record<string, string> = {
-  Pistol: 'Blasters',
-  Fists: 'Gauntlets',
-  RocketLance: 'Rocket Lance',
-  Katar: 'Katars',
-  Chakram: 'Chakrams',
-  Unarmed: 'Unarmed',
-}
-
 // everything else a player can hold, like a thrown bomb or a mine, is an item
 const realWeapons = new Set([
   'Sword',
@@ -28,11 +17,6 @@ const realWeapons = new Set([
   'Chakram',
   'Unarmed',
 ])
-
-// `Pistol` is `Blasters`, `RocketLance` is `Rocket Lance`
-export function weaponLabel(weapon: string): string {
-  return weaponLabels[weapon] ?? weapon.replaceAll(/([a-z])([A-Z])/g, '$1 $2')
-}
 
 export function isRealWeapon(weapon: string): boolean {
   return realWeapons.has(weapon)

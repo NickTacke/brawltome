@@ -14,13 +14,14 @@ export type TimelineHit = {
   at: Point
 }
 
-type LooseEvent = { step: number; type: string } & Record<string, unknown>
+// the timeline's type promises no more of an event than a step and a type
+export type LooseEvent = { step: number; type: string } & Record<string, unknown>
 
 function numberOf(value: unknown): number {
   return typeof value === 'number' ? value : 0
 }
 
-// the timeline's type promises no more than a step and a type, so a hit that lacks its players or move is left out
+// a hit that lacks its players or move is left out
 function readHit(event: LooseEvent): TimelineHit[] {
   const { step, type, attacker, target, move, weapon } = event
   const isBetweenPlayers = typeof attacker === 'number' && typeof target === 'number'

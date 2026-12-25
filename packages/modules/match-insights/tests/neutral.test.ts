@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { sumDamage } from './derive'
 import { damageBefore, endsInKo, hitsWithin, swingCount } from './derive-openings'
 import type { Fixture } from './insights'
-import { fixtures, insightOf } from './insights'
+import { insightOf, playerCases } from './insights'
 
 // from here on the game draws a player's damage in red
 const killDamage = 150
@@ -34,13 +34,7 @@ function derivedNeutral(fixture: Fixture, slot: number) {
   }
 }
 
-const cases = fixtures().flatMap((fixture) =>
-  fixture.insights.summary.players.map((player) => ({
-    fixture,
-    slot: player.slot,
-    label: `${fixture.name} slot ${player.slot}`,
-  })),
-)
+const cases = playerCases()
 
 describe.each(cases)('neutral of $label', ({ fixture, slot }) => {
   const neutral = insightOf(fixture, slot).neutral

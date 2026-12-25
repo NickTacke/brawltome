@@ -46,7 +46,7 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   fetches one guild with its retries, and `weekly-snapshot-failure.ts` decides what a failed attempt does.
   `clan-leaderboard-job.ts` and `clan-leaderboard-refresh-job.ts` are the two leaderboard jobs, with their kinds in
   `clan-leaderboard-contracts.ts` and their schedules in `clan-leaderboard-schedules.ts`. `rate-clans.ts` is the
-  rating step of the refresh job. `source-admission.ts` tells a failed admission from a failing source.
+  rating step of the refresh job.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -67,8 +67,8 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `reconcileClanLeaderboardSchedule`, `reconcileClanLeaderboardRefreshSchedule` and the
   `CreateClanLeaderboardSchedule` type, for the operations worker, and the two contracts, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
-- `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
-  refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
+- `planClanRefresh` and `requestInteractiveClanRefresh`, for the API's clan refresh. The API passes in how to verify and
+  charge the requester, since this module doesn't use request admission
 - the `ClanProvenance` type, for the API's test fixtures
 
 ## Depends on

@@ -1,22 +1,15 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, test } from 'bun:test'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { TimelineHover } from '../src/components/match/review/TimelineHover'
 import { usePlotHover } from '../src/components/match/review/use-plot-hover'
+import { installDom } from './dom'
 import { readInsights } from './match-fixtures'
 
 const insights = readInsights('duel-a')
 const hover = { share: 0.25, leftPx: 200, screenX: 248, plotTopPx: 1030 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 function readoutOf(opensBelow: boolean): { className: string; style: string } {
   const container = document.createElement('div')

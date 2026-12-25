@@ -4,10 +4,9 @@ import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-discovery-test-secret'
 const internalHeaders = { 'x-internal-secret': secret }
@@ -43,10 +42,8 @@ beforeAll(async () => {
 
   const runtime: DiscoveryRuntime = { database, logger: silentLogger, discovery: { metrics: null } }
   const router = createOrpcRouter([discoveryModule], runtime, {})
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
-  app = new Hono()
-  app.route('/', createOrpcRoutes({ telemetry, router, internalSecret: secret }))
+  app = createRouterApp({ router, internalSecret: secret })
 }, 20_000)
 
 afterAll(async () => {

@@ -105,18 +105,6 @@ export function tierColour(tier: string | null | undefined): string {
   return ratingBands.find(({ name }) => name === base)?.colour ?? unrankedColour
 }
 
-function xpForLevel(target: number): number {
-  return 127.62 * target ** 2 - 2164.2 * target + 14553
-}
-
-export function virtualLevel(xp: number): { level: number; progressPercent: number } {
-  const discriminant = 2164.2 ** 2 - 4 * 127.62 * (14553 - xp)
-  const level = Math.floor((2164.2 + Math.sqrt(Math.max(discriminant, 0))) / (2 * 127.62))
-  const progressPercent = Math.floor(((xp - xpForLevel(level)) / (xpForLevel(level + 1) - xpForLevel(level))) * 100)
-
-  return { level, progressPercent }
-}
-
 export function legendName(key: string): string {
   return key.replace(/^redraptor$/i, 'Red Raptor')
 }

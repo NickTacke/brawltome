@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 const defaultTimeoutMs = 20 * 60_000
-const defaultPollIntervalMs = 10_000
+const pollIntervalMs = 10_000
 const defaultRequestTimeoutMs = 30_000
 
 type Deployment = { deploymentId: string; status: string; createdAt: string }
@@ -14,7 +14,6 @@ export type TriggerDeployOptions = {
   now?: () => number
   sleep?: (ms: number) => Promise<void>
   timeoutMs?: number
-  pollIntervalMs?: number
   requestTimeoutMs?: number
   // the commit this run built; with readBranchHead, a run whose commit is no longer the head skips its deploy
   releaseSha?: string
@@ -32,7 +31,6 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
   const now = options.now ?? Date.now
   const sleep = options.sleep ?? ((ms: number) => Bun.sleep(ms))
   const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
-  const pollIntervalMs = options.pollIntervalMs ?? defaultPollIntervalMs
   const requestTimeoutMs = options.requestTimeoutMs ?? defaultRequestTimeoutMs
   const headers = { 'x-api-key': options.token, 'content-type': 'application/json' }
   const baseUrl = options.dokployUrl.replace(/\/+$/, '')

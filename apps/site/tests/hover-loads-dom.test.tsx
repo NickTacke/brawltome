@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, expect, mock, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { expect, mock, test } from 'bun:test'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,15 +11,9 @@ import {
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getRouter } from '../src/router'
+import { installDom } from './dom'
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 const readBoard = mock(() => null)
 

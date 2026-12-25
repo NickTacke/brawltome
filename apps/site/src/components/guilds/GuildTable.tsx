@@ -1,5 +1,6 @@
 import type { GuildBoardPage } from '../../server/guild-board'
 import { columnLabel } from '../player/player-styles'
+import { TableMessage } from '../TableMessage'
 import { skeletonBarStyle } from '../table-styles'
 import { GuildRow } from './GuildRow'
 import type { GuildOrder } from './guild-board-search'
@@ -42,14 +43,6 @@ function GuildTableHead({ order }: { order: GuildOrder }) {
   )
 }
 
-function Message({ text }: { text: string }) {
-  return (
-    <tr className="block">
-      <td className="block py-16 text-center text-soft">{text}</td>
-    </tr>
-  )
-}
-
 function SkeletonRow() {
   return (
     <tr className={`h-14 rounded-md even:bg-black/[0.08] md:h-12 ${guildColumnsStyle}`}>
@@ -82,15 +75,15 @@ function GuildTableBody({ board, order, page, found, isLoading }: GuildTableProp
   }
 
   if (board === null) {
-    return <Message text="The guilds couldn't be loaded" />
+    return <TableMessage text="The guilds couldn't be loaded" />
   }
 
   if (board.guilds === 0) {
-    return <Message text="No guilds on this board yet" />
+    return <TableMessage text="No guilds on this board yet" />
   }
 
   if (board.standings.length === 0) {
-    return <Message text={`Page ${page} is past the end of this board`} />
+    return <TableMessage text={`Page ${page} is past the end of this board`} />
   }
 
   return board.standings.map((standing) => (

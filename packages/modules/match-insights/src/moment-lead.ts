@@ -1,12 +1,12 @@
 import type { Lead, Punish } from '@brawltome/contracts'
 import { LEAD_DODGE_STEPS, LEAD_LANDING_STEPS, LEAD_TRADE_STEPS } from '@brawltome/contracts'
+import { weaponLabel } from '@brawltome/contracts/match-insights-rules'
 import { playerOf } from './events'
 import type { MatchFacts } from './facts'
 import type { AttackEvent, LineEvent } from './line'
 import { moveLabel } from './move-names'
 import { stateOf } from './record'
 import { lastBecameWithin, valueAt } from './series'
-import { weaponLabel } from './weapon-names'
 
 // how an opening began, read straight from the target's own state and events at the step of the first hit. every
 // kind is something the line records; nothing is inferred from windows wider than half a second

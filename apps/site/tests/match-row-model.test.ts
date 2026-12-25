@@ -1,39 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract } from '@brawltome/contracts'
 import { queueLabel, resultFor, rowViewOf, shortAgo } from '../src/components/matches/list/match-row-model'
+import { matchPlayer, matchSummary } from './match-summary'
 
 type Line = { slot: number; id: number; team?: number; deaths: number; isWinner: boolean; score?: number | null }
 
 function matchOf(lines: Line[], overrides: Partial<MatchSummaryContract> = {}): MatchSummaryContract {
-  return {
-    id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f',
-    patch: '11.01',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 90_000,
-    parsedAt: '2026-11-18T21:00:00.000Z',
-    mapPictureUrl: null,
-    players: lines.map((line) => ({
-      slot: line.slot,
-      brawlhallaId: line.id,
-      name: `Player ${line.id}`,
-      team: line.team ?? 0,
-      legendId: 3,
-      legendName: 'Ember',
-      legendKey: 'ember',
-      kos: 0,
-      deaths: line.deaths,
-      damageDealt: 100,
-      score: line.score ?? null,
-      isWinner: line.isWinner,
-    })),
-    ...overrides,
-  }
+  const players = lines.map(({ id, ...line }) => matchPlayer(id, line))
+
+  return matchSummary('6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f', players, overrides)
 }
 
 const oneVsOne = matchOf([

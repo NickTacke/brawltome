@@ -8,12 +8,14 @@ import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
 import { fetchLeaderboardPage } from '../../source/brawlhalla-v1-client'
 import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtures'
 
-function deepCrawlLease(): Lease<LeaderboardDeepCrawlPayload> {
+function deepCrawlLease(
+  overrides: Partial<Lease<LeaderboardDeepCrawlPayload>> = {},
+): Lease<LeaderboardDeepCrawlPayload> {
   return {
     operationId: crypto.randomUUID(),
     effectOperationId: crypto.randomUUID(),
     effectCreatedAt: new Date().toISOString(),
-    operationKey: 'leaderboard-deep-crawl:failure-code',
+    operationKey: 'leaderboard-deep-crawl:test',
     kind: 'leaderboard-deep-crawl',
     workClass: 'leaderboard',
     payload: { region: 'AUS', intervalMs: 3_600_000 },
@@ -23,26 +25,13 @@ function deepCrawlLease(): Lease<LeaderboardDeepCrawlPayload> {
     attemptNumber: 1,
     maxAttempts: 3,
     scheduleWindowAt: null,
+    ...overrides,
   }
 }
 
 describe('leaderboard deep crawl job', () => {
   test('deep crawls every page of a region and writes standings in chunks without publishing', async () => {
-    const lease: Lease<LeaderboardDeepCrawlPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'rankings:1v1:deep:AUS:1',
-      kind: 'leaderboard-deep-crawl',
-      workClass: 'leaderboard',
-      payload: { region: 'AUS', intervalMs: 3 * 60 * 60 * 1000 },
-      provenance: { source: 'leaderboard-deep-crawl-schedule' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    const lease = deepCrawlLease({ scheduleWindowAt: new Date().toISOString() })
 
     type Progress = { windowAt: Date; nextPage: number; totalPages: number }
 
@@ -286,21 +275,11 @@ describe('leaderboard deep crawl job', () => {
   })
 
   test('deep crawls solo 2v2 and 2v2 into their own observations and only fills missing names', async () => {
-    const leaseFor = (mode: 'solo2v2' | '2v2'): Lease<LeaderboardDeepCrawlPayload> => ({
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: `rankings:${mode}:deep:EU:1`,
-      kind: 'leaderboard-deep-crawl',
-      workClass: 'leaderboard',
-      payload: { mode, region: 'EU', intervalMs: 60 * 60 * 1000 },
-      provenance: { source: 'leaderboard-deep-crawl-schedule' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    })
+    const leaseFor = (mode: 'solo2v2' | '2v2') =>
+      deepCrawlLease({
+        payload: { mode, region: 'EU', intervalMs: 3_600_000 },
+        scheduleWindowAt: new Date().toISOString(),
+      })
 
     const run = async (mode: 'solo2v2' | '2v2', totalPages = 1) => {
       const writes: string[] = []

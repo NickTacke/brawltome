@@ -40,6 +40,8 @@ type MatchStageProps = {
   skip: ReplaySkip
   // keep it the same between renders
   replayFile: ReplayViewerProps['replayFile']
+  // so does this
+  momentLink: ReplayViewerProps['momentLink']
   onArtStateChange: ReplayViewerProps['onArtStateChange']
   onRetry: ReplayViewerProps['onRetry']
   // the seek line. keep it the same between renders
@@ -64,6 +66,7 @@ export function MatchStage({
   clip,
   skip,
   replayFile,
+  momentLink,
   onArtStateChange,
   onRetry,
   timeline,
@@ -107,6 +110,7 @@ export function MatchStage({
       onClipChange={clip.set}
       skip={skip}
       replayFile={replayFile}
+      momentLink={momentLink}
       className={stageLook}
       style={stageTheme}
     />

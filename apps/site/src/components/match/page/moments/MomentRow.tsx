@@ -2,13 +2,13 @@ import type { SummaryPlayer } from '@brawltome/contracts'
 import { memo, useMemo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
-import { damageTextColour } from '../../match-styles'
 import { leadEvidence } from '../../review/moment-text'
 import type { StoryHit, StoryMoment } from '../match-story'
 import { saidHitsOf } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { momentPictureOf } from '../replay/moment-picture'
 import { StillPicture } from '../replay/StillPicture'
+import { KoDamage } from './KoDamage'
 import { MoveChips } from './MoveChips'
 
 type MomentRowProps = {
@@ -70,17 +70,6 @@ function Beginning({ moment, players }: Pick<MomentRowProps, 'moment' | 'players
   )
 }
 
-function KoDamage({ koDamage }: { koDamage: number }) {
-  return (
-    <span className="flex shrink-0 items-baseline gap-1.5 leading-none">
-      <span className="text-[0.8125rem] font-bold text-strong">KO</span>
-      <span className="text-lg font-bold tabular-nums" style={{ color: damageTextColour(koDamage) }}>
-        {formatDamage(koDamage)}
-      </span>
-    </span>
-  )
-}
-
 // an opening as its moves and its damage; one that took a stock has its picture over it
 export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
   const { moment, players, isCurrent, landed, onPlay } = props
@@ -109,7 +98,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
         </span>
         <span className="flex h-6 items-center">
           {moment.ko ? (
-            <KoDamage koDamage={moment.ko.damage} />
+            <KoDamage koDamage={moment.ko.damage} lineHeight="leading-none" />
           ) : (
             <span className="text-sm font-bold text-strong tabular-nums">{formatDamage(moment.damage)}</span>
           )}

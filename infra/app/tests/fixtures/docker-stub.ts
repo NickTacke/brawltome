@@ -77,9 +77,6 @@ function compose(rest: string[]) {
   const [verb, ...options] = command
 
   appendFileSync(`${directory}/release-tags.log`, `${process.env.BRAWLTOME_IMAGE_TAG}\n`)
-  if (verb === 'build') {
-    throw new Error('deploy.sh must pull the release images, not build them')
-  }
 
   if (verb === 'pull') {
     // DOCKER_STUB_FAIL_PULL=1 behaves like a release whose images were never pushed
@@ -100,16 +97,6 @@ function compose(rest: string[]) {
 
   if (verb === 'config') {
     process.stdout.write(`${state.services.join('\n')}\n`)
-
-    return 0
-  }
-
-  if (verb === 'ps') {
-    const service = options.at(-1)
-
-    for (const container of state.containers.filter((item) => item.service === service)) {
-      process.stdout.write(`${container.id}\n`)
-    }
 
     return 0
   }

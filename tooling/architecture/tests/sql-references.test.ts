@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { checkArchitecture } from '../src/check-architecture'
 import { findSchemaReferences } from '../src/sql-references'
-import type { TemporaryArchitectureException } from '../src/types'
 import { policy, validFixture } from './fixtures'
 
 const schemas = ['accounts', 'players', 'rankings', 'queue']
@@ -177,18 +176,6 @@ describe('findSchemaReferences', () => {
 })
 
 describe('cross-module-sql rule', () => {
-  const sqlException: TemporaryArchitectureException = {
-    id: 'rankings-reads-players-tables',
-    rule: 'cross-module-sql',
-    importer: '@fixture/rankings',
-    dependency: '@fixture/players',
-    files: ['packages/rankings/src/leaderboard.ts'],
-    importPath: 'players',
-    reason: 'Rankings joins the players table.',
-    issue: '#1',
-    expiresWhen: 'the module is ported (Phase 3)',
-  }
-
   function withRankingsFile(path: string, source: string) {
     const fixture = structuredClone(validFixture)
     const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
@@ -254,31 +241,14 @@ describe('cross-module-sql rule', () => {
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
-  it('passes with a matching exception and reports it as applied', () => {
-    const fixture = withRankingsFile('packages/rankings/src/leaderboard.ts', reachingIntoPlayers)
-
-    const result = checkArchitecture(fixture, { ...policy, exceptions: [sqlException] })
-
-    expect(result.violations).toEqual([])
-    expect(result.appliedExceptions.map(({ id }) => id)).toEqual([sqlException.id])
-    expect(result.staleExceptions).toEqual([])
-  })
-
-  it('does not let an exception for one schema cover another', () => {
+  it('flags every schema a file reaches into', () => {
     const source = `${reachingIntoPlayers}\nconst other = "queue.claim_lease()"`
     const fixture = withRankingsFile('packages/rankings/src/leaderboard.ts', source)
 
-    const result = checkArchitecture(fixture, { ...policy, exceptions: [sqlException] })
-
-    expect(result.violations).toEqual([expect.objectContaining({ rule: 'cross-module-sql', importPath: 'queue' })])
-  })
-
-  it('reports an exception stale once the reference is gone', () => {
-    const fixture = withRankingsFile('packages/rankings/src/leaderboard.ts', 'export const query = "SELECT 1"')
-
-    const result = checkArchitecture(fixture, { ...policy, exceptions: [sqlException] })
-
-    expect(result.staleExceptions.map(({ id }) => id)).toEqual([sqlException.id])
+    expect(checkArchitecture(fixture, policy).violations).toEqual([
+      expect.objectContaining({ rule: 'cross-module-sql', importPath: 'players' }),
+      expect.objectContaining({ rule: 'cross-module-sql', importPath: 'queue' }),
+    ])
   })
 })
 

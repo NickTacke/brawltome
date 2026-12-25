@@ -5,12 +5,15 @@ export const apiUrl = 'http://api.test'
 
 export type StubAnswer = { status: number; body: unknown }
 
+// the path is without the api's base
+export type StubCall = { url: string; path: string; method: string; body: unknown; headers: Headers }
+
 const originalFetch = globalThis.fetch
 const originalApiUrl = process.env.INTERNAL_API_URL
 const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
-function restoreSetting(name: string, value: string | undefined) {
+export function restoreSetting(name: string, value: string | undefined) {
   if (value === undefined) {
     delete process.env[name]
   } else {
@@ -34,21 +37,47 @@ export function useApiSettings() {
   })
 }
 
-// returns the paths asked for, without the api's base
-export function stubFetch(answer: (url: string) => StubAnswer): string[] {
-  const urls: string[] = []
+// returns every call the client makes, as it makes them
+export function stubCalls(answer: (call: StubCall) => StubAnswer): StubCall[] {
+  const calls: StubCall[] = []
 
-  const stub = async (input: string | URL | Request) => {
+  const stub = async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input)
 
-    urls.push(url.replace(`${apiUrl}/v1`, ''))
+    const call = {
+      url,
+      path: url.replace(`${apiUrl}/v1`, ''),
+      method: init.method ?? 'GET',
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+      headers: new Headers(init.headers),
+    }
 
-    const { status, body } = answer(url)
+    calls.push(call)
+
+    const { status, body } = answer(call)
 
     return new Response(JSON.stringify(body), { status })
   }
 
   globalThis.fetch = mock(stub) as unknown as typeof fetch
 
-  return urls
+  return calls
+}
+
+// gives every call the same answer
+export function stubApi(status: number, body: unknown): StubCall[] {
+  return stubCalls(() => ({ status, body }))
+}
+
+// returns the paths asked for, without the api's base
+export function stubFetch(answer: (url: string) => StubAnswer): string[] {
+  const paths: string[] = []
+
+  stubCalls(({ url, path }) => {
+    paths.push(path)
+
+    return answer(url)
+  })
+
+  return paths
 }
