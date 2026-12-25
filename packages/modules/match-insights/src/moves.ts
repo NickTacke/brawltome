@@ -20,6 +20,13 @@ function isLandedUse(strike: Strike, weapon: string, key: string): boolean {
   return strike.kind === 'swing' && counterKeyOf(strike.move) === key
 }
 
+// one throw of an item can hit more than once: a sticky bomb hits when it sticks and when it goes off
+function landedUses(strikes: Strike[], weapon: string, key: string, uses: number): number {
+  const landed = strikes.filter((strike) => isLandedUse(strike, weapon, key)).length
+
+  return Math.min(landed, uses)
+}
+
 export function readMoveRows(stats: PlayerStats, strikes: Strike[]): MoveRow[] {
   const rows = stats.weapons.flatMap(({ weapon, moves }) =>
     moves.map(
@@ -28,7 +35,7 @@ export function readMoveRows(stats: PlayerStats, strikes: Strike[]): MoveRow[] {
         label: counterLabel(key),
         weapon,
         uses: counters.Uses,
-        usesLanded: strikes.filter((strike) => isLandedUse(strike, weapon, key)).length,
+        usesLanded: landedUses(strikes, weapon, key, counters.Uses),
         damage: counters.EnemyDamage,
         kos: counters.EnemyKOs,
         gravityCancels: counters.GCUses,
