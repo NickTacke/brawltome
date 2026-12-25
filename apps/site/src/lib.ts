@@ -100,9 +100,11 @@ export function plainText(typed: string): string {
   return typed.replaceAll(/\p{Cc}+/gu, ' ')
 }
 
-// what makes a place of a match `1st`, `2nd`, `3rd`, `4th`
+// what makes a place `1st`, `2nd`, `3rd`, `4th`
 export function ordinalSuffix(place: number): string {
   const suffixes: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' }
+  const lastTwo = place % 100
+  const isTeen = lastTwo >= 11 && lastTwo <= 13
 
-  return suffixes[place] ?? 'th'
+  return (isTeen ? undefined : suffixes[place % 10]) ?? 'th'
 }

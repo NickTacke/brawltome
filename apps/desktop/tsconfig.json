@@ -2,10 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "outDir": "dist",
-    "types": ["bun", "node"],
-    "paths": {
-      "@/*": ["./ui/*"]
-    }
+    "types": ["bun", "node"]
   },
   "include": ["ui/**/*", "tests/**/*"]
 }

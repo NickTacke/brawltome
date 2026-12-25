@@ -3,8 +3,6 @@ import { useState } from 'react'
 import { formatWhole } from '../lib'
 import { dropFocusBeforePress } from './drop-focus-before-press'
 
-const defaultPageSize = 30
-
 const arrowStyle =
   'flex items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-strong aria-disabled:pointer-events-none aria-disabled:opacity-30'
 
@@ -132,12 +130,12 @@ type PagerProps = {
   label: string
   page: number
   pages: number
-  pageSize?: number
+  pageSize: number
   total: number
   onPage: (page: number) => void
 }
 
-export function Pager({ label, page, pages, pageSize = defaultPageSize, total, onPage }: PagerProps) {
+export function Pager({ label, page, pages, pageSize, total, onPage }: PagerProps) {
   const { first, last } = pageRange(page, pageSize, total)
 
   return (

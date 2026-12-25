@@ -171,6 +171,8 @@ const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sa
     accepted: [{ name: 'bounds', workClass: 'maintenance', payload: { retentionHours: 24, maxGenerations: 200 } }],
     rejected: [
       { name: 'short retention', workClass: 'maintenance', payload: { retentionHours: 23, maxGenerations: 20 } },
+      { name: 'no generations', workClass: 'maintenance', payload: { retentionHours: 24, maxGenerations: 0 } },
+      { name: 'many generations', workClass: 'maintenance', payload: { retentionHours: 24, maxGenerations: 201 } },
       { name: 'extra field', workClass: 'maintenance', payload: { retentionHours: 24, maxGenerations: 20, extra: 1 } },
     ],
   },

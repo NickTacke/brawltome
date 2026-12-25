@@ -41,10 +41,6 @@ function waitingMessage(answer: ReplayAnswer, wait: Wait, canRetryFailed: boolea
   }
 }
 
-function matchOf(answer: ReplayAnswer): ReplayMatchInput | null {
-  return answer.match ?? null
-}
-
 // frameMessageOf is the message for a source that has no replay to play, or null for one that is ready. a page that
 // can get a failed replay again says so with canRetryFailed
 export function frameMessageOf(source: ReplaySource, wait: Wait, canRetryFailed = false): FrameMessage | null {
@@ -57,7 +53,7 @@ export function frameMessageOf(source: ReplaySource, wait: Wait, canRetryFailed 
       const copy =
         source.answer.state === 'parsing' ? 'Still reading. Try again later.' : 'Still drawing. Try again later.'
 
-      return { copy, match: matchOf(source.answer), canRetry: true }
+      return { copy, match: source.answer.match ?? null, canRetry: true }
     }
 
     case 'not-found':

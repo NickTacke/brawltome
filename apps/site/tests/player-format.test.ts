@@ -9,7 +9,6 @@ import {
   rankBanner,
   tierColour,
   tierName,
-  virtualLevel,
   winPercent,
   winRateColour,
 } from '../src/components/player/player-format'
@@ -46,6 +45,7 @@ describe('win rate', () => {
 
   test.each([
     [60, 'text-emerald-400'],
+    [59.9, 'text-win'],
     [50, 'text-win'],
     [49.9, 'text-soft'],
   ])('%p percent is %p', (percent, expected) => {
@@ -104,10 +104,6 @@ describe('bestRating', () => {
   test('uses the peak otherwise', () => {
     expect(bestRating(2700, 2825)).toBe(2825)
   })
-})
-
-test('virtualLevel works past the level cap', () => {
-  expect(virtualLevel(1_074_400).level).toBe(100)
 })
 
 test('legendName spells Red Raptor out', () => {

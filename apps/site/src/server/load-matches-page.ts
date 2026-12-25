@@ -6,13 +6,14 @@ import { readApi } from './api'
 import type { MatchListOptions } from './match-lists'
 import { loadMyMatches, loadOlderMatches, loadRecentMatches } from './match-lists'
 import { loadMyReplays } from './replay-data'
+import { sessionHeaders } from './session-headers'
 
 export async function loadMatchesPage(
   sessionToken: string | undefined,
   options: MatchListOptions = {},
 ): Promise<MatchesPage> {
   const links = accountLinks(process.env.PUBLIC_API_URL)
-  const headers = sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
+  const headers = sessionHeaders(sessionToken)
   // until replays open to everyone, the page is still "coming soon" for all but the operators
   const access = await readApi('/me/replays/access', replayAccessSchema, 'load matches page', headers)
   const loadedAt = new Date().toISOString()

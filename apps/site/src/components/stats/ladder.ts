@@ -1,5 +1,5 @@
 import type { LadderModeContract, RegionLadderContract } from '@brawltome/contracts'
-import { ratingBands } from '../player/player-format'
+import { bandAt, ratingBands } from '../player/player-format'
 import type { Ladders, RankedRegion, RegionChoice } from './stats-regions'
 
 export type Ladder = {
@@ -53,10 +53,6 @@ export function ladderOf({ ladders }: Ladders, mode: LadderModeContract, choice:
   }
 }
 
-export function tierAt(rating: number): (typeof ratingBands)[number] {
-  return ratingBands.find((band) => rating >= band.rating) ?? { name: 'Tin', rating: 0, colour: '#4f9d69' }
-}
-
 export function ladderBars({ players }: Pick<Ladder, 'players'>): LadderBar[] {
   const firstShown = stepOf(chartStartRating)
 
@@ -67,7 +63,7 @@ export function ladderBars({ players }: Pick<Ladder, 'players'>): LadderBar[] {
     return {
       rating,
       players: sum(players.slice(first, first + stepsPerBar)),
-      colour: tierAt(rating + ratingStep).colour,
+      colour: bandAt(rating + ratingStep).colour,
     }
   })
 }

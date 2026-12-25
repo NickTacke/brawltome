@@ -74,7 +74,6 @@ export {
 export { type ReserveForAdmissionInput, reserveForAdmission } from './db/reserve-operation'
 export { type RewritePendingOperationInput, rewritePendingOperation } from './db/rewrite-pending-operation'
 export { allSectionsCommitted, sectionCommitted } from './db/section-checkpoints'
-export type { Transaction } from './db/transaction'
 export { validateAdmissionConfig } from './domain/admission'
 export {
   type FailureDecision,
@@ -86,6 +85,7 @@ export {
 export {
   failureDetails,
   JobLeaseLostError,
+  SourceAdmissionFailedError,
   SourceAdmissionLimitedError,
   type SourceDomain,
   sourceRetryAfterMs,
@@ -117,6 +117,7 @@ export { createJobRegistry, type JobRegistry } from './jobs/job-registry'
 export { waitForRenewal } from './jobs/lease-renewal'
 export { type RetryBackoff, type RunOneJobOptions, runOneJob } from './jobs/run-one-job'
 export { type RunSectionsOptions, runSections, type SectionRun } from './jobs/run-sections'
+export { markAdmissionFailures } from './jobs/source-admission'
 export {
   acquireActiveLease,
   acquireActiveLeaseInTransaction,

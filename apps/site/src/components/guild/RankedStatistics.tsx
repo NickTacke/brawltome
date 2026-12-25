@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { formatWhole } from '../../lib'
+import { winRateColour } from '../player/player-format'
 import { placeColours, sectionTitleStyle } from './guild-styles'
 import { LegendAvatar } from './LegendAvatar'
 import { PlayerLink } from './PlayerLink'
@@ -15,7 +16,6 @@ import {
   ratingBands,
   tallestBandCount,
   topRated,
-  winRateColour,
   winRatePercent,
 } from './ranked-statistics'
 import type { RankedMember } from './roster'

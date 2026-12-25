@@ -30,20 +30,14 @@ fn run() -> Result<(), String> {
         .and_then(serde_json::Value::as_str)
         .ok_or_else(|| "Tauri configuration is missing updater public key".to_string())?;
 
-    let evidence = verify_updater_artifacts(&UpdaterArtifactInput {
+    verify_updater_artifacts(&UpdaterArtifactInput {
         installer_path: PathBuf::from(&arguments[0]),
         signature_path: PathBuf::from(&arguments[1]),
         latest_json_path: PathBuf::from(&arguments[2]),
         encoded_public_key: public_key.to_string(),
         expected_version: version.to_string(),
         expected_url: arguments[4].clone(),
-    })?;
-    println!(
-        "{}",
-        serde_json::to_string_pretty(&evidence)
-            .map_err(|error| format!("failed to serialize updater evidence: {error}"))?
-    );
-    Ok(())
+    })
 }
 
 fn main() {

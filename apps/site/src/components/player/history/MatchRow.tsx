@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import type { PointerEvent } from 'react'
 import { useState } from 'react'
+import { formatClock } from '../../match/match-format'
 import type { RowMatch, RowPlayer } from '../../matches/list/match-row-model'
 import { queueLabel, shortAgo } from '../../matches/list/match-row-model'
 import { legendsOf, namesOf } from '../../matches/list/names'
 import { ResultFigure } from '../../matches/list/ResultFigure'
 import { resultGround } from '../../matches/list/result-ground'
-import { formatDuration } from '../../matches/matches-model'
 import { readRootFontSizePx } from '../../root-font-size'
 import { formatGrouped } from '../player-format'
 import { partnerName } from './chart-lines'
@@ -50,7 +50,7 @@ function MapCell({ match }: { match: RowMatch }) {
       <span className="min-w-0 flex-1 leading-tight @min-[60rem]:min-w-24 @max-[36rem]:hidden">
         <span className="block truncate text-text">{match.mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
-          {queueLabel(match)} · {formatDuration(match.durationMs)}
+          {queueLabel(match)} · {formatClock(match.durationMs)}
         </span>
       </span>
     </>
@@ -105,11 +105,9 @@ export function MatchRow({ match: { line, partner, playedAt }, now }: { match: P
 
   return (
     <li data-match={line.match.id} className="border-b border-line/40 last:border-b-0">
-      {/* opening a match has its art drawn, and one nobody opened for a while read again, so a hover must not */}
       <Link
         to="/match/$id"
         params={{ id: line.match.id }}
-        preload={false}
         onPointerEnter={placeCard}
         className="group relative -mx-2 grid h-16 grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-x-4 rounded-md px-2 transition-colors hover:bg-white/[0.04] focus-visible:-outline-offset-2 active:bg-white/[0.07] @max-[36rem]:grid-cols-[auto_3.75rem_minmax(0,1fr)] @max-[36rem]:gap-x-2.5"
       >

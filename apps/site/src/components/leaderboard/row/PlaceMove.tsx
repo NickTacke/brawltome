@@ -8,10 +8,6 @@ type PlaceMoveProps = {
 }
 
 export function PlaceMove({ placesClimbed, title, colourStyle }: PlaceMoveProps) {
-  if (placesClimbed === 0) {
-    return null
-  }
-
   return (
     <span
       title={title}

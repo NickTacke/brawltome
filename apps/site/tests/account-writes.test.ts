@@ -1,32 +1,9 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { pinForVisitor, reorderPinsForVisitor, signOutVisitor, unpinForVisitor } from '../src/server/account-writes'
-import { siteTelemetry } from '../src/server/telemetry'
+import { stubApi, useApiSettings } from './api-stub'
 
-const apiUrl = 'http://api.test'
 const token = 'raw-session-token'
 const pinnedAt = '2026-11-01T12:00:00.000Z'
-const originalFetch = globalThis.fetch
-const originalApiUrl = process.env.INTERNAL_API_URL
-const originalSecret = process.env.INTERNAL_API_SECRET
-
-type Call = { path: string; method: string; body: unknown; headers: Headers }
-
-function stubApi(status: number, body: unknown): Call[] {
-  const calls: Call[] = []
-
-  const stub = async (input: string | URL | Request, init: RequestInit = {}) => {
-    const path = String(input).replace(`${apiUrl}/v1`, '')
-    const sentBody = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-
-    calls.push({ path, method: init.method ?? 'GET', body: sentBody, headers: new Headers(init.headers) })
-
-    return new Response(JSON.stringify(body), { status })
-  }
-
-  globalThis.fetch = mock(stub) as unknown as typeof fetch
-
-  return calls
-}
 
 function writeRequest({ hasSession = true, isSameOrigin = true } = {}) {
   const drops: number[] = []
@@ -40,30 +17,9 @@ const pins = [
   { brawlhallaId: 9, order: 1, pinnedAt },
 ]
 
-beforeEach(() => {
-  process.env.INTERNAL_API_URL = apiUrl
-  process.env.INTERNAL_API_SECRET = 'test-secret'
-  spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  globalThis.fetch = originalFetch
-  mock.restore()
-
-  if (originalApiUrl === undefined) {
-    delete process.env.INTERNAL_API_URL
-  } else {
-    process.env.INTERNAL_API_URL = originalApiUrl
-  }
-
-  if (originalSecret === undefined) {
-    delete process.env.INTERNAL_API_SECRET
-  } else {
-    process.env.INTERNAL_API_SECRET = originalSecret
-  }
-})
-
 describe('pinForVisitor', () => {
+  useApiSettings()
+
   test('pins with the visitor session and answers the new order', async () => {
     const calls = stubApi(200, pins)
 
@@ -96,6 +52,8 @@ describe('pinForVisitor', () => {
 })
 
 describe('unpinForVisitor', () => {
+  useApiSettings()
+
   test('unpins with the visitor session and answers the new order', async () => {
     const calls = stubApi(200, pins)
 
@@ -136,6 +94,8 @@ describe('unpinForVisitor', () => {
 })
 
 describe('reorderPinsForVisitor', () => {
+  useApiSettings()
+
   test('sends the whole order with the visitor session', async () => {
     const calls = stubApi(200, pins)
 
@@ -164,6 +124,8 @@ describe('reorderPinsForVisitor', () => {
 })
 
 describe('signOutVisitor', () => {
+  useApiSettings()
+
   test('ends the session on the api, then clears the cookie', async () => {
     const calls = stubApi(200, { status: 'signedOut' })
     const { request, drops } = writeRequest()

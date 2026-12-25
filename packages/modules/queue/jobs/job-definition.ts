@@ -1,5 +1,4 @@
-import type { TransactionSql } from '@brawltome/foundation'
-import type { Transaction } from '../db/transaction'
+import type { Transaction, TransactionSql } from '@brawltome/foundation'
 import type { AppliedEffectFailure, FailureDecision } from '../domain/failure-decision'
 import type { SourceDomain } from '../domain/job-errors'
 import type {

@@ -1,3 +1,4 @@
+import { failureDetails } from '@brawltome/queue'
 import { buildGlobal, collectionCanPublish, validateRegionRows } from '../domain/board-rules'
 import {
   defaultLeaderboardIntervalMs,
@@ -30,19 +31,6 @@ function validateDepth(depth: number): void {
   if (!Number.isSafeInteger(depth) || depth < 1 || depth > maxLeaderboardPageDepth) {
     throw new LeaderboardCandidateError(`page depth must be between 1 and ${maxLeaderboardPageDepth}`)
   }
-}
-
-function errorDetails(error: unknown): { code: string; message: string } {
-  if (error && typeof error === 'object') {
-    const code = 'code' in error && typeof error.code === 'string' ? error.code : 'leaderboard_collection_failed'
-
-    const message =
-      'message' in error && typeof error.message === 'string' ? error.message : 'Unknown collection failure'
-
-    return { code, message }
-  }
-
-  return { code: 'leaderboard_collection_failed', message: 'Unknown collection failure' }
 }
 
 type CollectionInput = {
@@ -106,11 +94,14 @@ function startCollectionRun(input: CollectionInput): CollectionRun {
 }
 
 async function recordFailure(run: CollectionRun, scope: LeaderboardScope, error: unknown): Promise<void> {
+  const { code, message } = failureDetails(error, 'leaderboard_collection_failed')
+
   const recorded = await run.publication.recordCollectionFailure(run.authorization, {
     mode: run.mode,
     scope,
     checkedAt: run.clock(),
-    ...errorDetails(error),
+    code,
+    message,
   })
 
   if (recorded === 'lease-lost') {

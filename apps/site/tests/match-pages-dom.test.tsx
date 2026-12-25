@@ -1,35 +1,12 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { act, useRef } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import type { FirstPage, LoadPage } from '../src/components/matches/list/match-pages'
 import type { MatchPages } from '../src/components/matches/list/use-match-pages'
 import { useMatchPages } from '../src/components/matches/list/use-match-pages'
 import type { ListMatch, MatchList } from '../src/components/matches/matches-model'
+import { installDomRoot } from './dom'
 
-let root: Root
-let container: HTMLElement
-
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
-beforeEach(() => {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
-})
+const dom = installDomRoot()
 
 let pages: MatchPages
 
@@ -62,7 +39,7 @@ const pageOf = (places: number[], nextCursor: string | null): MatchList => ({
 
 describe('the pages of a list', () => {
   async function render(first: FirstPage, loadPage: LoadPage): Promise<void> {
-    await act(async () => root.render(<Pages first={first} loadPage={loadPage} onRender={keep} />))
+    await act(async () => dom.root.render(<Pages first={first} loadPage={loadPage} onRender={keep} />))
   }
 
   test('are read again when a new match came in, and shown at once', async () => {

@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, test } from 'bun:test'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,34 +8,12 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { useSlowNavigation } from '../src/components/use-slow-navigation'
+import { installDomRoot } from './dom'
 
 const slowDelayMs = 5
 
-let root: Root
-let container: HTMLElement
-
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
-beforeEach(() => {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
-})
+const dom = installDomRoot()
 
 function Board() {
   return <p>{useSlowNavigation(slowDelayMs) ? 'placeholders' : 'rows'}</p>
@@ -74,7 +51,7 @@ async function showBoard() {
   })
 
   await router.load()
-  await act(async () => root.render(<RouterProvider router={router as never} />))
+  await act(async () => dom.root.render(<RouterProvider router={router as never} />))
 
   return { router, letThrough }
 }
@@ -92,12 +69,12 @@ describe('useSlowNavigation', () => {
     await act(async () => void router.navigate({ to: '/leaderboard', search: { page: 2 } }))
     await waitPastDelay()
 
-    expect(container.textContent).toBe('placeholders')
+    expect(dom.container.textContent).toBe('placeholders')
 
     await act(async () => letThrough())
     await waitPastDelay()
 
-    expect(container.textContent).toBe('rows')
+    expect(dom.container.textContent).toBe('rows')
   })
 
   test('a board keeps its rows while a player page loads', async () => {
@@ -106,11 +83,11 @@ describe('useSlowNavigation', () => {
     await act(async () => void router.navigate({ to: '/player/$id', params: { id: '7' } }))
     await waitPastDelay()
 
-    expect(container.textContent).toBe('rows')
+    expect(dom.container.textContent).toBe('rows')
 
     await act(async () => letThrough())
     await waitPastDelay()
 
-    expect(container.textContent).toBe('player')
+    expect(dom.container.textContent).toBe('player')
   })
 })

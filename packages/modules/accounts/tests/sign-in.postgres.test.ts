@@ -53,18 +53,30 @@ describe('Discord sign-in PostgreSQL', () => {
     })
   }, 15_000)
 
-  test('signs in a new user', async () => {
-    const signIn = await runtime.accounts.signInWithDiscord({
-      providerAccountId: 'discord-concurrent',
-      displayName: 'Concurrent Ada',
-      avatarHash: null,
+  test('keeps the account and takes over a new name and avatar when a known user signs in', async () => {
+    const first = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-known',
+      displayName: 'Ada',
+      avatarHash: 'old-avatar',
     })
 
-    expect(await runtime.accounts.authenticate(signIn.sessionToken)).toMatchObject({
-      status: 'signedIn',
-      account: { id: signIn.account.id, displayName: 'Concurrent Ada' },
+    const second = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-known',
+      displayName: 'Ada Updated',
+      avatarHash: 'new-avatar',
     })
-  }, 15_000)
+
+    expect(second.account).toEqual({
+      ...first.account,
+      displayName: 'Ada Updated',
+      avatarUrl: 'https://cdn.discordapp.com/avatars/discord-known/new-avatar.png',
+    })
+
+    expect(await runtime.accounts.authenticate(second.sessionToken)).toMatchObject({
+      status: 'signedIn',
+      account: second.account,
+    })
+  })
 
   test('shows the Discord name and avatar first, and the name of another provider without its avatar', async () => {
     const { account, sessionToken } = await runtime.accounts.signInWithDiscord({

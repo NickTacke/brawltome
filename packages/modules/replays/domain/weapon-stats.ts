@@ -1,5 +1,6 @@
 import type { ReplayDataContract } from '@brawltome/contracts'
-import { isRealWeapon, weaponLabel } from '@brawltome/match-insights'
+import { weaponLabel } from '@brawltome/contracts/match-insights-rules'
+import { isRealWeapon } from '@brawltome/match-insights'
 
 type WeaponStats = ReplayDataContract['stats'][number]['weaponStats'][number]
 

@@ -1,5 +1,5 @@
 import type { RawLine } from './derive'
-import { eventsOf, statsOf } from './derive'
+import { statsOf } from './derive'
 
 type MoveCounters = { Uses?: number; EnemyDamage?: number; EnemyKOs?: number; GCUses?: number }
 
@@ -72,8 +72,4 @@ export function countedMovement(line: RawLine, slot: number) {
     spotDodges: dodges.filter((event) => !(event as { direction?: string }).direction).length,
     chaseDodges: dodges.filter((event) => String(event.kind).startsWith('Fast')).length,
   }
-}
-
-export function countedEvents(line: RawLine, type: string, slot: number): number {
-  return eventsOf(line, type).filter((event) => event.player === slot).length
 }

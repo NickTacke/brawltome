@@ -25,7 +25,6 @@ export type PlayerDiscoverySnapshotStream = {
 export interface PlayerDiscoverySource {
   pendingEvents(limit: number): Promise<PlayerDiscoveryEvent[]>
   acknowledgeEvents(eventIds: string[]): Promise<void>
-  replayDeliveredEvents(eventIds: string[]): Promise<void>
   withSnapshot<T>(consume: (snapshot: PlayerDiscoverySnapshotStream) => Promise<T>): Promise<T>
   lag(): Promise<number>
 }
