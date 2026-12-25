@@ -4,8 +4,8 @@ export type StopReason = 'over' | 'crashed' | 'closed'
 export class GameStopped extends Error {
   readonly reason: StopReason
 
-  constructor(reason: StopReason, message: string, options?: ErrorOptions) {
-    super(message, options)
+  constructor(reason: StopReason, message: string) {
+    super(message)
     this.name = 'GameStopped'
     this.reason = reason
   }

@@ -25,9 +25,9 @@ export function WeaponFilter({ weapons, weapon, onWeapon }: WeaponFilterProps) {
             onFocus={() => setPointed(name)}
             onBlur={() => setPointed(null)}
             onClick={() => onWeapon(isSelected ? null : name)}
-            className={`rounded-md transition-opacity ${isShown ? 'hover:brightness-125' : 'opacity-40 hover:opacity-100'} ${isSelected ? 'ring-2 ring-primary' : ''}`}
+            className={`rounded-md p-1 transition-[background-color,opacity] hover:bg-white/[0.09] ${isShown ? '' : 'opacity-40 hover:opacity-100'} ${isSelected ? 'ring-2 ring-primary' : ''}`}
           >
-            <img src={`/images/weapons/${name}.svg`} alt="" className="size-8" />
+            <img src={`/images/weapons/${name}.svg`} alt="" className="size-7" />
           </button>
         )
       })}

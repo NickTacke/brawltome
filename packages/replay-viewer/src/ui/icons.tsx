@@ -25,6 +25,30 @@ export function PauseIcon() {
   )
 }
 
+export function PreviousIcon() {
+  return (
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4.5" y="5" width="3" height="14" rx="1.2" fill="currentColor" />
+      <path
+        d="M19.5 6.1v11.8a1 1 0 0 1-1.54.84l-8.9-5.9a1 1 0 0 1 0-1.68l8.9-5.9a1 1 0 0 1 1.54.84z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
+export function NextIcon() {
+  return (
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="16.5" y="5" width="3" height="14" rx="1.2" fill="currentColor" />
+      <path
+        d="M4.5 6.1v11.8a1 1 0 0 0 1.54.84l8.9-5.9a1 1 0 0 0 0-1.68l-8.9-5.9a1 1 0 0 0-1.54.84z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
 export function ViewIcon() {
   return (
     <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">

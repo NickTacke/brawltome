@@ -5,7 +5,7 @@ of a part, such as replays a day, is that part's to count; this module only says
 
 ## What it owns
 
-The `api_keys` schema, described in `db/tables.ts`:
+The `api_keys` schema, made by `migrations/`:
 
 - `clients`: who uses the API, either an account (`account_id`) or a site we invited (`site_name`), with the requests
   it may send in one admission window. An account becomes a client with its first key.
@@ -59,7 +59,7 @@ What was used is counted by the part it belongs to. Each hands the API process a
 - `db/authentication.ts`: whose key a request carries, and the lock for recording what it used
 - `db/account-keys.ts`: listing, making and deleting an account's keys
 - `db/site-keys.ts`: the same for invited sites
-- `migrations/`, `db/tables.ts`, `tests/`
+- `migrations/`, `tests/`
 
 ## What it exposes
 

@@ -4,7 +4,7 @@ import { timelineWithSidekick, viewerTimeline } from '@brawltome/match-drawing/t
 import type { ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { timelineFromReplay } from '@brawltome/replay-core'
 import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
-import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
+import { clampSpeed, nextSpeed, nextStep, nextStepWithin, speedOptions } from '../src/hooks/use-playback'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
 import { markerAt, markersIn, nextMarker, previousMarker } from '../src/markers'
@@ -14,6 +14,18 @@ import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
 import { trackKeyStep } from '../src/ui/Track'
 
 const timeline = timelineFromReplay(viewerTimeline())
+
+describe('nextStepWithin', () => {
+  test('plays a part of the match over and over', () => {
+    const part = { fromStep: 100, toStep: 200 }
+
+    expect(nextStepWithin(timeline, 110, 32, part)).toBe(112)
+    expect(nextStepWithin(timeline, 199, 32, part)).toBe(100)
+    expect(nextStepWithin(timeline, 40, 32, part)).toBe(100)
+    // a clip's start isn't always a whole step, and a page may pass it back rounded
+    expect(nextStepWithin(timeline, 100, 32, { ...part, fromStep: 100.4 })).toBe(102)
+  })
+})
 
 describe('nextStep', () => {
   test('moves by real time times the speed, a step every 16 ms', () => {

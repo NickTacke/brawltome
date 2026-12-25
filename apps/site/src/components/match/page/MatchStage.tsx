@@ -1,4 +1,10 @@
-import type { OverlayFrame, ReplayClip, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
+import type {
+  OverlayFrame,
+  ReplayClip,
+  ReplaySkip,
+  ReplayViewerHandle,
+  ReplayViewerProps,
+} from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import type { CSSProperties, ReactElement, Ref } from 'react'
 import { memo, useCallback, useMemo } from 'react'
@@ -30,6 +36,8 @@ type MatchStageProps = {
   time: TimeStore
   // the clip being picked in the viewer's save menu
   clip: Store<ReplayClip | null>
+  // its previous and next buttons
+  skip: ReplaySkip
   // keep it the same between renders
   replayFile: ReplayViewerProps['replayFile']
   onArtStateChange: ReplayViewerProps['onArtStateChange']
@@ -54,6 +62,7 @@ export function MatchStage({
   drive,
   time,
   clip,
+  skip,
   replayFile,
   onArtStateChange,
   onRetry,
@@ -96,6 +105,7 @@ export function MatchStage({
       onPlayingChange={onPlayingChange}
       onSeek={onSeek}
       onClipChange={clip.set}
+      skip={skip}
       replayFile={replayFile}
       className={stageLook}
       style={stageTheme}

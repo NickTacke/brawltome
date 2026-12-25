@@ -40,5 +40,3 @@ export function createPostgresRankedCoverage(database: Database) {
     lastRankedSuccess: (brawlhallaId: number) => readLastRankedSuccess(database, brawlhallaId),
   }
 }
-
-export type PostgresRankedCoverage = ReturnType<typeof createPostgresRankedCoverage>

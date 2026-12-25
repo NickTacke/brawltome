@@ -1,9 +1,9 @@
+import type { Transaction } from '@brawltome/foundation'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import type { ClanEffectPreparation, ClanRefreshEffect, RefreshEffectState } from '../domain/refresh-effect'
 import { effectPreparation } from '../domain/refresh-effect'
 import { refreshEffects } from './tables'
-import type { Transaction } from './transaction'
 
 // the lease is judged by the database clock, the one that also expires it
 const isLeaseActive = sql<boolean>`${refreshEffects.revokedAt} IS NULL AND ${refreshEffects.leaseExpiresAt} > clock_timestamp()`

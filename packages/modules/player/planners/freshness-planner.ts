@@ -1,9 +1,11 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
-import type { FreshnessAttempt, RefreshRequestDemand } from '../jobs/recently-viewed-refreshes'
+import type { FreshnessAttempt } from '../jobs/recent-refresh-attempts'
+import type { RefreshRequestDemand } from '../jobs/recently-viewed-refreshes'
 import type { SourceUsage } from './player-name-verification'
 import { sourceBudgetOpen } from './player-name-verification'
 import { requirePlayerRefreshHistory } from './player-refresh-history'
+import { recorder } from './recorder'
 
 const hourMs = 60 * 60 * 1000
 const dayMs = 24 * hourMs
@@ -30,15 +32,9 @@ export function readFreshnessPlannerConfig(env: Record<string, string | undefine
     throw new Error('FRESHNESS_PLANNER_ENABLED must be true or false')
   }
 
-  const maxUsageRatio = env.FRESHNESS_V0_MAX_USAGE_RATIO === undefined ? 0.5 : Number(env.FRESHNESS_V0_MAX_USAGE_RATIO)
-
-  if (!Number.isFinite(maxUsageRatio) || maxUsageRatio <= 0 || maxUsageRatio > 0.8) {
-    throw new Error('FRESHNESS_V0_MAX_USAGE_RATIO must be in (0, 0.8]')
-  }
-
   return {
     enabled: enabled === 'true',
-    maxUsageRatio,
+    maxUsageRatio: 0.5,
     batch: parseBoundedInteger(env.FRESHNESS_BATCH, { name: 'FRESHNESS_BATCH', fallback: 4, minimum: 1, maximum: 20 }),
     intervalMs: parseBoundedInteger(env.FRESHNESS_INTERVAL_MS, {
       name: 'FRESHNESS_INTERVAL_MS',
@@ -46,19 +42,8 @@ export function readFreshnessPlannerConfig(env: Record<string, string | undefine
       minimum: 5_000,
       maximum: 15 * 60 * 1000,
     }),
-    windowDays: parseBoundedInteger(env.FRESHNESS_WINDOW_DAYS, {
-      name: 'FRESHNESS_WINDOW_DAYS',
-      fallback: 14,
-      minimum: 1,
-      maximum: viewRetentionDays,
-    }),
-    refreshIntervalMs:
-      parseBoundedInteger(env.FRESHNESS_REFRESH_HOURS, {
-        name: 'FRESHNESS_REFRESH_HOURS',
-        fallback: 12,
-        minimum: 1,
-        maximum: 7 * 24,
-      }) * hourMs,
+    windowDays: 14,
+    refreshIntervalMs: 12 * hourMs,
   }
 }
 
@@ -148,6 +133,7 @@ export function createFreshnessPlanner(deps: {
   now?: () => number
 }) {
   const now = deps.now ?? Date.now
+  const record = recorder(deps.telemetry)
 
   // attempt history must cover the longest cooldown, not just the demand window, or a short window would let a player's
   // older planned or failed attempt drop out and queue them again early
@@ -161,18 +147,6 @@ export function createFreshnessPlanner(deps: {
 
   let nextRunAt = 0
   let nextTrimAt = 0
-
-  const record = (write: (active: Telemetry) => void) => {
-    if (!deps.telemetry) {
-      return
-    }
-
-    try {
-      write(deps.telemetry)
-    } catch {
-      return
-    }
-  }
 
   async function plan(): Promise<number> {
     if (now() >= nextTrimAt) {

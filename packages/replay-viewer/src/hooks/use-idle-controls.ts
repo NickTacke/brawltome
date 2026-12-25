@@ -25,8 +25,8 @@ function hasMoved(from: Spot | null, event: PointerEvent): boolean {
   return from === null || from.x !== event.screenX || from.y !== event.screenY
 }
 
-// says when the controls over a playing fullscreen stage can go: nothing moved, pressed or typed for a moment, and no
-// menu open. isWatching is false while they have to stay
+// says when the controls over a playing fullscreen stage can go: nothing moved, pressed or typed for a moment, no menu
+// open and no clip being picked. isWatching is false while they have to stay
 export function useIdleControls(rootRef: RefObject<HTMLElement | null>, isWatching: boolean): IdleControls {
   const [isIdle, setIdle] = useState(false)
   const [isWaking, setWaking] = useState(false)
@@ -43,9 +43,9 @@ export function useIdleControls(rootRef: RefObject<HTMLElement | null>, isWatchi
     let isHeld = false
 
     const rest = () => {
-      const isMenuOpen = Boolean(rootRef.current?.querySelector('.btv-menu-panel'))
+      const isInUse = Boolean(rootRef.current?.querySelector('.btv-menu-panel, .btv-save-line[data-part="clip"]'))
 
-      if (isHeld || isMenuOpen) {
+      if (isHeld || isInUse) {
         timer = setTimeout(rest, IDLE_MS)
 
         return

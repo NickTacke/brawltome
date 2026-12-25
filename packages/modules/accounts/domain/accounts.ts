@@ -31,7 +31,6 @@ export type AccountAuthentication =
       status: 'signedIn'
       account: Account
       expiresAt: Date
-      extended: boolean
     }
 
 export interface AccountSignIn {
@@ -173,14 +172,14 @@ export function createAccounts({
       }
 
       if (current.expiresAt.getTime() - checkedAt.getTime() >= SESSION_EXTEND_THRESHOLD_MS) {
-        return { status: 'signedIn', account: current.account, expiresAt: current.expiresAt, extended: false }
+        return { status: 'signedIn', account: current.account, expiresAt: current.expiresAt }
       }
 
       const expiresAt = new Date(checkedAt.getTime() + SESSION_TTL_MS)
 
       await store.extendSession(sessionId, expiresAt)
 
-      return { status: 'signedIn', account: current.account, expiresAt, extended: true }
+      return { status: 'signedIn', account: current.account, expiresAt }
     },
 
     async signOut(sessionToken) {

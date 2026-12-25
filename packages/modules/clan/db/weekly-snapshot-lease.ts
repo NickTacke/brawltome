@@ -1,7 +1,6 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import type { HeldLease } from '@brawltome/queue'
 import { acquireActiveLeaseInTransaction } from '@brawltome/queue'
-import type { Transaction } from './transaction'
 
 export type WeeklySnapshotWriteResult<Result> = Result | 'lease-lost'
 

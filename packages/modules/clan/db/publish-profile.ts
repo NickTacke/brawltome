@@ -1,4 +1,4 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { eq, sql } from 'drizzle-orm'
 import type { ClanProfileWrite } from '../domain/guild-stats'
 import type { ClanProvenance } from '../domain/provenance'
@@ -9,7 +9,6 @@ import { ensureClanIdentity } from './ensure-clan-identity'
 import { excluded } from './excluded'
 import { checkRefreshEffect, requireRefreshEffectApplied } from './refresh-effect-fence'
 import { profileState, profiles } from './tables'
-import type { Transaction } from './transaction'
 
 export type ProfilePublication = {
   profile: ClanProfileWrite

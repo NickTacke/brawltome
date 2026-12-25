@@ -3,6 +3,7 @@ import type { AccountError } from '../components/account/account-errors'
 import { accountErrorMessage, parseAccountError } from '../components/account/account-errors'
 import { SignedInPage } from '../components/account/SignedInPage'
 import { SignedOutPanel } from '../components/account/SignedOutPanel'
+import { LoadError } from '../components/page-message/LoadError'
 import { getAccount } from '../server/account'
 
 export const Route = createFileRoute('/account')({
@@ -18,17 +19,8 @@ export const Route = createFileRoute('/account')({
   component: AccountRoute,
 })
 
-// a fixed message, the error itself is for the server log
 function AccountLoadError() {
-  return (
-    <div className="py-16">
-      <h1 className="text-heading font-semibold">Your account couldn't be loaded</h1>
-      <p className="mt-2 text-soft">Something went wrong on our side. It's usually back in a moment.</p>
-      <a href="/account" className="mt-4 inline-block text-primary underline underline-offset-4">
-        Try again
-      </a>
-    </div>
-  )
+  return <LoadError title="Your account couldn't be loaded" />
 }
 
 function AccountRoute() {

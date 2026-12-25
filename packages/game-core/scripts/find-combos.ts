@@ -2,8 +2,8 @@
 // and doesn't steer is the easiest there is, so a true one here is a candidate and not yet a proof
 //   bun scripts/find-combos.ts <folder or address of a game's files> [weapon] [damage]
 import type { Input, Press, StringSoFar } from '../src'
-import { buttonsOf, createStringCounter, openGame, play } from '../src'
-import { folderFiles, urlFiles } from '../src/node'
+import { buttonsOf, createStringCounter, openGame, play, urlFiles } from '../src'
+import { folderFiles } from '../src/node'
 
 const [source, weapon = 'Hammer', damage = '0'] = process.argv.slice(2)
 
@@ -45,6 +45,7 @@ const inAir = (['nair', 'sair', 'dair', 'rec', 'gp'] satisfies Input[]).flatMap(
 )
 
 const game = await openGame(URL.canParse(source) ? urlFiles(source) : folderFiles(source))
+
 const start = { 1: { weapon }, 2: { damage: Number(damage) } }
 
 function stringOf(presses: Press[]): StringSoFar | undefined {

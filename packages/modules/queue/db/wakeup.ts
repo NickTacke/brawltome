@@ -1,5 +1,5 @@
+import type { Transaction } from '@brawltome/foundation'
 import { sql } from 'drizzle-orm'
-import type { Transaction } from './transaction'
 
 export const wakeupChannel = 'refresh_operations_wakeup'
 

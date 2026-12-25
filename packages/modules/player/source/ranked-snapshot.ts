@@ -1,5 +1,7 @@
 import type { RankedValues } from '../domain/ranked-observation'
 import type { V0RankedSnapshot } from '../domain/ranked-profile'
+import type { RecordValue } from './snapshot-values'
+import { array, integer, record } from './snapshot-values'
 
 const REGION_BY_ID: ReadonlyMap<number, string> = new Map([
   [2, 'US-E'],
@@ -14,37 +16,6 @@ const REGION_BY_ID: ReadonlyMap<number, string> = new Map([
 ])
 
 const PLAYER_REGIONS: ReadonlySet<string> = new Set(REGION_BY_ID.values())
-const INT32_MAX = 2_147_483_647
-
-type RecordValue = Record<string, unknown>
-
-function isRecordValue(value: unknown): value is RecordValue {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function record(value: unknown, path: string): RecordValue {
-  if (!isRecordValue(value)) {
-    throw new Error(`${path} must be an object`)
-  }
-
-  return value
-}
-
-function array(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) {
-    throw new Error(`${path} must be an array`)
-  }
-
-  return value
-}
-
-function integer(value: unknown, path: string, minimum = 0): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > INT32_MAX) {
-    throw new Error(`${path} must be an integer between ${minimum} and ${INT32_MAX}`)
-  }
-
-  return value
-}
 
 function stringValue(value: unknown, path: string): string {
   if (typeof value !== 'string') {

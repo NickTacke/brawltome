@@ -1,4 +1,4 @@
-import { isSourceRecord, parseDecimal, parseSourceDate, parseText } from './source-values'
+import { isSourceRecord, parseDecimal, parseSourceDate, parseText, withoutNulCharacters } from './source-values'
 
 export type ClanProfileWrite = {
   clanId: number
@@ -23,7 +23,9 @@ function parseTags(value: unknown): string[] {
   return value
 }
 
-export function parseGuildStats(payload: unknown, clanId: number): ClanProfileWrite {
+export function parseGuildStats(source: unknown, clanId: number): ClanProfileWrite {
+  const payload = withoutNulCharacters(source)
+
   if (!isSourceRecord(payload) || payload.guild_id !== clanId) {
     throw new Error('guild stats payload has an unexpected guild ID')
   }

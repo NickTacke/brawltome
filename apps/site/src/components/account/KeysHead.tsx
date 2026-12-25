@@ -1,4 +1,4 @@
-import { MAX_API_KEYS } from '@brawltome/contracts'
+import { MAX_API_KEYS } from '@brawltome/contracts/limits'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import type { RefObject } from 'react'
 import { buttonStyle, quietButtonStyle, sectionTitleStyle } from './account-styles'
