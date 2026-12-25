@@ -95,6 +95,7 @@ export {
   sourceBudgetOpen,
 } from './planners/player-name-verification'
 export { createRankedCoveragePlanner } from './planners/ranked-coverage-planner'
+export { createRefreshEffectPruner } from './planners/refresh-effect-pruner'
 export { refreshCanonicalCareerPlayer } from './refresh/career-section'
 export { requestInteractivePlayerRefresh } from './refresh/interactive-refresh'
 export { refreshCanonicalRankedPlayer } from './refresh/ranked-section'

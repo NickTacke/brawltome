@@ -28,7 +28,7 @@ type Told = { attacker: number; damage: number; lead: Lead; damageFrom?: number;
 
 // a match of one opening after another, each a single hit
 function storyOf(told: Told[], kos: StoryKo[] = []): MatchStory {
-  const openings = told.map(({ attacker, damage, damageFrom = 0, code = 'nlight' }, index): StoryOpening => {
+  const openings = told.map(({ attacker, damage, damageFrom = 0, code = 'nLight' }, index): StoryOpening => {
     const hits = [{ code, weapon: 'Sword', damage, offsetMs: 0, isTrue: false }]
     const startMs = 2000 + index * 1000
 
@@ -71,7 +71,7 @@ function storyOf(told: Told[], kos: StoryKo[] = []): MatchStory {
 }
 
 function koOf(victim: number, killer: number | null, damage: number, isByTeammate = false): StoryKo {
-  const ko = { timeMs: 30_000, victim, killer, isByTeammate, damage, code: 'sd', weapon: null }
+  const ko = { timeMs: 30_000, victim, killer, isByTeammate, damage, code: 'SD', weapon: null }
 
   return { ...ko, opening: null, lastOpening: null, flightFromMs: 29_000 }
 }
@@ -141,7 +141,7 @@ describe('what to fix', () => {
 
     expect(others).toMatchObject([{ key: 'lost-air', count: 1, damage: 40, note: null }])
     expect(fix).toMatchObject({ key: 'lost-attacking', title: 'Hit while attacking', count: 3, damage: 60 })
-    expect(fix?.moves).toEqual([{ hit: expect.objectContaining({ code: 'gp', weapon: 'RocketLance' }), count: 2 }])
+    expect(fix?.moves).toEqual([{ hit: expect.objectContaining({ code: 'GP', weapon: 'RocketLance' }), count: 2 }])
     expect(fix?.moments.map(({ damage }) => damage)).toEqual([30, 20, 10])
   })
 
@@ -190,9 +190,9 @@ describe('what worked', () => {
     const got = (code: string, damage: number, lead = leadOf('free')) => ({ attacker: 1, damage, lead, code })
 
     const story = storyOf([
-      got('slight', 10),
-      got('dair', 30),
-      got('slight', 12),
+      got('sLight', 10),
+      got('dAir', 30),
+      got('sLight', 12),
       got('rec', 60, leadOf('whiff', 'Axe side light')),
     ])
 
@@ -203,8 +203,8 @@ describe('what worked', () => {
     expect(second).toMatchObject({ key: 'won-ground', title: 'Caught on the ground', count: 3, damage: 52 })
 
     expect(second?.moves.map(({ hit, count }) => [hit.code, count])).toEqual([
-      ['slight', 2],
-      ['dair', 1],
+      ['sLight', 2],
+      ['dAir', 1],
     ])
 
     expect(second?.moments.map(({ damage }) => damage)).toEqual([30, 12, 10])
@@ -230,6 +230,16 @@ describe('what worked', () => {
     )
 
     expect(readWins(story, 1).map(({ key }) => key)).toEqual(['won-ground'])
+  })
+
+  test('says of the stocks taken that their openings are listed above too', () => {
+    const story = readMatchStory(readInsights('duel-a'))
+
+    for (const { slot } of story.players) {
+      for (const { key, isCountedElsewhere } of readWins(story, slot)) {
+        expect(isCountedElsewhere).toBe(key === 'kos')
+      }
+    }
   })
 
   test('calls them KOs in a timed match, which has no stocks', () => {
@@ -303,8 +313,11 @@ describe('the moves a player pressed', () => {
       for (const player of story.players) {
         const weapons = readUsedWeapons(story, player)
         const played = new Set(weapons.flatMap(({ moves }) => moves.flatMap(({ moments }) => moments)))
+
         // a bot flies in on its own, nobody pressed it
-        const won = momentsWonBy(story, player.slot).filter(({ hits }) => hits.some(({ code }) => code !== 'botflyby'))
+        const won = momentsWonBy(story, player.slot).filter(({ hits }) =>
+          hits.some(({ weapon }) => weapon !== 'SpawnBotFlyby'),
+        )
 
         expect(won.filter((moment) => !played.has(moment)).map(({ key }) => key)).toEqual([])
       }
@@ -337,16 +350,16 @@ describe('the clip of a moment', () => {
 
 describe('what led to a hit, in words', () => {
   test('is said of the player who was hit', () => {
-    expect(leadWords(leadOf('whiff', 'Rocket Lance side air'), 'own')).toBe('Whiffed sair')
-    expect(leadWords(leadOf('swing', 'Sword ground pound'), 'own')).toBe('gp got beaten')
+    expect(leadWords(leadOf('whiff', 'Rocket Lance side air'), 'own')).toBe('Whiffed sAir')
+    expect(leadWords(leadOf('swing', 'Sword ground pound'), 'own')).toBe('GP got beaten')
     expect(leadWords(leadOf('free', 'jumped', true), 'own')).toBe('After a jump')
     expect(leadWords(leadOf('dodge', 'on the spot'), 'own')).toBe('Spot dodged')
     expect(leadWords(null, 'own')).toBe('')
   })
 
   test('is said of the enemy for a hit the player landed', () => {
-    expect(leadWords(leadOf('whiff', 'Axe neutral air'), 'theirs')).toBe('Punished their nair')
-    expect(leadWords(leadOf('swing', 'Axe down light'), 'theirs')).toBe('Beat their dlight')
+    expect(leadWords(leadOf('whiff', 'Axe neutral air'), 'theirs')).toBe('Punished their nAir')
+    expect(leadWords(leadOf('swing', 'Axe down light'), 'theirs')).toBe('Beat their dLight')
     expect(leadWords(leadOf('free'), 'theirs')).toBe('Clean hit')
   })
 

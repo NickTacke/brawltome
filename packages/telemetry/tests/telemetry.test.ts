@@ -111,6 +111,111 @@ describe('telemetry foundation', () => {
     })
   })
 
+  async function isLogged(name: string): Promise<boolean> {
+    const sink = createMemorySink()
+    const telemetry = createTelemetry({ service: 'test', sink, drainIntervalMs: 0 })
+
+    telemetry.logger.info('attribute', { [name]: 1 })
+    await telemetry.flush(50)
+
+    return sink.records[0]?.attributes?.[name] === 1
+  }
+
+  test.each([
+    'skippedGuilds',
+    'pagesSkipped',
+    'skipped',
+    'pages_skipped',
+    'storedGuilds',
+    'pagesRead',
+    'remainingCalls',
+    'durationMs',
+    'operationId',
+    'timelineKey',
+    'viewport',
+  ])('logs the harmless attribute %s', async (name) => {
+    expect(await isLogged(name)).toBe(true)
+  })
+
+  test.each([
+    'ip',
+    'IP',
+    'ips',
+    'ipv4',
+    'ipAddress',
+    'iPAddress',
+    'IPAddress',
+    'clientIp',
+    'clientIP',
+    'clientIPs',
+    'clientip',
+    'clientipaddress',
+    'client_ip',
+    'client-ip',
+    'client.ip',
+    'remote_ip',
+    'remoteIp',
+    'taskIp',
+    'taskip',
+    'hashIp',
+    'x-real-ip',
+    'cf-connecting-ip',
+    'CF_CONNECTING_IP',
+    'skippedIp',
+    'skipped_ip',
+    'skippedip',
+    'ipSkipped',
+    'ipskipped',
+    'participantsIp',
+    'participantsip',
+    'token',
+    'tokens',
+    'accessToken',
+    'accesstoken',
+    'access_token',
+    'refreshTokens',
+    'ACCESS_TOKEN',
+    'skippedToken',
+    'url',
+    'URL',
+    'urls',
+    'callbackUrl',
+    'callbackURL',
+    'callbackurl',
+    'callback_url',
+    'hourlyUrl',
+    'hourlyurl',
+    'body',
+    'requestBody',
+    'request_body',
+    'responsebody',
+    'payload',
+    'header',
+    'requestHeaders',
+    'authorization',
+    'proxyAuthorization',
+    'cookie',
+    'setCookie',
+    'set-cookie',
+    'sessionCookies',
+    'secret',
+    'clientSecret',
+    'internal_secret',
+    'password',
+    'userPassword',
+    'apiKey',
+    'APIKey',
+    'apikey',
+    'api_key',
+    'api-key',
+    'x-api-key',
+    'userAgent',
+    'useragent',
+    'user_agent',
+  ])('never logs the private attribute %s', async (name) => {
+    expect(await isLogged(name)).toBe(false)
+  })
+
   test('keeps redacted messages but exposes allow-listed error codes and HTTP statuses', async () => {
     const sink = createMemorySink()
     const telemetry = createTelemetry({ service: 'test', sink, drainIntervalMs: 0 })
@@ -726,6 +831,22 @@ describe('telemetry foundation', () => {
 
     // only mode and region fold into other, an unknown outcome still drops the series
     expect(telemetry.stats().seriesDropped).toBe(1)
+  })
+
+  test('counts planner failures under the names it is given and the rest as other', () => {
+    const telemetry = createTelemetry({ service: 'operations-worker', plannerNames: ['freshness'], drainIntervalMs: 0 })
+
+    telemetry.metrics.add('worker_planner_failures_total', 1, { planner: 'freshness' })
+    telemetry.metrics.add('worker_planner_failures_total', 2, { planner: 'unlisted' })
+
+    const failures = telemetry.metrics.snapshot().find(({ name }) => name === 'worker_planner_failures_total')
+
+    expect(failures?.series.map(({ labels, value }) => ({ labels, value }))).toEqual([
+      { labels: { planner: 'freshness' }, value: 1 },
+      { labels: { planner: 'other' }, value: 2 },
+    ])
+
+    expect(telemetry.stats().seriesDropped).toBe(0)
   })
 
   test('counts desktop requests, lobby cards and refreshes, and drops labels it does not know', () => {

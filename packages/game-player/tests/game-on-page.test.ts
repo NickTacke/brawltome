@@ -2,8 +2,12 @@ import { afterAll, beforeAll, expect, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { createGamesOnPage } from '../src/player/game-on-page'
 
+// the page's own of a test have no bodies that come in pieces
+const natives = { AbortController, Response, WritableStream }
+
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/learn' })
+  Object.assign(globalThis, natives)
 })
 
 afterAll(async () => {
@@ -14,13 +18,14 @@ function openPage() {
   const opened: string[] = []
   const close = mock()
   const signals: AbortSignal[] = []
+  const loadedPercent = mock(() => 0)
 
   const games = createGamesOnPage({
     closeAfterMs: 5,
     openShared: (address) => {
       opened.push(address)
 
-      return { load: mock(), take: mock(), close }
+      return { load: mock(), take: mock(), close, loadedPercent }
     },
     loadArt: (_address, signal) => {
       signals.push(signal)
@@ -29,7 +34,7 @@ function openPage() {
     },
   })
 
-  return { games, opened, close, signals }
+  return { games, opened, close, signals, loadedPercent }
 }
 
 test('one address is one game, however it is written', () => {
@@ -39,6 +44,58 @@ test('one address is one game, however it is written', () => {
   games.join('http://site.test/games/11.00/')
 
   expect(opened).toEqual(['http://site.test/games/11.00/'])
+})
+
+test('the files of the game come in once, and one that fails is left to the game', async () => {
+  const { games } = openPage()
+  const asked: string[] = []
+  const nativeFetch = globalThis.fetch
+
+  Object.assign(globalThis, {
+    fetch: async (url: string) => {
+      asked.push(url)
+
+      return new Response(null, { status: url.endsWith('.wasm') ? 503 : 200 })
+    },
+  })
+
+  // nor after somebody wanted to play
+  const early = games.join('/11.01')
+
+  await early.finishPreload()
+  early.preload()
+
+  const [first, second] = [games.join('/11.00'), games.join('/11.00')]
+
+  first.preload()
+  second.preload()
+  await second.finishPreload()
+  globalThis.fetch = nativeFetch
+
+  expect(asked).toEqual(['http://site.test/11.00/game.json', 'http://site.test/11.00/game.wasm'])
+})
+
+test('says how much of the game is in, wherever it came in', async () => {
+  const { games, loadedPercent } = openPage()
+  const nativeFetch = globalThis.fetch
+  const page = games.join('/11.00')
+  // no runs, so the header is the whole of it
+  const save = new Uint8Array(new Uint32Array([1, 0]).buffer)
+
+  Object.assign(globalThis, { fetch: async (url: string) => new Response(url.endsWith('save.bin') ? save : 'x') })
+  page.preload()
+  expect(page.loadedPercent()).toBe(0)
+
+  await page.finishPreload()
+  globalThis.fetch = nativeFetch
+
+  // the game reads the same files again
+  loadedPercent.mockReturnValue(30)
+  expect(page.loadedPercent()).toBe(100)
+
+  const other = games.join('/11.01')
+
+  expect(other.loadedPercent()).toBe(30)
 })
 
 test('art still on its way stops with the game', async () => {

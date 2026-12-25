@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { slotColour } from '../../match-styles'
-import { weaponImageUrl } from '../../modules/weapon-image'
-import { weaponLabel } from '../../weapon-label'
+import { WeaponIcon } from '../../WeaponIcon'
 import type { Clip } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
 import { chipHeight, chipWidthOf, countOf, measureChip, tightTreeSizes, treeSizes } from '../strings/chip-size'
@@ -38,9 +37,7 @@ function Move({ move, slot, clips }: MoveProps) {
         className={`flex h-full items-center gap-1.5 px-2 text-[15px] font-semibold ${hasLanded ? 'text-strong' : 'text-soft'}`}
         style={{ width: chipWidthOf(node, hasWeaponIcon), background: hasLanded ? chipColour(slot) : missColour }}
       >
-        {hasWeaponIcon ? (
-          <img src={weaponImageUrl(node.weapon)} alt={weaponLabel(node.weapon)} className="size-4 object-contain" />
-        ) : null}
+        {hasWeaponIcon ? <WeaponIcon weapon={node.weapon} className="size-4" /> : null}
         {node.code}
       </span>
       <span className="text-soft">{countOf(node, depth)}</span>
