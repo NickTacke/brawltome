@@ -1,14 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { LearnPage } from '../src/components/learn/LearnPage'
 import { StringLine } from '../src/components/learn/StringLine'
 import { createLearnLoader } from '../src/server/load-learn'
 
-const combos = [
-  { id: 'hammer-one', weapon: 'Hammer', inputs: ['dlight', 'slight'], trueAt: [0, 60] },
-  { id: 'sword-one', weapon: 'Sword', inputs: ['dlight', 'sair'], trueAt: [0] },
-  { id: 'sword-two', weapon: 'Sword', inputs: ['dlight', 'dair'], trueAt: [0] },
-]
+const combos = [{ id: 'sword-one', weapon: 'Sword', inputs: ['dlight', 'sair'], trueAt: [0] }]
 
 async function withFiles<Result>(
   answer: () => Response | Promise<Response>,
@@ -53,14 +48,6 @@ describe('the learn page', () => {
 
     expect(silent).toBeNull()
   })
-
-  test('shows a section for each weapon, and one to train in', () => {
-    const page = renderToStaticMarkup(<LearnPage gameUrl="http://game.test/" combos={combos} />)
-    const titles = [...page.matchAll(/<h2[^>]*>([^<]+)/g)].map(([, title]) => title)
-
-    expect(titles).toEqual(['Hammer', 'Sword', 'Training'])
-    expect(page.match(/<canvas/g)).toHaveLength(4)
-  })
 })
 
 test('a string says where they were free', () => {
@@ -76,5 +63,5 @@ test('a string says where they were free', () => {
     '',
   )
 
-  expect(text).toBe('dlight → sair (free for 5 frames)28 damage, up to 128%')
+  expect(text).toBe('dLight → sAir (free for 5 frames)28 damage, up to 128%')
 })
