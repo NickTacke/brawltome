@@ -88,3 +88,23 @@ test('a string plays on to the KO that came of it, also one on the second enemy'
   expect(kosOfString(own, string)).toEqual([ko])
   expect(clipOfString(own, string)).toMatchObject({ ko, endMs: ko.timeMs, slots: [1, 2, 4], damage: 80 })
 })
+
+test('a greatsword string stays apart on two enemies, though its hits are written alike', () => {
+  const hitOf = (move: string, offsetMs: number) => ({
+    code: 'sLight',
+    move,
+    weapon: 'Greatsword',
+    damage: 10,
+    offsetMs,
+    isTrue: false,
+  })
+
+  const first = { ...openingOf(1, [], 10), hits: [hitOf('Side light', 0)] }
+  const second = { ...openingOf(1, [], 10), target: 3, startMs: first.startMs + 400, hits: [hitOf('Side bridge', 0)] }
+  const [string] = readStrings({ ...story, openings: [first, second] }, 1)
+
+  expect(string?.hits.map(({ move, damage }) => [move, damage])).toEqual([
+    ['Side light', 10],
+    ['Side bridge', 10],
+  ])
+})

@@ -25,6 +25,12 @@ const moveShapes: Array<[RegExp, string]> = [
 // a greatsword string after its opener, as in `SNBridge` or `NN2Ender`: the last direction is the hit's own
 const greatswordString = /([NSD])\d*(?:GC)?(?:Bridge|Ender)$/
 
+// tells the hits of a greatsword string apart, which are all written as the light attack that was pressed. empty for any
+// other move
+export function stringPartOf(move: string): string {
+  return greatswordString.exec(move)?.[0] ?? ''
+}
+
 // a weapon or item in flight is cast by the game, not pressed
 const thrownObject = /Thrown|Explode/
 
@@ -51,12 +57,13 @@ export function castCode(cast: string): string | null {
 // what hit someone always has a name: a gadget goes by what it is, a weapon in flight is a throw, two hits meeting a
 // clash, and a move no rule knows keeps its own
 export function hitCode(move: string, weapon: string): string {
-  if (isGadget(weapon)) {
-    return weaponLabel(weapon)
-  }
-
+  // the game names no weapon for it
   if (move.startsWith('Clash')) {
     return 'Clash'
+  }
+
+  if (isGadget(weapon)) {
+    return weaponLabel(weapon)
   }
 
   return thrownObject.test(move) ? 'Throw' : (castCode(move) ?? move.toLowerCase())

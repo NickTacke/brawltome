@@ -3,7 +3,15 @@ import { placedSidesOf } from '../places'
 import { insightCode } from './replay/cast-code'
 import type { TeamHit } from './replay/team-hits'
 
-export type StoryHit = { code: string; weapon: string; damage: number; offsetMs: number; isTrue: boolean }
+export type StoryHit = {
+  code: string
+  // the insights' name, which still tells the hits of a greatsword string apart when their codes are the same
+  move?: string
+  weapon: string
+  damage: number
+  offsetMs: number
+  isTrue: boolean
+}
 
 // one opening: the first hit and every hit that followed it
 export type StoryOpening = {
@@ -89,6 +97,7 @@ function readOpenings(insights: Insights): StoryOpening[] {
     damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
       code: insightCode(hit.move, hit.weapon),
+      move: hit.move,
       weapon: hit.weapon,
       damage: hit.damage,
       offsetMs: hit.offsetMs,

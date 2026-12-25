@@ -30,7 +30,7 @@ describe('a move as players write it', () => {
   })
 
   test('is a clash when two hits met', () => {
-    expect(hitCode('ClashHeavy', 'Sword')).toBe('Clash')
+    expect(hitCode('ClashHeavy', 'null')).toBe('Clash')
   })
 
   test('keeps its own name when no rule knows it', () => {
