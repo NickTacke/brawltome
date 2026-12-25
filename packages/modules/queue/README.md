@@ -57,6 +57,7 @@ Everything other packages may import is exported from `index.ts`:
 - `acceptOperation`, `reserveForAdmission`, `activateReserved`, `activateAdmitted`, `rejectReserved`, `rejectExpired`,
   `rewritePendingOperation`: for writing work
 - `findActiveOperation`, `findActiveOperationDetails`, `countActive`, `readAttemptHistory`: for reading it
+- `findPrunedOperations`: which operations are gone, for an owner that keeps rows per operation in its own tables
 - `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the module that owns the job,
   with `FixedSchedule<Payload>`, the shape an owner builds its schedule types on
 - `succeededRetention`: the retention windows of the worker's jobs, for the retention planner

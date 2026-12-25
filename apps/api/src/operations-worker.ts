@@ -36,6 +36,7 @@ import {
   createRankedCoveragePlanner,
   createRankedCoverageRefreshes,
   createRecentlyViewedRefreshes,
+  createRefreshEffectPruner,
   createSeasonRatingsReader,
   createSteamPlayerEvidenceResolver,
   readPlayerConfig,
@@ -477,6 +478,7 @@ const planners = createPlanners({
   hourlyGames: createHourlyGamesRecorder(databases.main),
   ladderDays: createLadderDayRecorder(databases.main),
   operationRetention: operationRetentionPlanner,
+  refreshEffects: createRefreshEffectPruner(databases.main),
   schedules: {
     store: {
       leaderboard: (schedule) => reconcileLeaderboardSchedule(databases.main, schedule),
