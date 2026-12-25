@@ -1,7 +1,7 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
 import { useMemo, useState } from 'react'
 import { formatDamage } from '../../match-format'
-import { weaponImageUrl } from '../../modules/weapon-image'
+import { WeaponIcon } from '../../WeaponIcon'
 import { weaponLabel } from '../../weapon-label'
 import type { Clip } from '../clips/clip'
 import { clipOfString } from '../clips/clip'
@@ -35,12 +35,12 @@ type WeaponMovesProps = { used: UsedWeapon; slot: number; story: MatchStory }
 
 // a weapon with the damage it did, and every move pressed with it
 function WeaponMoves({ used, slot, story }: WeaponMovesProps) {
-  const { weapon, isWeapon, damage, moves } = used
+  const { weapon, damage, moves } = used
 
   return (
     <div>
       <h3 className="flex items-center gap-2.5">
-        {isWeapon ? <img src={weaponImageUrl(weapon)} alt="" className="size-7 object-contain" /> : null}
+        <WeaponIcon weapon={weapon} className="size-7" isDecorative />
         <span className="text-lg font-bold text-strong">{weaponLabel(weapon)}</span>
         {damage > 0 ? <span className="text-soft tabular-nums">{formatDamage(damage)} damage</span> : null}
       </h3>

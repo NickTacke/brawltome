@@ -1,8 +1,7 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
 import { keepFieldFocus } from '../../../search/keep-field-focus'
 import { LegendMark } from '../../LegendMark'
-import { weaponImageUrl } from '../../modules/weapon-image'
-import { weaponIconName } from '../../weapon-icon'
+import { WeaponIcon } from '../../WeaponIcon'
 import type { SearchOption } from './search-option'
 
 type SearchTokenProps = { option: SearchOption; players: SummaryPlayer[]; onRemove: () => void }
@@ -13,9 +12,7 @@ export function SearchToken({ option, players, onRemove }: SearchTokenProps) {
 
   return (
     <span className="flex h-6 min-w-0 shrink-0 items-center gap-1 rounded bg-white/[0.14] pl-1.5 text-[0.8125rem] leading-none font-semibold text-strong">
-      {option.weapon && weaponIconName(option.weapon) ? (
-        <img src={weaponImageUrl(option.weapon)} alt="" className="size-4 object-contain" />
-      ) : null}
+      {option.weapon ? <WeaponIcon weapon={option.weapon} className="size-4" isDecorative /> : null}
       {player ? <LegendMark player={player} slot={player.slot} className="size-4 rounded-sm" isDecorative /> : null}
       <span className="max-w-28 truncate py-1">{option.label}</span>
       <button

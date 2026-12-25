@@ -2,8 +2,8 @@ import type { SummaryPlayer } from '@brawltome/contracts'
 import type { ReactNode } from 'react'
 import { keepFieldFocus } from '../../../search/keep-field-focus'
 import { LegendMark } from '../../LegendMark'
-import { weaponImageUrl } from '../../modules/weapon-image'
-import { weaponIconName } from '../../weapon-icon'
+import { WeaponIcon } from '../../WeaponIcon'
+import { weaponIconUrl } from '../../weapon-icon'
 import { weaponLabel } from '../../weapon-label'
 import { groundMoves } from './match-options'
 import type { MenuOption } from './menu-sections'
@@ -33,7 +33,7 @@ function WeaponTiles({ weapons, search }: { weapons: MenuOption[]; search: Searc
   const inHand = search.sections.moves[0]?.option.weapon
 
   return (
-    <div className="flex flex-wrap gap-2 p-3 pointer-coarse:gap-1.5">
+    <div className="flex flex-wrap gap-1 p-2.5">
       {weapons.map(({ option, isOn, count }) => (
         <button
           key={option.key}
@@ -41,13 +41,9 @@ function WeaponTiles({ weapons, search }: { weapons: MenuOption[]; search: Searc
           {...optionProps(option, isOn, search)}
           aria-label={`${option.label}, ${count}`}
           title={option.label}
-          className={`cursor-pointer rounded-md transition-opacity data-[active=true]:brightness-125 ${isOneOn && option.weapon !== inHand ? 'opacity-40 hover:opacity-100' : ''} ${isOn ? 'ring-2 ring-primary' : ''}`}
+          className={`cursor-pointer rounded-md p-1 transition-[background-color,opacity] hover:bg-white/[0.09] data-[active=true]:bg-white/[0.09] ${isOneOn && option.weapon !== inHand ? 'opacity-40 hover:opacity-100' : ''} ${isOn ? 'ring-2 ring-primary' : ''}`}
         >
-          <img
-            src={weaponImageUrl(option.weapon ?? '')}
-            alt=""
-            className="size-8 rounded-md object-contain pointer-coarse:size-10"
-          />
+          <WeaponIcon weapon={option.weapon ?? ''} className="size-7 pointer-coarse:size-8" isDecorative />
         </button>
       ))}
     </div>
@@ -61,14 +57,8 @@ function markOf({ weapon, slot, label }: SearchOption, players: SummaryPlayer[])
     return <LegendMark player={player} slot={player.slot} className="size-5 rounded" isDecorative />
   }
 
-  if (weapon && weaponIconName(weapon)) {
-    return (
-      <img
-        src={weaponImageUrl(weapon)}
-        alt={weaponLabel(weapon) === label ? '' : weaponLabel(weapon)}
-        className="size-5 rounded-sm object-contain"
-      />
-    )
+  if (weapon && weaponIconUrl(weapon)) {
+    return <WeaponIcon weapon={weapon} className="size-5" isDecorative={weaponLabel(weapon) === label} />
   }
 
   return <span className="size-5" />

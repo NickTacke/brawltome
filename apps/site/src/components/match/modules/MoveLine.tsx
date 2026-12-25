@@ -1,19 +1,14 @@
 import type { MoveRow } from '@brawltome/contracts'
 import { formatDamage } from '../match-format'
 import { moveCode } from '../review/move-notation'
-import { weaponLabel } from '../weapon-label'
+import { WeaponIcon } from '../WeaponIcon'
 import { landedShare } from './move-sorts'
-import { weaponImageUrl } from './weapon-image'
 
 export function MoveLine({ move }: { move: MoveRow }) {
   return (
     <div className="py-1.5">
       <div className="flex items-center gap-2 text-sm">
-        <img
-          src={weaponImageUrl(move.weapon)}
-          alt={weaponLabel(move.weapon)}
-          className="size-5 shrink-0 object-contain"
-        />
+        <WeaponIcon weapon={move.weapon} className="size-5" />
         <span className="min-w-0 flex-1 truncate numeric text-[0.8125rem] text-text" title={move.label}>
           {moveCode(move.label)}
         </span>
