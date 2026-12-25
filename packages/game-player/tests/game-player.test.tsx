@@ -264,6 +264,15 @@ test('a click from before the script was there plays, and leaves the keys to the
   expect(document.activeElement).toBe(document.body)
 })
 
+// happy-dom gives any button the focus, safari only gives a clicked one the focus when it has a tabindex
+test('the picture on the page from the server can take the focus of a click', () => {
+  const page = document.createElement('div')
+
+  page.innerHTML = renderToString(<GamePlayer gameUrl="http://game.test/server/" combo="sword-dlight-sair" />)
+
+  expect(page.querySelector('.btg-picture')?.getAttribute('tabindex')).toBe('0')
+})
+
 test('only a click on the picture plays before the script was there', async () => {
   await startAfter('http://game.test/early-nothing/', () => {})
   expect(stateNow()).toBe('watching')
