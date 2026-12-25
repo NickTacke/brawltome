@@ -206,7 +206,7 @@ export function MatchHeader({ insights, story, replayFile }: MatchHeaderProps) {
   return (
     <header className="max-lg:contents lg:@container">
       <div className="grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 max-lg:contents lg:grid lg:min-h-18 lg:py-1">
-        <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4 sideways:col-start-2 sideways:pt-3 sideways:pr-3 max-md:sideways:row-start-2 max-md:sideways:pt-0">
+        <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4 sideways:col-start-2 sideways:pt-3 sideways:pr-1 max-md:sideways:row-start-2 max-md:sideways:pt-0 sideways:text-balance sideways:**:whitespace-normal">
           <Venue insights={insights} />
         </div>
         <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4 sideways:col-span-1 sideways:col-start-2 sideways:row-start-2 max-md:sideways:row-start-3 sideways:border-b-0 sideways:pt-4 sideways:pr-3 sideways:pb-0">
