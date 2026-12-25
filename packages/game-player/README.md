@@ -12,9 +12,10 @@ import { GamePlayer } from '@brawltome/game-player'
 <GamePlayer gameUrl="https://games.example.com/11.00/" weapon="Hammer" opponent="dodges out" damage={60} />
 ```
 
-It loops the combo until someone clicks it. Then the game goes on from the same start, and says whether the combo
-landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back to the page, and R
-starts over. On a phone it only shows the combo.
+It loops the combo until someone clicks it. Then it stands still while the ring in its middle fills with the loading
+game, and the game goes on from the same start. The keys below light up as they get through the combo, and it says
+whether the combo landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back
+to the page, and R starts over. On a phone it only shows the combo.
 
 In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
 back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where
@@ -27,7 +28,8 @@ after a player's third knockout, or after about two minutes, as the match under 
 | --- | --- |
 | `gameUrl` | the address of the game's files, one for each patch |
 | `combo` | the id of a combo that address has; `loadCombos(gameUrl)` lists them. Without one it is free play |
-| `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X and C, and a controller, always work too |
+| `isPreloaded` | loads the game's files, about 21 MB, once the player shows something, so the first click starts sooner. Off by default, and never on a phone or for who asked their browser to save data |
+| `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X, C and V, and a controller, always work too |
 | `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |
 | `speed` | 1 is the game's own speed |
 | `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
@@ -48,12 +50,12 @@ Set these on the player or any parent.
 | `--btg-text`, `--btg-muted` | the text, and the text that matters less |
 | `--btg-background`, `--btg-radius` | behind the picture, and its corners |
 | `--btg-control` | the keys |
-| `--btg-accent` | the line around a player in use |
+| `--btg-accent` | the line around a player that has the keyboard's focus |
 | `--btg-good`, `--btg-bad` | a combo that landed, and one that dropped |
 
 ## One game for the whole page
 
-A game takes about 800 MB of memory while someone plays, so a page has one, however many players it shows. It loads at
+A game takes about 900 MB of memory while someone plays, so a page has one, however many players it shows. It starts at
 the first click, and each click after that hands it to another player. The rest loop a recording of a few hundred
 kilobytes. A player that is scrolled out of view does nothing. The game goes ten seconds after the last player did.
 
@@ -71,7 +73,7 @@ The files need `Access-Control-Allow-Origin` for the site. A site with a content
 ## Inside
 
 - `src/game/` is the game's own thread: how many steps a picture takes, the opponent, and the one game a page shares.
-- `src/combo/` loads the combos and says how a try went.
+- `src/combo/` loads the combos, counts how far a try got and says how it went.
 - `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
   between two steps.
 - `src/player/` ties those together on a canvas. `src/GamePlayer.tsx` is the component around it, with its parts in
