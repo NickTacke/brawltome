@@ -86,6 +86,7 @@ function UploaderMatches({ page, list, filter, refresh }: UploaderMatchesProps) 
           filter={filter}
           yourId={current === 'yours' ? (page.mine.player?.brawlhallaId ?? null) : null}
           loadedAt={page.loadedAt}
+          hasEveryones={current === 'yours' && lists.everyone.matches.length > 0}
         />
       )}
     </DropZone>

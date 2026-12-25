@@ -28,6 +28,7 @@ replays from old patches, and uploading.
   just show up.
   The visitor's own matches a search found stand in one run (`FoundList.tsx`). The api counts them on every page, so
   their number and record don't wait for Show more.
+  An empty list of their own leads to everyone's for the same queue and search, if that has some (`EmptyList.tsx`).
 - `older/` is the list of replays from before patch 10.09, for a visitor who uploaded any. Those name their players
   without ids, so `line-of.ts` reads them through nobody: the winners first, a score in neither side's colour, no links
   to profiles and no record. A line shows its patch, on the first one of a run. The api says with the visitor's uploads

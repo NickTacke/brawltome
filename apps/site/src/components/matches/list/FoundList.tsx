@@ -21,7 +21,8 @@ export function FoundList({ matches, found, yourId, now }: FoundListProps) {
     <ListSection
       id="found-matches"
       title={games === 1 ? '1 match' : `${games} matches`}
-      record={{ wins, losses: games - wins - draws }}
+      // one match has its result on its own line
+      record={games === 1 ? null : { wins, losses: games - wins - draws }}
     >
       <ul>
         {matches.map((match, place) => (

@@ -235,6 +235,29 @@ describe('the matches page', () => {
     expect(html).toContain('No 2v2 matches yet.')
   })
 
+  test('your list without matches leads to everyone’s, with the same queue and search', async () => {
+    const mine = { ...yourMatches, matches: [] }
+    const page = signedInPage({ mine })
+
+    const queue = await renderInRouter(<MatchesView page={page} filter={{ queue: 'ffa' }} />)
+    const search = await renderInRouter(<MatchesView page={page} filter={{ q: 'ember' }} />)
+
+    expect(queue).toMatch(/<a [^>]*href="\/matches\?[^"]*list=everyone[^>]*>Everyone’s FFA<\/a>/)
+    expect(search).toContain('>Everyone’s matches</a>')
+  })
+
+  test('and leads nowhere when everyone’s is as empty', async () => {
+    const nothing = { matches: [], nextCursor: null }
+    const page = signedInPage({ mine: { ...yourMatches, matches: [] }, recent: nothing })
+
+    for (const list of ['yours', 'everyone'] as const) {
+      const html = await renderInRouter(<MatchesView page={page} list={list} filter={{ queue: 'ffa' }} />)
+
+      expect(html).toContain('No FFA matches yet.')
+      expect(html).not.toContain('Everyone’s')
+    }
+  })
+
   test('with no matches yet, it shows where to drop replays and where the game keeps them', async () => {
     const mine = { ...yourMatches, record: emptyRecord, matches: [] }
     const recent = { matches: [], nextCursor: null }
@@ -321,6 +344,13 @@ describe('a search of the matches', () => {
     expect(await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)).toContain(
       '>1 match</h2>',
     )
+  })
+
+  test('has no record over a single match, whose line says how it went', async () => {
+    const mine = { ...yourMatches, found: { games: 1, wins: 0, draws: 0 } }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} filter={filter} />)
+
+    expect(html).not.toMatch(recordHtml(0, 1))
   })
 
   test('says so when nothing was found, and keeps the lists there are to pick', async () => {
