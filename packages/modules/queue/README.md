@@ -51,8 +51,7 @@ Everything other packages may import is exported from `index.ts`:
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
 - `createJobRegistry` and `runOneJob`: for the worker's dispatch
 - `runSections` and `waitForRenewal`: pieces a job can use to run
-- `decideSourceFailure`, `decideExecutionFailure`, `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what
-  happens when a job fails
+- `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what happens when a job fails
 - `readPayloadObject`, `isIntegerBetween`, `isOneOf` and the other payload helpers: for a job's `parsePayload`
 - `acceptOperation`, `reserveForAdmission`, `activateReserved`, `activateAdmitted`, `rejectReserved`, `rejectExpired`,
   `rewritePendingOperation`: for writing work

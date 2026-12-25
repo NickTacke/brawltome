@@ -39,12 +39,8 @@ import { indexSucceededOperations } from './migrations/0037-index-succeeded-oper
 
 export { type AcceptOperationInput, acceptOperation } from './db/accept-operation'
 export {
-  type ActivateAdmittedInput,
-  type ActivateReservedInput,
   activateAdmitted,
   activateReserved,
-  type RejectExpiredInput,
-  type RejectReservedInput,
   rejectExpired,
   rejectReserved,
 } from './db/activate-operation'
@@ -53,9 +49,7 @@ export { type DisableFixedScheduleInput, disableFixedSchedule } from './db/disab
 export {
   type ActiveOperation,
   type ActiveOperationDetails,
-  type CountActiveInput,
   countActive,
-  type FindActiveOperationInput,
   findActiveOperation,
   findActiveOperationDetails,
   findPrunedOperations,
@@ -66,19 +60,13 @@ export {
   type PostgresRefreshOperations,
   type RefreshOperationsDatabases,
 } from './db/postgres-queue'
-export {
-  type AttemptHistory,
-  type ReadAttemptHistoryInput,
-  readAttemptHistory,
-} from './db/read-attempt-history'
+export { readAttemptHistory } from './db/read-attempt-history'
 export {
   type FixedSchedule,
-  type ReconcileFixedScheduleInput,
   reconcileFixedSchedule,
 } from './db/reconcile-fixed-schedule'
 export {
   type ReconcileObservationWatermark,
-  type ReconcileResourceSchedulesInput,
   type ReconcileResourceSchedulesResult,
   type ResourceSchedule,
   reconcileResourceSchedules,
@@ -89,9 +77,6 @@ export { allSectionsCommitted, sectionCommitted } from './db/section-checkpoints
 export type { Transaction } from './db/transaction'
 export { validateAdmissionConfig } from './domain/admission'
 export {
-  type DeferCategory,
-  decideExecutionFailure,
-  decideSourceFailure,
   type FailureDecision,
   isSourceFailure,
   type RetryTimings,
@@ -123,7 +108,6 @@ export {
   type JobDefinition,
   type JobTools,
   type Lease,
-  type LeaseWatcher,
   type QueueWorker,
   type SourceAdmissionPort,
   type SourceAdmitter,
