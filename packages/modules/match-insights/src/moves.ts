@@ -1,4 +1,5 @@
 import type { MoveRow, WeaponRow } from '@brawltome/contracts'
+import type { ThrowEvent } from './line'
 import { counterKeyOf, counterLabel } from './move-names'
 import type { PlayerStats } from './player-stats'
 import type { Strike } from './strikes'
@@ -20,14 +21,27 @@ function isLandedUse(strike: Strike, weapon: string, key: string): boolean {
   return strike.kind === 'swing' && counterKeyOf(strike.move) === key
 }
 
-// one throw of an item can hit more than once: a sticky bomb hits when it sticks and when it goes off
-function landedUses(strikes: Strike[], weapon: string, key: string, uses: number): number {
-  const landed = strikes.filter((strike) => isLandedUse(strike, weapon, key)).length
+// it hits when it sticks, when it jumps over to somebody else and when it goes off
+const stickyBomb = 'StickyBomb'
 
-  return Math.min(landed, uses)
+function throwBefore(throws: ThrowEvent[], strike: Strike): ThrowEvent | undefined {
+  return throws.findLast(({ weapon, step }) => weapon === strike.weapon && step <= strike.step)
 }
 
-export function readMoveRows(stats: PlayerStats, strikes: Strike[]): MoveRow[] {
+function landedUses(strikes: Strike[], throws: ThrowEvent[], weapon: string, key: string): number {
+  const landed = strikes.filter((strike) => isLandedUse(strike, weapon, key))
+
+  if (weapon !== stickyBomb) {
+    return landed.length
+  }
+
+  // one that jumped over from somebody else was not this player's throw
+  const throwsLanded = new Set(landed.flatMap((strike) => throwBefore(throws, strike) ?? []))
+
+  return throwsLanded.size
+}
+
+export function readMoveRows(stats: PlayerStats, strikes: Strike[], throws: ThrowEvent[]): MoveRow[] {
   const rows = stats.weapons.flatMap(({ weapon, moves }) =>
     moves.map(
       ([key, counters]): MoveRow => ({
@@ -35,7 +49,7 @@ export function readMoveRows(stats: PlayerStats, strikes: Strike[]): MoveRow[] {
         label: counterLabel(key),
         weapon,
         uses: counters.Uses,
-        usesLanded: landedUses(strikes, weapon, key, counters.Uses),
+        usesLanded: landedUses(strikes, throws, weapon, key),
         damage: counters.EnemyDamage,
         kos: counters.EnemyKOs,
         gravityCancels: counters.GCUses,

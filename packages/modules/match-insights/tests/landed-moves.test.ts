@@ -36,19 +36,31 @@ describe('an attack that also joins or splits the chakrams', () => {
   })
 })
 
-describe('a thrown item that hits more than once', () => {
-  test('landed once for every throw at most', () => {
-    const isItemHit = (event: RawEvent) => event.type === 'hit' && /Thrown/.test(String(event.move))
+// how often each player threw an item, and how many of those landed
+function throwsOf(line: EditableLine, item: string): Array<[number, number]> {
+  const players = readMatchInsights(line, null)?.summary.players ?? []
 
-    const again = eventsChanged('doubles-a', (event) =>
-      isItemHit(event) ? [event, { ...event, step: event.step + 1 }, { ...event, step: event.step + 2 }] : [event],
+  return players.flatMap(({ moves }) =>
+    moves
+      .filter(({ key }) => key === `${item}.Throw`)
+      .map(({ uses, usesLanded }): [number, number] => [uses, usesLanded]),
+  )
+}
+
+describe('a sticky bomb, which hits when it sticks and again when it goes off', () => {
+  test('landed once for the throw it was', () => {
+    const spikes = readFixtureLine('doubles-a') as EditableLine
+    const bombs = JSON.parse(JSON.stringify(spikes).replaceAll('SpikeBall', 'StickyBomb')) as EditableLine
+
+    bombs.timeline.events = bombs.timeline.events.flatMap((event) =>
+      event.type === 'hit' && event.weapon === 'StickyBomb'
+        ? [event, { ...event, step: event.step + 1 }, { ...event, step: event.step + 2 }]
+        : [event],
     )
 
-    const throws = readMatchInsights(again, null)?.summary.players.flatMap(({ moves }) =>
-      moves.filter(({ key }) => key.endsWith('.Throw')),
-    )
+    const landed = throwsOf(spikes, 'SpikeBall')
 
-    expect(throws?.some(({ usesLanded }) => usesLanded > 0)).toBe(true)
-    expect(throws?.filter(({ uses, usesLanded }) => usesLanded > uses)).toEqual([])
+    expect(landed.some(([uses, usesLanded]) => usesLanded > 0 && usesLanded < uses)).toBe(true)
+    expect(throwsOf(bombs, 'StickyBomb')).toEqual(landed)
   })
 })
