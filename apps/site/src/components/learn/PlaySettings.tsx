@@ -9,15 +9,15 @@ export function PlaySettings({ choices, onChange }: PlaySettingsProps) {
   return (
     <div className="mt-3 border-t border-line/60 px-3 pt-3 pointer-coarse:hidden">
       <LabelledChoices
-        label="Up and a side"
-        labelWidth="w-32"
+        label="Holding up and a side"
+        labelWidth="w-46"
         value={choices.up}
         options={upOptions}
         onChange={(up) => onChange({ ...choices, up })}
       />
       <LabelledChoices
         label="Speed"
-        labelWidth="w-32"
+        labelWidth="w-46"
         value={choices.speed}
         options={speedOptions}
         onChange={(speed) => onChange({ ...choices, speed })}

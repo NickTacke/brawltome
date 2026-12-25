@@ -125,6 +125,6 @@ describe('the learn page', () => {
     await click('dLightdAir')
 
     expect(chosen('Speed')).toBe('0.5x')
-    expect(chosen('Up and a side')).toBe('Neutral')
+    expect(chosen('Holding up and a side')).toBe('Neutral')
   })
 })
