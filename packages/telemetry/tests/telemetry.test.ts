@@ -728,6 +728,22 @@ describe('telemetry foundation', () => {
     expect(telemetry.stats().seriesDropped).toBe(1)
   })
 
+  test('counts planner failures under the names it is given and the rest as other', () => {
+    const telemetry = createTelemetry({ service: 'operations-worker', plannerNames: ['freshness'], drainIntervalMs: 0 })
+
+    telemetry.metrics.add('worker_planner_failures_total', 1, { planner: 'freshness' })
+    telemetry.metrics.add('worker_planner_failures_total', 2, { planner: 'unlisted' })
+
+    const failures = telemetry.metrics.snapshot().find(({ name }) => name === 'worker_planner_failures_total')
+
+    expect(failures?.series.map(({ labels, value }) => ({ labels, value }))).toEqual([
+      { labels: { planner: 'freshness' }, value: 1 },
+      { labels: { planner: 'other' }, value: 2 },
+    ])
+
+    expect(telemetry.stats().seriesDropped).toBe(0)
+  })
+
   test('counts desktop requests, lobby cards and refreshes, and drops labels it does not know', () => {
     const telemetry = createTelemetry({ service: 'api', sink: createMemorySink(), capacity: 10 })
 
