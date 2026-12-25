@@ -1,10 +1,18 @@
 import { describe, expect, test } from 'bun:test'
+import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { LookupStatus } from '../src/components/lookup/lookup-run'
 import { PlayerLookup } from '../src/components/lookup/PlayerLookup'
+import { routeTree } from '../src/routeTree.gen'
 
 function renderLookup(status: LookupStatus): string {
-  return renderToStaticMarkup(<PlayerLookup playerId={1234} status={status} onRetry={() => {}} />)
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/player/1234'] }) })
+
+  return renderToStaticMarkup(
+    <RouterContextProvider router={router}>
+      <PlayerLookup playerId={1234} status={status} onRetry={() => {}} />
+    </RouterContextProvider>,
+  )
 }
 
 describe('player lookup', () => {
@@ -20,11 +28,12 @@ describe('player lookup', () => {
     expect(renderLookup('found')).toContain('Loading the profile…')
   })
 
-  test('a player that never turns up reads as not found, with a retry', () => {
+  test('a player that never turns up reads as not found, with the search to find another', () => {
     const html = renderLookup('missing')
 
     expect(html).toContain('Player not found')
-    expect(html).toContain('Try again</button>')
+    expect(html).toContain('placeholder="Search players or guilds..."')
+    expect(html).not.toContain('Try again')
   })
 
   test.each([
