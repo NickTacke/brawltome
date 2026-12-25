@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { MAX_SAVED_THEMES as contractLimit } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { call, ORPCError } from '@orpc/server'
+import { call } from '@orpc/server'
 import { createAccountProcedures } from '../api/procedures'
 import { MAX_SAVED_THEMES } from '../domain/themes'
 import { createPostgresAccounts } from '../index'
 import { accountsTestModules } from '../testing'
+import { failureCode } from './failure-code'
 
 let database: TestDatabase
 let procedures: ReturnType<typeof createAccountProcedures>
@@ -37,20 +38,6 @@ async function signIn() {
 
 function theme(name = 'Night') {
   return { id: randomUUID(), name, page: '#101010', accent: '#ffc799' }
-}
-
-async function failureCode(work: Promise<unknown>): Promise<string> {
-  try {
-    await work
-  } catch (error) {
-    if (error instanceof ORPCError) {
-      return error.code
-    }
-
-    throw error
-  }
-
-  throw new Error('expected the call to fail')
 }
 
 describe('the themes of an account', () => {

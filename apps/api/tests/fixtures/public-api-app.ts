@@ -9,8 +9,8 @@ import { apiModules } from '../../src/modules'
 import { createOrpcRoutes } from '../../src/orpc/mount'
 import { createOrpcRouter } from '../../src/orpc/router'
 
-// building the procedures only hands the database to them; the reference and the docs call no handler
-const runtime: ApiRuntime = {
+// building the procedures only hands the database to them; no test that uses this calls a handler that would read it
+export const idleRuntime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
   discovery: { metrics: null },
@@ -20,7 +20,7 @@ const runtime: ApiRuntime = {
 }
 
 export function createPublicApiApp(options: { readArt?: ReadArt } = {}): Hono {
-  const router = createOrpcRouter(apiModules, runtime, {})
+  const router = createOrpcRouter(apiModules, idleRuntime, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
   const app = new Hono()
 

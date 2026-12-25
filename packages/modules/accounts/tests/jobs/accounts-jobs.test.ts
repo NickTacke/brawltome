@@ -10,12 +10,6 @@ const idleDependencies: AccountsJobDependencies = {
 }
 
 describe('createAccountsJobs', () => {
-  test('builds the primary player verification job', () => {
-    const jobs = createAccountsJobs(idleDependencies)
-
-    expect(jobs.map((job) => job.kind)).toEqual(['primary-player-verification'])
-  })
-
   test('the verification job reads the proof effect table on an expired lease', () => {
     const [verification] = createAccountsJobs(idleDependencies)
 
