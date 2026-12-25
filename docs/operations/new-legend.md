@@ -5,9 +5,9 @@ are left out of player profiles and its avatar shows as the random legend.
 
 ## 1. Regenerate the game data
 
-`packages/game-data/src/generated/*` is written by `packages/game-data/scripts/ingest.ts` from an extract of the
-game's `Game.swz` and `Init.swz`. The archives have to be extracted with the key of the current patch; the key
-changes with patches, so an extract tool that still has the old one fails on the archive header.
+`packages/game-data/src/generated/legends.ts` is written by `packages/game-data/scripts/ingest.ts` from an extract of
+the game's `Game.swz`. The archive has to be extracted with the key of the current patch; the key changes with patches,
+so an extract tool that still has the old one fails on the archive header.
 
 The script reads its own layout, so convert the extract to it first:
 
@@ -16,24 +16,20 @@ The script reads its own layout, so convert the extract to it first:
   Game/_manifest.json     [{ "i": 0, "sniff": "HeroTypes" }, { "i": 1, "sniff": "binary" }, ...]
   Game/entry-000.xml
   Game/entry-001.bin
-  Init/_manifest.json
-  Init/entry-000.xml
 ```
 
 - `i` is the entry's number, written with three digits in the file name.
 - `sniff` is the root tag of an XML entry, or `binary` for anything else. XML entries end in `.xml`, the rest in
   `.bin`.
-- The script takes `HeroTypes` from `Game` and `LevelTypes` from `Init`, and finds the `costumeTypes` table among
-  the `binary` entries of `Game` by its first line.
+- The script reads only the `HeroTypes` entry.
 
-Then run it with the absolute path of the extract root. It also asks Brawlhalla's site for the crossover list, so it
-needs a network connection:
+Then run it with the absolute path of the extract root:
 
 ```bash
 BRAWLTOME_SWZ_EXTRACT_ROOT=/absolute/path/to/extract bun run --filter @brawltome/game-data generate
 ```
 
-Commit the regenerated files and add the legend to the lookup test in `packages/game-data/tests/game-data.test.ts`.
+Commit the regenerated file and add the legend to the lookup test in `packages/game-data/tests/game-data.test.ts`.
 
 ## 2. Check the legend's key
 
