@@ -2,6 +2,7 @@ import type { SyntheticEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { inputName } from './combo/names'
 import { Inputs } from './ui/Inputs'
+import { Invitation } from './ui/Invitation'
 import { listenWhilePlaying } from './ui/listen-while-playing'
 import { PlayMark } from './ui/PlayMark'
 import type { GamePlayerProps } from './ui/props'
@@ -75,7 +76,7 @@ export function GamePlayer(props: GamePlayerProps) {
         tabIndex={0}
         onClick={play}
       >
-        <canvas ref={canvasRef} />
+        <canvas ref={canvasRef} style={props.poster ? { backgroundImage: `url(${props.poster})` } : undefined} />
         <PlayMark isActive={isActive} percent={loadedPercent} />
       </button>
       <figcaption className="btg-caption">
@@ -83,6 +84,7 @@ export function GamePlayer(props: GamePlayerProps) {
         {hasTries && <span className="btg-aside">{aside}</span>}
         <span className="btg-verdict" role="status" data-kind={verdict?.kind} data-old={isVerdictOld}>
           {verdict?.text ?? statusText(state, hasTries)}
+          {state === 'watching' && hasTries && <Invitation />}
         </span>
         <span className="btg-heard" role="status">
           {state === 'loading' && 'Loading the game'}

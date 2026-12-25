@@ -76,6 +76,7 @@ the right tries and the wrong ones, and writes the files. With `--check` it only
 | `combo` | the id of a combo that address has; `loadCombos(gameUrl)` lists them. Without one it is free play |
 | `exercise` | the id of an exercise that address has, in place of a combo |
 | `startsPlaying` | plays as soon as it shows something new, for a page where a click elsewhere picked it |
+| `poster` | a picture to show until its own is there, 16 by 9 |
 | `isPreloaded` | loads the game's files, about 21 MB, once the player shows something, so the first click starts sooner. Off by default, and never on a phone or for who asked their browser to save data |
 | `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X, C and V, and a controller, always work too |
 | `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |

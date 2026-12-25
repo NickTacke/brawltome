@@ -13,6 +13,8 @@ export type GamePlayerProps = {
   combo?: string
   // the exercise to show and try, in place of a combo
   exercise?: string
+  // a picture to show until its own is there, 16 by 9
+  poster?: string
   // plays as soon as it shows something new, for a page where a click elsewhere picked it
   startsPlaying?: boolean
   keys?: Keys

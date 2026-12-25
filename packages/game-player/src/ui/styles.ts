@@ -4,7 +4,7 @@ export const PLAYER_CSS = `
 .btg { position: relative; margin: 0; color: var(--btg-text, #e8e9ec); font-size: 15px; line-height: 22px; }
 .btg-picture { position: relative; container-type: inline-size; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--btg-radius, 8px); background: var(--btg-background, #0f1012); font: inherit; color: inherit; cursor: pointer; }
 .btg-picture:focus-visible { outline: 2px solid var(--btg-accent, #8ab4f8); outline-offset: 2px; }
-.btg-picture canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: inherit; }
+.btg-picture canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: inherit; background-size: cover; }
 .btg-picture::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(15 16 18 / 30%); opacity: 0; transition: opacity 300ms ease-out; pointer-events: none; }
 .btg[data-state='loading'] .btg-picture::after { opacity: 1; transition-duration: 150ms; }
 .btg-mark { position: absolute; z-index: 1; left: 50%; top: 50%; width: clamp(44px, 3.9cqw, 64px); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: rgb(15 16 18 / 78%); color: var(--btg-text, #e8e9ec); opacity: 0; transition: opacity 140ms ease-out, transform 140ms ease-out; pointer-events: none; }
@@ -34,10 +34,13 @@ export const PLAYER_CSS = `
 .btg-verdict[data-kind='landed'] { color: var(--btg-good, #34d399); }
 .btg-verdict[data-kind='dropped'] { color: var(--btg-bad, #f87171); }
 .btg-verdict[data-old='true'] { opacity: 0.6; }
+.btg-touch { display: none; }
 .btg-aside { grid-area: 1 / 2; align-self: start; padding: 0.2em 0; color: var(--btg-muted, #9a9ea8); }
 .btg-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) {
   .btg-picture { cursor: default; }
+  .btg-click { display: none; }
+  .btg-touch { display: inline; }
   .btg-mark, .btg-input kbd { display: none; }
   .btg-input span { margin-left: 0; }
   .btg-caption:has(.btg-inputs) { min-height: 0; }
