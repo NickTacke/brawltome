@@ -5,18 +5,31 @@ import type { Screen } from './screen'
 
 export type Filmed = { recording: Recording; art: GameArt }
 
-// onPress says which input is being pressed, or -1
-export function createReel(screen: Screen, onPress: (index: number) => void) {
-  // it stands still until everything it shows is in
+// onLit gets the input that is being pressed
+export function createReel(screen: Screen, onLit: (inputs: readonly number[]) => void) {
+  let isReady = false
+  let isHeld = false
   let startedAt: number | null = null
 
+  const rewind = () => {
+    startedAt = isReady && !isHeld ? performance.now() : null
+    screen.cut()
+  }
+
   return {
+    // it stands still until everything it shows is in
     start: () => {
-      startedAt = performance.now()
+      isReady = true
+      rewind()
     },
-    rewind: () => {
-      startedAt = startedAt === null ? null : performance.now()
-      screen.cut()
+    // stands still at its start, where the game begins too
+    hold: () => {
+      isHeld = true
+      rewind()
+    },
+    goOn: () => {
+      isHeld = false
+      rewind()
     },
     show: ({ recording, art }: Filmed, nowMs: number) => {
       const elapsedMs = startedAt === null ? 0 : nowMs - startedAt
@@ -27,7 +40,10 @@ export function createReel(screen: Screen, onPress: (index: number) => void) {
       }
 
       screen.show(recording.at(elapsedMs), art.art, nowMs)
-      onPress(startedAt === null ? -1 : recording.pressAt(elapsedMs))
+
+      const pressed = startedAt === null ? -1 : recording.pressAt(elapsedMs)
+
+      onLit(pressed === -1 ? [] : [pressed])
     },
   }
 }

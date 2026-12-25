@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./legend-weapons": "./src/legend-weapons.ts",
+    "./limits": "./src/limits.ts",
     "./match-insights-rules": "./src/match-insights-rules.ts"
   },
   "scripts": {

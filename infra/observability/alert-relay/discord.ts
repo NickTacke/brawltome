@@ -179,9 +179,15 @@ async function retryAfterFromBody(response: Response): Promise<number | undefine
 }
 
 function retryAfterFromHeader(response: Response): number | undefined {
-  const header = Number(response.headers.get('retry-after'))
+  const header = response.headers.get('retry-after')
 
-  return Number.isFinite(header) ? header : undefined
+  if (!header) {
+    return undefined
+  }
+
+  const seconds = Number(header)
+
+  return Number.isFinite(seconds) ? seconds : undefined
 }
 
 // the allowed_mentions that let exactly DISCORD_PAGE_MENTION ping

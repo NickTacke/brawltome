@@ -8,15 +8,24 @@ import { createLookReader } from '../src/picture/match-of-look'
 import type { PlayerEvents, PlayerSettings } from '../src/player/player'
 import { Player } from '../src/player/player'
 import { FakeWorker } from './support/fake-worker'
-import { lookAt } from './support/look'
+import { attack, lookAt, momentAt } from './support/look'
 
-const names = { cameraBounds: { x: 0, y: 0, width: 9, height: 9 }, animations: [], objectAnimations: [] }
+const names = {
+  cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
+  animations: [],
+  objectAnimations: [],
+  objectLooks: [],
+  bytes: {},
+}
+
 const nativeFetch = globalThis.fetch
 let worker: FakeWorker
 let settings: PlayerSettings
 let events: { [Name in keyof PlayerEvents]: ReturnType<typeof mock> }
 let loadWeapon: ReturnType<typeof mock<GameArt['loadWeapon']>>
+let loadRest: ReturnType<typeof mock<GameArt['loadRest']>>
 let players: Player[]
+let comeIntoView: () => void
 
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/' })
@@ -26,6 +35,10 @@ beforeAll(() => {
     IntersectionObserver: class {
       observe = () => {}
       disconnect = () => {}
+
+      constructor(see: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        comeIntoView = () => see([{ isIntersecting: true }])
+      }
     },
   })
 })
@@ -54,8 +67,19 @@ beforeEach(() => {
   worker = new FakeWorker()
   players = []
   loadWeapon = mock(async () => {})
+  loadRest = mock(async () => {})
   settings = { keys: DEFAULT_KEYS, isNeutralFirst: true, speed: 1, weapon: 'Sword', damage: 0, opponent: 'stands' }
-  events = { onState: mock(), onCombo: mock(), onPress: mock(), onVerdict: mock(), onString: mock(), onError: mock() }
+
+  events = {
+    onState: mock(),
+    onLoaded: mock(),
+    onCombo: mock(),
+    onLit: mock(),
+    onVerdict: mock(),
+    onString: mock(),
+    onError: mock(),
+  }
+
   serve(async (id) => Response.json(comboOf(id)))
 })
 
@@ -65,24 +89,35 @@ afterEach(() => {
   }
 })
 
-function open(comboId?: string) {
+function open(comboId?: string, preloading?: Promise<void>) {
   const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
   const reader = createLookReader(names, [])
-  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon }
+  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest }
   const leave = mock()
+  const preload = mock()
+  const game = createSharedGame('http://game.test/', () => worker)
 
   const page = {
     address: 'http://game.test/',
-    game: createSharedGame('http://game.test/', () => worker),
+    game,
     art: () => Promise.resolve(art),
+    preload,
+    finishPreload: () => preloading ?? Promise.resolve(),
+    loadedPercent: game.loadedPercent,
     leave,
   }
 
-  const player = new Player(document.createElement('canvas'), { page, comboId, settings: () => settings, events })
+  const player = new Player(document.createElement('canvas'), {
+    page,
+    comboId,
+    isPreloaded: () => preloading !== undefined,
+    settings: () => settings,
+    events,
+  })
 
   players.push(player)
 
-  return { player, leave }
+  return { player, leave, preload }
 }
 
 const lastState = () => events.onState.mock.lastCall?.[0]
@@ -97,6 +132,115 @@ async function openPlaying() {
 
   return player
 }
+
+test('a click waits for the files that are already on their way, unless they left again', async () => {
+  const files = Promise.withResolvers<void>()
+  const { player, preload } = open(undefined, files.promise)
+
+  player.play()
+  await Bun.sleep(1)
+  expect(preload).toHaveBeenCalledTimes(1)
+  expect(worker.asked).toEqual([])
+
+  player.leave()
+  files.resolve()
+  await Bun.sleep(1)
+  expect(worker.asked).toEqual([])
+
+  player.play()
+  await Bun.sleep(1)
+  expect(worker.kinds()).toEqual(['open'])
+})
+
+test('the combo stands still while the game loads, and goes on when they leave', async () => {
+  const lit = () => events.onLit.mock.lastCall?.[0]
+  const { player } = open('pressed')
+
+  // of one step, so its input is lit whenever it moves
+  serve(async (id) => Response.json({ ...comboOf(id), presses: [{ at: 0, until: 2, buttons: 1 }] }))
+  comeIntoView()
+  await Bun.sleep(60)
+  expect(lit()).toEqual([0])
+
+  player.play()
+  await Bun.sleep(60)
+  expect(lit()).toEqual([])
+
+  worker.answer({ kind: 'loading', percent: 40 })
+  await Bun.sleep(60)
+  worker.answer({ kind: 'loading', percent: 70 })
+  await Bun.sleep(60)
+  expect(events.onLoaded.mock.calls).toEqual([[40], [70]])
+  expect(lit()).toEqual([])
+
+  player.leave()
+  await Bun.sleep(60)
+  expect(lit()).toEqual([0])
+})
+
+test('what they did of the combo is lit, until they leave', async () => {
+  const { player } = open('inputs')
+
+  serve(async (id) => Response.json({ ...comboOf(id), inputs: ['dlight', 'jump', 'sair'], moves: ['dlight', 'sair'] }))
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+
+  worker.answer({
+    kind: 'stepped',
+    moment: momentAt(1),
+    strings: [],
+    events: [attack(1, 'SwordDown'), { step: 2, type: 'jump', player: 1 }],
+    turn: worker.turn(),
+    at: null,
+    owed: 0,
+  })
+
+  expect(events.onLit).toHaveBeenLastCalledWith([0, 1])
+
+  player.leave()
+  expect(events.onLit).toHaveBeenLastCalledWith([])
+})
+
+test('says how much of the game is in from the click on, also what came in before it', async () => {
+  const { player } = open()
+
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'loading', percent: 40 })
+  player.leave()
+  expect(events.onLoaded).not.toHaveBeenCalled()
+
+  player.play()
+  expect(events.onLoaded.mock.calls).toEqual([[40]])
+})
+
+test('a combo that fails says so at once, and leaves the next click alone', async () => {
+  const files = Promise.withResolvers<void>()
+  const { player } = open('gone', files.promise)
+
+  serve(async () => new Response(null, { status: 503 }))
+  player.play()
+  await Bun.sleep(1)
+  expect(lastState()).toBe('failed')
+
+  serve(async (id) => Response.json(comboOf(id)))
+  player.play()
+  await Bun.sleep(1)
+  files.resolve()
+  await Bun.sleep(1)
+  expect(lastState()).toBe('loading')
+  expect(worker.kinds()).toEqual(['open'])
+})
+
+test('a player that is gone preloads nothing', async () => {
+  const { player, preload } = open(undefined, Promise.resolve())
+
+  player.play()
+  player.stop()
+  await Bun.sleep(1)
+  expect(preload).not.toHaveBeenCalled()
+})
 
 test("a weapon whose art doesn't load is told of, and the game goes on", async () => {
   const player = await openPlaying()
@@ -115,7 +259,21 @@ test("a weapon whose art doesn't load is told of, and the game goes on", async (
   expect(worker.asked.at(-1)).toMatchObject({ kind: 'setup', setup: { weapon: 'Hammer' } })
 })
 
-test('the same goes for one picked while the game loads', async () => {
+test('the rest of the art comes in once they play, and play goes on without it', async () => {
+  const { player } = open()
+
+  loadRest.mockRejectedValueOnce(new Error('load effect: 503'))
+  player.play()
+  await Bun.sleep(1)
+  expect(loadRest).not.toHaveBeenCalled()
+
+  worker.answer({ kind: 'ready' })
+  await Bun.sleep(1)
+  expect(events.onError.mock.calls).toEqual([[new Error('load effect: 503')]])
+  expect(lastState()).toBe('playing')
+})
+
+test('a weapon picked while the game loads that fails is told of too', async () => {
   const { player } = open()
 
   loadWeapon.mockImplementationOnce(async () => {

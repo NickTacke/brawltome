@@ -324,6 +324,23 @@ describe('rendered application topology', () => {
     )
   })
 
+  test('rejects every secret that run-with-secrets.sh reads from a file when it is a plain variable', async () => {
+    const script = await Bun.file(resolve(root, 'infra/app/run-with-secrets.sh')).text()
+    const secretNames = [...script.matchAll(/^ +read_secret ([A-Z0-9_]+) /gm)].map((match) => match[1])
+
+    const missedNames = secretNames.filter((secretName) => {
+      const topology = renderedTopology()
+      const apiEnvironment = services(topology).api.environment as Record<string, string>
+
+      apiEnvironment[secretName] = 'raw-secret'
+
+      return !verifyAppRenderedTopology(topology).includes('api must not receive raw secret environment variables')
+    })
+
+    expect(secretNames).toContain('DATABASE_URL')
+    expect(missedNames).toEqual([])
+  })
+
   test('rejects dependency, health, drain, and resource drift', () => {
     const topology = renderedTopology()
     const current = services(topology)

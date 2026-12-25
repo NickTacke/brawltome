@@ -66,10 +66,11 @@ The tests run in six shards of two workers each, which leaves room on the four-c
 processes the tests start. The shards are split by the per-file times in `.github/test-timings.json`. When they drift
 apart, refresh it with `bun test --timings=.github/test-timings.json --update-timings`.
 `observability-ci.yml` runs when `infra/observability/**`, `infra/rendered-topology.ts`, `packages/telemetry/**` or root
-dependency/TS config change; `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/**`, `.gitmodules`
-or root dependency/TS config change. Check each workflow's `paths` before assuming a change is covered. The observability job starts a real
-pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun
-the failed job before looking for a cause in the change.
+dependency/TS config change; `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/rust/**`, the lobby
+fixtures its tests read, `.gitmodules` or root dependency/TS config change. Check each workflow's `paths` before
+assuming a change is covered. The observability job starts a real pipeline in Docker
+(`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun the failed job before
+looking for a cause in the change.
 
 ### The published api client
 

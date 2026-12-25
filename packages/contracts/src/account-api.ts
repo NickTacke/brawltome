@@ -1,3 +1,4 @@
+import { MAX_API_KEYS } from './limits'
 import { z } from './zod'
 
 const utcDateTime = z.iso
@@ -7,7 +8,6 @@ const utcDateTime = z.iso
 
 const count = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
 
-export const MAX_API_KEYS = 5
 export const API_USAGE_DAYS = 30
 
 // the parts of the api that count what an account uses, each with a daily limit of its own

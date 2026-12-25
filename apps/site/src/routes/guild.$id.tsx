@@ -4,6 +4,7 @@ import { GuildOverview } from '../components/guild/GuildOverview'
 import { MemberTable } from '../components/guild/MemberTable'
 import { rankedRecord } from '../components/guild/ranked-statistics'
 import { rankMembers } from '../components/guild/roster'
+import { LoadError } from '../components/LoadError'
 import { RefreshChallenge } from '../components/refresh/RefreshChallenge'
 import { isGuildRefreshed, isGuildStale } from '../components/refresh/staleness'
 import { useLiveRefresh } from '../components/refresh/use-live-refresh'
@@ -50,22 +51,10 @@ function GuildNotFound() {
   )
 }
 
-// a fixed message, the error itself is for the server log
 function GuildLoadError() {
   const { id } = Route.useParams()
 
-  return (
-    <div className="py-16">
-      <h1 className="text-heading font-semibold">This guild couldn't be loaded</h1>
-      <p className="mt-2 text-soft">Something went wrong on our side. It's usually back in a moment.</p>
-      <a
-        href={`/guild/${encodeURIComponent(id)}`}
-        className="mt-4 inline-block text-primary underline underline-offset-4"
-      >
-        Try again
-      </a>
-    </div>
-  )
+  return <LoadError title="This guild couldn't be loaded" retryHref={`/guild/${encodeURIComponent(id)}`} />
 }
 
 function useLiveGuild(page: GuildPageData) {

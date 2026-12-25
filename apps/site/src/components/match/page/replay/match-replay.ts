@@ -37,10 +37,10 @@ function readEnemyHits({ insights }: MatchInsights, source: ReplayTimelineInput)
   const { box, marks } = insights.stage
   const spots = new Map(hitsOf(source).map((hit) => [`${hit.step} ${hit.attacker} ${hit.target}`, hit.at]))
 
-  return marks.hits.map(({ timeMs, attacker, target, move, damage, x, y }) => ({
+  return marks.hits.map(({ timeMs, attacker, target, move, weapon, damage, x, y }) => ({
     timeMs,
     attacker,
-    code: insightCode(move),
+    code: insightCode(move, weapon),
     damage,
     at: spots.get(`${stepOfTime(source, timeMs)} ${attacker} ${target}`) ?? {
       x: box.minX + x * box.width,

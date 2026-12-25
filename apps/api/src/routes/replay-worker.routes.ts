@@ -2,7 +2,7 @@ import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
 import { MAX_LINE_BYTES, MAX_LINE_GZIP_BYTES } from '@brawltome/replays'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { internalSecretValid } from '../auth/internal-secret'
+import { secretsMatch } from '../auth/secrets-match'
 import { createReplayWorkerArtRoutes } from './replay-worker-art.routes'
 import { leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
 
@@ -27,7 +27,7 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
   app.use(async (c, next) => {
     const provided = c.req.header('authorization')?.replace(/^Bearer /, '')
 
-    if (!internalSecretValid(provided, deps.token)) {
+    if (!secretsMatch(provided, deps.token)) {
       return c.body(null, 401)
     }
 
