@@ -235,6 +235,23 @@ describe('a queue or search that fails', () => {
     expect(shownIds()).toEqual(['any'])
   })
 
+  test('does not bring back the list of someone who signed out', async () => {
+    const quiet = spyOn(console, 'error').mockImplementation(() => {})
+    const quietWarning = spyOn(console, 'warn').mockImplementation(() => {})
+
+    await open('/matches')
+    await press('Show more')
+    await goTo('/match/later')
+    await act(async () => leaveAccount(router))
+
+    getMatchesPage.mockImplementationOnce(failing)
+    await goBack()
+
+    expect(shownIds()).toEqual([])
+    quiet.mockRestore()
+    quietWarning.mockRestore()
+  })
+
   test('is the whole page’s failure when nothing was there before', async () => {
     const quiet = spyOn(console, 'error').mockImplementation(() => {})
     const quietWarning = spyOn(console, 'warn').mockImplementation(() => {})
@@ -316,10 +333,14 @@ describe('back from a match', () => {
 
     const signedOut = { ...pageFor({}), recent: { matches: [matchOf('everyones')], nextCursor: null } } as MatchesPage
 
-    getMatchesPage.mockResolvedValueOnce(signedOut)
-    await act(async () => router.history.back())
-    expect(shownIds()).not.toContain('later')
+    const { promise, resolve } = Promise.withResolvers<MatchesPage>()
 
+    // the page is asked for again, and what is kept would show until it comes
+    getMatchesPage.mockImplementationOnce(() => promise)
+    await goBack()
+    expect(shownIds()).toEqual([])
+
+    resolve(signedOut)
     await settle()
     expect(shownIds()).toEqual(['everyones'])
   })
