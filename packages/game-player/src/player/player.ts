@@ -57,7 +57,7 @@ type Shown = Filmed & { recorded: Combo | Exercise }
 
 // what free play shows until it starts: the two of them standing there
 const standingId = 'standing'
-const comboRoom: Room = { leastWidth: 1150, around: 640 }
+const comboRoom: Room = { leastWidth: 1150, around: 640, staysAfterKnockout: true }
 const freePlayRoom: Room = { leastWidth: 1350, around: 760 }
 const visibleShare = 0.15
 

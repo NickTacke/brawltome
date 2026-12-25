@@ -3,7 +3,12 @@ import type { Rect } from '@brawltome/replay-core'
 import { positionAt, valueAt } from '@brawltome/replay-core'
 import type { Moment } from './between-steps'
 
-export type Room = { leastWidth: number; around: number }
+export type Room = {
+  leastWidth: number
+  around: number
+  // a try is over with a knockout, so there the picture stays where it happened
+  staysAfterKnockout?: boolean
+}
 
 const shape = 16 / 9
 // how fast the view goes where it is headed
@@ -16,9 +21,13 @@ const spanOf = (values: number[]) => Math.max(...values) - Math.min(...values)
 const middleOf = (values: number[]) => (Math.max(...values) + Math.min(...values)) / 2
 const clamp = (value: number, least: number, most: number) => Math.min(Math.max(value, least), Math.max(least, most))
 
-export function viewOf({ match, step }: Moment, { leastWidth, around }: Room): Rect {
+const isOut = ({ match, step }: Moment, slot: number) =>
+  outStatuses.has(valueAt(match.timeline.state[String(slot)]?.status, step) ?? '')
+
+export function viewOf(moment: Moment, { leastWidth, around }: Room): Rect {
+  const { match, step } = moment
   const { bounds, timeline, slots } = match
-  const inPlay = slots.filter((slot) => !outStatuses.has(valueAt(timeline.state[String(slot)]?.status, step) ?? ''))
+  const inPlay = slots.filter((slot) => !isOut(moment, slot))
   const places = inPlay.flatMap((slot) => positionAt(timeline, slot, step) ?? [])
 
   if (places.length === 0) {
@@ -46,6 +55,10 @@ export function createCamera(room: Room) {
   return {
     // the view at a time, whatever the screen's rate
     at: (moment: Moment, nowMs: number): Rect => {
+      if (view && room.staysAfterKnockout && moment.match.slots.some((slot) => isOut(moment, slot))) {
+        return view
+      }
+
       const target = viewOf(moment, room)
       const from = view ?? target
       const share = 1 - Math.exp(-Math.min(nowMs - movedAt, 100) / easeMs)
