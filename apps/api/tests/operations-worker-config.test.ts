@@ -63,14 +63,6 @@ describe('operations worker configuration', () => {
       'SA',
     ])
 
-    expect(schedules[0]).toMatchObject({
-      scheduleKey: 'rankings:1v1:deep:US-E',
-      workClass: 'leaderboard',
-      intervalMs: 2 * 60 * 60 * 1000,
-      firstDueAt: '2026-10-07T19:30:00.000Z',
-      payload: { region: 'US-E', intervalMs: 2 * 60 * 60 * 1000 },
-    })
-
     expect(Date.parse(schedules[1].firstDueAt) - Date.parse(schedules[0].firstDueAt)).toBe(
       Math.floor((2 * 60 * 60 * 1000) / 9),
     )

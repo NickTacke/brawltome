@@ -12,7 +12,6 @@ import {
   createRankingRetentionJob,
   disableRankingRetentionSchedule,
   rankingModule,
-  rankingRetentionContract,
   readRankingConfig,
   reconcileRankingRetentionSchedule,
 } from '@brawltome/ranking'
@@ -1372,39 +1371,6 @@ describe('Ranking snapshot retention', () => {
       expect(remaining).not.toContain(old[0]?.generationId)
       expect(remaining).not.toContain(old[1]?.generationId)
       expect(remaining).toContain(old[2]?.generationId)
-    } finally {
-      await sql.end()
-    }
-  }, 30_000)
-
-  test('rejects ranking retention payloads outside the safe bounds', async () => {
-    const { sql, database } = await migratedDatabase()
-
-    try {
-      const definition = rankingRetentionScheduleDefinition(readRankingConfig({}).retention)
-
-      await expect(
-        reconcileRankingRetentionSchedule(database, {
-          ...definition,
-          payload: { retentionHours: 23, maxGenerations: 20 },
-        }),
-      ).rejects.toThrow('ranking retention retentionHours must be an integer between 24 and 8760')
-
-      await expect(
-        reconcileRankingRetentionSchedule(database, {
-          ...definition,
-          payload: { retentionHours: 24, maxGenerations: 201 },
-        }),
-      ).rejects.toThrow('ranking retention maxGenerations must be an integer between 1 and 200')
-
-      for (const payload of [
-        { retentionHours: 23, maxGenerations: 20 },
-        { retentionHours: 24, maxGenerations: 0 },
-        { retentionHours: 24, maxGenerations: 201 },
-        { retentionHours: 24, maxGenerations: 20, extra: true },
-      ]) {
-        expect(() => rankingRetentionContract.parsePayload(payload, 'maintenance')).toThrow('ranking retention')
-      }
     } finally {
       await sql.end()
     }

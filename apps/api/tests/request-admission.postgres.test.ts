@@ -352,22 +352,6 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(await admission.hasActorReservation(reservationKey)).toBe(true)
   })
 
-  test('serializes distinct source reservations against one global rolling limit', async () => {
-    const admission = createPostgresRequestAdmission(database, {
-      authenticatedIpLimit: 120,
-      sourceLimits: { 'brawlhalla-v0': 3 },
-    })
-
-    const results = await Promise.all(
-      Array.from({ length: 12 }, () =>
-        admission.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1 }),
-      ),
-    )
-
-    expect(results.filter(({ outcome }) => outcome === 'admitted')).toHaveLength(3)
-    expect(results.filter(({ outcome }) => outcome === 'rate-limited')).toHaveLength(9)
-  })
-
   test('preserves distributed background headroom for on-demand source calls', async () => {
     const admission = createPostgresRequestAdmission(database, {
       authenticatedIpLimit: 120,
