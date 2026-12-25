@@ -1,5 +1,6 @@
 import { buttonsOf, isInput } from '@brawltome/game-core'
 import type { Ref } from 'react'
+import { inputName } from '../combo/names'
 import type { Keys } from '../input/buttons'
 import { keyLabel } from '../input/buttons'
 
@@ -20,7 +21,7 @@ export function Inputs({ inputs, keys, listRef }: InputsProps) {
           {buttons.map((button) => (
             <kbd key={button}>{keyLabel(keys[button])}</kbd>
           ))}
-          <span>{input}</span>
+          <span>{inputName(input)}</span>
         </span>
       ))}
     </div>

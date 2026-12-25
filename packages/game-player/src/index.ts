@@ -1,6 +1,7 @@
 export type { Hit, StringSoFar } from '@brawltome/game-core'
 export type { Verdict } from './combo/attempt'
 export { type ComboSummary, loadCombos } from './combo/combo'
+export { inputName } from './combo/names'
 export { GamePlayer } from './GamePlayer'
 export { OPPONENTS, type Opponent } from './game/opponent'
 export { BUTTONS, DEFAULT_KEYS, type Keys, keyLabel } from './input/buttons'

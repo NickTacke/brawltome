@@ -1,5 +1,6 @@
 import type { SyntheticEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { inputName } from './combo/names'
 import { Inputs } from './ui/Inputs'
 import { listenWhilePlaying } from './ui/listen-while-playing'
 import { PlayMark } from './ui/PlayMark'
@@ -59,7 +60,7 @@ export function GamePlayer(props: GamePlayerProps) {
         ref={pictureRef}
         type="button"
         className="btg-picture"
-        aria-label={inputs.length > 0 ? `Play ${inputs.join(', ')}` : 'Play'}
+        aria-label={inputs.length > 0 ? `Play ${inputs.map(inputName).join(', ')}` : 'Play'}
         // safari only gives a clicked button the focus when it has one
         tabIndex={0}
         onClick={play}
