@@ -24,6 +24,28 @@ const isOwnHit = (event: GameEvent) => event.type === 'hit' && event.attacker ==
 const isOwnAttack = (event: GameEvent) => event.type === 'attack' && event.player === 1
 const framesOf = (count: number) => `${count} ${count === 1 ? 'frame' : 'frames'}`
 
+const isSameString = (one: StringSoFar, other: StringSoFar) => one.hits[0].at === other.hits[0].at
+
+// what is still of the string the try is on. a hit after they were free for long starts another one, and the try is over
+function untilNextString(string: StringSoFar | undefined, happened: Happened): Happened & { isOver: boolean } {
+  const { strings, events } = happened
+  const own = string ?? strings.at(0)
+  const nextIndex = strings.findIndex((one) => own && !isSameString(one, own))
+
+  if (nextIndex === -1) {
+    return { ...happened, isOver: false }
+  }
+
+  const nextAt = strings[nextIndex].hits[0].at
+
+  return {
+    ...happened,
+    strings: strings.slice(0, nextIndex),
+    events: events.filter(({ step }) => step < nextAt),
+    isOver: true,
+  }
+}
+
 function slipText(slip: Slip): string {
   if (slip.kind === 'missing') {
     return `No ${inputName(slip.input)}`
@@ -134,13 +156,15 @@ export function createAttempt({ inputs, moves, windows }: Tried) {
         return undefined
       }
 
-      add(happened)
+      const { isOver, ...own } = untilNextString(string, happened)
 
-      if (happened.strings.length > 0 || players[2].isStunned) {
+      add(own)
+
+      if (own.strings.length > 0 || players[2].isStunned) {
         stunnedAt = step
       }
 
-      const verdict = judge(step - stunnedAt > STRING_ENDS_AFTER_STEPS + 1)
+      const verdict = judge(isOver || step - stunnedAt > STRING_ENDS_AFTER_STEPS + 1)
 
       isSettled = verdict !== undefined
 

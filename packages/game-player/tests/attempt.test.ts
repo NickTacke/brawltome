@@ -81,6 +81,25 @@ describe('a try at a combo with windows', () => {
     expect(tell(downLight, [press(4, 'jump'), press(24, 'light')])).toEqual(['dropped: sAir too late'])
   })
 
+  test('a hit so late that the game starts another string with it', () => {
+    const free: Played['stunned'] = [[20, 50]]
+    const lateLight = [press(4, 'jump'), press(36, 'light')]
+    const tellHitAt = (step: number) => tell([...downLight, ...sideAir(step)], lateLight, free)
+
+    // 25 to 28 steps after the stun
+    expect([75, 76, 77, 78].map(tellHitAt)).toEqual([
+      ['late: sAir too late'],
+      ['dropped: sAir too late'],
+      ['dropped: sAir too late'],
+      ['dropped: sAir too late'],
+    ])
+
+    // the opener again
+    const again = [...downLight, attack(66, 'SwordDown'), hit(76, 'SwordDown')]
+
+    expect(tell(again, [press(36, 'light')], free)).toEqual(['dropped: No jump'])
+  })
+
   test('off, though the game counted every hit true', () => {
     expect(tell(landing, [press(4, 'jump'), press(9, 'light')])).toEqual(['late: sAir 1 frame late'])
     expect(tell(landing, [press(3, 'jump'), press(8, 'light')])).toEqual(['late: Jump 1 frame early'])
@@ -145,6 +164,27 @@ describe('a try at a combo of files without windows', () => {
     expect(missed).toEqual(['dropped: sAir missed'])
     expect(nothing).toEqual(['dropped: No sAir'])
     expect(other).toEqual(['dropped: No sAir'])
+  })
+
+  test('a hit so late that the game starts another string with it is a miss, as one later still', () => {
+    const tellHitAt = (step: number) =>
+      verdictsOf(combo, { events: [...downLight, ...sideAir(step)], stunned: [[20, 50]] })
+
+    expect([76, 77, 78].map(tellHitAt)).toEqual([
+      ['dropped: sAir missed'],
+      ['dropped: sAir missed'],
+      ['dropped: sAir missed'],
+    ])
+  })
+
+  test('tells the end of a string from the start of the next one in one picture', () => {
+    const attempt = createAttempt(combo)
+    const dlight = { at: 20, lastAt: 30, move: 'dlight', isTrue: true, freeSteps: 0 }
+    const sair = { ...dlight, at: 76, lastAt: 76, move: 'sair' }
+    const strings = [dlight, sair].map((one) => ({ hits: [one], damage: 10, totalDamage: 10 }))
+    const events = [...downLight, ...sideAir(76)]
+
+    expect(attempt.read(momentAt(76), { strings, events, presses: [] })?.text).toBe('sAir missed')
   })
 
   test('tells a miss that began a few steps before the picture', () => {
