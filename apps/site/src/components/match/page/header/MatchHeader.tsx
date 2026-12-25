@@ -55,7 +55,7 @@ type PlayerNameProps = { player: SummaryPlayer; isLeft: boolean; look: NameLook 
 
 function PlayerName({ player, isLeft, look }: PlayerNameProps) {
   const { root, face, name, legend } = nameLooks[look]
-  const rootLook = `flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''} ${root}`
+  const rootLook = `flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right sideways:flex-row sideways:text-left' : ''} ${root}`
 
   const content = (
     <>
@@ -90,7 +90,7 @@ function Side({ side, isLeft, look }: SideProps) {
 
   return (
     <div
-      className={`flex min-w-0 items-center ${isUnderFace ? `gap-3 ${narrow}` : `gap-6 ${stacked}`} max-lg:flex-col max-lg:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end' : 'max-lg:items-start'}`}
+      className={`flex min-w-0 items-center ${isUnderFace ? `gap-3 ${narrow}` : `gap-6 ${stacked}`} max-lg:flex-col max-lg:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end sideways:items-start' : 'max-lg:items-start'}`}
     >
       {side.players.map((player) => (
         <PlayerName key={player.slot} player={player} isLeft={isLeft} look={look} />
@@ -107,7 +107,7 @@ function Score({ story }: { story: MatchStory }) {
   }
 
   return (
-    <h1 className="flex shrink-0 items-center gap-2.5 px-5 text-[2rem] leading-none font-bold tracking-tight tabular-nums max-lg:gap-2 max-lg:px-4 max-lg:text-xl">
+    <h1 className="flex shrink-0 items-center gap-2.5 px-5 text-[2rem] leading-none font-bold tracking-tight tabular-nums max-lg:gap-2 max-lg:px-4 max-lg:text-xl sideways:px-0 sideways:py-2.5">
       <span className="sr-only">{score.isDraw ? 'Draw' : 'Won'}</span>
       <span className={score.isDraw ? 'text-soft' : 'text-record-win'}>{score.won}</span>
       <span className="h-6 w-px bg-line max-lg:h-4" aria-hidden="true" />
@@ -132,7 +132,7 @@ function Versus({ story }: { story: MatchStory }) {
   const look = lookOf(story)
 
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center sideways:grid-cols-1">
       {winners ? <Side side={winners} isLeft look={look} /> : null}
       <Score story={story} />
       {losers ? <Side side={losers} isLeft={false} look={look} /> : null}
@@ -165,7 +165,7 @@ function Standings({ story }: { story: MatchStory }) {
       <h1 className="sr-only">Places</h1>
       <ol
         style={columns}
-        className={`${wide} items-center justify-center @max-[64rem]:grid @max-[64rem]:grid-cols-2 @max-[64rem]:gap-y-1.5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:gap-y-2`}
+        className={`${wide} items-center justify-center @max-[64rem]:grid @max-[64rem]:grid-cols-2 @max-[64rem]:gap-y-1.5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:gap-y-2 sideways:grid-cols-1`}
       >
         {story.sides.map((side) => (
           <li key={side.side} className="flex min-w-0 items-center gap-2.5">
@@ -200,7 +200,7 @@ function DownloadLink({ file }: { file: ReplayFile }) {
       download={file.fileName}
       aria-label="Download the replay"
       title="Download the replay"
-      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-raised text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] max-lg:size-11"
+      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-raised text-strong transition-[background-color] duration-150 hover:bg-white/[0.16] max-lg:size-11 max-md:sideways:col-start-2 max-md:sideways:row-start-4 max-md:sideways:mt-3 max-md:sideways:ml-4"
     >
       <DownloadMinimalistic className="size-5" aria-hidden />
     </a>
@@ -213,14 +213,17 @@ export function MatchHeader({ match, insights, story, replayFile }: MatchHeaderP
   return (
     <header className="max-lg:contents lg:@container">
       <div className="grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-6 px-6 max-lg:contents lg:grid lg:min-h-18 lg:py-1">
-        <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4">
+        <div className="min-w-0 max-lg:row-start-1 max-lg:self-center max-lg:pl-4 sideways:col-start-2 sideways:pt-3 sideways:pr-1 max-md:sideways:row-start-2 max-md:sideways:pt-0 sideways:text-balance sideways:**:whitespace-normal">
           <Venue match={match} insights={insights} />
         </div>
-        <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4">
+        <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4 sideways:col-span-1 sideways:col-start-2 sideways:row-start-2 max-md:sideways:row-start-3 sideways:border-b-0 sideways:pt-4 sideways:pr-3 sideways:pb-0">
           {hasStandings(story) ? <Standings story={story} /> : <Versus story={story} />}
         </div>
-        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:justify-between max-lg:pr-16 max-lg:pl-3">
-          <WipBadge isBesideButton />
+        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:justify-between max-lg:pr-16 max-lg:pl-3 sideways:col-start-2 sideways:row-start-3 sideways:h-12 sideways:self-end sideways:pr-3 sideways:pl-4 max-md:sideways:contents">
+          {/* beside the site's menu there is room for the badge only, so the download goes under the result */}
+          <span className="flex items-center max-md:sideways:col-start-2 max-md:sideways:row-start-1 max-md:sideways:h-19 max-md:sideways:pt-5 max-md:sideways:pl-4">
+            <WipBadge isBesideButton />
+          </span>
           {replayFile ? <DownloadLink file={replayFile} /> : null}
         </div>
       </div>

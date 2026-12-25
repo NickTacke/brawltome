@@ -86,6 +86,13 @@
   }
 }
 
+/* a phone held sideways, or a window as low: wide enough to have something beside the replay, too low for it over it */
+@custom-variant sideways {
+  @media (35rem <= width < 64rem) and (height < 30rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-ink);
