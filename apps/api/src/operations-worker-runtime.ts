@@ -68,38 +68,27 @@ export function createOperationsTelemetryObserver(options: {
   timeoutMs: number
   now?: () => number
 }) {
+  const { telemetry } = options
   const now = options.now ?? Date.now
   let nextTelemetryAt = 0
   let inspection: Promise<unknown> | undefined
 
-  function record(recording: (active: Telemetry) => void): void {
-    try {
-      recording(options.telemetry)
-    } catch {
-      return
-    }
-  }
-
   function apply(snapshot: Awaited<ReturnType<PostgresRefreshOperations['inspectTelemetry']>>): void {
     for (const item of snapshot.oldestPending) {
-      record((active) =>
-        active.metrics.set('operation_oldest_pending_age_ms', item.ageMs, { work_class: item.workClass }),
-      )
+      telemetry.metrics.set('operation_oldest_pending_age_ms', item.ageMs, { work_class: item.workClass })
     }
 
     for (const item of snapshot.deadLetters) {
-      record((active) =>
-        active.metrics.set('operation_dead_letters', item.count, {
-          work_class: item.workClass,
-          kind: item.kind,
-          reason: item.reason,
-          cohort: item.cohort,
-        }),
-      )
+      telemetry.metrics.set('operation_dead_letters', item.count, {
+        work_class: item.workClass,
+        kind: item.kind,
+        reason: item.reason,
+        cohort: item.cohort,
+      })
     }
 
     for (const item of snapshot.scheduleLateness) {
-      record((active) => active.metrics.set('schedule_lateness_ms', item.latenessMs, { kind: item.kind }))
+      telemetry.metrics.set('schedule_lateness_ms', item.latenessMs, { kind: item.kind })
     }
   }
 
@@ -130,10 +119,10 @@ export function createOperationsTelemetryObserver(options: {
         if (result.kind === 'snapshot') {
           apply(result.snapshot)
         } else {
-          record((active) => active.logger.warn('worker.measurements.timed_out'))
+          telemetry.logger.warn('worker.measurements.timed_out')
         }
       })
-      .catch((error: unknown) => record((active) => active.logger.error('worker.measurements.failed', error)))
+      .catch((error: unknown) => telemetry.logger.error('worker.measurements.failed', error))
   }
 
   return { trigger }
@@ -168,24 +157,8 @@ export async function runOperationsWorker({
         })
       : undefined
 
-  function recordTelemetry(recording: (active: Telemetry) => void): void {
-    if (!telemetry) {
-      return
-    }
-
-    try {
-      recording(telemetry)
-    } catch {
-      return
-    }
-  }
-
   function heartbeat(): void {
-    recordTelemetry((active) =>
-      active.metrics.set('worker_heartbeat_timestamp_seconds', Date.now() / 1_000, {
-        runtime: 'operations-worker',
-      }),
-    )
+    telemetry?.metrics.set('worker_heartbeat_timestamp_seconds', Date.now() / 1_000, { runtime: 'operations-worker' })
   }
 
   async function ensureWakeupListener(): Promise<void> {
@@ -199,7 +172,7 @@ export async function runOperationsWorker({
       listenerReady = true
     } catch (error) {
       listenerInitialization = undefined
-      recordTelemetry((active) => active.logger.error('worker.listener.failed', error))
+      telemetry?.logger.error('worker.listener.failed', error)
       logger.error('[operations-worker] PostgreSQL listener unavailable; polling remains active', error)
     }
   }
@@ -220,7 +193,7 @@ export async function runOperationsWorker({
       await admissionInitialization
     } catch (error) {
       admissionInitialization = undefined
-      recordTelemetry((active) => active.logger.error('worker.admission.failed', error))
+      telemetry?.logger.error('worker.admission.failed', error)
       logger.error('[operations-worker] admission initialization failed; retrying by poll', error)
       await wakeup.wait()
 
@@ -244,7 +217,7 @@ export async function runOperationsWorker({
     try {
       return await work()
     } catch (error) {
-      recordTelemetry((active) => active.logger.error('worker.loop.failed', error))
+      telemetry?.logger.error('worker.loop.failed', error)
       logger.error('[operations-worker] claim or execution failed; retrying by poll', error)
 
       return false
@@ -301,34 +274,32 @@ export async function runOperationsWorker({
         try {
           result = await operations.materializeDueSchedules(config.scheduleBatchSize)
         } catch (error) {
-          recordTelemetry((active) => active.metrics.add('schedule_materializations_total', 1, { outcome: 'failed' }))
+          telemetry?.metrics.add('schedule_materializations_total', 1, { outcome: 'failed' })
           throw error
         }
 
-        recordTelemetry((active) => {
-          active.metrics.add('schedule_materializations_total', Math.max(1, result.occurrencesCreated), {
-            outcome: result.occurrencesCreated > 0 ? 'created' : 'idle',
-          })
+        telemetry?.metrics.add('schedule_materializations_total', Math.max(1, result.occurrencesCreated), {
+          outcome: result.occurrencesCreated > 0 ? 'created' : 'idle',
+        })
 
-          for (const occurrence of result.occurrences) {
-            active.metrics.set('schedule_lateness_ms', occurrence.latenessMs, { kind: occurrence.kind })
-            if (occurrence.missedWindowCount > 0) {
-              active.metrics.add('schedule_missed_windows_total', occurrence.missedWindowCount, {
-                kind: occurrence.kind,
-              })
-            }
-
-            active.logger.info('schedule.materialized', {
-              scheduleId: occurrence.scheduleId,
-              occurrenceId: occurrence.occurrenceId,
-              operationId: occurrence.operationId,
+        for (const occurrence of result.occurrences) {
+          telemetry?.metrics.set('schedule_lateness_ms', occurrence.latenessMs, { kind: occurrence.kind })
+          if (occurrence.missedWindowCount > 0) {
+            telemetry?.metrics.add('schedule_missed_windows_total', occurrence.missedWindowCount, {
               kind: occurrence.kind,
-              workClass: occurrence.workClass,
-              latenessMs: occurrence.latenessMs,
-              missedWindowCount: occurrence.missedWindowCount,
             })
           }
-        })
+
+          telemetry?.logger.info('schedule.materialized', {
+            scheduleId: occurrence.scheduleId,
+            occurrenceId: occurrence.occurrenceId,
+            operationId: occurrence.operationId,
+            kind: occurrence.kind,
+            workClass: occurrence.workClass,
+            latenessMs: occurrence.latenessMs,
+            missedWindowCount: occurrence.missedWindowCount,
+          })
+        }
 
         return result.occurrencesCreated > 0 || reconciled > 0
       })

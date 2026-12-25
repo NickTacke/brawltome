@@ -90,11 +90,10 @@ describe('visitor forwarded by an internal caller', () => {
 })
 
 describe('readClientIp', () => {
-  test('reads the client address from the verified header first', () => {
+  test('reads the client address from the verified header only', () => {
     const headers = new Headers({ 'x-client-ip': '203.0.113.7', 'cf-connecting-ip': '198.51.100.1' })
 
     expect(readClientIp(headers)).toBe('203.0.113.7')
-    expect(readClientIp(new Headers({ 'x-forwarded-for': '198.51.100.2, 10.0.0.1' }))).toBe('198.51.100.2')
-    expect(readClientIp(new Headers())).toBe('0.0.0.0')
+    expect(readClientIp(new Headers({ 'cf-connecting-ip': '198.51.100.1' }))).toBe('0.0.0.0')
   })
 })
