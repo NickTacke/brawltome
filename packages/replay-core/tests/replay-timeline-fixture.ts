@@ -186,11 +186,6 @@ export function replayStage(): NonNullable<ReplayTimeline['stage']> {
   }
 }
 
-// one use of a move, as the api passes it on from the parser
-export function replayHitboxes(): NonNullable<ReplayTimeline['hitboxes']> {
-  return [{ player: 1, move: 'BaseNeutral', from: 20, steps: [[[0, 160, 60.5, 45, 33]], [[1, 161, 60, 45, 33]]] }]
-}
-
 // a player's capsule at three steps, the middle one untested, and one launch, as the api passes them on
 export function replayHurtboxes(): NonNullable<ReplayTimeline['hurtboxes']> {
   return [
@@ -219,13 +214,5 @@ export function replayLaunches(): NonNullable<ReplayTimeline['launches']> {
       di: 'up',
       angleBeforeDi: 45,
     },
-  ]
-}
-
-// two parts of one attack, the second pointing at the first, as the api passes them on
-export function replayCasts(): NonNullable<ReplayTimeline['casts']> {
-  return [
-    { step: 40, player: 2, move: 'LanceNeutral', powerId: 72, flags: 2155872904, exhausted: false, parent: null },
-    { step: 54, player: 2, move: 'LanceNeutralCombo', powerId: 73, flags: 2147484296, exhausted: false, parent: 0 },
   ]
 }

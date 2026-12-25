@@ -3,7 +3,6 @@ import { listAreas } from '../src/docs/areas'
 import { createMarkdown } from '../src/docs/markdown'
 import type { OpenApiDocument, Operation } from '../src/docs/openapi'
 import { renderOverview } from '../src/docs/overview'
-import { findReferenceTarget } from '../src/docs/pages'
 
 function operation(tag: string, summary: string): Operation {
   return { operationId: summary, summary, tags: [tag], responses: {} }
@@ -35,12 +34,5 @@ describe('docs with two areas', () => {
     expect(replays).not.toContain('/players')
     expect(players).toContain('<a href="/docs/reference/players-api">Players</a> <span>2 endpoints</span>')
     expect(players).toContain('href="/docs/reference/players-api#get-a-player"')
-  })
-
-  test('sends /docs/reference to that list', () => {
-    const [path, anchor] = findReferenceTarget(areas).split('#')
-
-    expect(path).toBe('/docs')
-    expect(renderOverview('', areas, markdown).html).toContain(`id="${anchor}"`)
   })
 })

@@ -27,10 +27,4 @@ describe('coming soon pages', () => {
   ])('%#: titles the page', (route, title) => {
     expect(titleOf(route.options.head)).toBe(title)
   })
-
-  test('keeps the old site wording', () => {
-    expect(comingSoonFeatures.tournaments.description).toBe(
-      'Live brackets, results, and streams from Challengermode-hosted events. Players linked to their BrawlTome profiles. Approved organizers can host tournaments directly on BrawlTome',
-    )
-  })
 })

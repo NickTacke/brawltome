@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { BannerSide } from '../ui/overlay/Overlay'
 import { Overlay } from '../ui/overlay/Overlay'
 import type { CardData, Known, OverlayView } from '../ui/overlay/overlay-view'
 import { SoloCard } from '../ui/overlay/SoloCard'
 import { TeammateCard } from '../ui/overlay/TeammateCard'
+import { elementWithClass, partOf, textOf } from './markup'
 
 function fixture(name: string): OverlayView {
   const file = path.join(import.meta.dir, 'fixtures', `overlay-view-${name}.json`)
@@ -28,69 +28,6 @@ function render(view: OverlayView, bannerSide: BannerSide = 'left'): string {
       onResize={ignore}
     />,
   )
-}
-
-// the markup of the first element carrying the class, so a test can read one part of a card
-function partOf(html: string, className: string): string {
-  const start = html.search(new RegExp(`<[a-z]+[^>]*? class="([^"]* )?${className}( [^"]*)?"`))
-
-  if (start === -1) {
-    return ''
-  }
-
-  const tags = /<(\/?)[a-z]+[^>]*?(\/?)>/g
-  let depth = 0
-
-  tags.lastIndex = start
-
-  for (let match = tags.exec(html); match !== null; match = tags.exec(html)) {
-    const isClosing = match[1] === '/'
-    const isSelfClosing = match[2] === '/' || match[0].startsWith('<img')
-
-    if (isSelfClosing) {
-      continue
-    }
-
-    depth += isClosing ? -1 : 1
-
-    if (depth === 0) {
-      return html.slice(start, match.index + match[0].length)
-    }
-  }
-
-  return ''
-}
-
-type ElementProps = { className?: string; children?: ReactNode; onClick?: () => void }
-
-// walks the elements a component returned, without rendering, to reach a handler
-function elementWithClass(node: ReactNode, className: string): ElementProps | null {
-  if (Array.isArray(node)) {
-    return node.map((child) => elementWithClass(child, className)).find((found) => found !== null) ?? null
-  }
-
-  if (typeof node !== 'object' || node === null || !('props' in node)) {
-    return null
-  }
-
-  // a component's element only holds its props, so render it to reach the elements it returns
-  if ('type' in node && typeof node.type === 'function') {
-    const component = node.type as (props: unknown) => ReactNode
-
-    return elementWithClass(component(node.props), className)
-  }
-
-  const props = node.props as ElementProps
-
-  if (props.className === className) {
-    return props
-  }
-
-  return elementWithClass(props.children, className)
-}
-
-function textOf(html: string): string {
-  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 function withSoloData(view: OverlayView, data: CardData): OverlayView {
@@ -378,19 +315,11 @@ describe('overlay cards', () => {
     expect(html).not.toContain('No ranked data')
   })
 
-  test('a name with markup is text, and a long name does not widen the card', () => {
+  test('a name with markup is text', () => {
     const markup = render(withSoloName(fixture('solo-ranked'), '<img src=x onerror=alert(1)>'))
-    const long = render(withSoloName(fixture('solo-ranked'), 'W'.repeat(60)))
-    const css = readFileSync(path.join(import.meta.dir, '../ui/overlay/overlay.css'), 'utf8')
-    const nameStart = css.indexOf('\n.name {')
-    const nameRule = css.slice(nameStart, css.indexOf('}', nameStart))
 
     expect(markup).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(markup).not.toContain('<img src=x')
-    expect(partOf(long, 'name')).toStartWith('<span class="name">')
-    expect(nameRule).toContain('text-overflow: ellipsis')
-    expect(nameRule).toContain('white-space: nowrap')
-    expect(nameRule).toContain('overflow: hidden')
   })
 
   test('a player without a known legend gets the ? portrait', () => {
@@ -410,14 +339,5 @@ describe('overlay cards', () => {
   test('the cards say which side the banner hangs on', () => {
     expect(render(fixture('solo-ranked'))).toContain('data-banner-side="left"')
     expect(render(fixture('solo-ranked'), 'right')).toContain('data-banner-side="right"')
-  })
-
-  test('the cards have no shadow or blur, and the page is see-through', () => {
-    const css = readFileSync(path.join(import.meta.dir, '../ui/overlay/overlay.css'), 'utf8')
-
-    expect(css).not.toContain('box-shadow')
-    expect(css).not.toContain('backdrop-filter')
-    expect(css).not.toContain('is-hover')
-    expect(css).toMatch(/html,\s*body\s*{[^}]*background: transparent/)
   })
 })

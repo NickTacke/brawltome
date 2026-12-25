@@ -26,8 +26,6 @@ describe('chartDomain', () => {
     expect(chartDomain([player, later])).toEqual({
       start: 100,
       end: 300,
-      low: 1758,
-      high: 2192,
       bands: [{ low: 1758, high: 2192 }],
     })
   })

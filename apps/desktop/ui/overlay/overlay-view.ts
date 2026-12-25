@@ -49,4 +49,4 @@ export type Card =
   | ({ kind: 'postMatch' } & PostMatchView)
   | { kind: 'status'; status: StatusView }
 
-export type OverlayView = { lobbyId: number; cards: Card[]; visibleMs: number }
+export type OverlayView = { lobbyId: number; cards: Card[] }

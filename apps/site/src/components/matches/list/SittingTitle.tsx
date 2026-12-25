@@ -13,7 +13,6 @@ function PlayerName({ player }: { player: SittingPlayer }) {
     <Link
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
-      preload={false}
       className="min-w-0 truncate transition-colors hover:text-primary"
     >
       {player.name}

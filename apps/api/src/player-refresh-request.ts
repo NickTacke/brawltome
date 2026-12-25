@@ -6,35 +6,16 @@ import type {
   RankedPlayerQueries,
 } from '@brawltome/player'
 import { planPlayerRefresh, requestInteractivePlayerRefresh } from '@brawltome/player'
-import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
-import type { TurnstileVerification } from './auth/turnstile'
-import { admittableRequester } from './refresh-requester'
+import type { RefreshVisitor } from './refresh-requester'
+import { resolveRequester } from './refresh-requester'
 
-export type PlayerRefreshContext = {
+export type PlayerRefreshContext = RefreshVisitor & {
   telemetry: Telemetry
   playerReferenceQueries: PlayerReferenceQueries
   rankedPlayerQueries: RankedPlayerQueries
   careerPlayerQueries: CareerPlayerQueries
   playerRefreshReservations: PlayerRefreshReservations
-  requestAdmission: ActorAdmission
-  // whether the visitor passed the challenge before, and how to remember that they just did
-  refreshTrust: { trusted: boolean; grant(): void }
-  verifyRefreshChallenge(token: string, remoteIp: string): Promise<TurnstileVerification>
-  clientIp: string
-}
-
-const temporarilyUnavailable = {
-  outcome: 'temporarilyUnavailable' as const,
-  retry: { kind: 'after' as const, afterSeconds: 30 },
-}
-
-function recordTelemetry(record: () => void): void {
-  try {
-    record()
-  } catch {
-    return
-  }
 }
 
 export async function requestPlayerRefresh(
@@ -45,13 +26,11 @@ export async function requestPlayerRefresh(
 ): Promise<PlayerRefreshResponseContract> {
   const response = await resolvePlayerRefresh(ctx, input, discordUserId, now)
 
-  recordTelemetry(() =>
-    ctx.telemetry.metrics.add('refresh_requests_total', 1, {
-      kind: 'player',
-      outcome: response.refresh.outcome,
-      source: discordUserId ? 'discord' : 'interactive-api',
-    }),
-  )
+  ctx.telemetry.metrics.add('refresh_requests_total', 1, {
+    kind: 'player',
+    outcome: response.refresh.outcome,
+    source: discordUserId ? 'discord' : 'interactive-api',
+  })
 
   return response
 }
@@ -84,44 +63,16 @@ async function resolvePlayerRefresh(
     },
     playerRefreshReservations: ctx.playerRefreshReservations,
     hasAdmission: (reservationKey) => ctx.requestAdmission.hasActorReservation(reservationKey),
-    resolveRequester: async () => {
-      if (discordUserId) {
-        return admittableRequester(ctx.requestAdmission, { kind: 'discord', discordUserId })
-      }
-
-      if (!ctx.refreshTrust.trusted) {
-        if (!input.turnstileToken) {
-          return { refusal: { outcome: 'verificationRequired', retry: { kind: 'verify' } } }
-        }
-
-        const verification = await ctx.verifyRefreshChallenge(input.turnstileToken, ctx.clientIp)
-
-        if (verification === 'unavailable') {
-          return { refusal: temporarilyUnavailable }
-        }
-
-        if (verification === 'invalid') {
-          return { refusal: { outcome: 'verificationRequired', retry: { kind: 'verify' } } }
-        }
-
-        ctx.refreshTrust.grant()
-      }
-
-      return admittableRequester(ctx.requestAdmission, { kind: 'verified-anonymous', ip: ctx.clientIp })
-    },
+    resolveRequester: () => resolveRequester(ctx, input.turnstileToken, discordUserId),
     onError: (error) =>
-      recordTelemetry(() =>
-        ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'interactive-player-refresh' }),
-      ),
+      ctx.telemetry.logger.error('refresh.request.failed', error, { kind: 'interactive-player-refresh' }),
   })
 
   if (refresh.outcome === 'accepted') {
-    recordTelemetry(() =>
-      ctx.telemetry.logger.info('refresh.operation.accepted', {
-        operationId: refresh.operationId,
-        kind: 'interactive-player-refresh',
-      }),
-    )
+    ctx.telemetry.logger.info('refresh.operation.accepted', {
+      operationId: refresh.operationId,
+      kind: 'interactive-player-refresh',
+    })
   }
 
   return { player, refresh }

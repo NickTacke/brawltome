@@ -188,7 +188,9 @@ export class RequestQueue {
   }
 }
 
-export function createBhApiRequestQueue(onDemandHeadroom = 30): RequestQueue {
+const onDemandHeadroom = 30
+
+export function createBhApiRequestQueue(): RequestQueue {
   return new RequestQueue({
     minSpacingMs: 150,
     sustainedLimit: brawlhallaV0RequestLimit,
@@ -197,10 +199,7 @@ export function createBhApiRequestQueue(onDemandHeadroom = 30): RequestQueue {
   })
 }
 
-export function createBhApiV1RequestQueue(
-  requestLimit = brawlhallaV1RequestLimit,
-  onDemandHeadroom = 30,
-): RequestQueue {
+export function createBhApiV1RequestQueue(requestLimit = brawlhallaV1RequestLimit): RequestQueue {
   return new RequestQueue({
     minSpacingMs: 150,
     sustainedLimit: requestLimit,

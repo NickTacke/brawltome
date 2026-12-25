@@ -53,10 +53,6 @@ export async function pinPlayer(client: Sql, accountId: string, brawlhallaId: nu
       [accountId, brawlhallaId, pinnedPlayers.length],
     )
 
-    if (!pinnedPlayer) {
-      throw new Error('Failed to pin player')
-    }
-
     return mapPinnedPlayer(pinnedPlayer)
   })
 }

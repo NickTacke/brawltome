@@ -3,10 +3,11 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { rowKey } from '../leaderboard/board-row'
 import { BoardRowSkeleton } from '../leaderboard/row/BoardRowSkeleton'
+import { TableMessage } from '../TableMessage'
 import { SectionHeader, viewAllStyle } from './SectionHeader'
 import { TopPlayerRow } from './TopPlayerRow'
 import { TopPlayersHead } from './TopPlayersHead'
-import { TopTable, TopTableMessage } from './TopTable'
+import { TopTable } from './TopTable'
 import { topPlayersGridStyle } from './top-columns'
 
 type TopPlayersProps = {
@@ -29,11 +30,11 @@ function TableBody({ entries, isLoading, isTeams, isRegionShown }: Omit<TopPlaye
   }
 
   if (entries === null) {
-    return <TopTableMessage text="The leaderboard couldn't be loaded" />
+    return <TableMessage text="The leaderboard couldn't be loaded" />
   }
 
   if (entries.length === 0) {
-    return <TopTableMessage text="Nobody on this board yet" />
+    return <TableMessage text="Nobody on this board yet" />
   }
 
   return entries.map((entry) => (

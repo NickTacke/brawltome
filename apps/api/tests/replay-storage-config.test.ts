@@ -11,6 +11,14 @@ const complete = {
   R2_SECRET_ACCESS_KEY: 'secret',
 }
 
+const artSettings = {
+  ART_R2_BUCKET: 'brawltome-art',
+  ART_R2_ACCESS_KEY_ID: 'art-key-id',
+  ART_R2_SECRET_ACCESS_KEY: 'art-secret',
+  ART_BASE_URL: 'https://art.brawltome.app',
+  PUBLIC_API_URL: 'https://api.brawltome.app',
+}
+
 describe('replay settings', () => {
   test('reads a complete set', () => {
     expect(readReplayStorageConfig(complete)).toEqual({
@@ -26,14 +34,7 @@ describe('replay settings', () => {
   })
 
   test('reads the art bucket, on the same R2 account as the replays', () => {
-    const withArt = {
-      ...complete,
-      ART_R2_BUCKET: 'brawltome-art',
-      ART_R2_ACCESS_KEY_ID: 'art-key-id',
-      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
-      ART_BASE_URL: 'https://art.brawltome.app',
-      PUBLIC_API_URL: 'https://api.brawltome.app',
-    }
+    const withArt = { ...complete, ...artSettings }
 
     expect(readReplayStorageConfig(withArt).art).toEqual({
       storage: {
@@ -51,26 +52,13 @@ describe('replay settings', () => {
   })
 
   test('an art bucket without the api address that serves its packs is refused', () => {
-    const withArt = {
-      ...complete,
-      ART_R2_BUCKET: 'brawltome-art',
-      ART_R2_ACCESS_KEY_ID: 'art-key-id',
-      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
-      ART_BASE_URL: 'https://art.brawltome.app',
-    }
+    const withArt = { ...complete, ...artSettings, PUBLIC_API_URL: undefined }
 
     expect(() => readReplayStorageConfig(withArt)).toThrow('PUBLIC_API_URL')
   })
 
   test('an art bucket without the replays bucket is refused', () => {
-    const artOnly = {
-      REPLAY_WORKER_TOKEN: token,
-      ART_R2_BUCKET: 'brawltome-art',
-      ART_R2_ACCESS_KEY_ID: 'art-key-id',
-      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
-      ART_BASE_URL: 'https://art.brawltome.app',
-      PUBLIC_API_URL: 'https://api.brawltome.app',
-    }
+    const artOnly = { REPLAY_WORKER_TOKEN: token, ...artSettings }
 
     expect(() => readReplayStorageConfig(artOnly)).toThrow('R2_ENDPOINT')
   })
@@ -78,9 +66,7 @@ describe('replay settings', () => {
   test('an art base url ending in a slash is read without it, so art addresses join with one', () => {
     const withArt = {
       ...complete,
-      ART_R2_BUCKET: 'brawltome-art',
-      ART_R2_ACCESS_KEY_ID: 'art-key-id',
-      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
+      ...artSettings,
       ART_BASE_URL: 'https://art.brawltome.app/',
       PUBLIC_API_URL: 'https://api.brawltome.app/',
     }
@@ -92,14 +78,7 @@ describe('replay settings', () => {
   })
 
   test('a public api url may be http on this machine, and nowhere else', () => {
-    const withArt = {
-      ...complete,
-      ART_R2_BUCKET: 'brawltome-art',
-      ART_R2_ACCESS_KEY_ID: 'art-key-id',
-      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
-      ART_BASE_URL: 'https://art.brawltome.app',
-    }
-
+    const withArt = { ...complete, ...artSettings }
     const local = readReplayStorageConfig({ ...withArt, PUBLIC_API_URL: 'http://localhost:3001' })
     const remote = { ...withArt, PUBLIC_API_URL: 'http://api.brawltome.app' }
 
@@ -110,11 +89,8 @@ describe('replay settings', () => {
   test('an art base url that is not https is refused', () => {
     const withArt = {
       ...complete,
-      ART_R2_BUCKET: 'brawltome-art',
-      ART_R2_ACCESS_KEY_ID: 'art-key-id',
-      ART_R2_SECRET_ACCESS_KEY: 'art-secret',
+      ...artSettings,
       ART_BASE_URL: 'art.brawltome.app',
-      PUBLIC_API_URL: 'https://api.brawltome.app',
     }
 
     expect(() => readReplayStorageConfig(withArt)).toThrow('ART_BASE_URL')

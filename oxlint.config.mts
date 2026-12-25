@@ -219,7 +219,6 @@ export default defineConfig({
         'infra/observability/*.ts',
         'infra/observability/alert-relay/main.ts',
         'apps/discord-bot/src/deploy-commands.ts',
-        'apps/discord-bot/src/smoke.ts',
         'apps/replay-worker/src/index.ts',
         'apps/desktop/ui/preview/**',
       ],

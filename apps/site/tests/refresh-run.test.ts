@@ -2,71 +2,33 @@ import { describe, expect, test } from 'bun:test'
 import type { RefreshAnswer } from '../src/components/refresh/refresh-answer'
 import type { RefreshStatus } from '../src/components/refresh/refresh-run'
 import { runRefresh } from '../src/components/refresh/refresh-run'
-
-type FakeOptions = {
-  answers: RefreshAnswer[]
-  challengeToken?: string | null
-  refreshedAfterReloads?: number
-  failingReloads?: boolean
-}
-
-// answers come in order, the last one repeats; time only moves when the run waits
-function fakeRun({ answers, challengeToken = 'token', refreshedAfterReloads = 1, failingReloads }: FakeOptions) {
-  const statuses: RefreshStatus[] = []
-  const tokens: Array<string | undefined> = []
-  const waitsMs: number[] = []
-  let reloads = 0
-
-  const run = {
-    request: async (turnstileToken?: string) => {
-      tokens.push(turnstileToken)
-
-      return answers[Math.min(tokens.length - 1, answers.length - 1)]
-    },
-    solveChallenge: async () => challengeToken,
-    reload: async () => {
-      reloads += 1
-
-      if (failingReloads) {
-        throw new Error('load player 7: the player could not be read')
-      }
-    },
-    isRefreshed: () => reloads >= refreshedAfterReloads,
-    wait: async (milliseconds: number) => {
-      waitsMs.push(milliseconds)
-    },
-    isCancelled: () => false,
-    setStatus: (status: RefreshStatus) => statuses.push(status),
-  }
-
-  return { run, statuses, tokens, waitsMs, reloads: () => reloads }
-}
+import { fakeRun } from './fake-run'
 
 const refreshing: RefreshAnswer = { kind: 'refreshing', pollAfterSeconds: 2 }
 
 describe('runRefresh', () => {
   test('a stale page shows the update, then the fresh data', async () => {
-    const fake = fakeRun({ answers: [refreshing], refreshedAfterReloads: 2 })
+    const fake = fakeRun<RefreshStatus>({ answers: [refreshing], refreshedAfterLoads: 2 })
 
     await runRefresh(fake.run)
 
     expect(fake.statuses).toEqual(['updating', 'idle'])
     expect(fake.waitsMs).toEqual([2_000, 3_000])
-    expect(fake.reloads()).toBe(2)
+    expect(fake.loads()).toBe(2)
   })
 
   test('data that turned fresh meanwhile is loaded once', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'fresh' }] })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'fresh' }] })
 
     await runRefresh(fake.run)
 
     expect(fake.statuses).toEqual(['updating', 'idle'])
-    expect(fake.reloads()).toBe(1)
+    expect(fake.loads()).toBe(1)
   })
 
   // another visitor may finish the refresh first, the page still has to show the new data before it stops trying
   test('fresh data that fails to load ends in a failure', async () => {
-    const { run, statuses } = fakeRun({ answers: [{ kind: 'fresh' }], failingReloads: true })
+    const { run, statuses } = fakeRun<RefreshStatus>({ answers: [{ kind: 'fresh' }], failingLoads: true })
 
     await runRefresh(run)
 
@@ -74,7 +36,7 @@ describe('runRefresh', () => {
   })
 
   test('the challenge answer is sent with the next request', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'verify', siteKey: 'site-key' }, refreshing] })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'verify', siteKey: 'site-key' }, refreshing] })
 
     await runRefresh(fake.run)
 
@@ -83,7 +45,7 @@ describe('runRefresh', () => {
   })
 
   test('an unanswered challenge cannot update', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'verify', siteKey: null }], challengeToken: null })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'verify', siteKey: null }], challengeToken: null })
 
     await runRefresh(fake.run)
 
@@ -92,7 +54,7 @@ describe('runRefresh', () => {
   })
 
   test('an admission refusal with a long wait gives up at once', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'refused', retryAfterSeconds: 900 }] })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'refused', retryAfterSeconds: 900 }] })
 
     await runRefresh(fake.run)
 
@@ -101,7 +63,7 @@ describe('runRefresh', () => {
   })
 
   test('a short refusal is tried twice more after the wait it names', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'refused', retryAfterSeconds: 10 }] })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'refused', retryAfterSeconds: 10 }] })
 
     await runRefresh(fake.run)
 
@@ -111,7 +73,7 @@ describe('runRefresh', () => {
   })
 
   test('a busy api is tried again and the refresh still lands', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'unavailable', retryAfterSeconds: 30 }, refreshing] })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'unavailable', retryAfterSeconds: 30 }, refreshing] })
 
     await runRefresh(fake.run)
 
@@ -122,7 +84,7 @@ describe('runRefresh', () => {
   test('a few-second wait is asked again for as long as the api says, then the refresh lands', async () => {
     const otherRefreshRunning: RefreshAnswer = { kind: 'unavailable', retryAfterSeconds: 2 }
 
-    const fake = fakeRun({
+    const fake = fakeRun<RefreshStatus>({
       answers: [otherRefreshRunning, otherRefreshRunning, otherRefreshRunning, otherRefreshRunning, refreshing],
     })
 
@@ -134,7 +96,7 @@ describe('runRefresh', () => {
   })
 
   test('few-second waits stop after 30 seconds in all', async () => {
-    const fake = fakeRun({ answers: [{ kind: 'unavailable', retryAfterSeconds: 2 }] })
+    const fake = fakeRun<RefreshStatus>({ answers: [{ kind: 'unavailable', retryAfterSeconds: 2 }] })
 
     await runRefresh(fake.run)
 
@@ -144,7 +106,7 @@ describe('runRefresh', () => {
   })
 
   test('a request that throws counts as an unavailable api', async () => {
-    const fake = fakeRun({ answers: [refreshing] })
+    const fake = fakeRun<RefreshStatus>({ answers: [refreshing] })
     const failing = { ...fake.run, request: () => Promise.reject(new Error('network down')) }
 
     await runRefresh(failing)
@@ -153,10 +115,10 @@ describe('runRefresh', () => {
   })
 
   test('failed reloads keep the page and end in a failure after the longest wait', async () => {
-    const fake = fakeRun({
+    const fake = fakeRun<RefreshStatus>({
       answers: [refreshing],
-      failingReloads: true,
-      refreshedAfterReloads: Number.POSITIVE_INFINITY,
+      failingLoads: true,
+      refreshedAfterLoads: Number.POSITIVE_INFINITY,
     })
 
     await runRefresh(fake.run)
@@ -169,7 +131,7 @@ describe('runRefresh', () => {
   })
 
   test('a cancelled run stops without a final status', async () => {
-    const fake = fakeRun({ answers: [refreshing], refreshedAfterReloads: Number.POSITIVE_INFINITY })
+    const fake = fakeRun<RefreshStatus>({ answers: [refreshing], refreshedAfterLoads: Number.POSITIVE_INFINITY })
     let isCancelled = false
 
     const leaveWhileWaiting = async () => {
@@ -181,6 +143,6 @@ describe('runRefresh', () => {
     await runRefresh(cancelling)
 
     expect(fake.statuses).toEqual(['updating'])
-    expect(fake.reloads()).toBe(0)
+    expect(fake.loads()).toBe(0)
   })
 })

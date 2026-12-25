@@ -1,5 +1,6 @@
 // the level before a match's art is drawn: the map's own file when the answer names it, which draws the level as the
 // art will, else the map's picture behind the level's lines
+import { storeRootOf } from '@brawltome/replay-art'
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import type { Backdrop } from '../brawltome-art/backdrop'
@@ -21,17 +22,6 @@ export type StandInStageSource = {
   pictureUrl: string | null | undefined
   // the length of a step of the match, which the map file's platforms move by
   stepMs: number
-}
-
-// a folder, so a baseUrl written without its trailing slash keeps its last part
-function storeRootOf(baseUrl: string): URL {
-  const root = new URL(baseUrl, globalThis.location?.href)
-
-  if (!root.pathname.endsWith('/')) {
-    root.pathname = `${root.pathname}/`
-  }
-
-  return root
 }
 
 function assetUrlIn(baseUrl: string): (path: string) => string {

@@ -1,4 +1,5 @@
 import '../shared/tokens.css'
+import '../shared/banner.css'
 import './window.css'
 import type { AppStatus, OverlayPosition, Settings } from './app-status'
 import { MatchUsageLine } from './MatchUsageLine'

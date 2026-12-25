@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -11,17 +10,15 @@ import {
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { MatchSearch } from '../src/components/matches/search/MatchSearch'
 import { useAddressText } from '../src/components/matches/search/use-address-text'
 import { useTypedText } from '../src/components/matches/search/use-typed-text'
+import { installDomRoot } from './dom'
 
 type Search = { q?: string; list?: string }
 type Field = (props: { shown: string | undefined }) => ReactNode
 
-let root: Root
-let container: HTMLElement
+const dom = installDomRoot()
 let router: ReturnType<typeof createTestRouter>
 // what the page waits for before it shows another search
 let answer: Promise<void> | undefined
@@ -68,15 +65,6 @@ function createTestRouter(address: string, Field: Field) {
   })
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
 async function settle(ms = 20): Promise<void> {
   await act(async () => {
     await Bun.sleep(ms)
@@ -85,22 +73,14 @@ async function settle(ms = 20): Promise<void> {
 
 beforeEach(() => {
   answer = undefined
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
 })
 
 async function open(address: string, Field: Field): Promise<void> {
   router = createTestRouter(address, Field)
 
-  await act(async () => root.render(<RouterProvider router={router as never} />))
+  await act(async () => dom.root.render(<RouterProvider router={router as never} />))
   await settle()
 }
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
-})
 
 async function back(): Promise<void> {
   await act(async () => router.history.back())
@@ -111,7 +91,7 @@ const address = () => router.history.location.search
 
 describe('the search field of the matches page', () => {
   function field(): HTMLInputElement {
-    const input = container.querySelector('input')
+    const input = dom.container.querySelector('input')
 
     if (!input) {
       throw new Error('the page has a search field')
@@ -152,11 +132,11 @@ describe('the search field of the matches page', () => {
 
   test('has a button that clears it', async () => {
     await open('/matches?q=kelpo', MatchSearch)
-    await act(async () => container.querySelector('button')?.click())
+    await act(async () => dom.container.querySelector('button')?.click())
     await settle()
 
     expect([address(), field().value]).toEqual(['', ''])
-    expect(container.querySelector('button')).toBeNull()
+    expect(dom.container.querySelector('button')).toBeNull()
   })
 })
 
@@ -190,7 +170,7 @@ describe('typing in the search field', () => {
     await type('kel')
     await type('kelpo')
     expect(shown()).toEqual(['?q=kelpo', 'kelpo'])
-    expect(container.textContent).toContain('found for kelpo')
+    expect(dom.container.textContent).toContain('found for kelpo')
 
     await back()
     expect(shown()).toEqual(['', ''])
@@ -198,7 +178,7 @@ describe('typing in the search field', () => {
 
   test('leaves a tab picked during a search a step of its own', async () => {
     await type('kelpo')
-    await act(async () => container.querySelector('a')?.click())
+    await act(async () => dom.container.querySelector('a')?.click())
     await settle()
     await type('halvard')
     expect(shown()).toEqual(['?q=halvard&list=older', 'halvard'])
@@ -221,7 +201,7 @@ describe('typing in the search field', () => {
     expect(field.typed).toBe('kelpo')
 
     await settle(longerThanTypingPauseMs)
-    expect(container.textContent).toContain('found for kelpo')
+    expect(dom.container.textContent).toContain('found for kelpo')
   })
 
   test('doesn’t bring back a visitor who left for a page that is still loading', async () => {
@@ -235,7 +215,7 @@ describe('typing in the search field', () => {
     await settle()
 
     expect(router.history.location.pathname).toBe('/leaderboard')
-    expect(container.textContent).toBe('the leaderboard')
+    expect(dom.container.textContent).toBe('the leaderboard')
   })
 
   test('takes no more words than can be searched for', async () => {

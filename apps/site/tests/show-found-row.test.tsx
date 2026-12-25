@@ -1,12 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { useShowRow } from '../src/components/leaderboard/use-show-row'
+import { installDomRoot } from './dom'
 
-let root: Root
-let container: HTMLElement
+const dom = installDomRoot()
 let scrolledTo: string[]
 
 type BoardProps = { rows: number[]; isLoading?: boolean; found?: number }
@@ -27,36 +24,22 @@ function Board({ rows, isLoading = false, found }: BoardProps) {
 }
 
 async function pick(key: number): Promise<void> {
-  await act(async () => container.querySelector<HTMLElement>(`[data-pick="${key}"]`)?.click())
+  await act(async () => dom.container.querySelector<HTMLElement>(`[data-pick="${key}"]`)?.click())
 }
 
 async function show(props: BoardProps): Promise<void> {
-  await act(async () => root.render(<Board {...props} />))
+  await act(async () => dom.root.render(<Board {...props} />))
 }
-
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
 
 beforeEach(() => {
   scrolledTo = []
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
 
   spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function scrollIntoView(this: HTMLElement) {
     scrolledTo.push(this.id)
   })
 })
 
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
+afterEach(() => {
   mock.restore()
 })
 

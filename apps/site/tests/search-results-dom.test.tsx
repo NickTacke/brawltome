@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, mock, test } from 'bun:test'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { SearchResults } from '../src/server/search'
+import { installDom } from './dom'
 
 const foundResults: SearchResults = {
   players: [],
@@ -50,14 +50,7 @@ async function waitForSearch(): Promise<void> {
   await act(() => Bun.sleep(pastDebounceMs))
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 describe('the search answer', () => {
   test('searches after typing stops, keeps results up while typing on, and clears with the text', async () => {

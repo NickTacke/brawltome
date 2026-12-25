@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { MenuAccount } from '../src/components/MobileMenu'
 import { RailAccountLink } from '../src/components/rail/RailAccountLink'
 import { MenuPlayers, RailPlayers } from '../src/components/rail/RailPlayers'
 import type { RailAccount, RailPlayer } from '../src/components/rail/rail-account'
+import { renderAtAddress } from './render-in-router'
 
 const avatarUrl = 'https://cdn.discordapp.com/avatars/1/a.png'
 
@@ -25,14 +24,7 @@ const signedIn: RailAccount = {
 }
 
 // links need a router to render
-async function render(element: ReactNode): Promise<string> {
-  const rootRoute = createRootRoute({ component: () => element })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ['/'] }) })
-
-  await router.load()
-
-  return renderToStaticMarkup(<RouterProvider router={router} />)
-}
+const render = (element: ReactNode) => renderAtAddress('/', element)
 
 function linkTargets(html: string): string[] {
   return [...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map((match) => match[1] ?? '')

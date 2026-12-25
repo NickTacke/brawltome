@@ -8,8 +8,9 @@ export type Session = { matches: ListMatch[] }
 // longer than this between two matches and the player had stopped
 const sessionBreakMs = 45 * 60_000
 
-// a match nobody knows the time of stands where it was read, often in the middle of an evening
-function isInReach(earlier: ListMatch, later: ListMatch): boolean {
+// a match nobody knows the time of stands where it was read, often in the middle of an evening: one player's come in
+// together, and on the current patch soon after
+export function isInReach(earlier: ListMatch, later: ListMatch): boolean {
   const earlierAt = playedAtOf(earlier)
   const laterAt = playedAtOf(later)
 

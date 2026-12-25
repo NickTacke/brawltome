@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { z } from 'zod'
-import { postApi, readApi, writeApi } from '../src/server/api'
+import { readApi, writeApi } from '../src/server/api'
 
 const apiUrl = 'http://api.test'
 const internalSecret = 'test-internal-secret'
@@ -185,11 +185,11 @@ describe('readApi', () => {
   })
 })
 
-describe('postApi', () => {
-  test('postApi sends json with the internal secret', async () => {
+describe('writeApi with a post', () => {
+  test('writeApi sends json with the internal secret', async () => {
     const calls = stubFetch(() => jsonAnswer({ name: 'Warriors' }))
 
-    const guild = await postApi('/players/summaries', { ids: [1, 2] }, guildSchema, 'load summaries')
+    const guild = await writeApi('POST', '/players/summaries', { ids: [1, 2] }, guildSchema, 'load summaries')
     const headers = new Headers(calls[0]?.init.headers)
 
     expect(guild).toEqual({ name: 'Warriors' })
@@ -200,30 +200,30 @@ describe('postApi', () => {
     expect(headers.get('x-internal-secret')).toBe(internalSecret)
   })
 
-  test('postApi throws naming the description and status on a 500', async () => {
+  test('writeApi throws naming the description and status on a 500', async () => {
     stubFetch(() => new Response('upstream detail', { status: 500 }))
 
-    const message = await readFailureMessage(postApi('/players/summaries', {}, guildSchema, 'load summaries'))
+    const message = await readFailureMessage(writeApi('POST', '/players/summaries', {}, guildSchema, 'load summaries'))
 
     expect(message).toBe('load summaries: api answered 500')
   })
 
-  test('postApi sends the headers it is given beside the secret', async () => {
+  test('writeApi sends the headers it is given beside the secret', async () => {
     const calls = stubFetch(() => jsonAnswer({ name: 'Warriors' }))
     const visitorHeaders = { 'x-visitor-real-ip': '198.51.100.20' }
 
-    await postApi('/players/7/refresh', {}, guildSchema, 'refresh player 7', { headers: visitorHeaders })
+    await writeApi('POST', '/players/7/refresh', {}, guildSchema, 'refresh player 7', { headers: visitorHeaders })
     const headers = new Headers(calls[0]?.init.headers)
 
     expect(headers.get('x-visitor-real-ip')).toBe('198.51.100.20')
     expect(headers.get('x-internal-secret')).toBe(internalSecret)
   })
 
-  test('postApi never lets a given header replace the secret or the content type', async () => {
+  test('writeApi never lets a given header replace the secret or the content type', async () => {
     const calls = stubFetch(() => jsonAnswer({ name: 'Warriors' }))
     const forged = { 'x-internal-secret': 'forged', 'content-type': 'text/plain' }
 
-    await postApi('/players/7/refresh', {}, guildSchema, 'refresh player 7', { headers: forged })
+    await writeApi('POST', '/players/7/refresh', {}, guildSchema, 'refresh player 7', { headers: forged })
     const headers = new Headers(calls[0]?.init.headers)
 
     expect(headers.get('x-internal-secret')).toBe(internalSecret)
