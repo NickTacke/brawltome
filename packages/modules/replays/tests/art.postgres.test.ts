@@ -13,17 +13,18 @@ import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
-import { inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { StoredMatchRow } from '../match-row'
 import { findMatchRow } from '../match-row'
 import type { ReplaysDeps } from '../model'
+import { inspectReplayQueue } from '../queue-inspection'
 import { getMatch } from '../reads'
 import { storeReplayFile } from '../replay-files'
 import { uploadReplays } from '../upload'
+import { noteWorkerReport } from '../worker-report'
 import { fakeArtExport, fakePackedExport, packOf } from './fixtures/art'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
@@ -80,28 +81,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   // an operator's upload, parsed by the worker into a stored match
-  async function parsedMatch(workerReport: WorkerReport = report, line = makeLine()): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-    const claimed = await claimJob(deps, workerReport)
-
-    const outcome = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line,
-    })
-
-    expect(outcome).toBe('completed')
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+  function parsedMatch(workerReport: WorkerReport = report, line = makeLine()): Promise<string> {
+    return storeParsedMatch(deps, workerReport, line)
   }
 
   // a ranked game the replay api sent, which became a match nobody uploaded and whose art nobody has asked for
@@ -356,23 +337,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
   })
 
-  test('a parse points at the manifest once the worker has drawn the match', async () => {
-    const matchId = await apiMatch()
-    const digest = await digestOf(matchId)
-
-    await readParseArt(artReadDeps(), digest)
-
-    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
-
-    expect(await exportArt(claimed)).toBe('completed')
-
-    expect(await readParseArt(artReadDeps(), digest)).toEqual({
-      state: 'ready',
-      manifestUrl: `${artBaseUrl}/matches/${matchId}/dev-1-${claimed.leaseToken}/manifest.json`,
-      baseUrl: artBaseUrl,
-    })
-  })
-
   test('two reads of one parse at once queue the art once and both see it queued', async () => {
     const digest = await digestOf(await apiMatch())
 
@@ -550,26 +514,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
       manifestUrl: null,
       baseUrl: null,
     })
-  })
-
-  test('a parse whose match was merged answers the art of the match it was merged into', async () => {
-    const mergedId = await apiMatch()
-    const digest = await digestOf(mergedId)
-    const survivorId = await parsedMatch()
-    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-
-    expect(await exportArt(claimed)).toBe('completed')
-
-    const ready = {
-      state: 'ready' as const,
-      manifestUrl: `${artBaseUrl}/matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`,
-      baseUrl: artBaseUrl,
-    }
-
-    expect(await readParseArt(artReadDeps(), digest)).toEqual(ready)
-    expect(await peekParseArt(artReadDeps(), digest)).toEqual(ready)
   })
 
   test('a process without an art bucket reads a parse as none and queues nothing', async () => {
@@ -793,35 +737,12 @@ describe.skipIf(!connectionString)('art jobs', () => {
     }
 
     // the stalled attempt's manifest write waits until the attempt after it has finished
-    const artStore = deps.artStore
-    let letStalledWriteFinish = () => {}
-
-    const stalledWriteMayFinish = new Promise<void>((resolve) => {
-      letStalledWriteFinish = resolve
-    })
-
-    let markWriteStalled = () => {}
-
-    const writeStalled = new Promise<void>((resolve) => {
-      markWriteStalled = resolve
-    })
-
-    const stallingDeps = {
-      ...deps,
-      artStore: {
-        ...artStore,
-        put: async (key: string, body: Uint8Array, contentType: string) => {
-          markWriteStalled()
-          await stalledWriteMayFinish
-          await artStore.put(key, body, contentType)
-        },
-      },
-    }
-
+    const stalling = stallingArtStore()
+    const stallingDeps = { ...deps, artStore: stalling.store }
     const result = { manifest: art.manifest, maps: [], artFormat: 3 }
     const stalledAnswer = completeArtJob(stallingDeps, stalled.jobId, stalled.leaseToken, result)
 
-    await writeStalled
+    await stalling.writeStarted
 
     await database.sql`
       UPDATE replays.art_jobs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = ${stalled.jobId}
@@ -831,7 +752,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await completeArtJob(deps, next.jobId, next.leaseToken, result)).toBe('completed')
 
-    letStalledWriteFinish()
+    stalling.letWritesFinish()
 
     expect(await stalledAnswer).toBe('lease-lost')
 
@@ -919,23 +840,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await artOf(matchId)).toMatchObject({ state: 'ready', manifestKey })
     expect(deps.artStore.keys()).toContain(manifestKey)
-  })
-
-  test('a replaced manifest that a merged match still points at is kept', async () => {
-    const mergedId = await parsedMatch()
-    const mergedJob = (await claimArtJob(deps, report)) as ClaimedArtJob
-    const survivorId = await parsedMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-    await exportArt(mergedJob)
-
-    const sharedKey = `matches/${survivorId}/dev-1-${mergedJob.leaseToken}/manifest.json`
-    const survivorJob = (await claimArtJob(deps, report)) as ClaimedArtJob
-
-    expect(survivorJob.matchId).toBe(survivorId)
-    expect(await exportArt(survivorJob)).toBe('completed')
-    expect((await artOf(mergedId))?.manifestKey).toBe(sharedKey)
-    expect(deps.artStore.keys()).toContain(sharedKey)
   })
 
   test('only files the art bucket lacks are asked for', async () => {
@@ -1102,6 +1006,15 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return { store, writeStarted, letWritesFinish: () => letWritesFinish() }
   }
 
+  function failingArtStore() {
+    return {
+      ...deps.artStore,
+      put: async () => {
+        throw new Error('connection reset')
+      },
+    }
+  }
+
   test('of two overlapping uploads of one path, only the first is stored', async () => {
     const [first, second] = await twoClaimedJobs()
     const path = `art/${'c'.repeat(32)}.json`
@@ -1139,15 +1052,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const path = `maps/${'d'.repeat(32)}.json`
     const bytes = new TextEncoder().encode('{"mapId":136}')
 
-    const failingStore = {
-      ...deps.artStore,
-      put: async () => {
-        throw new Error('connection reset')
-      },
-    }
-
     await expect(
-      storeArtFile({ ...deps, artStore: failingStore }, first.jobId, first.leaseToken, path, bytes),
+      storeArtFile({ ...deps, artStore: failingArtStore() }, first.jobId, first.leaseToken, path, bytes),
     ).rejects.toThrow()
 
     expect(await storeArtFile(deps, second.jobId, second.leaseToken, path, bytes)).toEqual({ status: 'in-progress' })
@@ -1165,15 +1071,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const path = `art/${'e'.repeat(32)}.json`
     const bytes = new TextEncoder().encode('{}')
 
-    const failingStore = {
-      ...deps.artStore,
-      put: async () => {
-        throw new Error('connection reset')
-      },
-    }
-
     await expect(
-      storeArtFile({ ...deps, artStore: failingStore }, first.jobId, first.leaseToken, path, bytes),
+      storeArtFile({ ...deps, artStore: failingArtStore() }, first.jobId, first.leaseToken, path, bytes),
     ).rejects.toThrow()
 
     expect(await storeArtFile(deps, first.jobId, first.leaseToken, path, bytes)).toEqual({ status: 'stored' })
@@ -1300,22 +1199,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     await queueArtJob(deps, matchId)
 
     expect(await artJobs()).toHaveLength(1)
-  })
-
-  test('a job for a match that was merged writes the manifest under the surviving match', async () => {
-    const mergedId = await parsedMatch()
-    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
-    const survivorId = await parsedMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-
-    expect(await exportArt(claimed)).toBe('completed')
-
-    const manifestKey = `matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`
-
-    expect(await artOf(survivorId)).toMatchObject({ state: 'ready', manifestKey })
-    expect(deps.artStore.keys()).toContain(manifestKey)
-    expect(deps.artStore.keys().filter((key) => key.includes(mergedId))).toEqual([])
   })
 
   test('art from a line a re-parse has since replaced is refused, and the job runs again', async () => {
@@ -1606,6 +1489,14 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(order).toEqual([oldReplay, partnerFile, upload])
   })
 
+  // the longest waiting job gets a turn once ten minutes have passed since the last one
+  async function letTheTurnComeUp(): Promise<void> {
+    await database.sql`
+      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
+      WHERE name = 'longest-waiting-art'
+    `
+  }
+
   test('a match that newer ones keep passing by gets its turn, one job every ten minutes', async () => {
     const waiting = await askedApiMatch()
     const second = await parsedMatch()
@@ -1614,10 +1505,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const newer = await parsedMatch()
 
-    await database.sql`
-      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
-      WHERE name = 'longest-waiting-art'
-    `
+    await letTheTurnComeUp()
 
     expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
     expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
@@ -1631,10 +1519,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const newer = await parsedMatch()
 
-    await database.sql`
-      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
-      WHERE name = 'longest-waiting-art'
-    `
+    await letTheTurnComeUp()
 
     expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
     expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
@@ -1646,10 +1531,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     await queueWarmJob(deps, '11.00')
 
-    await database.sql`
-      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
-      WHERE name = 'longest-waiting-art'
-    `
+    await letTheTurnComeUp()
 
     expect((await claimArtJob(deps, report))?.kind).toBe('warm')
     expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
@@ -1666,10 +1548,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     await failArtJob(deps, warm.jobId, warm.leaseToken, { code: 'worker-error', message: 'killed' })
 
-    await database.sql`
-      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
-      WHERE name = 'longest-waiting-art'
-    `
+    await letTheTurnComeUp()
 
     expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
   })

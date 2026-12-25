@@ -10,7 +10,7 @@ export const MAX_PLAYERS_PER_REQUEST = 100
 export const MAX_FOUND_PLAYERS = 20
 
 // the first season we know the start of
-export const FIRST_HISTORY_SEASON = 40
+const FIRST_HISTORY_SEASON = 40
 
 const exampleId = 58_996_266
 
@@ -158,9 +158,6 @@ export const playerHistoryInputSchema = z.object({
 })
 
 export type PlayerContract = z.infer<typeof playerSchema>
-export type PlayerAnswerContract = z.infer<typeof playerAnswerSchema>
-export type PlayersAnswerContract = z.infer<typeof playersAnswerSchema>
-export type PlayerSearchAnswerContract = z.infer<typeof playerSearchAnswerSchema>
 export type PlayerHistoryContract = z.infer<typeof playerHistorySchema>
 
 // the key our legend pictures go by, for clients that can't depend on the game data package themselves

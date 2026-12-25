@@ -72,6 +72,44 @@ function reader(response: Response) {
   let text = ''
   let done = false
 
+  async function until(predicate: (text: string) => boolean, timeoutMs = 1_000): Promise<string> {
+    const deadline = Date.now() + timeoutMs
+
+    while (!predicate(text)) {
+      if (done) {
+        throw new Error(`stream ended before expectation; received ${JSON.stringify(text)}`)
+      }
+
+      const remaining = deadline - Date.now()
+
+      if (remaining <= 0) {
+        throw new Error(`timed out; received ${JSON.stringify(text)}`)
+      }
+
+      let timer: ReturnType<typeof setTimeout> | undefined
+
+      const chunk = await Promise.race([
+        stream.read(),
+        new Promise<'timeout'>((resolve) => {
+          timer = setTimeout(() => resolve('timeout'), remaining)
+        }),
+      ])
+
+      clearTimeout(timer)
+      if (chunk === 'timeout') {
+        continue
+      }
+
+      if (chunk.done) {
+        done = true
+      } else {
+        text += decoder.decode(chunk.value, { stream: true })
+      }
+    }
+
+    return text
+  }
+
   return {
     get text() {
       return text
@@ -79,76 +117,8 @@ function reader(response: Response) {
     get done() {
       return done
     },
-    async until(predicate: (text: string) => boolean, timeoutMs = 1_000): Promise<string> {
-      const deadline = Date.now() + timeoutMs
-
-      while (!predicate(text)) {
-        if (done) {
-          throw new Error(`stream ended before expectation; received ${JSON.stringify(text)}`)
-        }
-
-        const remaining = deadline - Date.now()
-
-        if (remaining <= 0) {
-          throw new Error(`timed out; received ${JSON.stringify(text)}`)
-        }
-
-        let timer: ReturnType<typeof setTimeout> | undefined
-
-        const chunk = await Promise.race([
-          stream.read(),
-          new Promise<'timeout'>((resolve) => {
-            timer = setTimeout(() => resolve('timeout'), remaining)
-          }),
-        ])
-
-        clearTimeout(timer)
-        if (chunk === 'timeout') {
-          continue
-        }
-
-        if (chunk.done) {
-          done = true
-        } else {
-          text += decoder.decode(chunk.value, { stream: true })
-        }
-      }
-
-      return text
-    },
-    async ended(timeoutMs = 1_000): Promise<string> {
-      const deadline = Date.now() + timeoutMs
-
-      while (!done) {
-        const remaining = deadline - Date.now()
-
-        if (remaining <= 0) {
-          throw new Error(`stream still open; received ${JSON.stringify(text)}`)
-        }
-
-        let timer: ReturnType<typeof setTimeout> | undefined
-
-        const chunk = await Promise.race([
-          stream.read(),
-          new Promise<'timeout'>((resolve) => {
-            timer = setTimeout(() => resolve('timeout'), remaining)
-          }),
-        ])
-
-        clearTimeout(timer)
-        if (chunk === 'timeout') {
-          continue
-        }
-
-        if (chunk.done) {
-          done = true
-        } else {
-          text += decoder.decode(chunk.value, { stream: true })
-        }
-      }
-
-      return text
-    },
+    until,
+    ended: () => until(() => done),
     cancel: () => stream.cancel(),
   }
 }

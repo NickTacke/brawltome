@@ -1,6 +1,6 @@
 import '@tanstack/react-start/server-only'
 import type { MatchDetailContract, MyReplaysContract, ReplayUploadResultContract } from '@brawltome/contracts'
-import { matchDetailSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
+import { matchDetailSchema, matchIdSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
 import type { ReplayBatch } from '../components/matches/upload/replay-form'
 import type { AccountWriteRequest } from './account-writes'
 import { ApiAnswerError, postApiForm, readApi, readApiFile } from './api'
@@ -73,8 +73,13 @@ function visitorHeaders(sessionToken: string | undefined) {
   return sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
 }
 
-// null also while the visitor may not see replays yet
+// null also while the visitor may not see replays yet. thrown messages reach the page's html, so the detail only goes to
+// the server log
 export async function loadMatch(matchId: string, sessionToken?: string): Promise<MatchDetailContract | null> {
+  if (!matchIdSchema.safeParse(matchId).success) {
+    return null
+  }
+
   try {
     const path = `/matches/${encodeURIComponent(matchId)}`
 
@@ -84,7 +89,9 @@ export async function loadMatch(matchId: string, sessionToken?: string): Promise
       return null
     }
 
-    throw error
+    logFailure('site.match.load_failed', error)
+
+    throw new Error(`load match ${matchId}: the match could not be read`)
   }
 }
 

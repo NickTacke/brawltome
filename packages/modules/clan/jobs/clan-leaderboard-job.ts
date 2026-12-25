@@ -1,16 +1,16 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { Database } from '@brawltome/foundation'
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
-import { defineJob, JobLeaseLostError } from '@brawltome/queue'
+import { defineJob, JobLeaseLostError, markAdmissionFailures, SourceAdmissionFailedError } from '@brawltome/queue'
 import { listEarlierLeaderboards } from '../db/list-earlier-leaderboards'
 import { readNewestLeaderboardDay } from '../db/read-newest-leaderboard-day'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { ClanLeaderboardEntry } from '../domain/guild-leaderboard'
 import { parseGuildLeaderboardPage } from '../domain/guild-leaderboard'
 import { addPreviousRanks } from '../domain/previous-ranks'
+import { isRateLimited } from '../domain/source-failure'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
 import { clanLeaderboardContract } from './clan-leaderboard-contracts'
-import { ClanSourceAdmissionFailed, isRateLimited, markAdmissionFailures } from './source-admission'
 import { guildRetryDelaysMs } from './weekly-snapshot-fetch'
 
 // V1 lists 10 guilds a page, so this is the top 2,000. it takes about two minutes
@@ -77,7 +77,7 @@ async function readPage(read: BoardRead, page: number): Promise<ClanLeaderboardE
     try {
       return await readPageOnce(read, page)
     } catch (error) {
-      if (isRateLimited(error) || error instanceof ClanSourceAdmissionFailed) {
+      if (isRateLimited(error) || error instanceof SourceAdmissionFailedError) {
         throw error
       }
     }
@@ -151,7 +151,7 @@ async function tryReadBoard(
   try {
     return await readBoard(read)
   } catch (error) {
-    if (error instanceof JobLeaseLostError || error instanceof ClanSourceAdmissionFailed) {
+    if (error instanceof JobLeaseLostError || error instanceof SourceAdmissionFailedError) {
       throw error
     }
 

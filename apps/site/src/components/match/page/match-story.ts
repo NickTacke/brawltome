@@ -1,9 +1,17 @@
-import type { Knockout, Lead, MatchInsights, PunishCause, Stock, SummaryPlayer } from '@brawltome/contracts'
+import type { Knockout, Lead, MatchInsights, Stock, SummaryPlayer } from '@brawltome/contracts'
 import { placedSidesOf } from '../places'
 import { insightCode } from './replay/cast-code'
 import type { TeamHit } from './replay/team-hits'
 
-export type StoryHit = { code: string; weapon: string; damage: number; offsetMs: number; isTrue: boolean }
+export type StoryHit = {
+  code: string
+  // the insights' name, which still tells the hits of a greatsword string apart when their codes are the same
+  move?: string
+  weapon: string
+  damage: number
+  offsetMs: number
+  isTrue: boolean
+}
 
 // one opening: the first hit and every hit that followed it
 export type StoryOpening = {
@@ -13,9 +21,6 @@ export type StoryOpening = {
   startMs: number
   endMs: number
   damage: number
-  cause: PunishCause
-  // the replay's step of the first hit, which the insights know an opening by
-  startStep: number
   // the target's damage before the first hit
   damageFrom: number
   hits: StoryHit[]
@@ -30,20 +35,20 @@ export type StoryKo = {
   // the move's code, or sd when nobody is credited. null while it isn't known: a teammate's move is only in the replay
   code: string | null
   weapon: string | null
-  // the opening credited with it, which is none when the KO came long after its last hit
+  // the opening whose last hit sent them out, however long the way to the blast line took
   opening: StoryOpening | null
-  // the killer's last opening on that stock, credited or not; null for a fall or a KO by a teammate
+  // the killer's last opening on that stock, whether it took it or not; null for a fall or a KO by a teammate
   lastOpening: StoryOpening | null
   // when the killing hit landed, where the flight to the blast line is drawn from
   flightFromMs: number
 }
 
-// a stop on the way through the match, in the order they happened: an opening with everything it led to, or a KO no
-// opening is credited with
+// a stop on the way through the match, in the order they happened: an opening with everything it led to, or a KO that no
+// opening led to
 export type StoryMoment = {
   index: number
   key: string
-  // the first hit, or for a KO without one the hit that took the stock
+  // the first hit, or for a KO without an opening the hit that took the stock, or the end of a fall
   startMs: number
   // the last hit, or the KO it led to
   endMs: number
@@ -84,11 +89,10 @@ function readOpenings(insights: Insights): StoryOpening[] {
     startMs: punish.startMs,
     endMs: punish.endMs,
     damage: punish.damage,
-    cause: punish.cause,
-    startStep: punish.startStep,
     damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
-      code: insightCode(hit.move),
+      code: insightCode(hit.move, hit.weapon),
+      move: hit.move,
       weapon: hit.weapon,
       damage: hit.damage,
       offsetMs: hit.offsetMs,
@@ -110,18 +114,23 @@ type KillingMove = { code: string | null; weapon: string | null }
 
 function killingMoveOf({ killer, victim, move, weapon }: Knockout, teamHit: TeamHit | null): KillingMove {
   if (isFall({ killer, victim })) {
-    return { code: 'sd', weapon: null }
+    return { code: 'SD', weapon: null }
   }
 
-  return move ? { code: insightCode(move), weapon } : { code: teamHit?.code ?? null, weapon: teamHit?.weapon ?? null }
+  return move
+    ? { code: insightCode(move, weapon ?? ''), weapon }
+    : { code: teamHit?.code ?? null, weapon: teamHit?.weapon ?? null }
+}
+
+function enemyHitBefore({ victim, timeMs }: Knockout, insights: Insights) {
+  return insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= timeMs)
 }
 
 // the last hit the player took before going out, whether or not an opening is credited with the KO. a KO by a teammate
 // comes from their hit, not from an enemy's before it
 function flightStartOf(knockout: Knockout, teamHit: TeamHit | null, insights: Insights): number {
-  const { victim, timeMs, isByTeammate } = knockout
-  const enemyHit = insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= timeMs)
-  const last = isByTeammate ? teamHit : enemyHit
+  const { timeMs, isByTeammate } = knockout
+  const last = isByTeammate ? teamHit : enemyHitBefore(knockout, insights)
 
   return last && timeMs - last.timeMs <= longestFlightMs ? last.timeMs : Math.max(timeMs - fallShownMs, 0)
 }
@@ -139,10 +148,23 @@ function lastOpeningOf({ killer, victim, timeMs }: Knockout, insights: Insights,
   return last ?? null
 }
 
+// the insights' hits lie on the replay's steps, which are 16 ms apart
+const sameHitMs = 40
+
+// the insights credit no opening with a KO that came a while after its last hit, though that hit sent them out
+function hasTaken({ startMs, hits }: StoryOpening, knockout: Knockout, insights: Insights): boolean {
+  const last = hits.at(-1)
+  const killing = enemyHitBefore(knockout, insights)
+
+  return last !== undefined && killing !== undefined && Math.abs(startMs + last.offsetMs - killing.timeMs) < sameHitMs
+}
+
 function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit[]): StoryKo[] {
   return insights.knockouts.map((knockout) => {
     const teamHit = teamHitBefore(knockout, teamHits)
-    const opening = knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null)
+    const credited = knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null)
+    const lastOpening = credited ?? lastOpeningOf(knockout, insights, openings)
+    const isByLast = lastOpening !== null && hasTaken(lastOpening, knockout, insights)
 
     return {
       timeMs: knockout.timeMs,
@@ -151,24 +173,34 @@ function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit
       isByTeammate: knockout.isByTeammate,
       damage: knockout.damage,
       ...killingMoveOf(knockout, teamHit),
-      opening,
-      lastOpening: opening ?? lastOpeningOf(knockout, insights, openings),
+      opening: credited ?? (isByLast ? lastOpening : null),
+      lastOpening,
       flightFromMs: flightStartOf(knockout, teamHit, insights),
     }
   })
 }
 
+// the hit that took the stock, or the end of a fall
+function startOfKo(ko: StoryKo): number {
+  return isFall(ko) ? haltOfFall(ko) : ko.flightFromMs
+}
+
 function readMoments(insights: Insights, openings: StoryOpening[], kos: StoryKo[]): StoryMoment[] {
-  const moments = insights.moments.map((moment) => {
+  const moments = insights.moments.flatMap((moment) => {
     const opening = openings.find((entry) => `punish-${entry.index}` === moment.key) ?? null
 
     const ko = opening
       ? kos.find((entry) => entry.opening === opening)
       : kos.find((entry) => entry.victim === moment.victim && entry.timeMs === moment.knockout?.timeMs)
 
+    // its opening says it
+    if (!opening && ko?.opening) {
+      return []
+    }
+
     return {
       key: moment.key,
-      startMs: opening ? moment.timeMs : (ko?.flightFromMs ?? moment.timeMs),
+      startMs: opening || !ko ? moment.timeMs : startOfKo(ko),
       endMs: ko?.timeMs ?? opening?.endMs ?? moment.endMs,
       attacker: moment.attacker,
       victim: moment.victim,
@@ -215,6 +247,11 @@ export function killingHitsOf({ opening, code, weapon }: StoryKo): StoryHit[] {
   return code === null ? [] : [{ code, weapon: weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }]
 }
 
+// what a moment is told by: its hits, or the one that took the stock when it has none
+export function saidHitsOf({ hits, ko }: StoryMoment): StoryHit[] {
+  return hits.length > 0 || !ko ? hits : killingHitsOf(ko)
+}
+
 // nobody took the stock
 export function isFall({ killer, victim }: Pick<StoryKo, 'killer' | 'victim'>): boolean {
   return killer === null || killer === victim
@@ -226,11 +263,6 @@ const lastSeenMs = 80
 // where the replay halts for a fall: on the last of the player before the KO
 export function haltOfFall({ timeMs }: Pick<StoryKo, 'timeMs'>): number {
   return timeMs - lastSeenMs
-}
-
-// the hit a moment is about, or the end of a fall
-export function haltOfMoment({ startMs, hits, ko }: StoryMoment): number {
-  return hits.length === 0 && ko && isFall(ko) ? haltOfFall(ko) : startMs
 }
 
 // the KO an opening led to. one long after its last hit counts too, as nothing else took the stock

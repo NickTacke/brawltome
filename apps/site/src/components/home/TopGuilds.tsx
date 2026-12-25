@@ -1,16 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import type { GuildStanding } from '../../server/guild-board'
+import { TableMessage } from '../TableMessage'
 import { SectionHeader, viewAllStyle } from './SectionHeader'
 import { TopGuildRow, TopGuildsHead } from './TopGuildRow'
-import { TopTable, TopTableMessage } from './TopTable'
+import { TopTable } from './TopTable'
 
 function TableBody({ guilds }: { guilds: GuildStanding[] | null }) {
   if (guilds === null) {
-    return <TopTableMessage text="The guild ranking couldn't be loaded" />
+    return <TableMessage text="The guild ranking couldn't be loaded" />
   }
 
   if (guilds.length === 0) {
-    return <TopTableMessage text="No ranked guilds yet" />
+    return <TableMessage text="No ranked guilds yet" />
   }
 
   return guilds.map((standing) => <TopGuildRow key={standing.guild.id} standing={standing} />)

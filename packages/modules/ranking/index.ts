@@ -18,40 +18,21 @@ import { publishRegionsApart } from './migrations/0015-publish-regions-apart'
 import { cascadeLeaderboardEffects } from './migrations/0016-cascade-leaderboard-effects'
 import { addHourlyGames } from './migrations/0017-add-hourly-games'
 
-export { enrichLeaderboardEntries } from './api/enrich-leaderboard-entries'
 export {
   type LeaderboardConfig,
   type LeaderboardDeepCrawlConfig,
-  type RankingConfig,
   type RankingRetentionConfig,
   readRankingConfig,
 } from './config'
-export { type BoardPlaces, readBoardPlaces } from './db/board-places'
-export { type BoardPlayer, type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
-export { createPostgresRanking, type PostgresRanking } from './db/postgres-ranking'
-export {
-  type LeaderboardDeepCrawlStanding,
-  type LeaderboardDeepCrawlTeam,
-  leaderboardDeepCrawlStandings,
-  leaderboardDeepCrawlTeams,
-} from './domain/deep-crawl-standings'
-export {
-  defaultLeaderboardIntervalMs,
-  defaultLeaderboardPageDepth,
-  type LeaderboardOperationKind,
-  leaderboardModeFromOperationKind,
-  maxLeaderboardPageDepth,
-} from './domain/leaderboard-operation'
-export {
-  LeaderboardCandidateError,
-  type LeaderboardGenerationCandidate,
-  LeaderboardLeaseLostError,
-  type LeaderboardScope,
-  type PublishedLeaderboardRow,
-  type PublishedRegionalBoard,
-  type RankingPublicationAuthorization,
-  type RankingPublicationStore,
-  regionPublicationKey,
+export { readBoardPlaces } from './db/board-places'
+export { type BoardPlayer, readPlayerBoardRanks } from './db/player-board-ranks'
+export { createPostgresRanking } from './db/postgres-ranking'
+export type { LeaderboardOperationKind } from './domain/leaderboard-operation'
+export type {
+  LeaderboardGenerationCandidate,
+  LeaderboardScope,
+  PublishedLeaderboardRow,
+  RankingPublicationAuthorization,
 } from './domain/leaderboard-publication'
 export {
   type LeaderboardMode,
@@ -61,16 +42,6 @@ export {
   type RegionalLeaderboardScope,
   regionalLeaderboardScopes,
 } from './domain/leaderboard-source'
-export {
-  type LeaderboardView,
-  type PlayerValhallanEvidence,
-  type PlayerValhallanQueries,
-  type RankingQueries,
-  type RecentActivityEntry,
-  type RecentActivityView,
-  type RecentMoversQueries,
-  type RecentMoversView,
-} from './domain/leaderboard-views'
 export { collectAndPublishLeaderboardGeneration } from './jobs/collect-leaderboard-generation'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'
 export { createLeaderboardCollectionJob } from './jobs/leaderboard-collection-job'
@@ -97,14 +68,6 @@ export {
   reconcileRankingRetentionSchedule,
 } from './jobs/retention-schedule'
 export { createHourlyGamesRecorder } from './planners/hourly-games-recorder'
-export {
-  maxRankingRetentionBatch,
-  maxRankingRetentionHours,
-  minRankingRetentionHours,
-  type RankingRetentionAuthorization,
-  type RankingRetentionInput,
-  type RankingRetentionResult,
-} from './retention'
 export { fetchLeaderboardPage } from './source/brawlhalla-v1-client'
 
 const migrations = [

@@ -1,4 +1,4 @@
-import { MAX_SEARCH_LENGTH, matchIdSchema, matchListQueues } from '@brawltome/contracts'
+import { MAX_SEARCH_LENGTH, matchListQueues } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
@@ -37,7 +37,7 @@ export const uploadReplays = createServerFn({ method: 'POST' })
   .handler(({ data }) => uploadForVisitor(readReplayForm(data), currentWriteRequest()))
 
 export const getMatch = createServerFn({ method: 'GET' })
-  .validator((id: unknown) => matchIdSchema.parse(id))
+  .validator(z.string())
   .handler(({ data: id }) => {
     // the visitor's session decides whether they may see replays yet
     setResponseHeader('cache-control', 'private, no-store')
@@ -48,15 +48,7 @@ export const getMatch = createServerFn({ method: 'GET' })
 const morePageInputSchema = listOptionsSchema.extend({ list: z.enum(['yours', 'everyone']), cursor: z.string() })
 
 export const getMoreMatches = createServerFn({ method: 'GET' })
-  .validator((data: unknown) => {
-    const parsed = morePageInputSchema.safeParse(data)
-
-    if (!parsed.success) {
-      throw new Error('load more matches: expected a list and a cursor')
-    }
-
-    return parsed.data
-  })
+  .validator(morePageInputSchema)
   .handler(async ({ data }) => {
     setResponseHeader('cache-control', 'private, no-store')
 
@@ -80,15 +72,7 @@ export const getMoreMatches = createServerFn({ method: 'GET' })
 const moreOlderInputSchema = listOptionsSchema.extend({ cursor: z.string() })
 
 export const getMoreOlderMatches = createServerFn({ method: 'GET' })
-  .validator((data: unknown) => {
-    const parsed = moreOlderInputSchema.safeParse(data)
-
-    if (!parsed.success) {
-      throw new Error('load more older replays: expected a cursor')
-    }
-
-    return parsed.data
-  })
+  .validator(moreOlderInputSchema)
   .handler(({ data }) => {
     setResponseHeader('cache-control', 'private, no-store')
 

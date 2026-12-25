@@ -22,21 +22,9 @@ import { addThemes } from './migrations/0014-add-themes'
 export { requireAccount } from './api/require-account'
 export {
   type Account,
-  type AccountAuthentication,
-  type AccountSignIn,
   type Accounts,
   type DiscordSignInProfile,
-  InvalidPinnedPlayerError,
-  MAX_PINNED_PLAYERS,
-  type PinnedPlayer,
-  type PrimaryMonitoringSnapshot,
-  type PrimaryMonitoringTarget,
-  type PrimaryPlayer,
-  type PrimaryPlayerEvidence,
-  type PrimaryPlayerReference,
   type PrimaryPlayerVerificationAttempt,
-  type PrimaryPlayerVerificationState,
-  type PrimaryPlayerVerificationStatus,
 } from './domain/accounts'
 export { type AccountsJobDependencies, accountsJobContracts, createAccountsJobs } from './jobs/accounts-jobs'
 export { primaryPlayerVerificationContract } from './jobs/primary-player-verification-contract'

@@ -4,14 +4,11 @@
 
 import { accessSync, constants, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
-import { crossoverAliases } from '../src/crossover-aliases'
-import type { Legend, LevelMeta, Skin } from '../src/types'
-import { buildSkinCatalog, fetchOfficialCrossovers, parseCostumeSources } from './skin-catalog'
+import type { Legend } from '../src/types'
 
 const OUT_DIR = join(import.meta.dir, '..', 'src', 'generated')
 
-const EXTRACT_ERROR =
-  'BRAWLTOME_SWZ_EXTRACT_ROOT must be an absolute directory containing Game/_manifest.json and Init/_manifest.json'
+const EXTRACT_ERROR = 'BRAWLTOME_SWZ_EXTRACT_ROOT must be an absolute directory containing Game/_manifest.json'
 
 export function resolveExtractRoot(input: string | undefined): string {
   if (!input || input.trim() === '' || !isAbsolute(input)) {
@@ -24,7 +21,6 @@ export function resolveExtractRoot(input: string | undefined): string {
     }
 
     accessSync(join(input, 'Game', '_manifest.json'), constants.R_OK)
-    accessSync(join(input, 'Init', '_manifest.json'), constants.R_OK)
   } catch {
     throw new Error(EXTRACT_ERROR)
   }
@@ -69,26 +65,6 @@ function findXmlEntry(extractRoot: string, dir: string, sniff: string): string {
   const pad = String(row.i).padStart(3, '0')
 
   return join(extractRoot, dir, `entry-${pad}.xml`)
-}
-
-function findCsvByLabel(extractRoot: string, dir: string, label: string): string {
-  const manifest = readManifest(extractRoot, dir)
-
-  for (const m of manifest) {
-    if (m.sniff !== 'binary') {
-      continue
-    }
-
-    const pad = String(m.i).padStart(3, '0')
-    const path = join(extractRoot, dir, `entry-${pad}.bin`)
-    const first = readFileSync(path, 'utf8').split('\n', 1)[0].trim()
-
-    if (first === label) {
-      return path
-    }
-  }
-
-  throw new Error(`no CSV with label=${label} in ${dir}`)
 }
 
 // Qinghua's display name ships `&amp;`, and `&amp;` decodes last so `&amp;lt;` becomes `&lt;`, not `<`
@@ -201,55 +177,6 @@ const boolv = (r: Map<string, string>, k: string): boolean => {
   return v === 'TRUE' || v === 'True' || v === 'true' || v === '1'
 }
 
-function parseCsv(raw: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let inQuote = false
-
-  for (let i = 0; i < raw.length; i++) {
-    const c = raw[i]
-
-    if (inQuote) {
-      if (c === '"') {
-        if (raw[i + 1] === '"') {
-          cell += '"'
-          i++
-        } else {
-          inQuote = false
-        }
-      } else {
-        cell += c
-      }
-    } else if (c === '"') {
-      inQuote = true
-    } else if (c === ',') {
-      row.push(cell)
-      cell = ''
-    } else if (c === '\n') {
-      row.push(cell)
-      rows.push(row)
-      row = []
-      cell = ''
-    } else if (c !== '\r') {
-      cell += c
-    }
-  }
-
-  if (cell.length || row.length) {
-    row.push(cell)
-    rows.push(row)
-  }
-
-  return rows
-}
-
-function parseBmgCsv(path: string): { header: string[]; rows: string[][] } {
-  const rows = parseCsv(readFileSync(path, 'utf8'))
-
-  return { header: rows[1] ?? [], rows: rows.slice(2).filter((r) => r.some((c) => c !== '')) }
-}
-
 function loadLegends(extractRoot: string): Legend[] {
   const xml = readFileSync(findXmlEntry(extractRoot, 'Game', 'HeroTypes'), 'utf8')
 
@@ -272,33 +199,6 @@ function loadLegends(extractRoot: string): Legend[] {
     }))
 }
 
-function loadLevels(extractRoot: string): LevelMeta[] {
-  const xml = readFileSync(findXmlEntry(extractRoot, 'Init', 'LevelTypes'), 'utf8')
-
-  return extractRecords(xml, 'LevelType')
-    .filter((r) => r.get('LevelName') && r.get('LevelName') !== 'Template')
-    .map((r) => ({
-      levelId: numv(r, 'LevelID'),
-      levelName: r.get('LevelName') ?? '',
-      displayName: str(r, 'DisplayName') ?? '',
-      devOnly: boolv(r, 'DevOnly'),
-      testLevel: boolv(r, 'TestLevel'),
-      fileName: str(r, 'FileName'),
-    }))
-}
-
-export type GeneratedData = {
-  legends: Legend[]
-  levels: LevelMeta[]
-  skins: Skin[]
-}
-
-const assertRows = (name: string, rows: readonly unknown[]): void => {
-  if (rows.length === 0) {
-    throw new Error(`${name} generated no rows`)
-  }
-}
-
 const assertUnique = (name: string, values: ReadonlyArray<string | number>): void => {
   const seen = new Set<string | number>()
 
@@ -311,98 +211,44 @@ const assertUnique = (name: string, values: ReadonlyArray<string | number>): voi
   }
 }
 
-const requiredRow = (dataset: string, id: number, name: string): void => {
-  if (!Number.isSafeInteger(id) || id < 0 || name.trim() === '') {
-    throw new Error(`${dataset} contains invalid id/name ${id}/${JSON.stringify(name)}`)
+function validateLegends(legends: readonly Legend[]): void {
+  if (legends.length === 0) {
+    throw new Error('legends generated no rows')
   }
-}
-
-export function validateGeneratedData(data: GeneratedData): void {
-  assertRows('legends', data.legends)
-  assertRows('levels', data.levels)
-  assertRows('skins', data.skins)
 
   assertUnique(
     'legend heroId',
-    data.legends.map(({ heroId }) => heroId),
+    legends.map(({ heroId }) => heroId),
   )
 
   assertUnique(
     'legend heroName',
-    data.legends.map(({ heroName }) => heroName),
+    legends.map(({ heroName }) => heroName),
   )
 
-  assertUnique(
-    'level levelId',
-    data.levels.map(({ levelId }) => levelId),
-  )
-
-  assertUnique(
-    'skin skinId',
-    data.skins.map(({ skinId }) => skinId),
-  )
-
-  for (const row of data.legends) {
-    requiredRow('legends', row.heroId, row.heroName)
-  }
-
-  for (const row of data.levels) {
-    requiredRow('levels', row.levelId, row.levelName)
-  }
-
-  for (const row of data.skins) {
-    requiredRow('skins', row.skinId, row.skinName)
-  }
-
-  const legendIds = new Set(data.legends.map(({ heroId }) => heroId))
-
-  for (const skin of data.skins) {
-    if (!legendIds.has(skin.legendId)) {
-      throw new Error(`skin ${skin.skinId} references unknown legend ${skin.legendId}`)
-    }
-
-    if (skin.isCrossover !== Boolean(skin.displayName && skin.imageUrl)) {
-      throw new Error(`skin ${skin.skinId} has inconsistent crossover metadata`)
+  for (const { heroId, heroName } of legends) {
+    if (!Number.isSafeInteger(heroId) || heroId < 0 || heroName.trim() === '') {
+      throw new Error(`legends contains invalid id/name ${heroId}/${JSON.stringify(heroName)}`)
     }
   }
 }
 
-async function loadSkins(extractRoot: string, legends: readonly Legend[], fetcher: typeof fetch): Promise<Skin[]> {
-  const { header, rows } = parseBmgCsv(findCsvByLabel(extractRoot, 'Game', 'costumeTypes'))
-  const roster = await fetchOfficialCrossovers(fetcher)
-
-  return buildSkinCatalog(parseCostumeSources([header, ...rows]), legends, roster, crossoverAliases)
-}
-
-function emit<T>(outputDir: string, name: string, values: readonly T[], typeName: string) {
+function emitLegends(outputDir: string, legends: readonly Legend[]): void {
   // cast through a second constant so TS doesn't infer a huge tuple type
   // and fail with "union too complex" on large tables
-  const body = `// @generated by packages/game-data/scripts/ingest.ts - do not edit.\nimport type { ${typeName} } from '../types'\n\nconst data = ${JSON.stringify(values, null, 2)} as const\n\nexport const ${name}: readonly ${typeName}[] = data as unknown as readonly ${typeName}[]\n`
+  const body = `// @generated by packages/game-data/scripts/ingest.ts - do not edit.\nimport type { Legend } from '../types'\n\nconst data = ${JSON.stringify(legends, null, 2)} as const\n\nexport const legends: readonly Legend[] = data as unknown as readonly Legend[]\n`
 
-  writeFileSync(join(outputDir, `${name}.ts`), body)
-  console.log(`wrote ${name}.ts  (${values.length} rows)`)
+  writeFileSync(join(outputDir, 'legends.ts'), body)
+  console.log(`wrote legends.ts  (${legends.length} rows)`)
 }
 
-export async function refreshGeneratedData(
-  extractRoot: string,
-  fetcher: typeof fetch = fetch,
-  outputDir: string = OUT_DIR,
-): Promise<void> {
+export function refreshGeneratedData(extractRoot: string, outputDir: string = OUT_DIR): void {
   const legends = loadLegends(extractRoot)
 
-  const generated: GeneratedData = {
-    legends,
-    levels: loadLevels(extractRoot),
-    skins: await loadSkins(extractRoot, legends, fetcher),
-  }
-
-  validateGeneratedData(generated)
-  emit(outputDir, 'legends', generated.legends, 'Legend')
-  emit(outputDir, 'levels', generated.levels, 'LevelMeta')
-  emit(outputDir, 'skins', generated.skins, 'Skin')
-  console.log('done.')
+  validateLegends(legends)
+  emitLegends(outputDir, legends)
 }
 
 if (import.meta.main) {
-  await refreshGeneratedData(resolveExtractRoot(process.env.BRAWLTOME_SWZ_EXTRACT_ROOT))
+  refreshGeneratedData(resolveExtractRoot(process.env.BRAWLTOME_SWZ_EXTRACT_ROOT))
 }

@@ -52,7 +52,7 @@ const idleProofEffects: ProofEffects = {
   },
 }
 
-const idleAccounts: WorkerAccountsDependencies = {
+export const idleAccounts: WorkerAccountsDependencies = {
   accounts: { resolvePrimaryPlayerVerification: async () => ({}) as never },
   createEvidenceResolver: () => ({ resolve: async () => null }),
   primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
@@ -221,6 +221,15 @@ export function runOneWithJobs(
   { jobs, ...options }: RunOneJobOptions & { jobs: ReadonlyArray<JobDefinition<unknown>> },
 ): Promise<boolean> {
   return runOneJob(queue, workerId, createJobRegistry(jobs), options)
+}
+
+// as if the worker holding it had stopped renewing
+export async function expireLease(database: Database, operationId: string): Promise<void> {
+  await database.sql`
+    UPDATE queue.operations
+    SET lease_expires_at = clock_timestamp() - interval '1 second'
+    WHERE id = ${operationId}
+  `
 }
 
 function scriptedRankedSnapshot(brawlhallaId: number) {

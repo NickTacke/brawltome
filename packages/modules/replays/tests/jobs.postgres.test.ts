@@ -9,7 +9,7 @@ import type { ReplaysDeps } from '../model'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, untilLockWait } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -87,6 +87,14 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     `
   }
 
+  function complete(claimed: Awaited<ReturnType<typeof claimJob>>, line = makeLine()) {
+    return completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line,
+    })
+  }
+
   async function failClaimed(code: JobFailureCode) {
     const claimed = await claimJob(deps, report)
 
@@ -132,11 +140,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const outcome = await uploadAs(await playerAccount(1001), replay.bytes)
     const claimed = await claimJob(deps, report)
 
-    const result = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    const result = await complete(claimed)
 
     expect(result).toBe('completed')
 
@@ -157,11 +161,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const claimed = await claimJob(deps, report)
 
-    const result = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line,
-    })
+    const result = await complete(claimed, line)
 
     expect(result).toBe('completed')
 
@@ -185,11 +185,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const outcome = await uploadAs(await playerAccount(5555), replay.bytes)
     const claimed = await claimJob(deps, report)
 
-    const result = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    const result = await complete(claimed)
 
     expect(result).toBe('failed')
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'rejected', code: 'not-your-match' })
@@ -204,11 +200,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const outcome = await uploadAs(await playerAccount(null), fakeReplay().bytes, true)
     const claimed = await claimJob(deps, report)
 
-    const result = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    const result = await complete(claimed)
 
     expect(result).toBe('completed')
     expect((await uploadStatus(outcome?.uploadId ?? null))?.status).toBe('done')
@@ -219,11 +211,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const first = await uploadAs(await playerAccount(5555), replay.bytes)
     const claimed = await claimJob(deps, report)
 
-    const result = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine({ patch: '9.05', players: namesOnly }),
-    })
+    const result = await complete(claimed, makeLine({ patch: '9.05', players: namesOnly }))
 
     const second = await uploadAs(await playerAccount(7777), replay.bytes)
 
@@ -240,11 +228,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const claimed = await claimJob(deps, report)
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(claimed)
 
     const teammate = await uploadAs(await playerAccount(1002), replay.bytes)
     const stranger = await uploadAs(await playerAccount(7777), replay.bytes)
@@ -290,11 +274,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const claimed = await claimJob(deps, report)
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(claimed)
 
     expect(await uploadStatus(again?.uploadId ?? null)).toEqual({ status: 'done', code: null })
   })
@@ -309,11 +289,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const claimed = await claimJob(deps, report)
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(claimed)
 
     expect(await uploadAs(accountId, replay.bytes)).toMatchObject({ status: 'done', rejection: null })
     expect(await claimJob(deps, report)).toBeNull()
@@ -366,11 +342,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     await expireLease(claimed?.jobId as string)
 
-    const result = await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    const result = await complete(claimed)
 
     expect(result).toBe('lease-lost')
     expect(deps.objectStore.keys().filter((key) => key.startsWith('lines/'))).toEqual([])
@@ -399,21 +371,13 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const first = await claimJob(deps, report)
 
-    await completeJob(deps, {
-      jobId: first?.jobId as string,
-      leaseToken: first?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(first)
 
     await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
 
     const second = await claimJob(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
 
-    const result = await completeJob(deps, {
-      jobId: second?.jobId as string,
-      leaseToken: second?.leaseToken as string,
-      line: makeLine({ isReliable: false }),
-    })
+    const result = await complete(second, makeLine({ isReliable: false }))
 
     expect(result).toBe('completed')
 
@@ -435,22 +399,14 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const first = await claimJob(deps, report)
 
-    await completeJob(deps, {
-      jobId: first?.jobId as string,
-      leaseToken: first?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(first)
 
     await database.sql`UPDATE replays.matches SET parsed_at = '2026-01-02T03:04:05Z'`
     await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
 
     const second = await claimJob(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
 
-    await completeJob(deps, {
-      jobId: second?.jobId as string,
-      leaseToken: second?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(second)
 
     const [match] = await database.sql<Array<{ parsedAt: Date }>>`SELECT parsed_at AS "parsedAt" FROM replays.matches`
 
@@ -483,11 +439,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       } as unknown as Accounts,
     }
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(claimed)
 
     const [outcome] = await (teammateUpload as unknown as ReturnType<typeof uploadReplays>)
 
@@ -504,27 +456,19 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const claimed = await claimJob(deps, report)
     const jobId = claimed?.jobId as string
 
-    let letTakeoverFinish = () => {}
+    const takeoverMayFinish = Promise.withResolvers<void>()
 
-    const takeoverMayFinish = new Promise<void>((resolve) => {
-      letTakeoverFinish = resolve
-    })
-
-    let markRowLocked = () => {}
-
-    const rowLocked = new Promise<void>((resolve) => {
-      markRowLocked = resolve
-    })
+    const rowLocked = Promise.withResolvers<void>()
 
     // a new claim holds the row while the old attempt's failure arrives, then gives the job a new lease
     const takeover = database.sql.begin(async (transaction) => {
       await transaction`SELECT 1 FROM replays.jobs WHERE id = ${jobId} FOR UPDATE`
-      markRowLocked()
-      await takeoverMayFinish
+      rowLocked.resolve()
+      await takeoverMayFinish.promise
       await transaction`UPDATE replays.jobs SET lease_token = gen_random_uuid(), attempts = attempts + 1 WHERE id = ${jobId}`
     })
 
-    await rowLocked
+    await rowLocked.promise
 
     const failure = failJob(deps, {
       jobId,
@@ -533,8 +477,8 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       message: 'from the old attempt',
     })
 
-    await waitForLockWait()
-    letTakeoverFinish()
+    await untilLockWait(database)
+    takeoverMayFinish.resolve()
     await takeover
 
     expect(await failure).toBe(false)
@@ -605,27 +549,19 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const claimed = await claimJob(deps, report)
     const teammate = await playerAccount(1002)
 
-    let letUploadFinish = () => {}
+    const uploadMayFinish = Promise.withResolvers<void>()
 
-    const uploadMayFinish = new Promise<void>((resolve) => {
-      letUploadFinish = resolve
-    })
-
-    let markFileLocked = () => {}
-
-    const fileLocked = new Promise<void>((resolve) => {
-      markFileLocked = resolve
-    })
+    const fileLocked = Promise.withResolvers<void>()
 
     // what recording an upload does: it holds the file's row, and finds the running job so it queues none
     const recording = database.sql.begin(async (transaction) => {
       await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${replay.digest} FOR UPDATE`
       await transaction`INSERT INTO replays.uploads (account_id, digest, byte_size) VALUES (${teammate}, ${replay.digest}, 64)`
-      markFileLocked()
-      await uploadMayFinish
+      fileLocked.resolve()
+      await uploadMayFinish.promise
     })
 
-    await fileLocked
+    await fileLocked.promise
 
     const failure = failJob(deps, {
       jobId: claimed?.jobId as string,
@@ -634,8 +570,8 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       message: 'bh-native exit 1',
     })
 
-    await Promise.race([waitForLockWait(), failure])
-    letUploadFinish()
+    await Promise.race([untilLockWait(database), failure])
+    uploadMayFinish.resolve()
     await recording
 
     expect(await failure).toBe(true)
@@ -647,24 +583,6 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(uploads.map((upload) => upload.status)).toEqual(['rejected', 'rejected'])
   })
 
-  // resolves once a query in this test database waits for a row lock
-  async function waitForLockWait(): Promise<void> {
-    for (let attempt = 0; attempt < 200; attempt++) {
-      const [row] = await database.sql<Array<{ waiting: number }>>`
-        SELECT count(*)::int AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-      `
-
-      if ((row?.waiting ?? 0) > 0) {
-        return
-      }
-
-      await Bun.sleep(10)
-    }
-
-    throw new Error('no query started waiting for the job row')
-  }
-
   test('an attempt that lost its lease mid-write leaves the timeline of the newer attempt alone', async () => {
     const replay = fakeReplay()
 
@@ -672,27 +590,15 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const first = await claimJob(deps, report)
 
-    await completeJob(deps, {
-      jobId: first?.jobId as string,
-      leaseToken: first?.leaseToken as string,
-      line: makeLine(),
-    })
+    await complete(first)
 
     await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
 
     // the old attempt's timeline write stalls until the newer attempt has stored its match
     const objectStore = deps.objectStore
-    let letOldWriteFinish = () => {}
+    const oldWriteMayFinish = Promise.withResolvers<void>()
 
-    const oldWriteMayFinish = new Promise<void>((resolve) => {
-      letOldWriteFinish = resolve
-    })
-
-    let markOldWriteStalled = () => {}
-
-    const oldWriteStalled = new Promise<void>((resolve) => {
-      markOldWriteStalled = resolve
-    })
+    const oldWriteStalled = Promise.withResolvers<void>()
 
     let isFirstTimelineWrite = true
 
@@ -705,8 +611,8 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
           if (key.startsWith('lines/') && isFirstTimelineWrite) {
             isFirstTimelineWrite = false
-            markOldWriteStalled()
-            await oldWriteMayFinish
+            oldWriteStalled.resolve()
+            await oldWriteMayFinish.promise
           }
         },
       },
@@ -721,20 +627,14 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       line: makeLine(),
     })
 
-    await oldWriteStalled
+    await oldWriteStalled.promise
     await expireLease(old?.jobId as string)
 
     const newer = await claimJob(deps, newBuild)
 
-    expect(
-      await completeJob(deps, {
-        jobId: newer?.jobId as string,
-        leaseToken: newer?.leaseToken as string,
-        line: makeLine(),
-      }),
-    ).toBe('completed')
+    expect(await complete(newer)).toBe('completed')
 
-    letOldWriteFinish()
+    oldWriteMayFinish.resolve()
 
     expect(await oldAnswer).toBe('lease-lost')
 
@@ -749,11 +649,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
   test('a result sent twice at the same moment leaves the match its line', async () => {
     const { objectStore } = deps
     let written = 0
-    let letBothGoOn = () => {}
-
-    const bothWritten = new Promise<void>((resolve) => {
-      letBothGoOn = resolve
-    })
+    const bothWritten = Promise.withResolvers<void>()
 
     const waitingDeps: ReplaysDeps = {
       ...deps,
@@ -769,10 +665,10 @@ describe.skipIf(!connectionString)('replay jobs', () => {
           written++
 
           if (written === 2) {
-            letBothGoOn()
+            bothWritten.resolve()
           }
 
-          await bothWritten
+          await bothWritten.promise
         },
       },
     }

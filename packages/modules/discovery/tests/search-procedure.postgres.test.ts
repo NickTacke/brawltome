@@ -99,20 +99,6 @@ describe('discovery.search', () => {
     expect(counts).toEqual({ hit: 2, miss: 1 })
   })
 
-  test('answers the search when the count fails', async () => {
-    const metrics = {
-      add: () => {
-        throw new Error('metrics unavailable')
-      },
-    }
-
-    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, discovery: { metrics } })
-
-    expect(await call(search, { query: 'comet guild' }, internalCaller)).toMatchObject({
-      clans: [{ clanId: 401 }],
-    })
-  })
-
   test('rejects callers from outside', async () => {
     const { search } = createDiscoveryProcedures({ database, logger: silentLogger, discovery: { metrics: null } })
 

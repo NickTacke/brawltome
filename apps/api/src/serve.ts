@@ -37,8 +37,8 @@ import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@bra
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { readAuthConfig } from './auth/auth-config'
-import { internalSecretValid } from './auth/internal-secret'
 import { createAuthRoutes } from './auth/routes'
+import { secretsMatch } from './auth/secrets-match'
 import { verifyTurnstileResult } from './auth/turnstile'
 import { requestWithVerifiedClientIp } from './client-ip'
 import { createApiDatabase } from './database-pools'
@@ -312,7 +312,7 @@ app.route(
 app.route('/health', createHealthRoutes(lifecycle))
 
 app.get('/metrics', async (c) => {
-  if (!internalSecretValid(c.req.header('x-metrics-secret'), process.env.METRICS_SCRAPE_SECRET)) {
+  if (!secretsMatch(c.req.header('x-metrics-secret'), process.env.METRICS_SCRAPE_SECRET)) {
     return c.json({ error: 'unauthorized' }, 401)
   }
 
@@ -408,7 +408,7 @@ const instrumentedFetch = instrumentHttpHandler(
   },
   {
     acceptIncoming: (request) =>
-      internalSecretValid(request.headers.get('x-internal-secret') ?? undefined, process.env.INTERNAL_API_SECRET),
+      secretsMatch(request.headers.get('x-internal-secret') ?? undefined, process.env.INTERNAL_API_SECRET),
   },
 )
 

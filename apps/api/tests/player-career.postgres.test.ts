@@ -1,24 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
-  createPlayerRefreshReservations,
   createPostgresCareerPlayers,
   createPostgresRankedPlayers,
   refreshCanonicalCareerPlayer,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
-import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
-import postgres from 'postgres'
-import { createTestQueue } from './fixtures/queue'
+import type { PostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
+import { queuePlayerRefresh, sectionEffect } from './fixtures/player-refreshes'
+import { createTestQueue, expireLease } from './fixtures/queue'
 
 let database: TestDatabase
-let connectionString = ''
-
-const playerRefreshes = (client: Database = database) => createPlayerRefreshReservations(client)
 
 const emptySnapshot = {
   brawlhalla_id: 91913839,
@@ -43,70 +38,25 @@ const emptySnapshot = {
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'player_career', modules: playerTestModules })
-  connectionString = database.connectionString
 })
 
 afterAll(async () => {
   await database?.drop()
 })
 
-const admission = {
-  totalConcurrency: 2,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 1,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-} as const
-
 async function claimCareerOperation(
   operations: PostgresRefreshOperations,
   brawlhallaId: number,
   staleSections: Array<'ranked' | 'stats'> = ['stats'],
 ) {
-  const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-    dedupeKey: `career:${randomUUID()}`,
-    operationKey: `career:${randomUUID()}`,
-    brawlhallaId,
-    staleSections,
-    provenance: { source: 'integration-test' },
-    reservationTtlSeconds: 30,
-  })
-
-  if (reserved.outcome !== 'reserved') {
-    throw new Error('Expected a reserved operation')
-  }
-
-  await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-  const lease = await operations.claim('career-test-worker', 10_000, admission)
+  await queuePlayerRefresh(database, brawlhallaId, staleSections)
+  const lease = await operations.claim('career-test-worker', 10_000, testAdmission)
 
   if (lease?.kind !== 'interactive-player-refresh') {
     throw new Error('Expected an interactive lease')
   }
 
   return lease
-}
-
-function effectFor(lease: Lease<unknown>) {
-  return {
-    operationId: lease.operationId,
-    effectOperationId: lease.effectOperationId,
-    leaseOwner: lease.leaseOwner,
-    leaseToken: lease.leaseToken,
-    effectCreatedAt: lease.effectCreatedAt,
-    section: 'stats' as const,
-  }
 }
 
 const source = (payload: unknown) => ({
@@ -146,20 +96,6 @@ const populatedLegend = {
   timeheldweapontwo: 100,
 }
 
-async function expireLease(operationId: string) {
-  const control = postgres(connectionString, { max: 1 })
-
-  try {
-    await control`
-      UPDATE queue.operations
-      SET lease_expires_at = clock_timestamp() - interval '1 second'
-      WHERE id = ${operationId}
-    `
-  } finally {
-    await control.end()
-  }
-}
-
 describe('Players-owned canonical career state', () => {
   test('persists measured zero and authoritative empty collections through a fenced stats operation', async () => {
     const players = createPostgresCareerPlayers(database)
@@ -173,7 +109,7 @@ describe('Players-owned canonical career state', () => {
       source({ ...emptySnapshot, clan: null }),
       91913839,
       { caller: 'on-demand' },
-      effectFor(lease),
+      sectionEffect(lease, 'stats'),
     )
 
     expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('already-applied')
@@ -205,162 +141,151 @@ describe('Players-owned canonical career state', () => {
     const brawlhallaId = 91913850
     const players = createPostgresCareerPlayers(database)
     const operations = createTestQueue({ database })
-    const control = postgres(connectionString, { max: 1 })
 
-    try {
-      for (const name of ['Former Career Name', 'Current Career Name']) {
-        const lease = await claimCareerOperation(operations, brawlhallaId)
+    for (const name of ['Former Career Name', 'Current Career Name']) {
+      const lease = await claimCareerOperation(operations, brawlhallaId)
 
-        expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('execute')
+      expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('execute')
 
-        await refreshCanonicalCareerPlayer(
-          players,
-          source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name }),
-          brawlhallaId,
-          { caller: 'on-demand' },
-          effectFor(lease),
-        )
+      await refreshCanonicalCareerPlayer(
+        players,
+        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name }),
+        brawlhallaId,
+        { caller: 'on-demand' },
+        sectionEffect(lease, 'stats'),
+      )
 
-        expect(await operations.complete(lease)).toBe('transitioned')
-      }
-
-      expect([
-        ...(await control<Array<{ normalized_alias: string; display_alias: string }>>`
-          SELECT normalized_alias, display_alias
-          FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
-        `),
-      ]).toEqual([{ normalized_alias: 'former career name', display_alias: 'Former Career Name' }])
-    } finally {
-      await control.end()
+      expect(await operations.complete(lease)).toBe('transitioned')
     }
+
+    expect([
+      ...(await database.sql<Array<{ normalized_alias: string; display_alias: string }>>`
+        SELECT normalized_alias, display_alias
+        FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
+      `),
+    ]).toEqual([{ normalized_alias: 'former career name', display_alias: 'Former Career Name' }])
   }, 15_000)
 
   test('repairs source mojibake without preserving the corrupted prior name as an alias', async () => {
     const brawlhallaId = 91913851
     const players = createPostgresCareerPlayers(database)
     const operations = createTestQueue({ database })
-    const control = postgres(connectionString, { max: 1 })
+    const initialLease = await claimCareerOperation(operations, brawlhallaId)
 
-    try {
-      const initialLease = await claimCareerOperation(operations, brawlhallaId)
+    await refreshCanonicalCareerPlayer(
+      players,
+      source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Müller' }),
+      brawlhallaId,
+      { caller: 'on-demand' },
+      sectionEffect(initialLease, 'stats'),
+    )
 
-      await refreshCanonicalCareerPlayer(
-        players,
-        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Müller' }),
-        brawlhallaId,
-        { caller: 'on-demand' },
-        effectFor(initialLease),
-      )
+    await operations.complete(initialLease)
 
-      await operations.complete(initialLease)
+    await database.sql`
+      UPDATE players.career_profiles SET player_name = 'MÃ¼ller'
+      WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-      await control`
-        UPDATE players.career_profiles SET player_name = 'MÃ¼ller'
-        WHERE brawlhalla_id = ${brawlhallaId}
-      `
+    await database.sql`
+      INSERT INTO players.legacy_profile_discovery
+        (brawlhalla_id, player_name, rating, best_legend, observed_at, archive_checksum)
+      VALUES (${brawlhallaId}, 'Müller', NULL, NULL, clock_timestamp(), ${'0'.repeat(64)})
+    `
 
-      await control`
-        INSERT INTO players.legacy_profile_discovery
-          (brawlhalla_id, player_name, rating, best_legend, observed_at, archive_checksum)
-        VALUES (${brawlhallaId}, 'Müller', NULL, NULL, clock_timestamp(), ${'0'.repeat(64)})
-      `
+    const repairLease = await claimCareerOperation(operations, brawlhallaId)
 
-      const repairLease = await claimCareerOperation(operations, brawlhallaId)
+    await refreshCanonicalCareerPlayer(
+      players,
+      source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'MÃ¼ller' }),
+      brawlhallaId,
+      { caller: 'on-demand' },
+      sectionEffect(repairLease, 'stats'),
+    )
 
-      await refreshCanonicalCareerPlayer(
-        players,
-        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'MÃ¼ller' }),
-        brawlhallaId,
-        { caller: 'on-demand' },
-        effectFor(repairLease),
-      )
+    await operations.complete(repairLease)
 
-      await operations.complete(repairLease)
+    const [profile] = await database.sql<Array<{ player_name: string }>>`
+      SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-      const [profile] = await control<Array<{ player_name: string }>>`
-        SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
-      `
+    const aliases = await database.sql`
+      SELECT display_alias FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-      const aliases = await control`
-        SELECT display_alias FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
-      `
+    expect(profile.player_name).toBe('Müller')
+    expect([...aliases]).toEqual([])
 
-      expect(profile.player_name).toBe('Müller')
-      expect([...aliases]).toEqual([])
+    await database.sql`
+      UPDATE players.career_profiles SET player_name = 'FranÃ§ois'
+      WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-      await control`
-        UPDATE players.career_profiles SET player_name = 'FranÃ§ois'
-        WHERE brawlhalla_id = ${brawlhallaId}
-      `
+    await database.sql`
+      INSERT INTO players.discovery_aliases (brawlhalla_id, normalized_alias, display_alias)
+      VALUES (${brawlhallaId}, 'françois', 'François')
+    `
 
-      await control`
-        INSERT INTO players.discovery_aliases (brawlhalla_id, normalized_alias, display_alias)
-        VALUES (${brawlhallaId}, 'françois', 'François')
-      `
+    const renamedLease = await claimCareerOperation(operations, brawlhallaId)
 
-      const renamedLease = await claimCareerOperation(operations, brawlhallaId)
+    await refreshCanonicalCareerPlayer(
+      players,
+      source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'MÃ¼ller' }),
+      brawlhallaId,
+      { caller: 'on-demand' },
+      sectionEffect(renamedLease, 'stats'),
+    )
 
-      await refreshCanonicalCareerPlayer(
-        players,
-        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'MÃ¼ller' }),
-        brawlhallaId,
-        { caller: 'on-demand' },
-        effectFor(renamedLease),
-      )
+    await operations.complete(renamedLease)
 
-      await operations.complete(renamedLease)
+    expect([
+      ...(await database.sql<Array<{ normalized_alias: string; display_alias: string }>>`
+        SELECT normalized_alias, display_alias
+        FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
+        ORDER BY normalized_alias
+      `),
+    ]).toEqual([{ normalized_alias: 'françois', display_alias: 'François' }])
 
-      expect([
-        ...(await control<Array<{ normalized_alias: string; display_alias: string }>>`
-          SELECT normalized_alias, display_alias
-          FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
-          ORDER BY normalized_alias
-        `),
-      ]).toEqual([{ normalized_alias: 'françois', display_alias: 'François' }])
+    const ambiguousLease = await claimCareerOperation(operations, brawlhallaId)
 
-      const ambiguousLease = await claimCareerOperation(operations, brawlhallaId)
+    await refreshCanonicalCareerPlayer(
+      players,
+      source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Ã©' }),
+      brawlhallaId,
+      { caller: 'on-demand' },
+      sectionEffect(ambiguousLease, 'stats'),
+    )
 
-      await refreshCanonicalCareerPlayer(
-        players,
-        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Ã©' }),
-        brawlhallaId,
-        { caller: 'on-demand' },
-        effectFor(ambiguousLease),
-      )
+    await operations.complete(ambiguousLease)
 
-      await operations.complete(ambiguousLease)
+    const [ambiguousProfile] = await database.sql<Array<{ player_name: string }>>`
+      SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-      const [ambiguousProfile] = await control<Array<{ player_name: string }>>`
-        SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
-      `
+    expect(ambiguousProfile.player_name).toBe('Ã©')
 
-      expect(ambiguousProfile.player_name).toBe('Ã©')
+    await database.sql`
+      INSERT INTO players.discovery_aliases (brawlhalla_id, normalized_alias, display_alias)
+      VALUES (${brawlhallaId}, 'é', 'é')
+    `
 
-      await control`
-        INSERT INTO players.discovery_aliases (brawlhalla_id, normalized_alias, display_alias)
-        VALUES (${brawlhallaId}, 'é', 'é')
-      `
+    const corroboratedAmbiguousLease = await claimCareerOperation(operations, brawlhallaId)
 
-      const corroboratedAmbiguousLease = await claimCareerOperation(operations, brawlhallaId)
+    await refreshCanonicalCareerPlayer(
+      players,
+      source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Ã©' }),
+      brawlhallaId,
+      { caller: 'on-demand' },
+      sectionEffect(corroboratedAmbiguousLease, 'stats'),
+    )
 
-      await refreshCanonicalCareerPlayer(
-        players,
-        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Ã©' }),
-        brawlhallaId,
-        { caller: 'on-demand' },
-        effectFor(corroboratedAmbiguousLease),
-      )
+    await operations.complete(corroboratedAmbiguousLease)
 
-      await operations.complete(corroboratedAmbiguousLease)
+    const [corroboratedAmbiguousProfile] = await database.sql<Array<{ player_name: string }>>`
+      SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-      const [corroboratedAmbiguousProfile] = await control<Array<{ player_name: string }>>`
-        SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
-      `
-
-      expect(corroboratedAmbiguousProfile.player_name).toBe('é')
-    } finally {
-      await control.end()
-    }
+    expect(corroboratedAmbiguousProfile.player_name).toBe('é')
   }, 15_000)
 
   test('retains the last success after a malformed attempt and authoritatively clears children on retry', async () => {
@@ -382,7 +307,7 @@ describe('Players-owned canonical career state', () => {
       source(populated),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(firstLease),
+      sectionEffect(firstLease, 'stats'),
     )
 
     await operations.complete(firstLease)
@@ -408,19 +333,13 @@ describe('Players-owned canonical career state', () => {
       { weapon: 'Sword', heldTime: 100, damage: '7', kos: 5 },
     ])
 
-    const outbox = postgres(connectionString, { max: 1 })
+    const [events] = await database.sql<Array<{ count: number }>>`
+      SELECT count(*)::integer AS count
+      FROM players.discovery_outbox
+      WHERE brawlhalla_id = ${brawlhallaId}
+    `
 
-    try {
-      const [events] = await outbox<Array<{ count: number }>>`
-        SELECT count(*)::integer AS count
-        FROM players.discovery_outbox
-        WHERE brawlhalla_id = ${brawlhallaId}
-      `
-
-      expect(events.count).toBe(1)
-    } finally {
-      await outbox.end()
-    }
+    expect(events.count).toBe(1)
 
     await Bun.sleep(5)
     const retryLease = await claimCareerOperation(operations, brawlhallaId)
@@ -431,7 +350,7 @@ describe('Players-owned canonical career state', () => {
         source({ ...populated, legends: undefined }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(retryLease),
+        sectionEffect(retryLease, 'stats'),
       ),
     ).rejects.toThrow('career.legends must be an array')
 
@@ -447,7 +366,7 @@ describe('Players-owned canonical career state', () => {
       source({ ...emptySnapshot, brawlhalla_id: brawlhallaId }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(retryLease),
+      sectionEffect(retryLease, 'stats'),
     )
 
     await operations.complete(retryLease)
@@ -492,7 +411,7 @@ describe('Players-owned canonical career state', () => {
       },
       brawlhallaId,
       { caller: 'on-demand' },
-      { ...effectFor(firstLease), section: 'ranked' },
+      sectionEffect(firstLease, 'ranked'),
     )
 
     const rankedSuccess = await rankedPlayers.byId(brawlhallaId)
@@ -503,7 +422,7 @@ describe('Players-owned canonical career state', () => {
         source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, legends: undefined }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(firstLease),
+        sectionEffect(firstLease, 'stats'),
       ),
     ).rejects.toThrow('career.legends must be an array')
 
@@ -511,7 +430,7 @@ describe('Players-owned canonical career state', () => {
     expect((await careerPlayers.byId(brawlhallaId))?.lastSuccessAt).toBeNull()
     await operations.fail(firstLease, { code: 'career_failed', message: 'career failed', retryable: true }, 0)
 
-    const retry = await operations.claim('career-section-retry', 10_000, admission)
+    const retry = await operations.claim('career-section-retry', 10_000, testAdmission)
 
     if (retry?.kind !== 'interactive-player-refresh') {
       throw new Error('Expected a player retry lease')
@@ -525,7 +444,7 @@ describe('Players-owned canonical career state', () => {
       source({ ...emptySnapshot, brawlhalla_id: brawlhallaId }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(retry),
+      sectionEffect(retry, 'stats'),
     )
 
     await operations.complete(retry)
@@ -538,86 +457,74 @@ describe('Players-owned canonical career state', () => {
     const brawlhallaId = 91913844
     const players = createPostgresCareerPlayers(database)
     const operations = createTestQueue({ database })
-    const control = postgres(connectionString, { max: 1 })
+    const lease = await claimCareerOperation(operations, brawlhallaId)
 
-    try {
-      const lease = await claimCareerOperation(operations, brawlhallaId)
+    await database.sql`
+      INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
+      VALUES (${lease.operationId}::uuid, 'stats', ${lease.leaseToken})
+    `
 
-      await control`
-        INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
-        VALUES (${lease.operationId}::uuid, 'stats', ${lease.leaseToken})
-      `
+    await expect(
+      refreshCanonicalCareerPlayer(
+        players,
+        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, legends: [populatedLegend] }),
+        brawlhallaId,
+        { caller: 'on-demand' },
+        sectionEffect(lease, 'stats'),
+      ),
+    ).resolves.toBe('applied')
 
-      await expect(
-        refreshCanonicalCareerPlayer(
-          players,
-          source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, legends: [populatedLegend] }),
-          brawlhallaId,
-          { caller: 'on-demand' },
-          effectFor(lease),
-        ),
-      ).resolves.toBe('applied')
+    expect((await players.byId(brawlhallaId))?.snapshot?.legends).toHaveLength(1)
 
-      expect((await players.byId(brawlhallaId))?.snapshot?.legends).toHaveLength(1)
+    const [effect] = await database.sql<Array<{ effect_version: number | null }>>`
+      SELECT effect_version
+      FROM players.interactive_refresh_effects
+      WHERE operation_id = ${lease.operationId}::uuid AND section = 'stats'
+    `
 
-      const [effect] = await control<Array<{ effect_version: number | null }>>`
-        SELECT effect_version
-        FROM players.interactive_refresh_effects
-        WHERE operation_id = ${lease.operationId}::uuid AND section = 'stats'
-      `
-
-      expect(effect.effect_version).toBe(1)
-      expect(await operations.complete(lease)).toBe('transitioned')
-    } finally {
-      await control.end()
-    }
+    expect(effect.effect_version).toBe(1)
+    expect(await operations.complete(lease)).toBe('transitioned')
   })
 
   test('lets only the reclaimed lease publish when old and new writers overlap', async () => {
     const brawlhallaId = 91913845
     const players = createPostgresCareerPlayers(database)
     const operations = createTestQueue({ database })
-    const control = postgres(connectionString, { max: 1 })
+    const oldLease = await claimCareerOperation(operations, brawlhallaId)
 
-    try {
-      const oldLease = await claimCareerOperation(operations, brawlhallaId)
+    await expireLease(database, oldLease.operationId)
+    const newLease = await operations.claim('career-race-successor', 10_000, testAdmission)
 
-      await expireLease(oldLease.operationId)
-      const newLease = await operations.claim('career-race-successor', 10_000, admission)
-
-      if (newLease?.kind !== 'interactive-player-refresh') {
-        throw new Error('Expected successor lease')
-      }
-
-      const [oldWriter, newWriter] = await Promise.allSettled([
-        refreshCanonicalCareerPlayer(
-          players,
-          source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Old writer' }),
-          brawlhallaId,
-          { caller: 'on-demand' },
-          effectFor(oldLease),
-        ),
-        refreshCanonicalCareerPlayer(
-          players,
-          source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'New writer' }),
-          brawlhallaId,
-          { caller: 'on-demand' },
-          effectFor(newLease),
-        ),
-      ])
-
-      expect(oldWriter.status).toBe('rejected')
-      expect(newWriter).toEqual({ status: 'fulfilled', value: 'applied' })
-      expect(await operations.complete(newLease)).toBe('transitioned')
-
-      const [profile] = await control<Array<{ player_name: string }>>`
-        SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
-      `
-
-      expect(profile.player_name).toBe('New writer')
-    } finally {
-      await control.end()
+    if (newLease?.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected successor lease')
     }
+
+    const [oldWriter, newWriter] = await Promise.allSettled([
+      refreshCanonicalCareerPlayer(
+        players,
+        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'Old writer' }),
+        brawlhallaId,
+        { caller: 'on-demand' },
+        sectionEffect(oldLease, 'stats'),
+      ),
+      refreshCanonicalCareerPlayer(
+        players,
+        source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, name: 'New writer' }),
+        brawlhallaId,
+        { caller: 'on-demand' },
+        sectionEffect(newLease, 'stats'),
+      ),
+    ])
+
+    expect(oldWriter.status).toBe('rejected')
+    expect(newWriter).toEqual({ status: 'fulfilled', value: 'applied' })
+    expect(await operations.complete(newLease)).toBe('transitioned')
+
+    const [profile] = await database.sql<Array<{ player_name: string }>>`
+      SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
+    `
+
+    expect(profile.player_name).toBe('New writer')
   })
 
   test('preserves a successful career section when ranked decoding fails', async () => {
@@ -632,7 +539,7 @@ describe('Players-owned canonical career state', () => {
       source({ ...emptySnapshot, brawlhalla_id: brawlhallaId, legends: [populatedLegend] }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(lease),
+      sectionEffect(lease, 'stats'),
     )
 
     const careerSuccess = await careerPlayers.byId(brawlhallaId)
@@ -649,7 +556,7 @@ describe('Players-owned canonical career state', () => {
         },
         brawlhallaId,
         { caller: 'on-demand' },
-        { ...effectFor(lease), section: 'ranked' },
+        sectionEffect(lease, 'ranked'),
       ),
     ).rejects.toThrow()
 
@@ -665,7 +572,7 @@ describe('Players-owned canonical career state', () => {
     const operations = createTestQueue({ database })
     const lease = await claimCareerOperation(operations, brawlhallaId)
 
-    await expireLease(lease.operationId)
+    await expireLease(database, lease.operationId)
 
     await expect(
       refreshCanonicalCareerPlayer(
@@ -673,12 +580,12 @@ describe('Players-owned canonical career state', () => {
         source({ ...emptySnapshot, brawlhalla_id: brawlhallaId }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(lease),
+        sectionEffect(lease, 'stats'),
       ),
     ).rejects.toThrow('lease lost')
 
     expect(await players.byId(brawlhallaId)).toBeNull()
-    const recoveryLease = await operations.claim('expired-career-cleanup', 10_000, admission)
+    const recoveryLease = await operations.claim('expired-career-cleanup', 10_000, testAdmission)
 
     if (!recoveryLease) {
       throw new Error('Expected the expired operation to be reclaimed')
@@ -698,13 +605,13 @@ describe('Players-owned canonical career state', () => {
       source({ ...emptySnapshot, brawlhalla_id: brawlhallaId }),
       brawlhallaId,
       { caller: 'on-demand' },
-      effectFor(lease),
+      sectionEffect(lease, 'stats'),
     )
 
     expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('already-applied')
 
-    await expireLease(lease.operationId)
-    expect(await operations.claim('career-recovery-worker', 10_000, admission)).toBeNull()
+    await expireLease(database, lease.operationId)
+    expect(await operations.claim('career-recovery-worker', 10_000, testAdmission)).toBeNull()
     expect((await operations.inspect(lease.operationId)).operation.status).toBe('succeeded')
     expect((await players.byId(brawlhallaId))?.snapshot?.legends).toEqual([])
   })

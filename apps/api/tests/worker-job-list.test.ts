@@ -9,9 +9,11 @@ import type {
 } from '../src/worker/job-list'
 import { createWorkerJobs } from '../src/worker/job-list'
 import {
+  idleAccounts,
   idleClanLeaderboardDependencies,
   idleClanWeeklySnapshotDependencies,
   idleEsportsDependencies,
+  idlePlayerDependencies,
   idleRankingDependencies,
   idleStatisticsDependencies,
 } from './fixtures/queue'
@@ -23,25 +25,9 @@ const idleClanDependencies: WorkerClanDependencies = {
   leaderboard: idleClanLeaderboardDependencies,
 }
 
-const evidenceResolver = { resolve: async () => null }
-
-const idleAccountsDependencies: WorkerAccountsDependencies = {
-  accounts: { resolvePrimaryPlayerVerification: async () => ({}) as never },
-  createEvidenceResolver: () => evidenceResolver,
-  primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
-  proofEffects: { commit: async () => 'applied' },
-}
-
-const idlePlayerDependencies: WorkerPlayerDependencies = {
-  rankedPlayers: {} as WorkerPlayerDependencies['rankedPlayers'],
-  careerPlayers: {} as WorkerPlayerDependencies['careerPlayers'],
-  createBrawlhallaClient: () => ({}) as ReturnType<WorkerPlayerDependencies['createBrawlhallaClient']>,
-  verifyName: async () => undefined,
-}
-
 function buildWorkerJobs(
   clan: WorkerClanDependencies = idleClanDependencies,
-  accounts: WorkerAccountsDependencies = idleAccountsDependencies,
+  accounts: WorkerAccountsDependencies = idleAccounts,
   player: WorkerPlayerDependencies = idlePlayerDependencies,
 ) {
   const jobs = createWorkerJobs({
@@ -199,7 +185,7 @@ describe('worker job list', () => {
     const checkedSnapshots: string[] = []
 
     const accounts: WorkerAccountsDependencies = {
-      ...idleAccountsDependencies,
+      ...idleAccounts,
       primaryMonitoring: {
         readSnapshot: async () => {
           checkedSnapshots.push('read')

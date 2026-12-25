@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
 import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
-import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
+import { replayStatusText } from '../src/components/matches/matches-model'
 import { matchPlayer, matchSummary } from './match-summary'
 import { renderAtAddress } from './render-in-router'
 
@@ -186,8 +186,8 @@ describe('the matches page', () => {
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
-    expect(html).toContain('dlight')
-    expect(html).toContain('sair')
+    expect(html).toContain('dLight')
+    expect(html).toContain('sAir')
     expect(html).toContain('Best string · 48')
   })
 
@@ -550,11 +550,6 @@ describe('a match page', () => {
 })
 
 describe('match page wording', () => {
-  test('durations read as minutes and seconds', () => {
-    expect(formatDuration(187000)).toBe('3:07')
-    expect(formatDuration(59000)).toBe('0:59')
-  })
-
   test('each upload state reads plainly', () => {
     expect(replayStatusText(upload({ status: 'waiting' }))).toBe('Waiting')
     expect(replayStatusText(upload({ status: 'parsing' }))).toBe('Reading…')

@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { readClientIp } from '../client-ip'
 import type { RefreshEventStreams } from '../refresh-event-streams'
 
 const brawlhallaIdPattern = /^[1-9][0-9]{0,15}$/
@@ -16,7 +17,7 @@ export function createRefreshEventRoutes(streams: Pick<RefreshEventStreams, 'ope
 
     return streams.open({
       brawlhallaId,
-      clientIp: context.req.header('x-client-ip') ?? '0.0.0.0',
+      clientIp: readClientIp(context.req.raw.headers),
       signal: context.req.raw.signal,
     })
   })

@@ -7,15 +7,10 @@ import type {
   SourceLeaderboardRow,
   SourcePlayer,
 } from './leaderboard-source'
-import {
-  LeaderboardSourceError,
-  leaderboardModes,
-  leaderboardSourcePageSize,
-  regionalLeaderboardScopes,
-} from './leaderboard-source'
+import { LeaderboardSourceError, leaderboardSourcePageSize, regionalLeaderboardScopes } from './leaderboard-source'
 
 // the V1 endpoint returns 'JPS' for Japan, the rest of the codebase uses 'JPN'
-export function normalizeRegion(region: string): string {
+function normalizeRegion(region: string): string {
   return region === 'JPS' ? 'JPN' : region
 }
 
@@ -162,10 +157,6 @@ export function decodeLeaderboardPage(
   value: unknown,
   expected: { mode: LeaderboardMode; region: RegionalLeaderboardScope; page: number },
 ): SourceLeaderboardPage {
-  if (!leaderboardModes.includes(expected.mode)) {
-    invalid(`unsupported leaderboard mode ${expected.mode}`)
-  }
-
   if (!isObject(value)) {
     invalid('leaderboard response must be an object')
   }

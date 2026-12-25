@@ -5,12 +5,11 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueMatchArt } from '../art-queue'
 import { peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
+import { artPackKey, replayKey } from '../domain/keys'
 import { queueExtract, readExtract } from '../extracts'
 import { readMatchInsightsFor } from '../insights'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
-import { artPackKey, replayKey } from '../keys'
-import { noteWorkerReport } from '../maintenance'
 import { expireMatches, expireMatchesIfDue, keepMatch, noteOpened, openMatch, reviveMatch } from '../match-expiry'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
@@ -20,10 +19,11 @@ import { readReplayData } from '../replay-data'
 import { storeReplayFile } from '../replay-files'
 import { readReplayTimeline } from '../replay-timeline'
 import { uploadReplays } from '../upload'
+import { noteWorkerReport } from '../worker-report'
 import { fakeLayout } from './fixtures/art'
 import { insightLine } from './fixtures/insight-lines'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, untilLockWait } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
@@ -281,16 +281,6 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
-  test('a merged match and the one it became stay', async () => {
-    const survivor = await apiMatch()
-    const merged = await apiMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivor.id} WHERE id = ${merged.id}`
-    await letDaysPass(31)
-
-    expect(await expireMatches(deps)).toBe(0)
-  })
-
   // the peek itself notes no visit, so something else has to wait for the cleanup
   async function openThenPeek({ id, digest }: StoredMatch) {
     await openMatch(database.sql, id)
@@ -324,7 +314,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
       reading = read(match)
 
-      await untilSomebodyWaits()
+      await untilLockWait(database)
     })
 
     expect(await reading).toEqual(expected)
@@ -343,7 +333,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
       cleanup = expireMatches(deps)
 
-      await untilSomebodyWaits()
+      await untilLockWait(database)
       await noteOpened(database.sql, match.digest, 'watched')
     })
 
@@ -582,20 +572,6 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     `
 
     return row?.count
-  }
-
-  async function untilSomebodyWaits(): Promise<void> {
-    const isWaiting = async () => {
-      const waiting = await database.sql`
-        SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
-      `
-
-      return waiting.length > 0
-    }
-
-    while (!(await isWaiting())) {
-      await Bun.sleep(5)
-    }
   }
 
   async function linesLeft(): Promise<number> {

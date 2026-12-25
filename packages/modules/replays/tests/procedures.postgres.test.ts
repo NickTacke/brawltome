@@ -5,13 +5,12 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call, ORPCError } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
+import { REPLAY_TIMELINE_TRIM } from '../domain/keys'
 import { claimJob, completeJob } from '../jobs'
-import { REPLAY_TIMELINE_TRIM } from '../keys'
-import { uploadReplays } from '../upload'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -120,27 +119,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   }
 
   // an operator's upload of a real 1v1, which the match page reads
-  async function insightMatch(): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
+  function insightMatch(): Promise<string> {
     const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: insightLine(),
-    })
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+    return storeParsedMatch(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null }, insightLine())
   }
 
   async function errorCode(work: Promise<unknown>): Promise<string> {

@@ -1,9 +1,9 @@
 import { formatDamage, momentClock } from '../../match-format'
-import { damageTextColour } from '../../match-styles'
 import type { Clip } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
 import type { StoryHit, StoryMoment } from '../match-story'
-import { isFall, killingHitsOf } from '../match-story'
+import { isFall, saidHitsOf } from '../match-story'
+import { KoDamage } from '../moments/KoDamage'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
 import { StillPicture } from '../replay/StillPicture'
@@ -38,29 +38,31 @@ type MomentCardProps = {
   // what led to it, in a few words
   caption: string
   replay: MatchReplay | null
+  // the only one has the room of two
+  isAlone: boolean
 }
 
 // one time it happened, large: the first hit as the replay drew it, what it cost, the string that did it and what led
 // to it
-export function MomentCard({ moment, clips, index, caption, replay }: MomentCardProps) {
+export function MomentCard({ moment, clips, index, caption, replay, isAlone }: MomentCardProps) {
   const mark = useClipMarks()
   const picture = useMomentPicture(replay, moment)
   const clip = clips[index]
   const { attacker, startMs, damage, ko } = moment
-  const hits = moment.hits.length > 0 || !ko ? moment.hits : killingHitsOf(ko)
+  const hits = saidHitsOf(moment)
 
   return (
     <button
       type="button"
       tabIndex={index === 0 ? 0 : -1}
       aria-label={spokenMoment(moment, hits, caption)}
-      className={`group min-w-0 self-start text-left max-lg:w-64 max-lg:shrink-0 max-lg:snap-start ${cardPress}`}
+      className={`group min-w-0 self-start text-left max-lg:shrink-0 max-lg:snap-start ${isAlone ? 'col-span-2 max-lg:w-full' : 'max-lg:w-64'} ${cardPress}`}
       {...mark(clip ? [clip] : [], { clips, index })}
     >
       <StillPicture
         picture={picture}
         label={caption || 'The hit'}
-        className={`mb-2.5 h-44 w-full max-2xl:h-36 ${picturePress}`}
+        className={`mb-2.5 w-full ${isAlone ? 'h-88 max-2xl:h-72 max-lg:h-48' : 'h-44 max-2xl:h-36'} ${picturePress}`}
       />
       <span className="flex items-start gap-2.5">
         {moment.hits.length > 0 ? (
@@ -71,14 +73,7 @@ export function MomentCard({ moment, clips, index, caption, replay }: MomentCard
         <span className="min-w-0 flex-1 py-0.5">
           <MoveChips hits={hits} attacker={attacker} look="small" />
         </span>
-        {ko ? (
-          <span className="flex h-7 shrink-0 items-baseline gap-1.5 leading-7">
-            <span className="text-[0.8125rem] font-bold text-strong">KO</span>
-            <span className="text-lg font-bold tabular-nums" style={{ color: damageTextColour(ko.damage) }}>
-              {formatDamage(ko.damage)}
-            </span>
-          </span>
-        ) : null}
+        {ko ? <KoDamage koDamage={ko.damage} lineHeight="h-7 leading-7" /> : null}
       </span>
       <span className="mt-1.5 flex justify-between gap-3 text-sm text-soft">
         <span className="truncate">{caption}</span>

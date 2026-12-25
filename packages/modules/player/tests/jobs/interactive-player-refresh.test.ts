@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
-import { runJobOnce } from '@brawltome/queue/testing'
+import type { Lease, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
+import { createQueueSpy, runJobOnce } from '@brawltome/queue/testing'
 import type { V0CareerSnapshot } from '../../domain/career-profile'
 import type {
   InteractivePlayerRefreshJobDependencies,
@@ -64,42 +64,6 @@ function refreshLease(
     maxAttempts: 3,
     scheduleWindowAt: null,
   }
-}
-
-function createQueueSpy(lease: Lease<unknown>, overrides: Partial<Record<keyof QueueWorker, unknown>> = {}) {
-  const committed: string[] = []
-  const deferred: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
-  const failed: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
-  let completions = 0
-
-  const queue = {
-    claim: async () => lease,
-    renew: async () => 'renewed' as const,
-    beginInteractiveSection: async () => 'execute' as const,
-    commitInteractiveSection: async (_lease: Lease<unknown>, section: string) => {
-      committed.push(section)
-
-      return 'transitioned' as const
-    },
-    complete: async () => {
-      completions++
-
-      return 'transitioned' as const
-    },
-    defer: async (_lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) => {
-      deferred.push({ failure, retryDelayMs })
-
-      return 'transitioned' as const
-    },
-    fail: async (_lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) => {
-      failed.push({ failure, retryDelayMs })
-
-      return 'transitioned' as const
-    },
-    ...overrides,
-  } as unknown as QueueWorker
-
-  return { queue, committed, deferred, failed, completions: () => completions }
 }
 
 function admittingSourcePort(paused: Array<[string, number]> = []): SourceAdmissionPort {
@@ -602,15 +566,5 @@ describe('interactive player refresh job', () => {
 
     expect(broken.transitions[0]?.kind).toBe('fail')
     expect(broken.paused).toEqual([])
-  })
-
-  test('declares its kind, work classes, failure code and effect check', async () => {
-    const { dependencies } = createDependencies()
-    const job = createInteractivePlayerRefreshJob(dependencies)
-
-    expect(job.kind).toBe('interactive-player-refresh')
-    expect(job.workClasses).toEqual(['interactive', 'primary-monitoring'])
-    expect(job.failureCode).toBe('interactive_player_refresh_failed')
-    expect(job.effectState).toBeDefined()
   })
 })

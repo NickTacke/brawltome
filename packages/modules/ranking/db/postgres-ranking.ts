@@ -3,7 +3,6 @@ import type { RankingPublicationStore } from '../domain/leaderboard-publication'
 import type { PlayerValhallanQueries, RankingQueries, RecentMoversQueries } from '../domain/leaderboard-views'
 import type { RankingRetentionStore } from '../retention'
 import type { BoardReadOptions } from './board-request'
-import { validateMode } from './board-request'
 import { recordCollectionFailure } from './collection-failures'
 import { expireGenerations } from './expire-generations'
 import { readLeaderboardPage } from './leaderboard-page'
@@ -27,11 +26,7 @@ export function createPostgresRanking(database: Database, options: BoardReadOpti
       playerValhallanEvidenceById: (brawlhallaId) => readPlayerValhallanEvidence(client, brawlhallaId),
     },
 
-    readLatestRegionalBoards(mode) {
-      validateMode(mode)
-
-      return readLatestRegionalBoards(client, mode)
-    },
+    readLatestRegionalBoards: (mode) => readLatestRegionalBoards(client, mode),
 
     publishRegion: async (authorization, candidate) =>
       client.begin((transaction) => publishRegionGeneration(transaction, authorization, candidate)),

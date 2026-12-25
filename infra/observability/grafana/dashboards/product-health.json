@@ -227,164 +227,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
+        "w": 12,
         "x": 0,
         "y": 18
-      },
-      "id": 8,
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "showLegend": true
-        },
-        "reduceOptions": {
-          "calcs": ["lastNotNull"]
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum by (data_age) (increase(analytics_profile_views_total[$__range]))",
-          "refId": "A",
-          "legendFormat": "{{data_age}}",
-          "instant": true
-        }
-      ],
-      "title": "Data age at profile view",
-      "type": "piechart"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 18
-      },
-      "id": 9,
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(analytics_refresh_wait_ms_bucket[$__rate_interval])))",
-          "refId": "A",
-          "legendFormat": "p50"
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(analytics_refresh_wait_ms_bucket[$__rate_interval])))",
-          "refId": "B",
-          "legendFormat": "p95"
-        }
-      ],
-      "title": "Refresh wait p50 / p95",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 18
-      },
-      "id": 10,
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum by (state) (increase(analytics_refresh_states_total[1h]))",
-          "refId": "A",
-          "legendFormat": "{{state}}"
-        }
-      ],
-      "title": "Refresh states per hour",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 26
-      },
-      "id": 11,
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "expr": "increase(analytics_refresh_abandoned_total[1h])",
-          "refId": "A",
-          "legendFormat": "abandoned"
-        }
-      ],
-      "title": "Refreshes abandoned per hour",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 26
       },
       "id": 12,
       "options": {
@@ -419,9 +264,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 26
+        "w": 12,
+        "x": 12,
+        "y": 18
       },
       "id": 13,
       "options": {
@@ -451,7 +296,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 26
       },
       "id": 14,
       "panels": [],
@@ -473,7 +318,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 35
+        "y": 27
       },
       "id": 15,
       "options": {
@@ -512,7 +357,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 35
+        "y": 27
       },
       "id": 16,
       "options": {
@@ -551,7 +396,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 43
+        "y": 35
       },
       "id": 17,
       "options": {
@@ -590,7 +435,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 43
+        "y": 35
       },
       "id": 18,
       "options": {
@@ -620,7 +465,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 51
+        "y": 43
       },
       "id": 19,
       "panels": [],
@@ -638,9 +483,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
+        "w": 12,
         "x": 0,
-        "y": 52
+        "y": 44
       },
       "id": 20,
       "options": {
@@ -675,46 +520,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 52
-      },
-      "id": 22,
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum by (kind) (increase(analytics_deadends_total[1h]))",
-          "refId": "A",
-          "legendFormat": "{{kind}}"
-        }
-      ],
-      "title": "Dead ends per hour",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 52
+        "w": 12,
+        "x": 12,
+        "y": 44
       },
       "id": 23,
       "options": {
@@ -751,7 +559,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 60
+        "y": 52
       },
       "id": 24,
       "options": {
@@ -774,7 +582,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 70
+        "y": 62
       },
       "id": 25,
       "panels": [],
@@ -794,7 +602,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 71
+        "y": 63
       },
       "id": 26,
       "options": {
@@ -831,7 +639,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 71
+        "y": 63
       },
       "id": 27,
       "options": {
@@ -868,7 +676,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 71
+        "y": 63
       },
       "id": 28,
       "options": {},
@@ -897,7 +705,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 79
+        "y": 71
       },
       "id": 29,
       "options": {},
@@ -924,46 +732,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 24,
         "x": 0,
-        "y": 87
-      },
-      "id": 30,
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum by (feature) (increase(analytics_feature_use_total[1d]))",
-          "refId": "A",
-          "legendFormat": "{{feature}}"
-        }
-      ],
-      "title": "Feature use per day",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 87
+        "y": 79
       },
       "id": 31,
       "options": {

@@ -1,6 +1,6 @@
 import type { LadderModeContract } from '@brawltome/contracts'
 import { useState } from 'react'
-import { formatGrouped } from '../player/player-format'
+import { bandAt, formatGrouped } from '../player/player-format'
 import { regionOption } from '../regions'
 import { LadderChart } from './LadderChart'
 import type { LadderTier } from './ladder'
@@ -19,7 +19,6 @@ import {
   ratingOfPlace,
   roundedShare,
   sum,
-  tierAt,
   topPlace,
   typedRating,
 } from './ladder'
@@ -155,7 +154,7 @@ export function RanksSection({ ladders, region }: { ladders: Ladders; region: Re
   return (
     <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
       <output className="sr-only">
-        {placeAt(picked)} at {picked} Elo, {tierAt(picked).name}
+        {placeAt(picked)} at {picked} Elo, {bandAt(picked).name}
       </output>
       <LadderChart
         bars={ladderBars(ladder)}

@@ -1,7 +1,7 @@
+import type { Transaction } from '@brawltome/foundation'
 import { eq, sql } from 'drizzle-orm'
 import { excluded } from './excluded'
 import { weeklySnapshotRuns, weeklySnapshots } from './tables'
-import type { Transaction } from './transaction'
 
 export type WeeklySnapshotRecord = {
   weekStarting: string
