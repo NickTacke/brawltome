@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import type { ArtAdapter, OnDemandArt } from '@brawltome/match-drawing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { Stepped } from '../src/game/messages'
@@ -180,6 +180,39 @@ test('the combo stands still while the game loads, and goes on when they leave',
   player.leave()
   await Bun.sleep(60)
   expect(lit()).toEqual([0])
+})
+
+test('the recording and its lit keys follow the speed, also when it changes', async () => {
+  const lit = () => events.onLit.mock.lastCall?.[0]
+  const stepMs = 16
+  // the next picture is drawn when the test says so
+  let draw: FrameRequestCallback = () => {}
+
+  const nextPicture = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+    draw = callback
+
+    return 0
+  })
+
+  const looks = Array.from({ length: 60 }, (_, step) => lookAt({ step }))
+
+  serve(async (id) => Response.json({ ...comboOf(id), looks, presses: [{ at: 10, until: 13, buttons: 1 }] }))
+  settings = { ...settings, speed: 0.5 }
+  open('pressed')
+  comeIntoView()
+  await Bun.sleep(1)
+
+  draw(0)
+  draw(18 * stepMs)
+  expect(lit()).toEqual([])
+
+  draw(21 * stepMs)
+  expect(lit()).toEqual([0])
+
+  settings = { ...settings, speed: 1 }
+  draw(31 * stepMs)
+  expect(lit()).toEqual([])
+  nextPicture.mockRestore()
 })
 
 test('the combo after another is only shown once its art is in, and the first one at once', async () => {
