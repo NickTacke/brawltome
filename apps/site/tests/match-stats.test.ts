@@ -161,12 +161,12 @@ describe('the KOs', () => {
     ])
   })
 
-  test('keep the opening they came long after the last hit of', () => {
+  test('belong to the opening whose last hit sent them out, also a while after it', () => {
     const { insights: read, timeline } = readTeamKoMatch()
     const own = readMatchStory(read, readTeamHits(timeline))
     const late = own.kos.find((each) => each.timeMs === 110_752)
 
-    expect(late).toMatchObject({ opening: null, lastOpening: { attacker: 2, target: 3 } })
+    expect(late).toMatchObject({ opening: { attacker: 2, target: 3, endMs: 108_192 } })
   })
 })
 

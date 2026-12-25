@@ -5,7 +5,7 @@ import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour } from '../../match-styles'
 import { leadEvidence } from '../../review/moment-text'
 import type { StoryHit, StoryMoment } from '../match-story'
-import { haltOfMoment, saidHitsOf } from '../match-story'
+import { saidHitsOf } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
 import { momentPictureOf } from '../replay/moment-picture'
 import { StillPicture } from '../replay/StillPicture'
@@ -32,7 +32,7 @@ type MomentRowProps = {
 export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): string {
   const { attacker, victim, ko, damage } = moment
   const nameOf = (slot: number | null) => players.find((player) => player.slot === slot)?.name ?? ''
-  const start = momentClock(haltOfMoment(moment))
+  const start = momentClock(moment.startMs)
 
   if (ko && attacker === null) {
     return `${start}, ${nameOf(victim)} falls out at ${formatDamage(ko.damage)}`
@@ -95,7 +95,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
         <span
           className={`w-8 shrink-0 text-xs leading-6 tabular-nums ${isCurrent ? 'font-semibold text-strong' : 'text-soft'}`}
         >
-          {momentClock(haltOfMoment(moment))}
+          {momentClock(moment.startMs)}
         </span>
         {actor ? <LegendMark player={actor} slot={actor.slot} className="mt-0.5 size-5 rounded" isDecorative /> : null}
         <span className="min-w-0 flex-1">

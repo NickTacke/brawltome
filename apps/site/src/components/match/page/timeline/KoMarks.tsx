@@ -4,8 +4,9 @@ import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { clipOfKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
-import type { MatchStory, StoryKo, StoryMoment } from '../match-story'
+import type { MatchStory, StoryKo } from '../match-story'
 import { isFall } from '../match-story'
+import type { FoundMoment } from '../search/search-option'
 import { koPlacesOf } from './ko-places'
 import { shareOf } from './timeline-place'
 
@@ -41,7 +42,7 @@ function KoMark({ ko, left, story, isTabStop, isFound }: KoMarkProps) {
   )
 }
 
-type KoMarksProps = { story: MatchStory; found: StoryMoment[] | null }
+type KoMarksProps = { story: MatchStory; found: FoundMoment[] | null }
 
 // the KOs on the seek line, each to look at and to play, with the line free to press above and below them. a finger has no room between them on a small stage, where a
 // press only seeks
@@ -67,7 +68,7 @@ export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
           left={places[index]}
           story={story}
           isTabStop={index === 0}
-          isFound={!found || found.some((moment) => moment.ko === ko)}
+          isFound={!found || found.some(({ moment }) => moment.ko === ko)}
         />
       ))}
     </div>

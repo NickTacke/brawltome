@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Clip } from '../src/components/match/page/clips/clip'
 import type { StoryMoment } from '../src/components/match/page/match-story'
-import { haltOfMoment, readMatchStory } from '../src/components/match/page/match-story'
+import { readMatchStory } from '../src/components/match/page/match-story'
 import { momentLabel } from '../src/components/match/page/moments/MomentRow'
 import { neighbourOf, momentOf as ownMoment, progressAt } from '../src/components/match/page/moments/moment-progress'
 import { clipOfMoment } from '../src/components/match/page/player/moment-clip'
@@ -37,7 +37,23 @@ describe('the moments of a match', () => {
     expect(moments.filter((moment) => moment.hits.length > 0)).toHaveLength(story.openings.length)
   })
 
-  test('hold the KOs no opening is credited with in a 2v2', () => {
+  test('say a hit once, also when the KO came a while after it', () => {
+    const all = (['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const).map(readInsights)
+    const knockouts = all.flatMap(({ insights }) => insights.knockouts)
+
+    expect(knockouts.some(({ punishIndex, move }) => punishIndex === null && move !== null)).toBe(true)
+
+    for (const insights of all) {
+      const own = readMatchStory(insights)
+
+      const alone = own.moments.filter(({ hits, ko }) => hits.length === 0 && ko?.killer !== null && !ko?.isByTeammate)
+
+      expect(alone).toEqual([])
+      expect(own.moments.filter(({ ko }) => ko !== null)).toHaveLength(own.kos.length)
+    }
+  })
+
+  test('hold the KOs no opening led to in a 2v2', () => {
     const team = readMatchStory(readInsights('doubles-b'))
     const alone = team.moments.filter((moment) => moment.ko && moment.hits.length === 0)
 
@@ -100,8 +116,7 @@ describe('the moments of a match', () => {
     for (const moment of team.moments.filter(({ hits }) => hits.length === 0)) {
       const { ko } = moment
 
-      expect(moment.startMs).toBe(ko?.flightFromMs ?? 0)
-      expect(haltOfMoment(moment)).toBe(ko?.killer === null ? ko.timeMs - 80 : moment.startMs)
+      expect(moment.startMs).toBe(ko?.killer === null ? ko.timeMs - 80 : (ko?.flightFromMs ?? 0))
     }
   })
 

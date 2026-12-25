@@ -6,9 +6,8 @@ import type { Clip } from '../clips/clip'
 import { haltOf } from '../clips/clip'
 import { clipFrom, savedClipOf } from '../clips/saved-clip'
 import type { StoryMoment } from '../match-story'
-import { haltOfMoment } from '../match-story'
 import type { SearchOption } from '../search/search-option'
-import { hitTestOf, isShown } from '../search/search-option'
+import { foundAtMs, isShown } from '../search/search-option'
 import { useLatest } from '../use-latest'
 import { momentOf, neighbourOf, progressAt } from './moment-progress'
 import type { ReplayAccess } from './use-replay-run'
@@ -132,16 +131,8 @@ export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
     run.headFor(asked.haltMs, Math.max(asked.startMs - leadInMs, 0))
   }
 
-  // on the move that was searched for, which can come later in the string
-  const haltIn = (moment: StoryMoment) => {
-    const isHit = hitTestOf(picks)
-    const hit = isHit ? moment.hits.find(isHit) : undefined
-
-    return hit ? moment.startMs + hit.offsetMs : haltOfMoment(moment)
-  }
-
   const goTo = (moment: StoryMoment) =>
-    play({ startMs: moment.startMs, endMs: moment.endMs, haltMs: haltIn(moment), moment })
+    play({ startMs: moment.startMs, endMs: moment.endMs, haltMs: foundAtMs(moment, picks), moment })
 
   // the list goes along when the clip is one of its moments
   const playClip = (clip: Clip) => {
@@ -221,7 +212,7 @@ export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
   const previousOf = (index: number) => {
     const before = neighbourOf(shown, index, -1)
     const current = shown.find((moment) => moment.index === index)
-    const isWatched = current && target === null && nowMs() > haltIn(current) + watchingMs
+    const isWatched = current && target === null && nowMs() > foundAtMs(current, picks) + watchingMs
 
     return current && (isWatched || !before) ? current : before
   }

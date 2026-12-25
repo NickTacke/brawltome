@@ -23,7 +23,7 @@ import { readMatchReplay } from './replay/match-replay'
 import type { ArtState } from './replay/stills'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
-import { isShown } from './search/search-option'
+import { foundIn } from './search/search-option'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
 import { MatchTimeline } from './timeline/MatchTimeline'
@@ -109,10 +109,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   const clipStartMs = useCallback(() => driveRef.current.clipStartMs(), [driveRef])
 
-  const found = useMemo(
-    () => (drive.picks.length > 0 ? story.moments.filter((moment) => isShown(moment, drive.picks)) : null),
-    [story, drive.picks],
-  )
+  const found = useMemo(() => foundIn(story.moments, drive.picks), [story, drive.picks])
 
   const timeline = useMemo(
     () => (

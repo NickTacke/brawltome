@@ -3,7 +3,14 @@ import { readMatchStory } from '../src/components/match/page/match-story'
 import { matchOptionsOf } from '../src/components/match/page/search/match-options'
 import { inReadingOrder, menuSectionsOf } from '../src/components/match/page/search/menu-sections'
 import type { SearchOption } from '../src/components/match/page/search/search-option'
-import { countOf, hitTestOf, isShown, toggled } from '../src/components/match/page/search/search-option'
+import {
+  closestFirst,
+  countOf,
+  foundIn,
+  hitTestOf,
+  isShown,
+  toggled,
+} from '../src/components/match/page/search/search-option'
 import { readInsights } from './match-fixtures'
 
 const story = readMatchStory(readInsights('duel-a'))
@@ -74,6 +81,14 @@ describe('the menu', () => {
     expect(menuOf([], 'nothing like it').found).toEqual([])
   })
 
+  test('takes what is named as typed before what is only known by it', () => {
+    const [whiff] = options.began
+    const gadgets = { ...whiff, key: 'gadgets', label: 'Gadgets', words: ['thrown'] }
+    const move = { ...whiff, key: 'any throw', label: 'throw', words: [] }
+
+    expect(closestFirst([gadgets, move], 'Thr')).toEqual([move, gadgets])
+  })
+
   test('leaves out what would find nothing beside what is picked', () => {
     const [whiff] = options.began
     const left = menuOf([whiff]).weapons
@@ -82,6 +97,20 @@ describe('the menu', () => {
       expect(count).toBe(moments.filter((moment) => isShown(moment, [whiff, option])).length)
       expect(count).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('what was found on the timeline', () => {
+  test('begins at the hit that was searched for, and is nothing while everything is shown', () => {
+    const [first] = moments.filter(({ hits }) => hits.length > 1)
+    const [opener, second] = first.hits
+    const later = { ...second, code: 'gp', offsetMs: 400 }
+    const string = { ...first, hits: [opener, later] }
+    const isHit = ({ code }: typeof later) => code === 'gp'
+    const pick: SearchOption = { group: 'move', key: 'any gp', label: 'gp', words: [], isMatch: () => true, isHit }
+
+    expect(foundIn([string], [pick])).toEqual([{ moment: string, foundMs: string.startMs + 400 }])
+    expect(foundIn(moments, [])).toBeNull()
   })
 })
 

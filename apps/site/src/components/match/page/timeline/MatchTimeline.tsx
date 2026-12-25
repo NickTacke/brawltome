@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
 import type { Store, TimeStore } from '../../viewer/time-store'
 import { useStoreValue } from '../../viewer/time-store'
-import type { MatchStory, StoryMoment } from '../match-story'
+import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import type { FoundMoment } from '../search/search-option'
 import { FoundMarks } from './FoundMarks'
 import { HoverPicture } from './HoverPicture'
 import { KoMarks } from './KoMarks'
@@ -22,7 +23,7 @@ type MatchTimelineProps = {
   // the keys move that clip from where it starts, and the replay from where it is without one
   clipStartMs: () => number | null
   // the openings that were searched for, null while everything is shown
-  found: StoryMoment[] | null
+  found: FoundMoment[] | null
 }
 
 // moves the playhead without drawing the timeline again

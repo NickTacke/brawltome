@@ -64,9 +64,13 @@ dropped follow-ups come from the replay's presses; a match without its timeline 
 ## Watching one hit
 
 A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
-hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in
-`match-story.ts`). A fall halts just before the KO, while the player is still drawn. Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
-others.
+hit of an opening, or the one that was searched for (`foundAtMs` in `search/search-option.ts`), and for a KO the one
+that took the stock (`haltOf` in `clips/clip.ts`). A fall halts just before the KO, while the player is still drawn.
+Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the others.
+
+A KO belongs to the opening whose last hit sent the player out, also when the insights credit none because the way to the
+blast line took a while. So every hit is in the list once, and only falls and KOs by a teammate stand there without an
+opening.
 
 ## Searching the openings
 

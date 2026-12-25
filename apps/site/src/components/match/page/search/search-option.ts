@@ -18,6 +18,9 @@ export type SearchOption = {
   isHit?: (hit: StoryHit) => boolean
 }
 
+// a moment that is shown, and where in it the hit is that was searched for
+export type FoundMoment = { moment: StoryMoment; foundMs: number }
+
 export function isShown(moment: StoryMoment, picks: SearchOption[]): boolean {
   return picks.every((pick) => pick.isMatch(moment))
 }
@@ -50,6 +53,26 @@ export function hitTestOf(picks: SearchOption[]): ((hit: StoryHit) => boolean) |
   return picks.find((pick) => pick.isHit)?.isHit ?? null
 }
 
+// where in a moment the first hit is that was searched for, which can come later in the string. the moment's own start
+// while no move is picked
+export function foundAtMs({ startMs, hits }: StoryMoment, picks: SearchOption[]): number {
+  const isHit = hitTestOf(picks)
+  const hit = isHit ? hits.find(isHit) : undefined
+
+  return startMs + (hit?.offsetMs ?? 0)
+}
+
+// null while everything is shown
+export function foundIn(moments: StoryMoment[], picks: SearchOption[]): FoundMoment[] | null {
+  if (picks.length === 0) {
+    return null
+  }
+
+  return moments
+    .filter((moment) => isShown(moment, picks))
+    .map((moment) => ({ moment, foundMs: foundAtMs(moment, picks) }))
+}
+
 // how many openings the list would hold with an option picked
 export function countOf(moments: StoryMoment[], picks: SearchOption[], option: SearchOption): number {
   const wouldBe = withPick(picks, option)
@@ -58,6 +81,14 @@ export function countOf(moments: StoryMoment[], picks: SearchOption[], option: S
 }
 
 const wordsOf = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean)
+
+// what is named as it was typed comes before what is only known by it
+export function closestFirst(options: SearchOption[], typed: string): SearchOption[] {
+  const start = typed.trim().toLowerCase()
+  const distance = ({ label }: SearchOption) => (label.toLowerCase().startsWith(start) ? 0 : 1)
+
+  return options.toSorted((left, right) => distance(left) - distance(right))
+}
 
 // every word that is typed has to begin one of the option's
 export function isFound({ label, words }: SearchOption, typed: string): boolean {

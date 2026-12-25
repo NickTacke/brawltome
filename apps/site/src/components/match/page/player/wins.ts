@@ -61,8 +61,7 @@ function takenTitle(story: MatchStory, count: number): string {
   return count > 1 ? 'Stocks taken' : 'Stock taken'
 }
 
-// every stock they took, also one that went too long after the last hit for an opening to be credited with it, beside
-// how many chances there were
+// every stock they took, beside how many chances there were
 function koWins(story: MatchStory, slot: number): Finding[] {
   const taken = story.moments.filter(({ ko }) => ko !== null && isTakenBy(ko, slot))
   const chances = killChancesOf(story, slot).all.length

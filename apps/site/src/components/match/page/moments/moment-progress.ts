@@ -27,17 +27,23 @@ export function neighbourOf(shown: StoryMoment[], from: number, direction: -1 | 
 
 const sameStartMs = 60
 
-// a mark's clip is one of the list's moments when their first hits are the same, on the same player. a clip can begin
-// before its first hit, and one hit can be both an opening and the KO that came long after it
+// a mark's clip is one of the list's moments when they are about the same KO, or when their first hits are the same, on
+// the same player. a clip can begin before its first hit
 export function momentOf(moments: StoryMoment[], { attacker, startMs, slots, hits, ko }: Clip): StoryMoment | null {
   const firstHitMs = startMs + (hits[0]?.offsetMs ?? 0)
 
-  const found = moments.filter(
+  const byKo = ko && moments.find((moment) => moment.ko === ko)
+
+  if (byKo) {
+    return byKo
+  }
+
+  const byHit = moments.find(
     (moment) =>
       moment.attacker === attacker &&
       slots.includes(moment.victim) &&
       Math.abs(moment.startMs - firstHitMs) < sameStartMs,
   )
 
-  return found.find((moment) => moment.ko === ko) ?? found[0] ?? null
+  return byHit ?? null
 }

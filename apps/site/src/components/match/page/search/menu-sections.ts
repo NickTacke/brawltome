@@ -1,7 +1,7 @@
 import type { StoryMoment } from '../match-story'
 import type { MatchOptions } from './match-options'
 import type { SearchOption } from './search-option'
-import { countOf, isFound, isPicked } from './search-option'
+import { closestFirst, countOf, isFound, isPicked } from './search-option'
 
 export type MenuOption = { option: SearchOption; count: number; isOn: boolean }
 
@@ -41,7 +41,7 @@ export function menuSectionsOf(
       isFound(option, typed),
     )
 
-    return { ...nothing, found: thatShow(found).slice(0, mostFound) }
+    return { ...nothing, found: thatShow(closestFirst(found, typed)).slice(0, mostFound) }
   }
 
   const inHand = picks.find(({ group }) => group === 'move')?.weapon

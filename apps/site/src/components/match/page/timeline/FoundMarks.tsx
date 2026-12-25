@@ -1,13 +1,14 @@
-import type { StoryMoment } from '../match-story'
 import { actorColour } from '../replay/actor-colour'
+import type { FoundMoment } from '../search/search-option'
 import { shareOf } from './timeline-place'
 
-// where on the line the openings are that were searched for, in the colour of who landed them
-export function FoundMarks({ moments, durationMs }: { moments: StoryMoment[]; durationMs: number }) {
+// where on the line the openings are that were searched for, from the hit that was found on, in the colour of who
+// landed them
+export function FoundMarks({ moments, durationMs }: { moments: FoundMoment[]; durationMs: number }) {
   return (
     <span className="absolute inset-0">
-      {moments.map(({ key, startMs, endMs, attacker }) => {
-        const start = shareOf(startMs, durationMs)
+      {moments.map(({ moment: { key, endMs, attacker }, foundMs }) => {
+        const start = shareOf(foundMs, durationMs)
 
         return (
           <span
