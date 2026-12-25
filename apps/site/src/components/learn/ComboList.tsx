@@ -1,5 +1,6 @@
 import type { ComboSummary } from '@brawltome/game-player'
 import { WeaponIcon } from '../match/WeaponIcon'
+import { columnLabel } from '../player/player-styles'
 import { ComboRow, rowColumns } from './ComboRow'
 import type { LearnChoice } from './learn-choice'
 import { firstOf, weaponsOf } from './learn-choice'
@@ -59,13 +60,26 @@ function RoomRow({ choice, onPick }: Pick<ComboListProps, 'choice' | 'onPick'>) 
   )
 }
 
+// over the bars, what their two ends stand for
+function BarScale() {
+  return (
+    <div className={`mt-4 mb-2.5 ${rowColumns}`}>
+      <span className={`numeric col-start-2 flex justify-between ${columnLabel}`}>
+        {/* a phone's bars are too short for all of it */}
+        <span className="relative">
+          <span className="max-sm:absolute max-sm:right-full max-sm:mr-1">True at </span>0%
+        </span>
+        <span>{mostDamage}%</span>
+      </span>
+    </div>
+  )
+}
+
 export function ComboList({ combos, choice, onPick }: ComboListProps) {
   return (
     <>
       <WeaponTabs combos={combos} choice={choice} onPick={onPick} />
-      <div className={`mt-3 mb-1.5 text-xs text-soft ${rowColumns}`}>
-        <span className="col-start-2 whitespace-nowrap">{`true at 0–${mostDamage}%`}</span>
-      </div>
+      <BarScale />
       <ul>
         {combos
           .filter(({ weapon }) => weapon === choice.weapon)
