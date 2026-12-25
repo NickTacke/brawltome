@@ -141,6 +141,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
             <div className={heroColumns}>
               <div className="min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr]">
                 <MatchHeader
+                  match={match}
                   insights={insights}
                   story={story}
                   // the viewer has it in its save menu, but only with a match to play
