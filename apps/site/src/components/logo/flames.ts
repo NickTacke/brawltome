@@ -53,7 +53,7 @@ const crown: Flame = {
 const right: Flame = {
   baseY: 330,
   topY: 104,
-  reach: 21,
+  reach: 17,
   turnSec: 1.8,
   seed: 9,
   side: 1,

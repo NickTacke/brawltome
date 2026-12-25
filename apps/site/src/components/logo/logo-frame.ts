@@ -16,7 +16,7 @@ export type LogoFrame = {
 }
 
 const wakeSec = 1.6
-const flameAmount = 0.7
+const flameAmount = 0.95
 
 function pathOf(points: Point[]): string {
   return `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`

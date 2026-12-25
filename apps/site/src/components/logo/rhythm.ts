@@ -23,7 +23,7 @@ function drift(time: number, seed: number): number {
   return mix(from, to, ease(time - turn)) * 2 - 1
 }
 
-const floatHeight = 2.5
+const floatHeight = 3.2
 
 // how far the book is from its place, down is positive. no two floats are equally high or take equally long
 export function floatAt(timeSec: number): number {
