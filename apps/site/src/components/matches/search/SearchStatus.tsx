@@ -4,6 +4,7 @@ type SearchStatusProps = {
   // the text searched for
   q: string | undefined
   list: FirstPage<{ id: string }>
+  hasFailed: boolean
 }
 
 function resultOf({ matches, found, nextCursor }: SearchStatusProps['list']): string {
@@ -21,7 +22,15 @@ function resultOf({ matches, found, nextCursor }: SearchStatusProps['list']): st
 }
 
 // tells a visitor who can't see the list change what their search found
-export function SearchStatus({ q, list }: SearchStatusProps) {
+export function SearchStatus({ q, list, hasFailed }: SearchStatusProps) {
+  if (hasFailed) {
+    return (
+      <p role="status" className="sr-only">
+        The matches didn’t load
+      </p>
+    )
+  }
+
   return (
     <p role="status" className="sr-only">
       {q ? resultOf(list) : null}

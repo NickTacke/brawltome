@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import {
   createMemoryHistory,
@@ -173,6 +173,76 @@ describe('the matches page at an address with a search', () => {
     await settle()
 
     expect(shownIds()).toEqual(['found-bravo'])
+  })
+})
+
+describe('a queue or search that fails', () => {
+  const failing = async () => {
+    throw new Error('load recent matches: api answered 503')
+  }
+
+  test('leaves the head and the field where they are, and says so in the place of the list', async () => {
+    await open('/matches')
+
+    const field = container.querySelector('input')
+
+    getMatchesPage.mockImplementationOnce(failing)
+    await goTo('/matches?q=kelpo&queue=2v2')
+
+    expect(container.querySelector('input')).toBe(field)
+    expect(field?.value).toBe('kelpo')
+    expect(container.querySelector('[aria-label="Queue"] [aria-current]')?.textContent).toBe('2v2')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('The matches didn’t load')
+    expect(shownIds()).toEqual([])
+    expect(container.textContent).toContain('Didn’t load, try again')
+  })
+
+  test('can be asked for once more, for as long as it takes', async () => {
+    await open('/matches')
+    getMatchesPage.mockImplementationOnce(failing).mockImplementationOnce(failing)
+    await goTo('/matches?q=kelpo')
+
+    await press('Didn’t load, try again')
+    expect(shownIds()).toEqual([])
+
+    await press('Didn’t load, try again')
+    expect(shownIds()).toEqual(['found-kelpo'])
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
+  })
+
+  test('goes away with another pick', async () => {
+    await open('/matches')
+    getMatchesPage.mockImplementationOnce(failing)
+    await goTo('/matches?q=kelpo')
+    await goTo('/matches?q=bravo')
+
+    expect(shownIds()).toEqual(['found-bravo'])
+  })
+
+  test('leaves a list that is there already', async () => {
+    await open('/matches')
+    await goTo('/match/any')
+    getMatchesPage.mockClear()
+    getMatchesPage.mockImplementationOnce(failing)
+    await goBack()
+
+    // the router reads it again when the visitor comes back to it
+    expect(getMatchesPage).toHaveBeenCalledTimes(1)
+    expect(shownIds()).toEqual(['any'])
+  })
+
+  test('is the whole page’s failure when nothing was there before', async () => {
+    const quiet = spyOn(console, 'error').mockImplementation(() => {})
+    const quietWarning = spyOn(console, 'warn').mockImplementation(() => {})
+
+    await open('/match/any')
+    getMatchesPage.mockImplementationOnce(failing)
+    await goTo('/matches')
+
+    expect(container.querySelector('h1')).toBeNull()
+    expect(container.textContent).toContain('Something went wrong')
+    quiet.mockRestore()
+    quietWarning.mockRestore()
   })
 })
 

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { loadForVisitor } from '../components/matches/load-for-visitor'
 import { MatchesView } from '../components/matches/MatchesView'
 import { listQueues } from '../components/matches/matches-model'
 import { Remembered } from '../components/matches/memory/Remembered'
@@ -15,7 +16,7 @@ const searchSchema = z.object({
 export const Route = createFileRoute('/matches')({
   validateSearch: searchSchema,
   loaderDeps: ({ search: { queue, q } }) => ({ queue, q }),
-  loader: ({ deps }) => getMatchesPage({ data: deps }),
+  loader: ({ deps }) => loadForVisitor(getMatchesPage({ data: deps })),
   head: () => ({ meta: [{ title: 'Matches | BrawlTome' }] }),
   // the page lists one visitor's uploads, so no cache may keep it
   headers: () => ({ 'cache-control': 'private, no-store' }),
