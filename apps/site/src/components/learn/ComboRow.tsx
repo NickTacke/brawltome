@@ -3,6 +3,8 @@ import { inputName } from '@brawltome/game-player'
 import { MoveChip } from './MoveChip'
 import { barOf, trueRangeOf } from './true-range'
 
+export const rowHeightRem = 2.625
+
 // the rows and the line over them
 export const rowColumns =
   'grid grid-cols-[minmax(0,1fr)_8.25rem] items-center gap-x-4 px-3 max-sm:grid-cols-[1fr_5.5rem]'
@@ -56,7 +58,8 @@ export function ComboRow({ combo, isShown, onPick }: ComboRowProps) {
       data-combo={combo.id}
       aria-current={isShown}
       onClick={onPick}
-      className={`h-10.5 w-full cursor-pointer rounded-control text-left transition-colors ${rowColumns} ${isShown ? 'bg-raised' : 'hover:bg-white/[0.05]'}`}
+      style={{ height: `${rowHeightRem}rem` }}
+      className={`w-full cursor-pointer rounded-control text-left transition-colors ${rowColumns} ${isShown ? 'bg-raised' : 'hover:bg-white/[0.05]'}`}
     >
       <Inputs inputs={combo.inputs} />
       <TrueBar trueAt={combo.trueAt} isShown={isShown} />

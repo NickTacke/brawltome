@@ -16,8 +16,10 @@ export function weaponsOf(combos: ComboSummary[]): string[] {
   return [...new Set(combos.map(({ weapon }) => weapon))]
 }
 
+export const combosOf = (combos: ComboSummary[], weapon: string) => combos.filter((combo) => combo.weapon === weapon)
+
 export function firstOf(combos: ComboSummary[], weapon: string): LearnChoice {
-  return { weapon, combo: combos.find((combo) => combo.weapon === weapon) ?? null }
+  return { weapon, combo: combosOf(combos, weapon)[0] ?? null }
 }
 
 // an address that asks for nothing, or for what the game's files don't have, gets the first combo

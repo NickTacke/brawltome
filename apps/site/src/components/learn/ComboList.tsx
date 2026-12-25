@@ -1,9 +1,9 @@
 import type { ComboSummary } from '@brawltome/game-player'
 import { WeaponIcon } from '../match/WeaponIcon'
 import { columnLabel } from '../player/player-styles'
-import { ComboRow, rowColumns } from './ComboRow'
+import { ComboRow, rowColumns, rowHeightRem } from './ComboRow'
 import type { LearnChoice } from './learn-choice'
-import { firstOf, weaponsOf } from './learn-choice'
+import { combosOf, firstOf, weaponsOf } from './learn-choice'
 import { mostDamage } from './true-range'
 
 type ComboListProps = { combos: ComboSummary[]; choice: LearnChoice; onPick: (choice: LearnChoice) => void }
@@ -32,9 +32,7 @@ function WeaponTabs({ combos, choice, onPick }: ComboListProps) {
             isDecorative
           />
           {weapon}
-          <span className="numeric text-sm font-normal text-soft">
-            {combos.filter((combo) => combo.weapon === weapon).length}
-          </span>
+          <span className="numeric text-sm font-normal text-soft">{combosOf(combos, weapon).length}</span>
         </button>
       ))}
     </fieldset>
@@ -76,22 +74,23 @@ function BarScale() {
 }
 
 export function ComboList({ combos, choice, onPick }: ComboListProps) {
+  const mostRows = Math.max(0, ...weaponsOf(combos).map((weapon) => combosOf(combos, weapon).length))
+
   return (
     <>
       <WeaponTabs combos={combos} choice={choice} onPick={onPick} />
       <BarScale />
-      <ul>
-        {combos
-          .filter(({ weapon }) => weapon === choice.weapon)
-          .map((combo) => (
-            <li key={combo.id}>
-              <ComboRow
-                combo={combo}
-                isShown={combo.id === choice.combo?.id}
-                onPick={() => onPick({ weapon: combo.weapon, combo })}
-              />
-            </li>
-          ))}
+      {/* as high for every weapon, so what is under it stays where it is */}
+      <ul style={{ minHeight: `${mostRows * rowHeightRem}rem` }}>
+        {combosOf(combos, choice.weapon).map((combo) => (
+          <li key={combo.id}>
+            <ComboRow
+              combo={combo}
+              isShown={combo.id === choice.combo?.id}
+              onPick={() => onPick({ weapon: combo.weapon, combo })}
+            />
+          </li>
+        ))}
       </ul>
       <RoomRow choice={choice} onPick={onPick} />
     </>
