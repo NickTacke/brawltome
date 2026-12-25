@@ -86,16 +86,24 @@ describe('which match a line is, on a phone', () => {
 
 describe('the best string', () => {
   // what is cut depends on the width, so every count has to be the one for the chips beside it
-  test('counts the moves it leaves out, at a laptop’s width and at the widest', () => {
+  test('counts the moves it leaves out, for each number of them there is room for', () => {
     const counts = [...lineFor(1, 1).matchAll(/class="([^"]*)">\+(\d)</g)].map(([, look, count]) => [
       count,
-      look?.split(' ').at(-1),
+      look?.replace(/^.*text-soft /, ''),
     ])
 
     expect(counts).toEqual([
-      ['1', 'max-[105rem]:hidden'],
-      ['2', 'min-[105rem]:hidden'],
+      ['1', '@max-[14rem]:hidden'],
+      ['2', 'hidden @min-[10.5rem]:@max-[14rem]:inline'],
+      ['3', 'hidden @max-[10.5rem]:inline'],
     ])
+  })
+
+  test('takes what the name of the map leaves, so the name is never cut for it', () => {
+    const cell = /<span class="([^"]*)"><img[^>]*><span[^>]*><span[^>]*>Mishima Dojo/.exec(lineFor(1, 1))?.[1]
+
+    expect(cell).toContain('min-[90rem]:flex-none')
+    expect(lineFor(1, 1)).toMatch(/class="@container min-w-0 flex-1 [^"]*max-\[90rem\]:hidden"/)
   })
 
   test('has room beside one face from a laptop on, beside two in the widest layout only', () => {

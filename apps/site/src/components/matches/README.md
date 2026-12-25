@@ -17,7 +17,9 @@ replays from old patches, and uploading.
   upload outside the page, so it goes on while the visitor looks at a match, and closing the tab asks first.
 - `list/` is the matches. `line-of.ts` reads a match through one player, `MatchLine.tsx` draws it: their side, the
   score, the other side. Every line says which match it was: from a tablet on by the map's picture, and beside
-  one face also its name, on a phone by the name under the opponents and, beside one face, the picture as well. `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
+  one face also its name, on a phone by the name under the opponents and, beside one face, the picture as well. The
+  map's name is never cut for the best string, which shows as many moves as fit in what is left (`BestString.tsx`).
+  `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
   `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back.
   `played-at.ts` says when that was: by the uploaded file, or else by when another site sent the match, seconds after
   its end. A match nobody knows the time of shows its patch instead.

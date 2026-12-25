@@ -45,7 +45,7 @@ function WordLines({ title, note, place, className }: Words & Pick<OtherSideProp
 
 type SideProps = Words & { players: RowPlayer[] }
 
-const leadLook = 'flex min-w-0 shrink-0 flex-row-reverse items-center gap-2.5 text-right lg:gap-3'
+const leadLook = 'ml-auto flex min-w-0 shrink-0 flex-row-reverse items-center gap-2.5 text-right lg:gap-3'
 
 // the player's own side: its faces against the score, its words before them. a phone has room for the faces only
 export function LeadSide({ players, title, note }: SideProps) {

@@ -23,7 +23,7 @@ function leadWords({ lead }: Line, playerId: number): { title: string; note: str
 }
 
 type MapCellProps = Pick<Line, 'match'> & {
-  // whether a tablet has room for its name
+  // beside one face there is room for its name on a tablet, and on a laptop the best string takes what the name leaves
   isRoomy?: boolean
 }
 
@@ -33,14 +33,16 @@ export function MapCell({ match, isRoomy = false }: MapCellProps) {
   const picture = 'h-9 w-16 shrink-0 rounded-md bg-raised object-cover lg:h-11 lg:w-20'
 
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3 max-md:hidden">
+    <span
+      className={`flex min-w-0 flex-1 items-center gap-2 max-md:hidden lg:gap-3 ${isRoomy ? 'min-[90rem]:flex-none' : 'xl:flex-none'}`}
+    >
       {mapPictureUrl ? (
         <img src={mapPictureUrl} alt="" loading="lazy" className={picture} />
       ) : (
         <span className={picture} />
       )}
       <span className={`min-w-0 leading-tight ${isRoomy ? '' : 'max-xl:hidden'}`}>
-        <span className="block truncate text-text">{mapName}</span>
+        <span className="block truncate text-text max-xl:text-sm">{mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
           {queueLabel(match)} · {formatClock(durationMs)}
         </span>
@@ -97,7 +99,7 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
       <Link to="/match/$id" params={{ id: match.id }} className={`${lineLook} ${lineGrid}`}>
-        <span className="flex min-w-0 items-center justify-end gap-0.5 md:gap-4 min-[105rem]:gap-3">
+        <span className="flex min-w-0 items-center justify-end gap-0.5 md:gap-2 lg:gap-4 min-[105rem]:gap-3">
           <MapCell match={match} isRoomy={isAlone} />
           {isAlone ? <PhoneMap url={match.mapPictureUrl} /> : null}
           {best ? <BestString string={best} isRoomy={isAlone} /> : null}
