@@ -14,14 +14,34 @@ import { GamePlayer } from '@brawltome/game-player'
 
 It loops the combo until someone clicks it. Then it stands still while the ring in its middle fills with the loading
 game, and the game goes on from the same start. The keys below light up as they get through the combo, and it says
-whether the combo landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back
-to the page, and R starts over. On a phone it only shows the combo. When a server rendered the page, a click from before
-its script was ready starts the game too.
+[how it went](#what-it-says). Escape or a click elsewhere gives the keys back to the page, and R starts over. On a phone
+it only shows the combo. When a server rendered the page, a click from before its script was ready starts the game too.
 
 In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
 back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where
 they are, another weapon starts over. Whoever is knocked out respawns like in the game. It only starts over by itself
 after a player's third knockout, or after about two minutes, as the match under it ends.
+
+## What it says
+
+The first of these that fits, with the inputs judged in their order:
+
+| | |
+| --- | --- |
+| `Starts with dLight` | the first hit was another move |
+| `Landed` | every move hit, the game counted them true, and every press fell in its window |
+| `No jump` | that input never came |
+| `Jump 4 frames early`, `sAir 2 frames late` | the first press outside its window. `Jump too early` when it was off by more than 15 |
+| `nAir, not sAir` | the presses were in time, and another move came out |
+| `sAir 3 frames late` | the presses were in time, and the game still counted the other player free before that hit |
+| `sAir missed` | anything else |
+
+The windows are measured, with a direction held until the next press and the last one until the hit. Somebody who lets
+go of it sooner can be a frame off. Combos without `windows` are judged by the game's own count alone, which can't tell
+early from late.
+
+`onVerdict` gets the text and its `kind`: `landed`, `late` when everything hit but not in time, and `dropped`.
+`inputName('sair')` is the `sAir` it shows.
 
 ## Props
 
@@ -82,7 +102,8 @@ The package holds no part of the game. Everything of it comes from `gameUrl`:
 
 - the files of [`@brawltome/game-core`](../game-core#where-the-files-come-from)
 - `art/`, the art of both players and the map, with its `manifest.json`
-- `combos/list.json` and `combos/<id>.json`, with `combos/standing.json` for free play before it starts
+- `combos/list.json` and `combos/<id>.json`, with `combos/standing.json` for free play before it starts. The game's core
+  [records and checks them](../game-core#recording-combos)
 
 The files need `Access-Control-Allow-Origin` for the site. A site with a content security policy allows
 `worker-src blob:`, `script-src 'wasm-unsafe-eval'` and `style-src 'unsafe-inline'`, and the address in `connect-src`.
@@ -90,7 +111,8 @@ The files need `Access-Control-Allow-Origin` for the site. A site with a content
 ## Inside
 
 - `src/game/` is the game's own thread: how many steps a picture takes, the opponent, and the one game a page shares.
-- `src/combo/` loads the combos, counts how far a try got and says how it went.
+- `src/combo/` loads the combos, counts how far a try got and says how it went. Which button went into the game on which
+  step comes from the game's thread, as a page's own clock is too coarse for windows of a few steps.
 - `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
   between two steps.
 - `src/player/` ties those together on a canvas. `src/GamePlayer.tsx` is the component around it, with its parts in

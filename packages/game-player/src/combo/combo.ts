@@ -1,9 +1,10 @@
 import type { Look } from '@brawltome/game-core'
 import { fetchJson } from '../fetch-json'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'
+import type { Windows } from './timing'
 
 export type Press = {
-  // the steps it is held from and until
+  // the steps its button is held from and until
   at: number
   until: number
   buttons: number
@@ -21,7 +22,10 @@ export type Combo = {
   moves: string[]
   // the damages it was found true at, from lowest to highest
   trueAt: number[]
+  // one for each input
   presses: Press[]
+  // when each press after the first may fall. files from before these had been measured have none
+  windows?: Windows
   // one a step
   looks: Look[]
 }

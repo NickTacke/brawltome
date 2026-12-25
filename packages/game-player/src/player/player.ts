@@ -301,8 +301,7 @@ export class Player {
       game: this.page.game,
       reader: art.reader,
       setup,
-      moves: combo.moves,
-      inputs: combo.inputs,
+      tried: combo,
       input: settings,
       onReady: () => {
         this.turn('playing')

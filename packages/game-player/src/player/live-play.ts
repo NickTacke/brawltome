@@ -1,7 +1,7 @@
 // the page's own player in the game: what is held goes in, and what to draw comes out
 import type { StringSoFar } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
-import type { Verdict } from '../combo/attempt'
+import type { Tried, Verdict } from '../combo/attempt'
 import { createAttempt } from '../combo/attempt'
 import { createProgress } from '../combo/progress'
 import { isAnyoneOut } from '../game/is-anyone-out'
@@ -21,10 +21,8 @@ export type LivePlayOptions = {
   game: SharedGame
   reader: LookReader
   setup: Setup
-  // the moves to land, or none for free play
-  moves: string[]
-  // what to press for them
-  inputs: string[]
+  // the moves to land and what to press for them, or none for free play
+  tried: Tried
   input: () => InputSettings
   onReady: () => void
   onString: (string: StringSoFar) => void
@@ -40,16 +38,16 @@ export type LivePlayOptions = {
 
 export function startLivePlay(options: LivePlayOptions) {
   const { reader } = options
-  const isFreePlay = options.moves.length === 0
+  const isFreePlay = options.tried.moves.length === 0
   const between = createBetweenSteps(reader.matchFrom)
-  const attempt = createAttempt(options.moves)
-  const progress = createProgress(options.inputs)
+  const attempt = createAttempt(options.tried)
+  const progress = createProgress(options.tried.inputs)
   const buttons = listenToButtons(options.input)
   let last: Match | undefined
   let startOverAt: number | null = null
   let usedAt: number | null = null
 
-  const onStep = ({ moment, strings, events, at, owed }: Stepped) => {
+  const onStep = ({ moment, strings, events, presses, at, owed }: Stepped) => {
     last = reader.matchOf(moment.look, { before: last, hasCrates: isFreePlay })
     between.add(last, { askedAt: at, arrivedAt: performance.now(), owed })
 
@@ -59,7 +57,7 @@ export function startLivePlay(options: LivePlayOptions) {
 
     options.onDone(progress.read(events))
 
-    const verdict = attempt.read(moment, { strings, events })
+    const verdict = attempt.read(moment, { strings, events, presses })
 
     if (verdict) {
       options.onVerdict(verdict)

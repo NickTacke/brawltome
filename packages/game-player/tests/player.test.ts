@@ -191,6 +191,7 @@ test('what they did of the combo is lit, until they leave', async () => {
     moment: momentAt(1),
     strings: [],
     events: [attack(1, 'SwordDown'), { step: 2, type: 'jump', player: 1 }],
+    presses: [],
     turn: worker.turn(),
     at: null,
     owed: 0,
