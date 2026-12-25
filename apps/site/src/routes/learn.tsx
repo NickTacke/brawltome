@@ -1,13 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { ComingSoonPage } from '../components/coming-soon/ComingSoonPage'
+import type { CodexSearch } from '../components/learn/codex/codex-choice'
 import { LearnPage } from '../components/learn/LearnPage'
-import type { LearnSearch } from '../components/learn/learn-choice'
 import { getLearn } from '../server/learn'
 
+const asked = z.string().optional().catch(undefined)
+
 const searchSchema = z.object({
-  combo: z.string().optional().catch(undefined),
-  room: z.string().optional().catch(undefined),
+  do: asked,
+  combo: asked,
+  entry: asked,
+  weapon: asked,
+  starts: asked,
+  damage: z.number().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/learn')({
@@ -22,10 +28,10 @@ function Learn() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
 
-  // going back leads out of the page, not through every combo they looked at
-  function onPick(picked: LearnSearch) {
-    void navigate({ search: picked, replace: true, resetScroll: false })
+  // going back leads out of the page, not through every weapon they looked at
+  function onFilter(filtered: CodexSearch) {
+    void navigate({ search: filtered, replace: true, resetScroll: false })
   }
 
-  return learn ? <LearnPage {...learn} search={search} onPick={onPick} /> : <ComingSoonPage slug="learn" />
+  return learn ? <LearnPage {...learn} search={search} onFilter={onFilter} /> : <ComingSoonPage slug="learn" />
 }

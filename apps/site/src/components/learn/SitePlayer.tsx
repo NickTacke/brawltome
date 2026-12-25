@@ -8,15 +8,9 @@ const siteStyle =
 // its text is in px, and the site's grows with the window
 const siteText = { fontSize: 'var(--text-body)', lineHeight: 'var(--text-body--line-height)' }
 
-export function ComboPlayer({ className = '', ...props }: Omit<GamePlayerProps, 'style' | 'onError'>) {
+export function SitePlayer(props: Omit<GamePlayerProps, 'style' | 'className' | 'onError'>) {
   // counted with the other errors of the tab, as a game that crashes starts over and shows nothing of it
   return (
-    <GamePlayer
-      {...props}
-      isPreloaded
-      className={`${siteStyle} ${className}`}
-      style={siteText}
-      onError={(error) => reportError(error)}
-    />
+    <GamePlayer {...props} isPreloaded className={siteStyle} style={siteText} onError={(error) => reportError(error)} />
   )
 }

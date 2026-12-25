@@ -1,12 +1,22 @@
 import { describe, expect, test } from 'bun:test'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { StringLine } from '../src/components/learn/StringLine'
 import { createLearnLoader } from '../src/server/load-learn'
 
-const combos = [{ id: 'sword-one', weapon: 'Sword', inputs: ['dlight', 'sair'], trueAt: [0] }]
+const combos = [{ id: 'sword-one', weapon: 'Sword', inputs: ['dlight', 'sair'], trueAt: [0, 150] }]
+const counted = { weapon: 'Sword', inputs: ['dlight', 'sair'], damage: 20, landed: 3, noTime: 2, players: 2 }
+const weapons = [{ weapon: 'Sword', matches: 80, followUps: 900, noTime: 300 }]
+
+const list = {
+  matches: 145,
+  weapons,
+  entries: [
+    { ...counted, id: 'sword-one', isPlayable: true },
+    { ...counted, id: 'sword-gone', isPlayable: true },
+    { ...counted, id: 'sword-watched', isPlayable: false },
+  ],
+}
 
 async function withFiles<Result>(
-  answer: () => Response | Promise<Response>,
+  answer: (request: Request) => Response | Promise<Response>,
   load: (address: string) => Promise<Result>,
 ): Promise<Result> {
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: answer })
@@ -24,13 +34,23 @@ describe('the learn page', () => {
     expect(await createLearnLoader('')()).toBeNull()
   })
 
-  test('has the combos the address lists, and none while it fails', async () => {
+  test('has the codex of the address, without a combo the game does not have, and none while it fails', async () => {
     const listed = await withFiles(
-      () => Response.json(combos),
+      ({ url }) => Response.json(url.endsWith('/codex/list.json') ? list : combos),
       async (gameUrl) => ({ gameUrl, learn: await createLearnLoader(gameUrl)() }),
     )
 
-    expect(listed.learn).toEqual({ gameUrl: listed.gameUrl, combos })
+    expect(listed.learn).toEqual({
+      gameUrl: listed.gameUrl,
+      codex: {
+        matches: 145,
+        weapons,
+        entries: [
+          { ...counted, id: 'sword-one', isPlayable: true, trueAt: [0, 150] },
+          { ...counted, id: 'sword-watched', isPlayable: false, trueAt: [] },
+        ],
+      },
+    })
 
     const failed = await withFiles(
       () => new Response(null, { status: 500 }),
@@ -48,20 +68,4 @@ describe('the learn page', () => {
 
     expect(silent).toBeNull()
   })
-})
-
-test('a string says where they were free', () => {
-  const at = { at: 0, lastAt: 0 }
-
-  const hits = [
-    { ...at, move: 'dlight', isTrue: true, freeSteps: 0 },
-    { ...at, at: 9, move: 'sair', isTrue: false, freeSteps: 5 },
-  ]
-
-  const text = renderToStaticMarkup(<StringLine string={{ hits, damage: 28, totalDamage: 128 }} />).replaceAll(
-    /<[^>]+>/g,
-    '',
-  )
-
-  expect(text).toBe('dLightsAirfree for 5 frames28 damage, up to 128%')
 })

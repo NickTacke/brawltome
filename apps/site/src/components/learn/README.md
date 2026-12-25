@@ -1,18 +1,22 @@
 # Learn
 
-The `/learn` page: one player with the game's true combos beside it, and a training room. The game, its files and how a
-try is judged are in [`packages/game-player`](../../../../../packages/game-player).
+The `/learn` page: a front with exercises and a codex of combos, and a page for each of them. The game, its files and
+how a try is judged are in [`packages/game-player`](../../../../../packages/game-player).
 
-- `LearnPage.tsx` is the page. What it shows comes from the address (`learn-choice.ts`): `?combo=<id>` or
-  `?room=<weapon>`, and the first combo of the list for anything else. Picking replaces the step in the browser's
-  history.
-- `ComboList.tsx` is the list, in the order of the game's files, with a tab for each weapon and the training room as its
-  last row. It is inside the player, as a click on anything else on the page stops the game.
-- `TrainingRoom.tsx` is what goes under the picture without a combo, and `PlaySettings.tsx` holds for all of them.
-  `play-choices.ts` has their options and what they start at.
+- `LearnPage.tsx` picks the screen from the address (`learn-search.ts`): `?do=` an exercise, `?combo=` a combo that is
+  played, `?entry=` a string that is watched in a match, and the front for anything else. On the front `?weapon=`,
+  `?starts=` and `?damage=` filter the codex.
+- `front/` is the front. Its three pictures loop in one shared game, which is also why a click on one starts at once.
+- `practice/` is the page of an exercise, and the list of them. A new one needs its rule and its judge in the game
+  player first.
+- `codex/` has what is known of each string and how the page words it. Only what the game was asked is called true. The
+  rest is counted in matches, and says out of how many.
+- `entry/` is the page of a string: `ComboPage.tsx` plays it, `MomentPage.tsx` loops the moment somebody landed it in a
+  match, with a bar of how long they were stunned.
+- `tries/` keeps the last ten tries of each in this browser.
 
-The list is beside the picture while the page is at least 58rem wide, and below it in a narrower one.
+Everything it shows comes from the game's address (`game-files.ts`): `codex/list.json` with the strings and their
+counts, `codex/stills` and `codex/starts` with their pictures, and `codex/moments` with the matches they are watched in.
 
-On a touch screen nobody plays, so there is only the picture and the combos, and a link to the training room opens the
-weapon's first combo. Without an address for the game's files, or while they can't be reached, the page says it is
-coming soon (`server/load-learn.ts`).
+On a touch screen nobody plays, so everything only loops and there are no tries. Without an address for the game's
+files, or while they can't be reached, the page says it is coming soon (`server/load-learn.ts`).
