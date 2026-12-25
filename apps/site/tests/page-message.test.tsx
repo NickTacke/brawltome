@@ -133,4 +133,11 @@ describe('a route without a page for a failed load', () => {
     expect(html).toStartWith('<html')
     expect(html).toContain('This page couldn&#x27;t be loaded')
   })
+
+  // the frame's own padding is gone with it, and the message would stand higher than on every other failed load
+  test("keeps the frame's padding above the message when the frame fails", () => {
+    const { errorComponent: FailedFrame } = RootRoute.options as unknown as RootPages
+
+    expect(renderAt('/stats', <FailedFrame />)).toMatch(/<main class="[^"]*\bpt-7\b[^"]*\bmd:pt-10\b/)
+  })
 })

@@ -39,10 +39,10 @@ export const Route = createRootRoute({
   errorComponent: FrameLoadError,
 })
 
-// the frame that failed is what keeps a page off the edges of the screen
+// the frame that failed is what keeps a page off the edges of the screen, so this page brings the same edges
 function FrameLoadError() {
   return (
-    <main className="px-6">
+    <main className="px-6 pt-7 pb-10 md:pt-10">
       <PageLoadError />
     </main>
   )
