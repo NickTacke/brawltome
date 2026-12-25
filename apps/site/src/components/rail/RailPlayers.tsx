@@ -24,7 +24,6 @@ function accessibleLabel(player: RailPlayer, isVerified: boolean): string {
   return `${isVerified ? 'Your account' : 'Pinned player'}, ${playerLabel(player)}`
 }
 
-// a hover over the rail is no sign of intent, and each preloaded player page is several reads
 function PlayerShortcut(props: ShortcutProps & { children: ReactNode }) {
   const { player, isVerified, onClose, className, activeClassName, children } = props
 
@@ -32,7 +31,6 @@ function PlayerShortcut(props: ShortcutProps & { children: ReactNode }) {
     <Link
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
-      preload={false}
       aria-label={accessibleLabel(player, isVerified)}
       activeProps={{ className: activeClassName }}
       onClick={onClose}

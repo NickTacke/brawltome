@@ -139,10 +139,10 @@ export async function readSignedInAccount(session: AccountSession): Promise<Sign
 
   session.keepUntil(new Date(current.sessionExpiresAt))
 
-  const { displayName, avatarUrl, createdAt } = current.account
+  const { displayName, avatarUrl } = current.account
   const parts = await loadSignedInParts(session.token)
 
-  return { account: { displayName, avatarUrl, createdAt }, ...parts }
+  return { account: { displayName, avatarUrl }, ...parts }
 }
 
 async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage> {
