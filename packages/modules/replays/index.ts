@@ -50,12 +50,12 @@ export {
 } from './jobs'
 export * from './keys'
 export * from './limits'
-export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export { createMatchArt, type MatchArt, type MatchArtFile } from './match-art'
 export { keepMatch } from './match-expiry'
 export type { ReplaysDeps, WorkerReport } from './model'
 export type { ObjectStore } from './object-store'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
+export { inspectReplayQueue, type ReplayQueueInspection } from './queue-inspection'
 export { readPatchNotes } from './source/brawlhalla-news'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 

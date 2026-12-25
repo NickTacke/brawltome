@@ -12,8 +12,8 @@ import type { StoreArtOutcome } from './art-upload'
 import { storeArtFile } from './art-upload'
 import type { CompleteOutcome } from './jobs'
 import { ART_RETRY_WAIT_SECONDS, LEASE_SECONDS, MAX_ART_PATHS_PER_CALL, MAX_ATTEMPTS, SET_WAIT_SECONDS } from './limits'
-import { noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
+import { noteWorkerReport } from './worker-report'
 
 // after a match is stored, the worker on VM 106 exports its legends' art: it claims an art job, asks which files the
 // art bucket lacks, sends those, then the match's art pack: the manifest and the files no other match draws with. the
