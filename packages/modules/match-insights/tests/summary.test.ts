@@ -4,36 +4,9 @@ import { enemyHits, enemyKos, eventsOf, fallsOf, msOf, sideOf, statsOf, sumDamag
 import { countedGravityCancels, countedMovement, countedMoves, countedWeapons } from './derive-counters'
 import { swingsOf, thrownHits } from './derive-swings'
 import { countedUses } from './derive-uses'
-import type { Fixture } from './insights'
-import { fixtures, insightOf } from './insights'
+import { extrasOf, fixtures, insightOf, playerCases, playerOf } from './insights'
 
-function playerOf(fixture: Fixture, slot: number) {
-  const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)
-
-  if (!player) {
-    throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
-  }
-
-  return player
-}
-
-function extrasOf(fixture: Fixture, slot: number) {
-  const extras = fixture.insights.extras.players.find((entry) => entry.slot === slot)
-
-  if (!extras) {
-    throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
-  }
-
-  return extras
-}
-
-const cases = fixtures().flatMap((fixture) =>
-  fixture.insights.summary.players.map((player) => ({
-    fixture,
-    slot: player.slot,
-    label: `${fixture.name} slot ${player.slot}`,
-  })),
-)
+const cases = playerCases()
 
 describe.each(fixtures())('match summary of $name', (fixture) => {
   test('has the shape the contract describes', () => {
