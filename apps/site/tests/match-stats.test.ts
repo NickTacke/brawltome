@@ -87,7 +87,7 @@ describe('the strings read from the openings', () => {
       throw new Error('the fixture has no opening')
     }
 
-    const hits = [1, 2].map((damage) => ({ code: 'dsig', weapon: 'Fists', damage, offsetMs: 0, isTrue: false }))
+    const hits = [1, 2].map((damage) => ({ code: 'dSig', weapon: 'Fists', damage, offsetMs: 0, isTrue: false }))
     const opening = { ...first, attacker: 1, target: 2, startMs: 1000, endMs: 3000, damage: 60, hits }
 
     const openings = [
@@ -115,8 +115,8 @@ describe('the strings read from the openings', () => {
     })
 
     const both = { ...first, attacker: 1, startMs: 1000 }
-    const onOne = [hitOf('nlight', 10, 0), hitOf('dlight', 12, 900)]
-    const onOther = [hitOf('nlight', 10, 16), hitOf('nsig', 20, 1800)]
+    const onOne = [hitOf('nLight', 10, 0), hitOf('dLight', 12, 900)]
+    const onOther = [hitOf('nLight', 10, 16), hitOf('nSig', 20, 1800)]
 
     const openings = [
       { ...both, target: 2, endMs: 1900, damage: 22, hits: onOne },
@@ -125,7 +125,7 @@ describe('the strings read from the openings', () => {
 
     const best = biggestStringOf({ ...story, openings }, 1)
 
-    expect(best?.hits.map(({ code, damage }) => `${code} ${damage}`)).toEqual(['nlight 20', 'dlight 12', 'nsig 20'])
+    expect(best?.hits.map(({ code, damage }) => `${code} ${damage}`)).toEqual(['nLight 20', 'dLight 12', 'nSig 20'])
     expect(best?.damage).toBe(52)
 
     if (!best) {
@@ -156,8 +156,8 @@ describe('the KOs', () => {
       throw new Error('the fixture has no KO')
     }
 
-    expect(killingHitsOf({ ...ko, opening: null, code: 'sair', weapon: 'Sword' })).toMatchObject([
-      { code: 'sair', weapon: 'Sword' },
+    expect(killingHitsOf({ ...ko, opening: null, code: 'sAir', weapon: 'Sword' })).toMatchObject([
+      { code: 'sAir', weapon: 'Sword' },
     ])
   })
 
@@ -180,7 +180,7 @@ describe('team damage', () => {
     const taken = damage.flatMap(({ moves }) => moves).filter((move) => move.ko !== null)
 
     expect(taken).toHaveLength(1)
-    expect(taken[0]).toMatchObject({ hit: { attacker: 4, target: 3, timeMs: 38_464, code: 'nlight' }, ko })
+    expect(taken[0]).toMatchObject({ hit: { attacker: 4, target: 3, timeMs: 38_464, code: 'nLight' }, ko })
 
     for (const { player, damage: dealt, moves } of damage) {
       expect(dealt).toBe(player.insight.oddities.friendlyDamage)

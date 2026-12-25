@@ -1,6 +1,6 @@
 import type { LeadKind, SummaryPlayer } from '@brawltome/contracts'
 import { BIG_PUNISH_DAMAGE, EARLY_KO_DAMAGE } from '@brawltome/contracts/match-insights-rules'
-import { weaponIconName } from '../../weapon-icon'
+import { isGadget } from '../../weapon-icon'
 import { weaponLabel } from '../../weapon-label'
 import type { MatchStory, StoryHit, StoryMoment } from '../match-story'
 import { isFall, saidHitsOf } from '../match-story'
@@ -72,23 +72,23 @@ const beginnings: Named[] = [
   { key: 'jumped', label: 'Jump', isMatch: isAfter('jumped') },
 ]
 
-const lights = new Set(['nlight', 'slight', 'dlight'])
-const airs = new Set(['nair', 'sair', 'dair', 'rec', 'gp'])
-const sigs = new Set(['nsig', 'ssig', 'dsig'])
+const lights = new Set(['nLight', 'sLight', 'dLight'])
+const airs = new Set(['nAir', 'sAir', 'dAir', 'Rec', 'GP'])
+const sigs = new Set(['nSig', 'sSig', 'dSig'])
 
 // how somebody who doesn't write moves short would look for them
 const longNames: Record<string, string[]> = {
-  nlight: ['neutral light'],
-  slight: ['side light'],
-  dlight: ['down light'],
-  nair: ['neutral air'],
-  sair: ['side air'],
-  dair: ['down air'],
-  rec: ['recovery'],
-  gp: ['ground pound', 'groundpound'],
-  nsig: ['neutral sig signature'],
-  ssig: ['side sig signature'],
-  dsig: ['down sig signature'],
+  nLight: ['neutral light'],
+  sLight: ['side light'],
+  dLight: ['down light'],
+  nAir: ['neutral air'],
+  sAir: ['side air'],
+  dAir: ['down air'],
+  Rec: ['recovery'],
+  GP: ['ground pound', 'groundpound'],
+  nSig: ['neutral sig signature'],
+  sSig: ['side sig signature'],
+  dSig: ['down sig signature'],
 }
 
 function moveOption(
@@ -97,8 +97,6 @@ function moveOption(
 ) {
   return { ...option, group: 'move', isHit, isMatch: (moment) => saidHitsOf(moment).some(isHit) } satisfies SearchOption
 }
-
-const isGadget = (weapon: string) => weapon !== '' && weaponIconName(weapon) === null
 
 const anyGadget = moveOption({ key: 'gadgets', label: 'Gadgets', words: ['items', 'thrown'] }, ({ weapon }) =>
   isGadget(weapon),

@@ -19,7 +19,7 @@ const clock = { startStep: 0, stepMs: 10 }
 
 function momentOf(index: number, attacker: number, ko: StoryKo | null = null): StoryMoment {
   const startMs = 10_000 * (index + 1)
-  const hits = [{ code: 'nair', weapon: 'Sword', damage: 5, offsetMs: 0, isTrue: false }]
+  const hits = [{ code: 'nAir', weapon: 'Sword', damage: 5, offsetMs: 0, isTrue: false }]
 
   return {
     index,
@@ -200,20 +200,20 @@ describe('playing the match moment by moment', () => {
   })
 
   test('halts on the move that was searched for, also when it comes later in the string', () => {
-    const [nair] = moments[0].hits
-    const string = { ...moments[0], hits: [nair, { ...nair, code: 'dair', offsetMs: 300 }] }
+    const [nAir] = moments[0].hits
+    const string = { ...moments[0], hits: [nAir, { ...nAir, code: 'dAir', offsetMs: 300 }] }
 
-    const dair: SearchOption = {
+    const dAir: SearchOption = {
       group: 'move',
-      key: 'any dair',
-      label: 'dair',
+      key: 'any dAir',
+      label: 'dAir',
       words: [],
-      isMatch: ({ hits }) => hits.some(({ code }) => code === 'dair'),
-      isHit: ({ code }) => code === 'dair',
+      isMatch: ({ hits }) => hits.some(({ code }) => code === 'dAir'),
+      isHit: ({ code }) => code === 'dAir',
     }
 
     open(viewer, [string, moments[1]])
-    act(() => drive.setPicks([dair]))
+    act(() => drive.setPicks([dAir]))
     press('n')
 
     expect(drive.shown).toEqual([string])

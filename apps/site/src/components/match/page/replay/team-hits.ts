@@ -38,7 +38,7 @@ export function readTeamHits(source: ReplayTimelineInput): TeamHit[] {
   for (const event of hitsOf(source).filter((hit) => hit.isOnTeammate)) {
     const { attacker, target, weapon, damage, at } = event
     const timeMs = timeOfStep(source, event.step)
-    const hit = { timeMs, lastMs: timeMs, attacker, target, code: hitCode(event.move), weapon, damage, at }
+    const hit = { timeMs, lastMs: timeMs, attacker, target, code: hitCode(event.move, weapon), weapon, damage, at }
     const last = moves.at(-1)
 
     if (isSameMove(last, hit)) {

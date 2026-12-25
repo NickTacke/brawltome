@@ -73,8 +73,8 @@ describe('the menu', () => {
   })
 
   test('finds a move by its short and its long name, any weapon first', () => {
-    const [move] = options.anywhere.filter(({ label }) => label === 'nlight' || label === 'slight')
-    const long = move.label === 'nlight' ? 'neutral light' : 'side light'
+    const [move] = options.anywhere.filter(({ label }) => label === 'nLight' || label === 'sLight')
+    const long = move.label === 'nLight' ? 'neutral light' : 'side light'
     const byShort = inReadingOrder(menuOf([], move.label))
 
     expect(byShort[0]).toBe(move)
@@ -106,10 +106,10 @@ describe('what was found on the timeline', () => {
   test('begins at the hit that was searched for, and is nothing while everything is shown', () => {
     const [first] = moments.filter(({ hits }) => hits.length > 1)
     const [opener, second] = first.hits
-    const later = { ...second, code: 'gp', offsetMs: 400 }
+    const later = { ...second, code: 'GP', offsetMs: 400 }
     const string = { ...first, hits: [opener, later] }
-    const isHit = ({ code }: typeof later) => code === 'gp'
-    const pick: SearchOption = { group: 'move', key: 'any gp', label: 'gp', words: [], isMatch: () => true, isHit }
+    const isHit = ({ code }: typeof later) => code === 'GP'
+    const pick: SearchOption = { group: 'move', key: 'any gp', label: 'GP', words: [], isMatch: () => true, isHit }
 
     expect(foundIn([string], [pick])).toEqual([{ moment: string, foundMs: string.startMs + 400 }])
     expect(foundIn(moments, [])).toBeNull()

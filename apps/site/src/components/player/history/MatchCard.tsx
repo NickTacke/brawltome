@@ -56,7 +56,7 @@ type BestString = NonNullable<RowPlayer['bestString']>
 function movesOf({ moves }: BestString) {
   return moves.slice(0, shownMoves).map(({ move, weapon }, index) => ({
     place: `${index}-${move}`,
-    code: insightCode(move),
+    code: insightCode(move, weapon),
     weapon,
     isNewWeapon: weapon !== '' && weapon !== moves[index - 1]?.weapon,
   }))

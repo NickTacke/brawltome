@@ -88,7 +88,7 @@ function readOpenings(insights: Insights): StoryOpening[] {
     startStep: punish.startStep,
     damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
-      code: insightCode(hit.move),
+      code: insightCode(hit.move, hit.weapon),
       weapon: hit.weapon,
       damage: hit.damage,
       offsetMs: hit.offsetMs,
@@ -110,10 +110,12 @@ type KillingMove = { code: string | null; weapon: string | null }
 
 function killingMoveOf({ killer, victim, move, weapon }: Knockout, teamHit: TeamHit | null): KillingMove {
   if (isFall({ killer, victim })) {
-    return { code: 'sd', weapon: null }
+    return { code: 'SD', weapon: null }
   }
 
-  return move ? { code: insightCode(move), weapon } : { code: teamHit?.code ?? null, weapon: teamHit?.weapon ?? null }
+  return move
+    ? { code: insightCode(move, weapon ?? ''), weapon }
+    : { code: teamHit?.code ?? null, weapon: teamHit?.weapon ?? null }
 }
 
 function enemyHitBefore({ victim, timeMs }: Knockout, insights: Insights) {

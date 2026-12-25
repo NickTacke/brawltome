@@ -28,6 +28,11 @@ export function weaponIconName(weapon: string): string | null {
   return iconNames[base] ?? null
 }
 
+// a bomb, a mine or the like, which nobody holds as a weapon
+export function isGadget(weapon: string): boolean {
+  return weapon !== '' && weaponIconName(weapon) === null
+}
+
 // the picture of every weapon a player can hold, by the game's name; unarmed has none to hold
 export const heldWeaponPictureUrls: Record<string, string> = Object.fromEntries(
   Object.entries(iconNames)

@@ -22,7 +22,7 @@ function momentOf(index: number, startMs: number, offsets: number[]): StoryMomen
     attacker: 1,
     victim: 2,
     damage: 10,
-    hits: offsets.map((offsetMs) => ({ code: 'nair', weapon: 'Sword', damage: 5, offsetMs, isTrue: false })),
+    hits: offsets.map((offsetMs) => ({ code: 'nAir', weapon: 'Sword', damage: 5, offsetMs, isTrue: false })),
     ko: null,
     lead: null,
   }
@@ -174,18 +174,18 @@ describe('a KO by a teammate', () => {
   const teamKo = (from: typeof story) => from.kos.find((ko) => ko.killer === 4 && ko.victim === 3)
 
   test('is named by the move that hit the teammate, which only the replay has', () => {
-    expect(teamKo(readMatchStory(insights, readTeamHits(timeline)))).toMatchObject({ code: 'nlight', weapon: 'Axe' })
+    expect(teamKo(readMatchStory(insights, readTeamHits(timeline)))).toMatchObject({ code: 'nLight', weapon: 'Axe' })
   })
 
   test('has no move until the replay is there, and is not taken for a fall', () => {
     expect(teamKo(readMatchStory(insights))?.code).toBeNull()
   })
 
-  test('leaves sd to the KOs nobody is credited with', () => {
+  test('leaves SD to the KOs nobody is credited with', () => {
     const { kos } = readMatchStory(insights, readTeamHits(timeline))
 
     expect(kos.some((ko) => ko.killer === null)).toBe(true)
-    expect(kos.every((ko) => (ko.code === 'sd') === (ko.killer === null))).toBe(true)
+    expect(kos.every((ko) => (ko.code === 'SD') === (ko.killer === null))).toBe(true)
   })
 })
 
@@ -196,7 +196,7 @@ describe('what a screen reader says for a moment', () => {
 
   test('names a fall, a KO without an opening and an opening', () => {
     expect(labels.some((label) => /^1:02, Player A falls out at \d+$/.test(label))).toBe(true)
-    expect(labels.some((label) => /^0:38, Player D knocks out Player C: nlight, at \d+$/.test(label))).toBe(true)
+    expect(labels.some((label) => /^0:38, Player D knocks out Player C: nLight, at \d+$/.test(label))).toBe(true)
     expect(labels.some((label) => /^\d:\d\d, Player \w hits Player \w: \w.*, \d+, KO$/.test(label))).toBe(true)
     expect(labels.join()).not.toMatch(/sd|Nobody/)
   })
