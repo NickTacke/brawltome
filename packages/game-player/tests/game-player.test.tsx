@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import { createPortal } from 'react-dom'
 import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { GamePlayer } from '../src/GamePlayer'
 import { FakeWorker } from './support/fake-worker'
 
@@ -228,4 +229,60 @@ test('a game that is not there says so and can be tried again', async () => {
   answering = never
   await click('.btg-picture')
   expect(stateNow()).toBe('loading')
+})
+
+// what a visitor did while only the server's page was there, and then its script
+async function startAfter(gameUrl: string, visit: () => void): Promise<void> {
+  const player = <GamePlayer gameUrl={gameUrl} combo="sword-dlight-sair" />
+
+  act(() => root.unmount())
+  find('#root').innerHTML = renderToString(player)
+  visit()
+
+  await act(async () => {
+    root = hydrateRoot(find('#root'), player)
+    await Bun.sleep(0)
+  })
+}
+
+// happy-dom shows the focus of a click too, which browsers don't
+function clickEarly(): void {
+  const picture = find('.btg-picture')
+  const matches = picture.matches.bind(picture)
+
+  Object.defineProperty(picture, 'matches', {
+    value: (selector: string) => selector !== ':focus-visible' && matches(selector),
+  })
+
+  picture.focus()
+}
+
+test('a click from before the script was there plays, and leaves the keys to the game', async () => {
+  await startAfter('http://game.test/early-click/', clickEarly)
+
+  expect(stateNow()).toBe('loading')
+  expect(document.activeElement).toBe(document.body)
+})
+
+test('only a click on the picture plays before the script was there', async () => {
+  await startAfter('http://game.test/early-nothing/', () => {})
+  expect(stateNow()).toBe('watching')
+
+  await startAfter('http://game.test/early-tab/', () => find('.btg-picture').focus())
+  expect(stateNow()).toBe('watching')
+  expect(document.activeElement).toBe(find('.btg-picture'))
+
+  await startAfter('http://game.test/early-elsewhere/', () => {
+    clickEarly()
+    find('.btg-picture').blur()
+  })
+
+  expect(stateNow()).toBe('watching')
+})
+
+test('an early click on a phone plays nothing', async () => {
+  isPhone = true
+  await startAfter('http://game.test/early-phone/', clickEarly)
+
+  expect(stateNow()).toBe('watching')
 })

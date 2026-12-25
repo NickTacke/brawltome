@@ -15,7 +15,8 @@ import { GamePlayer } from '@brawltome/game-player'
 It loops the combo until someone clicks it. Then it stands still while the ring in its middle fills with the loading
 game, and the game goes on from the same start. The keys below light up as they get through the combo, and it says
 whether the combo landed, how long they were free, or what went wrong. Escape or a click elsewhere gives the keys back
-to the page, and R starts over. On a phone it only shows the combo.
+to the page, and R starts over. On a phone it only shows the combo. When a server rendered the page, a click from before
+its script was ready starts the game too.
 
 In the training room the opponent comes back to the stage by themselves. Their damage adds up while you attack, and goes
 back to the damage that was chosen after two seconds without an attack. Another damage or opponent goes on from where

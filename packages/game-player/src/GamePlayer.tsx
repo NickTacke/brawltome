@@ -1,17 +1,31 @@
 import type { SyntheticEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Inputs } from './ui/Inputs'
 import { listenWhilePlaying } from './ui/listen-while-playing'
 import { PlayMark } from './ui/PlayMark'
 import type { GamePlayerProps } from './ui/props'
 import { statusText, trueText } from './ui/status-text'
 import { PLAYER_CSS } from './ui/styles'
+import { useEarlyClick } from './ui/use-early-click'
 import { usePlayer } from './ui/use-player'
 import { canPlay } from './ui/visitor'
 
 export function GamePlayer(props: GamePlayerProps) {
   const { combo, state, loadedPercent, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } =
     usePlayer(props)
+
+  const pictureRef = useRef<HTMLButtonElement>(null)
+
+  const play = () => {
+    // the keys are for the game now, and space would press the button
+    pictureRef.current?.blur()
+
+    if (canPlay()) {
+      playerRef.current?.play()
+    }
+  }
+
+  useEarlyClick(pictureRef, play)
 
   // the clicks react says are inside, which a menu elsewhere in the page can be too
   const [ownEvents] = useState(() => new WeakSet<Event>())
@@ -42,17 +56,13 @@ export function GamePlayer(props: GamePlayerProps) {
     >
       <style>{PLAYER_CSS}</style>
       <button
+        ref={pictureRef}
         type="button"
         className="btg-picture"
         aria-label={inputs.length > 0 ? `Play ${inputs.join(', ')}` : 'Play'}
-        onClick={(event) => {
-          // the keys are for the game now, and space would press the button
-          event.currentTarget.blur()
-
-          if (canPlay()) {
-            playerRef.current?.play()
-          }
-        }}
+        // safari only gives a clicked button the focus when it has one
+        tabIndex={0}
+        onClick={play}
       >
         <canvas ref={canvasRef} />
         <span className="btg-verdict" role="status" data-kind={verdict?.kind}>
