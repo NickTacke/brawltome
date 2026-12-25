@@ -387,6 +387,14 @@ describe('dependency architecture', () => {
     expect(unlisted).toEqual(['@brawltome/esports', '@brawltome/queue'])
   })
 
+  // the check passes when it reads no imports at all, so one known import has to be there
+  it('reads the imports of the real source files', () => {
+    const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
+    const site = repository.workspaces.find(({ name }) => name === '@brawltome/site')
+
+    expect(site?.sourceFiles.flatMap(({ imports }) => imports)).toContain('@brawltome/contracts')
+  })
+
   it('passes the current repository', () => {
     const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
     const result = checkArchitecture(repository, currentArchitecturePolicy)
