@@ -8,12 +8,15 @@ import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtur
 
 const collectionKinds = ['leaderboard-1v1', 'leaderboard-2v2', 'leaderboard-solo-2v2', 'leaderboard-3v3'] as const
 
-function collectionLeaseOfKind(kind: (typeof collectionKinds)[number]): Lease<LeaderboardOperationPayload> {
+function collectionLeaseOfKind(
+  kind: (typeof collectionKinds)[number],
+  overrides: Partial<Lease<LeaderboardOperationPayload>> = {},
+): Lease<LeaderboardOperationPayload> {
   return {
     operationId: crypto.randomUUID(),
     effectOperationId: crypto.randomUUID(),
     effectCreatedAt: new Date().toISOString(),
-    operationKey: `${kind}:failure-code`,
+    operationKey: `${kind}:test`,
     kind,
     workClass: 'leaderboard',
     payload: { pageDepth: 1, intervalMs: 900_000 },
@@ -22,27 +25,14 @@ function collectionLeaseOfKind(kind: (typeof collectionKinds)[number]): Lease<Le
     leaseToken: 1,
     attemptNumber: 1,
     maxAttempts: 3,
-    scheduleWindowAt: null,
+    scheduleWindowAt: new Date().toISOString(),
+    ...overrides,
   }
 }
 
 describe('leaderboard collection job', () => {
   test('records leaderboard source calls without correlation IDs in labels', async () => {
-    const lease: Lease<LeaderboardOperationPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'leaderboard:telemetry',
-      kind: 'leaderboard-1v1',
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 60_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    const lease = collectionLeaseOfKind('leaderboard-1v1')
 
     const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
 
@@ -55,10 +45,6 @@ describe('leaderboard collection job', () => {
 
     await runLeaderboardJobOnce(operations, lease, {
       telemetry,
-      sourceAdmission: {
-        admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-      },
-      publication: stubPublication(),
       source: {
         fetchPage: async () => ({ rankings: [], totalPages: 1 }),
       },
@@ -71,21 +57,10 @@ describe('leaderboard collection job', () => {
   })
 
   test('waits for leaderboard source admission and resumes without refetching collected pages', async () => {
-    const lease: Lease<LeaderboardOperationPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'leaderboard:admission-wait',
-      kind: 'leaderboard-1v1',
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 3_600_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
+    const lease = collectionLeaseOfKind('leaderboard-1v1', {
       leaseToken: 7,
       attemptNumber: 2,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    })
 
     const reservations: string[] = []
     const waits: number[] = []
@@ -111,7 +86,6 @@ describe('leaderboard collection job', () => {
       waitForSourceAdmission: async (retryAfterMs) => {
         waits.push(retryAfterMs)
       },
-      publication: stubPublication(),
       source: {
         fetchPage: async ({ region }) => {
           sourceCalls += 1
@@ -143,21 +117,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('retries a transient leaderboard page failure in place through fresh source admission', async () => {
-    const lease: Lease<LeaderboardOperationPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'leaderboard:page-retry',
-      kind: 'leaderboard-3v3',
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 900_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 4,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    const lease = collectionLeaseOfKind('leaderboard-3v3', { leaseToken: 4 })
 
     const reservations: string[] = []
     const retryWaits: number[] = []
@@ -192,7 +152,6 @@ describe('leaderboard collection job', () => {
       waitForSourceRetry: async (delayMs) => {
         retryWaits.push(delayMs)
       },
-      publication: stubPublication(),
       source: {
         fetchPage: async ({ region }) => {
           calls.push(region)
@@ -236,21 +195,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('leaves leaderboard rate limits to durable backoff instead of retrying in place', async () => {
-    const lease: Lease<LeaderboardOperationPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'leaderboard:rate-limited',
-      kind: 'leaderboard-1v1',
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 900_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    const lease = collectionLeaseOfKind('leaderboard-1v1')
 
     let sourceCalls = 0
     let deferred: OperationFailure | undefined
@@ -267,11 +212,6 @@ describe('leaderboard collection job', () => {
     }
 
     await runLeaderboardJobOnce(operations, lease, {
-      sourceAdmission: {
-        admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-      },
-      waitForSourceRetry: async () => {},
-      publication: stubPublication(),
       source: {
         fetchPage: async () => {
           sourceCalls += 1
@@ -287,21 +227,7 @@ describe('leaderboard collection job', () => {
   test('defers retryable leaderboard source outages without consuming the final attempt', async () => {
     const telemetry = createTelemetry({ service: 'worker', operationKinds: ['leaderboard-3v3'], drainIntervalMs: 0 })
 
-    const lease: Lease<LeaderboardOperationPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'leaderboard:source-outage',
-      kind: 'leaderboard-3v3',
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 900_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 3,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    const lease = collectionLeaseOfKind('leaderboard-3v3', { attemptNumber: 3 })
 
     let deferredMs: number | undefined
     let failed = false
@@ -325,11 +251,6 @@ describe('leaderboard collection job', () => {
     await runLeaderboardJobOnce(operations, lease, {
       retryTimings: { retryDelayMs: 10, sourceUnavailableRetryMs: 60_000 },
       telemetry,
-      sourceAdmission: {
-        admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-      },
-      publication: stubPublication(),
-      waitForSourceRetry: async () => {},
       source: {
         fetchPage: async () => {
           sourceCalls += 1
@@ -350,21 +271,7 @@ describe('leaderboard collection job', () => {
   test('defers inconsistent leaderboard identity without consuming the final attempt', async () => {
     const telemetry = createTelemetry({ service: 'worker', operationKinds: ['leaderboard-2v2'], drainIntervalMs: 0 })
 
-    const lease: Lease<LeaderboardOperationPayload> = {
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: 'leaderboard:inconsistent-team',
-      kind: 'leaderboard-2v2',
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 900_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 3,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    }
+    const lease = collectionLeaseOfKind('leaderboard-2v2', { attemptNumber: 3 })
 
     let deferred: { failure: OperationFailure; retryDelayMs: number } | undefined
 
@@ -381,10 +288,6 @@ describe('leaderboard collection job', () => {
     await runLeaderboardJobOnce(operations, lease, {
       retryTimings: { retryDelayMs: 10, sourceUnavailableRetryMs: 1_000 },
       telemetry,
-      sourceAdmission: {
-        admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-      },
-      publication: stubPublication(),
       source: {
         fetchPage: async () => {
           throw new LeaderboardSourceError(
@@ -411,22 +314,6 @@ describe('leaderboard collection job', () => {
   })
 
   test('propagates published leaderboard player names without failing the publication', async () => {
-    const leaseFor = (kind: 'leaderboard-1v1' | 'leaderboard-2v2'): Lease<LeaderboardOperationPayload> => ({
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: `leaderboard:names:${kind}`,
-      kind,
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 900_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    })
-
     const filled: Array<{ observedAt: Date; players: Array<{ brawlhallaId: number; name: string }> }> = []
 
     const recordMissing = async (input: (typeof filled)[number]) => {
@@ -461,9 +348,6 @@ describe('leaderboard collection job', () => {
       }
 
       await runLeaderboardJobOnce(operations, lease, {
-        sourceAdmission: {
-          admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-        },
         publication: stubPublication({ publishRegion: async () => published }),
         playerNames: { applyLeaderboardNames, fillMissingLeaderboardNames: recordMissing },
         rankedStandings: { applyLeaderboardRanked },
@@ -513,7 +397,7 @@ describe('leaderboard collection job', () => {
     }
 
     // each region feeds its own players as it publishes, and 2v2 rows only name players without a name
-    expect(await run(leaseFor('leaderboard-2v2'), 'published', record)).toBe(true)
+    expect(await run(collectionLeaseOfKind('leaderboard-2v2'), 'published', record)).toBe(true)
     expect(applied).toHaveLength(0)
     expect(filled).toHaveLength(9)
     expect(filled[0].observedAt).toBeInstanceOf(Date)
@@ -523,16 +407,16 @@ describe('leaderboard collection job', () => {
     expect(teamPlayers).toContainEqual({ brawlhallaId: 1, name: 'First 1' })
     expect(teamPlayers).toContainEqual({ brawlhallaId: 2, name: 'Second 2' })
 
-    expect(await run(leaseFor('leaderboard-1v1'), 'already-published', record)).toBe(true)
+    expect(await run(collectionLeaseOfKind('leaderboard-1v1'), 'already-published', record)).toBe(true)
     expect(applied).toHaveLength(9)
     expect(filled).toHaveLength(0)
     expect(applied.splice(0).flatMap(({ players }) => players)).toContainEqual({ brawlhallaId: 81, name: 'Solo 81' })
 
-    await run(leaseFor('leaderboard-1v1'), 'effect-conflict', record)
+    await run(collectionLeaseOfKind('leaderboard-1v1'), 'effect-conflict', record)
     expect(applied).toHaveLength(0)
 
     expect(
-      await run(leaseFor('leaderboard-1v1'), 'published', async () => {
+      await run(collectionLeaseOfKind('leaderboard-1v1'), 'published', async () => {
         throw new Error('players database unavailable')
       }),
     ).toBe(true)
@@ -548,22 +432,6 @@ describe('leaderboard collection job', () => {
     }
 
     const noNames = async () => ({ changed: 0 })
-
-    const lease = (kind: 'leaderboard-1v1' | 'leaderboard-2v2'): Lease<LeaderboardOperationPayload> => ({
-      operationId: crypto.randomUUID(),
-      effectOperationId: crypto.randomUUID(),
-      effectCreatedAt: new Date().toISOString(),
-      operationKey: `leaderboard:standings:${kind}`,
-      kind,
-      workClass: 'leaderboard',
-      payload: { pageDepth: 1, intervalMs: 900_000 },
-      provenance: { source: 'test' },
-      leaseOwner: 'worker',
-      leaseToken: 1,
-      attemptNumber: 1,
-      maxAttempts: 3,
-      scheduleWindowAt: new Date().toISOString(),
-    })
 
     const regionIndex = new Map(['US-E', 'US-W', 'EU', 'SEA', 'AUS', 'BRZ', 'JPN', 'ME', 'SA'].map((r, i) => [r, i]))
 
@@ -586,10 +454,6 @@ describe('leaderboard collection job', () => {
         },
         operationLease,
         {
-          sourceAdmission: {
-            admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-          },
-          publication: stubPublication(),
           playerNames: { applyLeaderboardNames: noNames, fillMissingLeaderboardNames: noNames },
           rankedStandings: { applyLeaderboardRanked },
           source: {
@@ -626,10 +490,10 @@ describe('leaderboard collection job', () => {
       ).then(() => completed)
     }
 
-    expect(await run(lease('leaderboard-2v2'), recordStandings)).toBe(true)
+    expect(await run(collectionLeaseOfKind('leaderboard-2v2'), recordStandings)).toBe(true)
     expect(standings).toHaveLength(0)
 
-    expect(await run(lease('leaderboard-1v1'), recordStandings)).toBe(true)
+    expect(await run(collectionLeaseOfKind('leaderboard-1v1'), recordStandings)).toBe(true)
     expect(standings).toHaveLength(9)
     expect(standings.flatMap(({ players }) => players)).toHaveLength(9)
 
@@ -644,7 +508,7 @@ describe('leaderboard collection job', () => {
     })
 
     expect(
-      await run(lease('leaderboard-1v1'), async () => {
+      await run(collectionLeaseOfKind('leaderboard-1v1'), async () => {
         throw new Error('players database unavailable')
       }),
     ).toBe(true)
