@@ -39,6 +39,10 @@ describe('player lookup', () => {
     expect(html).toContain('Try again</button>')
   })
 
+  test('shows the picture of a legend nobody knows', () => {
+    expect(renderLookup('looking')).toContain('src="/images/legends/random.svg"')
+  })
+
   test('the status line is announced as it changes', () => {
     expect(renderLookup('looking')).toContain('aria-live="polite"')
   })

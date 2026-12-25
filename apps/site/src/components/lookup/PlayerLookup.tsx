@@ -1,3 +1,6 @@
+import { raisedButtonStyle } from '../button-styles'
+import { UnknownLegend } from '../page-message/message-art'
+import { PageMessage } from '../page-message/PageMessage'
 import type { LookupStatus } from './lookup-run'
 
 type PlayerLookupProps = { playerId: number; status: LookupStatus; onRetry: () => void }
@@ -45,14 +48,12 @@ export function PlayerLookup({ playerId, status, onRetry }: PlayerLookupProps) {
   const { heading, detail, hasRetry } = lookupText(playerId, status)
 
   return (
-    <div className="py-16" aria-live="polite">
-      <h1 className="text-heading font-semibold">{heading}</h1>
-      <p className="mt-2 text-soft">{detail}</p>
+    <PageMessage art={<UnknownLegend />} title={heading} detail={detail} isAnnounced>
       {hasRetry && (
-        <button type="button" onClick={onRetry} className="mt-4 text-primary underline underline-offset-4">
+        <button type="button" onClick={onRetry} className={`mt-6 ${raisedButtonStyle}`}>
           Try again
         </button>
       )}
-    </div>
+    </PageMessage>
   )
 }
