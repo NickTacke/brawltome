@@ -49,12 +49,14 @@ export function FindingCount({ count }: { count: number }) {
   )
 }
 
-export function spokenFinding({ title, count, damage, koDamage }: Finding): string {
+export function spokenFinding({ title, count, damage, koDamage, isCountedElsewhere }: Finding): string {
+  const often = `${title}, ${count === 1 ? 'once' : `${count} times`}`
+
   if (koDamage !== null) {
-    return `${title}, at ${formatDamage(koDamage)}`
+    return `${often}, KO at ${formatDamage(koDamage)}`
   }
 
-  return `${title}, ${count === 1 ? 'once' : `${count} times`}, ${formatDamage(damage)} damage`
+  return isCountedElsewhere ? often : `${often}, ${formatDamage(damage)} damage`
 }
 
 // plays the hardest time of a finding in the replay, which steps on to the others from there

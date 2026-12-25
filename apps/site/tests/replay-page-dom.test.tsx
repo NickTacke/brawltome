@@ -261,7 +261,7 @@ describe('the match page', () => {
           ?.click(),
       )
 
-      const count = Number(label?.match(/, (\d+) times,/)?.[1] ?? 1)
+      const count = Number(label?.match(/, (\d+) times/)?.[1] ?? 1)
 
       expect(pickedLines()).toEqual([label])
       expect(labelOf(findingTimes())).toBe(label)

@@ -66,6 +66,7 @@ export function AllStrings({ story, replay, swings, slot }: AllStringsProps) {
           </div>
         ))}
       </div>
+      {starters.length + dropped.length === 0 ? <p className="text-soft">No follow-ups</p> : null}
       {dropped.length > 0 ? <DroppedList story={story} dropped={dropped} /> : null}
     </div>
   )
