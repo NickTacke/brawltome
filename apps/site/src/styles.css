@@ -199,12 +199,6 @@ body[data-searching="true"] [data-search-dim] {
   animation: chart-label-in 290ms ease-out 120ms backwards;
 }
 
-/* waits for the scale to make room, or the line of the other season comes in cut off */
-.chart-label-late {
-  animation-delay: 360ms;
-  animation-duration: 150ms;
-}
-
 @keyframes chart-label-in {
   from {
     opacity: 0;

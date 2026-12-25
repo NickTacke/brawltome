@@ -9,24 +9,28 @@ import { chartPoint } from './history-samples'
 const settledScale = { low: 1000, high: 2000 }
 const scaleBeforeGlide = { low: 1000, high: 1500 }
 
-function lineOf(points: ChartPoint[]): ChartLine {
-  return { id: '42', title: 'Season 42', partner: null, points, totals: seasonTotals({ points }) }
+function lineOf(points: ChartPoint[], partner: ChartLine['partner'] = null): ChartLine {
+  return { id: '42', title: 'Season 42', partner, points, totals: seasonTotals({ points }) }
 }
-
-// falls to 1,600 a little before its end and finishes at 1,900
-const line = lineOf([
-  chartPoint('2026-11-20T18:00:00.000Z', 10, 1400),
-  chartPoint('2026-11-21T18:00:00.000Z', 90, 1600),
-  chartPoint('2026-11-22T18:00:00.000Z', 100, 1900),
-])
 
 const peakOnly = lineOf([chartPoint('2026-11-28T02:00:00.000Z', 61, 1900)])
 
-function markupOf(season: ChartLine, scale: typeof settledScale): string {
-  return renderToStaticMarkup(<OtherSeason line={season} team={null} scale={scale} />)
+// each season runs over 100 games and ends at 1,900, after a dip at the given game
+function dipAt(game: number, rating: number): ChartPoint[] {
+  return [
+    chartPoint('2026-11-20T18:00:00.000Z', 0, 1400),
+    chartPoint('2026-11-21T18:00:00.000Z', game - 10, 1850),
+    chartPoint('2026-11-22T18:00:00.000Z', game, rating),
+    chartPoint('2026-11-23T18:00:00.000Z', 100, 1900),
+  ]
 }
 
-function namePlace(markup: string): { side: string; percent: number } {
+function markupOf(line: ChartLine, scale = settledScale): string {
+  return renderToStaticMarkup(<OtherSeason line={line} team={null} scale={scale} />)
+}
+
+function namePlace(line: ChartLine): { side: string; percent: number } {
+  const markup = markupOf(line)
   const [, side, percent] = markup.match(/style="(top|bottom):(?:min|calc)\((-?[\d.]+)% \+ /) ?? []
 
   if (!side) {
@@ -37,16 +41,33 @@ function namePlace(markup: string): { side: string; percent: number } {
 }
 
 describe('another season over the graph', () => {
-  test('has its name under the lowest part of the line it stands by', () => {
-    const { side, percent } = namePlace(markupOf(line, settledScale))
-    const depthOfDip = 40
+  test('has its name under the lowest part of the line above it', () => {
+    const { side, percent } = namePlace(lineOf(dipAt(85, 1600)))
 
     expect(side).toBe('top')
-    expect(percent).toBeGreaterThanOrEqual(depthOfDip)
+    expect(percent).toBeCloseTo(40, 0)
   })
 
-  test('has its name inside the graph while the scale still has to make room', () => {
-    expect(namePlace(markupOf(line, scaleBeforeGlide)).percent).toBeGreaterThanOrEqual(0)
-    expect(namePlace(markupOf(peakOnly, scaleBeforeGlide))).toEqual({ side: 'top', percent: 0 })
+  test('leaves more room for a name with a team', () => {
+    const dip = dipAt(60, 1600)
+    const withTeam = namePlace(lineOf(dip, { brawlhallaId: 8, name: 'Eight' }))
+
+    expect(withTeam.percent).toBeCloseTo(40, 0)
+    expect(namePlace(lineOf(dip)).percent).toBeLessThan(withTeam.percent)
+  })
+
+  test('has its name over a line with room above it', () => {
+    const low = [chartPoint('2026-11-20T18:00:00.000Z', 0, 1200), chartPoint('2026-11-21T18:00:00.000Z', 100, 1300)]
+
+    expect(namePlace(lineOf(low))).toEqual({ side: 'bottom', percent: 30 })
+  })
+
+  test('stays hidden until the scale has room for it', () => {
+    const line = lineOf(dipAt(85, 1600))
+
+    expect(markupOf(line, scaleBeforeGlide)).toContain('opacity-0')
+    expect(markupOf(peakOnly, scaleBeforeGlide)).toContain('opacity-0')
+    expect(markupOf(line)).not.toContain('opacity-0')
+    expect(markupOf(peakOnly)).not.toContain('opacity-0')
   })
 })

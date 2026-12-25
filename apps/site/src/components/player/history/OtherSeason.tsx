@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { formatGrouped } from '../player-format'
 import type { ChartLine, LadderPartner } from './chart-lines'
 import { hasGraph, partnerName } from './chart-lines'
@@ -20,18 +21,25 @@ function otherTeam({ partner }: ChartLine, team: LadderPartner | null): string |
   return partner && partner.brawlhallaId !== team?.brawlhallaId ? partnerName(partner) : null
 }
 
-// the scale glides to make room for the other season, which can start out above or below the graph
-function depthInside(rating: number, scale: RatingScale): number {
-  return Math.min(Math.max(depthOf(rating, scale), 0), 100)
-}
-
 // the share of the graph's width a name takes on a phone, where it is widest
 const nameShare = 0.28
+const nameShareWithTeam = 0.5
 
-function reachUnderName(ratings: number[], scale: RatingScale): LineReach {
-  const depths = ratings.slice(-Math.ceil(ratings.length * nameShare)).map((rating) => depthInside(rating, scale))
+function reachUnderName(ratings: number[], scale: RatingScale, share: number): LineReach {
+  const depths = ratings.slice(-Math.ceil(ratings.length * share)).map((rating) => depthOf(rating, scale))
 
   return { top: Math.min(...depths), bottom: Math.max(...depths) }
+}
+
+type OnceItFitsProps = { ratings: number[]; scale: RatingScale; children: ReactNode }
+
+// the scale glides to make room for the other season, which until then would run out of the graph
+function OnceItFits({ ratings, scale, children }: OnceItFitsProps) {
+  const isInside = Math.max(...ratings) <= scale.high && Math.min(...ratings) >= scale.low
+
+  return (
+    <span className={`absolute inset-0 ${isInside ? 'transition-opacity duration-150' : 'opacity-0'}`}>{children}</span>
+  )
 }
 
 function Course({ ratings, scale }: { ratings: number[]; scale: RatingScale }) {
@@ -39,7 +47,7 @@ function Course({ ratings, scale }: { ratings: number[]; scale: RatingScale }) {
     <svg
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      className="absolute inset-0 size-full overflow-visible [clip-path:inset(-0.125rem)]"
+      className="absolute inset-0 size-full overflow-visible"
       aria-hidden="true"
     >
       <path
@@ -58,7 +66,7 @@ function Course({ ratings, scale }: { ratings: number[]; scale: RatingScale }) {
 // a season without a graph only has its peak to compare with
 function PeakLevel({ line, team, scale }: OtherSeasonProps) {
   const { title, totals } = line
-  const depth = depthInside(totals.peak, scale)
+  const depth = depthOf(totals.peak, scale)
 
   return (
     <>
@@ -74,20 +82,25 @@ function PeakLevel({ line, team, scale }: OtherSeasonProps) {
 export function OtherSeason({ line, team, scale }: OtherSeasonProps) {
   if (!hasGraph(line)) {
     return (
-      <span className="chart-label chart-label-late pointer-events-none absolute inset-0 z-10">
-        <PeakLevel line={line} team={team} scale={scale} />
+      <span className="chart-label pointer-events-none absolute inset-0 z-10">
+        <OnceItFits ratings={[line.totals.peak]} scale={scale}>
+          <PeakLevel line={line} team={team} scale={scale} />
+        </OnceItFits>
       </span>
     )
   }
 
   const ratings = ratingsOf(line.points)
+  const namedTeam = otherTeam(line, team)
 
   return (
-    <span className="chart-label chart-label-late pointer-events-none absolute inset-0 z-10">
-      <Course ratings={ratings} scale={scale} />
-      <OtherLabel reach={reachUnderName(ratings, scale)} team={otherTeam(line, team)}>
-        {line.title}
-      </OtherLabel>
+    <span className="chart-label pointer-events-none absolute inset-0 z-10">
+      <OnceItFits ratings={ratings} scale={scale}>
+        <Course ratings={ratings} scale={scale} />
+        <OtherLabel reach={reachUnderName(ratings, scale, namedTeam ? nameShareWithTeam : nameShare)} team={namedTeam}>
+          {line.title}
+        </OtherLabel>
+      </OnceItFits>
     </span>
   )
 }
