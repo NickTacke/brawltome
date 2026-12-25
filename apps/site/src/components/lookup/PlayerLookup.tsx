@@ -1,6 +1,5 @@
 import { raisedButtonStyle } from '../button-styles'
 import type { EmoteName } from '../page-message/message-art'
-import { EmotePicture } from '../page-message/message-art'
 import { PageMessage } from '../page-message/PageMessage'
 import { SearchBox } from '../search/SearchBox'
 import type { LookupStatus } from './lookup-run'
@@ -60,7 +59,7 @@ export function PlayerLookup({ playerId, status, onRetry }: PlayerLookupProps) {
   const { art, heading, detail, way } = lookupText(playerId, status)
 
   return (
-    <PageMessage art={<EmotePicture name={art} />} title={heading} detail={detail} isAnnounced>
+    <PageMessage picture={art} tallestPicture="telescope" title={heading} detail={detail} isAnnounced>
       {way === 'search' && <SearchBox />}
       {way === 'retry' && (
         <button type="button" onClick={onRetry} className={raisedButtonStyle}>

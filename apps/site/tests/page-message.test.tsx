@@ -31,9 +31,19 @@ function picturesOf(html: string): string[] {
 const pictureOf = (emote: string) =>
   new RegExp(`^https://art\\.brawltome\\.app/site/ulgrim-${emote}-[0-9a-f]{16}\\.webp$`)
 
-// the room a page keeps for its picture, whether the picture loads or not
-function pictureRoomOf(html: string): string | undefined {
-  return /<div aria-hidden="true" class="([^"]*)"/.exec(html)?.[1]
+// the height in em a page keeps free for its picture on a wide screen, whether the picture loads or not
+function pictureRoomOf(html: string): number {
+  return Number(/--picture-room:([\d.]+)/.exec(html)?.[1])
+}
+
+// a phone keeps one room on every page
+function phoneRoomOf(html: string): number {
+  return Number(/--tallest-picture-room:([\d.]+)/.exec(html)?.[1])
+}
+
+// the height in em a picture is drawn at
+function pictureHeightOf(html: string): number {
+  return Number(/background-image:url\([^)]*\);width:[\d.]+em;height:([\d.]+)em/.exec(html)?.[1])
 }
 
 describe('a page that is not found', () => {
@@ -90,18 +100,33 @@ describe('a page that could not be loaded', () => {
   test('has no img to break when the art host is down too', () => {
     expect(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)).not.toContain('<img')
   })
-
-  test('keeps the room of its picture, the same room a page that is not found keeps', () => {
-    const room = pictureRoomOf(renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />))
-
-    expect(room).toMatch(/(^| )h-\[/)
-    expect(room).toBe(pictureRoomOf(renderAt('/nope', <NotFound />)))
-  })
 })
 
 describe('the place of a message page', () => {
   const failed = renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)
   const missing = renderAt('/nope', <NotFound />)
+
+  // a room higher than the picture would push the words down and leave the page off centre
+  test.each([
+    ['a failed load', failed],
+    ['a page that is not found', missing],
+  ])('%s keeps a room as high as its own picture on a wide screen', (_page, html) => {
+    expect(pictureRoomOf(html)).toBeGreaterThan(0)
+    expect(pictureRoomOf(html)).toBe(pictureHeightOf(html))
+  })
+
+  // its top comes from the room and not from the picture loading, so the words stand still with the art host down
+  test('counts with the room, in the page and in the picture', () => {
+    expect(failed).toMatch(/class="[^"]*sm:pt-\[[^"\]]*var\(--picture-room\)/)
+    expect(failed).toMatch(/<div aria-hidden="true" class="[^"]*sm:h-\[[^"\]]*var\(--picture-room\)/)
+  })
+
+  // on a phone the search stays high, where what it finds fits above the keyboard
+  test('keeps the room of the tallest picture on a phone, on every page', () => {
+    expect(phoneRoomOf(failed)).toBe(pictureHeightOf(missing))
+    expect(phoneRoomOf(missing)).toBe(pictureHeightOf(missing))
+    expect(pictureHeightOf(missing)).toBeGreaterThan(pictureHeightOf(failed))
+  })
 
   test('puts the search and the button at one distance under the words', () => {
     const wayOf = (html: string) => /<\/p><\/div><\/div><(?:a|div)[^>]*class="([^"]*)"/.exec(html)?.[1]

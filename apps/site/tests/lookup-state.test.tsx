@@ -59,6 +59,17 @@ describe('player lookup', () => {
     expect(renderLookup(status)).toMatch(new RegExp(`/site/ulgrim-${emote}-[0-9a-f]{16}\\.webp`))
   })
 
+  // the picture changes when a lookup fails, and a room of its own height would move the words under it
+  test('every state keeps the room of the tallest picture, so a change of state moves no words', () => {
+    const roomOf = (status: LookupStatus) => /--picture-room:([\d.]+)/.exec(renderLookup(status))?.[1]
+    const statuses: LookupStatus[] = ['looking', 'found', 'missing', 'refused', 'unverified', 'failed']
+
+    const telescopeHeight = /height:([\d.]+)em/.exec(renderLookup('looking'))?.[1]
+
+    expect(telescopeHeight).toBeDefined()
+    expect(statuses.map(roomOf)).toEqual(statuses.map(() => telescopeHeight))
+  })
+
   test('the status line is announced as it changes', () => {
     expect(renderLookup('looking')).toContain('aria-live="polite"')
   })

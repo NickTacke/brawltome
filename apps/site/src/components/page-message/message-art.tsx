@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 // pictures the site shows outside a match are on the art host, named by what is in them
 const siteArt = 'https://art.brawltome.app/site'
 
@@ -14,10 +16,17 @@ const emotes = {
 
 export type EmoteName = keyof typeof emotes
 
+const tallestHeight = Math.max(...Object.values(emotes).map((emote) => emote.height))
+
+// the room a page keeps for its picture, set on the page so its place can count with it. a wide screen keeps the
+// room of the page's own pose, the tallest one when it shows several in turn. a phone keeps the tallest of all
+export function pictureRoom(tallest: EmoteName): CSSProperties {
+  return { '--picture-room': emotes[tallest].height, '--tallest-picture-room': tallestHeight }
+}
+
 // a background and not an img: an art host that is down as well leaves the room empty, without a broken picture
-// mark. every pose stands on the bottom of the same room, as high as the tallest one, so the words under it are at
-// one height on every message page, with or without the picture. its font size is the scale of every pose, a
-// little smaller on a phone
+// mark. a pose stands on the bottom of its room, so the words under it stay where they are with or without the
+// picture. the font size is the scale of every pose, a little smaller on a phone
 export function EmotePicture({ name }: { name: EmoteName }) {
   const { file, width, height, shift } = emotes[name]
 
@@ -29,7 +38,10 @@ export function EmotePicture({ name }: { name: EmoteName }) {
   }
 
   return (
-    <div aria-hidden className="flex h-[15.5625em] items-end text-[0.8rem] sm:text-base">
+    <div
+      aria-hidden
+      className="flex h-[calc(var(--tallest-picture-room)*1em)] items-end text-[0.8rem] sm:h-[calc(var(--picture-room)*1em)] sm:text-base"
+    >
       <div style={box} className="bg-contain bg-no-repeat" />
     </div>
   )
