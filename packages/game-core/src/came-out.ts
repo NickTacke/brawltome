@@ -5,7 +5,12 @@ const isAttack = (event: GameEvent) => event.type === 'attack'
 
 // the inputs that are a button of their own and no attack, by the event they give. only where they are pressed tells
 // two dodges apart
-const eventByInput: Record<string, string> = { jump: 'jump', 'chase dodge': 'dodge', 'gravity cancel': 'dodge' }
+const eventByInput: Record<string, string> = {
+  jump: 'jump',
+  dash: 'dash',
+  'chase dodge': 'dodge',
+  'gravity cancel': 'dodge',
+}
 
 // whether this is the first player doing that input, by what the game tells of
 export function cameOut(event: GameEvent, input: string): boolean {
