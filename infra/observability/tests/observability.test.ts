@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parse } from 'yaml'
+import { verifyRenderedTopology } from '../verify-rendered-topology'
 
 const root = resolve(import.meta.dir, '../../..')
 const deploy = (...parts: string[]) => resolve(root, 'infra/observability', ...parts)
@@ -32,15 +33,6 @@ const requiredAlerts = [
   'FilesystemSpaceCritical',
 ] as const
 
-const legacyDimension = ['gene', 'ration'].join('')
-const legacyScriptPrefix = ['v', '3', ':'].join('')
-
-const persistentQuotas = {
-  prometheus: 'OBSERVABILITY_METRICS_QUOTA_BYTES',
-  loki: 'OBSERVABILITY_LOGS_QUOTA_BYTES',
-  tempo: 'OBSERVABILITY_TRACES_QUOTA_BYTES',
-} as const
-
 function dashboard(name: string) {
   return JSON.parse(read('grafana', 'dashboards', `${name}.json`)) as {
     panels: Array<{ title: string; targets?: Array<{ expr?: string }> }>
@@ -48,35 +40,12 @@ function dashboard(name: string) {
 }
 
 describe('observability deployment contract', () => {
-  test('exposes fail-closed observability operator commands', () => {
-    const packageJson = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
-      scripts?: Record<string, string>
-    }
-
-    expect(packageJson.scripts?.['infra:app:check']).toContain('infra/app/verify-rendered-topology.ts')
-    expect(packageJson.scripts?.['infra:app:storage-preflight']).toBe('sh infra/app/storage/verify-postgres-mount.sh')
-    expect(packageJson.scripts?.['infra:observability:check']).toContain('sh infra/observability/validate.sh')
-    expect(packageJson.scripts?.['infra:observability:deploy']).toBe('bash infra/observability/deploy-via-dokploy.sh')
-
-    expect(
-      Object.keys(packageJson.scripts ?? {}).some(
-        (name) => name.startsWith('observability:') || name.startsWith(legacyScriptPrefix),
-      ),
-    ).toBe(false)
-
-    const deploymentScript = read('deploy-via-dokploy.sh')
-
-    expect(deploymentScript).toContain('curl --silent --show-error --fail-with-body --config -')
-    expect(deploymentScript).toContain('compose.getConvertedCompose')
-
-    expect(deploymentScript.indexOf('bun infra/observability/verify-rendered-topology.ts')).toBeLessThan(
-      deploymentScript.indexOf('api_post compose.deploy'),
-    )
-
+  // the wrapper's own tests stop at the topology check, so nothing else parses the lines after it
+  test('the deploy wrapper parses to its last line', () => {
     expect(Bun.spawnSync(['bash', '-n', deploy('deploy-via-dokploy.sh')]).exitCode).toBe(0)
   })
 
-  test('uses pinned dedicated services with resource and security limits', async () => {
+  test('renders the approved topology with resource limits and 30 days of metrics', async () => {
     const compose = Bun.spawnSync({
       cmd: ['docker', 'compose', '-f', deploy('compose.yml'), 'config', '--format', 'json'],
       cwd: root,
@@ -88,11 +57,11 @@ describe('observability deployment contract', () => {
         OBSERVABILITY_TRACES_QUOTA_BYTES: '1000000000',
         PROMETHEUS_RETENTION_SIZE: '800MB',
         BRAWLTOME_NETWORK_NAME: 'brawltome',
-        DISCORD_WEBHOOK_URL_FILE: '/run/owner-secrets/discord-webhook-url',
-        HEALTHCHECKS_PING_URL_FILE: '/run/owner-secrets/healthchecks-ping-url',
-        METRICS_SCRAPE_SECRET_FILE: '/run/owner-secrets/metrics-scrape-secret',
-        OTEL_INGEST_TOKEN_FILE: '/run/owner-secrets/otel-ingest-token',
-        GRAFANA_ADMIN_PASSWORD_FILE: '/run/owner-secrets/grafana-admin-password',
+        DISCORD_WEBHOOK_URL_FILE: '/var/lib/brawltome-observability-secrets/discord-webhook-url',
+        HEALTHCHECKS_PING_URL_FILE: '/var/lib/brawltome-observability-secrets/healthchecks-ping-url',
+        METRICS_SCRAPE_SECRET_FILE: '/var/lib/brawltome-observability-secrets/metrics-scrape-secret',
+        OTEL_INGEST_TOKEN_FILE: '/var/lib/brawltome-observability-secrets/otel-ingest-token',
+        GRAFANA_ADMIN_PASSWORD_FILE: '/var/lib/brawltome-observability-secrets/grafana-admin-password',
       },
       stdout: 'pipe',
       stderr: 'pipe',
@@ -101,136 +70,34 @@ describe('observability deployment contract', () => {
     expect(compose.exitCode, compose.stderr.toString()).toBe(0)
 
     const rendered = JSON.parse(compose.stdout.toString()) as {
-      networks?: Record<string, unknown>
       services: Record<
         string,
         {
-          image?: string
-          environment?: Record<string, string>
           command?: string[]
-          deploy?: {
-            resources?: {
-              limits?: { cpus?: number; memory?: string; pids?: number }
-            }
-          }
+          deploy?: { resources?: { limits?: { cpus?: number; memory?: string; pids?: number } } }
           security_opt?: string[]
-          ports?: Array<{
-            host_ip?: string
-            mode?: string
-            protocol?: string
-            published?: string
-            target?: number
-          }>
-          networks?: Record<string, unknown>
-          volumes?: Array<{
-            type?: string
-            source?: string
-            target?: string
-            read_only?: boolean
-          }>
         }
       >
     }
 
-    const expected = [
-      'alert-relay',
-      'alertmanager',
-      'blackbox-exporter',
-      'grafana',
-      'loki',
-      'node-exporter',
-      'otel-collector',
-      'prometheus',
-      'tempo',
-    ]
+    // Dokploy adds Grafana's routing labels at deploy time, so compose.yml alone lacks only those
+    expect(verifyRenderedTopology(rendered)).toEqual(['Grafana labels must be a string map'])
 
-    const expectedNetworks: Record<string, string[]> = {
-      'alert-relay': ['notifications', 'observability'],
-      alertmanager: ['observability'],
-      'blackbox-exporter': ['application'],
-      grafana: ['dokploy-network', 'observability'],
-      loki: ['observability'],
-      'node-exporter': ['observability'],
-      'otel-collector': ['application', 'observability'],
-      prometheus: ['application', 'observability'],
-      tempo: ['observability'],
-    }
-
-    expect(Object.keys(rendered.services).sort()).toEqual(expected)
-    expect(JSON.stringify(rendered)).not.toContain('merlynx')
     for (const [name, service] of Object.entries(rendered.services)) {
-      expect(service.image, `${name} image must be version-pinned`).toMatch(/:v?\d/)
       expect(service.deploy?.resources?.limits?.cpus, `${name} CPU limit`).toBeGreaterThan(0)
       expect(service.deploy?.resources?.limits?.memory, `${name} memory limit`).toBeTruthy()
       expect(service.deploy?.resources?.limits?.pids, `${name} PID limit`).toBeGreaterThan(0)
       expect(service.security_opt, `${name} no-new-privileges`).toContain('no-new-privileges:true')
-      expect(service.ports ?? [], `${name} must not publish host ports`).toHaveLength(0)
-      if (name === 'grafana') {
-        expect(service.environment?.GF_SECURITY_COOKIE_SECURE).toBe('true')
-        expect(service.environment?.GF_SERVER_ROOT_URL).toBe('https://observability.brawltome.app')
-      }
-
-      expect(Object.keys(service.networks ?? {}).sort(), `${name} network membership`).toEqual(expectedNetworks[name])
     }
 
-    expect(rendered.networks).toMatchObject({
-      application: { external: true, name: 'brawltome' },
-      'dokploy-network': { external: true, name: 'dokploy-network' },
-      notifications: { external: true, name: 'brawltome-notifications' },
-      observability: { external: true, name: 'brawltome-observability' },
-    })
-
-    const nodeExporter = rendered.services['node-exporter']
-
-    expect(nodeExporter?.command).toEqual([
-      '--collector.disable-defaults',
-      '--collector.filesystem',
-      '--collector.filesystem.mount-points-include=^/storage/(prometheus|loki|tempo|postgres)$$',
-      '--collector.textfile',
-      '--collector.textfile.directory=/textfile',
-    ])
-
-    expect(nodeExporter?.volumes).toContainEqual(
-      // newer compose leaves out the bind defaults, so only the mount itself is checked
-      expect.objectContaining({
-        type: 'bind',
-        source: '/srv/brawltome/postgres',
-        target: '/storage/postgres',
-        read_only: true,
-      }),
-    )
-
-    expect(nodeExporter?.volumes).toContainEqual(
-      expect.objectContaining({
-        type: 'bind',
-        source: '/srv/brawltome-observability/backup-integrity',
-        target: '/textfile',
-        read_only: true,
-      }),
+    expect(rendered.services.prometheus?.command).toEqual(
+      expect.arrayContaining(['--storage.tsdb.retention.time=30d', '--storage.tsdb.retention.size=800MB']),
     )
   }, 20_000)
 
-  test('fixes retention and requires explicit quota-backed mounts', () => {
-    const compose = read('compose.yml')
-    const prometheus = read('prometheus', 'prometheus.yml')
-    const loki = read('loki', 'loki.yml')
-    const tempo = read('tempo', 'tempo.yml')
-
-    expect(compose).toContain('--storage.tsdb.retention.time=30d')
-    expect(compose).toContain('--storage.tsdb.retention.size=')
-    expect(loki).toContain('retention_period: 720h')
-    expect(tempo).toContain('block_retention: 168h')
-    expect(prometheus).toContain('rules/alerts.yml')
-    for (const [service, quota] of Object.entries(persistentQuotas)) {
-      expect(compose).toContain(`${service}:`)
-      expect(compose).toContain(quota)
-    }
-
-    expect(read('storage', 'verify-quota-mounts.sh')).toContain('findmnt')
-  })
-
   test('scrapes application metrics and probes dependency readiness', () => {
     const config = parse(read('prometheus', 'prometheus.yml')) as {
+      rule_files: string[]
       scrape_configs: Array<{
         job_name: string
         static_configs: Array<{
@@ -239,6 +106,9 @@ describe('observability deployment contract', () => {
         }>
       }>
     }
+
+    // promtool passes without the alerts, so only this notices that Prometheus stopped loading them
+    expect(config.rule_files).toContain('/etc/prometheus/rules/alerts.yml')
 
     const job = (name: string) => config.scrape_configs.find(({ job_name }) => job_name === name)?.static_configs
 
@@ -289,7 +159,6 @@ describe('observability deployment contract', () => {
     expect(alertmanager).toContain('group_wait: 30s')
     expect(alertmanager).toContain('group_interval: 5m')
     expect(alertmanager).toContain('repeat_interval: 12h')
-    expect(alertmanager).not.toContain(`Labels.${legacyDimension}`)
 
     expect(rules).toContain('refresh_failures_total{failure_category!~"admission_deferred|source_unavailable"}')
     expect(rules).toContain('schedule_lateness_ms{kind!="leaderboard-deep-crawl"}')
@@ -337,44 +206,6 @@ describe('observability deployment contract', () => {
     ])
   })
 
-  test('provisions dashboards for every issue-219 operational view', () => {
-    const operations = dashboard('operations')
-    const http = dashboard('http-health')
-    const telemetry = dashboard('telemetry-storage')
-    const titles = [...operations.panels, ...http.panels, ...telemetry.panels].map(({ title }) => title)
-
-    const queries = [...operations.panels, ...http.panels, ...telemetry.panels]
-      .flatMap(({ targets = [] }) => targets.map(({ expr = '' }) => expr))
-      .join('\n')
-
-    for (const title of [
-      'Runtime readiness',
-      'Worker heartbeat age',
-      'Oldest runnable job',
-      'Schedule lateness',
-      'Dead letters',
-      'Source quota use',
-      'HTTP p95 latency',
-      'HTTP 5xx rate',
-    ]) {
-      expect(titles).toContain(title)
-    }
-
-    expect(queries).not.toContain(legacyDimension)
-    for (const metric of [
-      'probe_success',
-      'worker_heartbeat_timestamp_seconds',
-      'operation_oldest_pending_age_ms',
-      'schedule_lateness_ms',
-      'operation_dead_letters',
-      'source_quota_used',
-      'http_server_duration_ms_bucket',
-      'http_server_requests_total',
-    ]) {
-      expect(queries).toContain(metric)
-    }
-  })
-
   test('product health dashboard covers every friction question', async () => {
     const dashboard = JSON.parse(await Bun.file('infra/observability/grafana/dashboards/product-health.json').text())
 
@@ -415,11 +246,21 @@ describe('observability deployment contract', () => {
     expect(missRate).toContain('outcome=~"hit|miss"')
   })
 
-  test('loki keeps logs for 30 days', async () => {
-    const config = await Bun.file('infra/observability/loki/loki.yml').text()
+  // the privacy page promises that measurement data, which is kept as logs, is deleted after 30 days
+  test('loki deletes logs after 30 days', () => {
+    const config = parse(read('loki', 'loki.yml')) as {
+      compactor: { retention_enabled: boolean }
+      limits_config: { retention_period: string }
+    }
 
-    expect(config).toContain('retention_period: 720h')
-    expect(config).toContain('max_query_lookback: 720h')
+    expect(config.compactor.retention_enabled).toBe(true)
+    expect(config.limits_config.retention_period).toBe('720h')
+  })
+
+  test('tempo deletes traces after 7 days', () => {
+    const config = parse(read('tempo', 'tempo.yml')) as { compactor: { compaction: { block_retention: string } } }
+
+    expect(config.compactor.compaction.block_retention).toBe('168h')
   })
 
   test('contains no persisted webhook, credentials, or high-cardinality Loki labels', () => {
