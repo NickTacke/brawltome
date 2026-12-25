@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib'
 import { parseArtPath, verifyArtFile } from './art-paths'
+import { readJson } from './json'
 import { MAX_ART_FILE_BYTES, MAX_ART_PACK_FILES, MAX_ART_PACK_UNZIPPED_BYTES } from './limits'
 
 // the files only one match draws with, in one object: its manifest, the art groups cut down for it and its animation
@@ -139,14 +140,6 @@ function isEntry(value: unknown): value is [string, number] {
 function unzip(gzipped: Uint8Array): Uint8Array | null {
   try {
     return gunzipSync(gzipped, { maxOutputLength: MAX_ART_FILE_BYTES })
-  } catch {
-    return null
-  }
-}
-
-function readJson(bytes: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes))
   } catch {
     return null
   }

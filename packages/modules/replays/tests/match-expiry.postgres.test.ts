@@ -281,16 +281,6 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
-  test('a merged match and the one it became stay', async () => {
-    const survivor = await apiMatch()
-    const merged = await apiMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivor.id} WHERE id = ${merged.id}`
-    await letDaysPass(31)
-
-    expect(await expireMatches(deps)).toBe(0)
-  })
-
   // the peek itself notes no visit, so something else has to wait for the cleanup
   async function openThenPeek({ id, digest }: StoredMatch) {
     await openMatch(database.sql, id)

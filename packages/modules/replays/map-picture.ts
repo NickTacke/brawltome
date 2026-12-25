@@ -1,5 +1,6 @@
 import type { ModuleLogger, Sql } from '@brawltome/foundation'
-import { parseArtPath } from './art-paths'
+import { isSheetPath } from './art-paths'
+import { readJson } from './json'
 import type { ObjectStore } from './object-store'
 
 // a match list shows each map's background, which the map file the art export stored for that patch names. a map
@@ -88,22 +89,10 @@ export function backgroundIn(bytes: Uint8Array | null | undefined): string | nul
     return null
   }
 
-  const mapFile = parseJson(bytes)
+  const mapFile = readJson(bytes)
   const asset = isRecord(mapFile) && isRecord(mapFile.background) ? mapFile.background.asset : null
 
-  if (typeof asset !== 'string' || parseArtPath(asset)?.kind !== 'sheet') {
-    return null
-  }
-
-  return asset
-}
-
-function parseJson(bytes: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes))
-  } catch {
-    return null
-  }
+  return isSheetPath(asset) ? asset : null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

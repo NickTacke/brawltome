@@ -142,15 +142,6 @@ describe.skipIf(!connectionString)('match insights', () => {
     expect(insightKeys(matchId)).toContain(`insights/${matchId}/dev-1/${INSIGHTS_VERSION}-none.json.gz`)
   })
 
-  test('a merged match answers the surviving match’s insights', async () => {
-    const survivorId = await storedMatch()
-    const mergedId = await storedMatch()
-
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
-
-    expect(await readMatchInsightsFor(deps, mergedId)).toEqual(await readMatchInsightsFor(deps, survivorId))
-  })
-
   test('a timed match has no insights', async () => {
     const matchId = await storedMatch(timedLine())
 

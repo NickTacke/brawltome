@@ -1,4 +1,4 @@
-import { parseArtPath } from './art-paths'
+import { isSheetPath } from './art-paths'
 
 // a map file (maps/<fingerprint>.json) names sheets of its own: the level's background and the platform art the match
 // page draws (MapFile in packages/replay-art/src/format.ts). it is stored only when the bucket holds them, so a
@@ -40,10 +40,6 @@ function backgroundSheet(background: unknown): string | null | 'invalid' {
   }
 
   return background.asset
-}
-
-function isSheetPath(value: unknown): value is string {
-  return typeof value === 'string' && parseArtPath(value)?.kind === 'sheet'
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

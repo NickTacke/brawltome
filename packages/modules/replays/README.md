@@ -8,7 +8,7 @@ clients sent in `db/clients/`.
 
 ## What it owns
 
-The `replays` schema, described in `db/tables.ts`. The main tables:
+The `replays` schema, made by `migrations/`. The main tables:
 
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
@@ -110,7 +110,7 @@ BrawlTome match with no uploader, unless its sender keeps it private; anything e
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
-Who sent which file, and how many they may send, is in three tables, described in `db/clients/tables.ts`:
+Who sent which file, and how many they may send, is in three tables:
 
 - `client_limits`: the daily limit of a client with one of its own (`daily_parse_limit`), and whether it is public
   (`is_public`). A client without a row is an account, which is public with `DEFAULT_PUBLIC_DAILY_PARSE_LIMIT`. Public
@@ -159,9 +159,8 @@ The result is trimmed on each read. The timeline has every player's and game obj
 takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
 extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes up one whenever it keeps something new.
 
-`readParseArt` follows a merge to the match that holds the art. For a public key, `readPublicParseArt` puts new art last
-in the queue, and queues none past the shared daily total. Art counts for the day it was asked for, also once a visitor
-moved it up.
+For a public key, `readPublicParseArt` puts new art last in the queue, and queues none past the shared daily total. Art
+counts for the day it was asked for, also once a visitor moved it up.
 
 ### Keys of invited sites
 

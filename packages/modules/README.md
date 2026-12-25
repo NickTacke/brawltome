@@ -47,7 +47,8 @@ another one:
 
 - `domain/` holds the rules, `db/` has the Drizzle tables and one file per use case, and `api/` has the oRPC procedures.
 - `db/tables.ts` has every column of each table the code uses. Defaults, checks, indexes and triggers stay in the
-  migrations. A table the code never touches can be left out.
+  migrations. A table the code never touches can be left out, and a module whose queries are plain SQL, such as
+  `replays`, has no tables file.
 - `tests/tables.test.ts` runs the drift check and the table-coverage check. `expectTablesMatchDatabase` compares
   each modelled table's columns, types and nullability with the migrated database, and the coverage check fails when
   a table in the schema is neither modelled nor on the test's list of unmodelled tables.
