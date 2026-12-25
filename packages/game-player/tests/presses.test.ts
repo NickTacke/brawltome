@@ -61,3 +61,30 @@ test('what was pressed before a start over is no part of what follows, and what 
 
   expect(presses.next()).toEqual(['right'])
 })
+
+test('says which buttons went into the game with a step', () => {
+  const presses = createPresses()
+
+  const step = () => {
+    presses.next()
+
+    return presses.down()
+  }
+
+  presses.see(held(['right'], ['right']))
+  expect(step()).toEqual([])
+
+  // shorter than a step
+  presses.see(held(['right'], ['light']))
+  expect([step(), step()]).toEqual([['light'], []])
+
+  presses.see(held(['right', 'jump', 'dodge'], ['jump', 'dodge']))
+  expect([step(), step()]).toEqual([['jump', 'dodge'], []])
+
+  // let go and pressed again between two steps
+  presses.see(held(['right', 'jump'], ['jump']))
+  expect([step(), step()]).toEqual([[], ['jump']])
+
+  presses.clear()
+  expect(presses.down()).toEqual([])
+})

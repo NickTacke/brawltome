@@ -2,7 +2,7 @@
 import type { Game, GameEvent, StringSoFar } from '@brawltome/game-core'
 import { GameStopped } from '@brawltome/game-core'
 import type { Happened } from '../combo/attempt'
-import type { Answer, Ask, ChangeAsk, PictureAsk, StartAsk } from './messages'
+import type { Answer, Ask, ChangeAsk, PictureAsk, Pressed, StartAsk } from './messages'
 import { createPace } from './pace'
 import type { Practice } from './practice'
 import { createPractice } from './practice'
@@ -19,7 +19,7 @@ type AnsweringOptions = {
 const mostCrashes = 3
 const soonSteps = 625
 
-const nothingYet: Happened = { strings: [], events: [] }
+const nothingYet: Happened = { strings: [], events: [], presses: [] }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const isMatchOver = (error: unknown) => error instanceof GameStopped && error.reason === 'over'
@@ -50,6 +50,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     const steps = pace.due(at, speed)
     const strings: StringSoFar[] = []
     const events: GameEvent[] = []
+    const pressed: Pressed[] = []
 
     if (steps === 0) {
       say({ kind: 'waited', turn })
@@ -58,17 +59,23 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     }
 
     for (let done = 0; done < steps; done++) {
-      const string = practice.step({ buttons: presses.next(), isNeutralFirst: held.isNeutralFirst })
+      const buttons = presses.next()
+      const string = practice.step({ buttons, isNeutralFirst: held.isNeutralFirst })
+      const moment = practice.moment()
 
       stepsSinceCrash++
-      events.push(...practice.moment().events)
+      events.push(...moment.events)
+
+      if (presses.down().length > 0) {
+        pressed.push({ step: moment.step, buttons: presses.down(), held: buttons })
+      }
 
       if (string) {
         strings.push(string)
       }
     }
 
-    sayStepped(practice, turn, at, { strings, events })
+    sayStepped(practice, turn, at, { strings, events, presses: pressed })
   }
 
   const startOver = (practice: Practice, ask: StartAsk) => {

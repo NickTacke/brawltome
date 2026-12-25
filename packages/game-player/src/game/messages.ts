@@ -18,12 +18,16 @@ export type StartAsk = { kind: 'setup'; setup: Setup; turn: number } | { kind: '
 export type ChangeAsk = { kind: 'change'; setup: Setup; turn: number }
 export type Ask = { kind: 'open'; gameUrl: string } | StartAsk | ChangeAsk | PictureAsk
 
+// buttons that went into the game on a step, with everything that was held on it. the game may do nothing with them
+export type Pressed = { step: number; buttons: Button[]; held: readonly Button[] }
+
 export type Stepped = {
   kind: 'stepped'
   moment: Moment
   // of every step it took to get there
   strings: StringSoFar[]
   events: GameEvent[]
+  presses: Pressed[]
   turn: number
   // the picture it was asked for, or null after a start over
   at: number | null

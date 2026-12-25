@@ -126,6 +126,20 @@ test('a picture of several steps has the events of each', async () => {
   expect(said.at(-1)).toMatchObject({ moment: { step: 5, events: [] }, events: [{ step: 3, type: 'attack' }] })
 })
 
+test('a picture has the presses of its steps, each with the step it went in on', async () => {
+  const { picture, said } = await opened()
+
+  await picture(1000, 'right')
+  expect(said.at(-1)).toMatchObject({ presses: [] })
+
+  // the second of the two steps has nothing new
+  await picture(1032, 'right', 'light')
+  expect(said.at(-1)).toMatchObject({ presses: [{ step: 3, buttons: ['light'], held: ['right', 'light'] }] })
+
+  await picture(1048, 'jump', 'right', 'light')
+  expect(said.at(-1)).toMatchObject({ presses: [{ step: 5, buttons: ['jump'] }] })
+})
+
 test('another damage goes on where they are, without an answer', async () => {
   const { answer, game, picture, said } = await opened()
 
