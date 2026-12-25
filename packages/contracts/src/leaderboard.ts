@@ -1,4 +1,6 @@
 import { rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
+import { playerNameSchema } from './player-reference'
+import { int32 as nonnegativeInt32, utcDateTime } from './scalars'
 import { z } from './zod'
 
 export const leaderboardRegions = rankedRegions
@@ -9,19 +11,8 @@ export const leaderboardRegionSchema = z.enum(leaderboardRegions)
 export const leaderboardScopeSchema = z.enum(leaderboardScopes)
 export const leaderboardModeSchema = z.enum(leaderboardModes)
 
-const utcDateTimeSchema = z.iso
-  .datetime({ offset: false })
-  .regex(/Z$/, 'date-time must use the UTC Z suffix')
-  .meta({ format: 'date-time' })
-
 const positiveInt32 = z.int().positive().max(2_147_483_647).meta({ format: 'int32' })
-const nonnegativeInt32 = z.int().min(0).max(2_147_483_647).meta({ format: 'int32' })
 const signedInt32 = z.int().min(-2_147_483_648).max(2_147_483_647).meta({ format: 'int32' })
-
-const playerNameSchema = z
-  .string()
-  .refine((name) => [...name].length <= 256, 'Player name must contain at most 256 Unicode characters')
-  .refine((name) => /[^\p{Separator}\p{Format}]/u.test(name), 'Player name must contain a visible character')
 
 const contestantGuildSchema = z.object({ id: positiveInt32, name: z.string().min(1) }).strict()
 
@@ -129,7 +120,7 @@ const provenanceSchema = z.union([
       source: z.literal('v2-legacy'),
       contractVersion: z.literal(1),
       sourceChecksum: z.string().regex(/^[a-f0-9]{64}$/u),
-      importedAt: utcDateTimeSchema,
+      importedAt: utcDateTime,
       completeness: z.literal('frozen-repository-rows'),
     })
     .strict(),
@@ -139,9 +130,9 @@ const availableFields = {
   snapshotId: z.uuid(),
   generationId: z.uuid(),
   region: leaderboardScopeSchema,
-  observedAt: utcDateTimeSchema,
-  publishedAt: utcDateTimeSchema,
-  expectedNextPublicationAt: utcDateTimeSchema,
+  observedAt: utcDateTime,
+  publishedAt: utcDateTime,
+  expectedNextPublicationAt: utcDateTime,
   provenance: provenanceSchema,
   page: z.int().min(1).max(500),
   pageSize: z.int().min(1).max(100),
@@ -245,10 +236,10 @@ const leaderboardRecentActivityEntrySchema = z.union([
 const activityAvailableFields = {
   region: leaderboardScopeSchema,
   currentSnapshotId: z.uuid(),
-  previousObservedAt: utcDateTimeSchema,
-  currentObservedAt: utcDateTimeSchema,
-  publishedAt: utcDateTimeSchema,
-  expectedNextPublicationAt: utcDateTimeSchema,
+  previousObservedAt: utcDateTime,
+  currentObservedAt: utcDateTime,
+  publishedAt: utcDateTime,
+  expectedNextPublicationAt: utcDateTime,
   provenance: officialProvenanceSchema,
   page: z.int().min(1).max(500),
   pageSize: z.int().min(1).max(100),
@@ -333,7 +324,6 @@ export const leaderboardRecentMoversOutputSchema = z.union([
 
 export type LeaderboardIdentity = z.infer<typeof leaderboardIdentitySchema>
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>
-export type LeaderboardDayChange = z.infer<typeof dayChangeSchema>
 export type LeaderboardFindOutput = z.infer<typeof leaderboardFindOutputSchema>
 export type LeaderboardOutput = z.infer<typeof leaderboardOutputSchema>
 export type LeaderboardRecentActivityEntry = z.infer<typeof leaderboardRecentActivityEntrySchema>

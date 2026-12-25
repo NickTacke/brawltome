@@ -108,13 +108,13 @@ async function requestRefreshes(
     return new Set()
   }
 
-  const states = await Promise.all(
+  const areRefreshing = await Promise.all(
     stalePlayers.map((player) =>
       refresher.request({ brawlhallaId: player.brawlhallaId, lastSuccessAt: player.lastSuccessAt, clientIp }),
     ),
   )
 
-  const requestedPlayers = stalePlayers.filter((_player, index) => states[index].state === 'requested')
+  const requestedPlayers = stalePlayers.filter((_player, index) => areRefreshing[index])
 
   return new Set(requestedPlayers.map((player) => player.brawlhallaId))
 }

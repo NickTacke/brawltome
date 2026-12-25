@@ -3,7 +3,7 @@ import type { AccountError } from '../components/account/account-errors'
 import { accountErrorMessage, parseAccountError } from '../components/account/account-errors'
 import { SignedInPage } from '../components/account/SignedInPage'
 import { SignedOutPanel } from '../components/account/SignedOutPanel'
-import { LoadError } from '../components/LoadError'
+import { LoadError } from '../components/page-message/LoadError'
 import { getAccount } from '../server/account'
 
 export const Route = createFileRoute('/account')({
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/account')({
 })
 
 function AccountLoadError() {
-  return <LoadError title="Your account couldn't be loaded" retryHref="/account" />
+  return <LoadError title="Your account couldn't be loaded" />
 }
 
 function AccountRoute() {

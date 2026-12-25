@@ -44,11 +44,9 @@ export function TopGuildRow({ standing }: { standing: GuildStanding }) {
         <PlaceCell place={place} isFound={false} />
       </td>
       <td className="min-w-0">
-        {/* each preloaded guild page is several internal reads */}
         <Link
           to="/guild/$id"
           params={{ id: String(guild.id) }}
-          preload={false}
           className={`flex items-center gap-2 text-base font-semibold transition-colors hover:text-primary ${rowLinkStyle} ${guildNameColour(guild.tier)}`}
         >
           <span className="truncate">{guild.name}</span>

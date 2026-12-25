@@ -160,6 +160,7 @@ describe('/clan canonical command', () => {
 
     expect(events[0]).toBe('defer')
     expect(fake.embed()?.title).toBe('Clan')
+    expect(fake.embed()?.url).toBe('https://brawltome.app/guild/77')
     expect(fake.embed()?.fields?.[0]?.value).toContain('Profile: Updated')
     expect(fake.embed()?.fields?.[0]?.value).toContain('Roster: Updated')
   })

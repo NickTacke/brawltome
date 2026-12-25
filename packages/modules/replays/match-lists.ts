@@ -1,10 +1,10 @@
 import type { MatchListInput, MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
+import { sideOf, winningSlots } from './domain/match-result'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
 import { readArrivals } from './match-arrivals'
-import { sideOf, winningSlots } from './match-result'
 import type { MatchFilter } from './match-search'
 import { isInFilter } from './match-search'
 import type { ListedRow } from './match-summary'
@@ -41,7 +41,8 @@ export function listRecentMatches(deps: MatchListDeps, input: MatchListInput): P
   return listMatches(deps, namesEveryPlayer(deps.sql), input)
 }
 
-// isListed is a condition on `match`
+// isListed is a condition on `match`. no match is ever merged into another, but the lists' indexes only cover those with
+// merged_into null, so the query says so
 export async function listMatches(
   deps: MatchListDeps,
   isListed: ReturnType<typeof playedBy>,

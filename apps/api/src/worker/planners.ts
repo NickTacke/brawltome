@@ -45,6 +45,7 @@ export type PlannerDependencies = {
   hourlyGames: Pick<Planner, 'tick'>
   ladderDays: Pick<Planner, 'tick'>
   operationRetention: Pick<Planner, 'tick'>
+  refreshEffects: Pick<Planner, 'tick'>
   schedules: {
     store: ScheduleStore
     leaderboard: readonly CreateLeaderboardSchedule[]
@@ -204,6 +205,7 @@ export function createPlanners(dependencies: PlannerDependencies): readonly Plan
     { name: 'hourly-games', tick: () => dependencies.hourlyGames.tick() },
     { name: 'ladder-days', tick: () => dependencies.ladderDays.tick() },
     { name: 'operation-retention', tick: () => dependencies.operationRetention.tick() },
+    { name: 'refresh-effects', tick: () => dependencies.refreshEffects.tick() },
   ]
 }
 

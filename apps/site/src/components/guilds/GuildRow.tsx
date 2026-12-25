@@ -21,11 +21,9 @@ function GuildName({ guild, order }: { guild: GuildContract; order: GuildOrder }
   const weekRank = order === 'lastWeek' ? null : rankInWreath({ tier: guild.tier, weekRank: guild.lastWeek.rank })
 
   return (
-    // thirty rows, and each preloaded guild page is several internal reads
     <Link
       to="/guild/$id"
       params={{ id: String(guild.id) }}
-      preload={false}
       className={`flex items-center gap-2 text-base font-semibold transition-colors hover:text-primary ${rowLinkStyle} ${guildNameColour(guild.tier)}`}
     >
       <span dir="auto" className="truncate">
@@ -48,7 +46,6 @@ function TopPlayer({ player, legend }: TopPlayerProps) {
     <Link
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
-      preload={false}
       className={`group/player inline-flex max-w-full items-center gap-3 align-middle ${aboveRowLinkStyle}`}
     >
       <span className="size-9 shrink-0 overflow-hidden rounded-md bg-raised">

@@ -1,6 +1,5 @@
-import type { Queryable } from '@brawltome/foundation'
+import type { Queryable, Transaction } from '@brawltome/foundation'
 import { sql } from 'drizzle-orm'
-import type { Transaction } from './db/transaction'
 
 // each fence runs in the caller's transaction, so a module's write commits only while the worker still holds the lease
 

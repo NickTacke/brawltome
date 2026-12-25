@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { decodeLeaderboardPage, normalizeRegion } from '../domain/decode-leaderboard-page'
+import { decodeLeaderboardPage } from '../domain/decode-leaderboard-page'
 import type { LeaderboardMode } from '../domain/leaderboard-source'
 import { LeaderboardSourceError } from '../domain/leaderboard-source'
 import { metrics, player, realShapedRows } from './leaderboard-page-fixtures'
@@ -7,22 +7,6 @@ import { metrics, player, realShapedRows } from './leaderboard-page-fixtures'
 function decode(mode: LeaderboardMode, row: unknown = realShapedRows[mode]) {
   return decodeLeaderboardPage({ rankings: [row], total_pages: 4, additive: true }, { mode, region: 'EU', page: 1 })
 }
-
-describe('normalizeRegion', () => {
-  test('maps JPS -> JPN (the only divergent region)', () => {
-    expect(normalizeRegion('JPS')).toBe('JPN')
-  })
-
-  test('passes through canonical region codes unchanged', () => {
-    for (const r of ['US-E', 'US-W', 'EU', 'SEA', 'BRZ', 'AUS', 'JPN', 'ME', 'SA']) {
-      expect(normalizeRegion(r)).toBe(r)
-    }
-  })
-
-  test('passes through unknown codes unchanged', () => {
-    expect(normalizeRegion('XYZ')).toBe('XYZ')
-  })
-})
 
 describe('V1 ranked leaderboard page', () => {
   test('decodes every live-shaped mode into an explicit non-interchangeable identity', () => {

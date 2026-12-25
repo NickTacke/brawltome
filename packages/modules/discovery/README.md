@@ -72,8 +72,8 @@ Projection and reconciliation take these in their transaction, in this order:
 - `discoveryModule`: the module object (name, migrations and the `discovery.search` procedure at `GET /v1/search`),
   and `DiscoveryRuntime`, what that procedure needs from the API
 - `createPostgresDiscovery`: search, projection, reconciliation and the checks the jobs and planner make. The API hands
-  its search to player for the public player search. Only tests use its `rebuild*` functions, `applyPlayerEvents`,
-  `playerProjectionEffectState` and `clanProjectionEffectState`
+  its search to player for the public player search. Only tests use `rebuildPlayers`, `rebuildClans` and
+  `applyPlayerEvents`
 - `createDiscoveryJobs` for the operations worker's job list and `discoveryJobContracts` for the app's list of job
   kinds
 - `createDiscoveryPlanner` and `readDiscoveryConfig`, for the operations worker

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { DeadLetterHooks, InvalidRow, JobContract, Lease } from '@brawltome/queue'
+import type { DeadLetterHooks, InvalidRow, JobContract } from '@brawltome/queue'
 import {
   acceptOperation,
   createPostgresDeadLetterOperations,
@@ -12,32 +12,12 @@ import {
   reconcileResourceSchedules,
   reserveForAdmission,
 } from '@brawltome/queue'
-import { createTestJobContract, testJobContract } from '@brawltome/queue/testing'
+import { createTestJobContract, requireLease, testAdmission, testJobContract } from '@brawltome/queue/testing'
 import { testWatermark } from './test-watermark'
 
 let database: TestDatabase
 
 const noHooks: DeadLetterHooks = { describeEffects: new Map() }
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 5,
-    leaderboard: 4,
-    'global-statistics': 3,
-    projection: 2,
-    maintenance: 1,
-  },
-} as const
 
 const provenance = { source: 'integration-test' }
 
@@ -98,14 +78,6 @@ async function drainDueOperations(): Promise<void> {
     lease_expires_at = NULL, completed_at = clock_timestamp() WHERE status IN ('pending', 'leased')`
 }
 
-function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
-  if (!lease) {
-    throw new Error('Expected an operation lease')
-  }
-
-  return lease
-}
-
 describe('claim on a row its release cannot run', () => {
   test('a row with an unknown kind goes to dead letter with invalid_payload and the next row is still claimed', async () => {
     await drainDueOperations()
@@ -113,7 +85,7 @@ describe('claim on a row its release cannot run', () => {
     const unknown = await insertRow({ kind: 'kind-from-another-release' })
     const next = await insertRow({ availableAt: new Date(Date.now() - 30_000) })
 
-    const lease = requireLease(await createQueue().claim('worker', 10_000, admission))
+    const lease = requireLease(await createQueue().claim('worker', 10_000, testAdmission))
 
     expect(lease.operationId).toBe(next)
 
@@ -130,7 +102,7 @@ describe('claim on a row its release cannot run', () => {
     const unknown = await insertRow({ kind: 'kind-from-another-release' })
     const reported: InvalidRow[] = []
 
-    await createQueue([testJobContract], (row) => reported.push(row)).claim('worker', 10_000, admission)
+    await createQueue([testJobContract], (row) => reported.push(row)).claim('worker', 10_000, testAdmission)
 
     expect(reported).toEqual([
       {
@@ -147,7 +119,7 @@ describe('claim on a row its release cannot run', () => {
     const unparseable = await insertRow({ payload: { value: 42 } })
     const next = await insertRow({ availableAt: new Date(Date.now() - 30_000) })
 
-    const lease = requireLease(await createQueue().claim('worker', 10_000, admission))
+    const lease = requireLease(await createQueue().claim('worker', 10_000, testAdmission))
 
     expect(lease.operationId).toBe(next)
 
@@ -164,7 +136,7 @@ describe('claim on a row its release cannot run', () => {
     const job = createTestJobContract('test-job-interactive-only', ['interactive'])
     const misfiled = await insertRow({ kind: job.kind, workClass: 'maintenance' })
 
-    expect(await createQueue([job]).claim('worker', 10_000, admission)).toBeNull()
+    expect(await createQueue([job]).claim('worker', 10_000, testAdmission)).toBeNull()
     expect((await readOperation(misfiled)).last_error?.code).toBe('invalid_payload')
   })
 
@@ -173,7 +145,7 @@ describe('claim on a row its release cannot run', () => {
 
     const inherited = await insertRow({ kind: 'constructor' })
 
-    expect(await createQueue().claim('worker', 10_000, admission)).toBeNull()
+    expect(await createQueue().claim('worker', 10_000, testAdmission)).toBeNull()
     expect((await readOperation(inherited)).last_error?.code).toBe('invalid_payload')
   })
 
@@ -183,7 +155,7 @@ describe('claim on a row its release cannot run', () => {
     const badRows = await Promise.all(Array.from({ length: 5 }, () => insertRow({ kind: 'kind-from-another-release' })))
     const next = await insertRow({ availableAt: new Date(Date.now() - 1_000) })
 
-    expect(requireLease(await createQueue().claim('worker', 10_000, admission)).operationId).toBe(next)
+    expect(requireLease(await createQueue().claim('worker', 10_000, testAdmission)).operationId).toBe(next)
 
     for (const operationId of badRows) {
       expect((await readOperation(operationId)).status).toBe('dead_letter')
@@ -199,7 +171,7 @@ describe('claim on a row its release cannot run', () => {
       payload: { brawlhallaId: 'not-a-number', staleSections: ['ranked'] },
     })
 
-    expect(await createQueue().claim('worker', 10_000, admission)).toBeNull()
+    expect(await createQueue().claim('worker', 10_000, testAdmission)).toBeNull()
     expect((await readOperation(unparseable)).last_error?.code).toBe('invalid_payload')
   })
 
@@ -220,7 +192,7 @@ describe('claim on a row its release cannot run', () => {
       VALUES (${expired}, 1, 1, 'old-worker')
     `
 
-    expect(await createQueue().claim('worker', 10_000, admission)).toBeNull()
+    expect(await createQueue().claim('worker', 10_000, testAdmission)).toBeNull()
     expect((await readOperation(expired)).last_error?.code).toBe('invalid_payload')
 
     const [attempt] = await database.sql<Array<{ outcome: string; finished_at: Date | null }>>`
@@ -245,7 +217,7 @@ describe('claim on a row its release cannot run', () => {
       provenance,
     })
 
-    expect(await createQueue().claim('rolled-back-worker', 10_000, admission)).toBeNull()
+    expect(await createQueue().claim('rolled-back-worker', 10_000, testAdmission)).toBeNull()
     expect((await readOperation(accepted.operationId)).status).toBe('dead_letter')
 
     const replay = await createPostgresDeadLetterOperations(database, noHooks).replayDeadLetter({
@@ -258,7 +230,7 @@ describe('claim on a row its release cannot run', () => {
       throw new Error('expected the dead letter to replay')
     }
 
-    const lease = requireLease(await createQueue([job]).claim('rolled-forward-worker', 10_000, admission))
+    const lease = requireLease(await createQueue([job]).claim('rolled-forward-worker', 10_000, testAdmission))
 
     expect(lease.operationId).toBe(replay.replayOperationId)
     expect(lease.effectOperationId).toBe(accepted.operationId)
@@ -274,7 +246,7 @@ describe('claim on a row its release cannot run', () => {
     await insertRow({ kind: 'kind-from-another-release' })
     await insertRow({ kind: 'proof', payload: { value: 42 } })
 
-    expect(await queue.claim('worker', 10_000, admission)).toBeNull()
+    expect(await queue.claim('worker', 10_000, testAdmission)).toBeNull()
 
     const after = await queue.inspectTelemetry()
 
@@ -347,10 +319,6 @@ describe('write paths', () => {
     }
 
     await expect(
-      createQueue().createSchedule({ ...definition, job: testJobContract, payload: badPayload }),
-    ).rejects.toThrow('test job value must be a string')
-
-    await expect(
       reconcileFixedSchedule<unknown>(database, {
         job: testJobContract,
         schedule: { ...definition, payload: badPayload },
@@ -393,7 +361,7 @@ describe('write paths', () => {
 
     expect(accepted.outcome).toBe('accepted')
 
-    const lease = requireLease(await queue.claim('worker', 10_000, admission))
+    const lease = requireLease(await queue.claim('worker', 10_000, testAdmission))
 
     expect(lease.operationId).toBe(accepted.operationId)
     expect(lease.payload).toEqual({ value: 'no migration needed' })
@@ -402,15 +370,17 @@ describe('write paths', () => {
   test('a schedule of a kind with no migration can be stored', async () => {
     const job = createTestJobContract('test-job-with-no-migration')
 
-    const created = await createQueue([job]).createSchedule({
+    const created = await reconcileFixedSchedule(database, {
       job,
-      scheduleKey: `schedule:${randomUUID()}`,
-      operationKeyPrefix: `schedule:${randomUUID()}`,
-      workClass: 'maintenance',
-      intervalMs: 3_600_000,
-      firstDueAt: '2026-01-01T00:00:00.000Z',
-      payload: { value: 'scheduled' },
-      provenance,
+      schedule: {
+        scheduleKey: `schedule:${randomUUID()}`,
+        operationKeyPrefix: `schedule:${randomUUID()}`,
+        workClass: 'maintenance',
+        intervalMs: 3_600_000,
+        firstDueAt: '2026-01-01T00:00:00.000Z',
+        payload: { value: 'scheduled' },
+        provenance,
+      },
     })
 
     expect(created.outcome).toBe('created')
@@ -429,17 +399,5 @@ describe('write paths', () => {
     `
 
     expect(row.section).toBe('a-section-with-no-migration')
-  })
-
-  test('the kind, payload and section checks are gone', async () => {
-    const constraints = await database.sql<Array<{ conname: string }>>`
-      SELECT conname FROM pg_constraint
-      WHERE conrelid IN ('queue.operations'::regclass, 'queue.schedules'::regclass,
-                         'queue.interactive_refresh_effects'::regclass)
-        AND conname IN ('operations_kind_check', 'operations_payload_by_kind', 'schedules_kind_check',
-                        'schedules_payload_by_kind', 'interactive_refresh_effects_section_check')
-    `
-
-    expect(constraints.map(({ conname }) => conname)).toEqual([])
   })
 })

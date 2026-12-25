@@ -1,5 +1,5 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { comparePatchesNewestFirst } from './patches'
+import { comparePatchesNewestFirst } from './domain/patches'
 
 // when each patch came out, and from that the time its matches were played in
 

@@ -17,3 +17,8 @@ export function classifySourceFailure(error: unknown): SourceFailure {
 
   return { outcome: 'ambiguous-failure', isRetryable: false }
 }
+
+// a 429 or an admission limit means the whole source needs a rest, so the run waits instead of this guild retrying
+export function isRateLimited(error: unknown): boolean {
+  return classifySourceFailure(error).isRetryable
+}

@@ -1,6 +1,6 @@
 import type { Database } from '@brawltome/foundation'
 
-export type ProfileViewDemand = { brawlhallaId: number; viewDays: number; lastViewedOn: string }
+export type ProfileViewDemand = { brawlhallaId: number; viewDays: number }
 
 // the demand signal for background refreshes. only the player and the day are kept, never who viewed
 export function createPostgresProfileViews(database: Database) {
@@ -36,18 +36,14 @@ export function createPostgresProfileViews(database: Database) {
 
     // with the number of distinct days each was viewed on
     async viewDemand(input: { days: number }): Promise<ProfileViewDemand[]> {
-      const rows = await client<Array<{ brawlhalla_id: number; view_days: number; last_viewed_on: string }>>`
-        SELECT brawlhalla_id, count(*)::integer AS view_days, max(day)::text AS last_viewed_on
+      const rows = await client<Array<{ brawlhalla_id: number; view_days: number }>>`
+        SELECT brawlhalla_id, count(*)::integer AS view_days
         FROM players.profile_view_days
         WHERE day > (clock_timestamp() AT TIME ZONE 'UTC')::date - ${input.days}::integer
         GROUP BY brawlhalla_id
       `
 
-      return rows.map((row) => ({
-        brawlhallaId: row.brawlhalla_id,
-        viewDays: row.view_days,
-        lastViewedOn: row.last_viewed_on,
-      }))
+      return rows.map((row) => ({ brawlhallaId: row.brawlhalla_id, viewDays: row.view_days }))
     },
 
     async trim(input: { keepDays: number }): Promise<number> {
@@ -60,5 +56,3 @@ export function createPostgresProfileViews(database: Database) {
     },
   }
 }
-
-export type PostgresProfileViews = ReturnType<typeof createPostgresProfileViews>

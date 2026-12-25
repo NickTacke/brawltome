@@ -4,17 +4,18 @@ import type { Accounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
+import { cleanupReplayFiles } from '../file-cleanup'
 import type { Priority } from '../job-priority'
 import { claimJob, completeJob, failJob } from '../jobs'
-import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
+import { inspectReplayQueue } from '../queue-inspection'
 import { readReplayData } from '../replay-data'
 import type { UploadFile } from '../replay-files'
 import { readReplayFile, storeReplayFile, trackReplayFile } from '../replay-files'
 import { readReplayTimeline } from '../replay-timeline'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
-import { lineCasts } from './fixtures/casts'
+import { noteWorkerReport } from '../worker-report'
 import { lineLaunches } from './fixtures/hurtboxes-launches'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
@@ -672,33 +673,6 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     await readReplayTimeline({ ...deps, logger }, replay.digest)
 
     const attributes = { digest: replay.digest, build: 'dev-1', field: 'launches' }
-
-    expect(logged).toEqual([
-      { event: 'replays.timeline.entries_dropped', attributes: { ...attributes, count: 2 } },
-      { event: 'replays.timeline.field_emptied', attributes },
-    ])
-  })
-
-  test('logs how many casts are left out, and when none is left', async () => {
-    const replay = await requested()
-    const line = JSON.parse(makeLine({ queue: 'unranked' }))
-    const logged: unknown[] = []
-
-    const logger = {
-      error: (event: string, _error?: unknown, attributes?: unknown) => {
-        logged.push({ event, attributes })
-      },
-    }
-
-    line.timeline.casts = [
-      { ...lineCasts()[0], powerId: null },
-      { ...lineCasts()[1], exhausted: 'no' },
-    ]
-
-    await completeNext(JSON.stringify(line))
-    await readReplayTimeline({ ...deps, logger }, replay.digest)
-
-    const attributes = { digest: replay.digest, build: 'dev-1', field: 'casts' }
 
     expect(logged).toEqual([
       { event: 'replays.timeline.entries_dropped', attributes: { ...attributes, count: 2 } },

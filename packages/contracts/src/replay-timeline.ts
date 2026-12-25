@@ -147,9 +147,6 @@ const sidekickSchema = z.object({
   ),
 })
 
-// the same events as ReplayData's
-export const replayTimelineEventSchema = replayEventSchema
-
 // the level as bh-native reads it from the game, passed on as it comes. everything is in level units, y down
 const collisionSchema = z.object({
   type: z.number().int().describe('Named in `stage.collisionTypes`'),
@@ -302,7 +299,7 @@ export const replayTimelineSchema = z
     startStep: step,
     endStep: step,
     stepZeroTime: z.number().nullable().describe('Game clock at step 0, in ms. Times the respawn blink'),
-    events: z.array(replayTimelineEventSchema),
+    events: z.array(replayEventSchema),
     positions: z
       .object({
         every: z.number().int().positive().describe('Steps between samples'),
@@ -372,4 +369,3 @@ export const replayTimelineSchema = z
   .meta({ id: 'ReplayTimeline' })
 
 export type ReplayTimelineContract = z.infer<typeof replayTimelineSchema>
-export type ReplayTimelineEventContract = z.infer<typeof replayTimelineEventSchema>

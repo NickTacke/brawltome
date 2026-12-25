@@ -27,7 +27,7 @@ function isAliasMatch(player: SearchResults['players'][number] | undefined): boo
 
 // never fails or holds up the search it reports
 export function createSearchReporter({ visitId, currentPath, countSiteEvent }: SearchReporterOptions) {
-  // the site's only search is the bar on the home page
+  // the same bar everywhere: on Home and on the pages for something that isn't found
   const tab = () => ({ visitId, path: currentPath(), source: 'bar' as const })
 
   function send(describe: () => SiteEventInputContract): void {

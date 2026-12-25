@@ -5,7 +5,7 @@ import { maxPersistedReconciliationDifferences } from '../domain/reconciliation-
 import { compareProjection } from './compare-projection'
 import { existingReconciliation } from './existing-reconciliation'
 import type { OwnedSource } from './projection-source'
-import { readEagerSnapshot } from './projection-source'
+import { readClanSnapshot } from './projection-source'
 import { replaceGenerationFromStream } from './replace-generation'
 import { StaleProjectionSnapshotError } from './stale-projection-snapshot'
 
@@ -27,7 +27,7 @@ export async function reconcile(
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const reconcileSnapshot = async (snapshot: ReconciliationSnapshot, streamed: boolean) => {
+      const reconcileSnapshot = async (snapshot: ReconciliationSnapshot) => {
         const observedSourceVersion = snapshot.stream.sourceVersion
         const pendingEventCount = snapshot.stream.pendingEventCount
         const oldestPendingAt = snapshot.stream.oldestPendingAt
@@ -68,7 +68,7 @@ export async function reconcile(
           let projectedAfterCount = projectedBeforeCount
 
           if (!exactBefore) {
-            const repairSnapshot = streamed ? snapshot : await readEagerSnapshot(owned)
+            const repairSnapshot = owned.owner === 'player' ? snapshot : await readClanSnapshot(owned.source)
 
             if (repairSnapshot.stream.sourceVersion !== observedSourceVersion) {
               throw new StaleProjectionSnapshotError()
@@ -134,11 +134,11 @@ export async function reconcile(
         })
       }
 
-      if (owned.owner === 'player' && owned.source.withSnapshot) {
-        return await owned.source.withSnapshot((stream) => reconcileSnapshot({ owner: 'player', stream }, true))
+      if (owned.owner === 'player') {
+        return await owned.source.withSnapshot((stream) => reconcileSnapshot({ owner: 'player', stream }))
       }
 
-      return await reconcileSnapshot(await readEagerSnapshot(owned), false)
+      return await reconcileSnapshot(await readClanSnapshot(owned.source))
     } catch (error) {
       if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) {
         throw error

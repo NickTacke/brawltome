@@ -2,7 +2,7 @@ import type { RequestContext } from '@brawltome/foundation'
 import { internalSecuritySchemeName } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
 import { ORPCError, os } from '@orpc/server'
-import { internalSecretValid } from '../auth/internal-secret'
+import { secretsMatch } from '../auth/secrets-match'
 import { isBotUserAgent } from '../bot-user-agent'
 import { readClientIp } from '../client-ip'
 
@@ -30,9 +30,9 @@ export const discordSecuritySchemeName = 'discordInternalSecret'
 
 export function createOrpcContext(request: Request, options: OrpcContextOptions): OrpcContext {
   const providedSecret = request.headers.get('x-internal-secret') ?? undefined
-  const isInternalCaller = internalSecretValid(providedSecret, options.internalSecret)
+  const isInternalCaller = secretsMatch(providedSecret, options.internalSecret)
   const providedDiscordSecret = request.headers.get('x-discord-internal-secret') ?? undefined
-  const isDiscordBot = isInternalCaller && internalSecretValid(providedDiscordSecret, options.discordInternalSecret)
+  const isDiscordBot = isInternalCaller && secretsMatch(providedDiscordSecret, options.discordInternalSecret)
   // the site calls for its visitors, so it names their user agent; anyone else is judged by their own
   const visitorUserAgent = isInternalCaller ? request.headers.get('x-visitor-user-agent') : null
   const userAgent = visitorUserAgent ?? request.headers.get('user-agent') ?? ''

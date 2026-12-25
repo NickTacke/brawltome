@@ -3,6 +3,7 @@ import { defineJob, JobLeaseLostError } from '@brawltome/queue'
 import type { DueClan } from '../db/list-due-leaderboard-clans'
 import { listDueLeaderboardClans } from '../db/list-due-leaderboard-clans'
 import type { ClanRefreshSection } from '../domain/refresh-section'
+import { isRateLimited } from '../domain/source-failure'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
 import { clanLeaderboardRefreshContract } from './clan-leaderboard-contracts'
 import type { ClanLeaderboardJobDependencies } from './clan-leaderboard-job'
@@ -10,7 +11,6 @@ import type { RateClansDependencies } from './rate-clans'
 import { rateClans } from './rate-clans'
 import type { ClanRefreshResult, ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
-import { isRateLimited } from './source-admission'
 
 // the 2,400 or so guilds on the rankings need about 17 a run on average, but those refreshed together come due
 // together, and a new week brings hundreds of unknown ones: a full run takes about four minutes and 22% of the calls V1 allows

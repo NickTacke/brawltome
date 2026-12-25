@@ -12,7 +12,6 @@ export function GuildLinks({ entry }: { entry: LeaderboardEntry }) {
       <Link
         to="/guild/$id"
         params={{ id: String(id) }}
-        preload={false}
         className={`transition-colors hover:text-primary ${aboveRowLinkStyle}`}
       >
         {fixEncoding(name)}

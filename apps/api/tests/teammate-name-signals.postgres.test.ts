@@ -17,6 +17,7 @@ import {
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { PostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
@@ -26,26 +27,6 @@ let control: ReturnType<typeof postgres>
 
 const visitedId = 600
 const teammateId = 601
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
@@ -107,7 +88,7 @@ async function visit(operations: PostgresRefreshOperations, payload: ReturnType<
   }
 
   await refreshes.activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
-  const lease = await operations.claim('visit-worker', 10_000, admission, 'interactive-player-refresh')
+  const lease = await operations.claim('visit-worker', 10_000, testAdmission, 'interactive-player-refresh')
 
   if (lease?.kind !== 'interactive-player-refresh') {
     throw new Error('Expected an interactive lease')
@@ -230,7 +211,7 @@ describe('A teammate renamed since their last refresh', () => {
     const ran = await runOneWithJobs(operations, 'worker', {
       leaseMs: 10_000,
       retryDelayMs: 1,
-      admission,
+      admission: testAdmission,
       sourceAdmission,
       jobs: [createPlayerNameVerificationJob({ verifyName })],
     })

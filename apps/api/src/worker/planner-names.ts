@@ -10,6 +10,7 @@ export const plannerNames = [
   'hourly-games',
   'ladder-days',
   'operation-retention',
+  'refresh-effects',
 ] as const
 
 export type PlannerName = (typeof plannerNames)[number]
