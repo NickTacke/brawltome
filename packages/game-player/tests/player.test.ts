@@ -25,6 +25,7 @@ let events: { [Name in keyof PlayerEvents]: ReturnType<typeof mock> }
 let loadWeapon: ReturnType<typeof mock<GameArt['loadWeapon']>>
 let loadRest: ReturnType<typeof mock<GameArt['loadRest']>>
 let players: Player[]
+let comeIntoView: () => void
 
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/' })
@@ -34,6 +35,10 @@ beforeAll(() => {
     IntersectionObserver: class {
       observe = () => {}
       disconnect = () => {}
+
+      constructor(see: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        comeIntoView = () => see([{ isIntersecting: true }])
+      }
     },
   })
 })
@@ -145,6 +150,32 @@ test('a click waits for the files that are already on their way, unless they lef
   player.play()
   await Bun.sleep(1)
   expect(worker.kinds()).toEqual(['open'])
+})
+
+test('the combo stands still while the game loads, and goes on when they leave', async () => {
+  const lit = () => events.onPress.mock.lastCall?.[0]
+  const { player } = open('pressed')
+
+  // of one step, so its input is lit whenever it moves
+  serve(async (id) => Response.json({ ...comboOf(id), presses: [{ at: 0, until: 2, buttons: 1 }] }))
+  comeIntoView()
+  await Bun.sleep(60)
+  expect(lit()).toBe(0)
+
+  player.play()
+  await Bun.sleep(60)
+  expect(lit()).toBe(-1)
+
+  worker.answer({ kind: 'loading', percent: 40 })
+  await Bun.sleep(60)
+  worker.answer({ kind: 'loading', percent: 70 })
+  await Bun.sleep(60)
+  expect(events.onLoaded.mock.calls).toEqual([[40], [70]])
+  expect(lit()).toBe(-1)
+
+  player.leave()
+  await Bun.sleep(60)
+  expect(lit()).toBe(0)
 })
 
 test('says how much of the game is in from the click on, also what came in before it', async () => {

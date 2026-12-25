@@ -1,30 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Verdict } from '../combo/attempt'
-import type { Combo } from '../combo/combo'
 import { DEFAULT_KEYS } from '../input/buttons'
 import { gamesOnPage } from '../player/game-on-page'
-import type { PlayerEvents, PlayerSettings, PlayerState } from '../player/player'
+import type { PlayerEvents, PlayerSettings } from '../player/player'
 import { Player } from '../player/player'
 import type { GamePlayerProps } from './props'
-import type { Score } from './status-text'
+import { afterState, afterVerdict, nothingYet } from './shown'
 import { useLatest } from './use-latest'
 import { mayPreload } from './visitor'
-
-type Shown = {
-  combo: Combo | null
-  state: PlayerState
-  loadedPercent: number
-  verdict: Verdict | null
-  score: Score
-}
-
-const nothingYet: Shown = {
-  combo: null,
-  state: 'watching',
-  loadedPercent: 0,
-  verdict: null,
-  score: { tries: 0, landed: 0 },
-}
 
 function settingsOf(props: GamePlayerProps): PlayerSettings {
   return {
@@ -35,10 +18,6 @@ function settingsOf(props: GamePlayerProps): PlayerSettings {
     damage: props.damage ?? 0,
     opponent: props.opponent ?? 'stands',
   }
-}
-
-function scoreAfter({ tries, landed }: Score, verdict: Verdict): Score {
-  return { tries: tries + 1, landed: landed + (verdict.kind === 'landed' ? 1 : 0) }
 }
 
 function lightInput(inputs: HTMLElement | null, pressed: number): void {
@@ -61,7 +40,7 @@ export function usePlayer(props: GamePlayerProps) {
 
   const onVerdict = useCallback(
     (verdict: Verdict | null) => {
-      setShown((before) => ({ ...before, verdict, score: verdict ? scoreAfter(before.score, verdict) : before.score }))
+      setShown((before) => afterVerdict(before, verdict))
 
       if (verdict) {
         latest.current.onVerdict?.(verdict)
@@ -76,7 +55,7 @@ export function usePlayer(props: GamePlayerProps) {
     }
 
     const events: PlayerEvents = {
-      onState: (state) => setShown((before) => ({ ...before, state })),
+      onState: (state) => setShown((before) => afterState(before, state)),
       onLoaded: (loadedPercent) => setShown((before) => ({ ...before, loadedPercent })),
       onCombo: (combo) => setShown((before) => ({ ...before, combo })),
       // without a render of the page each frame

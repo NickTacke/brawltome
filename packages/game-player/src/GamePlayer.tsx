@@ -10,8 +10,19 @@ import { usePlayer } from './ui/use-player'
 import { canPlay } from './ui/visitor'
 
 export function GamePlayer(props: GamePlayerProps) {
-  const { combo, state, loadedPercent, verdict, score, settings, canvasRef, inputsRef, playerRef, latestSettings } =
-    usePlayer(props)
+  const {
+    combo,
+    state,
+    loadedPercent,
+    isYourTurn,
+    verdict,
+    score,
+    settings,
+    canvasRef,
+    inputsRef,
+    playerRef,
+    latestSettings,
+  } = usePlayer(props)
 
   // the clicks react says are inside, which a menu elsewhere in the page can be too
   const [ownEvents] = useState(() => new WeakSet<Event>())
@@ -59,7 +70,7 @@ export function GamePlayer(props: GamePlayerProps) {
           {verdict?.text}
         </span>
         <Loading percent={loadedPercent} />
-        {state === 'playing' && (
+        {isYourTurn && (
           <span className="btg-said btg-cue" aria-hidden="true">
             Your turn
           </span>
