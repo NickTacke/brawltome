@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Look } from '@brawltome/game-core'
 import type { Match } from '@brawltome/match-drawing'
+import type { LineObject } from '@brawltome/replay-core'
+import { objectsAt, poseAt } from '@brawltome/replay-core'
 import { createBetweenSteps, joinSteps } from '../src/picture/between-steps'
 import { createLookReader } from '../src/picture/match-of-look'
 import { lookAt } from './support/look'
@@ -11,7 +13,7 @@ const names = {
     ['a__Hammer', 'Ready'],
     ['a__Sword', 'Ready'],
   ] satisfies Look['animations'],
-  objectAnimations: [],
+  objectAnimations: [['a__Thrown', 'Fly']] satisfies Look['animations'],
   objectLooks: [],
   bytes: {},
 }
@@ -22,6 +24,21 @@ const reader = createLookReader(names, [
 ])
 
 const matchAt = (step: number, x: number) => reader.matchOf(lookAt({ step, players: { '1': { x } } }))
+
+// the frame it shows is the step it is of
+const objectAt = (step: number, { owner, x }: { owner: number; x: number }): LineObject => ({
+  from: 3,
+  to: step + 2,
+  owner,
+  file: 'Items.swf',
+  class: 'a__Thrown',
+  animation: [[step, 0, step, 0]],
+  transform: [[step, 1, 0, 0, 1, x, 0]],
+})
+
+const matchWith = (step: number, objects: LineObject[]) =>
+  reader.matchOf({ ...lookAt({ step }), objectAnimations: [['a__Thrown', 'Fly']], objects })
+
 const xsOf = (match: Match | undefined) => match?.source.positions.slots.find(({ slot }) => slot === 1)?.x
 
 describe('a step of the game', () => {
@@ -43,6 +60,30 @@ describe('between two steps', () => {
   test('a player moves in a line, and a jump to another place is no movement', () => {
     expect(xsOf(joinSteps(matchAt(5, 0), matchAt(7, 100), reader.matchFrom))).toEqual([0, 50, 100])
     expect(xsOf(joinSteps(matchAt(5, 0), matchAt(6, 900), reader.matchFrom))).toEqual([900, 900])
+  })
+
+  test('how a player looks is the newer step at once', () => {
+    const ready = reader.matchOf(lookAt({ step: 5, players: { '1': { animation: [[5, 0, 3, 0]] } } }))
+    const hurt = lookAt({ step: 6, players: { '1': { animation: [[6, 0, 9, 0]], damage: 20, hitstun: true } } })
+    const joined = joinSteps(ready, reader.matchOf(hurt), reader.matchFrom)
+
+    expect(joined && poseAt(joined.timeline, 1, 5)?.frame).toBe(9)
+    expect(joined?.source.state[0]).toMatchObject({ damage: [[5, 20]], hitstun: [[5, true]] })
+  })
+
+  test('an object moves in a line, a new one shows at once and one that is gone is gone', () => {
+    const joined = joinSteps(
+      matchWith(5, [objectAt(5, { owner: 1, x: 0 }), objectAt(5, { owner: 2, x: 0 })]),
+      matchWith(6, [objectAt(6, { owner: 1, x: 100 }), objectAt(6, { owner: 3, x: 40 })]),
+      reader.matchFrom,
+    )
+
+    const shown = joined ? objectsAt(joined.timeline, 5.5) : []
+
+    expect(shown.map(({ owner, matrix, frame }) => [owner, matrix[4], frame])).toEqual([
+      [1, 50, 6],
+      [3, 40, 6],
+    ])
   })
 
   test('steps far apart or out of order are no movement', () => {

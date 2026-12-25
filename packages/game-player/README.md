@@ -119,7 +119,7 @@ The files need `Access-Control-Allow-Origin` for the site. A site with a content
 - `src/combo/` loads the combos, counts how far a try got and says how it went. Which button went into the game on which
   step comes from the game's thread, as a page's own clock is too coarse for windows of a few steps.
 - `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
-  between two steps.
+  between two steps. Only where everybody is gets filled in: a new pose shows at once, so a press is seen sooner.
 - `src/player/` ties those together on a canvas. `src/GamePlayer.tsx` is the component around it, with its parts in
   `src/ui/`.
 - **Depends on** `@brawltome/game-core` for the game, `@brawltome/replay-core`, and `@brawltome/match-drawing`, which
