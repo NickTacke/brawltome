@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readSetIndex } from '../art-set-index'
+import { readSetIndex } from '../domain/art/art-set-index'
 import { fakeSetIndex } from './fixtures/art'
 
 const skinSet = `art/${'a'.repeat(32)}.json`

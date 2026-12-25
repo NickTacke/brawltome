@@ -1,10 +1,9 @@
-import { closeSync, existsSync, openSync, readSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliDecompress } from 'node:zlib'
 import type { GameFiles } from '../game-files'
-import { GAME_FILES } from '../game-files'
 
 const decompress = promisify(brotliDecompress)
 
@@ -24,22 +23,6 @@ export function folderFiles(folder: string): GameFiles {
       const path = join(folder, file)
 
       return bufferOf(existsSync(path) ? await readFile(path) : await decompress(await readFile(`${path}.br`)))
-    },
-    readPiece: (address, length) => {
-      const piece = new Uint8Array(length)
-      const file = openSync(join(folder, GAME_FILES.whole), 'r')
-
-      try {
-        const read = readSync(file, piece, 0, length, address)
-
-        if (read !== length) {
-          throw new Error(`read ${length} bytes of ${folder}/${GAME_FILES.whole} at ${address}: got ${read}`)
-        }
-      } finally {
-        closeSync(file)
-      }
-
-      return piece
     },
   }
 }

@@ -1,6 +1,7 @@
 import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import { playerModule } from '../index'
 
+export { playerFactsById } from './fixtures/player-facts'
 export {
   insertAlias,
   insertCareerLegends,

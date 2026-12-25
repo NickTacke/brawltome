@@ -1,8 +1,8 @@
 import type { Database } from '@brawltome/foundation'
+import { readOnlySnapshot } from '@brawltome/foundation'
 import { count, isNull, min } from 'drizzle-orm'
 import type { ClanDiscoverySnapshot } from '../domain/discovery-facts'
 import { readDiscoveryFacts, readDiscoverySourceVersion } from './read-discovery-facts'
-import { readOnlySnapshot } from './read-only-snapshot'
 import { discoveryOutbox } from './tables'
 
 export async function readDiscoverySnapshot(database: Database): Promise<ClanDiscoverySnapshot> {

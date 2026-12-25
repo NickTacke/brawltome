@@ -197,7 +197,7 @@ export function buildClanEmbed(
   const embed = new EmbedBuilder()
     .setTitle(escapeDiscordText(clan.clanName))
     .setColor(0x35228a)
-    .setURL(`https://brawltome.com/clan/${clan.clanId}`)
+    .setURL(`https://brawltome.app/guild/${clan.clanId}`)
     .setThumbnail('https://brawltome.app/images/logo.png')
 
   if (refresh) {
@@ -257,7 +257,7 @@ export function buildClanEmbed(
 
   embed.setFooter({
     text: 'brawltome.app',
-    iconURL: 'https://brawltome.com/images/logo.png',
+    iconURL: 'https://brawltome.app/images/logo.png',
   })
 
   embed.setTimestamp()
@@ -280,7 +280,7 @@ export function buildErrorEmbed(title: string, description: string): EmbedBuilde
     .setColor(Colors.Red)
     .setFooter({
       text: 'BrawlTome',
-      iconURL: 'https://brawltome.com/images/logo.png',
+      iconURL: 'https://brawltome.app/images/logo.png',
     })
     .setTimestamp()
 }

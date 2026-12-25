@@ -1,7 +1,7 @@
+import type { Transaction } from '@brawltome/foundation'
 import { asc, eq } from 'drizzle-orm'
 import type { DeadLetterInspection } from '../model'
 import { interactiveRefreshEffects } from './tables'
-import type { Transaction } from './transaction'
 
 export async function readInteractiveEffects(
   transaction: Transaction,

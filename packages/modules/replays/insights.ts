@@ -3,12 +3,13 @@ import { levelLayoutSchema, matchInsightsSchema } from '@brawltome/contracts'
 import type { ModuleLogger } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
-import { insightsKey } from './keys'
+import { readJson } from './domain/json'
+import { insightsKey } from './domain/keys'
+import type { ObjectStore } from './domain/object-store'
 import { mapFilePathOf } from './match-map-file'
 import type { StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
-import type { ObjectStore } from './object-store'
 import { gunzipJson, gzipJson, readStoredLine } from './stored-json'
 
 // a match's insights are worked out from its stored line once, then kept in the private replays bucket. the key
@@ -113,7 +114,7 @@ async function readLayout(
   path: string,
 ): Promise<MapLayout | null> {
   const bytes = await artStore?.get(path)
-  const mapFile = bytes ? mapFileSchema.safeParse(parseJson(bytes)) : null
+  const mapFile = bytes ? mapFileSchema.safeParse(readJson(bytes)) : null
 
   if (mapFile?.success) {
     return { path, layout: mapFile.data.layout }
@@ -124,14 +125,6 @@ async function readLayout(
   logger.error('replays.map_layout.unreadable', undefined, { path, reason })
 
   return null
-}
-
-function parseJson(bytes: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes))
-  } catch {
-    return undefined
-  }
 }
 
 async function insightsWithoutLayout(

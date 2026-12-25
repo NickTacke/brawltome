@@ -1,25 +1,20 @@
 import type { ReplayTimelineContract } from '@brawltome/contracts'
 import { REPLAY_TIMELINE_VERSION, replayTimelineSchema } from '@brawltome/contracts'
 import { z } from 'zod'
+import { REPLAY_TIMELINE_TRIM, replayTimelineKey } from './domain/keys'
+import { readReplayLine } from './domain/line'
+import { playerSlotsOf, seriesOf, step, trackSchema } from './domain/line-timeline'
+import { readEvents } from './domain/replay-events'
 import { findStoredLine } from './extracts'
-import { REPLAY_TIMELINE_TRIM, replayTimelineKey } from './keys'
-import { readReplayLine } from './line'
 import { noteOpened } from './match-expiry'
 import type { ReplaysDeps } from './model'
-import { readEvents } from './replay-events'
 import { gzipJson, readStoredLine } from './stored-json'
 
 // the replay api's full timeline for one replay: everything the line's timeline says about the match, the animations,
 // looks and game objects included, so a site can play a match back without a parser. the schemas below read the line
 // as bh-native writes it; the contract says what leaves BrawlTome
 
-const step = z.number().int()
 const index = z.number().int().nonnegative()
-
-// a series or list a line from an older bh-native doesn't record comes out empty
-function seriesOf<Value extends z.ZodType>(value: Value) {
-  return z.array(z.tuple([step, value])).default([])
-}
 
 const animationRunsSchema = z.array(z.tuple([step, index.nullable(), z.number(), z.number()])).default([])
 
@@ -75,8 +70,6 @@ const objectSchema = z.object({
   alpha: seriesOf(z.number()),
   tint: z.tuple([z.number().int(), z.number().int(), z.number()]).optional(),
 })
-
-const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
 
 const timelineSchema = z.object({
   stepMs: z.number().int().positive(),
@@ -335,38 +328,23 @@ function listedBySlot(bySlot: unknown): unknown {
     return bySlot
   }
 
-  return Object.entries(read.data)
-    .filter(([key]) => isPlayerSlot(key))
-    .map(([slot, series]) => ({ slot: Number(slot), ...series }))
+  return playerSlotsOf(read.data)
 }
 
 function positionsOf(positions: Timeline['positions']): ReplayTimelineContract['positions'] {
   const { every, ...tracks } = positions
 
-  const slots = Object.entries(tracks)
-    .filter(([key]) => isPlayerSlot(key))
-    .map(([slot, track]) => ({ slot: Number(slot), ...track }))
-
-  return { every, slots }
+  return { every, slots: playerSlotsOf(tracks) }
 }
 
 function stateOf(timeline: Timeline): ReplayTimelineContract['state'] {
   const buttons = buttonNamesOf(timeline.inputBits)
 
-  return Object.entries(timeline.state)
-    .filter(([key]) => isPlayerSlot(key))
-    .map(([slot, series]) => {
-      const input = series.input.map(([at, bits]): [number, string[]] => [at, buttons(bits)])
+  return playerSlotsOf(timeline.state).map((series) => {
+    const input = series.input.map(([at, bits]): [number, string[]] => [at, buttons(bits)])
 
-      return { slot: Number(slot), ...series, input }
-    })
-}
-
-// the line keys state and positions by player slot; a key that is no slot names something else and is left out
-function isPlayerSlot(key: string): boolean {
-  const slot = Number(key)
-
-  return Number.isInteger(slot) && slot >= 1
+    return { ...series, input }
+  })
 }
 
 // the buttons a sample holds, by the names the line's inputBits gives each bit, in the order of their bits. a set bit

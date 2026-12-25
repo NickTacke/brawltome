@@ -1,6 +1,6 @@
-import { JobLeaseLostError } from '@brawltome/queue'
+import { JobLeaseLostError, SourceAdmissionFailedError } from '@brawltome/queue'
+import { isRateLimited } from '../domain/source-failure'
 import type { ClanSource } from './refresh-clan'
-import { ClanSourceAdmissionFailed, isRateLimited } from './source-admission'
 
 export type GuildStatsFetcher = {
   source: Pick<ClanSource, 'getGuildStatsV1'>
@@ -17,7 +17,7 @@ export const guildRetryDelaysMs = [2_000, 10_000, 20_000] as const
 
 // a rate limit, a failed admission or a lost lease is about the whole run rather than the guild being fetched
 function isRunFailure(error: unknown): boolean {
-  return error instanceof JobLeaseLostError || error instanceof ClanSourceAdmissionFailed || isRateLimited(error)
+  return error instanceof JobLeaseLostError || error instanceof SourceAdmissionFailedError || isRateLimited(error)
 }
 
 export async function fetchGuildStatsOnce(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {

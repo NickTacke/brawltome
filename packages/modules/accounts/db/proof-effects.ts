@@ -1,6 +1,6 @@
-import type { Database, Queryable } from '@brawltome/foundation'
+import type { Database, Queryable, Transaction } from '@brawltome/foundation'
 import { jsonb } from '@brawltome/foundation'
-import type { EffectState, Lease, Transaction } from '@brawltome/queue'
+import type { EffectState, Lease } from '@brawltome/queue'
 import { acquireActiveLease } from '@brawltome/queue'
 import { asc, eq, sql as sqlFragment } from 'drizzle-orm'
 import { bigint, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'

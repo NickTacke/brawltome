@@ -1,7 +1,7 @@
 import { buttonsOf, isInput } from '@brawltome/game-core'
 import type { Ref } from 'react'
 import type { Keys } from '../input/buttons'
-import { hasKey, keyLabel } from '../input/buttons'
+import { keyLabel } from '../input/buttons'
 
 type InputsProps = { inputs: string[]; keys: Keys; listRef: Ref<HTMLDivElement> }
 
@@ -10,7 +10,7 @@ export function Inputs({ inputs, keys, listRef }: InputsProps) {
   const numbered = inputs.map((input, index) => ({
     input,
     id: `${index} ${input}`,
-    buttons: isInput(input) ? buttonsOf(input).filter(hasKey) : [],
+    buttons: isInput(input) ? buttonsOf(input) : [],
   }))
 
   return (

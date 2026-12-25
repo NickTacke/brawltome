@@ -14,7 +14,7 @@ import { CLOSE_AFTER_MS, createMiniControl, OPEN_AFTER_MS } from '../src/compone
 import { placeMini } from '../src/components/match/page/clips/mini-place'
 import type { MatchStory, StoryKo, StoryOpening } from '../src/components/match/page/match-story'
 
-const hits = [0, 400, 900].map((offsetMs) => ({ code: 'nair', weapon: 'Sword', damage: 10, offsetMs, isTrue: false }))
+const hits = [0, 400, 900].map((offsetMs) => ({ code: 'nAir', weapon: 'Sword', damage: 10, offsetMs, isTrue: false }))
 
 const opening: StoryOpening = {
   index: 3,
@@ -35,7 +35,7 @@ const ko: StoryKo = {
   killer: 1,
   isByTeammate: false,
   damage: 180,
-  code: 'nair',
+  code: 'nAir',
   weapon: 'Sword',
   opening,
   lastOpening: opening,
@@ -84,14 +84,14 @@ describe('a clip', () => {
   test('of a dropped follow-up runs on to when it should have hit', () => {
     const run = { attacker: 1, startMs: 3000, endMs: 3100, targets: [2], hits: hits.slice(0, 1), damage: 10, kos: [] }
     const whole = { ...run, lastBlows: new Map(), lastLanding: { step: 187, lastStep: 193, damage: 10, blows: [] } }
-    const drop = { run: whole, after: 'slight', code: 'sair', lateSteps: 2 }
+    const drop = { run: whole, after: 'sLight', code: 'sAir', lateSteps: 2 }
 
     expect(clipOfDrop(story, { ...drop, hitMs: 3700 })).toMatchObject({ startMs: 3000, endMs: 3700, damage: 10 })
     expect(clipOfDrop(story, { ...drop, hitMs: 3050 }).endMs).toBe(3100)
   })
 
   test('of a hit on a teammate stays with that move', () => {
-    const hit = { timeMs: 5400, lastMs: 5600, attacker: 1, target: 3, code: 'nair', weapon: 'Sword', damage: 10 }
+    const hit = { timeMs: 5400, lastMs: 5600, attacker: 1, target: 3, code: 'nAir', weapon: 'Sword', damage: 10 }
     const clip = clipOfHit(hit)
 
     expect([clip.slots, clip.startMs, clip.endMs, clip.damage]).toEqual([[1, 3], 5400, 5600, 10])

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readArtGroupSheets } from '../art-group-sheets'
+import { readArtGroupSheets } from '../domain/art/art-group-sheets'
 
 const base = 'sheets/5555555555555555.webp'
 const weights = 'sheets/6666666666666666.webp'

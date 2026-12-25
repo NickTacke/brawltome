@@ -24,6 +24,7 @@ import {
   acceptOperation,
   createPostgresRefreshOperations,
   queueModule,
+  reconcileFixedSchedule,
   SourceAdmissionLimitedError,
 } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
@@ -199,15 +200,17 @@ describe('durable Refresh Operations', () => {
         WHERE id = ${rejected.operationId}
       `
 
-      await operations.createSchedule({
+      await reconcileFixedSchedule(database, {
         job: proofTestContract,
-        scheduleKey: `telemetry-schedule:${randomUUID()}`,
-        operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
-        workClass: 'maintenance',
-        intervalMs: 60_000,
-        firstDueAt: new Date(Date.now() - 2_000).toISOString(),
-        payload: { value: 'schedule' },
-        provenance: { source: 'telemetry-test' },
+        schedule: {
+          scheduleKey: `telemetry-schedule:${randomUUID()}`,
+          operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
+          workClass: 'maintenance',
+          intervalMs: 60_000,
+          firstDueAt: new Date(Date.now() - 2_000).toISOString(),
+          payload: { value: 'schedule' },
+          provenance: { source: 'telemetry-test' },
+        },
       })
 
       const snapshot = await operations.inspectTelemetry()
@@ -1242,33 +1245,36 @@ describe('durable Refresh Operations', () => {
     const schedulers = schedulerClients.map((client) => createTestQueue({ database: client }))
 
     await expect(
-      schedulers[0].createSchedule({
+      reconcileFixedSchedule(schedulerClients[0], {
         job: proofTestContract,
-        scheduleKey: `invalid-offset:${randomUUID()}`,
-        operationKeyPrefix: 'invalid-offset',
-        workClass: 'projection',
-        intervalMs,
-        firstDueAt: firstDueAt.replace('Z', '+00:00'),
-        payload: { value: 'invalid' },
-        provenance: { source: 'integration-test' },
+        schedule: {
+          scheduleKey: `invalid-offset:${randomUUID()}`,
+          operationKeyPrefix: 'invalid-offset',
+          workClass: 'projection',
+          intervalMs,
+          firstDueAt: firstDueAt.replace('Z', '+00:00'),
+          payload: { value: 'invalid' },
+          provenance: { source: 'integration-test' },
+        },
       }),
     ).rejects.toThrow('UTC timestamp')
 
     await expect(
-      schedulers[0].createSchedule({
+      reconcileFixedSchedule(schedulerClients[0], {
         job: proofTestContract,
-        scheduleKey: `invalid-date:${randomUUID()}`,
-        operationKeyPrefix: 'invalid-date',
-        workClass: 'projection',
-        intervalMs,
-        firstDueAt: '2023-02-29T00:00:00Z',
-        payload: { value: 'invalid' },
-        provenance: { source: 'integration-test' },
+        schedule: {
+          scheduleKey: `invalid-date:${randomUUID()}`,
+          operationKeyPrefix: 'invalid-date',
+          workClass: 'projection',
+          intervalMs,
+          firstDueAt: '2023-02-29T00:00:00Z',
+          payload: { value: 'invalid' },
+          provenance: { source: 'integration-test' },
+        },
       }),
     ).rejects.toThrow('valid timestamp')
 
-    const scheduleDefinition = {
-      job: proofTestContract,
+    const schedule = {
       scheduleKey: `catch-up:${randomUUID()}`,
       operationKeyPrefix: `catch-up-effect:${randomUUID()}`,
       workClass: 'projection' as const,
@@ -1278,9 +1284,9 @@ describe('durable Refresh Operations', () => {
       provenance: { source: 'integration-test', requestedBy: 'issue-192' },
     }
 
-    const created = await schedulers[0].createSchedule(scheduleDefinition)
+    const created = await reconcileFixedSchedule(schedulerClients[0], { job: proofTestContract, schedule })
 
-    expect(await schedulers[1].createSchedule(scheduleDefinition)).toEqual({
+    expect(await reconcileFixedSchedule(schedulerClients[1], { job: proofTestContract, schedule })).toEqual({
       outcome: 'already-exists',
       scheduleId: created.scheduleId,
     })
@@ -1699,15 +1705,17 @@ describe('durable Refresh Operations', () => {
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
 
     for (let index = 0; index < 2; index += 1) {
-      await operations.createSchedule({
+      await reconcileFixedSchedule(database, {
         job: proofTestContract,
-        scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
-        operationKeyPrefix: sharedPrefix,
-        workClass: 'projection',
-        intervalMs: 3_600_000,
-        firstDueAt,
-        payload: { value: `${index}` },
-        provenance: { source: 'integration-test', requestedBy: 'issue-192' },
+        schedule: {
+          scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
+          operationKeyPrefix: sharedPrefix,
+          workClass: 'projection',
+          intervalMs: 3_600_000,
+          firstDueAt,
+          payload: { value: `${index}` },
+          provenance: { source: 'integration-test', requestedBy: 'issue-192' },
+        },
       })
     }
 

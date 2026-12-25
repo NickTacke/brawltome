@@ -38,7 +38,12 @@ export function ClipCaption({ clip, story, landed, place }: ClipCaptionProps) {
         <span className="ml-auto flex items-baseline gap-3">
           {clip.ko ? <KoAt damage={clip.ko.damage} /> : null}
           {clip.damage > 0 && !clip.ko ? (
-            <span className="text-lg leading-none font-bold text-strong tabular-nums">{formatDamage(clip.damage)}</span>
+            <span className="text-[0.8125rem] text-soft">
+              <span className="text-lg leading-none font-bold text-strong tabular-nums">
+                {formatDamage(clip.damage)}
+              </span>{' '}
+              damage
+            </span>
           ) : null}
         </span>
       </div>

@@ -21,20 +21,6 @@ export const analyticsRoutes = [
 
 export const analyticsDevices = ['mobile', 'tablet', 'desktop'] as const
 
-export const analyticsFeatures = [
-  'leaderboard.mode',
-  'leaderboard.region',
-  'leaderboard.page_next',
-  'leaderboard.page_depth_5plus',
-  'clan.view',
-  'queue.view',
-  'pin',
-  'unpin',
-  'discord.link',
-  'theme.change',
-  'command_palette.open',
-] as const
-
 // what visitors type and what errors say can name a person, so analytics text goes through these before it is logged
 const stripSecrets = (text: string): string =>
   text

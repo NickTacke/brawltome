@@ -19,8 +19,6 @@ export async function getPlayerMembership(
       clanId: members.clanId,
       clanName: profiles.clanName,
       clanXp: profiles.clanXp,
-      clanLifetimeXp: profiles.clanLifetimeXp,
-      personalXp: members.xp,
       weekRank: leaderboardRanks.rank,
     })
     .from(members)

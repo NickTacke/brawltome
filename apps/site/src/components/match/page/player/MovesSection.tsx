@@ -1,7 +1,7 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
 import { useMemo, useState } from 'react'
 import { formatDamage } from '../../match-format'
-import { weaponImageUrl } from '../../modules/weapon-image'
+import { WeaponIcon } from '../../WeaponIcon'
 import { weaponLabel } from '../../weapon-label'
 import type { Clip } from '../clips/clip'
 import { clipOfString } from '../clips/clip'
@@ -35,12 +35,12 @@ type WeaponMovesProps = { used: UsedWeapon; slot: number; story: MatchStory }
 
 // a weapon with the damage it did, and every move pressed with it
 function WeaponMoves({ used, slot, story }: WeaponMovesProps) {
-  const { weapon, isWeapon, damage, moves } = used
+  const { weapon, damage, moves } = used
 
   return (
     <div>
       <h3 className="flex items-center gap-2.5">
-        {isWeapon ? <img src={weaponImageUrl(weapon)} alt="" className="size-7 object-contain" /> : null}
+        <WeaponIcon weapon={weapon} className="size-7" isDecorative />
         <span className="text-lg font-bold text-strong">{weaponLabel(weapon)}</span>
         {damage > 0 ? <span className="text-soft tabular-nums">{formatDamage(damage)} damage</span> : null}
       </h3>
@@ -74,7 +74,7 @@ function StringMark({ string, slot, story }: StringMarkProps) {
       className={`flex min-h-9 w-full items-center gap-3 text-left transition-[filter] duration-100 enabled:hover:brightness-125 ${cardPress}`}
       {...mark(clips)}
     >
-      <span className="w-9 shrink-0 text-right text-xl font-bold tracking-tight text-strong tabular-nums">
+      <span className="w-9 shrink-0 text-xl font-bold tracking-tight text-strong tabular-nums">
         {formatDamage(damage)}
       </span>
       <span className="min-w-0 flex-1">
@@ -116,6 +116,7 @@ export function MovesSection({ story, replay, player }: MovesSectionProps) {
         </div>
         {strings.length > 0 ? (
           <div className="grid content-start gap-y-2">
+            <h3 className="mb-1 flex h-7 items-center text-lg font-bold text-strong">Best strings</h3>
             {strings.map((string) => (
               <StringMark key={string.key} string={string} slot={slot} story={story} />
             ))}
