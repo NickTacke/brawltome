@@ -13,6 +13,7 @@ import {
   toggled,
 } from '../src/components/match/page/search/search-option'
 import { FoundMarks } from '../src/components/match/page/timeline/FoundMarks'
+import { KoMarks } from '../src/components/match/page/timeline/KoMarks'
 import { readInsights } from './match-fixtures'
 
 const story = readMatchStory(readInsights('duel-a'))
@@ -72,6 +73,16 @@ describe('the menu', () => {
     expect([...withWeapon.result, ...withWeapon.began]).toEqual([])
   })
 
+  test('keeps the moves of a weapon in one order, whatever landed most', () => {
+    const order = ['nLight', 'sLight', 'dLight', 'nSig', 'sSig', 'dSig', 'nAir', 'sAir', 'dAir', 'Rec', 'GP', 'Throw']
+
+    for (const { moves } of options.weapons) {
+      const labels = moves.map(({ label }) => label)
+
+      expect(labels).toEqual(order.filter((label) => labels.includes(label)))
+    }
+  })
+
   test('finds a move by its short and its long name, any weapon first', () => {
     const [move] = options.anywhere.filter(({ label }) => label === 'nLight' || label === 'sLight')
     const long = move.label === 'nLight' ? 'neutral light' : 'side light'
@@ -120,6 +131,21 @@ describe('what was found on the timeline', () => {
     const mark = renderToStaticMarkup(<FoundMarks moments={[{ moment, foundMs: 2000 }]} durationMs={10_000} />)
 
     expect(mark).toContain('left:20%;width:30%')
+  })
+
+  test('takes the faces of the other KOs off the line, and leaves its own where it was', () => {
+    const [ko] = story.kos.slice(-1)
+    const moment = moments.find((each) => each.ko === ko)
+    const facesOf = (html: string) => html.match(/<button.*?<\/button>/g) ?? []
+    const all = facesOf(renderToStaticMarkup(<KoMarks story={story} found={null} />))
+    const found = moment ? [{ moment, foundMs: moment.startMs }] : []
+    const shown = facesOf(renderToStaticMarkup(<KoMarks story={story} found={found} />))
+    const placeOf = (face: string | undefined) => face?.match(/style="[^"]*"/)?.[0]
+
+    expect(all).toHaveLength(story.kos.length)
+    expect(shown).toHaveLength(1)
+    expect(placeOf(shown[0])).toBe(placeOf(all.at(-1)))
+    expect(facesOf(renderToStaticMarkup(<KoMarks story={story} found={[]} />))).toEqual([])
   })
 })
 
