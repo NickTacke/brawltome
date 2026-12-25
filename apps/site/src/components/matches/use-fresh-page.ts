@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import type { ListFilter, MatchesPage } from './matches-model'
+import { useKeptState } from './memory/use-kept-state'
 
 type LoadPage = (options: { data: ListFilter }) => Promise<MatchesPage>
 
@@ -30,7 +31,7 @@ export function useFreshPage(
   { queue, q }: ListFilter,
   loadPage: LoadPage,
 ): { page: MatchesPage; refresh: () => Promise<void> } {
-  const [checked, setChecked] = useState<Checked | null>(null)
+  const [checked, setChecked] = useKeptState<Checked | null>('checked', () => null)
 
   const shownFilter = useRef<ListFilter>({ queue, q })
 
@@ -53,7 +54,7 @@ export function useFreshPage(
 
       setChecked((last) => newerOf(answer, last))
     }
-  }, [loadPage])
+  }, [loadPage, setChecked])
 
   // the route read this page before the last refresh of the other one, and may miss what that one found
   const catchUp = useEffectEvent((shown: ListFilter) => {
