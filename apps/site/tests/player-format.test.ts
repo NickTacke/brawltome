@@ -45,6 +45,7 @@ describe('win rate', () => {
 
   test.each([
     [60, 'text-emerald-400'],
+    [59.9, 'text-win'],
     [50, 'text-win'],
     [49.9, 'text-soft'],
   ])('%p percent is %p', (percent, expected) => {

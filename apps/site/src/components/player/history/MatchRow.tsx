@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import type { PointerEvent } from 'react'
 import { useState } from 'react'
+import { formatClock } from '../../match/match-format'
 import type { RowMatch, RowPlayer } from '../../matches/list/match-row-model'
 import { queueLabel, shortAgo } from '../../matches/list/match-row-model'
 import { legendsOf, namesOf } from '../../matches/list/names'
 import { ResultFigure } from '../../matches/list/ResultFigure'
 import { resultGround } from '../../matches/list/result-ground'
-import { formatDuration } from '../../matches/matches-model'
 import { readRootFontSizePx } from '../../root-font-size'
 import { formatGrouped } from '../player-format'
 import { partnerName } from './chart-lines'
@@ -50,7 +50,7 @@ function MapCell({ match }: { match: RowMatch }) {
       <span className="min-w-0 flex-1 leading-tight @min-[60rem]:min-w-24 @max-[36rem]:hidden">
         <span className="block truncate text-text">{match.mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
-          {queueLabel(match)} · {formatDuration(match.durationMs)}
+          {queueLabel(match)} · {formatClock(match.durationMs)}
         </span>
       </span>
     </>

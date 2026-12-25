@@ -20,15 +20,12 @@ import { optionalRead, readOptional } from './optional-read'
 import { readManyPlayers } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
+import { sessionHeaders } from './session-headers'
 import { logFailure } from './telemetry'
 
 const rankedReadsAtOnce = 5
 
 export type AccountSession = Pick<VisitorSession, 'token' | 'keepUntil'>
-
-function sessionHeaders(sessionToken: string) {
-  return { headers: { 'x-visitor-session': sessionToken } }
-}
 
 function readAccountParts(
   sessionToken: string,

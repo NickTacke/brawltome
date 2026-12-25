@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { use, useEffect, useState } from 'react'
+import { prefersReducedMotion } from '../../../prefers-reduced-motion'
 import type { MatchReplay } from '../replay/match-replay'
 import { StillsContext } from '../replay/stills'
 import type { Clip } from './clip'
@@ -12,10 +13,6 @@ type LoopedClip = {
   clip: Clip | null
   replay: MatchReplay | null
   onEnd: () => void
-}
-
-function prefersStill(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 // draws the clip while there is one, and says how many of its hits have landed
@@ -37,7 +34,7 @@ export function useClipLoop({ canvasRef, progressRef, clip, replay, onEnd }: Loo
 
     const loop = { canvas, viewer, replay, clip, onFrame, onEnd }
 
-    return prefersStill() ? showClipStill(loop) : playClipLoop(loop)
+    return prefersReducedMotion() ? showClipStill(loop) : playClipLoop(loop)
   }, [canvasRef, progressRef, clip, replay, viewer, onEnd])
 
   return landed
