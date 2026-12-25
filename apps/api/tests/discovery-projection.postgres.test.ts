@@ -208,7 +208,7 @@ describe('Players to Discovery projection delivery', () => {
               deliverPending: async (batchSize, effectOperationId) => {
                 firstDelivery = await discovery.deliverPendingPlayers(source, batchSize, effectOperationId)
               },
-              projectionEffectState: discovery.playerProjectionEffectState,
+              projectionEffectState: (operationId) => discovery.projectionEffectState('player', operationId),
               leaseActive: async () => true,
             }),
           ],
@@ -257,14 +257,19 @@ describe('Players to Discovery projection delivery', () => {
         expect.objectContaining({ brawlhallaId: 10, matchedAlias: 'Legacy | Player' }),
       ])
 
-      await source.replayDeliveredEvents(firstDelivery.eventIds)
+      // a delivery that crashed before its acknowledgement hands out the same events again
+      await control`
+        UPDATE players.discovery_outbox SET delivered_at = NULL
+        WHERE event_id IN ${control(firstDelivery.eventIds)}
+      `
+
       await expect(discovery.deliverPendingPlayers(source, 100)).resolves.toMatchObject({ appliedEvents: 0 })
       expect(await source.lag()).toBe(0)
 
       await control`UPDATE players.legacy_discovery_profiles SET view_count = 99 WHERE brawlhalla_id = 10`
       await enqueueImportedPlayers(control, [10])
       expect(await source.lag()).toBe(1)
-      await discovery.rebuildPlayersFrom(source)
+      await discovery.reconcilePlayers(source)
 
       await expect(playerResults(discovery, 'canonical')).resolves.toEqual([
         expect.objectContaining({ brawlhallaId: 10, viewCount: 99 }),
@@ -338,7 +343,7 @@ describe('Players to Discovery projection delivery', () => {
                   batchSize,
                   effectOperationId,
                 ),
-              projectionEffectState: discovery.playerProjectionEffectState,
+              projectionEffectState: (operationId) => discovery.projectionEffectState('player', operationId),
               leaseActive: async () => true,
             }),
           ],
@@ -374,7 +379,7 @@ describe('Players to Discovery projection delivery', () => {
             createPlayerDiscoveryProjectionJob({
               deliverPending: (batchSize, effectOperationId) =>
                 discovery.deliverPendingPlayers(source, batchSize, effectOperationId),
-              projectionEffectState: discovery.playerProjectionEffectState,
+              projectionEffectState: (operationId) => discovery.projectionEffectState('player', operationId),
               leaseActive: async () => true,
             }),
           ],
