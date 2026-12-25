@@ -1,4 +1,4 @@
-import { REPLAY_TIMELINE_TRIM } from './keys'
+import { REPLAY_TIMELINE_TRIM } from './domain/keys'
 import { findShownMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
 import { readTrimmedTimeline } from './replay-timeline'

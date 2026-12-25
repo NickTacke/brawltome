@@ -17,14 +17,15 @@ import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
 import { MomentsPanel } from './moments/MomentsPanel'
 import { useMomentDrive } from './moments/use-moment-drive'
+import { useSkip } from './moments/use-skip'
 import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
 import type { ArtState } from './replay/stills'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
+import { foundIn } from './search/search-option'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
-import { ClipRange } from './timeline/ClipRange'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -82,17 +83,22 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const [time] = useState(createTimeStore)
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
-  const drive = useMomentDrive({ viewer, clock, moments: story.moments })
+  const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip })
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
+  const searchRef = useRef<(() => void) | null>(null)
+
   const isFromMark = wayBack.title !== null
+  const stepOfMark = isFromMark && wayBack.count > 1 ? wayBack.step : null
+  const skip = useSkip(time, story.moments, drive, stepOfMark)
 
   // the keys go through the clips of the mark that was pressed, or else through the list
   const keys = {
-    step: isFromMark && wayBack.count > 1 ? wayBack.step : drive.step,
+    step: stepOfMark ?? drive.step,
     replay: isFromMark ? wayBack.replay : drive.replay,
     togglePlay: drive.togglePlay,
+    search: () => searchRef.current?.(),
   }
 
   useStepKeys(keys, isSeen)
@@ -101,15 +107,23 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const driveRef = useLatest(drive)
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
 
+  const clipStartMs = useCallback(() => driveRef.current.clipStartMs(), [driveRef])
+
+  const found = useMemo(() => foundIn(story.moments, drive.picks), [story, drive.picks])
+
   const timeline = useMemo(
     () => (
-      <MatchTimeline story={story} replay={replay} time={time} onSeek={canPlay ? seekTo : null}>
-        {clock ? (
-          <ClipRange clip={clip} clock={clock} durationMs={story.durationMs} viewer={viewer} onSeek={seekTo} />
-        ) : null}
-      </MatchTimeline>
+      <MatchTimeline
+        story={story}
+        replay={replay}
+        time={time}
+        picked={clip}
+        clipStartMs={clipStartMs}
+        found={found}
+        onSeek={canPlay ? seekTo : null}
+      />
     ),
-    [story, replay, time, clip, clock, viewer, seekTo, canPlay],
+    [story, replay, time, clip, clipStartMs, found, seekTo, canPlay],
   )
 
   return (
@@ -135,6 +149,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     drive={drive}
                     time={time}
                     clip={clip}
+                    skip={skip}
                     replayFile={replayFile}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
@@ -146,7 +161,15 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
               {/* the list is as tall as the replay beside it, however many openings it holds */}
               <aside className="relative min-w-0 border-line/50 lg:border-x">
                 <div className="flex flex-col lg:absolute lg:inset-0">
-                  <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} play={play} />
+                  <MomentsPanel
+                    story={story}
+                    replay={replay}
+                    drive={drive}
+                    time={time}
+                    isStrip={!isWide}
+                    play={play}
+                    searchRef={searchRef}
+                  />
                 </div>
               </aside>
             </div>

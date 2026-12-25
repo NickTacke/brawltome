@@ -79,7 +79,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/analytics': ['.'],
     '@brawltome/api-keys': ['.', './testing'],
     '@brawltome/clan': ['.'],
-    '@brawltome/contracts': ['.', './legend-weapons', './match-insights-rules'],
+    '@brawltome/contracts': ['.', './legend-weapons', './limits', './match-insights-rules'],
     '@brawltome/discovery': ['.'],
     '@brawltome/esports': ['.'],
     '@brawltome/match-insights': ['.'],

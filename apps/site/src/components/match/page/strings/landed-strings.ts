@@ -21,6 +21,7 @@ function movesOf(openings: StoryOpening[]): StoryHit[] {
     const same = moves.find(
       (move) =>
         move.hit.code === hit.code &&
+        move.hit.move === hit.move &&
         move.hit.weapon === hit.weapon &&
         timeMs - move.timeMs <= sameMoveMs &&
         !move.targets.includes(target),

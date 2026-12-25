@@ -1,9 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { silentLogger } from '@brawltome/foundation/testing'
+import type { ResultLine } from '../domain/match-result'
+import { resultOf, winningSlots } from '../domain/match-result'
 import { backgroundIn, createMapPictures } from '../map-picture'
 import { recordOf } from '../match-lists'
-import type { ResultLine } from '../match-result'
-import { resultOf, winningSlots } from '../match-result'
 
 function line(slot: number, deaths: number, team = 0, score: number | null = null): ResultLine {
   return { slot, team, deaths, score }

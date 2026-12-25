@@ -4,7 +4,6 @@ import type { ClanProfileWrite } from '../domain/guild-stats'
 import type { ClanProvenance } from '../domain/provenance'
 import type { ClanRefreshEffect } from '../domain/refresh-effect'
 import { getClanProfile } from './get-clan-profile'
-import { getPlayerMembership } from './get-player-membership'
 import { prepareRefreshEffect } from './prepare-refresh-effect'
 import { publishProfile } from './publish-profile'
 import { publishRoster } from './publish-roster'
@@ -19,8 +18,6 @@ export function createPostgresClans(database: Database) {
     revokeRefreshEffect: (effect: ClanRefreshEffect) => revokeRefreshEffect(database, effect),
 
     getById: (clanId: number) => getClanProfile(database, clanId),
-
-    getPlayerMembership: (brawlhallaId: number) => getPlayerMembership(database, brawlhallaId),
 
     publishProfile: (
       profile: ClanProfileWrite,

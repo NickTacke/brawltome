@@ -1,13 +1,13 @@
 // the game itself, as WebAssembly, going on from its saved memory
-import { PAGE_BYTES } from './block-map'
 import { GameStopped } from './game-stopped'
-import type { Pack } from './pack'
-import type { FetchPiece, PagedMemory } from './paged-memory'
-import { createPagedMemory } from './paged-memory'
+import type { SavedMemory } from './saved-memory'
+import { PAGE_BYTES, restoreMemory, saveMemory } from './saved-memory'
 
 type GameExports = {
   memory: WebAssembly.Memory
   malloc: (size: number) => number
+  // makes a saved memory ready to go on
+  room_open: () => void
   room_hold: (slot: number, buttons: number) => number
   room_step: (steps: number) => number
   room_damage: (slot: number, damage: number) => number
@@ -26,12 +26,20 @@ export type StartedModule = {
   setWeapon: (slot: number, weapon: string) => void
   // what the game wrote about the step
   step: () => string
-  add: (pack: Pack) => void
-  addSome: (forMs: number) => void
   close: () => void
 }
 
-const functionNames = ['malloc', 'room_hold', 'room_step', 'room_damage', 'room_weapon', 'room_look', 'room_text']
+const functionNames = [
+  'malloc',
+  'room_open',
+  'room_hold',
+  'room_step',
+  'room_damage',
+  'room_weapon',
+  'room_look',
+  'room_text',
+]
+
 // what it grows by at a time
 const growBytes = 64 * 1_048_576
 const noSuchFile = -44
@@ -59,11 +67,8 @@ function writeClock(memory: WebAssembly.Memory, address: number): number {
   return 0
 }
 
-type Host = { memory: () => WebAssembly.Memory; miss: (address: number, length: number) => void }
-
-function importsFor(module: WebAssembly.Module, { memory, miss }: Host): WebAssembly.Imports {
+function importsFor(module: WebAssembly.Module, memory: () => WebAssembly.Memory): WebAssembly.Imports {
   const known: Record<string, WebAssembly.ImportValue> = {
-    miss,
     emscripten_resize_heap: (wantedBytes: number) => grow(memory(), wantedBytes),
     clock_time_get: (_clock: number, _precision: bigint, address: number) => writeClock(memory(), address),
     // it looks for files it does without
@@ -84,48 +89,50 @@ function importsFor(module: WebAssembly.Module, { memory, miss }: Host): WebAsse
   return imports
 }
 
-async function instantiate(module: WebAssembly.Module, save: Pack, fetchPiece: FetchPiece) {
+async function instantiate(module: WebAssembly.Module, saved: SavedMemory): Promise<GameExports> {
   // the module needs its imports first, and they need its memory
-  const host: { game?: GameExports; paged?: PagedMemory } = {}
+  const host: { memory?: WebAssembly.Memory } = {}
 
   const memory = () => {
-    if (!host.game) {
+    if (!host.memory) {
       throw new Error('the game used its memory before it had any')
     }
 
-    return host.game.memory
+    return host.memory
   }
 
-  const miss = (address: number, length: number) => host.paged?.miss(address, length)
-  const { exports } = await WebAssembly.instantiate(module, importsFor(module, { memory, miss }))
+  const { exports } = await WebAssembly.instantiate(module, importsFor(module, memory))
 
   if (!isGame(exports)) {
     throw new Error('this is not the module of a game')
   }
 
-  exports.memory.grow(save.pages - exports.memory.buffer.byteLength / PAGE_BYTES)
+  const missingPages = saved.pages - exports.memory.buffer.byteLength / PAGE_BYTES
 
-  const paged = createPagedMemory(exports.memory, save, fetchPiece)
+  host.memory = exports.memory
+  exports.memory.grow(Math.max(missingPages, 0))
+  restoreMemory(exports.memory, saved)
 
-  host.game = exports
-  host.paged = paged
-  paged.fill(true)
-
-  return { game: exports, paged }
+  return exports
 }
 
-type Running = Awaited<ReturnType<typeof instantiate>>
-
-function textAt({ paged }: Running, address: number): string {
-  const memory = paged.bytes()
+function textAt(game: GameExports, address: number): string {
+  const memory = new Uint8Array(game.memory.buffer)
   const start = address >>> 0
 
   return new TextDecoder().decode(memory.subarray(start, memory.indexOf(0, start)))
 }
 
+// what the game says went wrong
+function throwIfFailed(game: GameExports, result: number): void {
+  if (result !== 0) {
+    throw new Error(textAt(game, game.room_text()))
+  }
+}
+
 // the game takes no more steps once its match is over. whatever else it stops with is a crash
-function isMatchOver(running: Running): boolean {
-  const why = textAt(running, running.game.room_text())
+function isMatchOver(game: GameExports): boolean {
+  const why = textAt(game, game.room_text())
 
   if (!why.startsWith(matchOverText)) {
     throw new Error(why)
@@ -134,17 +141,18 @@ function isMatchOver(running: Running): boolean {
   return true
 }
 
-export async function startModule(
-  module: WebAssembly.Module,
-  save: Pack,
-  fetchPiece: FetchPiece,
-): Promise<StartedModule> {
+export async function startModule(module: WebAssembly.Module, saved: SavedMemory): Promise<StartedModule> {
   const held = new Map<number, number>()
-  let rest: Pack | undefined
-  let current: Running | GameStopped = await instantiate(module, save, fetchPiece)
+  const first = await instantiate(module, saved)
+  let current: GameExports | GameStopped = first
+
+  first.room_open()
+
+  // opening takes longer than putting back what it left
+  let opened: SavedMemory | undefined = saveMemory(first.memory)
 
   // whatever goes wrong inside the game leaves it halfway through something, so nothing is asked of it after
-  const inGame = <Value>(ask: (running: Running) => Value): Value => {
+  const inGame = <Value>(ask: (game: GameExports) => Value): Value => {
     if (current instanceof GameStopped) {
       throw current
     }
@@ -154,72 +162,70 @@ export async function startModule(
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error)
 
-      current = new GameStopped('crashed', `the game crashed: ${why}`, { cause: error })
+      // without the error itself, which would keep the whole memory of the crashed game
+      current = new GameStopped('crashed', `the game crashed: ${why}`)
       throw current
     }
   }
 
-  const throwIfClosed = () => {
-    if (current instanceof GameStopped && current.reason === 'closed') {
-      throw current
+  const whenOpen = (): SavedMemory => {
+    if (!opened) {
+      throw new GameStopped('closed', 'the game was closed')
     }
+
+    return opened
   }
 
   return {
     restore: () => {
-      inGame(({ paged }) => paged.fill(false))
+      inGame(({ memory }) => restoreMemory(memory, whenOpen()))
       held.clear()
     },
     restart: async () => {
-      throwIfClosed()
+      const saved = whenOpen()
 
-      const next = await instantiate(module, save, fetchPiece)
+      // the old one goes first, as a computer may not have the memory for two
+      current = new GameStopped('crashed', 'the game has yet to start again')
 
-      throwIfClosed()
+      const next = await instantiate(module, saved)
+
+      // it may have been closed meanwhile
+      whenOpen()
       current = next
       held.clear()
-
-      if (rest) {
-        next.paged.add(rest)
-      }
     },
     // the game is told of a change only, as it is by a real player's keys
     hold: (slot, buttons) => {
       if (held.get(slot) !== buttons) {
-        inGame(({ game }) => game.room_hold(slot, buttons))
+        inGame((game) => game.room_hold(slot, buttons))
         held.set(slot, buttons)
       }
     },
     setDamage: (slot, damage) => {
-      inGame(({ game }) => game.room_damage(slot, damage))
+      inGame((game) => throwIfFailed(game, game.room_damage(slot, damage)))
     },
     setWeapon: (slot, weapon) => {
       const name = new TextEncoder().encode(`${weapon}\0`)
 
-      inGame(({ game, paged }) => {
+      inGame((game) => {
         const address = game.malloc(name.length) >>> 0
 
-        paged.bytes().set(name, address)
-        game.room_weapon(slot, address)
+        new Uint8Array(game.memory.buffer).set(name, address)
+        throwIfFailed(game, game.room_weapon(slot, address))
       })
     },
     step: () => {
-      const isOver = inGame((running) => running.game.room_step(1) !== 0 && isMatchOver(running))
+      const isOver = inGame((game) => game.room_step(1) !== 0 && isMatchOver(game))
 
       if (isOver) {
         throw new GameStopped('over', 'the match is over')
       }
 
-      return inGame((running) => textAt(running, running.game.room_look()))
+      return inGame((game) => textAt(game, game.room_look()))
     },
-    add: (pack) => {
-      rest = pack
-      inGame(({ paged }) => paged.add(pack))
-    },
-    addSome: (forMs) => inGame(({ paged }) => paged.addSome(forMs)),
     close: () => {
+      opened = undefined
       current = new GameStopped('closed', 'the game was closed')
-      rest = undefined
     },
   }
 }

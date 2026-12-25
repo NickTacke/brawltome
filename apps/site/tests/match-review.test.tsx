@@ -106,7 +106,7 @@ describe('the review card', () => {
   test('writes the hits in order in community notation', () => {
     const markup = renderToStaticMarkup(<HitString moment={momentOf('duel-a', 'punish-2')} />)
 
-    expect(textOf(markup)).toBe('nlight 15 → nair 16')
+    expect(textOf(markup)).toBe('nLight 15 → nAir 16')
   })
 
   test('a KO stop reads like a line of a game review', () => {
@@ -122,7 +122,7 @@ describe('the review card', () => {
     )
 
     expect(textOf(renderToStaticMarkup(card))).toBe(
-      '3 of 12 KO 30 Player A hit by Player B slight 14 → rec 16 Caught mid unarmed slight · Off the top at 187',
+      '3 of 12 KO 30 Player A hit by Player B sLight 14 → Rec 16 Caught mid unarmed sLight · Off the top at 187',
     )
   })
 
@@ -139,7 +139,7 @@ describe('the review card', () => {
     )
 
     expect(textOf(renderToStaticMarkup(card))).toBe(
-      '1 of 1 Early KO Player B sent out by Player C greatsword dsig · Off the bottom at 94',
+      '1 of 1 Early KO Player B sent out by Player C greatsword dSig · Off the bottom at 94',
     )
   })
 

@@ -1,6 +1,8 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { PlayerLookup } from '../components/lookup/PlayerLookup'
 import { usePlayerLookup } from '../components/lookup/use-player-lookup'
+import { LoadError } from '../components/page-message/LoadError'
+import { NotFoundMessage } from '../components/page-message/NotFound'
 import { PlayerPage as PlayerProfile } from '../components/player/PlayerPage'
 import { usePlayerView } from '../components/player/use-player-view'
 import { RefreshChallenge } from '../components/refresh/RefreshChallenge'
@@ -55,30 +57,11 @@ export const Route = createFileRoute('/player/$id')({
 })
 
 function PlayerNotFound() {
-  return (
-    <div className="py-16">
-      <h1 className="text-heading font-semibold">Player not found</h1>
-      <p className="mt-2 text-soft">Check the player id, or search for the player by name.</p>
-    </div>
-  )
+  return <NotFoundMessage title="Player not found" detail="Check the ID, or search for the player by name." />
 }
 
-// a fixed message, the error itself is for the server log
 function PlayerLoadError() {
-  const { id } = Route.useParams()
-
-  return (
-    <div className="py-16">
-      <h1 className="text-heading font-semibold">This player couldn't be loaded</h1>
-      <p className="mt-2 text-soft">Something went wrong on our side. It's usually back in a moment.</p>
-      <a
-        href={`/player/${encodeURIComponent(id)}`}
-        className="mt-4 inline-block text-primary underline underline-offset-4"
-      >
-        Try again
-      </a>
-    </div>
-  )
+  return <LoadError title="This player couldn't be loaded" />
 }
 
 const countView = (playerId: number) => recordPlayerView({ data: playerId })

@@ -41,13 +41,3 @@ export interface ActorAdmission {
   admitActorOnce(actor: AdmissionActor): Promise<ActorAdmissionResult>
   hasActorReservation(reservationKey: string): Promise<boolean>
 }
-
-export interface SourceAdmission {
-  admitSource(input: {
-    domain: SourceDomain
-    reservationKey: string
-    units: number
-    caller?: SourceCaller
-  }): Promise<SourceAdmissionResult>
-  pauseSource(domain: SourceDomain, retryAfterSeconds: number): Promise<void>
-}

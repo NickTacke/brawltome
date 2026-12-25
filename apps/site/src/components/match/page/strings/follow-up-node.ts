@@ -6,7 +6,7 @@ export type FollowUpNode = {
   key: string
   // the game's name for the weapon held, such as `RocketLance`
   weapon: string
-  // the move as players write it, such as `nlight`
+  // the move as players write it, such as `nLight`
   code: string
   tries: number
   landed: number

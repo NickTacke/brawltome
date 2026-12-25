@@ -1,7 +1,6 @@
 import { CAREER_FRESHNESS_SECONDS } from '../domain/career-profile'
 import { RANKED_FRESHNESS_SECONDS } from '../domain/ranked-profile'
-
-export type PlayerRefreshSection = 'ranked' | 'stats'
+import type { PlayerRefreshSection } from '../jobs/interactive-player-refresh-contract'
 
 export type PlayerRefreshPlan = {
   staleSections: PlayerRefreshSection[]
@@ -13,14 +12,8 @@ type StoredSections = {
   career: { lastSuccessAt: Date | null; snapshotSource: string | null } | null
 }
 
-function toEpochMs(value: Date | string | null | undefined): number {
-  if (!value) {
-    return 0
-  }
-
-  const milliseconds = new Date(value).getTime()
-
-  return Number.isFinite(milliseconds) ? milliseconds : 0
+function toEpochMs(value: Date | null | undefined): number {
+  return value?.getTime() ?? 0
 }
 
 function isMissingOrOlderThan(value: Date | null | undefined, maxAgeSeconds: number, now: number): boolean {

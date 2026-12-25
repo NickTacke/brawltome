@@ -1,10 +1,9 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import type { TransitionResult } from '../model'
 import { deadLetterReservation, reservationExpiredFailure, reservationFailure } from './reservation-failure'
 import { operations } from './tables'
-import type { Transaction } from './transaction'
 import { notifyWakeup } from './wakeup'
 
 function ofKinds(kinds: readonly string[]): SQL {

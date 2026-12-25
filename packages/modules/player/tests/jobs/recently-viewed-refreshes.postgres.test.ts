@@ -5,9 +5,9 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { reserveInteractivePlayerRefresh } from '../../jobs/player-refresh-reservation'
+import { activeBackgroundPlayerRefreshes } from '../../jobs/active-player-refreshes'
+import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
 import {
-  activeRecentlyViewedRefreshes,
   enqueueRecentlyViewedRefreshes,
   recentFreshnessAttempts,
   refreshRequestDemand,
@@ -132,7 +132,7 @@ describe('Recently viewed freshness operations', () => {
 
       expect(await enqueueRecentlyViewedRefreshes(database, [20, 21, 30])).toEqual([20, 21])
       expect(await enqueueRecentlyViewedRefreshes(database, [20])).toEqual([])
-      expect(await activeRecentlyViewedRefreshes(database)).toBe(2)
+      expect(await activeBackgroundPlayerRefreshes(database)).toBe(2)
 
       const [row] = await control<Array<{ work_class: string; payload: unknown; resource_key: string }>>`
         SELECT work_class, payload, resource_key FROM queue.operations
@@ -175,11 +175,11 @@ describe('Recently viewed freshness operations', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      const activeBefore = await activeRecentlyViewedRefreshes(database)
+      const activeBefore = await activeBackgroundPlayerRefreshes(database)
 
       expect(await enqueueRecentlyViewedRefreshes(database, [50])).toEqual([50])
 
-      const reservation = await reserveInteractivePlayerRefresh(database, {
+      const reservation = await createPlayerRefreshReservations(database).reserveInteractivePlayerRefresh({
         brawlhallaId: 50,
         dedupeKey: 'player:50:visit',
         operationKey: `player:50:${randomUUID()}`,
@@ -206,7 +206,7 @@ describe('Recently viewed freshness operations', () => {
       `
 
       expect(unchanged.work_class).toBe('primary-monitoring')
-      expect(await activeRecentlyViewedRefreshes(database)).toBe(activeBefore + 1)
+      expect(await activeBackgroundPlayerRefreshes(database)).toBe(activeBefore + 1)
     } finally {
       await control.end()
     }
