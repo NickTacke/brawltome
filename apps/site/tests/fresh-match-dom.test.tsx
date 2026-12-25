@@ -1,23 +1,16 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:test'
 import type { MatchDetailContract } from '@brawltome/contracts'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { useFreshMatch } from '../src/components/match/use-fresh-match'
+import { installDom } from './dom'
 import { matchDetailOf } from './match-fixtures'
 
 let root: Root
 let container: HTMLElement
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 beforeEach(() => {
   jest.useFakeTimers()

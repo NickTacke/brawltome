@@ -1,6 +1,7 @@
 // the replay api's timeline (GET /v1/replays/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
+import type { AnimationRun } from './animation.ts'
 import { keepTurning } from './falling-items.ts'
 import { hurtboxTracksOf } from './hurtboxes.ts'
 import { motionTracksOf } from './motion.ts'
@@ -10,8 +11,6 @@ import type { LineObject, Timeline } from './timeline.ts'
 import type { LevelTint } from './tint.ts'
 
 type Series<Value> = Array<[number, Value]>
-
-type AnimationRun = [number, number | null, number, number]
 
 export type AnimationName = { class: string; name: string }
 

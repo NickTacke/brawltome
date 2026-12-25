@@ -14,62 +14,35 @@ import {
   playerNameVerificationContract,
   readPlayerConfig,
 } from '@brawltome/player'
-import { playerTestModules } from '@brawltome/player/testing'
+import { playerFactsById, playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
-import { testJobContract } from '@brawltome/queue/testing'
+import { testAdmission, testJobContract } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import { createTelemetry } from '@brawltome/telemetry'
-import postgres from 'postgres'
 import { runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
-let control: ReturnType<typeof postgres>
-let connectionString = ''
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_name_verification',
     modules: [...playerTestModules, requestAdmissionModule],
   })
-
-  connectionString = database.connectionString
-  control = postgres(connectionString, { max: 1, onnotice: () => {} })
 }, 30_000)
 
 afterAll(async () => {
-  await control?.end()
   await database?.drop()
 })
 
 async function seed(brawlhallaId: number, v0Name: string, boardName: string) {
-  await control`
+  await database.sql`
     INSERT INTO players.ranked_profiles
       (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
     VALUES (${brawlhallaId}, ${v0Name}, '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z', 'EU', 2000, 2100,
       'Diamond', 1, 2)
   `
 
-  await control`
+  await database.sql`
     INSERT INTO players.leaderboard_name_observations (brawlhalla_id, player_name, observed_at)
     VALUES (${brawlhallaId}, ${boardName}, clock_timestamp() - interval '1 minute')
   `
@@ -148,7 +121,7 @@ describe('Player name verification through durable operations', () => {
     expect(await accounts.demand.readPlayerIds()).toEqual([502])
     expect(await planner.tick()).toBe(3)
     // a profile visit refreshes 503 through the normal ranked path before its verification runs
-    await control`UPDATE players.ranked_profiles SET last_success_at = clock_timestamp() WHERE brawlhalla_id = 503`
+    await database.sql`UPDATE players.ranked_profiles SET last_success_at = clock_timestamp() WHERE brawlhalla_id = 503`
 
     // interactive work keeps its reserved slot ahead of queued verifications
     await operations.accept({
@@ -160,7 +133,7 @@ describe('Player name verification through durable operations', () => {
       provenance: { source: 'test' },
     })
 
-    const first = await operations.claim('probe', 10_000, admission)
+    const first = await operations.claim('probe', 10_000, testAdmission)
 
     expect(first?.workClass).toBe('interactive')
     if (first) {
@@ -188,7 +161,7 @@ describe('Player name verification through durable operations', () => {
       runOneWithJobs(operations, 'worker', {
         leaseMs: 10_000,
         retryDelayMs: 1,
-        admission,
+        admission: testAdmission,
         sourceAdmission,
         jobs: [createPlayerNameVerificationJob({ verifyName: execute })],
       })
@@ -199,9 +172,13 @@ describe('Player name verification through durable operations', () => {
     expect(await run()).toBe(false)
 
     expect(v0Calls.toSorted((left, right) => left - right)).toEqual([501, 502])
-    expect((await sourceAdmission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
 
-    const outcomes = await control<Array<{ brawlhalla_id: number; outcome: string }>>`
+    expect((await sourceAdmission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 2, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 0, limit: 180 },
+    ])
+
+    const outcomes = await database.sql<Array<{ brawlhalla_id: number; outcome: string }>>`
       SELECT brawlhalla_id, outcome FROM players.name_verifications ORDER BY brawlhalla_id
     `
 
@@ -211,13 +188,13 @@ describe('Player name verification through durable operations', () => {
       { brawlhalla_id: 503, outcome: 'confirmed_stale' },
     ])
 
-    const statuses = await control<Array<{ status: string }>>`
+    const statuses = await database.sql<Array<{ status: string }>>`
       SELECT status FROM queue.operations WHERE kind = 'player-name-verification'
     `
 
     expect(statuses.map(({ status }) => status)).toEqual(['succeeded', 'succeeded', 'succeeded'])
 
-    const facts = new Map((await discovery.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
+    const facts = await playerFactsById(discovery)
 
     expect(facts.get(501)?.name).toBe('New A')
     expect(facts.get(502)).toMatchObject({ name: 'Old B', aliases: ['Cached B'] })

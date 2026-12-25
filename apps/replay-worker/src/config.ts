@@ -84,15 +84,7 @@ export function readArtFormat(animsPath: string): number | null {
     return null
   }
 
-  const formatPath = join(animsPath, 'src', 'format.ts')
-
-  if (!existsSync(formatPath)) {
-    return null
-  }
-
-  const format = /^export const FORMAT = (\d+);?$/m.exec(readFileSync(formatPath, 'utf8'))?.[1]
-
-  return format === undefined ? null : Number(format)
+  return readFormatConstant(animsPath, 'FORMAT')
 }
 
 // null for a bundle from before render --sets, predraw merge and the effects drawn ahead, whose worker then gets no
@@ -105,13 +97,18 @@ export function readSetFormat(animsPath: string): number | null {
     return null
   }
 
+  return readFormatConstant(animsPath, 'SET_FORMAT')
+}
+
+function readFormatConstant(animsPath: string, name: 'FORMAT' | 'SET_FORMAT'): number | null {
   const formatPath = join(animsPath, 'src', 'format.ts')
 
   if (!existsSync(formatPath)) {
     return null
   }
 
-  const format = /^export const SET_FORMAT = (\d+);?$/m.exec(readFileSync(formatPath, 'utf8'))?.[1]
+  const constant = new RegExp(`^export const ${name} = (\\d+);?$`, 'm')
+  const format = constant.exec(readFileSync(formatPath, 'utf8'))?.[1]
 
   return format === undefined ? null : Number(format)
 }

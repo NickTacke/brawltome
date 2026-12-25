@@ -13,8 +13,6 @@ import { esportsSetsBackfillContract } from './esports-sets-backfill-contract'
 import type { EsportsJobDependencies } from './run-esports-job'
 import { runEsportsJob } from './run-esports-job'
 
-export type EsportsSetsBackfillJobDependencies = EsportsJobDependencies
-
 type EventToFetch = { brawlhallaId: number; brawltoolsPlayerId: number; tournamentId: string }
 
 // this many events in a row finding brawltools down or not answering means it is down, not that one event is broken
@@ -53,7 +51,7 @@ async function fetchEvent(logger: ModuleLogger, client: BrawltoolsClient, event:
 
 // the outage, if brawltools was down for this event
 async function backfillEvent(
-  dependencies: EsportsSetsBackfillJobDependencies,
+  dependencies: EsportsJobDependencies,
   client: BrawltoolsClient,
   event: EventToFetch,
 ): Promise<Error | null> {
@@ -76,7 +74,7 @@ async function listEventsToFetch(database: Database, brawlhallaId: number) {
 // each event is saved as soon as it is fetched, so a backfill cut short keeps what it got and a rerun goes on from
 // there; an outage is thrown once the rest are done, so the job counts one failed refresh for the run
 async function backfillSets(
-  dependencies: EsportsSetsBackfillJobDependencies,
+  dependencies: EsportsJobDependencies,
   client: BrawltoolsClient,
   brawlhallaId: number,
   leaseLost: AbortSignal,
@@ -111,7 +109,7 @@ async function backfillSets(
 }
 
 export function createEsportsSetsBackfillJob(
-  dependencies: EsportsSetsBackfillJobDependencies,
+  dependencies: EsportsJobDependencies,
 ): JobDefinition<EsportsSetsBackfillPayload> {
   return defineJob<EsportsSetsBackfillPayload>({
     ...esportsSetsBackfillContract,

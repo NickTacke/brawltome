@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createPostgresAccounts } from '../index'
@@ -158,4 +158,42 @@ describe('Primary Player PostgreSQL', () => {
     expect(immutableError).toBeInstanceOf(Error)
     expect((immutableError as Error).message).toContain('immutable')
   }, 10_000)
+
+  test('a failed attempt stays failed when another run finds the player', async () => {
+    const { account } = await runtime.accounts.signInWithDiscord({
+      providerAccountId: 'discord-failed',
+      displayName: 'Ada',
+      avatarHash: null,
+    })
+
+    const attempt = await runtime.accounts.beginPrimaryPlayerVerification({
+      accountId: account.id,
+      steamId: 'steam-failed',
+      idempotencyKey: 'nonce-failed',
+    })
+
+    const evidence = {
+      brawlhallaId: 4242,
+      name: 'Ada',
+      checkedAt: new Date('2026-08-10T10:01:00.000Z'),
+      source: 'brawlhalla-v0-steam-search' as const,
+    }
+
+    // the attempt fails in one run while another run is still looking the player up
+    const overtaken = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, {
+      resolve: async () => {
+        await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: async () => null })
+
+        return evidence
+      },
+    })
+
+    const resolveAgain = mock(async () => evidence)
+    const replayed = await runtime.accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: resolveAgain })
+
+    expect(overtaken.status).toBe('failed')
+    expect(replayed).toEqual(overtaken)
+    expect(resolveAgain).not.toHaveBeenCalled()
+    expect((await runtime.accounts.getPrimaryPlayerVerificationState(account.id)).primaryPlayer).toBeNull()
+  })
 })

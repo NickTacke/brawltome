@@ -6,6 +6,7 @@ import { sessionLabel } from '../src/components/matches/list/session-label'
 import { recordOf, sessionsOf } from '../src/components/matches/list/sessions'
 import { sittingsOf } from '../src/components/matches/list/sittings'
 import type { ListMatch } from '../src/components/matches/matches-model'
+import { matchPlayer, matchSummary } from './match-summary'
 
 type Player = ListMatch['players'][number]
 
@@ -13,40 +14,11 @@ const minute = 60_000
 const you = 7
 
 function playerOf(slot: number, team: number, isWinner: boolean, extra: Partial<Player> = {}): Player {
-  return {
-    slot,
-    brawlhallaId: slot,
-    name: `player ${slot}`,
-    team,
-    legendId: 1,
-    legendName: 'Kor',
-    legendKey: 'kor',
-    kos: 0,
-    deaths: isWinner ? 1 : 3,
-    damageDealt: 100 * slot,
-    score: null,
-    isWinner,
-    ...extra,
-  }
+  return matchPlayer(slot, { slot, team, isWinner, damageDealt: 100 * slot, ...extra })
 }
 
 function matchOf(id: string, parsedAt: string, players: Player[], extra: Partial<ListMatch> = {}): ListMatch {
-  return {
-    id,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 180_000,
-    parsedAt,
-    mapPictureUrl: null,
-    players,
-    ...extra,
-  }
+  return matchSummary(id, players, { durationMs: 180_000, parsedAt, ...extra })
 }
 
 function afterNoon(minutesIn: number): string {

@@ -187,12 +187,13 @@ describe('Accounts', () => {
 
   test('uses an exact seven-day session-extension boundary', async () => {
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000
 
-    for (const { deltaMs, extended } of [
-      { deltaMs: -1, extended: true },
-      { deltaMs: 0, extended: false },
-      { deltaMs: 1, extended: false },
-    ] as const) {
+    for (const { deltaMs, expiresInMs } of [
+      { deltaMs: -1, expiresInMs: thirtyDaysMs },
+      { deltaMs: 0, expiresInMs: sevenDaysMs },
+      { deltaMs: 1, expiresInMs: sevenDaysMs + 1 },
+    ]) {
       const state = makeStore()
       const accounts = makeAccounts(state.store)
 
@@ -206,7 +207,10 @@ describe('Accounts', () => {
 
       session.expiresAt = new Date(now.getTime() + sevenDaysMs + deltaMs)
 
-      expect(await accounts.authenticate('raw-session-token')).toMatchObject({ status: 'signedIn', extended })
+      expect(await accounts.authenticate('raw-session-token')).toMatchObject({
+        status: 'signedIn',
+        expiresAt: new Date(now.getTime() + expiresInMs),
+      })
     }
   })
 
@@ -232,7 +236,6 @@ describe('Accounts', () => {
     }
 
     expect(result.account).toMatchObject({ id: ACCOUNT_ID, displayName: 'Ada', avatarUrl: null })
-    expect(result.extended).toBe(true)
     expect(result.expiresAt.toISOString()).toBe('2026-09-08T18:00:00.000Z')
   })
 
@@ -240,7 +243,7 @@ describe('Accounts', () => {
     const state = makeStore()
     const accounts = makeAccounts(state.store)
 
-    await accounts.signInWithDiscord({
+    const { expiresAt } = await accounts.signInWithDiscord({
       providerAccountId: 'discord-42',
       displayName: 'Ada',
       avatarHash: null,
@@ -248,7 +251,7 @@ describe('Accounts', () => {
 
     const result = await accounts.authenticate('raw-session-token')
 
-    expect(result).toMatchObject({ status: 'signedIn', extended: false })
+    expect(result).toMatchObject({ status: 'signedIn', expiresAt })
   })
 
   test('sign-out revokes known sessions and is idempotent for unknown tokens', async () => {

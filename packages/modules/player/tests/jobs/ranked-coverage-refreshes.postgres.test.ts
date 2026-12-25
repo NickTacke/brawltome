@@ -2,34 +2,15 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import { interactivePlayerRefreshContract } from '../../index'
 import { activeBackgroundPlayerRefreshes, activeInteractivePlayerRefreshes } from '../../jobs/active-player-refreshes'
-import { reserveInteractivePlayerRefresh } from '../../jobs/player-refresh-reservation'
+import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
 import { enqueueRankedCoverageRefresh, recentRankedCoverageAttempts } from '../../jobs/ranked-coverage-refreshes'
 import { enqueueRecentlyViewedRefreshes } from '../../jobs/recently-viewed-refreshes'
 import { playerTestModules } from '../test-modules'
 
 let database: TestDatabase
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'ranked_coverage', modules: playerTestModules })
@@ -49,7 +30,7 @@ describe('ranked coverage operations', () => {
     expect(await enqueueRankedCoverageRefresh(database, 100)).toBe(true)
     expect(await enqueueRankedCoverageRefresh(database, 100)).toBe(false)
 
-    const lease = await operations.claim('worker', 1_000, admission)
+    const lease = await operations.claim('worker', 1_000, testAdmission)
 
     expect(lease).toMatchObject({
       kind: 'interactive-player-refresh',
@@ -58,7 +39,7 @@ describe('ranked coverage operations', () => {
       provenance: { source: 'ranked-coverage' },
     })
 
-    await expect(enqueueRankedCoverageRefresh(database, 0)).rejects.toThrow('player 0')
+    await expect(enqueueRankedCoverageRefresh(database, 0)).rejects.toThrow('brawlhallaId must be a positive integer')
   })
 
   test('counts background refreshes of every cohort, apart from interactive ones', async () => {
@@ -83,7 +64,7 @@ describe('ranked coverage operations', () => {
   test('stops counting a visitor reservation once its admission window has passed', async () => {
     const before = await activeInteractivePlayerRefreshes(database)
 
-    const reservation = await reserveInteractivePlayerRefresh(database, {
+    const reservation = await createPlayerRefreshReservations(database).reserveInteractivePlayerRefresh({
       brawlhallaId: 250,
       dedupeKey: 'player:250:visit',
       operationKey: 'player:250:visit',

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { legendAvatarUrl } from '../src/components/guild/legend-avatar-url'
-import { defaultLegendSort, sortLegends, sortWeapons } from '../src/components/player/roster-sort'
+import { sortLegends, sortWeapons } from '../src/components/player/roster-sort'
 import type { CareerLegend, RankedLegend, WeaponStats } from '../src/components/player/weapon-stats'
 
 function legend(legendId: number, overrides: Partial<CareerLegend> = {}): CareerLegend {
@@ -31,10 +31,6 @@ function weapon(name: string, overrides: Partial<WeaponStats> = {}): WeaponStats
 const noRanked = new Map<number, RankedLegend>()
 
 describe('sortLegends', () => {
-  test('opens on elo', () => {
-    expect(defaultLegendSort).toBe('elo')
-  })
-
   test('level sorts by xp, so two level 100 legends still have an order', () => {
     const legends = [legend(1, { level: 100, xp: 2000 }), legend(2, { level: 100, xp: 3000 })]
 

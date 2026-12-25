@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
@@ -7,7 +7,6 @@ import type { OperationProvenance, ReserveInteractiveRefreshResult, WorkClass } 
 import { readActiveOperation } from './find-operations'
 import { deadLetterReservation, reservationExpiredFailure } from './reservation-failure'
 import { operations } from './tables'
-import type { Transaction } from './transaction'
 
 export type ReserveForAdmissionInput<Payload> = {
   job: JobContract<Payload>

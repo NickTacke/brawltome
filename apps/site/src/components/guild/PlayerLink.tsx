@@ -11,8 +11,7 @@ export function PlayerLink({
   children: ReactNode
 }) {
   return (
-    // a roster has dozens of rows, and each preloaded player page is six internal reads
-    <Link to="/player/$id" params={{ id: String(playerId) }} preload={false} className={className}>
+    <Link to="/player/$id" params={{ id: String(playerId) }} className={className}>
       {children}
     </Link>
   )

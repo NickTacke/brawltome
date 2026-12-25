@@ -4,10 +4,11 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import postgres from 'postgres'
-import { reserveInteractivePlayerRefresh } from '../../jobs/player-refresh-reservation'
+import { activeBackgroundPlayerRefreshes } from '../../jobs/active-player-refreshes'
+import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
 import {
-  activeRecentlyViewedRefreshes,
   enqueueRecentlyViewedRefreshes,
   recentFreshnessAttempts,
   refreshRequestDemand,
@@ -16,26 +17,6 @@ import { takeOverPlayerRefresh } from '../../jobs/visitor-refresh-takeover'
 
 let database: TestDatabase
 let connectionString = ''
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'freshness_operations', modules: [queueModule] })
@@ -132,7 +113,7 @@ describe('Recently viewed freshness operations', () => {
 
       expect(await enqueueRecentlyViewedRefreshes(database, [20, 21, 30])).toEqual([20, 21])
       expect(await enqueueRecentlyViewedRefreshes(database, [20])).toEqual([])
-      expect(await activeRecentlyViewedRefreshes(database)).toBe(2)
+      expect(await activeBackgroundPlayerRefreshes(database)).toBe(2)
 
       const [row] = await control<Array<{ work_class: string; payload: unknown; resource_key: string }>>`
         SELECT work_class, payload, resource_key FROM queue.operations
@@ -151,7 +132,7 @@ describe('Recently viewed freshness operations', () => {
         WHERE work_class = 'interactive'
       `
 
-      const lease = await operations.claim('worker', 1_000, admission)
+      const lease = await operations.claim('worker', 1_000, testAdmission)
 
       expect(lease).toMatchObject({
         kind: 'interactive-player-refresh',
@@ -175,11 +156,11 @@ describe('Recently viewed freshness operations', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      const activeBefore = await activeRecentlyViewedRefreshes(database)
+      const activeBefore = await activeBackgroundPlayerRefreshes(database)
 
       expect(await enqueueRecentlyViewedRefreshes(database, [50])).toEqual([50])
 
-      const reservation = await reserveInteractivePlayerRefresh(database, {
+      const reservation = await createPlayerRefreshReservations(database).reserveInteractivePlayerRefresh({
         brawlhallaId: 50,
         dedupeKey: 'player:50:visit',
         operationKey: `player:50:${randomUUID()}`,
@@ -206,7 +187,7 @@ describe('Recently viewed freshness operations', () => {
       `
 
       expect(unchanged.work_class).toBe('primary-monitoring')
-      expect(await activeRecentlyViewedRefreshes(database)).toBe(activeBefore + 1)
+      expect(await activeBackgroundPlayerRefreshes(database)).toBe(activeBefore + 1)
     } finally {
       await control.end()
     }

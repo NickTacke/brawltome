@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
@@ -7,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { shownOnStage } from '../src/components/match/stage/StageControls'
 import { StageFrame } from '../src/components/match/stage/StageFrame'
 import { useStageControls } from '../src/components/match/stage/use-stage-controls'
+import { installDom } from './dom'
 
 const ignore = () => undefined
 const pageScreen = { isOn: false, isOverlay: false, exit: ignore, toggle: ignore }
@@ -15,14 +15,7 @@ const filledScreen = { ...pageScreen, isOn: true }
 let root: Root
 let container: HTMLElement
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 afterEach(async () => {
   await act(async () => root.unmount())

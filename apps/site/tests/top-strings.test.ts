@@ -19,8 +19,6 @@ function openingOf(index: number, codes: string[], damage: number): StoryOpening
     startMs,
     endMs: startMs + 1000,
     damage,
-    cause: 'clean',
-    startStep: 0,
     damageFrom: 0,
     hits: codes.map((code, place) => ({ code, weapon: 'Sword', damage: 0, offsetMs: place * 500, isTrue: false })),
   }

@@ -2,10 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { call, ORPCError } from '@orpc/server'
+import { call } from '@orpc/server'
 import { createAccountProcedures } from '../api/procedures'
 import { createPostgresAccounts } from '../index'
 import { accountsTestModules } from '../testing'
+import { failureCode } from './failure-code'
 
 const dayMs = 24 * 60 * 60 * 1000
 const outsideCaller = { context: { isInternalCaller: false, visitorSessionToken: 'any' } }
@@ -41,20 +42,6 @@ async function setSessionExpiry(sessionToken: string, expiresAt: Date) {
   const sessionId = createHash('sha256').update(sessionToken).digest('hex')
 
   await database.sql`UPDATE accounts.sessions SET expires_at = ${expiresAt} WHERE id = ${sessionId}`
-}
-
-async function failureCode(work: Promise<unknown>): Promise<string> {
-  try {
-    await work
-  } catch (error) {
-    if (error instanceof ORPCError) {
-      return error.code
-    }
-
-    throw error
-  }
-
-  throw new Error('expected the call to fail')
 }
 
 async function verify(accountId: string, steamId: string, evidence: { brawlhallaId: number; name: string } | null) {

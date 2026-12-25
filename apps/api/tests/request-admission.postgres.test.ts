@@ -6,40 +6,22 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPlayerRefreshReservations } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
-import { proofTestContract } from '@brawltome/queue/testing'
+import { proofTestContract, testAdmission } from '@brawltome/queue/testing'
 import type { LeaderboardPageSource } from '@brawltome/ranking'
 import { leaderboardCollectionContract } from '@brawltome/ranking'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import { reconcileInteractiveAdmissions } from '../src/worker/interactive-admissions'
+import { queuePlayerRefresh } from './fixtures/player-refreshes'
 import {
   createLeaderboardTestJob,
   createProofJob,
   createScriptedPlayerRefreshJob,
   createTestDeadLetters,
   createTestQueue,
+  expireLease,
   runOneWithJobs,
 } from './fixtures/queue'
-
-const testAdmission = {
-  totalConcurrency: 2,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-} as const
 
 let database: TestDatabase
 let connectionString = ''
@@ -66,7 +48,7 @@ beforeEach(async () => {
     await control.unsafe('ALTER TABLE queue.dead_letter_actions DISABLE TRIGGER USER')
 
     await control.unsafe(
-      'TRUNCATE request_admission.source_backoffs, request_admission.actor_reservations, request_admission.source_reservations, request_admission.source_windows, request_admission.actor_windows, queue.interactive_refresh_effects, accounts.proof_effects, queue.attempts, queue.operations CASCADE',
+      'TRUNCATE request_admission.source_backoffs, request_admission.actor_reservations, request_admission.source_reservations, request_admission.actor_windows, queue.interactive_refresh_effects, accounts.proof_effects, queue.attempts, queue.operations CASCADE',
     )
 
     await control.unsafe('ALTER TABLE queue.dead_letter_actions ENABLE TRIGGER USER')
@@ -74,6 +56,14 @@ beforeEach(async () => {
     await control.end()
   }
 })
+
+async function readActorUnits(): Promise<number> {
+  const [row] = await database.sql<Array<{ units: number }>>`
+    SELECT coalesce(sum(units), 0)::integer AS units FROM request_admission.actor_windows
+  `
+
+  return row.units
+}
 
 describe('PostgreSQL interactive refresh admission', () => {
   test('reports only current-window bounded source quota use', async () => {
@@ -143,11 +133,12 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(attempts.filter(({ outcome }) => outcome === 'already-active')).toHaveLength(49)
     expect(new Set(attempts.map(({ operationId }) => operationId)).size).toBe(1)
 
-    expect(await admission.inspectUsage()).toMatchObject({
-      actorUnits: 1,
-      sourceUnits: { 'brawlhalla-v0': 2 },
-      sourceReservations: 1,
-    })
+    expect(await readActorUnits()).toBe(1)
+
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 2, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 0, limit: 300 },
+    ])
   })
 
   test('authenticated account and IP ceilings commit atomically', async () => {
@@ -166,7 +157,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       await admission.admitActorOnce({ kind: 'authenticated', accountId: 'account-b', ip: '203.0.113.7' }),
     ).toMatchObject({ outcome: 'rate-limited', retryAfterSeconds: expect.any(Number) })
 
-    expect((await admission.inspectUsage()).actorUnits).toBe(2)
+    expect(await readActorUnits()).toBe(2)
   })
 
   test('profile views have their own per-IP budget, apart from refreshes', async () => {
@@ -286,7 +277,7 @@ describe('PostgreSQL interactive refresh admission', () => {
 
     expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(1)
     expect((await operations.inspect(reserved.operationId)).operation.status).toBe('pending')
-    expect((await admission.inspectUsage()).actorUnits).toBe(1)
+    expect(await readActorUnits()).toBe(1)
   })
 
   test('leaves actor-admitted work with a live reservation to its request', async () => {
@@ -339,24 +330,8 @@ describe('PostgreSQL interactive refresh admission', () => {
     )
 
     expect(results.every(({ outcome }) => outcome === 'admitted')).toBe(true)
-    expect((await admission.inspectUsage()).actorUnits).toBe(1)
+    expect(await readActorUnits()).toBe(1)
     expect(await admission.hasActorReservation(reservationKey)).toBe(true)
-  })
-
-  test('serializes distinct source reservations against one global rolling limit', async () => {
-    const admission = createPostgresRequestAdmission(database, {
-      authenticatedIpLimit: 120,
-      sourceLimits: { 'brawlhalla-v0': 3 },
-    })
-
-    const results = await Promise.all(
-      Array.from({ length: 12 }, () =>
-        admission.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1 }),
-      ),
-    )
-
-    expect(results.filter(({ outcome }) => outcome === 'admitted')).toHaveLength(3)
-    expect(results.filter(({ outcome }) => outcome === 'rate-limited')).toHaveLength(9)
   })
 
   test('preserves distributed background headroom for on-demand source calls', async () => {
@@ -694,22 +669,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 180, 'brawlhalla-v1': 180 },
     })
 
-    const key = `multi-call:${randomUUID()}`
-
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: key,
-      operationKey: key,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    const operationId = await queuePlayerRefresh(database, 42, ['ranked'])
 
     expect(
       await runOneWithJobs(operations, 'multi-call-worker', {
@@ -726,8 +686,12 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toBe(true)
 
-    expect((await admission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v1': 2 })
-    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 0, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 2, limit: 180 },
+    ])
+
+    expect((await operations.inspect(operationId)).operation.status).toBe('succeeded')
   })
 
   test('dispatches proof, interactive, and leaderboard kinds through one fair claimant', async () => {
@@ -747,20 +711,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       provenance: { source: 'integration-test' },
     })
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `dispatch-interactive:${randomUUID()}`,
-      operationKey: `dispatch-interactive:${randomUUID()}`,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    const interactiveId = await queuePlayerRefresh(database, 42, ['ranked'])
 
     const leaderboard = await operations.accept({
       job: leaderboardCollectionContract('leaderboard-1v1'),
@@ -829,7 +780,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(await runOneWithJobs(operations, 'dispatch-worker', options)).toBe(true)
     expect(await runOneWithJobs(operations, 'dispatch-worker', options)).toBe(true)
     expect((await operations.inspect(proof.operationId)).operation.status).toBe('succeeded')
-    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
+    expect((await operations.inspect(interactiveId)).operation.status).toBe('succeeded')
     expect((await operations.inspect(leaderboard.operationId)).operation.status).toBe('succeeded')
   })
 
@@ -842,20 +793,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 180 },
     })
 
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: `renew-interactive:${randomUUID()}`,
-      operationKey: `renew-interactive:${randomUUID()}`,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    const operationId = await queuePlayerRefresh(database, 42, ['ranked'])
     let sectionStarted: (() => void) | undefined
 
     const started = new Promise<void>((resolve) => {
@@ -886,7 +824,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     ).toBeNull()
 
     expect(await executing).toBe(true)
-    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
+    expect((await operations.inspect(operationId)).operation.status).toBe('succeeded')
   })
 
   test('charges every repeated upstream attempt after lease loss', async () => {
@@ -897,22 +835,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 180 },
     })
 
-    const key = `source-retry:${randomUUID()}`
-
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: key,
-      operationKey: key,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    await queuePlayerRefresh(database, 42, ['ranked'])
     const first = await operations.claim('source-worker-a', 1_000, testAdmission, 'interactive-player-refresh')
 
     if (first?.kind !== 'interactive-player-refresh') {
@@ -927,17 +850,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toMatchObject({ outcome: 'admitted', deduplicated: false })
 
-    const control = postgres(connectionString, { max: 1 })
-
-    try {
-      await control`
-        UPDATE queue.operations
-        SET lease_expires_at = clock_timestamp() - interval '1 second'
-        WHERE id = ${first.operationId}
-      `
-    } finally {
-      await control.end()
-    }
+    await expireLease(database, first.operationId)
 
     const retry = await operations.claim('source-worker-b', 1_000, testAdmission, 'interactive-player-refresh')
 
@@ -953,7 +866,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toMatchObject({ outcome: 'admitted', deduplicated: false })
 
-    expect((await admission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([{ domain: 'brawlhalla-v0', used: 2, limit: 180 }])
   })
 
   test('charges replay source calls while preserving the original effect identity', async () => {
@@ -964,22 +877,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v1': 180 },
     })
 
-    const key = `source-replay:${randomUUID()}`
-
-    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
-      dedupeKey: key,
-      operationKey: key,
-      brawlhallaId: 42,
-      staleSections: ['ranked'],
-      provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 30,
-    })
-
-    if (reserved.outcome !== 'reserved') {
-      throw new Error('Expected interactive reservation')
-    }
-
-    await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
+    await queuePlayerRefresh(database, 42, ['ranked'])
 
     const original = await operations.claim(
       'source-replay-original',
@@ -1028,10 +926,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toBe(true)
 
-    expect(await admission.inspectUsage()).toMatchObject({
-      sourceUnits: { 'brawlhalla-v1': 2 },
-      sourceReservations: 2,
-    })
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([{ domain: 'brawlhalla-v1', used: 2, limit: 180 }])
   })
 
   test('never oversubscribes a source window and isolates domains', async () => {

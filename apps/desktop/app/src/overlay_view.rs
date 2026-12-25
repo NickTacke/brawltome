@@ -11,7 +11,6 @@ use crate::post_match::PostMatchCard;
 pub struct OverlayView {
     pub lobby_id: u64,
     pub cards: Vec<Card>,
-    pub visible_ms: u64,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -230,19 +229,18 @@ pub fn failure_reason(failure: &LookupFailure) -> FailureReason {
 }
 
 /// the cards before the answer, with what the game's memory holds
-pub fn loading_view(lobby_id: u64, visible_ms: u64, opponents: &LobbyOpponents) -> OverlayView {
+pub fn loading_view(lobby_id: u64, opponents: &LobbyOpponents) -> OverlayView {
     let card = match opponents.kind {
         LobbyKind::OneVsOne => solo_card(&opponents.players[0], CardData::Loading),
         LobbyKind::TwoVsTwo => team_card(&opponents.players, TeamData::Loading, None),
     };
 
-    view(lobby_id, visible_ms, card, opponents)
+    view(lobby_id, card, opponents)
 }
 
 /// none when the answer misses one of the opponents
 pub fn answered_view(
     lobby_id: u64,
-    visible_ms: u64,
     opponents: &LobbyOpponents,
     answer: &LobbyAnswer,
     is_refresh_pending: bool,
@@ -254,25 +252,20 @@ pub fn answered_view(
         LobbyKind::TwoVsTwo => answered_team_card(&opponents.players, answer, is_refresh_pending)?,
     };
 
-    Some(view(lobby_id, visible_ms, card, opponents))
+    Some(view(lobby_id, card, opponents))
 }
 
-pub fn failed_view(
-    lobby_id: u64,
-    visible_ms: u64,
-    opponents: &LobbyOpponents,
-    failure: Failure,
-) -> OverlayView {
+pub fn failed_view(lobby_id: u64, opponents: &LobbyOpponents, failure: Failure) -> OverlayView {
     let card = match opponents.kind {
         LobbyKind::OneVsOne => solo_card(&opponents.players[0], CardData::Failed(failure)),
         LobbyKind::TwoVsTwo => team_card(&opponents.players, TeamData::Failed(failure), None),
     };
 
-    view(lobby_id, visible_ms, card, opponents)
+    view(lobby_id, card, opponents)
 }
 
 /// the opponents' card, then a random teammate's below it
-fn view(lobby_id: u64, visible_ms: u64, card: Card, opponents: &LobbyOpponents) -> OverlayView {
+fn view(lobby_id: u64, card: Card, opponents: &LobbyOpponents) -> OverlayView {
     let teammate_card = opponents
         .random_teammate
         .as_ref()
@@ -284,7 +277,6 @@ fn view(lobby_id: u64, visible_ms: u64, card: Card, opponents: &LobbyOpponents) 
     OverlayView {
         lobby_id,
         cards: std::iter::once(card).chain(teammate_card).collect(),
-        visible_ms,
     }
 }
 

@@ -142,16 +142,6 @@ export function writeApi<T>(
   return requestApi(path, init, schema, description, options)
 }
 
-export function postApi<T>(
-  path: string,
-  body: unknown,
-  schema: ZodType<T>,
-  description: string,
-  options: RequestOptions = {},
-): Promise<T> {
-  return writeApi('POST', path, body, schema, description, options)
-}
-
 export function postApiForm<T>(
   path: string,
   form: FormData,

@@ -1,5 +1,3 @@
-export type TierFallbackKind = 'none' | 'diamond' | 'unexpected_null'
-
 function ratingBucket(rating: number): string {
   if (rating >= 2000) {
     return 'Diamond'
@@ -24,17 +22,6 @@ function ratingBucket(rating: number): string {
   return 'Tin'
 }
 
-export function resolveTier(input: { apiTier: string | undefined | null; bestRating: number }): {
-  tier: string
-  fallback: TierFallbackKind
-} {
-  if (input.apiTier) {
-    return { tier: input.apiTier, fallback: 'none' }
-  }
-
-  if (input.bestRating >= 2000) {
-    return { tier: 'Diamond', fallback: 'diamond' }
-  }
-
-  return { tier: ratingBucket(input.bestRating), fallback: 'unexpected_null' }
+export function resolveTier(input: { apiTier: string | null; bestRating: number }): string {
+  return input.apiTier || ratingBucket(input.bestRating)
 }

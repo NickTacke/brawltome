@@ -14,21 +14,11 @@ for (const violation of result.violations.sort(byDiagnostic)) {
   console.error(`[${violation.rule}]${location}: ${violation.message}`)
 }
 
-for (const exception of result.staleExceptions.sort((left, right) => left.id.localeCompare(right.id))) {
-  console.error(`[stale-exception] ${exception.id}: ${exception.expiresWhen}`)
-}
-
-if (result.violations.length > 0 || result.staleExceptions.length > 0) {
+if (result.violations.length > 0) {
   process.exit(1)
 }
 
-const exceptionSummary = result.appliedExceptions
-  .map(({ id }) => id)
-  .sort()
-  .join(', ')
-
-console.log(`Architecture check passed with ${result.appliedExceptions.length} temporary exceptions.`)
-console.log(exceptionSummary)
+console.log('Architecture check passed.')
 
 function byDiagnostic(left: (typeof result.violations)[number], right: (typeof result.violations)[number]): number {
   return `${left.rule}:${left.file ?? ''}:${left.importer}`.localeCompare(

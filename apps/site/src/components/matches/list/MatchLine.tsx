@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { formatDuration } from '../matches-model'
+import { formatClock } from '../../match/match-format'
 import type { AgoMark } from './ago-marks'
 import { BestString } from './BestString'
 import { LeadSide, OtherSide } from './LineSides'
@@ -42,7 +42,7 @@ export function MapCell({ match, isRoomy = false }: MapCellProps) {
       <span className={`min-w-0 leading-tight ${isRoomy ? '' : 'max-xl:hidden'}`}>
         <span className="block truncate text-text">{mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
-          {queueLabel(match)} · {formatDuration(durationMs)}
+          {queueLabel(match)} · {formatClock(durationMs)}
         </span>
       </span>
     </span>
@@ -91,13 +91,12 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const { match, lead, others, view } = line
   const best = line.followed?.bestString
   const isAlone = lead.length === 1
-  const place = { mapName: match.mapName, length: formatDuration(match.durationMs) }
+  const place = { mapName: match.mapName, length: formatClock(match.durationMs) }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
-      {/* opening a match has its art drawn, and one nobody opened for a while read again, so a hover must not */}
-      <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${lineGrid}`}>
+      <Link to="/match/$id" params={{ id: match.id }} className={`${lineLook} ${lineGrid}`}>
         <span className="flex min-w-0 items-center justify-end gap-0.5 md:gap-4 min-[105rem]:gap-3">
           <MapCell match={match} isRoomy={isAlone} />
           {isAlone ? <PhoneMap url={match.mapPictureUrl} /> : null}

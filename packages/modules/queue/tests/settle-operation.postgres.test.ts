@@ -2,31 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { AdmissionConfig, Lease, OperationFailure } from '@brawltome/queue'
+import type { Lease, OperationFailure } from '@brawltome/queue'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
-import { testJobContract } from '@brawltome/queue/testing'
+import { testAdmission, testJobContract } from '@brawltome/queue/testing'
 
 let database: TestDatabase
-
-const admission: AdmissionConfig = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 5,
-    leaderboard: 4,
-    'global-statistics': 3,
-    projection: 2,
-    maintenance: 1,
-  },
-}
 
 // names from the source can carry a NUL into the message and into anything an error attaches
 const failureWithNul = {
@@ -70,7 +50,7 @@ async function claimNewOperation(): Promise<Lease<unknown>> {
        ${database.sql.json({ value: 'stored' })}, ${database.sql.json({ source: 'integration-test' })}, 3)
   `
 
-  const lease = await createQueue().claim('worker', 10_000, admission)
+  const lease = await createQueue().claim('worker', 10_000, testAdmission)
 
   if (lease?.operationId !== id) {
     throw new Error(`claim operation ${id}: got ${lease?.operationId ?? 'nothing'}`)

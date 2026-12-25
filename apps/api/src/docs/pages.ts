@@ -61,14 +61,10 @@ function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: Naviga
   ]
 }
 
-// with one area its page is the reference; with more, the overview lists them
-export function findReferenceTarget(areas: Area[]): string {
-  return areas.length === 1 ? pathOf(areas[0].slug) : `${pathOf('')}#api-areas`
-}
-
-export type DocsPages = { htmlByPath: ReadonlyMap<string, string>; referenceTarget: string }
-
-export async function renderDocsPages(document: OpenApiDocument, baseUrl: string): Promise<DocsPages> {
+export async function renderDocsPages(
+  document: OpenApiDocument,
+  baseUrl: string,
+): Promise<ReadonlyMap<string, string>> {
   const markdown = await createMarkdown(linkTargets)
   const areas = listAreas(document)
   const fixed = await renderFixedPages(markdown, document, areas)
@@ -91,5 +87,5 @@ export async function renderDocsPages(document: OpenApiDocument, baseUrl: string
     throw new Error('render the docs: two pages share one address; check the public sections for a repeated name')
   }
 
-  return { htmlByPath, referenceTarget: findReferenceTarget(areas) }
+  return htmlByPath
 }

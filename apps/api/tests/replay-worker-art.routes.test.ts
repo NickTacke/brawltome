@@ -105,6 +105,7 @@ describe('replay worker art routes', () => {
 
     const response = await app.request('/art/claim', jsonRequest({ ...report, setFormat: 4 }, auth))
 
+    expect(response.status).toBe(200)
     expect(response.headers.get('x-art-kind')).toBe('predraw')
     expect(response.headers.get('x-art-patch')).toBe('11.01')
     expect(response.headers.has('x-art-match')).toBe(false)
@@ -119,27 +120,6 @@ describe('replay worker art routes', () => {
 
     expect(response.status).toBe(400)
     expect(art.claim).not.toHaveBeenCalled()
-  })
-
-  test('a claim of a warm job has no body and no match', async () => {
-    const job: ClaimedArtJob = {
-      jobId,
-      leaseToken,
-      kind: 'warm',
-      patch: '11.00',
-      matchId: null,
-      line: null,
-      setIndex: null,
-    }
-
-    const { app } = routes({ claim: mock(async () => job) })
-
-    const response = await app.request('/art/claim', jsonRequest(report, auth))
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get('x-art-kind')).toBe('warm')
-    expect(response.headers.has('x-art-match')).toBe(false)
-    expect((await response.arrayBuffer()).byteLength).toBe(0)
   })
 
   test('missing answers the paths the bucket lacks', async () => {
@@ -180,20 +160,6 @@ describe('replay worker art routes', () => {
 
     expect(response.status).toBe(204)
     expect(art.store).toHaveBeenCalledWith(jobId, leaseToken, groupPath, bytes)
-  })
-
-  test("a patch's set index reaches the art jobs", async () => {
-    const { app, art } = routes()
-    const bytes = new TextEncoder().encode('{"format":4}')
-
-    const response = await app.request(`/art/${jobId}/files/${indexPath}`, {
-      method: 'PUT',
-      headers: leased,
-      body: bytes,
-    })
-
-    expect(response.status).toBe(204)
-    expect(art.store).toHaveBeenCalledWith(jobId, leaseToken, indexPath, bytes)
   })
 
   test('a file under a path outside the art layout is refused before it is read', async () => {

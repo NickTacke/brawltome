@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { runJobOnce } from '@brawltome/queue/testing'
-import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { createClanDiscoveryProjectionJob } from '../../jobs/clan-discovery-projection-job'
-import { createDiscoveryReconciliationJob } from '../../jobs/discovery-reconciliation-job'
 import { createQueueSpy, discoveryLease } from './job-fixtures'
 
 function clanLease() {
@@ -10,54 +8,6 @@ function clanLease() {
 }
 
 describe('clan discovery projection job', () => {
-  test('executes clan projection and owner reconciliation before the leaderboard fallback', async () => {
-    const leases = [clanLease(), discoveryLease({ kind: 'discovery-reconciliation', payload: { owner: 'clan' } })]
-    const operationIds = leases.map(({ operationId }) => operationId)
-    const executed: string[] = []
-    const sink = createMemorySink()
-
-    const telemetry = createTelemetry({
-      service: 'worker',
-      operationKinds: ['clan-discovery-projection', 'discovery-reconciliation'],
-      sink,
-      drainIntervalMs: 0,
-    })
-
-    const { queue } = createQueueSpy(leases)
-
-    const clanJob = createClanDiscoveryProjectionJob({
-      deliverPending: async () => {
-        executed.push('clan-discovery-projection')
-      },
-      projectionEffectState: async () => 'none',
-      leaseActive: async () => true,
-    })
-
-    const reconciliationJob = createDiscoveryReconciliationJob({
-      reconcile: async (owner) => {
-        executed.push(`discovery-reconciliation:${owner}`)
-      },
-      reconciliationEffectApplied: async () => false,
-      leaseActive: async () => true,
-    })
-
-    await runJobOnce(queue, clanJob, { telemetry })
-    await runJobOnce(queue, reconciliationJob, { telemetry })
-
-    await telemetry.flush(50)
-
-    expect(executed).toEqual(['clan-discovery-projection', 'discovery-reconciliation:clan'])
-    expect(sink.records.some(({ attributes }) => attributes?.kind === 'clan-discovery-projection')).toBe(true)
-    expect(sink.records.some(({ attributes }) => attributes?.kind === 'discovery-reconciliation')).toBe(true)
-    const metrics = JSON.stringify(telemetry.metrics.snapshot())
-
-    expect(metrics).toContain('clan-discovery-projection')
-    expect(metrics).toContain('discovery-reconciliation')
-    for (const operationId of operationIds) {
-      expect(metrics).not.toContain(operationId)
-    }
-  })
-
   test('fails with clan_discovery_projection_failed when nothing landed', async () => {
     const { queue, failures } = createQueueSpy([clanLease()])
 

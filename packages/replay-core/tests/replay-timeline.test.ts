@@ -13,8 +13,6 @@ import {
   timelineFromReplay,
 } from '../src/index.ts'
 import {
-  replayCasts,
-  replayHitboxes,
   replayHurtboxes,
   replayLaunches,
   replaySidekick,
@@ -139,16 +137,6 @@ describe('timelineFromReplay', () => {
 
     expect(objectsAt(timelineFromReplay(tinted), 25)[0]?.tint?.add).toEqual([20, 12, 16])
     expect(objectsAt(timelineFromReplay(input), 25)[0]?.tint).toBeUndefined()
-  })
-
-  test("leaves the api's hitboxes out of the timeline", () => {
-    expect('hitboxes' in timelineFromReplay({ ...replayTimeline(), hitboxes: replayHitboxes() })).toBe(false)
-  })
-
-  test("takes the api's casts and leaves them out of the timeline", () => {
-    const input: ReplayTimelineInput = { ...replayTimeline(), casts: replayCasts() }
-
-    expect('casts' in timelineFromReplay(input)).toBe(false)
   })
 
   test("reads the api's stage, so the camera stays inside the level's own bounds", () => {

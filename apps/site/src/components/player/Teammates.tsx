@@ -1,9 +1,9 @@
-import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 import { sectionTitle } from './player-styles'
+import { ShowMoreButton } from './ShowMoreButton'
 import type { FixedTeam, TeamSortKey } from './side-summary'
 import { sortTeams, teamSortOptions } from './side-summary'
 import { TeamCard } from './TeamCard'
@@ -46,21 +46,7 @@ function ShowMore({
       >
         <div className="-mx-3 min-h-0 overflow-hidden px-3">{children}</div>
       </div>
-      <div className="mt-2 flex justify-center">
-        <button
-          type="button"
-          data-teams-toggle
-          aria-expanded={isExpanded}
-          onClick={onToggle}
-          className="flex min-h-6 items-center gap-1.5 text-sm font-semibold text-soft transition-colors hover:text-strong"
-        >
-          {isExpanded ? 'Show less' : 'Show more'}
-          <ChevronDown
-            aria-hidden="true"
-            className={`size-4 transition-transform duration-300 ease-out motion-reduce:transition-none ${isExpanded ? 'rotate-180' : ''}`}
-          />
-        </button>
-      </div>
+      <ShowMoreButton isExpanded={isExpanded} onToggle={onToggle} className="mt-2" />
     </>
   )
 }

@@ -2,7 +2,6 @@ import type { MatchDetailContract } from '@brawltome/contracts'
 import { Suspense } from 'react'
 import { MatchView } from '../matches/MatchView'
 import { LazyMatchPage } from './lazy-match-page'
-import { pageKindOf } from './match-page-model'
 import { ReplayPage } from './page/ReplayPage'
 
 type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isOldPage?: boolean }
@@ -10,7 +9,8 @@ type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isOldP
 export function MatchByKind({ match, isViewer = false, isOldPage = false }: MatchByKindProps) {
   const { insights } = match
 
-  if (pageKindOf(match) !== 'review' || !insights) {
+  // the api builds insights only for stock and timed matches with a timeline
+  if (!insights) {
     return <MatchView match={match} />
   }
 

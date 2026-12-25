@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import type { ReplayJobs } from '@brawltome/replays'
 import { createReplayJobs } from '@brawltome/replays'
 import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
+import { realLine, replayBytes } from './fixtures/replay-files'
+import { createRouterApp } from './fixtures/router-app'
 
 const secret = 'orpc-replays-test-secret'
 const connectionString = process.env.DATABASE_URL
@@ -17,6 +16,7 @@ const connectionString = process.env.DATABASE_URL
 describe.skipIf(!connectionString)('replays over /v1', () => {
   let database: TestDatabase
   let app: Hono
+  let jobs: ReplayJobs
   let sessionToken: string
   const objectStore = createMemoryObjectStore()
 
@@ -33,6 +33,15 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
 
     sessionToken = signIn.sessionToken
 
+    jobs = createReplayJobs({
+      database,
+      objectStore,
+      artStore: null,
+      accounts,
+      logger: silentLogger,
+      readPatchNotes: async () => [],
+    })
+
     // the operator may upload any replay, so the test needs no Steam check
     const runtime = {
       database,
@@ -43,16 +52,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
 
     const router = createOrpcRouter(replaysTestModules, runtime, {})
 
-    app = new Hono()
-
-    app.route(
-      '/',
-      createOrpcRoutes({
-        telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
-        router,
-        internalSecret: secret,
-      }),
-    )
+    app = createRouterApp({ router, internalSecret: secret })
   }, 30_000)
 
   afterAll(async () => {
@@ -61,15 +61,6 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
 
   function siteHeaders(): Record<string, string> {
     return { 'x-internal-secret': secret, 'x-visitor-session': sessionToken }
-  }
-
-  function replayBytes(): Uint8Array<ArrayBuffer> {
-    const bytes = crypto.getRandomValues(new Uint8Array(40))
-
-    bytes[0] = 0x78
-    bytes[1] = 0xda
-
-    return bytes
   }
 
   test('a request body larger than a full upload is refused before it is read', async () => {
@@ -145,15 +136,6 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
-    const jobs = createReplayJobs({
-      database,
-      objectStore,
-      artStore: null,
-      accounts: createPostgresAccounts(database).accounts,
-      logger: silentLogger,
-      readPatchNotes: async () => [],
-    })
-
     // finish every queued job with a made-up line, so a match exists
     for (
       let claimed = await jobs.claim({ build: 'dev-1', patches: ['11.00'], artFormat: null });
@@ -185,15 +167,6 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       new Request('http://api.test/v1/me/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
-    const jobs = createReplayJobs({
-      database,
-      objectStore,
-      artStore: null,
-      accounts: createPostgresAccounts(database).accounts,
-      logger: silentLogger,
-      readPatchNotes: async () => [],
-    })
-
     const claimed = await jobs.claim({ build: 'dev-1', patches: ['11.00'], artFormat: null })
 
     await jobs.complete({
@@ -216,33 +189,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     expect(response.headers.get('x-replays-open')).toBe('false')
     expect(timeline).toMatchObject({ stepMs: 16 })
   })
-
-  test('the OpenAPI document lists the replay paths', async () => {
-    const response = await app.fetch(new Request('http://api.test/openapi.json'))
-    const document = (await response.json()) as { paths: Record<string, unknown> }
-
-    expect(Object.keys(document.paths)).toEqual(
-      expect.arrayContaining([
-        '/matches/{id}',
-        '/players/{brawlhallaId}/matches',
-        '/matches/{id}/replay',
-        '/matches/{id}/playback/{build}/{version}',
-        '/me/replays',
-      ]),
-    )
-
-    const playback = document.paths['/matches/{id}/playback/{build}/{version}'] as { get?: { operationId?: string } }
-
-    expect(playback.get?.operationId).toBe('replays.playback')
-  })
 })
-
-// a real anonymised 1v1, shared with the match-insights module's tests
-function realLine(): string {
-  const path = resolve(import.meta.dir, '../../../packages/modules/match-insights/tests/fixtures/duel-a.line.gz')
-
-  return new TextDecoder().decode(Bun.gunzipSync(readFileSync(path)))
-}
 
 function madeUpLine(): string {
   const player = (slot: number, brawlhallaId: number) => ({

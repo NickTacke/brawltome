@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
+import type { ObjectStore } from '../domain/object-store'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import type { ReplaysDeps } from '../model'
-import type { ObjectStore } from '../object-store'
 import { uploadReplays } from '../upload'
 import { fakeReplay } from './fixtures/replays'
 
