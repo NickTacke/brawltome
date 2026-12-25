@@ -16,8 +16,9 @@ before it is still there at `/match/<id>?page=old`.
 It is for matches with insights, so every stock or timed match with a timeline; any other keeps the plain page. Two
 sides face each other over the stocks they took. With more than two, and in a timed match, they stand from the first
 place down, in a row up to four and in two above that, each with its place (`header/`, `../places.ts`), and everything
-below keeps that order. On a narrow page only the map and the kind of match stand over the replay, and the result right
-under it. A timed match's points count up in the replay's corner, where the stocks stand in any other.
+below keeps that order. Behind the kind of match stands when it was played, as the match's row in a list says it. On a
+narrow page only that and the map stand over the replay, and the result right under it. A timed match's points count up
+in the replay's corner, where the stocks stand in any other.
 
 ## Before the replay can play
 
