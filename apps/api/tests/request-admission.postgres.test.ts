@@ -66,7 +66,7 @@ beforeEach(async () => {
     await control.unsafe('ALTER TABLE queue.dead_letter_actions DISABLE TRIGGER USER')
 
     await control.unsafe(
-      'TRUNCATE request_admission.source_backoffs, request_admission.actor_reservations, request_admission.source_reservations, request_admission.source_windows, request_admission.actor_windows, queue.interactive_refresh_effects, accounts.proof_effects, queue.attempts, queue.operations CASCADE',
+      'TRUNCATE request_admission.source_backoffs, request_admission.actor_reservations, request_admission.source_reservations, request_admission.actor_windows, queue.interactive_refresh_effects, accounts.proof_effects, queue.attempts, queue.operations CASCADE',
     )
 
     await control.unsafe('ALTER TABLE queue.dead_letter_actions ENABLE TRIGGER USER')
@@ -74,6 +74,14 @@ beforeEach(async () => {
     await control.end()
   }
 })
+
+async function readActorUnits(): Promise<number> {
+  const [row] = await database.sql<Array<{ units: number }>>`
+    SELECT coalesce(sum(units), 0)::integer AS units FROM request_admission.actor_windows
+  `
+
+  return row.units
+}
 
 describe('PostgreSQL interactive refresh admission', () => {
   test('reports only current-window bounded source quota use', async () => {
@@ -143,11 +151,12 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(attempts.filter(({ outcome }) => outcome === 'already-active')).toHaveLength(49)
     expect(new Set(attempts.map(({ operationId }) => operationId)).size).toBe(1)
 
-    expect(await admission.inspectUsage()).toMatchObject({
-      actorUnits: 1,
-      sourceUnits: { 'brawlhalla-v0': 2 },
-      sourceReservations: 1,
-    })
+    expect(await readActorUnits()).toBe(1)
+
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 2, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 0, limit: 300 },
+    ])
   })
 
   test('authenticated account and IP ceilings commit atomically', async () => {
@@ -166,7 +175,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       await admission.admitActorOnce({ kind: 'authenticated', accountId: 'account-b', ip: '203.0.113.7' }),
     ).toMatchObject({ outcome: 'rate-limited', retryAfterSeconds: expect.any(Number) })
 
-    expect((await admission.inspectUsage()).actorUnits).toBe(2)
+    expect(await readActorUnits()).toBe(2)
   })
 
   test('profile views have their own per-IP budget, apart from refreshes', async () => {
@@ -286,7 +295,7 @@ describe('PostgreSQL interactive refresh admission', () => {
 
     expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(1)
     expect((await operations.inspect(reserved.operationId)).operation.status).toBe('pending')
-    expect((await admission.inspectUsage()).actorUnits).toBe(1)
+    expect(await readActorUnits()).toBe(1)
   })
 
   test('leaves actor-admitted work with a live reservation to its request', async () => {
@@ -339,7 +348,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     )
 
     expect(results.every(({ outcome }) => outcome === 'admitted')).toBe(true)
-    expect((await admission.inspectUsage()).actorUnits).toBe(1)
+    expect(await readActorUnits()).toBe(1)
     expect(await admission.hasActorReservation(reservationKey)).toBe(true)
   })
 
@@ -726,7 +735,11 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toBe(true)
 
-    expect((await admission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v1': 2 })
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 0, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 2, limit: 180 },
+    ])
+
     expect((await operations.inspect(reserved.operationId)).operation.status).toBe('succeeded')
   })
 
@@ -953,7 +966,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toMatchObject({ outcome: 'admitted', deduplicated: false })
 
-    expect((await admission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([{ domain: 'brawlhalla-v0', used: 2, limit: 180 }])
   })
 
   test('charges replay source calls while preserving the original effect identity', async () => {
@@ -1028,10 +1041,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       }),
     ).toBe(true)
 
-    expect(await admission.inspectUsage()).toMatchObject({
-      sourceUnits: { 'brawlhalla-v1': 2 },
-      sourceReservations: 2,
-    })
+    expect((await admission.inspectCurrentUsage()).domains).toEqual([{ domain: 'brawlhalla-v1', used: 2, limit: 180 }])
   })
 
   test('never oversubscribes a source window and isolates domains', async () => {

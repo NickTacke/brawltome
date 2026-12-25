@@ -1,5 +1,5 @@
-import { KEPT_DATA_TRIMS, playbackKey, REPLAY_TIMELINE_TRIM, replayDataKey, replayTimelineKey } from './keys'
-import type { ObjectStore } from './object-store'
+import { KEPT_DATA_TRIMS, playbackKey, REPLAY_TIMELINE_TRIM, replayDataKey, replayTimelineKey } from './domain/keys'
+import type { ObjectStore } from './domain/object-store'
 import { PLAYBACK_VERSION } from './playback'
 
 export type KeptLine = {

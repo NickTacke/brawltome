@@ -5,13 +5,14 @@ import { call } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
 import { readMetaLegends } from '../api/read-meta-legends'
 import { createSeasonStartsReader } from '../db/ladder/read-season-starts'
+import { insertReset } from './fixtures/standings'
 import { playerTestModules } from './test-modules'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
 
 const seasonThirtyNine = { season: 39, startsAt: '1970-01-01T00:00:00.000Z' }
-const resetDay = '2026-06-24T15:00:00.000Z'
+const reset = { before: '2026-06-17T15:00:00.000Z', after: '2026-06-24T15:00:00.000Z' }
 const seasonStartsAt = '2026-06-24T14:00:00.000Z'
 const beforeTheStart = '2026-06-24T13:59:59.000Z'
 const thisSeason = '2026-07-01T12:00:00.000Z'
@@ -39,19 +40,6 @@ async function insertSnapshot(brawlhallaId: number, observedAt: string, rating: 
   }
 }
 
-// thirty players whose game counts fell on the reset day, which is how a season start is found
-async function insertReset() {
-  for (let brawlhallaId = 1000; brawlhallaId < 1030; brawlhallaId += 1) {
-    await insertSnapshot(brawlhallaId, resetDay, 1500, [])
-
-    await database.sql`
-      INSERT INTO players.ranked_rating_history (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
-      SELECT ${brawlhallaId}, 1500, 1500, 'Gold 1', 1, games, recorded_at::timestamptz
-      FROM (VALUES (40, '2026-06-17T15:00:00.000Z'), (2, ${resetDay})) AS points (games, recorded_at)
-    `
-  }
-}
-
 // high rated players who all play one legend, to fill the ladder up to the players floor
 async function insertRegulars(firstId: number, playerCount: number) {
   for (let brawlhallaId = firstId; brawlhallaId < firstId + playerCount; brawlhallaId += 1) {
@@ -66,7 +54,7 @@ function procedures() {
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'player_meta_legends', modules: playerTestModules })
 
-  await insertReset()
+  await insertReset(database.sql, reset)
 
   await insertSnapshot(301, thisSeason, 2300, [
     { nameKey: 'diana', wins: 15, games: 20 },

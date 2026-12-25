@@ -9,6 +9,15 @@ export class SourceAdmissionLimitedError extends Error {
   }
 }
 
+// admission itself failed, which is our database, so it says nothing about the source or what was asked of it
+export class SourceAdmissionFailedError extends Error {
+  constructor(domain: SourceDomain, cause: unknown) {
+    const causeMessage = cause instanceof Error ? cause.message : 'unknown admission failure'
+
+    super(`source admission for ${domain} failed: ${causeMessage}`, { cause })
+  }
+}
+
 export class JobLeaseLostError extends Error {}
 
 // Brawlhalla answers 502, 503 and 504 during maintenance and outages, so the attempt waits for the source instead

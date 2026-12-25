@@ -2,7 +2,7 @@ import type { Database } from '@brawltome/foundation'
 import type { AppliedEffectFailure } from '../domain/failure-decision'
 import type { SucceededRetention } from '../domain/succeeded-retention'
 import type { JobContract, Lease } from '../jobs/job-definition'
-import type { AdmissionConfig, CreateSchedule, OperationFailure, TransitionResult } from '../model'
+import type { AdmissionConfig, OperationFailure, TransitionResult } from '../model'
 import type { AcceptOperationInput } from './accept-operation'
 import { acceptOperation } from './accept-operation'
 import { activateAdmitted } from './activate-operation'
@@ -11,7 +11,6 @@ import { createClaimJobs } from './claim-jobs'
 import type { InvalidRow } from './claim-operation'
 import { claimOperation } from './claim-operation'
 import { configureAdmission } from './configure-admission'
-import { createSchedule } from './create-schedule'
 import { inspectOperation } from './inspect-operation'
 import { inspectSchedule } from './inspect-schedule'
 import { inspectTelemetry } from './inspect-telemetry'
@@ -57,8 +56,6 @@ export function createPostgresRefreshOperations(
     },
 
     accept: <Payload>(input: AcceptOperationInput<Payload>) => acceptOperation(database, input),
-
-    createSchedule: (input: CreateSchedule) => createSchedule(database, input),
 
     materializeDueSchedules: (limit = 100) => materializeDueSchedules(database, { limit, contractsByKind }),
 

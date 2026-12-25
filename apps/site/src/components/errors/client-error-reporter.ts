@@ -10,8 +10,6 @@ type ClientErrorReporterOptions = {
   countSiteEvent: (event: SiteEventInputContract) => Promise<unknown>
 }
 
-export type ClientErrorReporter = ReturnType<typeof createClientErrorReporter>
-
 // the api refuses anything longer
 const longestMessageLength = 1_000
 // a page that throws in a loop would otherwise use up the visitor's budget for searches and loading speed

@@ -4,12 +4,11 @@ import { findActiveOperationDetails, rewritePendingOperation } from '@brawltome/
 import type { InteractivePlayerRefreshPayload, PlayerRefreshSection } from './interactive-player-refresh-contract'
 import {
   interactivePlayerRefreshContract,
+  playerRefreshSections,
   rankedCoverageCohort,
   recentlyViewedCohort,
 } from './interactive-player-refresh-contract'
 
-const playerRefreshKind = 'interactive-player-refresh'
-const sectionOrder: readonly PlayerRefreshSection[] = ['ranked', 'stats']
 const backgroundCohorts: ReadonlySet<string> = new Set([recentlyViewedCohort, rankedCoverageCohort])
 // a takeover can race a worker's claim or another visitor's takeover; after this many misses they ask again
 const takeoverAttempts = 3
@@ -31,7 +30,7 @@ function joinSections(
   held: readonly PlayerRefreshSection[],
   wanted: readonly PlayerRefreshSection[],
 ): PlayerRefreshSection[] {
-  return sectionOrder.filter((section) => held.includes(section) || wanted.includes(section))
+  return playerRefreshSections.filter((section) => held.includes(section) || wanted.includes(section))
 }
 
 // a visitor's refresh belongs to no cohort, so its dead letters page like any other visitor's
@@ -78,7 +77,7 @@ export function fitForVisitor(
 
 function readActivePlayerRefresh(database: Database, brawlhallaId: number, dedupeKey?: string) {
   return findActiveOperationDetails(database, {
-    kind: playerRefreshKind,
+    kind: interactivePlayerRefreshContract.kind,
     resourceKey: `player:${brawlhallaId}`,
     dedupeKey,
   })

@@ -1,38 +1,8 @@
 import { resolveCareerLegend } from '../domain/career-legend-reference'
 import type { V0CareerSnapshot } from '../domain/career-profile'
+import { array, INT32_MAX, integer, record } from './snapshot-values'
 
-const INT32_MAX = 2_147_483_647
 const DECIMAL_PATTERN = /^(0|[1-9]\d*)$/
-
-type RecordValue = Record<string, unknown>
-
-function isRecordValue(value: unknown): value is RecordValue {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function record(value: unknown, path: string): RecordValue {
-  if (!isRecordValue(value)) {
-    throw new Error(`${path} must be an object`)
-  }
-
-  return value
-}
-
-function array(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) {
-    throw new Error(`${path} must be an array`)
-  }
-
-  return value
-}
-
-function integer(value: unknown, path: string, minimum = 0): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > INT32_MAX) {
-    throw new Error(`${path} must be an integer between ${minimum} and ${INT32_MAX}`)
-  }
-
-  return value
-}
 
 function percentage(value: unknown, path: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) {

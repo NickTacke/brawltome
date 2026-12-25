@@ -1,4 +1,4 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { lte } from 'drizzle-orm'
 import type { ClanProvenance } from '../domain/provenance'
 import type { ClanRefreshEffect } from '../domain/refresh-effect'
@@ -6,7 +6,6 @@ import { ensureClanIdentity } from './ensure-clan-identity'
 import { excluded } from './excluded'
 import { checkRefreshEffect } from './refresh-effect-fence'
 import { profileState } from './tables'
-import type { Transaction } from './transaction'
 
 export type ProfileCheck = {
   clanId: number

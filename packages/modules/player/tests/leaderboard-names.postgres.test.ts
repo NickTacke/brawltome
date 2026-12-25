@@ -3,6 +3,8 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { createPostgresLeaderboardPlayerNames, createPostgresPlayerDiscoverySource } from '../index'
+import { playerFactsById } from './fixtures/player-facts'
+import { insertCareer, insertRanked } from './fixtures/profiles'
 import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
@@ -21,32 +23,6 @@ afterAll(async () => {
   await database?.drop()
 })
 
-async function insertCareer(
-  sql: ReturnType<typeof postgres>,
-  brawlhallaId: number,
-  name: string,
-  observedAt: string,
-  source: 'v0-player-snapshot' | 'legacy-v2' = 'v0-player-snapshot',
-) {
-  await sql`
-    INSERT INTO players.career_profiles
-      (brawlhalla_id, player_name, checked_at, last_success_at, snapshot_source, xp, level, xp_percentage,
-       games, wins, match_time, damage_bomb, damage_mine, damage_spikeball, damage_sidekick,
-       snowball_hits, bomb_kos, mine_kos, spikeball_kos, sidekick_kos, snowball_kos)
-    VALUES
-      (${brawlhallaId}, ${name}, ${observedAt}, ${observedAt}, ${source}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-       0, 0, 0, 0, 0, 0)
-  `
-}
-
-async function insertRanked(sql: ReturnType<typeof postgres>, brawlhallaId: number, name: string, observedAt: string) {
-  await sql`
-    INSERT INTO players.ranked_profiles
-      (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
-    VALUES (${brawlhallaId}, ${name}, ${observedAt}, ${observedAt}, 'EU', 2000, 2100, 'Diamond', 1, 2)
-  `
-}
-
 describe('Player names observed on leaderboards', () => {
   test('propagates renamed known players and makes unseen players searchable idempotently', async () => {
     const control = postgres(connectionString, { max: 1 })
@@ -55,8 +31,6 @@ describe('Player names observed on leaderboards', () => {
 
     const outboxCount = async () =>
       Number((await control<Array<{ count: string }>>`SELECT count(*) AS count FROM players.discovery_outbox`)[0].count)
-
-    const factsById = async () => new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
 
     try {
       await insertCareer(control, 100, 'Old Name', '2024-01-01T00:00:00Z', 'legacy-v2')
@@ -85,7 +59,7 @@ describe('Player names observed on leaderboards', () => {
 
       expect(await outboxCount()).toBeGreaterThan(before)
 
-      let facts = await factsById()
+      let facts = await playerFactsById(source)
 
       expect(facts.get(100)).toMatchObject({ name: 'New Name', aliases: ['Old Name'] })
       expect(facts.get(101)).toMatchObject({ name: 'Same Name', aliases: [] })
@@ -121,14 +95,14 @@ describe('Player names observed on leaderboards', () => {
       })
 
       expect(await outboxCount()).toBe(settled)
-      expect((await factsById()).get(100)).toMatchObject({ name: 'New Name' })
+      expect((await playerFactsById(source)).get(100)).toMatchObject({ name: 'New Name' })
 
       await names.applyLeaderboardNames({
         observedAt: new Date('2026-10-05T00:30:00Z'),
         players: [{ brawlhallaId: 100, name: 'Newest Name' }],
       })
 
-      facts = await factsById()
+      facts = await playerFactsById(source)
       expect(facts.get(100)?.name).toBe('Newest Name')
       expect(facts.get(100)?.aliases).toEqual(expect.arrayContaining(['New Name', 'Old Name']))
       expect(await names.referenceById(100)).toMatchObject({ name: 'Newest Name' })
@@ -142,8 +116,6 @@ describe('Player names observed on leaderboards', () => {
     const control = postgres(connectionString, { max: 1 })
     const source = createPostgresPlayerDiscoverySource(database)
     const names = createPostgresLeaderboardPlayerNames(database)
-
-    const nameById = async () => new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact.name]))
 
     try {
       await insertRanked(control, 130, 'Ranked Name', '2026-09-01T00:00:00Z')
@@ -165,9 +137,9 @@ describe('Player names observed on leaderboards', () => {
       expect(await names.fillMissingLeaderboardNames({ observedAt: later, players: teamRows })).toEqual({ changed: 2 })
       expect(await names.fillMissingLeaderboardNames({ observedAt: later, players: teamRows })).toEqual({ changed: 0 })
 
-      const filled = await nameById()
+      const filled = await playerFactsById(source)
 
-      expect([130, 131, 132, 133, 134].map((id) => filled.get(id))).toEqual([
+      expect([130, 131, 132, 133, 134].map((id) => filled.get(id)?.name)).toEqual([
         'Ranked Name',
         'Career Name',
         'Board Name',
@@ -180,7 +152,7 @@ describe('Player names observed on leaderboards', () => {
         players: [{ brawlhallaId: 133, name: 'Current Name' }],
       })
 
-      expect((await nameById()).get(133)).toBe('Current Name')
+      expect((await playerFactsById(source)).get(133)?.name).toBe('Current Name')
     } finally {
       await control.end()
     }
@@ -204,7 +176,7 @@ describe('Player names observed on leaderboards', () => {
         players: [{ brawlhallaId: 110, name: 'New Board' }],
       })
 
-      const fact = (await source.snapshot()).facts.find((candidate) => candidate.brawlhallaId === 110)
+      const fact = (await playerFactsById(source)).get(110)
 
       expect(fact?.name).toBe('Current V0')
       expect(fact?.aliases).toEqual(expect.arrayContaining(['Old Board', 'New Board']))

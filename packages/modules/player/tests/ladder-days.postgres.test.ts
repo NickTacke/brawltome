@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createLadderDayRecorder } from '../index'
+import { insertReset } from './fixtures/standings'
 import { playerTestModules } from './test-modules'
 
 const beforeTheReset = '2026-06-20T12:00:00.000Z'
@@ -15,23 +16,6 @@ async function standAt(rating: number, { games = 10, region = 'EU' } = {}) {
       (brawlhalla_id, region, rating, peak_rating, tier, wins, games, observed_at)
     VALUES (1, ${region}, ${rating}, ${rating}, NULL, 6, ${games}, '2026-07-01T12:00:00.000Z')
     ON CONFLICT (brawlhalla_id) DO UPDATE SET rating = EXCLUDED.rating, games = EXCLUDED.games
-  `
-}
-
-// thirty players whose game counts fell on one day, which is how a season start is found
-async function insertReset() {
-  await database.sql`
-    INSERT INTO players.ranked_profiles
-      (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
-    SELECT id, 'Reset Player', ${afterTheReset}, ${afterTheReset}, 'EU', 1500, 1500, 'Gold 1', 1, 2
-    FROM generate_series(1000, 1029) id
-  `
-
-  await database.sql`
-    INSERT INTO players.ranked_rating_history (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
-    SELECT id, 1500, 1500, 'Gold 1', 1, games, recorded_at::timestamptz
-    FROM generate_series(1000, 1029) id,
-         (VALUES (40, ${beforeTheReset}), (2, ${afterTheReset})) AS points (games, recorded_at)
   `
 }
 
@@ -79,7 +63,7 @@ describe('createLadderDayRecorder', () => {
   })
 
   describe('in a season', () => {
-    beforeAll(insertReset)
+    beforeAll(() => insertReset(database.sql, { before: beforeTheReset, after: afterTheReset }))
 
     test('records the ladders once a day, in the hour before a season could start', async () => {
       let nowMs = Date.parse('2026-07-02T12:59:59.000Z')

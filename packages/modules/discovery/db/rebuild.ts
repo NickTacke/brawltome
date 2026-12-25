@@ -1,7 +1,5 @@
 import type { Sql } from '@brawltome/foundation'
 import type { ReconciliationSnapshot } from '../domain/reconciliation-terms'
-import type { OwnedSource } from './projection-source'
-import { readEagerSnapshot } from './projection-source'
 import { replaceGenerationFromStream } from './replace-generation'
 import { StaleProjectionSnapshotError } from './stale-projection-snapshot'
 
@@ -22,18 +20,4 @@ export async function rebuild(client: Sql, snapshot: ReconciliationSnapshot): Pr
 
     await replaceGenerationFromStream(sql, snapshot)
   })
-}
-
-export async function rebuildFrom(client: Sql, owned: OwnedSource) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      await rebuild(client, await readEagerSnapshot(owned))
-
-      return
-    } catch (error) {
-      if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) {
-        throw error
-      }
-    }
-  }
 }

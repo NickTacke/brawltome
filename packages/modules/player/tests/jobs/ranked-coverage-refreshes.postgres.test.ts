@@ -4,7 +4,7 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { interactivePlayerRefreshContract } from '../../index'
 import { activeBackgroundPlayerRefreshes, activeInteractivePlayerRefreshes } from '../../jobs/active-player-refreshes'
-import { reserveInteractivePlayerRefresh } from '../../jobs/player-refresh-reservation'
+import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
 import { enqueueRankedCoverageRefresh, recentRankedCoverageAttempts } from '../../jobs/ranked-coverage-refreshes'
 import { enqueueRecentlyViewedRefreshes } from '../../jobs/recently-viewed-refreshes'
 import { playerTestModules } from '../test-modules'
@@ -58,7 +58,7 @@ describe('ranked coverage operations', () => {
       provenance: { source: 'ranked-coverage' },
     })
 
-    await expect(enqueueRankedCoverageRefresh(database, 0)).rejects.toThrow('player 0')
+    await expect(enqueueRankedCoverageRefresh(database, 0)).rejects.toThrow('brawlhallaId must be a positive integer')
   })
 
   test('counts background refreshes of every cohort, apart from interactive ones', async () => {
@@ -83,7 +83,7 @@ describe('ranked coverage operations', () => {
   test('stops counting a visitor reservation once its admission window has passed', async () => {
     const before = await activeInteractivePlayerRefreshes(database)
 
-    const reservation = await reserveInteractivePlayerRefresh(database, {
+    const reservation = await createPlayerRefreshReservations(database).reserveInteractivePlayerRefresh({
       brawlhallaId: 250,
       dedupeKey: 'player:250:visit',
       operationKey: 'player:250:visit',

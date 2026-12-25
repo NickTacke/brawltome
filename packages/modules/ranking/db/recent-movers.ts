@@ -6,7 +6,6 @@ import type { RecentActivityEntry, RecentMoversView } from '../domain/leaderboar
 import { readActivityInterval, readComparedSnapshots } from './activity-interval'
 import type { ActivityRow, ComparedSnapshots } from './activity-rows'
 import { activityColumns, activityEntry, playedRows } from './activity-rows'
-import { validateMode, validateScope } from './board-request'
 
 type MoverList = 'climbers' | 'drops' | 'most_games'
 type MoverRow = ActivityRow & { list: MoverList }
@@ -60,9 +59,6 @@ export async function readRecentMovers(
   client: Sql,
   input: { mode: LeaderboardMode; region: LeaderboardScope },
 ): Promise<RecentMoversView> {
-  validateMode(input.mode)
-  validateScope(input.region)
-
   // one snapshot of the database, so retention cannot delete either end of the hour between the two reads
   return client.begin('isolation level repeatable read read only', async (sql) => {
     const lookup = await readActivityInterval(sql, input)

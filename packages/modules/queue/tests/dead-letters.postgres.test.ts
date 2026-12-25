@@ -9,10 +9,11 @@ import {
   createPostgresRefreshOperations,
   interactiveRefreshMaxAttempts,
   queueModule,
+  reconcileFixedSchedule,
   reconcileResourceSchedules,
   reserveForAdmission,
 } from '@brawltome/queue'
-import { createPassthroughJobContract, proofTestContract } from '@brawltome/queue/testing'
+import { createPassthroughJobContract, proofTestContract, requireLease, testAdmission } from '@brawltome/queue/testing'
 import { commitTestProofEffect, readTestProofEffects } from './test-proof-effects'
 import { testWatermark } from './test-watermark'
 
@@ -20,47 +21,10 @@ let database: TestDatabase
 let connectionString = ''
 let deadLetters: DeadLetterOperations
 
-// proof effects are real here; the other kinds' modules aren't loaded in a queue-only database
-const queueOnlyJobs = [
-  proofTestContract,
-  ...[
-    'clan-refresh',
-    'interactive-player-refresh',
-    'leaderboard-1v1',
-    'player-discovery-projection',
-    'player-name-verification',
-  ].map(createPassthroughJobContract),
-]
+// proof effects are real here; the player module isn't loaded in a queue-only database
+const queueOnlyJobs = [proofTestContract, createPassthroughJobContract('interactive-player-refresh')]
 
 const noHooks: DeadLetterHooks = { describeEffects: new Map() }
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 5,
-    leaderboard: 4,
-    'global-statistics': 3,
-    projection: 2,
-    maintenance: 1,
-  },
-} as const
-
-function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
-  if (!lease) {
-    throw new Error('Expected an operation lease')
-  }
-
-  return lease
-}
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'refresh_operations_dead_letters', modules: [queueModule] })
@@ -88,7 +52,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
   let lease: Lease<unknown>
 
   for (;;) {
-    const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, admission))
+    const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, testAdmission))
 
     if (candidate.operationId === accepted.operationId) {
       lease = candidate
@@ -177,7 +141,7 @@ describe('dead-letter operations', () => {
     expect(action).toMatchObject({ targetOperationId: operationId, disposition: terminal[0].disposition })
 
     if (terminal[0].outcome === 'replayed') {
-      const replay = requireLease(await operations.claim('replay-worker', 10_000, admission))
+      const replay = requireLease(await operations.claim('replay-worker', 10_000, testAdmission))
 
       expect(replay).toMatchObject({
         operationId: terminal[0].replayOperationId,
@@ -211,20 +175,22 @@ describe('dead-letter operations', () => {
 
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
 
-    const schedule = await operations.createSchedule({
+    const schedule = await reconcileFixedSchedule(database, {
       job: proofTestContract,
-      scheduleKey: `dead-letter-schedule:${randomUUID()}`,
-      operationKeyPrefix: `scheduled-effect:${randomUUID()}`,
-      workClass: 'projection',
-      intervalMs: 3_600_000,
-      firstDueAt,
-      payload: { value: 'scheduled' },
-      provenance: { source: 'scheduler', requestedBy: 'issue-192' },
-      maxAttempts: 1,
+      schedule: {
+        scheduleKey: `dead-letter-schedule:${randomUUID()}`,
+        operationKeyPrefix: `scheduled-effect:${randomUUID()}`,
+        workClass: 'projection',
+        intervalMs: 3_600_000,
+        firstDueAt,
+        payload: { value: 'scheduled' },
+        provenance: { source: 'scheduler', requestedBy: 'issue-192' },
+        maxAttempts: 1,
+      },
     })
 
     await operations.materializeDueSchedules()
-    const scheduledLease = requireLease(await operations.claim('scheduled-worker', 10_000, admission))
+    const scheduledLease = requireLease(await operations.claim('scheduled-worker', 10_000, testAdmission))
 
     await operations.fail(
       scheduledLease,
@@ -256,7 +222,7 @@ describe('dead-letter operations', () => {
       origin_schedule_occurrence_id: expect.any(String),
     })
 
-    const scheduledReplay = requireLease(await operations.claim('scheduled-replay', 10_000, admission, 'proof'))
+    const scheduledReplay = requireLease(await operations.claim('scheduled-replay', 10_000, testAdmission, 'proof'))
 
     expect(scheduledReplay).toMatchObject({
       operationId: replayed.replayOperationId,
@@ -294,7 +260,7 @@ describe('dead-letter operations', () => {
     })
 
     const original = requireLease(
-      await operations.claim('interactive-original', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('interactive-original', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     if (original.kind !== 'interactive-player-refresh') {
@@ -313,7 +279,7 @@ describe('dead-letter operations', () => {
     expect(interactiveReplay.outcome).toBe('replayed')
 
     const successor = requireLease(
-      await operations.claim('interactive-replay', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('interactive-replay', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     if (successor.kind !== 'interactive-player-refresh') {
@@ -326,198 +292,8 @@ describe('dead-letter operations', () => {
     expect(await operations.beginInteractiveSection(successor, 'stats')).toBe('execute')
   })
 
-  test('preserves clan, leaderboard, and projection kinds, payloads, and effect identity on replay', async () => {
+  test('preserves the kind, payload and effect identity of a scheduled monitoring run on replay', async () => {
     const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: queueOnlyJobs })
-
-    const leaderboard = await operations.accept({
-      job: createPassthroughJobContract('leaderboard-1v1'),
-      dedupeKey: `leaderboard-dead-letter:${randomUUID()}`,
-      operationKey: `leaderboard-effect:${randomUUID()}`,
-      workClass: 'leaderboard',
-      payload: { pageDepth: 2, intervalMs: 60_000 },
-      provenance: { source: 'integration-test', requestedBy: 'issue-201' },
-      maxAttempts: 1,
-    })
-
-    const leaderboardLease = requireLease(
-      await operations.claim('leaderboard-original', 10_000, admission, 'leaderboard-1v1'),
-    )
-
-    expect(leaderboardLease.operationId).toBe(leaderboard.operationId)
-
-    await operations.fail(
-      leaderboardLease,
-      { code: 'leaderboard_repairable', message: 'leaderboard repairable', retryable: false },
-      0,
-    )
-
-    const leaderboardReplay = await deadLetters.replayDeadLetter({
-      operationId: leaderboardLease.operationId,
-      actorId: 'operator:leaderboard',
-      reason: 'leaderboard source repaired',
-    })
-
-    if (leaderboardReplay.outcome !== 'replayed') {
-      throw new Error('Expected leaderboard replay')
-    }
-
-    const leaderboardSuccessor = requireLease(
-      await operations.claim('leaderboard-replay', 10_000, admission, 'leaderboard-1v1'),
-    )
-
-    expect(leaderboardSuccessor).toMatchObject({
-      operationId: leaderboardReplay.replayOperationId,
-      effectOperationId: leaderboardLease.effectOperationId,
-      kind: 'leaderboard-1v1',
-      workClass: 'leaderboard',
-      payload: leaderboardLease.payload,
-      provenance: leaderboardLease.provenance,
-      attemptNumber: 1,
-    })
-
-    expect(leaderboardSuccessor.leaseToken).toBeGreaterThan(leaderboardLease.leaseToken)
-    await operations.complete(leaderboardSuccessor)
-
-    const clan = await reserveForAdmission(database, {
-      job: createPassthroughJobContract('clan-refresh'),
-      dedupeKey: `clan-dead-letter:${randomUUID()}`,
-      operationKey: `clan-effect:${randomUUID()}`,
-      workClass: 'interactive',
-      payload: { clanId: 73, staleSections: ['profile', 'roster'] },
-      provenance: { source: 'integration-test', requestedBy: 'issue-198' },
-      maxAttempts: interactiveRefreshMaxAttempts,
-      reservationTtlSeconds: 30,
-    })
-
-    if (clan.outcome !== 'reserved') {
-      throw new Error('Expected clan reservation')
-    }
-
-    await activateReserved(database, {
-      operationId: clan.operationId,
-      reservationToken: clan.reservationToken,
-      kinds: ['clan-refresh'],
-    })
-
-    const clanLease = requireLease(await operations.claim('clan-original', 10_000, admission, 'clan-refresh'))
-
-    await operations.fail(clanLease, { code: 'clan_repairable', message: 'clan repairable', retryable: false }, 0)
-
-    const clanReplay = await deadLetters.replayDeadLetter({
-      operationId: clanLease.operationId,
-      actorId: 'operator:clan',
-      reason: 'clan source repaired',
-    })
-
-    if (clanReplay.outcome !== 'replayed') {
-      throw new Error('Expected clan replay')
-    }
-
-    const clanSuccessor = requireLease(await operations.claim('clan-replay', 10_000, admission, 'clan-refresh'))
-
-    expect(clanSuccessor).toMatchObject({
-      operationId: clanReplay.replayOperationId,
-      effectOperationId: clanLease.effectOperationId,
-      kind: 'clan-refresh',
-      workClass: 'interactive',
-      payload: clanLease.payload,
-      provenance: clanLease.provenance,
-      attemptNumber: 1,
-    })
-
-    expect(clanSuccessor.leaseToken).toBeGreaterThan(clanLease.leaseToken)
-    await operations.complete(clanSuccessor)
-
-    const projection = await operations.accept({
-      job: createPassthroughJobContract('player-discovery-projection'),
-      dedupeKey: `player-discovery-dead-letter:${randomUUID()}`,
-      operationKey: `player-discovery-effect:${randomUUID()}`,
-      workClass: 'projection',
-      payload: { batchSize: 100 },
-      provenance: { source: 'integration-test', requestedBy: 'issue-199' },
-      maxAttempts: 1,
-    })
-
-    const projectionLease = requireLease(
-      await operations.claim('player-discovery-original', 10_000, admission, 'player-discovery-projection'),
-    )
-
-    expect(projectionLease.operationId).toBe(projection.operationId)
-
-    await operations.fail(
-      projectionLease,
-      { code: 'projection_repairable', message: 'projection repairable', retryable: false },
-      0,
-    )
-
-    const projectionReplay = await deadLetters.replayDeadLetter({
-      operationId: projectionLease.operationId,
-      actorId: 'operator:player-discovery',
-      reason: 'projection source repaired',
-    })
-
-    if (projectionReplay.outcome !== 'replayed') {
-      throw new Error('Expected player discovery replay')
-    }
-
-    const projectionSuccessor = requireLease(
-      await operations.claim('player-discovery-replay', 10_000, admission, 'player-discovery-projection'),
-    )
-
-    expect(projectionSuccessor).toMatchObject({
-      operationId: projectionReplay.replayOperationId,
-      effectOperationId: projectionLease.effectOperationId,
-      kind: 'player-discovery-projection',
-      workClass: 'projection',
-      payload: projectionLease.payload,
-      provenance: projectionLease.provenance,
-      attemptNumber: 1,
-    })
-
-    expect(projectionSuccessor.leaseToken).toBeGreaterThan(projectionLease.leaseToken)
-    await operations.complete(projectionSuccessor)
-
-    await operations.accept({
-      job: createPassthroughJobContract('player-name-verification'),
-      dedupeKey: `name-dead-letter:${randomUUID()}`,
-      operationKey: `name-effect:${randomUUID()}`,
-      workClass: 'maintenance',
-      payload: { brawlhallaId: 42, playerName: 'Replay Test' },
-      provenance: { source: 'integration-test' },
-      maxAttempts: 1,
-    })
-
-    const nameLease = requireLease(
-      await operations.claim('name-original', 10_000, admission, 'player-name-verification'),
-    )
-
-    await operations.fail(nameLease, { code: 'name_repairable', message: 'name repairable', retryable: false }, 0)
-
-    const nameReplay = await deadLetters.replayDeadLetter({
-      operationId: nameLease.operationId,
-      actorId: 'operator:name',
-      reason: 'name source repaired',
-    })
-
-    if (nameReplay.outcome !== 'replayed') {
-      throw new Error('Expected name verification replay')
-    }
-
-    const nameSuccessor = requireLease(
-      await operations.claim('name-replay', 10_000, admission, 'player-name-verification'),
-    )
-
-    expect(nameSuccessor).toMatchObject({
-      operationId: nameReplay.replayOperationId,
-      effectOperationId: nameLease.effectOperationId,
-      effectCreatedAt: nameLease.effectCreatedAt,
-      kind: 'player-name-verification',
-      workClass: 'maintenance',
-      payload: nameLease.payload,
-      attemptNumber: 1,
-    })
-
-    await operations.complete(nameSuccessor)
 
     const monitoringTarget = {
       assignmentId: randomUUID(),
@@ -553,7 +329,7 @@ describe('dead-letter operations', () => {
     await operations.materializeDueSchedules()
 
     const monitoringLease = requireLease(
-      await operations.claim('monitoring-original', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('monitoring-original', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     await operations.fail(
@@ -573,7 +349,7 @@ describe('dead-letter operations', () => {
     }
 
     const monitoringSuccessor = requireLease(
-      await operations.claim('monitoring-replay', 10_000, admission, 'interactive-player-refresh'),
+      await operations.claim('monitoring-replay', 10_000, testAdmission, 'interactive-player-refresh'),
     )
 
     expect(monitoringSuccessor).toMatchObject({

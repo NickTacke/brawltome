@@ -1,5 +1,3 @@
-import type { JobContract } from './jobs/job-definition'
-
 export const workClasses = [
   'interactive',
   'primary-monitoring',
@@ -40,18 +38,6 @@ export type AdmissionConfig = {
 export type AcceptOperationResult = {
   outcome: 'accepted' | 'already-active'
   operationId: string
-}
-
-export type CreateSchedule = {
-  job: JobContract<unknown>
-  scheduleKey: string
-  operationKeyPrefix: string
-  workClass: WorkClass
-  intervalMs: number
-  firstDueAt: string
-  payload: unknown
-  provenance: OperationProvenance
-  maxAttempts?: number
 }
 
 export type CreateScheduleResult = {

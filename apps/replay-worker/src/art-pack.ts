@@ -1,6 +1,6 @@
 // the files only one match draws with, sent as one object: its manifest, the art groups cut down for it and its
-// animation packs. the api reads it (packages/modules/replays/art-pack.ts, which describes the layout) and serves the
-// files out of it
+// animation packs. the api reads it (packages/modules/replays/domain/art/art-pack.ts, which describes the layout)
+// and serves the files out of it
 
 const PACK_FORMAT = 1
 const LENGTH_BYTES = 4
