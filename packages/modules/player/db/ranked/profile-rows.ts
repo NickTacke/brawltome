@@ -47,6 +47,7 @@ export type HistoryRow = Omit<ValuesRow, 'tier'> & {
   history_source: 'v0-player-snapshot' | 'v2-legacy' | 'ladder'
   // what the ladder last showed when a refresh gave this point
   ladder_games: number | null
+  ladder_tier: string | null
   ladder_observed_at: Date | null
 }
 
@@ -155,14 +156,15 @@ export async function readHistoryRows(sql: Queryable, brawlhallaId: number): Pro
       ) points
       ORDER BY slot, observed_at DESC
     )
-    SELECT rating, peak_rating, tier, wins, games, recorded_at, history_source, ladder_games, ladder_observed_at
+    SELECT rating, peak_rating, tier, wins, games, recorded_at, history_source, ladder_games, ladder_tier,
+           ladder_observed_at
     FROM (
       SELECT refresh.rating, refresh.peak_rating, refresh.tier, refresh.wins, refresh.games, refresh.recorded_at,
              refresh.history_source, refresh.source_order, refresh.id,
-             before.games AS ladder_games, before.observed_at AS ladder_observed_at
+             before.games AS ladder_games, before.tier AS ladder_tier, before.observed_at AS ladder_observed_at
       FROM players.ranked_rating_history refresh
       LEFT JOIN LATERAL (
-        SELECT games, observed_at
+        SELECT games, tier, observed_at
         FROM players.standing_history
         WHERE brawlhalla_id_one = ${brawlhallaId} AND brawlhalla_id_two = 0 AND mode = '1v1' AND rating > 0
           AND observed_at <= refresh.recorded_at
@@ -171,7 +173,7 @@ export async function readHistoryRows(sql: Queryable, brawlhallaId: number): Pro
       ) before ON true
       WHERE refresh.brawlhalla_id = ${brawlhallaId}
       UNION ALL
-      SELECT rating, peak_rating, tier, wins, games, observed_at, 'ladder', NULL, NULL, NULL, NULL
+      SELECT rating, peak_rating, tier, wins, games, observed_at, 'ladder', NULL, NULL, NULL, NULL, NULL
       FROM ladder
     ) history
     ORDER BY recorded_at DESC, source_order DESC NULLS LAST, id DESC

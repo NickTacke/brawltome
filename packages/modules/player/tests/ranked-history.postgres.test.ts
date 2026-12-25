@@ -171,4 +171,44 @@ describe('ranked rating history', () => {
       await control.end()
     }
   })
+
+  test('keeps Valhallan from the ladder on the refreshes after it, until the next season', async () => {
+    const control = postgres(connectionString, { max: 1 })
+    const ranked = createPostgresRankedPlayers(database)
+
+    const addRefreshPoint = (at: string, rating: number, games: number) => control`
+      INSERT INTO players.ranked_rating_history
+        (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
+      VALUES (80, ${rating}, 2700, 'Diamond', 5, ${games}, ${at})
+    `
+
+    try {
+      await control`
+        INSERT INTO players.ranked_profiles
+          (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
+        VALUES (80, 'Champion', '2026-12-18T12:00:00Z', '2026-12-18T12:00:00Z', 'EU', 2300, 2300, 'Diamond', 5, 12)
+      `
+
+      await control`
+        INSERT INTO players.standing_history
+          (observed_at, brawlhalla_id_one, brawlhalla_id_two, rating, peak_rating, wins, games, mode, region, tier)
+        VALUES ('2026-12-15T12:00:00Z', 80, 0, 2650, 2700, 150, 200, '1v1', 'EU', 'Valhallan')
+      `
+
+      await addRefreshPoint('2026-12-14T12:00:00Z', 2640, 198)
+      await addRefreshPoint('2026-12-15T13:00:00Z', 2660, 201)
+      await addRefreshPoint('2026-12-18T12:00:00Z', 2300, 12)
+
+      const history = (await ranked.byId(80))?.snapshot?.ratingHistory
+
+      expect(history?.map(({ games, tier }) => [games, tier])).toEqual([
+        [12, 'Diamond'],
+        [201, 'Valhallan'],
+        [200, 'Valhallan'],
+        [198, 'Diamond'],
+      ])
+    } finally {
+      await control.end()
+    }
+  })
 })

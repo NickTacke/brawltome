@@ -29,6 +29,7 @@ import { dropRankedPulseTables } from './migrations/0024-drop-ranked-pulse-table
 import { addLadderDays } from './migrations/0025-add-ladder-days'
 import { addStandingHistory } from './migrations/0026-add-standing-history'
 import { dropForeignLegacyReading } from './migrations/0027-drop-foreign-legacy-reading'
+import { markPastValhallans } from './migrations/0028-mark-past-valhallans'
 
 export { mapMainLegend } from './api/map-player'
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
@@ -135,6 +136,7 @@ const migrations = [
   addLadderDays,
   addStandingHistory,
   dropForeignLegacyReading,
+  markPastValhallans,
 ] as const
 
 export const playerModule = {
