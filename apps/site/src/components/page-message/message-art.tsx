@@ -16,12 +16,10 @@ const emotes = {
 
 export type EmoteName = keyof typeof emotes
 
-const tallestHeight = Math.max(...Object.values(emotes).map((emote) => emote.height))
-
-// the room a page keeps for its picture, set on the page so its place can count with it. a wide screen keeps the
-// room of the page's own pose, the tallest one when it shows several in turn. a phone keeps the tallest of all
+// the room a page keeps for its picture, set on the page so its place can count with it: that of its own pose, or of
+// the tallest one when it shows several in turn
 export function pictureRoom(tallest: EmoteName): CSSProperties {
-  return { '--picture-room': emotes[tallest].height, '--tallest-picture-room': tallestHeight }
+  return { '--picture-room': emotes[tallest].height }
 }
 
 // a background and not an img: an art host that is down as well leaves the room empty, without a broken picture
@@ -40,7 +38,7 @@ export function EmotePicture({ name }: { name: EmoteName }) {
   return (
     <div
       aria-hidden
-      className="flex h-[calc(var(--tallest-picture-room)*1em)] items-end text-[0.8rem] sm:h-[calc(var(--picture-room)*1em)] sm:text-base"
+      className="flex h-[calc(var(--picture-room)*1em)] items-end text-[0.8rem] sm:text-base"
     >
       <div style={box} className="bg-contain bg-no-repeat" />
     </div>

@@ -14,11 +14,11 @@ type PageMessageProps = {
 }
 
 // the top comes from the screen and the room of the picture, never from the words, so a line or a button that
-// comes in later moves nothing above it. on a wide screen the middle of picture, words and search is at 46% of the
-// space above the footer, where it looks centred: the exact middle looks low. the 10.5rem is what the room doesn't
-// say: the frame's padding, the footer's share, and half of a heading, a line and the search. a phone stays near
-// the top, where what the search finds still fits above the keyboard
-const placeStyle = 'pt-[4.5vh] sm:pt-[max(0px,calc(46svh-10.5rem-var(--picture-room)*0.5rem))]'
+// comes in later moves nothing above it. the middle of picture, words and search is in the middle of the space above
+// the footer. the rem are what the room doesn't say: the frame's padding, half of the footer, and half of a heading, a
+// line and the search
+const placeStyle =
+  'pt-[max(0px,calc(50svh-12rem-var(--picture-room)*0.4rem))] sm:pt-[max(0px,calc(50svh-10.75rem-var(--picture-room)*0.5rem))]'
 
 // a page with only a picture and a message on it
 export function PageMessage({

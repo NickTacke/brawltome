@@ -31,14 +31,9 @@ function picturesOf(html: string): string[] {
 const pictureOf = (emote: string) =>
   new RegExp(`^https://art\\.brawltome\\.app/site/ulgrim-${emote}-[0-9a-f]{16}\\.webp$`)
 
-// the height in em a page keeps free for its picture on a wide screen, whether the picture loads or not
+// the height in em a page keeps free for its picture, whether the picture loads or not
 function pictureRoomOf(html: string): number {
   return Number(/--picture-room:([\d.]+)/.exec(html)?.[1])
-}
-
-// a phone keeps one room on every page
-function phoneRoomOf(html: string): number {
-  return Number(/--tallest-picture-room:([\d.]+)/.exec(html)?.[1])
 }
 
 // the height in em a picture is drawn at
@@ -110,22 +105,15 @@ describe('the place of a message page', () => {
   test.each([
     ['a failed load', failed],
     ['a page that is not found', missing],
-  ])('%s keeps a room as high as its own picture on a wide screen', (_page, html) => {
+  ])('%s keeps a room as high as its own picture', (_page, html) => {
     expect(pictureRoomOf(html)).toBeGreaterThan(0)
     expect(pictureRoomOf(html)).toBe(pictureHeightOf(html))
   })
 
   // its top comes from the room and not from the picture loading, so the words stand still with the art host down
   test('counts with the room, in the page and in the picture', () => {
-    expect(failed).toMatch(/class="[^"]*sm:pt-\[[^"\]]*var\(--picture-room\)/)
-    expect(failed).toMatch(/<div aria-hidden="true" class="[^"]*sm:h-\[[^"\]]*var\(--picture-room\)/)
-  })
-
-  // on a phone the search stays high, where what it finds fits above the keyboard
-  test('keeps the room of the tallest picture on a phone, on every page', () => {
-    expect(phoneRoomOf(failed)).toBe(pictureHeightOf(missing))
-    expect(phoneRoomOf(missing)).toBe(pictureHeightOf(missing))
-    expect(pictureHeightOf(missing)).toBeGreaterThan(pictureHeightOf(failed))
+    expect(failed).toMatch(/class="[^"]* pt-\[[^"\]]*var\(--picture-room\)[^"]* sm:pt-\[[^"\]]*var\(--picture-room\)/)
+    expect(failed).toMatch(/<div aria-hidden="true" class="[^"]* h-\[[^"\]]*var\(--picture-room\)/)
   })
 
   test('puts the search and the button at one distance under the words', () => {
