@@ -20,7 +20,7 @@ export function WindowPreview({ status }: { status: string }) {
     <div className="preview-desktop">
       <PreviewWindow status={fixture} nowMs={fixtureNowMs(fixture)} />
       <div className="preview-taskbar">
-        <img className="preview-tray-icon" src="/icon.png" alt="" />
+        <span className="preview-tray-icon" />
         <span className="preview-clock">21:42</span>
       </div>
     </div>
