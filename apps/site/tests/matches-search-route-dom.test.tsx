@@ -1,6 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { createMemoryHistory, createRootRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
@@ -64,9 +71,10 @@ let router: ReturnType<typeof createTestRouter>
 function createTestRouter(address: string) {
   const rootRoute = createRootRoute({ component: Outlet })
   const matches = Route.update({ id: '/matches', path: '/matches', getParentRoute: () => rootRoute } as never)
+  const match = createRoute({ path: '/match/$id', getParentRoute: () => rootRoute, component: () => 'One match' })
 
   return createRouter({
-    routeTree: rootRoute.addChildren([matches as never]),
+    routeTree: rootRoute.addChildren([matches as never, match]),
     history: createMemoryHistory({ initialEntries: [address] }),
   })
 }
@@ -103,6 +111,27 @@ async function open(address: string): Promise<void> {
   router = createTestRouter(address)
 
   await act(async () => root.render(<RouterProvider router={router as never} />))
+  await settle()
+}
+
+async function goTo(address: string): Promise<void> {
+  await act(async () => router.history.push(address))
+  await settle()
+}
+
+async function goBack(): Promise<void> {
+  await act(async () => router.history.back())
+  await settle()
+}
+
+async function press(label: string): Promise<void> {
+  const button = [...container.querySelectorAll('button')].find((candidate) => candidate.textContent === label)
+
+  if (!button) {
+    throw new Error(`press ${label}: no such button on the page`)
+  }
+
+  await act(async () => button.click())
   await settle()
 }
 
@@ -144,5 +173,66 @@ describe('the matches page at an address with a search', () => {
     await settle()
 
     expect(shownIds()).toEqual(['found-bravo'])
+  })
+})
+
+describe('back from a match', () => {
+  test('the list still has the pages Show more brought', async () => {
+    await open('/matches?queue=2v2')
+    await press('Show more')
+
+    getMoreMatches.mockClear()
+    await goTo('/match/later')
+    expect(container.textContent).toBe('One match')
+
+    await goBack()
+    expect(shownIds()).toEqual(['any', 'later'])
+    expect(getMoreMatches).not.toHaveBeenCalled()
+  })
+
+  test('each step has its own list, and one opened anew starts from its first page', async () => {
+    await open('/matches')
+    await press('Show more')
+    await goTo('/matches?q=kelpo')
+    await goTo('/match/later')
+    await goTo('/matches')
+    expect(shownIds()).toEqual(['any'])
+
+    await goBack()
+    await goBack()
+    expect(shownIds()).toEqual(['found-kelpo'])
+
+    await goBack()
+    expect(shownIds()).toEqual(['any', 'later'])
+  })
+
+  test('a long run that was unfolded still is', async () => {
+    const matches = Array.from({ length: 9 }, (_, place) => matchOf(`m${place}`))
+    const longRun: MatchesPage = { ...pageFor({}), recent: { matches, nextCursor: null } } as MatchesPage
+
+    getMatchesPage.mockResolvedValueOnce(longRun).mockResolvedValueOnce(longRun)
+
+    await open('/matches')
+    expect(shownIds()).toHaveLength(5)
+
+    await press('All 9matches')
+    await goTo('/match/m8')
+    await goBack()
+
+    expect(shownIds()).toHaveLength(9)
+  })
+
+  test('a match that came in meanwhile joins the longer list', async () => {
+    await open('/matches')
+    await press('Show more')
+    await goTo('/match/later')
+
+    const withNew = { matches: [matchOf('new'), matchOf('any')], nextCursor: 'after-first' }
+
+    getMatchesPage.mockResolvedValueOnce({ ...pageFor({}), recent: withNew } as MatchesPage)
+    await goBack()
+    await settle()
+
+    expect(shownIds()).toEqual(['new', 'any', 'later'])
   })
 })

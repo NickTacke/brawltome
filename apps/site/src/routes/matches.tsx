@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { MatchesView } from '../components/matches/MatchesView'
 import { listQueues } from '../components/matches/matches-model'
+import { Remembered } from '../components/matches/memory/Remembered'
 import { textInAddress } from '../components/matches/search/search-text'
 import { getMatchesPage } from '../server/replays'
 
@@ -25,5 +26,9 @@ function MatchesRoute() {
   const page = Route.useLoaderData()
   const { list, ...filter } = Route.useSearch()
 
-  return <MatchesView page={page} list={list} filter={filter} />
+  return (
+    <Remembered part="page">
+      <MatchesView page={page} list={list} filter={filter} />
+    </Remembered>
+  )
 }
