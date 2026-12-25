@@ -158,8 +158,8 @@ export interface ArtAdapter {
 
 // what the viewer's own art adds for itself
 export interface ViewerArt extends ArtAdapter {
-  // the same art for a picture of one moment on the page's own canvas: it says when art is still on its way, where
-  // the art of a match that plays never does
+  // the same art for a picture of one moment on the page's own canvas: it says when art is still on its way, also where
+  // the match plays on without it
   forStills?: ArtAdapter
   // whether the level is drawn; until then the viewer keeps the map's picture under the canvas
   hasStage?(): boolean

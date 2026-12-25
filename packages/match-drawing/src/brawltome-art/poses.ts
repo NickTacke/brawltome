@@ -2,7 +2,9 @@
 // up with the art's. the manifest lists a match's animations in the timeline's own order, so the two agree in an
 // export drawn from the same line; the name decides where they don't
 import type { AnimationName, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
+import { stepAt } from '@brawltome/replay-core'
 import type { AnimationFrame, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
+import type { WantedAnimations } from './art-options'
 
 // the animations an art pack draws: the manifest's list, and where each name first appears in it
 export type ArtAnimations = { names: Array<[string, string]>; byName: Map<string, number> }
@@ -35,6 +37,29 @@ export function animationIndexOf(animations: ArtAnimations, animation: Animation
   }
 
   return animations.byName.get(animationKey(animation)) ?? animation.index
+}
+
+// a match opens once this much of it can be drawn: art loads faster than it is shown from there on
+const firstMs = 5000
+
+// shownAtFirst is the animations each player shows in the first seconds of the match, by the manifest's numbers
+export function shownAtFirst(timeline: ReplayTimelineInput, animations: ArtAnimations): WantedAnimations[] {
+  const untilStep = stepAt(timeline, firstMs)
+
+  return timeline.state.map(({ slot, animation: runs }) => {
+    const indexes = new Set<number>()
+
+    for (const [at, [fromStep, index]] of runs.entries()) {
+      const animation = index === null ? undefined : timeline.animations[index]
+      const isOver = (runs[at + 1]?.[0] ?? Infinity) <= timeline.startStep
+
+      if (index !== null && animation && fromStep <= untilStep && !isOver) {
+        indexes.add(animationIndexOf(animations, { ...animation, index, frame: 0 }))
+      }
+    }
+
+    return { slot: String(slot), indexes }
+  })
 }
 
 // objectLooksOf is the look each object is drawn in, by its place in the timeline. the replay api's timeline carries

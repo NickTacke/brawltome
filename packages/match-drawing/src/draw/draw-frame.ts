@@ -326,8 +326,7 @@ function drawPlayerStill(frame: Frame, slot: number, step: number, options: Play
   const { hasTint = true, opacity = 1 } = options
   const shown = hasTint ? drawing : { ...drawing, tint: undefined }
 
-  // art that plays a match without waiting keeps what it drew of each player, and always says they are whole. a
-  // player the page draws is a picture of another moment, which goes through that art's path for pictures
+  // art that plays a match keeps what it drew of each player, and may show that while the rest is on its way. a player the page draws is a picture of another moment, which goes through that art's path for pictures
   const art = frame.art.forStills ?? frame.art
 
   const drawOn = (target: CanvasRenderingContext2D) =>
@@ -350,7 +349,7 @@ function drawOverlay(frame: Frame): boolean {
     drawPlayer: (slot, atStep, options) => {
       const isPlayerWhole = drawPlayerStill(frame, slot, atStep, options)
 
-      // a match that never waits for its art doesn't wait for the page's players either
+      // a match that keeps what it drew of its own players doesn't wait for the page's
       isWhole = isWhole && (isPlayerWhole || frame.art.forStills !== undefined)
 
       return isPlayerWhole

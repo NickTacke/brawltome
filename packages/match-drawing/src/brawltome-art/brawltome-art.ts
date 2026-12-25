@@ -4,7 +4,7 @@
 // @brawltome/replay-art is private and ships inside this bundle, so nothing it exports may reach this package's
 // declarations: the types below name it only where they are not exported
 
-import type { Replay } from '@brawltome/replay-art'
+import type { PlayerAssets, Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
@@ -24,7 +24,15 @@ import { backdropAfter } from './level-backdrop'
 import type { ArtStandIn, Drawn } from './over-stand-in'
 import { drawPlayerStill, playersOver } from './over-stand-in'
 import type { ArtAnimations } from './poses'
-import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
+import {
+  animationKey,
+  artAnimations,
+  bubblePoseOf,
+  objectLooksOf,
+  objectPoseOf,
+  playerPoseOf,
+  shownAtFirst,
+} from './poses'
 import { drawSidekick, hasSidekickArt } from './sidekick'
 import type { StageArt, StageSource } from './stage-art'
 import {
@@ -146,6 +154,7 @@ async function loadArt(
     signal,
     fetch: options.fetch,
     isOnDemand: options.isOnDemand,
+    ahead: options.isOnDemand ? undefined : ({ animations }) => shownAtFirst(timeline, artAnimations(animations)),
     onProgress: (progress) => {
       options.onProgress?.(progress)
       hooks.onChange()
@@ -205,6 +214,16 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
 }
 
+// whether what an undrawn pose needs may still arrive. an animation that isn't in the packs once they are all in never
+// will, however much else is still loading
+function isStillComing(
+  art: LoadedArt,
+  drawable: Pick<PlayerAssets, 'animations' | 'hasAllAnimations'>,
+  animationIndex: number,
+): boolean {
+  return art.rest === 'loading' && !(drawable.hasAllAnimations && !drawable.animations.has(animationIndex))
+}
+
 function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): Drawn {
   const player = art.replay.players.get(String(drawing.slot))
 
@@ -218,7 +237,7 @@ function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: Play
     return 'drawn'
   }
 
-  if (art.rest === 'loading') {
+  if (isStillComing(art, player, pose.animationIndex)) {
     return 'coming'
   }
 
@@ -235,7 +254,9 @@ function drawLegendOrWait(ctx: CanvasRenderingContext2D, art: LoadedArt | undefi
 }
 
 function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: ObjectDrawing): boolean {
-  if (!art?.replay.objects) {
+  const objects = art?.replay.objects
+
+  if (!art || !objects) {
     return true
   }
 
@@ -243,7 +264,7 @@ function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefine
   const isDrawn = drawObject(ctx, art.replay, pose, levelToCanvas(ctx))
 
   // an object whose art never arrives is left out of the match, rather than the match waiting on it
-  return isDrawn || art.rest !== 'loading'
+  return isDrawn || !isStillComing(art, objects, pose.animationIndex)
 }
 
 // one whose art never arrives is left out, as an object is, and so is every one of a match drawn without them
@@ -345,8 +366,8 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter & OnDeman
   return artOver(undefined, options)
 }
 
-// the same art over a stand-in, for a match that already plays with one: a player whose art isn't there keeps the
-// stand-in's drawing of them, and the match never waits for a sheet
+// the same art with a stand-in behind it, which draws the players it has nothing for. told that the stand-in played the
+// match first (takeOver), it never makes that match wait for a sheet
 export function brawltomeArtOver(standIn: ArtStandIn, options: BrawltomeArtOptions): ViewerArt {
   return artOver(standIn, options)
 }
@@ -365,7 +386,10 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     players?.reset()
 
     art = await loadArt(options, timeline, signal, {
-      onChange: changes.notify,
+      onChange: () => {
+        players?.noteArrival()
+        changes.notify()
+      },
       onStoppedShort: standIn?.onStoppedShort,
       onHeads: standIn?.onHeads,
     })
@@ -421,12 +445,8 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     ...shared,
     ...level,
     preload,
-    drawPlayer: (ctx, drawing) => {
-      players.draw(ctx, drawing, legendOf(ctx))
-
-      return true
-    },
-    // an object whose art is on its way is left out for now: the match never waits for it
+    drawPlayer: (ctx, drawing) => players.draw(ctx, drawing, legendOf(ctx)),
+    // an object whose art is on its way is left out for now: the match waits for its players alone
     drawObject: (ctx, drawing) => {
       drawGameObject(ctx, art, drawing)
 
