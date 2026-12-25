@@ -11,33 +11,22 @@ import type {
 import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
-import type { ApiClient } from '../lib/api'
 import { ApiAnswerError, api } from '../lib/api'
 import { discordTelemetry } from '../lib/telemetry'
 import type { ClanRefreshResponse, ClanResponse, SearchResponse } from '../lib/types'
 import { buildClanPaginationButtons, buildClanSelectMenu } from '../utils/components'
-import { buildClanEmbed, buildErrorEmbed } from '../utils/embeds'
+import { buildClanEmbed, buildErrorEmbed, MEMBERS_PER_PAGE } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
+import type { LookupCommandDependencies } from './lookup'
+import { DEFAULT_POLL_LIMIT, DEFAULT_REQUEST_TIMEOUT_MS, dropExpired, INTERACTION_WORK_BUDGET_MS } from './lookup'
 
 const clanCache = new Map<string, { clan: ClanResponse; timestamp: number }>()
 const CLAN_CACHE_TTL_MS = 10 * 60 * 1000
 
 const CLAN_FRESH_MS = 60 * 60 * 1_000
-const DISCORD_POLL_LIMIT = 4
-const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
-const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
 
 type ClanReplyRow = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>
-
-interface ClanCommandDependencies {
-  client?: ApiClient
-  wait?: (milliseconds: number) => Promise<void>
-  now?: () => number
-  pollLimit?: number
-  requestTimeoutMs?: number
-  workBudgetMs?: number
-}
 
 function stale(lastSuccessAt: string | null | undefined, now = Date.now()): boolean {
   return !lastSuccessAt || now - new Date(lastSuccessAt).getTime() > CLAN_FRESH_MS
@@ -48,7 +37,7 @@ export async function pollClanUntilSectionsComplete(
   afterSeconds: number,
   query: (signal?: AbortSignal) => Promise<ClanResponse | null>,
   wait: (milliseconds: number) => Promise<void> = (milliseconds) => Bun.sleep(milliseconds),
-  limit = DISCORD_POLL_LIMIT,
+  limit = DEFAULT_POLL_LIMIT,
   now: () => number = Date.now,
   deadline = now() + INTERACTION_WORK_BUDGET_MS,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -103,10 +92,10 @@ async function fetchClan(
     client = api,
     wait = (milliseconds) => Bun.sleep(milliseconds),
     now = Date.now,
-    pollLimit = DISCORD_POLL_LIMIT,
+    pollLimit = DEFAULT_POLL_LIMIT,
     requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
     workBudgetMs = INTERACTION_WORK_BUDGET_MS,
-  }: ClanCommandDependencies = {},
+  }: LookupCommandDependencies = {},
   deadline = now() + workBudgetMs,
 ) {
   const request = <T>(work: (signal: AbortSignal) => Promise<T>) =>
@@ -148,7 +137,7 @@ async function fetchClan(
   }
 }
 
-export function createClanCommand(dependencies: ClanCommandDependencies = {}): Command {
+export function createClanCommand(dependencies: LookupCommandDependencies = {}): Command {
   const {
     client = api,
     now = Date.now,
@@ -227,11 +216,11 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
           timestamp: Date.now(),
         })
 
-        cleanupCache()
+        dropExpired(clanCache, CLAN_CACHE_TTL_MS)
 
         const components: ClanReplyRow[] = []
 
-        if (clan.roster?.lastSuccessAt && clan.members.length > 5) {
+        if (clan.roster?.lastSuccessAt && clan.members.length > MEMBERS_PER_PAGE) {
           components.push(buildClanPaginationButtons(interaction.id, 0, clan.members.length))
         }
 
@@ -256,37 +245,18 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         discordTelemetry.logger.error('discord.clan_command.failed', error)
 
-        if (error instanceof ApiAnswerError) {
-          if (error.status === 404) {
-            await runInteractionResponse(
-              () =>
-                interaction.editReply({
-                  embeds: [
-                    buildErrorEmbed(
-                      'Clan Not Found',
-                      `Could not find a clan with that ID. Make sure you're using a valid clan ID.`,
-                    ),
-                  ],
-                }),
-              'discord.clan_error_response.expired',
-            )
+        if (error instanceof ApiAnswerError && error.status === 429) {
+          await runInteractionResponse(
+            () =>
+              interaction.editReply({
+                embeds: [
+                  buildErrorEmbed('Rate Limited', 'The API is currently busy. Please try again in a few minutes.'),
+                ],
+              }),
+            'discord.clan_error_response.expired',
+          )
 
-            return
-          }
-
-          if (error.status === 429) {
-            await runInteractionResponse(
-              () =>
-                interaction.editReply({
-                  embeds: [
-                    buildErrorEmbed('Rate Limited', 'The API is currently busy. Please try again in a few minutes.'),
-                  ],
-                }),
-              'discord.clan_error_response.expired',
-            )
-
-            return
-          }
+          return
         }
 
         await runInteractionResponse(
@@ -305,7 +275,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
 export const clanCommand = createClanCommand()
 
-export function createClanSelectHandler(dependencies: ClanCommandDependencies = {}) {
+export function createClanSelectHandler(dependencies: LookupCommandDependencies = {}) {
   const { now = Date.now, workBudgetMs = INTERACTION_WORK_BUDGET_MS } = dependencies
 
   return async function clanSelect(interaction: StringSelectMenuInteraction): Promise<void> {
@@ -340,12 +310,12 @@ export function createClanSelectHandler(dependencies: ClanCommandDependencies = 
 
       if (interactionId) {
         clanCache.set(interactionId, { clan, timestamp: now() })
-        cleanupCache()
+        dropExpired(clanCache, CLAN_CACHE_TTL_MS)
       }
 
       const responseComponents: ClanReplyRow[] = []
 
-      if (clan.roster?.lastSuccessAt && clan.members.length > 5 && interactionId) {
+      if (clan.roster?.lastSuccessAt && clan.members.length > MEMBERS_PER_PAGE && interactionId) {
         responseComponents.push(buildClanPaginationButtons(interactionId, 0, clan.members.length))
       }
 
@@ -421,43 +391,29 @@ export async function handleClanPage(interaction: ButtonInteraction): Promise<vo
   )
 }
 
-function cleanupCache() {
-  const now = Date.now()
-
-  for (const [key, value] of clanCache.entries()) {
-    if (now - value.timestamp > CLAN_CACHE_TTL_MS) {
-      clanCache.delete(key)
-    }
-  }
-}
-
 function getClansFromMessage(
   message: Message<boolean> | InteractionResponse<boolean>,
 ): Array<{ clanId: number; clanName: string; memberCount: number | null }> {
-  try {
-    if (!('components' in message)) {
-      return []
-    }
-
-    // toJSON reads the same from a sent message's rows and from the builders a reply was made with
-    const rows = message.components.map((row) => row.toJSON())
-    const rowComponents = rows.flatMap((row) => (row.type === ComponentType.ActionRow ? row.components : []))
-    const select = rowComponents.find((component) => component.type === ComponentType.StringSelect)
-
-    if (select?.type !== ComponentType.StringSelect) {
-      return []
-    }
-
-    return select.options.map((option) => {
-      const memberCount = Number.parseInt(option.description?.split(' ')[0] ?? '', 10)
-
-      return {
-        clanId: Number.parseInt(option.value, 10),
-        clanName: option.label,
-        memberCount: Number.isFinite(memberCount) ? memberCount : null,
-      }
-    })
-  } catch {
+  if (!('components' in message)) {
     return []
   }
+
+  // toJSON reads the same from a sent message's rows and from the builders a reply was made with
+  const rows = message.components.map((row) => row.toJSON())
+  const rowComponents = rows.flatMap((row) => (row.type === ComponentType.ActionRow ? row.components : []))
+  const select = rowComponents.find((component) => component.type === ComponentType.StringSelect)
+
+  if (select?.type !== ComponentType.StringSelect) {
+    return []
+  }
+
+  return select.options.map((option) => {
+    const memberCount = Number.parseInt(option.description?.split(' ')[0] ?? '', 10)
+
+    return {
+      clanId: Number.parseInt(option.value, 10),
+      clanName: option.label,
+      memberCount: Number.isFinite(memberCount) ? memberCount : null,
+    }
+  })
 }

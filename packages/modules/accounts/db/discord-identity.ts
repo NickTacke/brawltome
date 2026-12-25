@@ -9,42 +9,27 @@ export async function upsertDiscordIdentity(client: Sql, profile: DiscordSignInP
 
     await transaction.unsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey])
 
-    const existing = await transaction.unsafe<AccountRow[]>(
-      `SELECT
+    const [updated] = await transaction.unsafe<AccountRow[]>(
+      `UPDATE accounts.oauth_identities identities
+       SET display_name = $1,
+           avatar_hash = $2,
+           updated_at = now()
+       FROM accounts.users users
+       WHERE identities.provider = 'discord'
+         AND identities.provider_account_id = $3
+         AND users.id = identities.account_id
+       RETURNING
          users.id,
          identities.provider,
          identities.display_name,
          identities.avatar_hash,
          identities.provider_account_id,
-         users.created_at
-       FROM accounts.oauth_identities identities
-       JOIN accounts.users users ON users.id = identities.account_id
-       WHERE identities.provider = 'discord'
-         AND identities.provider_account_id = $1`,
-      [profile.providerAccountId],
+         users.created_at`,
+      [profile.displayName, profile.avatarHash, profile.providerAccountId],
     )
 
-    if (existing[0]) {
-      const updated = await transaction.unsafe<AccountRow[]>(
-        `UPDATE accounts.oauth_identities identities
-         SET display_name = $1,
-             avatar_hash = $2,
-             updated_at = now()
-         FROM accounts.users users
-         WHERE identities.provider = 'discord'
-           AND identities.provider_account_id = $3
-           AND users.id = identities.account_id
-         RETURNING
-           users.id,
-           identities.provider,
-           identities.display_name,
-           identities.avatar_hash,
-           identities.provider_account_id,
-           users.created_at`,
-        [profile.displayName, profile.avatarHash, profile.providerAccountId],
-      )
-
-      return mapAccount(updated[0])
+    if (updated) {
+      return mapAccount(updated)
     }
 
     const [createdUser] = await transaction.unsafe<Array<{ id: string; created_at: Date }>>(

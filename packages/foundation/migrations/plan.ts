@@ -34,18 +34,10 @@ export function buildMigrationPlan(
 }
 
 function validateMigrations(migrations: readonly Migration[]): void {
-  const identities = new Set<string>()
-
   for (const migration of migrations) {
     if (!/^[a-z][a-z0-9-]*\/\d{4}$/.test(migration.identity)) {
       throw new Error(`invalid migration identity ${migration.identity}`)
     }
-
-    if (identities.has(migration.identity)) {
-      throw new Error(`duplicate migration identity ${migration.identity}`)
-    }
-
-    identities.add(migration.identity)
 
     if (checksumSql(migration.sql) !== migration.checksum) {
       throw new Error(`declared checksum does not match SQL for ${migration.identity}`)

@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import {
   bestTeam,
   combinedRecord,
-  hasSoloQueue,
   rankedStanding,
+  soloQueueStanding,
   sortTeams,
   teammateOf,
 } from '../src/components/player/side-summary'
@@ -44,13 +44,15 @@ describe('bestTeam', () => {
   })
 })
 
-describe('hasSoloQueue', () => {
-  test('is false when the entry has no games', () => {
-    expect(hasSoloQueue([{ ...team, games: 0, wins: 0, secondPlayerId: 0, teamName: '' }])).toBe(false)
+describe('soloQueueStanding', () => {
+  test('is nothing when the entry has no games', () => {
+    expect(soloQueueStanding([{ ...team, games: 0, wins: 0, secondPlayerId: 0, teamName: '' }])).toBeNull()
   })
 
-  test('is true with games played', () => {
-    expect(hasSoloQueue([{ ...team, secondPlayerId: 0, teamName: '' }])).toBe(true)
+  test('is the entry with games played', () => {
+    const played = { ...team, secondPlayerId: 0, teamName: '' }
+
+    expect(soloQueueStanding([{ ...played, games: 0 }, played])).toEqual(played)
   })
 })
 

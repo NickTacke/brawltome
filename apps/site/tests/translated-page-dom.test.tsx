@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, test } from 'bun:test'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { act } from 'react'
@@ -11,6 +10,7 @@ import { NumberCells } from '../src/components/guilds/NumberCells'
 import { UpdatedTime } from '../src/components/refresh/RefreshStatus'
 import { HighlightedText } from '../src/components/search/HighlightedText'
 import { routeTree } from '../src/routeTree.gen'
+import { installDom } from './dom'
 import { listedGuild } from './guild-fixtures'
 
 // what a browser does to the page it translates: an element with new text takes the place of each text
@@ -43,14 +43,7 @@ function textAfterTranslation(before: ReactNode, after: ReactNode): string | nul
   return textContent
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 describe('a page the browser translated', () => {
   test('keeps working while a search goes on, with and without a match', () => {

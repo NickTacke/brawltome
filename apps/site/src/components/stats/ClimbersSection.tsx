@@ -27,7 +27,6 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
         <Link
           to="/player/$id"
           params={{ id: String(climber.brawlhallaId) }}
-          preload={false}
           className={`${nameLinkStyle} leading-tight`}
         >
           {name}

@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,14 +8,12 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { usePickedSearch } from '../src/components/leaderboard/use-picked-search'
+import { installDomRoot } from './dom'
 
 type Search = { by?: string }
 
-let root: Root
-let container: HTMLElement
+const dom = installDomRoot()
 let finishLoading: () => void
 
 function parse(search: Record<string, unknown>): Search {
@@ -72,30 +69,13 @@ function createTestRouter() {
 
 let router: ReturnType<typeof createTestRouter>
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
 beforeEach(async () => {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
   router = createTestRouter()
 
   await act(async () => {
-    root.render(<RouterProvider router={router as never} />)
+    dom.root.render(<RouterProvider router={router as never} />)
     await Bun.sleep(20)
   })
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
 })
 
 async function open(address: string) {
@@ -107,25 +87,25 @@ async function open(address: string) {
 
 describe('the picked filters of a board', () => {
   test('show what was picked while its board still loads', async () => {
-    expect(container.textContent).toBe('picked xp')
+    expect(dom.container.textContent).toBe('picked xp')
 
     await open('/board?by=points')
 
     expect(router.state.status).toBe('pending')
-    expect(container.textContent).toBe('picked points')
+    expect(dom.container.textContent).toBe('picked points')
   })
 
   test('stay as they were while a link to another page loads', async () => {
     await open('/guild')
 
     expect(router.state.status).toBe('pending')
-    expect(container.textContent).toBe('picked xp')
+    expect(dom.container.textContent).toBe('picked xp')
 
     await act(async () => {
       finishLoading()
       await Bun.sleep(20)
     })
 
-    expect(container.textContent).toBe('a guild')
+    expect(dom.container.textContent).toBe('a guild')
   })
 })

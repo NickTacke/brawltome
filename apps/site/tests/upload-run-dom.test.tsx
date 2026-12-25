@@ -1,10 +1,7 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract } from '@brawltome/contracts'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import { act, StrictMode } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { UploadAction } from '../src/components/matches/head/HeadActions'
 import { MatchView } from '../src/components/matches/MatchView'
@@ -15,29 +12,9 @@ import { useReplayUpload } from '../src/components/matches/upload/use-replay-upl
 import { warnBeforeClosing } from '../src/components/matches/upload/warn-before-closing'
 import { routeTree } from '../src/routeTree.gen'
 import type { UploadAnswer } from '../src/server/replay-data'
+import { installDomRoot } from './dom'
 
-let root: Root
-let container: HTMLElement
-
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
-beforeEach(() => {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
-})
+const dom = installDomRoot()
 
 const filesOf = (count: number) => Array.from({ length: count }, (_, index) => new File(['x'], `${index + 1}.replay`))
 
@@ -106,7 +83,7 @@ const settle = () => act(async () => Bun.sleep(5))
 
 async function openPage(run: UploadRun): Promise<void> {
   await act(async () =>
-    root.render(
+    dom.root.render(
       <StrictMode>
         <Page run={run} onRender={keep} />
       </StrictMode>,
@@ -117,7 +94,7 @@ async function openPage(run: UploadRun): Promise<void> {
 }
 
 async function leavePage(): Promise<void> {
-  await act(async () => root.render(null))
+  await act(async () => dom.root.render(null))
   await settle()
 }
 
@@ -212,7 +189,7 @@ describe('an upload', () => {
     const router = createRouter({ routeTree, history: createMemoryHistory() })
 
     await act(async () =>
-      root.render(
+      dom.root.render(
         <RouterContextProvider router={router}>
           <MatchView match={match as unknown as MatchDetailContract} />
         </RouterContextProvider>,
@@ -222,7 +199,7 @@ describe('an upload', () => {
     // only a link the router takes over leaves the tab's document as it is
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
 
-    await act(async () => container.querySelector('a[href="/player/7"]')?.dispatchEvent(click))
+    await act(async () => dom.container.querySelector('a[href="/player/7"]')?.dispatchEvent(click))
     expect(click.defaultPrevented).toBe(true)
   })
 })

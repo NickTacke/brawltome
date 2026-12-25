@@ -1,12 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import type { PlayToOptions, PlayToResult, ReplayViewerHandle } from '@brawltome/replay-viewer'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { useReviewKeys } from '../src/components/match/viewer/use-review-keys'
 import type { ViewerReviewMode } from '../src/components/match/viewer/use-viewer-review'
 import { useViewerReview } from '../src/components/match/viewer/use-viewer-review'
+import { installDom } from './dom'
 import { readInsights } from './match-fixtures'
 
 const insights = readInsights('duel-a')
@@ -87,14 +87,7 @@ function press(key: string, target: Element | null = container.querySelector('bu
   })
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 beforeEach(() => {
   asked = []

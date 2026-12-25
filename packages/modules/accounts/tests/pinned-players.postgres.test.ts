@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresAccounts, InvalidPinnedPlayerError, MAX_PINNED_PLAYERS } from '../index'
+import { InvalidPinnedPlayerError, MAX_PINNED_PLAYERS } from '../domain/accounts'
+import { createPostgresAccounts } from '../index'
 import { accountsTestModules } from '../testing'
 
 let database: TestDatabase

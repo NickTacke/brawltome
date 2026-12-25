@@ -136,8 +136,7 @@ Migrations still have to be backward compatible with the release that serves dur
 
 - A module's `package.json` exports `.`, which is its `index.ts`, and only the subpaths the policy lists for it
   (`allowedExports`). Other packages can't import deeper paths.
-- `@brawltome/foundation/testing` and the `./testing` exports the policy lists in `testOnlyExports`, such as
-  `@brawltome/replays/testing`, are test-only.
+- Every package's `./testing` export, such as `@brawltome/replays/testing`, is test-only.
 - `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
   module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in

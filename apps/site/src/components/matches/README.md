@@ -7,6 +7,8 @@ replays from old patches, and uploading.
   `use-fresh-page.ts` takes over newer versions of it without going through the route, so a failed one costs nothing.
   When a queue or a search fails, the page stays as it was and says so in the place of the list; only a page that never
   came is left to the site's error page.
+  The router forgets a failed answer once something else is shown (`use-load-again.ts`), so it is never shown first when
+  the visitor comes back.
 - `head/` is the title with the page's one action, and the choices under it. `viewsOf` in `matches-model.ts` says which
   lists are offered: only those with something in them for the visitor.
 - `search/` is the field that narrows every list to the matches with each typed word in a player's name, a legend's or
@@ -33,7 +35,8 @@ replays from old patches, and uploading.
   An empty list of their own leads to everyone's for the same queue and search, if that has some (`EmptyList.tsx`).
 - `memory/` is what the page looks like at each step of the browser's history: the pages opened with Show more and the
   runs that were unfolded. A list draws itself from it when the visitor comes back from a match, so they stand where
-  they were. It is this tab's memory only, and a list opened anew starts from its first page.
+  they were. It is this tab's memory only, and a list opened anew starts from its first page. Signing out empties it
+  (`account/leave-account.ts`).
 - `older/` is the list of replays from before patch 10.09, for a visitor who uploaded any. Those name their players
   without ids, so `line-of.ts` reads them through nobody: the winners first, a score in neither side's colour, no links
   to profiles and no record. A line shows its patch, on the first one of a run. The api says with the visitor's uploads

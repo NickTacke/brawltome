@@ -6,13 +6,14 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js'
+import { MEMBERS_PER_PAGE } from './embeds'
+import { findEmoji } from './emojis'
+import { truncate } from './text'
 
 interface PlayerOption {
   brawlhallaId: number
   name: string
   rating: number | null
-  tier?: string | null
-  region?: string | null
   bestLegendNameKey?: string | null
 }
 
@@ -22,20 +23,8 @@ interface ClanOption {
   memberCount: number | null
 }
 
-// filled in by emojis.ts
-let emojiCache: Map<string, { id: string; name: string }> | null = null
-
-export function setEmojiCache(cache: Map<string, { id: string; name: string }>): void {
-  emojiCache = cache
-}
-
 function getEmojiForSelect(legendNameKey: string): ComponentEmojiResolvable | undefined {
-  if (!emojiCache) {
-    return undefined
-  }
-
-  const key = `avatar_${legendNameKey?.toLowerCase().replaceAll(/\s+/g, '_')}`
-  const emoji = emojiCache.get(key)
+  const emoji = findEmoji(`avatar_${legendNameKey.toLowerCase().replaceAll(/\s+/g, '_')}`)
 
   if (emoji) {
     return { id: emoji.id, name: emoji.name }
@@ -57,12 +46,10 @@ export function buildPlayerSelectMenu(
     .addOptions(
       players.slice(0, 25).map((p) => {
         const ratingStr = p.rating && p.rating > 0 ? p.rating.toString() : null
-        const tierStr = p.tier && p.tier !== 'Unranked' ? p.tier : null
-        const description = ratingStr && tierStr ? `${ratingStr} • ${tierStr}` : ratingStr || tierStr || 'Unavailable'
 
         const option = new StringSelectMenuOptionBuilder()
           .setLabel(truncate(p.name, 100))
-          .setDescription(truncate(description, 100))
+          .setDescription(ratingStr ?? 'Unavailable')
           .setValue(p.brawlhallaId.toString())
           .setDefault(p.brawlhallaId === selectedId)
 
@@ -110,8 +97,7 @@ export function buildClanPaginationButtons(
   currentPage: number,
   totalMembers: number,
 ): ActionRowBuilder<ButtonBuilder> {
-  const ITEMS_PER_PAGE = 5
-  const totalPages = Math.ceil(totalMembers / ITEMS_PER_PAGE)
+  const totalPages = Math.ceil(totalMembers / MEMBERS_PER_PAGE)
 
   const prevButton = new ButtonBuilder()
     .setCustomId(`clan_page:${interactionId}:${currentPage - 1}`)
@@ -126,12 +112,4 @@ export function buildClanPaginationButtons(
     .setDisabled(currentPage >= totalPages - 1)
 
   return new ActionRowBuilder<ButtonBuilder>().addComponents(prevButton, nextButton)
-}
-
-function truncate(str: string, maxLength: number): string {
-  if (str.length <= maxLength) {
-    return str
-  }
-
-  return `${str.slice(0, maxLength - 3)}...`
 }

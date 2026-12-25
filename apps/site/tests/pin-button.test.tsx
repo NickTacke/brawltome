@@ -1,13 +1,12 @@
 import { describe, expect, mock, test } from 'bun:test'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import type { PinWriteAnswer } from '../src/components/account/account-model'
 import { NameDetails } from '../src/components/player/Identity'
 import { PinButtonView } from '../src/components/player/PinButton'
 import { togglePin } from '../src/components/player/pin-toggle'
 import type { RailAccount, RailPlayer } from '../src/components/rail/rail-account'
 import { createRailAccountStore } from '../src/components/rail/rail-account-store'
+import { renderAtAddress } from './render-in-router'
 
 const player = (brawlhallaId: number): RailPlayer => ({ brawlhallaId, name: `P${brawlhallaId}`, legendNameKey: null })
 
@@ -22,14 +21,7 @@ function signedIn(pinIds: number[], pinLimit = 20): RailAccount {
   }
 }
 
-async function render(element: ReactNode): Promise<string> {
-  const rootRoute = createRootRoute({ component: () => element })
-  const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ['/player/9'] }) })
-
-  await router.load()
-
-  return renderToStaticMarkup(<RouterProvider router={router} />)
-}
+const render = (element: ReactNode) => renderAtAddress('/player/9', element)
 
 const idle = { isBusy: false, hasFailed: false, onToggle: () => undefined }
 

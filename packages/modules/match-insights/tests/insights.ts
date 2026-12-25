@@ -33,8 +33,35 @@ export function fixtures(): Fixture[] {
   })
 }
 
-export function slotsOf(fixture: Fixture): number[] {
-  return fixture.insights.summary.players.map((player) => player.slot)
+// one case per player of every fixture, for describe.each
+export function playerCases() {
+  return fixtures().flatMap((fixture) =>
+    fixture.insights.summary.players.map((player) => ({
+      fixture,
+      slot: player.slot,
+      label: `${fixture.name} slot ${player.slot}`,
+    })),
+  )
+}
+
+export function playerOf(fixture: Fixture, slot: number) {
+  const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)
+
+  if (!player) {
+    throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
+  }
+
+  return player
+}
+
+export function extrasOf(fixture: Fixture, slot: number) {
+  const extras = fixture.insights.extras.players.find((entry) => entry.slot === slot)
+
+  if (!extras) {
+    throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
+  }
+
+  return extras
 }
 
 export function insightOf(fixture: Fixture, slot: number) {

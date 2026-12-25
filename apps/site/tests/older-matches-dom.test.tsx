@@ -1,10 +1,8 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import type { ListFilter, MatchList, OlderMatch } from '../src/components/matches/matches-model'
+import { installDomRoot } from './dom'
 
 type PageOfOlder = MatchList<OlderMatch>
 
@@ -15,28 +13,10 @@ await mock.module('../src/server/replays', () => ({ ...server, getMoreOlderMatch
 
 const { OlderMatches } = await import('../src/components/matches/older/OlderMatches')
 
-let root: Root
-let container: HTMLElement
-
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+const dom = installDomRoot()
 
 beforeEach(() => {
   getMoreOlderMatches.mockClear()
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
 })
 
 function pageOf(ids: string[], nextCursor: string | null): PageOfOlder {
@@ -49,13 +29,14 @@ async function show(first: PageOfOlder, filter: ListFilter): Promise<void> {
   const rootRoute = createRootRoute({ component: () => <OlderMatches first={first} filter={filter} /> })
   const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ['/matches'] }) })
 
-  await act(async () => root.render(<RouterProvider router={router as never} />))
+  await act(async () => dom.root.render(<RouterProvider router={router as never} />))
 }
 
-const shownIds = () => [...container.querySelectorAll('[data-match]')].map((line) => line.getAttribute('data-match'))
+const shownIds = () =>
+  [...dom.container.querySelectorAll('[data-match]')].map((line) => line.getAttribute('data-match'))
 
 async function showMore(): Promise<void> {
-  await act(async () => container.querySelector('button')?.click())
+  await act(async () => dom.container.querySelector('button')?.click())
 }
 
 describe('Show more under the older replays', () => {
@@ -66,6 +47,6 @@ describe('Show more under the older replays', () => {
     expect(getMoreOlderMatches.mock.calls).toEqual([[{ data: { cursor: 'after-second', queue: '2v2', q: 'kelpo' } }]])
 
     expect(shownIds()).toEqual(['first', 'second', 'third'])
-    expect(container.querySelector('button')).toBeNull()
+    expect(dom.container.querySelector('button')).toBeNull()
   })
 })

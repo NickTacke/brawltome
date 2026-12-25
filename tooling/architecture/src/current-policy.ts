@@ -90,15 +90,6 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/replays': ['.', './testing'],
     '@brawltome/statistics': ['.'],
   },
-  testOnlyExports: {
-    '@brawltome/accounts': ['./testing'],
-    '@brawltome/api-keys': ['./testing'],
-    '@brawltome/foundation': ['./testing'],
-    '@brawltome/player': ['./testing'],
-    '@brawltome/queue': ['./testing'],
-    '@brawltome/match-drawing': ['./testing'],
-    '@brawltome/replays': ['./testing'],
-  },
   // production migrates only through tooling/database-migrations, so no app or module orders or runs migrations
   toolingOnlyExports: {
     '@brawltome/foundation': ['./migrations'],
@@ -153,5 +144,4 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/replay-viewer': ['@brawltome/match-drawing'],
   },
   deployedMigrations: deployedOrder,
-  exceptions: [],
 }

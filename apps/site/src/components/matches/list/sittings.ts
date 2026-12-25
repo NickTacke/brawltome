@@ -1,6 +1,7 @@
 import type { ListMatch } from '../matches-model'
 import { entryOf } from './match-row-model'
 import { playedAtOf } from './played-at'
+import { isInReach } from './sessions'
 
 type Player = ListMatch['players'][number]
 
@@ -16,9 +17,6 @@ export type Sitting = {
   isWhole: boolean
 }
 
-// longer than this between two matches and it is another sitting
-const breakMs = 45 * 60_000
-
 type Open = { matches: ListMatch[]; ids: Set<number> }
 
 function idsIn(match: ListMatch): Set<number> {
@@ -31,24 +29,10 @@ function shared(ids: Set<number>, match: ListMatch): Set<number> {
   return new Set([...ids].filter((id) => others.has(id)))
 }
 
-function isInReach(sitting: Open, match: ListMatch): boolean {
+function reaches(sitting: Open, match: ListMatch): boolean {
   const last = sitting.matches.at(-1)
 
-  if (!last) {
-    return false
-  }
-
-  const areTimesKnown = playedAtOf(last) !== null && playedAtOf(match) !== null
-
-  if (!areTimesKnown && last.patch !== match.patch) {
-    return false
-  }
-
-  // without a time it goes by when it was read: one player's come in together, and on the current patch soon after
-  const lastAt = playedAtOf(last) ?? last.parsedAt
-  const matchAt = playedAtOf(match) ?? match.parsedAt
-
-  return Math.abs(Date.parse(lastAt) - Date.parse(matchAt)) <= breakMs
+  return last !== undefined && isInReach(last, match)
 }
 
 // whether the list may go on with matches of this sitting
@@ -70,11 +54,11 @@ function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
   if (playedAtOf(last) !== null) {
     const oldestKnown = matches.findLast((match) => playedAtOf(match) !== null)
 
-    return oldestKnown !== undefined && isInReach(sitting, oldestKnown)
+    return oldestKnown !== undefined && reaches(sitting, oldestKnown)
   }
 
   // those of an old patch all stand at its end, in no order
-  return isOldestUnknown || isInReach(sitting, oldest)
+  return isOldestUnknown || reaches(sitting, oldest)
 }
 
 // the side that is in every match, the winners of the newest when both are
@@ -113,7 +97,7 @@ export function sittingsOf(matches: ListMatch[], isCut: boolean): Sitting[] {
   const open: Open[] = []
 
   for (const match of matches) {
-    const joined = open.find((sitting) => isInReach(sitting, match) && shared(sitting.ids, match).size > 0)
+    const joined = open.find((sitting) => reaches(sitting, match) && shared(sitting.ids, match).size > 0)
 
     if (joined) {
       joined.ids = shared(joined.ids, match)

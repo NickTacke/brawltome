@@ -19,7 +19,6 @@ export type PinnedPlayerRow = {
   tier: string | null
   rating: number | null
   peakRating: number | null
-  wins: number
   games: number
   // the legends with the most ranked games this season
   topLegends: TopLegend[]
@@ -56,7 +55,6 @@ export type Verification =
 export type SignedInAccount = {
   displayName: string
   avatarUrl: string | null
-  createdAt: string
 }
 
 // failed when only the keys couldn't be read, the rest of the page still shows
@@ -116,7 +114,6 @@ export function toPinnedPlayerRow(
     tier: oneVsOne?.tier ?? null,
     rating: oneVsOne?.rating ?? null,
     peakRating: oneVsOne?.peakRating ?? null,
-    wins: oneVsOne?.wins ?? 0,
     games: oneVsOne?.games ?? 0,
     topLegends: topLegends(facts),
     seasonRatings: currentSeasonPoints(facts, seasonStarts).map(({ time, rating }) => ({ time, rating })),

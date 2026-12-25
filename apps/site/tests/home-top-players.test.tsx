@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { LeaderboardEntry } from '@brawltome/contracts'
-import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { TopPlayers } from '../src/components/home/TopPlayers'
-import { routeTree } from '../src/routeTree.gen'
 import { leaderboardBody } from './ranking-fixtures'
+import { renderWithRoutes } from './render-in-router'
 import { rowLinks } from './row-links'
 
 type Shown = { changes?: Partial<LeaderboardEntry>; isRegionShown?: boolean; isLoading?: boolean }
@@ -12,18 +10,9 @@ type Shown = { changes?: Partial<LeaderboardEntry>; isRegionShown?: boolean; isL
 function renderPlayers({ changes = {}, isRegionShown = true, isLoading = false }: Shown = {}): string {
   const [entry] = leaderboardBody({ page: 1, entryCount: 1, totalRows: 1 }).entries
   const entries = [{ ...entry, ...changes } as LeaderboardEntry]
-  const router = createRouter({ routeTree, history: createMemoryHistory() })
 
-  return renderToStaticMarkup(
-    <RouterContextProvider router={router}>
-      <TopPlayers
-        entries={entries}
-        filters={null}
-        isLoading={isLoading}
-        isTeams={false}
-        isRegionShown={isRegionShown}
-      />
-    </RouterContextProvider>,
+  return renderWithRoutes(
+    <TopPlayers entries={entries} filters={null} isLoading={isLoading} isTeams={false} isRegionShown={isRegionShown} />,
   )
 }
 

@@ -63,7 +63,7 @@ export function tilePictureOf(player: ReplayPlayerInput): string | null | undefi
   return player.tilePictureUrl ?? player.portraitUrl
 }
 
-const failureReasons: readonly ReplayFailureReason[] = [
+export const failureReasons: readonly ReplayFailureReason[] = [
   'patch-not-supported',
   'parse-failed',
   'expired',

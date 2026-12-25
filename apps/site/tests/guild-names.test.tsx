@@ -1,14 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { GuildDetailContract } from '@brawltome/contracts'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterContextProvider,
-  RouterProvider,
-} from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildHeader } from '../src/components/guild/GuildHeader'
 import { guildNameColour, rankInWreath } from '../src/components/guilds/guild-styles'
@@ -16,10 +8,10 @@ import { TopGuildRow } from '../src/components/home/TopGuildRow'
 import { TopGuilds } from '../src/components/home/TopGuilds'
 import { Identity } from '../src/components/player/Identity'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
-import { routeTree } from '../src/routeTree.gen'
 import type { GuildPage } from '../src/server/load-guild'
 import type { PlayerData } from '../src/server/load-player'
 import { guildBoardPage, guildDetail, guildStanding } from './guild-fixtures'
+import { renderWithRoutes } from './render-in-router'
 import { rowLinks } from './row-links'
 
 const purple = 'text-[#b98aff]'
@@ -28,18 +20,12 @@ const wreath = 'viewBox="-11 -6.7 143.2 76.1"'
 const refresh = { status: 'idle', onRetry: () => {} } as const
 const updatedAt = '2026-12-22T09:00:00.000Z'
 
-function render(element: ReactNode): string {
-  const router = createRouter({ routeTree, history: createMemoryHistory() })
-
-  return renderToStaticMarkup(<RouterContextProvider router={router}>{element}</RouterContextProvider>)
-}
-
 function guildWith({ tier, weekRank }: { tier: number; weekRank: number | null }): GuildDetailContract {
   return guildDetail({ tier, lastWeek: { rank: weekRank, previousRank: null, guildPoints: null } })
 }
 
 function renderGuild(guild: GuildDetailContract): string {
-  return render(<GuildHeader guild={guild} refresh={refresh} />)
+  return renderWithRoutes(<GuildHeader guild={guild} refresh={refresh} />)
 }
 
 function renderPlayer(guild: PlayerData['clan']): string {
@@ -54,7 +40,7 @@ function renderPlayer(guild: PlayerData['clan']): string {
     esports: null,
   }
 
-  return render(<Identity player={player} loadedAt={updatedAt} refresh={refresh} />)
+  return renderWithRoutes(<Identity player={player} loadedAt={updatedAt} refresh={refresh} />)
 }
 
 // the real page of the route, with a loader that answers at once
@@ -135,8 +121,8 @@ describe('guild names', () => {
   })
 
   test("a guild on Home shows its tier's colour, and the rank of a purple guild", () => {
-    const top = render(<TopGuildRow standing={guildStanding(12, { tier: 5 })} />)
-    const small = render(<TopGuildRow standing={guildStanding(12, { tier: 1 })} />)
+    const top = renderWithRoutes(<TopGuildRow standing={guildStanding(12, { tier: 5 })} />)
+    const small = renderWithRoutes(<TopGuildRow standing={guildStanding(12, { tier: 1 })} />)
 
     expect(top).toContain(purple)
     expect(top).toMatch(/Rank last week<\/span>.*>12</)
@@ -147,6 +133,6 @@ describe('guild names', () => {
   test('a guild on Home opens from anywhere in its row', () => {
     const { standings } = guildBoardPage({ page: 1, rowCount: 2, guilds: 2 })
 
-    expect(rowLinks(render(<TopGuilds guilds={standings} />))).toEqual(['/guild/10', '/guild/20'])
+    expect(rowLinks(renderWithRoutes(<TopGuilds guilds={standings} />))).toEqual(['/guild/10', '/guild/20'])
   })
 })
