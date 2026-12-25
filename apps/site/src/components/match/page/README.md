@@ -54,6 +54,9 @@ each stock, or in grey who fell. `timeline/ko-places.ts` keeps the faces off eac
 of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was at shows in the replay's corner, and over the line for the moment pointed at. A KO opens the
 small player like any other mark, but on a phone, where they stand too close for a finger.
 
+Moves are written as players write them, such as `dAir` and `nLight` (`replay/cast-code.ts`), and a gadget by what it
+is. A greatsword string is written as the light attacks that were pressed for it.
+
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.
 
@@ -79,7 +82,7 @@ than two players, who was hit (`search/`). Only what happened in the match is of
 leaves. A pick replaces the one of its own group, and picks of different groups narrow the list together
 (`search/search-option.ts`). The faces and the KOs button under the field are such picks too.
 
-What is found is marked on the timeline, and the replay's previous and next buttons go through it, halting on the move
+What is found is marked on the timeline, which then shows only the KOs among it, and the replay's previous and next buttons go through it, halting on the move
 that was searched for. Under a finger the menu is a sheet from the bottom, so the keyboard only comes when its field is
 pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
 
@@ -91,7 +94,8 @@ first hit came, which the insights record as its lead: attacking, in the air, on
 stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they cost
 (`player/fixes.ts`). The openings the player won are grouped the same way by what the enemy was doing, each with the
 moves that got in, and the stocks taken come last: "What worked" (`player/wins.ts`). Every opening is listed, also a
-way that happened once, so the two add up to the player's neutral.
+way that happened once, so the two add up to the player's neutral. Early stocks, missed kill chances and stocks taken
+are openings of those same ways, so their lines have no damage of their own (`isCountedElsewhere`).
 
 Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand large beside
 it, or under its line on a narrow page (`player/FindingBoard.tsx`). A picture plays its time in the replay as one of the
