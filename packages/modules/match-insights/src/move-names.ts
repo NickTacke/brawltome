@@ -31,7 +31,8 @@ const moveShapes: Array<[RegExp, string]> = [
   [/^Neutral/, 'Neutral light'],
   [/^Side/, 'Side light'],
   [/^Down/, 'Down light'],
-  [/Thrown|Explode/, 'Thrown'],
+  // a sticky bomb hits whoever it sticks to or jumps over to, and once more when it goes off
+  [/Thrown|Explode|^BombPass/, 'Thrown'],
   [/^Light$/, 'Clash'],
 ]
 
@@ -46,10 +47,13 @@ export function counterLabel(key: string): string {
   return counterLabels[key] ?? key
 }
 
+// an attack that also joins or splits the chakrams, which the game counts as that attack
+const modeSwap = /^ModeSwap/
+
 // from the game's internal name, such as `FistsSmashSideComboLuchador`
 export function moveLabel(move: string): string {
   // the first word is the weapon in the game's own naming (Base, Lance, Boomerang), which can differ from the weapon's
-  const rest = move.replace(/^[A-Z][a-z]+/, '')
+  const rest = move.replace(/^[A-Z][a-z]+/, '').replace(modeSwap, '')
   const string = greatswordString.exec(rest)
 
   if (string) {

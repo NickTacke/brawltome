@@ -2,11 +2,11 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
-import type { Context, Span, SpanContext, Tracer } from '@opentelemetry/api'
+import type { Context, Span, Tracer } from '@opentelemetry/api'
 import { isSpanContextValid, context as otelContext, trace as otelTrace, SpanStatusCode } from '@opentelemetry/api'
-import { analyticsDevices, analyticsFeatures, analyticsRoutes } from './analytics-labels'
+import { analyticsDevices, analyticsRoutes } from './analytics-labels'
 
-export { analyticsDevices, analyticsFeatures, analyticsRoutes } from './analytics-labels'
+export { analyticsDevices, analyticsRoutes } from './analytics-labels'
 
 import { otlpSignalUrl } from './otlp'
 import type { TelemetryContext, TelemetryIds } from './propagation'
@@ -83,17 +83,8 @@ export type MetricName =
   | 'analytics_searches_total'
   | 'analytics_search_latency_ms'
   | 'analytics_search_selections_total'
-  | 'analytics_profile_views_total'
-  | 'analytics_profile_section_age_total'
-  | 'analytics_profile_ranked_source_total'
-  | 'analytics_refresh_states_total'
-  | 'analytics_refresh_wait_ms'
-  | 'analytics_refresh_retries_total'
-  | 'analytics_refresh_abandoned_total'
   | 'analytics_web_vitals'
   | 'analytics_client_errors_total'
-  | 'analytics_deadends_total'
-  | 'analytics_feature_use_total'
   | 'analytics_events_dropped_total'
   | 'search_requests_total'
   | 'ranking_retention_deleted_generations_total'
@@ -198,8 +189,11 @@ const failureCategory = [
 
 const analyticsSource = ['bar', 'palette'] as const
 
-// the operation metrics take their kind label values from the app, which knows its job contracts
-const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<MetricName, MetricDefinition>> => ({
+// the app passes the operation kinds and planner names, because it knows its job contracts and planners
+const buildMetricsCatalog = (
+  operationKind: readonly string[],
+  plannerNames: readonly string[],
+): Readonly<Record<MetricName, MetricDefinition>> => ({
   http_server_requests_total: {
     kind: 'counter',
     help: 'Completed HTTP requests',
@@ -283,19 +277,7 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
   worker_planner_failures_total: {
     kind: 'counter',
     help: 'Worker planner passes that threw, so only that planner skipped its tick',
-    labels: {
-      planner: [
-        'interactive-admissions',
-        'primary-monitoring',
-        'discovery',
-        'player-name-verification',
-        'freshness',
-        'leaderboard-schedules',
-        'hourly-games',
-        'ladder-days',
-        'operation-retention',
-      ],
-    },
+    labels: { planner: [...plannerNames, 'other'] },
     unknownAsOther: ['planner'],
   },
   source_calls_total: { kind: 'counter', help: 'External source calls', labels: { domain: sourceDomain, outcome } },
@@ -442,40 +424,6 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
     help: 'Search result selections',
     labels: { via_alias: ['true', 'false'], source: analyticsSource },
   },
-  analytics_profile_views_total: {
-    kind: 'counter',
-    help: 'Profile views by data age',
-    labels: { data_age: ['lt_1h', '1h_12h', '12h_7d', 'gt_7d', 'never'] },
-  },
-  analytics_profile_ranked_source_total: {
-    kind: 'counter',
-    help: 'Profile views by where the ranked 1v1 numbers came from on first paint',
-    labels: { source: ['v0', 'leaderboard', 'none'] },
-  },
-  analytics_profile_section_age_total: {
-    kind: 'counter',
-    help: 'Profile views by the age of each section on first paint',
-    labels: { section: ['ranked', 'stats'], data_age: ['lt_1h', '1h_12h', '12h_7d', 'gt_7d', 'never'] },
-  },
-  analytics_refresh_states_total: {
-    kind: 'counter',
-    help: 'Refresh UI states shown to users',
-    labels: {
-      state: ['looking_up', 'busy', 'rate_limited', 'gave_up', 'timed_out', 'still_updating', 'verify_failed'],
-    },
-  },
-  analytics_refresh_wait_ms: {
-    kind: 'histogram',
-    help: 'Time users waited on a refresh in milliseconds',
-    labels: {},
-    buckets: [1000, 2000, 5000, 10000, 20000, 30000, 60000, 90000],
-  },
-  analytics_refresh_retries_total: {
-    kind: 'counter',
-    help: 'Automatic retries per completed refresh cycle',
-    labels: {},
-  },
-  analytics_refresh_abandoned_total: { kind: 'counter', help: 'Refreshes abandoned by users', labels: {} },
   analytics_web_vitals: {
     kind: 'histogram',
     help: 'Web vitals (CLS unitless, others in milliseconds)',
@@ -486,16 +434,6 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
     kind: 'counter',
     help: 'Client-side errors',
     labels: { kind: ['render', 'unhandled', 'rejection'], route: analyticsRoutes },
-  },
-  analytics_deadends_total: {
-    kind: 'counter',
-    help: 'User dead ends',
-    labels: { kind: ['404', 'player_not_found', 'clan_not_found', 'try_again_clicked'], route: analyticsRoutes },
-  },
-  analytics_feature_use_total: {
-    kind: 'counter',
-    help: 'Feature usage',
-    labels: { feature: analyticsFeatures },
   },
   analytics_events_dropped_total: {
     kind: 'counter',
@@ -527,6 +465,13 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
 
 const forbiddenAttribute =
   /(?:authorization|cookie|token|secret|password|api[_-]?key|payload|body|headers?|url|ip|useragent|user_agent)/i
+
+// 'skipped' only holds 'ip' by accident; any other name that matches stays dropped, which is the safe side
+function isForbiddenAttribute(name: string): boolean {
+  const remainder = name.replaceAll(/[A-Z]?[a-z]+/g, (word) => (word.toLowerCase() === 'skipped' ? '_' : word))
+
+  return forbiddenAttribute.test(remainder)
+}
 
 const secretValue = /(?:bearer\s+\S+|(?:token|secret|password|api[_-]?key)\s*[=:]\s*\S+)/gi
 
@@ -561,7 +506,7 @@ function normalizeAttributes(attributes?: TelemetryAttributes): Readonly<Record<
       break
     }
 
-    if (forbiddenAttribute.test(key)) {
+    if (isForbiddenAttribute(key)) {
       continue
     }
 
@@ -673,6 +618,17 @@ function labelsKey(labels: MetricLabels): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
     .join(',')
+}
+
+// without an 'other' value the folded label is invalid, and the sample is dropped without a trace
+function checkFoldedLabels(catalog: Readonly<Record<string, MetricDefinition>>): void {
+  for (const [name, definition] of Object.entries(catalog)) {
+    for (const key of definition.unknownAsOther ?? []) {
+      if (!definition.labels[key]?.includes('other')) {
+        throw new Error(`metric ${name}: label ${key} counts unknown values as 'other' but doesn't list it`)
+      }
+    }
+  }
 }
 
 function foldUnknownLabels(definition: MetricDefinition, labels: MetricLabels): MetricLabels {
@@ -907,22 +863,19 @@ export function createTelemetry(options: {
   capacity?: number
   maxSeriesPerMetric?: number
   operationKinds?: readonly string[]
+  plannerNames?: readonly string[]
   drainIntervalMs?: number
   exportTimeoutMs?: number
   sampleRate?: number
   now?: () => number
   id?: () => string
   tracer?: Tracer
-  openTelemetry?: {
-    getTracer?: () => Tracer
-    active?: () => Context
-    setSpanContext?: (context: Context, spanContext: SpanContext) => Context
-    setSpan?: (context: Context, span: Span) => Context
-    with?: <T>(context: Context, work: () => T) => T
-  }
 }) {
   const capacity = Math.max(1, Math.min(options.capacity ?? 1000, 10_000))
-  const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [])
+  const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [], options.plannerNames ?? [])
+
+  checkFoldedLabels(metricsCatalog)
+
   // operation_dead_letters keeps a series per kind in every work class, 130 with the api's 19 kinds and the cohorts
   const maxSeries = Math.max(1, Math.min(options.maxSeriesPerMetric ?? 256, 1024))
   const drainIntervalMs = Math.max(0, Math.min(options.drainIntervalMs ?? 1000, 60_000))
@@ -1176,18 +1129,13 @@ export function createTelemetry(options: {
       let span: Span | undefined
 
       try {
-        const tracer =
-          options.tracer ??
-          (options.openTelemetry?.getTracer ?? (() => otelTrace.getTracer(options.service.slice(0, 80))))()
+        const tracer = options.tracer ?? otelTrace.getTracer(options.service.slice(0, 80))
 
         try {
-          let parentContext = (options.openTelemetry?.active ?? (() => otelContext.active()))()
+          let parentContext = otelContext.active()
 
           if (parent) {
-            parentContext = (
-              options.openTelemetry?.setSpanContext ??
-              ((context, spanContext) => otelTrace.setSpanContext(context, spanContext))
-            )(parentContext, {
+            parentContext = otelTrace.setSpanContext(parentContext, {
               traceId: parent.traceId,
               spanId: parent.spanId,
               traceFlags: parent.sampled ? 1 : 0,
@@ -1290,24 +1238,19 @@ export function createTelemetry(options: {
       let activeContext: Context
 
       try {
-        activeContext = (options.openTelemetry?.active ?? (() => otelContext.active()))()
+        activeContext = otelContext.active()
       } catch {
         return await invoke()
       }
 
       try {
-        activeContext = (
-          options.openTelemetry?.setSpan ?? ((context, activeSpan) => otelTrace.setSpan(context, activeSpan))
-        )(activeContext, span)
+        activeContext = otelTrace.setSpan(activeContext, span)
       } catch {
         return await invoke()
       }
 
       try {
-        return await (options.openTelemetry?.with ?? ((context, activeWork) => otelContext.with(context, activeWork)))(
-          activeContext,
-          invoke,
-        )
+        return await otelContext.with(activeContext, invoke)
       } catch {
         return await (invocation ?? invoke())
       }

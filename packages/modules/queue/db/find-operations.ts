@@ -125,3 +125,14 @@ export async function countActive(database: Database, input: CountActiveInput): 
 
   return row.count
 }
+
+// which of these operations are gone. one that a replay points at is never pruned, so nothing runs for them again
+export async function findPrunedOperations(database: Database, operationIds: readonly string[]): Promise<string[]> {
+  const rows = await database.sql<Array<{ id: string }>>`
+    SELECT asked.id
+    FROM unnest(${[...operationIds]}::uuid[]) AS asked(id)
+    WHERE NOT EXISTS (SELECT 1 FROM queue.operations operation WHERE operation.id = asked.id)
+  `
+
+  return rows.map(({ id }) => id)
+}

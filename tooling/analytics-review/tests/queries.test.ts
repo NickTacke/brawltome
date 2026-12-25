@@ -27,13 +27,6 @@ const end = new Date('2026-10-12T00:00:00Z')
 const DAY = 86_400_000
 
 describe('collectReview', () => {
-  test('computes abandoned rate as abandoned / (abandoned + completed)', async () => {
-    const { api } = fakeApi((q) => (q.includes('abandoned') ? 10 : q.includes('wait_ms_count') ? 90 : undefined))
-    const data = await collectReview(api, 7, end)
-
-    expect(data.abandonedRefreshRate.current).toBe(0.1)
-  })
-
   test('computes miss rate as miss / (hit + miss), excluding errors', async () => {
     const { api, calls } = fakeApi(() => 1)
 
@@ -45,32 +38,28 @@ describe('collectReview', () => {
   })
 
   test('evaluates previous period at end - days', async () => {
-    const { api, calls } = fakeApi((q, t) =>
-      q.includes('abandoned')
-        ? t.getTime() === end.getTime()
-          ? 10
-          : 30
-        : q.includes('wait_ms_count')
-          ? 90
-          : undefined,
-    )
+    const { api, calls } = fakeApi((query, time) => {
+      if (!query.includes('outcome="miss"')) {
+        return undefined
+      }
+
+      return time.getTime() === end.getTime() ? 0.1 : 0.25
+    })
 
     const data = await collectReview(api, 7, end)
     const previousTime = new Date(end.getTime() - 7 * DAY).getTime()
 
     expect(calls.some((c) => c.time.getTime() === previousTime)).toBe(true)
-    expect(data.abandonedRefreshRate.previous).toBe(0.25)
+    expect(data.searchMissRate).toEqual({ current: 0.1, previous: 0.25 })
   })
 
   test('maps missing and NaN results to null', async () => {
     const missing = await collectReview(fakeApi(() => undefined).api, 7, end)
 
-    expect(missing.abandonedRefreshRate).toEqual({ current: null, previous: null })
     expect(missing.searchMissRate).toEqual({ current: null, previous: null })
     const nan = await collectReview(fakeApi(() => Number.NaN).api, 7, end)
 
     expect(nan.searchMissRate).toEqual({ current: null, previous: null })
-    expect(nan.abandonedRefreshRate).toEqual({ current: null, previous: null })
   })
 })
 

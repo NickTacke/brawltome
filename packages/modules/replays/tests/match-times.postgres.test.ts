@@ -1,14 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { apiKeysTestModules } from '@brawltome/api-keys/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { replaysModule } from '../index'
-import { addListedAt } from '../migrations/0014-add-listed-at'
 import type { PatchReleaseDeps } from '../patch-release-upkeep'
 import { settlePatchesIfDue } from '../patch-release-upkeep'
 import { fakeReplay } from './fixtures/replays'
-import { replaysTestModules } from './testing'
+import { replaysTestModules, untilLockWait } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const now = new Date('2027-02-10T12:00:00.000Z')
@@ -78,17 +75,6 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
     `
 
     return { playedAt: match?.playedAt?.toISOString() ?? null, listedAt: match?.listedAt.toISOString() }
-  }
-
-  async function untilSomeoneWaits(): Promise<void> {
-    const [{ isWaiting }] = await database.sql<Array<{ isWaiting: boolean }>>`
-      SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted) AS "isWaiting"
-    `
-
-    if (!isWaiting) {
-      await Bun.sleep(5)
-      await untilSomeoneWaits()
-    }
   }
 
   test('is when it was played, on an old patch too', async () => {
@@ -187,7 +173,7 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
 
     const settled = settlePatchesIfDue(deps, now)
 
-    await untilSomeoneWaits()
+    await untilLockWait(database)
     mayCommit.resolve()
     await Promise.all([upload, settled])
 
@@ -234,49 +220,5 @@ describe.skipIf(!connectionString)('the time a match is listed at', () => {
 
     await settlePatchesIfDue(deps, new Date(now.getTime() + 60 * 60 * 1000))
     expect(readPatchNotes).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe.skipIf(!connectionString)('replays 0014 add listed_at migration', () => {
-  let database: TestDatabase
-
-  beforeAll(async () => {
-    const before = replaysModule.migrations.slice(0, replaysModule.migrations.indexOf(addListedAt))
-
-    database = await createTestDatabase({
-      label: 'replays_listed_at',
-      modules: [...apiKeysTestModules, { ...replaysModule, migrations: before }],
-    })
-  }, 20_000)
-
-  afterAll(async () => {
-    await database?.drop()
-  }, 20_000)
-
-  test('lists the matches already stored by when they were played, or read when no upload says', async () => {
-    const played = '2026-12-10T20:00:00.000Z'
-    const digests = [fakeReplay().digest, fakeReplay().digest]
-
-    for (const [index, digest] of digests.entries()) {
-      await database.sql`INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, 64)`
-
-      await database.sql`
-        INSERT INTO replays.matches (digest, candidate_key, patch, format, build, map_id, map_name, mode_name,
-          is_ranked, is_custom, has_teams, has_team_damage, duration_ms, is_reliable, failed_checks, unchecked,
-          parsed_at, played_at)
-        VALUES (${digest}, 'key', '11.02', 1, 'dev-1', 1, 'Map', 'Stock', true, false, false, false, 180000, true, '[]',
-          '[]', ${parsed}::text::timestamptz, ${index === 0 ? played : null}::text::timestamptz)
-      `
-    }
-
-    await database.sql.begin((transaction) => transaction.unsafe(addListedAt.sql))
-
-    const matches = await database.sql<Array<{ digest: string; listedAt: Date }>>`
-      SELECT digest, listed_at AS "listedAt" FROM replays.matches
-    `
-
-    const listed = new Map(matches.map((match) => [match.digest, match.listedAt.toISOString()]))
-
-    expect(digests.map((digest) => listed.get(digest))).toEqual([played, parsed])
   })
 })

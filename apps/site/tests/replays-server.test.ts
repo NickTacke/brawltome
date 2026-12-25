@@ -140,6 +140,23 @@ describe('reading matches', () => {
     expect(await loadMatch(matchDetail.id)).toBeNull()
   })
 
+  test('a malformed id is null without an api call', async () => {
+    const calls = stubApi(() => Response.json(matchDetail))
+
+    expect(await loadMatch('not-an-id')).toBeNull()
+    expect(calls).toEqual([])
+  })
+
+  test('any other failure is logged, and thrown without its detail', async () => {
+    stubApi(() => new Response('secret detail', { status: 503 }))
+
+    const failure = await loadMatch(matchDetail.id).catch((error: unknown) => error)
+    const logError = siteTelemetry.logger.error as Mock<typeof siteTelemetry.logger.error>
+
+    expect(failure).toEqual(new Error(`load match ${matchDetail.id}: the match could not be read`))
+    expect(logError.mock.calls.map(([event]) => event)).toEqual(['site.match.load_failed'])
+  })
+
   test('a match is read and checked', async () => {
     stubApi(() => Response.json(matchDetail))
 

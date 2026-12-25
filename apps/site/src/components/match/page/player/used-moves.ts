@@ -1,6 +1,7 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
+import { moveCode } from '../../review/move-notation'
+import { isGadget } from '../../weapon-icon'
 import type { MatchStory, StoryHit, StoryMoment } from '../match-story'
-import { insightCode } from '../replay/cast-code'
 import { hardestFirst, momentsWonBy } from './own-moments'
 
 // a move with how often it was pressed and what came of it
@@ -22,23 +23,10 @@ export type UsedWeapon = {
   moves: UsedMove[]
 }
 
-// a hit of a greatsword string by the direction that was pressed for it, as in `nbridge` or `sender`
-const greatswordString = /^([nsd])(?:bridge|ender)$/
-
-// the match counts moves by what was pressed, while an opening names some by what hit
-function pressedCode(code: string): string {
-  if (code === 'thrown') {
-    return 'throw'
-  }
-
-  const direction = greatswordString.exec(code)?.[1]
-
-  return direction ? `${direction}light` : code
-}
-
+// a gadget is only ever thrown, so all of its hits are that one move
 function momentsWith(won: StoryMoment[], weapon: string, code: string): StoryMoment[] {
   return hardestFirst(
-    won.filter(({ hits }) => hits.some((hit) => hit.weapon === weapon && pressedCode(hit.code) === code)),
+    won.filter(({ hits }) => hits.some((hit) => hit.weapon === weapon && (isGadget(weapon) || hit.code === code))),
   )
 }
 
@@ -51,7 +39,7 @@ export function readUsedWeapons(story: MatchStory, player: SummaryPlayer): UsedW
     const moves = player.moves
       .filter((move) => move.weapon === weapon && move.uses > 0)
       .map((move) => {
-        const code = insightCode(move.label)
+        const code = moveCode(move.label)
         const hit = { code, weapon, damage: move.damage, offsetMs: 0, isTrue: false }
 
         return {

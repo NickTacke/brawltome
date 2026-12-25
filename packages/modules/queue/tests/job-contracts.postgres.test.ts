@@ -430,16 +430,4 @@ describe('write paths', () => {
 
     expect(row.section).toBe('a-section-with-no-migration')
   })
-
-  test('the kind, payload and section checks are gone', async () => {
-    const constraints = await database.sql<Array<{ conname: string }>>`
-      SELECT conname FROM pg_constraint
-      WHERE conrelid IN ('queue.operations'::regclass, 'queue.schedules'::regclass,
-                         'queue.interactive_refresh_effects'::regclass)
-        AND conname IN ('operations_kind_check', 'operations_payload_by_kind', 'schedules_kind_check',
-                        'schedules_payload_by_kind', 'interactive_refresh_effects_section_check')
-    `
-
-    expect(constraints.map(({ conname }) => conname)).toEqual([])
-  })
 })

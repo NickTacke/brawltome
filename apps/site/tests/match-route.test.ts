@@ -1,10 +1,41 @@
-import { describe, expect, test } from 'bun:test'
-import { Route } from '../src/routes/match.$id'
+import { describe, expect, mock, test } from 'bun:test'
+import { isNotFound } from '@tanstack/react-router'
+import { runWithStartContext } from '@tanstack/start-storage-context'
+
+const server = await import('../src/server/replays')
+// taken out before the mock below replaces it
+const { getMatch: realGetMatch } = server
+const getMatch = mock(async (): Promise<{ id: string } | null> => null)
+
+await mock.module('../src/server/replays', () => ({ ...server, getMatch }))
+
+const { Route } = await import('../src/routes/match.$id')
 
 const { validateSearch } = Route.options
 
+function load(id: string): Promise<unknown> {
+  const loader = Route.options.loader as unknown as (context: { params: { id: string } }) => Promise<unknown>
+
+  return loader({ params: { id } }).catch((error: unknown) => error)
+}
+
 function read(search: Record<string, unknown>) {
   return typeof validateSearch === 'function' ? validateSearch(search) : null
+}
+
+// outside the site's build this runs the input check of a server function, not its handler
+function checkMatchInput(data: unknown): Promise<unknown> {
+  const context = {
+    getRouter: () => {
+      throw new Error('check match input: no router in this test')
+    },
+    request: new Request('http://site.test'),
+    startOptions: {},
+    contextAfterGlobalMiddlewares: {},
+    handlerType: 'serverFn' as const,
+  }
+
+  return runWithStartContext(context, () => realGetMatch.__executeServer({ method: 'GET', data }))
 }
 
 describe('the match address', () => {
@@ -17,5 +48,28 @@ describe('the match address', () => {
     expect(read({ page: 'old' })).toEqual({ page: 'old' })
     expect(read({ player: 'viewer' })).toEqual({ player: 'viewer' })
     expect(read({ page: 'old', player: 'viewer' })).toEqual({ page: 'old', player: 'viewer' })
+  })
+})
+
+describe('loading a match', () => {
+  test('a match nobody knows is not found', async () => {
+    getMatch.mockResolvedValueOnce(null)
+
+    expect(isNotFound(await load('some-match'))).toBe(true)
+  })
+
+  // a refused id would show the page for a failed load, loadMatch answers it with not found
+  test('a malformed id gets past the input check of the server function', async () => {
+    expect(await checkMatchInput('not-an-id')).not.toHaveProperty('error')
+    expect(await checkMatchInput(undefined)).toHaveProperty('error')
+  })
+
+  test('a failed load reaches the error component', async () => {
+    const failure = new Error('load match some-match: the match could not be read')
+
+    getMatch.mockRejectedValueOnce(failure)
+
+    expect(await load('some-match')).toBe(failure)
+    expect(Route.options.errorComponent).toBeDefined()
   })
 })

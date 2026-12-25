@@ -32,6 +32,8 @@ export type Stepped = {
 }
 
 export type Answer =
+  // whole percents of the game's files
+  | { kind: 'loading'; percent: number }
   | { kind: 'ready' }
   | { kind: 'stopped'; error: string }
   // it crashed and starts over by itself, which the next answer is the first moment of

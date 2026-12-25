@@ -5,6 +5,7 @@ import { GamePlayer } from '@brawltome/game-player'
 const siteColours =
   '[--btg-accent:var(--color-primary)] [--btg-background:var(--color-ink)] [--btg-control:var(--color-raised)] [--btg-muted:var(--color-soft)] [--btg-text:var(--color-strong)]'
 
-export function ComboPlayer(props: Omit<GamePlayerProps, 'className'>) {
-  return <GamePlayer {...props} className={siteColours} />
+export function ComboPlayer(props: Omit<GamePlayerProps, 'className' | 'onError'>) {
+  // counted with the other errors of the tab, as a game that crashes starts over and shows nothing of it
+  return <GamePlayer {...props} isPreloaded className={siteColours} onError={(error) => reportError(error)} />
 }

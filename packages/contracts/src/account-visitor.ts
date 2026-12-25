@@ -1,11 +1,7 @@
 import { accountSchema } from './account'
 import { brawlhallaIdSchema } from './player-reference'
+import { utcDateTime } from './scalars'
 import { z } from './zod'
-
-const utcDateTime = z.iso
-  .datetime({ offset: false })
-  .regex(/Z$/, 'date-time must use the UTC Z suffix')
-  .meta({ format: 'date-time' })
 
 // accounts that pinned more before the limit of 20 stay readable
 const maximumPinnedPlayers = 100
@@ -38,4 +34,3 @@ export const accountSignOutSchema = z.object({ status: z.literal('signedOut') })
 
 export type AccountSessionContract = z.infer<typeof accountSessionSchema>
 export type AccountPinnedPlayersContract = z.infer<typeof accountPinnedPlayersSchema>
-export type AccountSignOutContract = z.infer<typeof accountSignOutSchema>
