@@ -8,11 +8,6 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
   },
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './ui'),
-    },
-  },
   build: {
     outDir: 'dist',
     rollupOptions: {

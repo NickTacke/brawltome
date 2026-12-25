@@ -3,7 +3,6 @@ use std::path::PathBuf;
 
 use base64::Engine;
 use minisign_verify::{PublicKey, Signature};
-use sha2::{Digest, Sha256};
 
 const WINDOWS_PLATFORM: &str = "windows-x86_64";
 
@@ -16,19 +15,7 @@ pub struct UpdaterArtifactInput {
     pub expected_url: String,
 }
 
-#[derive(Debug, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdaterArtifactEvidence {
-    pub version: String,
-    pub platform: &'static str,
-    pub installer_sha256: String,
-    pub signature_verified: bool,
-    pub updater_install_claim: bool,
-}
-
-pub fn verify_updater_artifacts(
-    input: &UpdaterArtifactInput,
-) -> Result<UpdaterArtifactEvidence, String> {
+pub fn verify_updater_artifacts(input: &UpdaterArtifactInput) -> Result<(), String> {
     let installer = fs::read(&input.installer_path)
         .map_err(|error| format!("failed to read updater installer: {error}"))?;
     if installer.is_empty() {
@@ -93,15 +80,5 @@ pub fn verify_updater_artifacts(
         return Err("latest.json URL does not match the expected release artifact".to_string());
     }
 
-    let installer_sha256 = Sha256::digest(&installer)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
-    Ok(UpdaterArtifactEvidence {
-        version: input.expected_version.clone(),
-        platform: WINDOWS_PLATFORM,
-        installer_sha256,
-        signature_verified: true,
-        updater_install_claim: false,
-    })
+    Ok(())
 }

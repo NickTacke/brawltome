@@ -459,7 +459,6 @@ mod tests {
         let view = OverlayView {
             lobby_id,
             cards: Vec::new(),
-            visible_ms: 12_000,
         };
         let shown = ShownCards {
             envelope: OverlayEnvelope {
