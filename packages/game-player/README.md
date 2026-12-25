@@ -73,7 +73,7 @@ The files need `Access-Control-Allow-Origin` for the site. A site with a content
 ## Inside
 
 - `src/game/` is the game's own thread: how many steps a picture takes, the opponent, and the one game a page shares.
-- `src/combo/` loads the combos and says how a try went.
+- `src/combo/` loads the combos, counts how far a try got and says how it went.
 - `src/picture/` turns a step of the game into a moment `@brawltome/match-drawing` can draw, and fills in the pictures
   between two steps.
 - `src/player/` ties those together on a canvas. `src/GamePlayer.tsx` is the component around it, with its parts in

@@ -27,8 +27,13 @@ export function createProgress(inputs: string[]) {
       const own = events.filter((event) => event.player === 1).sort(inOrder)
 
       for (const event of own) {
-        if (inputOf(event) === inputs[done]) {
+        const input = inputOf(event)
+
+        if (input === inputs[done]) {
           done++
+        } else if (input === inputs[0]) {
+          // they missed and begin anew
+          done = 1
         }
       }
 

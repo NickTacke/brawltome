@@ -68,6 +68,7 @@ export function GamePlayer(props: GamePlayerProps) {
         <span className="btg-note">{trueText(combo?.trueAt ?? [])}</span>
         <span className="btg-heard" role="status">
           {state === 'loading' && 'Loading the game'}
+          {state === 'playing' && 'Playing'}
         </span>
       </figcaption>
       {props.children}

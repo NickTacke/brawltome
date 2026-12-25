@@ -8,7 +8,7 @@ import { createLookReader } from '../src/picture/match-of-look'
 import type { PlayerEvents, PlayerSettings } from '../src/player/player'
 import { Player } from '../src/player/player'
 import { FakeWorker } from './support/fake-worker'
-import { lookAt } from './support/look'
+import { attack, lookAt, momentAt } from './support/look'
 
 const names = {
   cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
@@ -176,6 +176,30 @@ test('the combo stands still while the game loads, and goes on when they leave',
   player.leave()
   await Bun.sleep(60)
   expect(lit()).toEqual([0])
+})
+
+test('what they did of the combo is lit, until they leave', async () => {
+  const { player } = open('inputs')
+
+  serve(async (id) => Response.json({ ...comboOf(id), inputs: ['dlight', 'jump', 'sair'], moves: ['dlight', 'sair'] }))
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+
+  worker.answer({
+    kind: 'stepped',
+    moment: momentAt(1),
+    strings: [],
+    events: [attack(1, 'SwordDown'), { step: 2, type: 'jump', player: 1 }],
+    turn: worker.turn(),
+    at: null,
+    owed: 0,
+  })
+
+  expect(events.onLit).toHaveBeenLastCalledWith([0, 1])
+
+  player.leave()
+  expect(events.onLit).toHaveBeenLastCalledWith([])
 })
 
 test('says how much of the game is in from the click on, also what came in before it', async () => {

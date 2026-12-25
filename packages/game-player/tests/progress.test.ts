@@ -21,6 +21,15 @@ test('counts the inputs they did, in order', () => {
   expect(progress.read([])).toBe(0)
 })
 
+test('a first input again is a new try', () => {
+  const progress = createProgress(['dlight', 'jump', 'sair'])
+
+  // all of it whiffed, so no verdict starts it over
+  expect(progress.read([attack(1, 'SwordDown'), jump(20), attack(22, 'SwordAirSide')])).toBe(3)
+  expect(progress.read([attack(60, 'SwordDown')])).toBe(1)
+  expect(progress.read([jump(80), attack(100, 'SwordDown')])).toBe(1)
+})
+
 test('a chase dodge is any dodge', () => {
   const progress = createProgress(['dlight', 'chase dodge', 'nair'])
 

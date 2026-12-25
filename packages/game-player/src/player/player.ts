@@ -328,6 +328,8 @@ export class Player {
     this.live = undefined
     this.isLiveShown = false
     this.reel.goOn()
+    // out of view the recording doesn't do it
+    this.options.events.onLit([])
     this.options.events.onVerdict(null)
     this.turn(state)
   }
