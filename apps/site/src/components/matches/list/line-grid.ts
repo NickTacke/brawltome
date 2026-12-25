@@ -9,5 +9,10 @@ export const lineGrid = `grid grid-cols-[4.125rem_3.75rem_minmax(0,1fr)] items-c
 // a head over the lines, its second part above their scores. a phone's score stands too far left for a name beside it
 export const headGrid = `flex items-center justify-between gap-x-4 md:grid ${wideColumns}`
 
-// against the score, and as wide on every line so what stands before it lines up
-export const leadWidth = 'w-full md:w-[12.5rem] lg:w-[14rem] xl:w-[13.5rem] min-[105rem]:w-[13.75rem]'
+// against the score, and as wide on every line so what stands before it lines up. from a desk on a long map name takes
+// what it needs from it
+export const leadWidth = 'w-full xl:shrink md:w-[12.5rem] lg:w-[14rem] xl:w-[13.5rem] min-[105rem]:w-[13.75rem]'
+
+// a side of one needs less: below a desk its face says it all, and up to the widest layout its legend's name is short.
+// the match has the rest
+export const aloneWidth = 'xl:w-[9rem] min-[105rem]:w-[13.75rem]'
