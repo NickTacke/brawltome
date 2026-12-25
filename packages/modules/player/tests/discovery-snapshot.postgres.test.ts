@@ -89,15 +89,14 @@ describe('Player discovery snapshot stream', () => {
 
       expect(streamed.map((fact) => fact.brawlhallaId)).toEqual(expectedIds)
 
-      const namesById = new Map(streamed.map((fact) => [fact.brawlhallaId, fact.name]))
+      const factsById = new Map(streamed.map((fact) => [fact.brawlhallaId, fact]))
 
-      // one player of each table, from different pages
-      expect([1, 2_200, 2_599, 5_300].map((id) => namesById.get(id))).toEqual([
-        'Ranked 1',
-        'Career 2200',
-        'Leaderboard 2599',
-        'Profile 5300',
-      ])
+      // an id that only one table holds, for each of the five
+      expect(factsById.get(1)).toMatchObject({ name: 'Ranked 1', region: 'EU', rating: 2000 })
+      expect(factsById.get(1_515)).toMatchObject({ name: 'Legacy 1515', region: 'US-E', rating: 1700 })
+      expect(factsById.get(2_200)).toMatchObject({ name: 'Career 2200' })
+      expect(factsById.get(2_599)).toMatchObject({ name: 'Leaderboard 2599' })
+      expect(factsById.get(5_300)).toMatchObject({ name: 'Profile 5300', rating: 1600 })
     } finally {
       await control.end()
     }
