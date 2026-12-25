@@ -168,6 +168,19 @@ describe('a replay that plays before its art', () => {
     expect(playableOf(drawing, 'very-long')?.note).toBe('Still in line')
   })
 
+  test('waits for art that is on its way, and gives up on a drawing that takes long', () => {
+    const drawing = answered({ state: 'drawing', id: 'a', match, timeline })
+    const ready = answered({ state: 'ready', id: 'a', match, timeline, art })
+    const unranked = answered({ state: 'failed', id: 'a', reason: 'no-art', match, timeline })
+    const gaveUp: ReplaySource = { status: 'gave-up', answer: { state: 'drawing', id: 'a', match, timeline } }
+
+    expect(playableOf(drawing, 'short')?.waitsForArt).toBe(true)
+    expect(playableOf(drawing, 'long')?.waitsForArt).toBe(false)
+    expect(playableOf(ready, 'very-long')?.waitsForArt).toBe(true)
+    expect(playableOf(unranked, 'short')?.waitsForArt).toBe(false)
+    expect(playableOf(gaveUp, 'short')?.waitsForArt).toBe(false)
+  })
+
   test('has nothing to play without a timeline', () => {
     expect(playableOf(answered({ state: 'drawing', id: 'a', match }), 'short')).toBeNull()
     expect(playableOf(answered({ state: 'parsing', id: 'a', match }), 'short')).toBeNull()

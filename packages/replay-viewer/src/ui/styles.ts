@@ -30,6 +30,7 @@ const ownProperties = new Set([
   'menu-whole',
   'menu-cut',
   'menu-height',
+  'lineup-names',
 ])
 
 function withFallbacks(css: string): string {
@@ -113,7 +114,7 @@ export const VIEWER_CSS = withFallbacks(`
 /* the map's background as the game lays it under a level: covering the stage from its top left */
 .btv-state-picture { position: absolute; inset: 0; background: left top / cover no-repeat; }
 .btv-state-picture[data-dimmed='true'] { opacity: 0.45; }
-.btv-state > :not(.btv-state-picture) { position: relative; }
+.btv-state > :not(.btv-state-picture, .btv-start) { position: relative; }
 /* over the map, so its words are outlined */
 .btv-state-line, .btv-lineup-about, .btv-lineup-name, .btv-lineup-legend {
   color: rgba(255, 255, 255, 0.95); paint-order: stroke fill; -webkit-text-stroke: 3px rgba(8, 9, 11, 0.9);
@@ -123,19 +124,36 @@ export const VIEWER_CSS = withFallbacks(`
   font-weight: 600;
 }
 .btv-state-line .btv-button { -webkit-text-stroke: 0; }
+/* a passing line stands under who plays without moving them, and one the start button's rim shows is for a screen
+   reader alone */
+.btv-state > .btv-state-line[data-late='true'] { position: absolute; top: calc(50% + 78px); }
+.btv-state > .btv-state-line[data-shown='false'] { opacity: 0; }
 /* a wait that is usually over within a moment says nothing until it isn't */
 .btv-state-line[data-late='true'], .btv-note[data-late='true'], .btv-bar-note[data-late='true'] {
   animation: btv-late 0s 700ms both;
 }
+/* under the play button the match already looks ready to go, so it takes longer to need words */
+.btv-start ~ .btv-state-line[data-late='true'] { animation-delay: 2s; }
 @keyframes btv-late { from { visibility: hidden; } to { visibility: visible; } }
 .btv-lineup { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 100%; }
 .btv-lineup-about { margin: 0; font-weight: 500; }
 .btv-lineup-sides { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 72px; max-width: 100%; }
-.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; gap: 22px; min-width: 0; }
-.btv-lineup-player { display: flex; flex-direction: column; align-items: center; gap: 9px; width: 92px; min-width: 0; }
+.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(4px, 2.4cqw, 22px); min-width: 0; }
+.btv-lineup-player {
+  display: flex; flex-direction: column; align-items: center; gap: 9px; flex: 0 1 92px; min-width: 64px;
+}
+/* two sides leave the middle to the start button, which stays there as the match opens, with the portraits level with
+   it: the room above them is as high as their names */
+.btv-lineup[data-facing='true'] { --btv-lineup-names: 27px; position: relative; width: 100%; }
+.btv-lineup[data-facing='true'] .btv-lineup-about { position: absolute; bottom: calc(100% - var(--btv-lineup-names) + 16px); }
+.btv-lineup[data-facing='true'] .btv-lineup-sides {
+  flex-wrap: nowrap; gap: clamp(72px, 14cqw, 128px); width: 100%; padding-top: var(--btv-lineup-names);
+}
+.btv-lineup[data-facing='true'] .btv-lineup-side { flex: 1 1 0; }
+.btv-lineup[data-facing='true'] .btv-lineup-side:first-child { justify-content: flex-end; }
 /* the tile a player is drawn as on the level until their art is there */
 .btv-lineup-tile {
-  width: 64px; height: 64px; border-radius: 24%; overflow: hidden; background: #17191d;
+  flex: none; width: 64px; height: 64px; border-radius: 24%; overflow: hidden; background: #17191d;
   box-shadow: 0 0 0 3px var(--btv-player), 0 0 0 4.5px rgba(8, 9, 11, 0.9);
 }
 .btv-lineup-portrait { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -224,6 +242,27 @@ export const VIEWER_CSS = withFallbacks(`
   background: var(--btv-surface); color: var(--btv-text); cursor: pointer;
 }
 .btv-start .btv-icon { width: 22px; height: 22px; margin-left: 3px; }
+/* its rim fills while the match's art loads, and turns while nobody knows how long that takes */
+.btv-start-rim { position: absolute; inset: 0; transform: rotate(-90deg); transition: opacity 240ms ease-out; }
+.btv-start-rim[data-shown='false'] { opacity: 0; }
+.btv-start-arc { stroke-dasharray: 100; transition: stroke-dashoffset 900ms cubic-bezier(0.25, 0.6, 0.35, 1); }
+@starting-style { .btv-start-arc { stroke-dashoffset: 100; } }
+.btv-start-rim[data-shown='false'] .btv-start-arc { transition-duration: 160ms; }
+.btv-start-rim[data-turning='true'] { animation: btv-turn 1400ms linear infinite; }
+@keyframes btv-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+.btv-start .btv-icon, .btv-start { transition: opacity 180ms ease-out; }
+.btv-start[data-pressed='true'] .btv-icon { opacity: 0.35; }
+.btv-start[data-leaving='true'] { opacity: 0; pointer-events: none; }
+/* over the canvas, which may draw what is there so far, and out of the way of its presses */
+.btv-closed {
+  position: absolute; inset: 0; background: var(--btv-background); pointer-events: none;
+  transition: opacity 260ms ease-out;
+}
+.btv-closed[data-leaving='true'] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .btv-start-arc, .btv-closed { transition: none; }
+  .btv-start-rim[data-turning='true'] { animation: none; }
+}
 .btv-start:focus-visible { outline: 2px solid var(--btv-focus); outline-offset: 2px; }
 .btv-inputs {
   position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 6px; padding: 8px; pointer-events: none;
@@ -434,8 +473,9 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-state-line { font-size: 14px; }
   .btv-lineup { gap: 8px; }
   .btv-lineup-sides { gap: 8px 28px; }
-  .btv-lineup-side { gap: 10px; }
-  .btv-lineup-player { gap: 6px; width: 62px; }
+  .btv-lineup-player { gap: 6px; flex-basis: 62px; min-width: 42px; }
+  .btv-lineup[data-facing='true'] { --btv-lineup-names: 22px; }
+  .btv-state > .btv-state-line[data-late='true'] { top: calc(50% + 56px); }
   .btv-lineup-tile { width: 42px; height: 42px; }
   .btv-lineup-name { font-size: 12px; }
   .btv-stage[data-compact='true'] { min-height: 150px; }

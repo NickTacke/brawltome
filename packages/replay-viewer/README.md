@@ -68,21 +68,24 @@ is ready:
 | ![The line "Reading replay" in the bar, under an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
 | the file is being read | the art is being made | why, with the players when known |
 
-A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds. A
-match that is drawn for more than two minutes says it is busy, and after ten that it is still in line. After ten
-minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state but one: a `failed`
-answer with nothing to try again, given from the start, is half as high and has no control bar.
+A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds, or two
+when who plays is there already. A match that is drawn for more than two minutes says it is busy, and after ten that it
+is still in line. After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every
+state but one: a `failed` answer with nothing to try again, given from the start, is half as high and has no control
+bar.
 
-A `drawing` answer, or a `failed` one for `art-failed` or `no-art`, that carries a `timeline` plays right away, each
-player a tile in their colour. `getReplay` sends the timeline with `ready` only, so this is for a page that adds its own.
+A `failed` answer for `art-failed` or `no-art` that carries a `timeline` plays right away, each player a tile in their
+colour. A `drawing` one does so once it has taken two minutes. `getReplay` sends the timeline with `ready` only, so this
+is for a page that adds its own.
 
 | Answer | Shows |
 | --- | --- |
-| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading is a tile in their colour until it is there |
+| `ready` | who plays, over the map, with a play button whose rim fills as the art loads. The match opens once its first seconds can be drawn whole. Play can be pressed before that, and the match then starts by itself. When nothing has arrived for twelve seconds it opens as a match without art does |
 | a 404 from the route | "Replay not found." |
 | another error before any answer | a line and Try again |
-| art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
-| art that fails to load | the same, with Try again in the control bar |
+| art that is still being drawn | the same, with the rim turning, as nobody knows how long it takes. After two minutes the match plays without its art |
+| a match without art, as in unranked | the match, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. Art that comes after all takes over in place, at the same step |
+| art that fails to load | the same tiles, with Try again in the control bar |
 | a map that fails to load, or some of its images | the match without them once its art is there, with Try again in the control bar |
 | a map whose background moves in the game (light, smoke, water) | the same movement, on the step the game has it. It is a still picture until that art has loaded or when it fails, with more than four players, as in the game, and for a visitor who asked their system for less motion |
 
@@ -93,7 +96,7 @@ the KO line by itself, standing out over its disc as in the game. A match drawn 
 it is drawn again.
 
 The API's answer has no other pictures. A page that passes `replay` can add its own to its `match`, and the viewer shows
-them while the art loads and in a match whose art never comes:
+them until the match opens and in a match whose art never comes:
 
 ```ts
 const match = {

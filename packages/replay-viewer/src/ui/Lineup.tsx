@@ -33,7 +33,7 @@ function LineupPlayer({ player, color }: { player: ReplayPlayerInput; color: str
   return (
     <li className="btv-lineup-player" style={style}>
       <span className="btv-lineup-tile">
-        {pictureUrl ? <img className="btv-lineup-portrait" src={pictureUrl} alt="" /> : null}
+        {pictureUrl ? <img className="btv-lineup-portrait" src={pictureUrl} alt="" decoding="sync" /> : null}
       </span>
       <span className="btv-lineup-name">{player.name}</span>
       {/* the picture says which legend; without one the name has to */}
@@ -50,7 +50,7 @@ export function Lineup({ match, playerColors }: { match: ReplayMatchInput; playe
   const about = [kindOf(match), match.mapName, formatDuration(match.durationMs)].filter(Boolean).join(' · ')
 
   return (
-    <div className="btv-lineup">
+    <div className="btv-lineup" data-facing={sides.length === 2}>
       <p className="btv-lineup-about">{about}</p>
       <div className="btv-lineup-sides">
         {sides.map((players) => (

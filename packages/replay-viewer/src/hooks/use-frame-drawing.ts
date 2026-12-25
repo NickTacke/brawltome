@@ -21,8 +21,6 @@ export type FrameDrawingOptions = {
   trailSteps: number
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
   isReady: boolean
-  // the level alone, without the match on it
-  isStageOnly?: boolean
   // the players are drawn as portraits
   arePortraits?: boolean
   hasFullNames?: boolean
@@ -51,7 +49,7 @@ function fitCanvas(canvas: HTMLCanvasElement, size: CanvasSize): boolean {
 export function useFrameDrawing(options: FrameDrawingOptions): void {
   const [retry, setRetry] = useState(0)
   const { canvasRef, size, match, art, step, camera, cameraTrack, overlays, paths, trailSteps, drawOverlay } = options
-  const { isReady, isStageOnly = false, arePortraits = false, hasFullNames = false } = options
+  const { isReady, arePortraits = false, hasFullNames = false } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
   // read once per canvas size, since reading a computed style every frame makes the browser work out the page's
@@ -102,7 +100,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
 
       const fontFamily = fontRef.current.font
       const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, onError, fontFamily, arePortraits }
-      const isShaking = overlays.shake && camera === 'game' && !isStageOnly && !prefersStill()
+      const isShaking = overlays.shake && camera === 'game' && !prefersStill()
 
       const sidekickCamera = camera === 'game' ? cameraTrack : undefined
 
@@ -110,8 +108,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
         sidekicks: overlays.sidekicks ? sidekicksFor(match, sidekickCamera, overlays.stage) : undefined,
         isShaking,
         hasFullNames,
-        hasPlayers: !isStageOnly,
-        drawOverlay: isStageOnly ? undefined : drawOverlay,
+        drawOverlay,
       }
 
       isWhole = drawFrame({
@@ -148,7 +145,6 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     trailSteps,
     drawOverlay,
     isReady,
-    isStageOnly,
     arePortraits,
     hasFullNames,
     retry,

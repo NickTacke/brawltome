@@ -25,9 +25,12 @@ import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
+import { useHasStarted } from '../hooks/use-has-started'
 import { useHeldTab } from '../hooks/use-held-tab'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
+import { useLingering } from '../hooks/use-lingering'
+import { useOpening } from '../hooks/use-opening'
 import { usePicturesAhead } from '../hooks/use-pictures-ahead'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
@@ -44,11 +47,11 @@ import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
 import { Hud } from '../ui/Hud'
 import { InputDisplay } from '../ui/InputDisplay'
-import { PlayIcon } from '../ui/icons'
 import type { SeekTrack } from '../ui/PageTrack'
 import type { MomentLink, ReplayFile } from '../ui/SaveMenu'
 import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
+import { StartButton } from '../ui/StartButton'
 import { ViewerShell } from '../ui/ViewerShell'
 import type { PageOverlay } from '../ui/ViewMenu'
 import { closeUpOf } from '../video/close-up'
@@ -132,10 +135,14 @@ export type MatchPlayerProps = ViewOptions & {
   // the match's own art; left out while it is still drawn, or when it never will be. keep it the same object between
   // renders
   art?: ViewerArt
-  // plays the match until its art has loaded, and for good when that fails. keep it the same object too
+  // plays a match without art of its own, or whose art failed. keep it the same object too
   standIn?: ViewerArt
-  // how long the art may load before the stand-in plays instead
-  standInAfterMs?: number
+  // the match stays closed until its art can draw it, rather than open with the stand-in
+  waitsForArt?: boolean
+  // what stands on the stage while the match is closed
+  waitingStage?: ReactNode
+  // how much of what the match needs to open is there, 0 to 1; left out while nobody knows
+  openingShare?: number
   // false for a match whose art never comes
   isArtComing?: boolean
   players: PlayerInfo[]
@@ -305,7 +312,10 @@ type PlayerStageProps = {
   playback: Playback
   match: Match
   hasControls: boolean
-  isReady: boolean
+  // the match can't be shown yet
+  isClosed: boolean
+  waitingStage: ReactNode
+  openingShare: number | undefined
   // behind what a canvas draws while its level isn't drawn yet
   pictureUrl: string | null
   note: StageNoteContent | undefined
@@ -319,8 +329,11 @@ type PlayerStageProps = {
 // controls
 function PlayerStage(props: PlayerStageProps) {
   const { playback, match, overlays, hasControls } = props
-  const hasStarted = playback.playing || playback.step > match.timeline.startStep
-  const isShowingStart = hasControls && props.isReady && !hasStarted
+  const { isClosed } = props
+  const { startStep } = match.timeline
+  const hasStarted = useHasStarted({ step: playback.step, startStep, isPlaying: playback.playing, isClosed })
+  const closed = useLingering(isClosed, 260)
+  const startButton = useLingering(hasControls && !hasStarted, 180)
 
   // a click that closes a menu only closes it, as it does on a video, and a finger on a stage without its
   // controls only brings them back
@@ -339,7 +352,8 @@ function PlayerStage(props: PlayerStageProps) {
     }
   }
 
-  // the start button goes once the match plays, so focus moves to the bar's play button and the keys keep working
+  // the start button goes once the match plays, also when it was pressed before the match could, so focus moves to the
+  // bar's play button and the keys keep working
   const start = () => {
     playback.toggle()
     props.rootRef.current?.querySelector<HTMLButtonElement>('.btv-play')?.focus()
@@ -357,14 +371,23 @@ function PlayerStage(props: PlayerStageProps) {
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
-      {props.isReady ? (
+      {props.isClosed ? null : (
         <Hud match={match} overlays={overlays} knockouts={props.knockouts} step={playback.step} />
+      )}
+      {closed.isMounted ? (
+        <div className="btv-closed" data-leaving={closed.isLeaving} aria-hidden={closed.isLeaving}>
+          {props.waitingStage}
+        </div>
       ) : null}
       {props.note ? <StageNote {...props.note} /> : null}
-      {isShowingStart ? (
-        <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
-          <PlayIcon />
-        </button>
+      {startButton.isMounted ? (
+        <StartButton
+          isWaiting={props.isClosed}
+          isPlaying={playback.playing}
+          isLeaving={startButton.isLeaving}
+          share={props.openingShare}
+          onClick={start}
+        />
       ) : null}
       {/* over the stage's bottom edge, so the page never grows when they are turned on */}
       {overlays.inputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
@@ -394,9 +417,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const size = useCanvasSize(stageRef)
   const match = useMatch(timeline, props.players)
-  const { standIn, standInAfterMs = 0 } = props
-  const shown = useShownArt({ art, standIn, standInAfterMs, timeline, onError: props.onError })
-  const drawingArt = shown.drawn ?? shown.stageOnly
+  const { standIn, waitsForArt = false } = props
+  const shown = useShownArt({ art, standIn, waitsForArt, timeline, onError: props.onError })
   const artState = art || props.isArtComing !== false ? shown.artState : 'failed'
   const fullscreen = useFullscreen(rootRef)
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
@@ -414,6 +436,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isLoading: shown.drawn === null,
   })
 
+  const { isOpen, onWaitingChange } = useOpening(timeline, playback.setWaiting)
+  const isClosed = shown.drawn === null || !isOpen
   const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const pageOverlay = usePageOverlay(props)
@@ -425,7 +449,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
   const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
-  const hasStage = useHasStage(drawingArt)
+  const hasStage = useHasStage(shown.drawn)
   const { trailSteps = defaultTrailSteps } = props
   const drawOverlay = pageOverlay && !pageOverlay.isOn ? undefined : props.drawOverlay
   const canSaveVideo = useCanSaveVideo()
@@ -444,7 +468,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     canvasRef,
     size,
     match,
-    art: drawingArt ?? noArt,
+    art: shown.drawn ?? noArt,
     step: playback.step,
     camera,
     cameraTrack,
@@ -452,11 +476,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     paths,
     trailSteps,
     drawOverlay,
-    isReady: drawingArt !== null,
-    isStageOnly: shown.drawn === null,
+    isReady: shown.drawn !== null,
     arePortraits: shown.isStandIn,
     hasFullNames,
-    onWaitingChange: playback.setWaiting,
+    onWaitingChange,
     onError: props.onError,
   })
 
@@ -472,7 +495,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       return false
     }
 
-    // art that plays a match never says a sheet is on its way, which a picture has to
+    // art that plays a match may show an earlier pose while a sheet is on its way, which a picture mustn't
     const art = shown.drawn.forStills ?? shown.drawn
 
     const isWhole = drawStill(canvas, { match, art, cameraView, onError }, options)
@@ -544,7 +567,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   })
 
   // beside the time in the bar, or on the stage for a viewer without one
-  const note = shown.drawn ? props.noteFor?.(shown.artState) : undefined
+  const note = isClosed ? undefined : props.noteFor?.(shown.artState)
 
   const stage = (
     <PlayerStage
@@ -553,7 +576,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       playback={byHand}
       match={match}
       hasControls={controls}
-      isReady={shown.drawn !== null}
+      isClosed={isClosed}
+      waitingStage={props.waitingStage}
+      openingShare={shown.drawn ? undefined : props.openingShare}
       pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}
       note={controls ? undefined : note}
       overlays={overlays}
