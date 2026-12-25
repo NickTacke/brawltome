@@ -37,7 +37,13 @@ const fullBleed =
 // the stage is as wide as it can be with its controls and timeline still on the first screen, and the openings take
 // the rest, up to what a list can use
 const heroColumns =
-  'mx-auto lg:grid lg:max-w-[calc((100dvh-8rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
+  'mx-auto lg:grid lg:max-w-[calc((100dvh-8rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4 sideways:pt-0'
+
+// on a narrow page the header's parts stand over and under the replay. a phone held sideways is too low for that: the
+// stage is as high as the screen lets it be with its controls, and the header stands in the room beside it. svh, as the
+// stage would grow under the finger when the browser's bars go
+const stageColumn =
+  'min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr] sideways:grid-cols-[minmax(0,calc((100svh-48px)*16/9))_minmax(10rem,1fr)] sideways:grid-rows-[auto_auto_1fr]'
 
 // the replay and what goes with it lie on a slightly darker ground than the page, so what the match says begins where it ends
 const theatre = 'border-b border-line bg-(--ground) [--ground:color-mix(in_oklab,var(--color-ink)_92%,black)]'
@@ -132,14 +138,17 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
         <div className={fullBleed}>
           <div className={theatre}>
             <div className={heroColumns}>
-              <div className="min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr]">
+              <div className={stageColumn}>
                 <MatchHeader
                   insights={insights}
                   story={story}
                   // the viewer has it in its save menu, but only with a match to play
                   replayFile={answer.state === 'failed' && !canPlay ? replayFile : undefined}
                 />
-                <div ref={stageRef} className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2">
+                <div
+                  ref={stageRef}
+                  className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-3 sideways:row-start-1"
+                >
                   <MatchStage
                     ref={setViewer}
                     answer={answer}
