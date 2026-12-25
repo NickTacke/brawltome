@@ -2,7 +2,7 @@ import type { Database } from '@brawltome/foundation'
 import type { LadderPlayer, LadderStanding } from '@brawltome/player'
 import { firstDetectedSeason, readLadderPlayers, readSeasonStarts } from '@brawltome/player'
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
-import { defineJob, SourceAdmissionLimitedError, sourceRetryAfterMs } from '@brawltome/queue'
+import { defineJob, markAdmissionFailures, SourceAdmissionFailedError, sourceRetryAfterMs } from '@brawltome/queue'
 import { postponePicks, readCheckedPlayers, savePicks } from '../db/season-picks'
 import { pickGamesFloor, pickRatingFloor } from '../domain/pick-sample'
 import { isV1Busy, legendRatingFloor, playersDue } from '../domain/season-picks-plan'
@@ -59,23 +59,6 @@ type PicksRun = {
 
 type PlayerRead = { evidence: RankedEvidence } | { error: unknown }
 
-// admission itself failed, which is our database and says nothing about the player, so the run is retried
-class AdmissionFailedError extends Error {}
-
-function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitter {
-  return async (domain) => {
-    try {
-      await admitSource(domain)
-    } catch (error) {
-      if (error instanceof SourceAdmissionLimitedError) {
-        throw error
-      }
-
-      throw new AdmissionFailedError(`admit season picks at ${domain}: failed`, { cause: error })
-    }
-  }
-}
-
 function isDiamond({ rating }: LadderStanding): boolean {
   return rating >= pickRatingFloor
 }
@@ -101,7 +84,8 @@ async function readPlayerOnce(source: SeasonPicksSource, brawlhallaId: number): 
 
     return { evidence: decodeRankedEvidence(payload, brawlhallaId) }
   } catch (error) {
-    if (error instanceof AdmissionFailedError) {
+    // that is our database and says nothing about the player, so the run is retried
+    if (error instanceof SourceAdmissionFailedError) {
       throw error
     }
 

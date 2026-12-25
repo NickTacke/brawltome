@@ -122,13 +122,13 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
   const client = database.sql
 
-  async function captureWindow(sql: Queryable, durationSeconds = windowSeconds) {
+  async function captureWindow(sql: Queryable) {
     const [databaseTime] = await sql<DatabaseTime[]>`SELECT clock_timestamp() AS now`
 
     await config.afterWindowCaptured?.(databaseTime.now)
 
     const windowStartedAt = new Date(
-      Math.floor(databaseTime.now.getTime() / (durationSeconds * 1_000)) * durationSeconds * 1_000,
+      Math.floor(databaseTime.now.getTime() / (windowSeconds * 1_000)) * windowSeconds * 1_000,
     )
 
     return { now: databaseTime.now, windowStartedAt }
@@ -290,10 +290,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
   }
 
   return {
-    admitActor(actor: AdmissionActor, reservationKey: string) {
-      return admitActor(actor, reservationKey)
-    },
-
+    admitActor,
     admitActorOnce,
 
     async hasActorReservation(reservationKey: string): Promise<boolean> {
@@ -329,7 +326,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
       return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`source-domain:${input.domain}`}, 0))`
-        let window = await captureWindow(sql, sourceWindow)
+        let window = await captureWindow(sql)
 
         const [state] = await sql<SourceState[]>`
           SELECT last_admitted_at, paused_until FROM request_admission.source_backoffs
@@ -348,7 +345,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
           if (spacingWaitMs > 0) {
             await Bun.sleep(spacingWaitMs)
-            window = await captureWindow(sql, sourceWindow)
+            window = await captureWindow(sql)
           }
         }
 
@@ -357,11 +354,6 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
         await sql`
           DELETE FROM request_admission.source_reservations
           WHERE domain = ${input.domain} AND admitted_at <= ${rollingStartedAt}
-        `
-
-        await sql`
-          DELETE FROM request_admission.source_windows
-          WHERE domain = ${input.domain} AND window_started_at < ${window.windowStartedAt}
         `
 
         const [existing] = await sql<Array<{ units: number }>>`
@@ -399,13 +391,6 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
             retryAfterSeconds: Math.max(1, Math.ceil((retryAt - window.now.getTime()) / 1_000)),
           }
         }
-
-        await sql`
-          INSERT INTO request_admission.source_windows (domain, window_started_at, units)
-          VALUES (${input.domain}, ${window.windowStartedAt}, ${units})
-          ON CONFLICT (domain, window_started_at)
-          DO UPDATE SET units = request_admission.source_windows.units + EXCLUDED.units
-        `
 
         await sql`
           INSERT INTO request_admission.source_reservations (domain, reservation_key, units)
@@ -482,27 +467,6 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
             .reduce((total, row) => total + row.units, 0),
           limit: sourceLimits[domain],
         })),
-      }
-    },
-
-    async inspectUsage() {
-      const [actors] = await client<Array<{ units: number }>>`
-        SELECT coalesce(sum(units), 0)::integer AS units FROM request_admission.actor_windows
-      `
-
-      const sources = await client<Array<{ domain: SourceDomain; units: number }>>`
-        SELECT domain, coalesce(sum(units), 0)::integer AS units
-        FROM request_admission.source_windows GROUP BY domain
-      `
-
-      const [reservations] = await client<Array<{ count: number }>>`
-        SELECT count(*)::integer AS count FROM request_admission.source_reservations
-      `
-
-      return {
-        actorUnits: actors.units,
-        sourceUnits: Object.fromEntries(sources.map(({ domain, units }) => [domain, units])),
-        sourceReservations: reservations.count,
       }
     },
   }

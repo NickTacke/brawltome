@@ -2,6 +2,10 @@
 export const buttonStyle =
   'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-control border border-line px-4 font-semibold whitespace-nowrap text-strong transition-colors hover:border-soft/40 hover:bg-white/[0.04] disabled:pointer-events-none disabled:opacity-50 max-sm:h-10 max-sm:px-3 max-sm:text-sm'
 
+// the one thing to do on a page that has nothing else
+export const raisedButtonStyle =
+  'inline-flex h-11 shrink-0 items-center justify-center rounded-control bg-raised px-5 font-semibold whitespace-nowrap text-strong transition-colors hover:bg-line'
+
 export const rowButtonStyle =
   'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-raised px-3 text-sm font-semibold whitespace-nowrap text-strong transition-colors hover:bg-line disabled:pointer-events-none disabled:opacity-50'
 

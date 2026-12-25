@@ -1,6 +1,6 @@
 import type { PeriodValue, ReviewData } from './queries'
 
-export const thresholds = { searchMissRate: 0.15, refreshWaitP95Ms: 30_000, abandonedRefreshRate: 0.1, lcpP75Ms: 2_500 }
+export const thresholds = { searchMissRate: 0.15, lcpP75Ms: 2_500 }
 
 const CLIENT_ERROR_THRESHOLD = 10
 const DAY_MS = 86_400_000
@@ -51,20 +51,10 @@ function metricTable(rows: Array<[string, PeriodValue, (v: number | null) => str
 
 function friction(data: ReviewData): string[] {
   const items: string[] = []
-  const { searchMissRate, refreshWaitP95Ms, abandonedRefreshRate } = data
+  const { searchMissRate } = data
 
   if (searchMissRate.current !== null && searchMissRate.current > thresholds.searchMissRate) {
     items.push(`Search miss rate ${pct(searchMissRate.current)} (threshold ${pct(thresholds.searchMissRate)})`)
-  }
-
-  if (refreshWaitP95Ms.current !== null && refreshWaitP95Ms.current > thresholds.refreshWaitP95Ms) {
-    items.push(`Refresh wait p95 ${ms(refreshWaitP95Ms.current)} (threshold ${ms(thresholds.refreshWaitP95Ms)})`)
-  }
-
-  if (abandonedRefreshRate.current !== null && abandonedRefreshRate.current > thresholds.abandonedRefreshRate) {
-    items.push(
-      `Abandoned refresh rate ${pct(abandonedRefreshRate.current)} (threshold ${pct(thresholds.abandonedRefreshRate)})`,
-    )
   }
 
   for (const lcp of data.lcpP75Ms) {
@@ -103,14 +93,7 @@ export function buildReport(data: ReviewData, meta: { days: number; end: Date })
       ['Query', 'Count'],
       data.topMissQueries.map((q) => [q.query, num(q.count)]),
     )}`,
-    `## Fresh\n\n${metricTable([
-      ['Stale profile views (12h+ old)', data.staleProfileShare, pct, ratioDelta],
-      ['Stale ranked section (12h+ old)', data.staleRankedShare, pct, ratioDelta],
-      ['Stale stats section (12h+ old)', data.staleStatsShare, pct, ratioDelta],
-      ['Background refreshes', data.backgroundRefreshes, num, countDelta],
-      ['Refresh wait p95', data.refreshWaitP95Ms, ms, countDelta],
-      ['Abandoned refresh rate', data.abandonedRefreshRate, pct, ratioDelta],
-    ])}`,
+    `## Fresh\n\n${metricTable([['Background refreshes', data.backgroundRefreshes, num, countDelta]])}`,
     `## Fast\n\nLCP p75 by route and device:\n\n${table(
       ['Route', 'Device', 'LCP p75'],
       data.lcpP75Ms.map((l) => [l.route, l.device, ms(l.value)]),
@@ -118,16 +101,10 @@ export function buildReport(data: ReviewData, meta: { days: number; end: Date })
     `## Broken\n\nClient errors:\n\n${table(
       ['Kind', 'Route', 'Count'],
       data.clientErrors.map((e) => [e.kind, e.route, num(e.count)]),
-    )}\n\nDead ends:\n\n${table(
-      ['Kind', 'Count'],
-      data.deadEnds.map((d) => [d.kind, num(d.count)]),
     )}`,
     `## Usage\n\nPageviews by route:\n\n${table(
       ['Route', 'Pageviews'],
       data.pageviewsByRoute.map((p) => [p.route, num(p.count)]),
-    )}\n\nFeature use:\n\n${table(
-      ['Feature', 'Count'],
-      data.features.map((f) => [f.feature, num(f.count)]),
     )}\n\nTop referrers:\n\n${table(
       ['Domain', 'Pageviews'],
       data.referrers.map((r) => [r.domain, num(r.count)]),

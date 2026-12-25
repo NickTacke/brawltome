@@ -141,25 +141,6 @@ describe('Players to Discovery projection delivery', () => {
 
       await enqueueImportedPlayers(control, [10, 11, 12, 13])
 
-      const eager = await source.snapshot()
-
-      expect(eager.facts).toContainEqual(
-        expect.objectContaining({
-          brawlhallaId: 10,
-          name: 'Career | Player',
-          aliases: expect.arrayContaining(['Canonical | Player', 'Legacy | Player']),
-        }),
-      )
-
-      expect(eager.facts).toContainEqual(
-        expect.objectContaining({ brawlhallaId: 12, name: 'Career Only', rating: null, bestLegendNameKey: null }),
-      )
-
-      expect(eager.facts).toContainEqual(expect.objectContaining({ brawlhallaId: 13, name: 'Müller', aliases: [] }))
-      if (!source.withSnapshot) {
-        throw new Error('Expected streaming Player snapshot')
-      }
-
       const streamed = await source.withSnapshot(async (snapshot) => {
         const read = async () => {
           const facts = []
@@ -180,13 +161,24 @@ describe('Players to Discovery projection delivery', () => {
         }
       })
 
-      expect(streamed).toEqual({
-        sourceVersion: eager.sourceVersion,
-        pendingEventCount: eager.pendingEventCount,
-        oldestPendingAt: eager.oldestPendingAt,
-        first: eager.facts,
-        second: eager.facts,
-      })
+      expect(streamed.first).toContainEqual(
+        expect.objectContaining({
+          brawlhallaId: 10,
+          name: 'Career | Player',
+          aliases: expect.arrayContaining(['Canonical | Player', 'Legacy | Player']),
+        }),
+      )
+
+      expect(streamed.first).toContainEqual(
+        expect.objectContaining({ brawlhallaId: 12, name: 'Career Only', rating: null, bestLegendNameKey: null }),
+      )
+
+      expect(streamed.first).toContainEqual(expect.objectContaining({ brawlhallaId: 13, name: 'Müller', aliases: [] }))
+
+      // the reconciliation reads it once to compare and once more to repair
+      expect(streamed.second).toEqual(streamed.first)
+      expect(streamed.pendingEventCount).toBe(await source.lag())
+      expect(streamed.oldestPendingAt).toBeInstanceOf(Date)
 
       expect(await source.lag()).toBeGreaterThan(0)
       await expect(playerResults(discovery, 'player')).resolves.toEqual([])
@@ -216,7 +208,7 @@ describe('Players to Discovery projection delivery', () => {
               deliverPending: async (batchSize, effectOperationId) => {
                 firstDelivery = await discovery.deliverPendingPlayers(source, batchSize, effectOperationId)
               },
-              projectionEffectState: discovery.playerProjectionEffectState,
+              projectionEffectState: (operationId) => discovery.projectionEffectState('player', operationId),
               leaseActive: async () => true,
             }),
           ],
@@ -246,8 +238,8 @@ describe('Players to Discovery projection delivery', () => {
       await expect(playerResults(discovery, 'mã¼ller')).resolves.toEqual([])
 
       await discovery.rebuildPlayers({
-        sourceVersion: eager.sourceVersion,
-        facts: eager.facts.map((fact) =>
+        sourceVersion: streamed.sourceVersion,
+        facts: streamed.first.map((fact) =>
           fact.brawlhallaId === 10 ? { ...fact, name: 'Canonical | Player', aliases: ['Former'] } : fact,
         ),
       })
@@ -265,14 +257,19 @@ describe('Players to Discovery projection delivery', () => {
         expect.objectContaining({ brawlhallaId: 10, matchedAlias: 'Legacy | Player' }),
       ])
 
-      await source.replayDeliveredEvents(firstDelivery.eventIds)
+      // a delivery that crashed before its acknowledgement hands out the same events again
+      await control`
+        UPDATE players.discovery_outbox SET delivered_at = NULL
+        WHERE event_id IN ${control(firstDelivery.eventIds)}
+      `
+
       await expect(discovery.deliverPendingPlayers(source, 100)).resolves.toMatchObject({ appliedEvents: 0 })
       expect(await source.lag()).toBe(0)
 
       await control`UPDATE players.legacy_discovery_profiles SET view_count = 99 WHERE brawlhalla_id = 10`
       await enqueueImportedPlayers(control, [10])
       expect(await source.lag()).toBe(1)
-      await discovery.rebuildPlayersFrom(source)
+      await discovery.reconcilePlayers(source)
 
       await expect(playerResults(discovery, 'canonical')).resolves.toEqual([
         expect.objectContaining({ brawlhallaId: 10, viewCount: 99 }),
@@ -340,13 +337,13 @@ describe('Players to Discovery projection delivery', () => {
                     acknowledgeEvents: async () => {
                       throw acknowledgmentFailure
                     },
-                    snapshot: source.snapshot,
+                    withSnapshot: source.withSnapshot,
                     lag: source.lag,
                   },
                   batchSize,
                   effectOperationId,
                 ),
-              projectionEffectState: discovery.playerProjectionEffectState,
+              projectionEffectState: (operationId) => discovery.projectionEffectState('player', operationId),
               leaseActive: async () => true,
             }),
           ],
@@ -382,7 +379,7 @@ describe('Players to Discovery projection delivery', () => {
             createPlayerDiscoveryProjectionJob({
               deliverPending: (batchSize, effectOperationId) =>
                 discovery.deliverPendingPlayers(source, batchSize, effectOperationId),
-              projectionEffectState: discovery.playerProjectionEffectState,
+              projectionEffectState: (operationId) => discovery.projectionEffectState('player', operationId),
               leaseActive: async () => true,
             }),
           ],

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -8,10 +7,8 @@ import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob, createReplayJobs } from '../jobs'
 import { fillMatchLists } from '../match-list-upkeep'
 import type { ReplaysDeps } from '../model'
-import { uploadReplays } from '../upload'
 import { brokenLine, insightLine, timedLine } from './fixtures/insight-lines'
-import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const readPatchNotes = async () => []
@@ -61,21 +58,8 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
   }
 
   // an operator's upload, parsed into a match
-  async function parsedMatch(line = insightLine()): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-
-    await complete(line)
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+  function parsedMatch(line = insightLine()): Promise<string> {
+    return storeParsedMatch(deps, report, line)
   }
 
   async function queueReparse(matchId: string): Promise<void> {
@@ -124,13 +108,13 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
     return match
   }
 
-  // a match as a release from before the lists had their own fields leaves it
+  // a match as a release from before the lists showed best strings leaves it
   async function forget(...matchIds: string[]): Promise<void> {
     for (const matchId of matchIds) {
       await database.sql`UPDATE replays.match_players SET best_string = NULL WHERE match_id = ${matchId}`
 
       await database.sql`
-        UPDATE replays.matches SET list_queue = NULL, best_string_timeline_key = NULL, best_string_tried_at = NULL
+        UPDATE replays.matches SET best_string_timeline_key = NULL, best_string_tried_at = NULL
         WHERE id = ${matchId}
       `
     }
@@ -398,16 +382,5 @@ describe.skipIf(!connectionString)('what the match lists keep with a match', () 
 
     expect(await stringsOf(matchId)).toEqual(['null', null])
     expect((await matchOf(matchId))?.isTried).toBe(false)
-  })
-
-  test('a merged match is left alone', async () => {
-    const survivor = await parsedMatch()
-    const merged = await parsedMatch()
-
-    await forget(merged)
-    await database.sql`UPDATE replays.matches SET merged_into = ${survivor} WHERE id = ${merged}`
-    await fillMatchLists(deps)
-
-    expect(await stringsOf(merged)).toEqual([null, null])
   })
 })

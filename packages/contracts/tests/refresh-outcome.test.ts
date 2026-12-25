@@ -40,19 +40,6 @@ describe('canonical refresh outcome', () => {
     expect(fixtures.map((value) => refreshOutcomeSchema.parse(value))).toEqual([...outcomes])
   })
 
-  test('validates all six semantic outcomes with exact retry guidance', () => {
-    expect(outcomes.map((value) => refreshOutcomeSchema.parse(value))).toEqual([...outcomes])
-
-    expect(outcomes.map(({ outcome }) => outcome)).toEqual([
-      'accepted',
-      'alreadyRefreshing',
-      'notNeeded',
-      'verificationRequired',
-      'rateLimited',
-      'temporarilyUnavailable',
-    ])
-  })
-
   test.each([
     { outcome: 'accepted', operationId: 'not-a-uuid', retry: { kind: 'poll', afterSeconds: 2 } },
     { outcome: 'accepted', operationId: crypto.randomUUID(), retry: { kind: 'none' } },

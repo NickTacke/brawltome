@@ -1,21 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { rankingModule } from '../index'
+import { publishBoard } from './day-board-fixtures'
 
 type Mode = '1v1' | '3v3'
 
 const minuteMs = 60 * 1000
 // what the collector claims, while production scans land about hourly
 const claimedScanIntervalMs = 15 * minuteMs
-
-const identityKinds: Record<Mode, string> = {
-  '1v1': 'one-vs-one-player',
-  '3v3': 'three-vs-three-player',
-}
 
 let database: TestDatabase
 
@@ -28,37 +23,14 @@ function minutesBefore(time: Date, minutes: number): Date {
 }
 
 // one player whose wins count the scans, so the wins delta says which scan was compared
-async function publishScan(mode: Mode, windowAt: Date, wins: number): Promise<string> {
-  const generationId = randomUUID()
-  const snapshotId = randomUUID()
-  const provenance = { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 2, pageDepth: 1 }
-  const nextPublicationAt = new Date(windowAt.getTime() + claimedScanIntervalMs)
-  const sql = database.sql
-
-  await sql`
-    INSERT INTO rankings.generations
-      (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-       expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-    VALUES (${generationId}, ${randomUUID()}, ${`activity-interval-test:${randomUUID()}`}, ${mode}, ${windowAt},
-      ${windowAt}, ${nextPublicationAt}, 1, 'brawlhalla-v1-ranked-leaderboard', 2, false, ${sql.json(provenance)})
-  `
-
-  await sql`
-    INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-    VALUES (${snapshotId}, ${generationId}, ${mode}, 'EU', 1)
-  `
-
-  await sql`
-    INSERT INTO rankings.snapshot_rows
-      (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
-       player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
-    VALUES (${snapshotId}, ${mode}, 1, 1, 1, ${identityKinds[mode]}, 7, 'Scanned', NULL, NULL, 'EU', 2000, 2100,
-      ${wins}, 10, 'Diamond')
-  `
-
-  await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
-
-  return snapshotId
+function publishScan(mode: Mode, windowAt: Date, wins: number): Promise<string> {
+  return publishBoard(database, {
+    mode,
+    scope: 'EU',
+    windowAt,
+    publicationIntervalMs: claimedScanIntervalMs,
+    listed: [{ id: 7, rating: 2_000, wins }],
+  })
 }
 
 // scans the same 1v1 board at each time, a win apart, and returns the snapshot of the last one

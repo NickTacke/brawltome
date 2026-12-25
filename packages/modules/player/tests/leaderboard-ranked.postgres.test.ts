@@ -8,6 +8,7 @@ import {
   createPostgresPlayerDiscoverySource,
   createPostgresRankedPlayers,
 } from '../index'
+import { playerFactsById } from './fixtures/player-facts'
 import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
@@ -167,7 +168,7 @@ describe('Ranked standings observed on leaderboards', () => {
       // V0 repeated an answer with fewer games than the leaderboard showed ten minutes earlier
       expect((await ranked.byId(303))?.snapshot?.oneVsOne).toMatchObject({ rating: 1973, games: 69 })
 
-      const facts = new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
+      const facts = await playerFactsById(source)
 
       expect(facts.get(300)).toMatchObject({ rating: 1973, region: 'AUS' })
       expect(facts.get(301)).toMatchObject({ rating: 2000, region: 'EU' })

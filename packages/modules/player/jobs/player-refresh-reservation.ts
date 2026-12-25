@@ -1,14 +1,8 @@
 import type { Database } from '@brawltome/foundation'
-import type {
-  ActiveOperation,
-  OperationProvenance,
-  ReserveInteractiveRefreshResult,
-  TransitionResult,
-} from '@brawltome/queue'
+import type { OperationProvenance } from '@brawltome/queue'
 import {
   activateAdmitted,
   activateReserved,
-  findActiveOperation,
   interactiveRefreshMaxAttempts,
   rejectExpired,
   rejectReserved,
@@ -18,7 +12,7 @@ import type { PlayerRefreshSection } from './interactive-player-refresh-contract
 import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 import { findActiveRefreshForVisitor, takeOverPlayerRefresh } from './visitor-refresh-takeover'
 
-const playerRefreshKinds = ['interactive-player-refresh'] as const
+const playerRefreshKinds = [interactivePlayerRefreshContract.kind]
 
 export type InteractivePlayerRefreshReservation = {
   dedupeKey: string
@@ -27,81 +21,6 @@ export type InteractivePlayerRefreshReservation = {
   staleSections: Array<'ranked' | 'stats'>
   provenance: OperationProvenance
   reservationTtlSeconds: number
-}
-
-function playerResourceKey(brawlhallaId: number): string {
-  return `player:${brawlhallaId}`
-}
-
-export function findActiveInteractivePlayerRefresh(
-  database: Database,
-  dedupeKey: string,
-  brawlhallaId?: number,
-): Promise<ActiveOperation | null> {
-  return findActiveOperation(database, {
-    kind: 'interactive-player-refresh',
-    dedupeKey,
-    resourceKey: brawlhallaId ? playerResourceKey(brawlhallaId) : undefined,
-  })
-}
-
-export function reserveInteractivePlayerRefresh(
-  database: Database,
-  input: InteractivePlayerRefreshReservation,
-): Promise<ReserveInteractiveRefreshResult> {
-  const resourceKey = playerResourceKey(input.brawlhallaId)
-
-  const reservation = {
-    job: interactivePlayerRefreshContract,
-    dedupeKey: input.dedupeKey,
-    operationKey: input.operationKey,
-    resourceKey,
-    workClass: 'interactive' as const,
-    payload: { brawlhallaId: input.brawlhallaId, staleSections: input.staleSections },
-    provenance: input.provenance,
-    maxAttempts: interactiveRefreshMaxAttempts,
-    reservationTtlSeconds: input.reservationTtlSeconds,
-  }
-
-  // a refresh already holding the player comes back as already-active; the caller takes it over once admitted
-  return reserveForAdmission(database, reservation)
-}
-
-export function activateInteractivePlayerRefresh(
-  database: Database,
-  operationId: string,
-  reservationToken: string,
-): Promise<TransitionResult> {
-  return activateReserved(database, { operationId, reservationToken, kinds: playerRefreshKinds })
-}
-
-export function activateAdmittedInteractivePlayerRefresh(
-  database: Database,
-  operationId: string,
-): Promise<TransitionResult> {
-  return activateAdmitted(database, { operationId, kinds: playerRefreshKinds })
-}
-
-export function rejectInteractivePlayerRefresh(
-  database: Database,
-  operationId: string,
-  reservationToken: string,
-  reason: string,
-): Promise<TransitionResult> {
-  return rejectReserved(database, {
-    operationId,
-    reservationToken,
-    reason,
-    message: 'Interactive refresh admission rejected',
-    kinds: playerRefreshKinds,
-  })
-}
-
-export function rejectExpiredInteractivePlayerRefresh(
-  database: Database,
-  operationId: string,
-): Promise<TransitionResult> {
-  return rejectExpired(database, { operationId, kinds: playerRefreshKinds })
 }
 
 export function createPlayerRefreshReservations(database: Database) {
@@ -116,20 +35,37 @@ export function createPlayerRefreshReservations(database: Database) {
     takeOverPlayerRefresh: (brawlhallaId: number, staleSections: readonly PlayerRefreshSection[]) =>
       takeOverPlayerRefresh(database, { brawlhallaId, staleSections }),
 
+    // a refresh already holding the player comes back as already-active; the caller takes it over once admitted
     reserveInteractivePlayerRefresh: (input: InteractivePlayerRefreshReservation) =>
-      reserveInteractivePlayerRefresh(database, input),
+      reserveForAdmission(database, {
+        job: interactivePlayerRefreshContract,
+        dedupeKey: input.dedupeKey,
+        operationKey: input.operationKey,
+        resourceKey: `player:${input.brawlhallaId}`,
+        workClass: 'interactive',
+        payload: { brawlhallaId: input.brawlhallaId, staleSections: input.staleSections },
+        provenance: input.provenance,
+        maxAttempts: interactiveRefreshMaxAttempts,
+        reservationTtlSeconds: input.reservationTtlSeconds,
+      }),
 
     activateInteractivePlayerRefresh: (operationId: string, reservationToken: string) =>
-      activateInteractivePlayerRefresh(database, operationId, reservationToken),
+      activateReserved(database, { operationId, reservationToken, kinds: playerRefreshKinds }),
 
     activateAdmittedInteractivePlayerRefresh: (operationId: string) =>
-      activateAdmittedInteractivePlayerRefresh(database, operationId),
+      activateAdmitted(database, { operationId, kinds: playerRefreshKinds }),
 
     rejectInteractivePlayerRefresh: (operationId: string, reservationToken: string, reason: string) =>
-      rejectInteractivePlayerRefresh(database, operationId, reservationToken, reason),
+      rejectReserved(database, {
+        operationId,
+        reservationToken,
+        reason,
+        message: 'Interactive refresh admission rejected',
+        kinds: playerRefreshKinds,
+      }),
 
     rejectExpiredInteractivePlayerRefresh: (operationId: string) =>
-      rejectExpiredInteractivePlayerRefresh(database, operationId),
+      rejectExpired(database, { operationId, kinds: playerRefreshKinds }),
   }
 }
 

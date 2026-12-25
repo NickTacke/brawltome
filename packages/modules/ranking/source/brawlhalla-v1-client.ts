@@ -1,11 +1,7 @@
+import { readRetryAfterSeconds } from '@brawltome/foundation'
 import { decodeLeaderboardPage } from '../domain/decode-leaderboard-page'
 import type { LeaderboardMode, RegionalLeaderboardScope, SourceLeaderboardPage } from '../domain/leaderboard-source'
-import {
-  LeaderboardSourceError,
-  leaderboardModes,
-  leaderboardSourcePageSize,
-  regionalLeaderboardScopes,
-} from '../domain/leaderboard-source'
+import { LeaderboardSourceError, leaderboardSourcePageSize } from '../domain/leaderboard-source'
 
 const sourceBase = 'https://api.brawlhalla.com/v1/leaderboard/ranked'
 
@@ -17,37 +13,6 @@ const sourceModes: Record<LeaderboardMode, string> = {
 }
 
 type PageRequest = { mode: LeaderboardMode; region: RegionalLeaderboardScope; page: number }
-
-function retryAfterSeconds(response: Response): number {
-  const value = response.headers.get('retry-after') ?? ''
-  const seconds = Number.parseInt(value, 10)
-
-  if (Number.isFinite(seconds) && seconds > 0) {
-    return seconds + 1
-  }
-
-  const dateMs = Date.parse(value)
-
-  if (Number.isFinite(dateMs) && dateMs > Date.now()) {
-    return Math.ceil((dateMs - Date.now()) / 1_000) + 1
-  }
-
-  return 6
-}
-
-function requireSupportedRequest(input: PageRequest): void {
-  if (!leaderboardModes.includes(input.mode)) {
-    throw new LeaderboardSourceError('source_contract_invalid', `unsupported source mode ${input.mode}`, false)
-  }
-
-  if (!regionalLeaderboardScopes.includes(input.region)) {
-    throw new LeaderboardSourceError('source_contract_invalid', `unsupported source region ${input.region}`, false)
-  }
-
-  if (!Number.isSafeInteger(input.page) || input.page < 1) {
-    throw new LeaderboardSourceError('source_contract_invalid', 'source page must be a positive integer', false)
-  }
-}
 
 function responseError(status: number, input: PageRequest): LeaderboardSourceError {
   const board = `${input.mode}/${input.region}`
@@ -75,8 +40,6 @@ export async function fetchLeaderboardPage(
     onRateLimited?: (retryAfterSeconds: number) => Promise<void>
   } = {},
 ): Promise<SourceLeaderboardPage> {
-  requireSupportedRequest(input)
-
   const query = `region=${input.region}&game_mode=${sourceModes[input.mode]}&page=${input.page}`
   const url = `${sourceBase}?${query}&max_results=${leaderboardSourcePageSize}&leaderboard=prod`
   let response: Response
@@ -95,7 +58,8 @@ export async function fetchLeaderboardPage(
   }
 
   if (response.status === 429) {
-    await dependencies.onRateLimited?.(retryAfterSeconds(response))
+    // one second more than the header asks for
+    await dependencies.onRateLimited?.(readRetryAfterSeconds(response.headers, 5) + 1)
   }
 
   if (!response.ok) {

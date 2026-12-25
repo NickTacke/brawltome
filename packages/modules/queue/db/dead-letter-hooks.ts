@@ -1,5 +1,5 @@
+import type { Transaction } from '@brawltome/foundation'
 import type { OwnerEffects } from '../model'
-import type { Transaction } from './transaction'
 
 // interactive section rows are the queue's own table, so it reads them for every kind itself
 export type EffectDescriber = (transaction: Transaction, effectOperationId: string) => Promise<OwnerEffects>

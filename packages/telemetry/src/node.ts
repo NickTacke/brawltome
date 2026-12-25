@@ -66,7 +66,6 @@ type TraceProviderOptions = {
   service: string
   sampleRate: number
   exportTimeoutMs?: number
-  spanProcessors?: readonly SpanProcessor[]
   headers?: Readonly<Record<string, string>>
 } & ({ endpoint: string; exporter?: never } | { endpoint?: never; exporter: SpanExporter })
 
@@ -99,7 +98,7 @@ export function createBrawltomeTraceProvider(options: TraceProviderOptions): Nod
     sampler: recordSupportingSpans(Math.max(0, Math.min(options.sampleRate, 1))),
     forceFlushTimeoutMillis: exportTimeoutMs,
     spanLimits: defaultTraceLimits,
-    spanProcessors: [...(options.spanProcessors ?? []), processor],
+    spanProcessors: [processor],
   })
 }
 

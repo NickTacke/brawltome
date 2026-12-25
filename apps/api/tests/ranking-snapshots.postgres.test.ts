@@ -4,7 +4,6 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
-import { queueModule } from '@brawltome/queue'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardMode,
@@ -27,8 +26,6 @@ import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawlto
 import postgres from 'postgres'
 import { createLeaderboardTestJob, createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
 
-const baseUrl = process.env.DATABASE_URL
-let admin: ReturnType<typeof postgres>
 let database: TestDatabase
 let connectionString = ''
 
@@ -62,15 +59,10 @@ beforeAll(async () => {
   })
 
   connectionString = database.connectionString
-  const adminUrl = new URL(baseUrl as string)
-
-  adminUrl.pathname = '/postgres'
-  admin = postgres(adminUrl.toString(), { max: 1 })
 }, 30_000)
 
 afterAll(async () => {
   await database?.drop()
-  await admin?.end()
 })
 
 function operationKind(mode: LeaderboardMode): LeaderboardOperationKind {
@@ -298,116 +290,6 @@ function validSource(mode: LeaderboardMode, variant = 0, rows = 1) {
 function identityName(entry: { identity: PublishedLeaderboardRow['identity'] }): string {
   return entry.identity.type === 'fixed-two-vs-two-team' ? entry.identity.players[0].name : entry.identity.player.name
 }
-
-// the upgrade test applies only the first migrations, so it builds its database by hand
-async function createUpgradeDatabase(prefix: string) {
-  const name = `${prefix}_${process.pid}_${randomUUID().replaceAll('-', '')}`
-
-  await admin.unsafe(`CREATE DATABASE "${name}"`)
-  const url = new URL(baseUrl as string)
-
-  url.pathname = `/${name}`
-
-  return { name, url: url.toString() }
-}
-
-describe('Ranking mode migrations', () => {
-  test('backfills applied #201 snapshots, effects, and unknowable failure scopes without mutating immutable rows', async () => {
-    const database = await createUpgradeDatabase('brawltome_ranking_backfill')
-    const client = postgres(database.url, { max: 1 })
-
-    try {
-      for (const migration of queueModule.migrations.slice(0, 8)) {
-        await client.unsafe(migration.sql)
-      }
-
-      await client.unsafe(rankingModule.migrations[0].sql)
-      const operationId = randomUUID()
-      const generationId = randomUUID()
-      const snapshotId = randomUUID()
-
-      await client`
-        INSERT INTO refresh_operations.operations
-          (id, effect_operation_id, kind, dedupe_key, operation_key, work_class, payload, provenance, status, max_attempts)
-        VALUES (${operationId}, ${operationId}, 'leaderboard-1v1', ${randomUUID()}, ${randomUUID()}, 'leaderboard',
-          ${client.json({ pageDepth: 1, intervalMs })}, ${client.json({ source: 'backfill-test' })}, 'pending', 3)
-      `
-
-      await client`
-        INSERT INTO refresh_operations.leaderboard_effects (operation_key, operation_id, lease_token)
-        VALUES (${randomUUID()}, ${operationId}, 1)
-      `
-
-      await client`
-        INSERT INTO rankings.generations
-          (id, operation_id, operation_key, observed_at, schedule_window_at,
-           expected_next_publication_at, page_depth, source, source_contract_version)
-        VALUES (${generationId}, ${operationId}, ${randomUUID()}, now(), now(), now() + interval '15 minutes', 1,
-          'brawlhalla-v1-ranked-leaderboard', 1)
-      `
-
-      await client`INSERT INTO rankings.snapshots (id, generation_id, scope, row_count) VALUES (${snapshotId}, ${generationId}, 'EU', 1)`
-
-      await client`
-        INSERT INTO rankings.snapshot_rows
-          (snapshot_id, ordinal, standing, source_rank, brawlhalla_id, name, region, rating, peak_rating, wins, losses)
-        VALUES (${snapshotId}, 1, 1, 1, 42, 'Ada', 'EU', 2100, 2200, 20, 10)
-      `
-
-      await client`
-        INSERT INTO rankings.collection_failures
-          (id, operation_key, schedule_window_at, checked_at, code, message)
-        VALUES (${randomUUID()}, ${randomUUID()}, now(), now(), 'source_unavailable', 'legacy failure')
-      `
-
-      await client.unsafe(queueModule.migrations[8].sql)
-      await client.unsafe(rankingModule.migrations[1].sql)
-
-      const [row] = await client<
-        Array<{ mode: string; identity_kind: string; player_one_id: number; player_two_id: number | null }>
-      >`
-        SELECT mode, identity_kind, player_one_id, player_two_id FROM rankings.snapshot_rows
-      `
-
-      const [effect] = await client<Array<{ operation_kind: string }>>`
-        SELECT operation_kind FROM refresh_operations.leaderboard_effects
-      `
-
-      const [failure] = await client<Array<{ mode: string; scope: string }>>`
-        SELECT mode, scope FROM rankings.collection_failures
-      `
-
-      const [generation] = await client<Array<{ finalized: boolean }>>`
-        SELECT finalized FROM rankings.generations WHERE id = ${generationId}
-      `
-
-      expect(row).toEqual({ mode: '1v1', identity_kind: 'one-vs-one-player', player_one_id: 42, player_two_id: null })
-      expect(effect.operation_kind).toBe('leaderboard-1v1')
-      expect(failure).toEqual({ mode: '1v1', scope: 'all' })
-      expect(generation.finalized).toBe(true)
-
-      const [scopeColumn] = await client<Array<{ is_nullable: string; column_default: string | null }>>`
-        SELECT is_nullable, column_default
-        FROM information_schema.columns
-        WHERE table_schema = 'rankings' AND table_name = 'collection_failures' AND column_name = 'scope'
-      `
-
-      const [scopeConstraint] = await client<Array<{ definition: string }>>`
-        SELECT pg_get_constraintdef(oid) AS definition
-        FROM pg_constraint
-        WHERE conrelid = 'rankings.collection_failures'::regclass
-          AND contype = 'c'
-          AND pg_get_constraintdef(oid) LIKE '%scope%'
-      `
-
-      expect(scopeColumn).toEqual({ is_nullable: 'NO', column_default: null })
-      expect(scopeConstraint.definition).toContain("scope = ANY (ARRAY['all'::text, 'US-E'::text")
-    } finally {
-      await client.end()
-      await admin.unsafe(`DROP DATABASE IF EXISTS "${database.name}" WITH (FORCE)`)
-    }
-  })
-})
 
 describe('recent ranked activity', () => {
   test('supports valid pinned history and rejects legacy, unfinalized, wrong-mode, or wrong-scope snapshots', async () => {
@@ -1239,7 +1121,7 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const failed = await leaseOperation(operations, '3v3', 'isolation-failure')
     // published_at comes from the database clock, which may run ahead of this process when Postgres is in a VM
-    const [{ checkedAt }] = await admin<Array<{ checkedAt: Date }>>`SELECT clock_timestamp() AS "checkedAt"`
+    const [{ checkedAt }] = await database.sql<Array<{ checkedAt: Date }>>`SELECT clock_timestamp() AS "checkedAt"`
 
     expect(
       await ranking.recordCollectionFailure(

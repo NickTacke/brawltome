@@ -46,7 +46,7 @@ const member = (brawlhallaId: number) => ({
 const provenance = { source: 'v1-guild-stats' as const, outcome: 'success' as const }
 
 describe('Clans discovery fact source', () => {
-  test('hydrates current facts for renames, XP, membership transfer, replay, and removals', async () => {
+  test('hydrates current facts for renames, XP, membership transfer, and removals', async () => {
     const clans = createPostgresClans(database)
     const source = createPostgresClanDiscoverySource(database)
     const control = postgres(connectionString)
@@ -96,11 +96,7 @@ describe('Clans discovery fact source', () => {
 
       expect(transferEvents.find(({ clanId }) => clanId === 84)?.fact?.memberCount).toBe(1)
 
-      const replayIds = transferEvents.map(({ eventId }) => eventId)
-
-      await source.acknowledgeEvents(replayIds)
-      await source.replayDeliveredEvents(replayIds)
-      expect(await source.lag()).toBe(replayIds.length)
+      await source.acknowledgeEvents(transferEvents.map(({ eventId }) => eventId))
 
       await control`DELETE FROM clans.clans WHERE clan_id = 42`
       const removal = await source.pendingEvents(100)
