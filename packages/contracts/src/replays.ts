@@ -124,9 +124,7 @@ const matchArtSchema = z
   })
   .strict()
 
-// the fields only a list sends stay out of it
 export const matchDetailSchema = matchSummarySchema
-  .omit({ playedAt: true, arrivedAt: true })
   .extend({
     hasTeamDamage: z.boolean(),
     isReliable: z.boolean(),
