@@ -5,6 +5,10 @@ replays from old patches, and uploading.
 
 - `MatchesView.tsx` is the page, for every kind of visitor. `matches-model.ts` holds what the server hands it, and
   `use-fresh-page.ts` takes over newer versions of it without going through the route, so a failed one costs nothing.
+  When a queue or a search fails, the page stays as it was and says so in the place of the list; only a page that never
+  came is left to the site's error page.
+  The router forgets a failed answer once something else is shown (`use-load-again.ts`), so it is never shown first when
+  the visitor comes back.
 - `head/` is the title with the page's one action, and the choices under it. `viewsOf` in `matches-model.ts` says which
   lists are offered: only those with something in them for the visitor.
 - `search/` is the field that narrows every list to the matches with each typed word in a player's name, a legend's or
