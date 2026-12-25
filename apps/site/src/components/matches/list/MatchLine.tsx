@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { formatDuration } from '../matches-model'
+import { formatClock } from '../../match/match-format'
 import type { AgoMark } from './ago-marks'
 import { BestString } from './BestString'
 import { LeadSide, OtherSide } from './LineSides'
@@ -37,7 +37,7 @@ export function MapCell({ match }: Pick<Line, 'match'>) {
       <span className="min-w-0 leading-tight max-xl:hidden">
         <span className="block truncate text-text">{mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
-          {queueLabel(match)} · {formatDuration(durationMs)}
+          {queueLabel(match)} · {formatClock(durationMs)}
         </span>
       </span>
     </span>
@@ -82,8 +82,7 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
-      {/* opening a match has its art drawn, and one nobody opened for a while read again, so a hover must not */}
-      <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${lineGrid}`}>
+      <Link to="/match/$id" params={{ id: match.id }} className={`${lineLook} ${lineGrid}`}>
         <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
           <MapCell match={match} />
           {best ? <BestString string={best} /> : null}

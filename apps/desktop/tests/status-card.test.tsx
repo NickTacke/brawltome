@@ -2,13 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { StatusView } from '../ui/overlay/overlay-view'
 import { StatusCard } from '../ui/overlay/StatusCard'
+import { textOf } from './markup'
 
 function render(status: StatusView): string {
   return renderToStaticMarkup(<StatusCard status={status} />)
-}
-
-function textOf(html: string): string {
-  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 describe('status card', () => {

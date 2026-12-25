@@ -19,7 +19,6 @@ function PhoneRecord({ entry, isRegionShown, isDayShown }: PhoneRecordProps) {
     <Link
       to="/player/$id"
       params={{ id: String(entryPlayers(entry)[0].brawlhallaId) }}
-      preload={false}
       tabIndex={-1}
       aria-hidden="true"
       className="mt-0.5 flex items-center gap-2 numeric text-sm leading-tight whitespace-nowrap text-soft md:hidden"

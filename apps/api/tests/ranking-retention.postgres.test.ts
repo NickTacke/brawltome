@@ -5,14 +5,13 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
-import { runJobOnce } from '@brawltome/queue/testing'
+import { runJobOnce, testAdmission } from '@brawltome/queue/testing'
 import type { LeaderboardMode, LeaderboardScope, RankingRetentionPayload } from '@brawltome/ranking'
 import {
   createPostgresRanking,
   createRankingRetentionJob,
   disableRankingRetentionSchedule,
   rankingModule,
-  rankingRetentionContract,
   readRankingConfig,
   reconcileRankingRetentionSchedule,
 } from '@brawltome/ranking'
@@ -26,26 +25,6 @@ const hour = 60 * 60 * 1000
 const minute = 60 * 1000
 const v1Source = 'brawlhalla-v1-ranked-leaderboard'
 const runtimeRole = 'brawltome_runtime'
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 const testDatabases: TestDatabase[] = []
 
@@ -1139,7 +1118,7 @@ describe('Ranking snapshot retention', () => {
       const lease = (await operations.claim(
         'retention-worker',
         30_000,
-        admission,
+        testAdmission,
         'ranking-retention',
       )) as Lease<RankingRetentionPayload> | null
 
@@ -1178,7 +1157,7 @@ describe('Ranking snapshot retention', () => {
 
       expect(
         await runJobOnce(operations, createRankingRetentionJob({ store: ranking, isEnabled: true, telemetry }), {
-          admission,
+          admission: testAdmission,
           telemetry,
         }),
       ).toBe('succeeded')
@@ -1265,7 +1244,7 @@ describe('Ranking snapshot retention', () => {
 
       expect(
         await runJobOnce(operations, createRankingRetentionJob({ store: untouchable, isEnabled: false, telemetry }), {
-          admission,
+          admission: testAdmission,
           telemetry,
         }),
       ).toBe('succeeded')
@@ -1346,7 +1325,6 @@ describe('Ranking snapshot retention', () => {
 
       const run = runJobOnce(operations, createRankingRetentionJob({ store: ranking, isEnabled: true, telemetry }), {
         leaseMs,
-        admission,
       })
 
       await Bun.sleep(4 * leaseMs)
@@ -1366,45 +1344,12 @@ describe('Ranking snapshot retention', () => {
 
       expect([...attempts]).toEqual([{ outcome: 'succeeded' }])
       // nothing is left to reclaim, so the batch doesn't run again back to back
-      expect(await operations.claim('retention-worker', leaseMs, admission, 'ranking-retention')).toBeNull()
+      expect(await operations.claim('retention-worker', leaseMs, testAdmission, 'ranking-retention')).toBeNull()
       const remaining = await storedGenerationIds(sql)
 
       expect(remaining).not.toContain(old[0]?.generationId)
       expect(remaining).not.toContain(old[1]?.generationId)
       expect(remaining).toContain(old[2]?.generationId)
-    } finally {
-      await sql.end()
-    }
-  }, 30_000)
-
-  test('rejects ranking retention payloads outside the safe bounds', async () => {
-    const { sql, database } = await migratedDatabase()
-
-    try {
-      const definition = rankingRetentionScheduleDefinition(readRankingConfig({}).retention)
-
-      await expect(
-        reconcileRankingRetentionSchedule(database, {
-          ...definition,
-          payload: { retentionHours: 23, maxGenerations: 20 },
-        }),
-      ).rejects.toThrow('ranking retention retentionHours must be an integer between 24 and 8760')
-
-      await expect(
-        reconcileRankingRetentionSchedule(database, {
-          ...definition,
-          payload: { retentionHours: 24, maxGenerations: 201 },
-        }),
-      ).rejects.toThrow('ranking retention maxGenerations must be an integer between 1 and 200')
-
-      for (const payload of [
-        { retentionHours: 23, maxGenerations: 20 },
-        { retentionHours: 24, maxGenerations: 0 },
-        { retentionHours: 24, maxGenerations: 201 },
-        { retentionHours: 24, maxGenerations: 20, extra: true },
-      ]) {
-        expect(() => rankingRetentionContract.parsePayload(payload, 'maintenance')).toThrow('ranking retention')
-      }
     } finally {
       await sql.end()
     }

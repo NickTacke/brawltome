@@ -4,10 +4,8 @@ BrawlTome is one Postgres database, one API process, one operations worker and t
 how the backend code is split into modules and how those modules are loaded and migrated. For setup see
 [`README.md`](../README.md); for working rules see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="architecture/overview-dark.png">
-  <img src="architecture/overview.png" alt="Players and the desktop overlay reach Traefik through Cloudflare. Traefik routes the site to Next.js and the API. The API and the operations worker share PostgreSQL, and the worker calls the Brawlhalla API. The Discord bot calls the API. Backups go to Cloudflare R2. The replay bridge on a separate host claims jobs through Cloudflare.">
-</picture>
+The [diagram in the README](../README.md#architecture) shows how the parts connect. In production, Cloudflare and Traefik
+sit in front of the site and the API. The replay worker runs on a machine of its own and only talks to the API.
 
 ## Modules
 
@@ -136,8 +134,7 @@ Migrations still have to be backward compatible with the release that serves dur
 
 - A module's `package.json` exports `.`, which is its `index.ts`, and only the subpaths the policy lists for it
   (`allowedExports`). Other packages can't import deeper paths.
-- `@brawltome/foundation/testing` and the `./testing` exports the policy lists in `testOnlyExports`, such as
-  `@brawltome/replays/testing`, are test-only.
+- Every package's `./testing` export, such as `@brawltome/replays/testing`, is test-only.
 - `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
   module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in

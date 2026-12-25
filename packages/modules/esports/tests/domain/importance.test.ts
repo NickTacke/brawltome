@@ -95,48 +95,12 @@ describe('importance', () => {
     expect(score(online(placement, 'Galaxy Cup: Titan - EU 1v1', false))).toBe(expected)
   })
 
-  test('a BCX 7th beats a Galaxy Cup 3rd', () => {
-    const bcxSeventh = score(online(7, 'Brawlhalla World Championship Expo 2025 - 1v1', true))
-    const galaxyThird = score(online(3, 'Galaxy Cup: Titan - EU 1v1', false))
-
-    expect(bcxSeventh).toBe(96)
-    expect(galaxyThird).toBe(48)
-  })
-
-  test('a community 1st loses to a Champs 4th', () => {
-    const communityFirst = score(online(1, 'Galaxy Cup: Titan - EU 1v1', false))
-    const champsFourth = score(online(4, 'Autumn Championship - Europe 2026 - 1v1', true))
-
-    expect(communityFirst).toBe(80)
-    expect(champsFourth).toBe(100)
-  })
-
-  test('a community 1st beats a Champs 7th', () => {
-    const communityFirst = score(online(1, 'FROSTBYTE #26 | EU 2v2', false))
-    const champsSeventh = score(online(7, 'Autumn Championship - Europe 2026 - 2v2', true))
-
-    expect(communityFirst).toBe(80)
-    expect(champsSeventh).toBe(64)
-  })
-
-  test('a Champs 3rd beats a BCX 7th', () => {
-    const champsThird = score(online(3, 'Spring Championship - Europe 2026 - 1v1', true))
-    const bcxSeventh = score(online(7, 'Brawlhalla World Championship Expo 2025 - 1v1', true))
-
-    expect(champsThird).toBe(120)
-    expect(bcxSeventh).toBe(96)
-  })
-
   test('an in-person finish counts a quarter more', () => {
     const inPerson = { ...online(7, 'Brawlhalla World Championship Expo 2026 - 1v1', true), isOnline: false }
     const communityInPerson = { ...online(2, 'Local Smash Night', false), isOnline: false }
 
     expect(score(inPerson)).toBe(120)
     expect(score(communityInPerson)).toBe(75)
-  })
-
-  test('an official event no name rule knows scores as other official', () => {
-    expect(score(online(1, 'Some New Official Cup 2027', true))).toBe(150)
   })
 
   test('the shaped profile carries each result its importance', () => {

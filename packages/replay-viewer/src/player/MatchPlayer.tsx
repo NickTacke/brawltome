@@ -42,9 +42,7 @@ import { markersIn } from '../markers'
 import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
-import { FrameState } from '../ui/FrameState'
 import { Hud } from '../ui/Hud'
-import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
 import type { SeekTrack } from '../ui/PageTrack'
@@ -145,8 +143,6 @@ export type MatchPlayerProps = ViewOptions & {
   mapPictureUrl?: string | null
   // what the stage says while the match plays, given whether the art is loading, there or failed
   noteFor?: (artState: PreloadState) => StageNoteContent | undefined
-  // loads the art again after it failed
-  onRetry?: () => void
 }
 
 export type ReplayViewerHandle = {
@@ -176,7 +172,6 @@ export type ReplayViewerHandle = {
 }
 
 const defaultTrailSteps = 60
-const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
 // while nothing can draw the match yet, nothing is drawn
 const noArt: ViewerArt = { drawPlayer: () => undefined }
@@ -302,26 +297,6 @@ function useArtStateReport(state: PreloadState, onChange: ViewOptions['onArtStat
   useEffect(() => {
     onChangeRef.current?.(state)
   }, [state, onChangeRef])
-}
-
-// art that failed to load: the same frame, with a way to load it again
-function DrawFailed(props: MatchPlayerProps) {
-  const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-
-  const bar =
-    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} track={props.track ?? true} />
-
-  return (
-    <ViewerShell
-      className={props.className}
-      style={props.style}
-      aspectRatio={props.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} hasBar={props.controls !== false} />}
-      bar={bar}
-    >
-      {props.children}
-    </ViewerShell>
-  )
 }
 
 type PlayerStageProps = {
@@ -567,11 +542,6 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       toggleFullscreen: fullscreen.toggle,
     })
   })
-
-  // art that failed with nothing to stand in for it leaves the match with nothing to draw it
-  if (shown.artState === 'failed' && !standIn) {
-    return <DrawFailed {...props} />
-  }
 
   // beside the time in the bar, or on the stage for a viewer without one
   const note = shown.drawn ? props.noteFor?.(shown.artState) : undefined

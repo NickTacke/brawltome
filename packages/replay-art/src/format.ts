@@ -166,33 +166,6 @@ export type ManifestFormat4 = Omit<Manifest, 'format' | 'players'> & {
 
 export type AnyManifest = Manifest | ManifestFormat4
 
-export type SetPath = `art/${string}.json`
-
-// DRAW_PER_LOOK is the index's word for a row whose art no set can draw: a match draws its looks as it does without
-// sets
-export const DRAW_PER_LOOK = 'draw per look'
-
-// NOTHING_TO_DRAW is the index's word for a row or a class set whose art draws nothing, so it needs no set
-export const NOTHING_TO_DRAW = 'nothing to draw'
-
-export type SetName = SetPath | typeof DRAW_PER_LOOK | typeof NOTHING_TO_DRAW
-
-export type ClassSetName = { set: SetName; bones: string[] }
-
-// SetIndex is sets/<32 hex of its SHA-256>.json: the name of every set of a patch, by CostumeID and WeaponSkinID, and
-// the class sets by class and then by the animation that's the first to show their bones. game is the SHA-256 of the
-// patch's BrawlhallaAir.swf. the replay worker reads it; a manifest names the sets themselves
-export type SetIndex = {
-  format: typeof SET_FORMAT
-  drawing: number
-  pixelsPerUnit: number
-  patch: string
-  game: string
-  skins: Record<string, SetName>
-  weaponSkins: Record<string, SetName>
-  classes: Record<string, Record<string, ClassSetName>>
-}
-
 // soft lines are the platforms a player can drop through
 export type LevelSegment = { fromX: number; fromY: number; toX: number; toY: number; isSoft: boolean }
 

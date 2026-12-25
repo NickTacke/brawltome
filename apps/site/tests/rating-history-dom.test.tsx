@@ -1,40 +1,20 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract, PlayerHistoryContract } from '@brawltome/contracts'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import { act, useRef } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import { useMatchPages } from '../src/components/matches/list/use-match-pages'
 import { MatchList } from '../src/components/player/history/MatchList'
 import { matchesOfMode, playerMatches } from '../src/components/player/history/player-matches'
 import { RatingHistory } from '../src/components/player/history/RatingHistory'
 import { routeTree } from '../src/routeTree.gen'
+import { installDomRoot } from './dom'
 import { chartPoint, ladderPoint, ladderSeason, matchOf, soloQueue, teamWith } from './history-samples'
 
-let root: Root
+const dom = installDomRoot({ url: 'https://brawltome.app/player/7' })
 let router: ReturnType<typeof createRouter>
-let container: HTMLElement
-
-beforeAll(() => {
-  GlobalRegistrator.register({ url: 'https://brawltome.app/player/7' })
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
 
 beforeEach(() => {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
   router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/player/7'] }) })
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
 })
 
 const ratings = [
@@ -76,7 +56,7 @@ async function show({ history = [], ladderSeasons = [], matches = [] }: Shown) {
     />
   )
 
-  await act(async () => root.render(<RouterContextProvider router={router}>{section}</RouterContextProvider>))
+  await act(async () => dom.root.render(<RouterContextProvider router={router}>{section}</RouterContextProvider>))
 }
 
 type Page = { matches: MatchSummaryContract[]; nextCursor: string | null }
@@ -101,7 +81,7 @@ function DuelList({ first, pages }: { first: Page; pages: Page[] }) {
 }
 
 async function click(text: string) {
-  const button = [...container.querySelectorAll('button')].find((each) => each.textContent?.trim() === text)
+  const button = [...dom.container.querySelectorAll('button')].find((each) => each.textContent?.trim() === text)
 
   if (!button) {
     throw new Error(`find the button "${text}": the page has none`)
@@ -111,7 +91,7 @@ async function click(text: string) {
 }
 
 function seasonRow(title: string): HTMLButtonElement {
-  const row = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="Seasons"] button')].find((each) =>
+  const row = [...dom.container.querySelectorAll<HTMLButtonElement>('[aria-label="Seasons"] button')].find((each) =>
     each.textContent?.includes(title),
   )
 
@@ -123,7 +103,7 @@ function seasonRow(title: string): HTMLButtonElement {
 }
 
 function listedSeason(title: string): HTMLElement {
-  const item = [...container.querySelectorAll<HTMLElement>('[aria-label="Seasons"] > li')].find((each) =>
+  const item = [...dom.container.querySelectorAll<HTMLElement>('[aria-label="Seasons"] > li')].find((each) =>
     each.textContent?.includes(title),
   )
 
@@ -158,22 +138,22 @@ async function tap(element: Element) {
 }
 
 function shownMatches(): Array<string | null> {
-  return [...container.querySelectorAll('[data-match]')].map((row) => row.getAttribute('data-match'))
+  return [...dom.container.querySelectorAll('[data-match]')].map((row) => row.getAttribute('data-match'))
 }
 
 function hasGraph(): boolean {
-  return container.querySelector('[role="slider"]') !== null
+  return dom.container.querySelector('[role="slider"]') !== null
 }
 
 describe('the history of a player', () => {
   test('opens on 1v1 and changes to their best team', async () => {
     await show({ history: ratings, ladderSeasons: [teamSeason] })
 
-    expect(container.textContent).not.toContain('With Eight')
+    expect(dom.container.textContent).not.toContain('With Eight')
 
     await click('2v2')
 
-    expect(container.textContent).toContain('With Eight')
+    expect(dom.container.textContent).toContain('With Eight')
   })
 
   test('names solo queue when they have no other mode', async () => {
@@ -184,8 +164,8 @@ describe('the history of a player', () => {
 
     await show({ ladderSeasons: [ladderSeason(43, [ladder])] })
 
-    expect(container.querySelector('fieldset')).toBeNull()
-    expect(container.textContent).toContain('Solo queue')
+    expect(dom.container.querySelector('fieldset')).toBeNull()
+    expect(dom.container.textContent).toContain('Solo queue')
   })
 
   test('opens on the mode that has a graph', async () => {
@@ -194,14 +174,14 @@ describe('the history of a player', () => {
     await show({ ladderSeasons: [ladderSeason(43, [seenOnce, ...teamSeason.ladders])] })
 
     expect(hasGraph()).toBe(true)
-    expect(container.textContent).toContain('With Eight')
+    expect(dom.container.textContent).toContain('With Eight')
   })
 
   test('a ladder seen once has its rating and no graph', async () => {
     await show({ ladderSeasons: [ladderSeason(43, [soloQueue([ladderPoint('2026-12-22T18:00:00.000Z', 13, 1400)])])] })
 
     expect(hasGraph()).toBe(false)
-    expect(container.textContent).toContain('1,400')
+    expect(dom.container.textContent).toContain('1,400')
   })
 
   test('a season of 1v1 that was seen once has a row with its record, and a tap only shows its peak', async () => {
@@ -215,18 +195,18 @@ describe('the history of a player', () => {
 
     await act(async () => seenOnce.click())
 
-    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 2,521 peak · no graph')
+    expect(dom.container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 2,521 peak · no graph')
     expect(seasonRow('Season 43').getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => seasonRow('Season 43').click())
 
-    expect(container.querySelector('.chart-label')).toBeNull()
+    expect(dom.container.querySelector('.chart-label')).toBeNull()
   })
 
   test('sums up the open season over its graph', async () => {
     await show({ history: ratings })
 
-    expect(container.textContent).toContain('1,700 to 1,720 Elo +20 20 games, 20 – 22 Dec')
+    expect(dom.container.textContent).toContain('1,700 to 1,720 Elo +20 20 games, 20 – 22 Dec')
   })
 
   test('every season in the list has its record', async () => {
@@ -247,13 +227,13 @@ describe('the history of a player', () => {
     await show({ history: [...november, ...ratings] })
     await restMouseOn(listedSeason('Season 42'))
 
-    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42')
-    expect(container.querySelector('.chart-label svg')).not.toBeNull()
+    expect(dom.container.querySelector('.chart-label')?.textContent).toBe('Season 42')
+    expect(dom.container.querySelector('.chart-label svg')).not.toBeNull()
 
     await show({ history: [chartPoint('2026-11-28T02:00:00.000Z', 61, 2521, 53), ...ratings] })
 
-    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 2,521 peak · no graph')
-    expect(container.querySelector('.chart-label svg')).toBeNull()
+    expect(dom.container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 2,521 peak · no graph')
+    expect(dom.container.querySelector('.chart-label svg')).toBeNull()
   })
 
   test('names the team of another season when it was another one', async () => {
@@ -262,7 +242,7 @@ describe('the history of a player', () => {
     await show({ ladderSeasons: [teamSeason, ladderSeason(42, [lastTeam])] })
     await restMouseOn(listedSeason('Season 42'))
 
-    expect(container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 1,600 peak · no graphWith Nine')
+    expect(dom.container.querySelector('.chart-label')?.textContent).toBe('Season 42 · 1,600 peak · no graphWith Nine')
   })
 
   test('stops comparing when another mode is opened or something else is tapped', async () => {
@@ -272,16 +252,16 @@ describe('the history of a player', () => {
     await show({ history: [november, ...ratings], ladderSeasons: [teamSeason, ladderSeason(42, [lastTeam])] })
     await act(async () => seasonRow('Season 42').click())
 
-    expect(container.querySelector('.chart-label')).not.toBeNull()
+    expect(dom.container.querySelector('.chart-label')).not.toBeNull()
 
     await click('2v2')
 
-    expect(container.querySelector('.chart-label')).toBeNull()
+    expect(dom.container.querySelector('.chart-label')).toBeNull()
 
     await act(async () => seasonRow('Season 42').click())
     await tap(document.body)
 
-    expect(container.querySelector('.chart-label')).toBeNull()
+    expect(dom.container.querySelector('.chart-label')).toBeNull()
   })
 
   test('names no team over seasons without a graph that were with others', async () => {
@@ -292,11 +272,11 @@ describe('the history of a player', () => {
 
     await show({ ladderSeasons: seenOnce })
 
-    expect(container.textContent).not.toContain('With Eight')
+    expect(dom.container.textContent).not.toContain('With Eight')
 
     await show({ ladderSeasons: seenOnce.slice(0, 1) })
 
-    expect(container.textContent).toContain('With Eight')
+    expect(dom.container.textContent).toContain('With Eight')
   })
 
   test('a season seen twice without a game in between has no graph', async () => {
@@ -338,20 +318,20 @@ describe('the history of a player', () => {
 
     await show({ ladderSeasons: seasons })
 
-    expect(container.querySelector('[aria-label="Seasons"]')?.children).toHaveLength(7)
-    expect(container.textContent).toContain('3 older seasons')
+    expect(dom.container.querySelector('[aria-label="Seasons"]')?.children).toHaveLength(7)
+    expect(dom.container.textContent).toContain('3 older seasons')
   })
 
   test('is left out when nothing is known', async () => {
     await show({})
 
-    expect(container.querySelector('section')).toBeNull()
+    expect(dom.container.querySelector('section')).toBeNull()
   })
 })
 
 describe('the days of the graph', () => {
   async function press(key: string) {
-    const graph = container.querySelector('[role="slider"]')
+    const graph = dom.container.querySelector('[role="slider"]')
 
     await act(async () => graph?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
   }
@@ -361,7 +341,7 @@ describe('the days of the graph', () => {
     await press('ArrowLeft')
     await press('ArrowLeft')
 
-    const graph = container.querySelector('[role="slider"]')
+    const graph = dom.container.querySelector('[role="slider"]')
 
     expect(graph?.getAttribute('aria-valuetext')).toStartWith('20 Dec, 1,740 Elo, +40')
 
@@ -377,7 +357,7 @@ describe('the days of the graph', () => {
   test('show their card on the first tap and their matches on the second', async () => {
     await show({ history: ratings, matches: duels })
 
-    const graph = container.querySelector('[role="slider"]') as Element
+    const graph = dom.container.querySelector('[role="slider"]') as Element
 
     await tap(graph)
 
@@ -392,7 +372,7 @@ describe('the days of the graph', () => {
   test('show when the card itself is tapped, which stands over other days or seasons', async () => {
     await show({ history: ratings, matches: duels })
 
-    const graph = container.querySelector('[role="slider"]') as Element
+    const graph = dom.container.querySelector('[role="slider"]') as Element
 
     await tap(graph)
 
@@ -408,7 +388,7 @@ describe('the days of the graph', () => {
   test('go back to all matches when their count is clicked again', async () => {
     await show({ history: ratings, matches: duels })
 
-    const counts = container.querySelectorAll<HTMLButtonElement>('[aria-label="2 matches, 20 Dec"]')
+    const counts = dom.container.querySelectorAll<HTMLButtonElement>('[aria-label="2 matches, 20 Dec"]')
 
     // one for each width of the graph
     expect(counts).toHaveLength(4)
@@ -437,11 +417,11 @@ describe('the matches under the graph', () => {
   test('say so when they are of all modes', async () => {
     await show({ history: ratings, ladderSeasons: [teamSeason], matches: duels })
 
-    expect(container.textContent).not.toContain('All modes')
+    expect(dom.container.textContent).not.toContain('All modes')
 
     await click('2v2')
 
-    expect(container.textContent).toContain('MatchesAll modes')
+    expect(dom.container.textContent).toContain('MatchesAll modes')
   })
 
   test('are those of the picked days until all are asked for', async () => {
@@ -481,7 +461,7 @@ describe('the matches under the graph', () => {
     ]
 
     await act(async () =>
-      root.render(
+      dom.root.render(
         <RouterContextProvider router={router}>
           <DuelList first={{ matches: duels.slice(0, 3), nextCursor: 'page-2' }} pages={pages} />
         </RouterContextProvider>,

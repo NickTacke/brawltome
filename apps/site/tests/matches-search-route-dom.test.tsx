@@ -1,42 +1,19 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { createMemoryHistory, createRootRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import type { ListFilter, ListMatch, MatchesPage } from '../src/components/matches/matches-model'
+import { installDomRoot } from './dom'
+import { matchPlayer, matchSummary } from './match-summary'
 
 const loadedAt = '2026-12-22T12:00:00.000Z'
 
 function matchOf(id: string): ListMatch {
-  const player = {
-    team: 0,
-    legendId: 3,
-    legendName: 'Ember',
-    legendKey: 'ember',
-    kos: 1,
-    damageDealt: 250,
-    score: null,
-  }
+  const players = [
+    matchPlayer(1001, { slot: 1, name: 'Kelpo', kos: 1, damageDealt: 250 }),
+    matchPlayer(1002, { slot: 2, name: 'Bravo', kos: 1, damageDealt: 250, isWinner: false }),
+  ]
 
-  return {
-    id,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 90_000,
-    parsedAt: loadedAt,
-    mapPictureUrl: null,
-    players: [
-      { ...player, slot: 1, brawlhallaId: 1001, name: 'Kelpo', deaths: 1, isWinner: true },
-      { ...player, slot: 2, brawlhallaId: 1002, name: 'Bravo', deaths: 3, isWinner: false },
-    ],
-  }
+  return matchSummary(id, players, { parsedAt: loadedAt })
 }
 
 function pageFor({ q }: ListFilter): MatchesPage {
@@ -57,8 +34,7 @@ await mock.module('../src/server/replays', () => ({ ...server, getMatchesPage, g
 
 const { Route } = await import('../src/routes/matches')
 
-let root: Root
-let container: HTMLElement
+const dom = installDomRoot()
 let router: ReturnType<typeof createTestRouter>
 
 function createTestRouter(address: string) {
@@ -71,26 +47,9 @@ function createTestRouter(address: string) {
   })
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
 beforeEach(() => {
   getMatchesPage.mockClear()
   getMoreMatches.mockClear()
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
 })
 
 async function settle(): Promise<void> {
@@ -102,11 +61,12 @@ async function settle(): Promise<void> {
 async function open(address: string): Promise<void> {
   router = createTestRouter(address)
 
-  await act(async () => root.render(<RouterProvider router={router as never} />))
+  await act(async () => dom.root.render(<RouterProvider router={router as never} />))
   await settle()
 }
 
-const shownIds = () => [...container.querySelectorAll('[data-match]')].map((line) => line.getAttribute('data-match'))
+const shownIds = () =>
+  [...dom.container.querySelectorAll('[data-match]')].map((line) => line.getAttribute('data-match'))
 
 describe('the matches page at an address with a search', () => {
   test('asks for what the address says, and has its text in the field', async () => {
@@ -114,8 +74,8 @@ describe('the matches page at an address with a search', () => {
 
     expect(getMatchesPage.mock.calls).toEqual([[{ data: { queue: '2v2', q: 'kelpo' } }]])
     expect(shownIds()).toEqual(['found-kelpo'])
-    expect(container.querySelector('input')?.value).toBe('kelpo')
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
+    expect(dom.container.querySelector('input')?.value).toBe('kelpo')
+    expect(dom.container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
   })
 
   test('asks again when the text changes', async () => {
@@ -129,7 +89,7 @@ describe('the matches page at an address with a search', () => {
   test('has Show more read on in the same search, and drops those pages with it', async () => {
     await open('/matches?q=kelpo&queue=2v2')
 
-    const showMore = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Show more')
+    const showMore = [...dom.container.querySelectorAll('button')].find((button) => button.textContent === 'Show more')
 
     await act(async () => showMore?.click())
     await settle()

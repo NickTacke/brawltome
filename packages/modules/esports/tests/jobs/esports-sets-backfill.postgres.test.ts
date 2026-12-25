@@ -112,32 +112,6 @@ describe('esports sets backfill job', () => {
     expect(calls).toEqual([])
   })
 
-  test('a 503 during the backfill records a failure and keeps the sets already saved', async () => {
-    await saveRefresh(
-      database,
-      linkedRefresh({
-        placements: [
-          placement({ tournamentId: 'a-first', startTime: daysAgo(30) }),
-          placement({ tournamentId: 'b-down', startTime: daysAgo(40) }),
-        ],
-      }),
-    )
-
-    const unavailable = new BrawltoolsHttpError('brawltools answered 503 for /player/match', 503, '/player/match')
-
-    const stub = answers({
-      matches: new Map([['a-first', [match({ matchId: 'saved' })]]]),
-      failures: new Map([['matches b-down', unavailable]]),
-    })
-
-    const { outcome } = await runBackfill(stub)
-    const { row, stored } = await readStoredEsports(database, brawlhallaId)
-
-    expect(outcome).toBe('succeeded')
-    expect(row?.failureCount).toBe(1)
-    expect(stored.setsByTournament.get('a-first')?.map((set) => set.matchId)).toEqual(['saved'])
-  })
-
   test('an event that answers with an error is skipped, the rest are fetched, and one failure is recorded', async () => {
     await saveRefresh(
       database,

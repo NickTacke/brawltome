@@ -7,12 +7,11 @@ import type { GuildAnswerContract, GuildsAnswerContract } from '@brawltome/contr
 import { guildAnswerSchema, guildsAnswerSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
 import type { SeedClan, SeedMember, SeedProfile, SeedSection } from './fixtures/clans'
 import { seedClan } from './fixtures/clans'
+import { createRouterApp } from './fixtures/router-app'
 
 const connectionString = process.env.DATABASE_URL
 const pointsSeenAt = '2026-12-24T10:00:00.000Z'
@@ -118,13 +117,10 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
     }
 
-    const routes = createOrpcRoutes({
-      telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
+    return createRouterApp({
       router: createOrpcRouter([clanModule], runtime, {}),
       internalSecret: 'orpc-guilds-test-secret',
     })
-
-    return new Hono().route('/', routes)
   }
 
   async function seedGuilds() {

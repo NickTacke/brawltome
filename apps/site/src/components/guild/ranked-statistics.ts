@@ -127,11 +127,3 @@ export function winRatePercent({ wins, games, players }: RankedRecord): number |
 
   return Math.round((wins / games) * 1000) / 10
 }
-
-export function winRateColour(percent: number): string {
-  if (percent >= 60) {
-    return 'text-emerald-400'
-  }
-
-  return percent >= 50 ? 'text-win' : 'text-soft'
-}

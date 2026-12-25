@@ -9,12 +9,3 @@ export function TopTable({ head, children }: { head: ReactNode; children: ReactN
     </table>
   )
 }
-
-// one row in place of the five, tall enough that the section doesn't collapse
-export function TopTableMessage({ text }: { text: string }) {
-  return (
-    <tr className="block">
-      <td className="block py-16 text-center text-soft">{text}</td>
-    </tr>
-  )
-}

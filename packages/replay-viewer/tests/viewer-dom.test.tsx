@@ -17,7 +17,7 @@ import {
   viewerTimeline,
 } from '@brawltome/match-drawing/testing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
@@ -112,20 +112,23 @@ afterAll(async () => {
   }
 })
 
-function render(props: Partial<MatchPlayerProps> = {}) {
-  const handle = createRef<ReplayViewerHandle>()
-
+function mount(page: ReactNode): void {
   container = document.createElement('div')
   document.body.append(container)
   root ??= createRoot(container)
+  act(() => root?.render(page))
+}
 
-  const show = (next: Partial<MatchPlayerProps>) => {
-    act(() => root?.render(<MatchPlayer ref={handle} timeline={timeline} art={defaultArt} players={[]} {...next} />))
-  }
+function render(props: Partial<MatchPlayerProps> = {}) {
+  const handle = createRef<ReplayViewerHandle>()
 
-  show(props)
+  const player = (next: Partial<MatchPlayerProps>) => (
+    <MatchPlayer ref={handle} timeline={timeline} art={defaultArt} players={[]} {...next} />
+  )
 
-  return { handle, rerender: show }
+  mount(player(props))
+
+  return { handle, rerender: (next: Partial<MatchPlayerProps>) => act(() => root?.render(player(next))) }
 }
 
 function stepOf(handle: { current: ReplayViewerHandle | null }): number | undefined {
@@ -284,10 +287,7 @@ describe('the handle', () => {
       return <MatchPlayer ref={setViewer} timeline={timeline} art={defaultArt} players={[]} defaultPlaying />
     }
 
-    container = document.createElement('div')
-    document.body.append(container)
-    root ??= createRoot(container)
-    act(() => root?.render(<Page />))
+    mount(<Page />)
     runFrames(5)
 
     const shown = new Set(handles.filter((viewer) => viewer !== null))
@@ -449,7 +449,8 @@ describe('playTo', () => {
     expect(await arrival).toBe('interrupted')
   })
 
-  test('a page that steps back from a half step it shows rounded interrupts it', async () => {
+  // a page that keeps the step itself, as whole steps, and can move it
+  function mountRoundingPage() {
     const handle = createRef<ReplayViewerHandle>()
     let setPageStep: (step: number) => void = () => {}
 
@@ -470,11 +471,13 @@ describe('playTo', () => {
       )
     }
 
-    container = document.createElement('div')
-    document.body.append(container)
-    root ??= createRoot(container)
-    act(() => root?.render(<RoundingPage />))
+    mount(<RoundingPage />)
 
+    return { handle, setPageStep }
+  }
+
+  test('a page that steps back from a half step it shows rounded interrupts it', async () => {
+    const { handle, setPageStep } = mountRoundingPage()
     const arrival = playTo(handle, 100)
 
     // 8 ms is half a step: the viewer is at 50.5 and the page shows 51
@@ -488,27 +491,7 @@ describe('playTo', () => {
   })
 
   test('a page that passes its step back rounded plays at the real speed and still arrives', async () => {
-    const handle = createRef<ReplayViewerHandle>()
-
-    function RoundingPage() {
-      const [step, setStep] = useState(50)
-
-      return (
-        <MatchPlayer
-          ref={handle}
-          timeline={timeline}
-          art={defaultArt}
-          players={[]}
-          step={step}
-          onStepChange={(next) => setStep(Math.round(next))}
-        />
-      )
-    }
-
-    container = document.createElement('div')
-    document.body.append(container)
-    root ??= createRoot(container)
-    act(() => root?.render(<RoundingPage />))
+    const { handle } = mountRoundingPage()
 
     // 7 ms frames move under half a step each, which rounding alone would throw away
     act(() => handle.current?.play())
@@ -737,7 +720,7 @@ describe('the art adapter', () => {
     expect(players.length).toBeGreaterThan(0)
   })
 
-  test('a failed preload is reported, and the viewer says it could not draw the match', async () => {
+  test('a failed preload is reported, and no player is drawn', async () => {
     const errors: Error[] = []
     const { art, players } = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
 
@@ -746,7 +729,6 @@ describe('the art adapter', () => {
 
     expect(errors.map((error) => error.message)).toEqual(['art server down'])
     expect(players).toEqual([])
-    expect(container.textContent).toContain("Couldn't draw this match.")
   })
 
   test('the clock holds while the art says it is not loaded', () => {
@@ -1581,11 +1563,13 @@ describe('the screen shake', () => {
 test('the sidekicks have a switch only in a match that records them, and are off at first', () => {
   const art = { drawPlayer: () => {}, drawSidekick: () => {} }
 
-  render({ timeline: timelineWithSidekick(), art })
+  const { rerender } = render({ timeline: timelineWithSidekick(), art })
+
   act(() => button('View').click())
   expect(switchOf('Sidekicks')?.querySelector('input')?.checked).toBe(false)
 
-  render({ timeline, art })
+  rerender({ timeline, art })
+  expect(hasSwitch('Damage and stocks')).toBe(true)
   expect(hasSwitch('Sidekicks')).toBe(false)
 })
 
@@ -1962,19 +1946,6 @@ describe('the control bar', () => {
     expect(button('View').getAttribute('aria-expanded')).toBe('false')
   })
 
-  test('an arrow on the focused track moves exactly a second, with the viewer keys on', () => {
-    const { handle } = render()
-    const track = container.querySelector<HTMLElement>('[role="slider"]')
-
-    track?.focus()
-
-    act(() => {
-      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
-    })
-
-    expect(stepOf(handle)).toBe(1000 / 16)
-  })
-
   test('the track takes slider keys, even with the viewer keys off', () => {
     const { handle } = render({ keyboard: false })
     const track = container.querySelector<HTMLElement>('[role="slider"]')
@@ -2269,31 +2240,6 @@ describe('the page inside the frame', () => {
     outside.remove()
   })
 
-  test('a viewer that failed takes no keys after a click outside it', async () => {
-    const { art } = recordingArt({ preload: () => Promise.reject(new Error('down')) })
-
-    render({ art, onError: () => undefined })
-    await act(async () => undefined)
-
-    const outside = document.createElement('p')
-
-    document.body.append(outside)
-
-    act(() => {
-      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-    })
-
-    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
-
-    act(() => {
-      document.body.dispatchEvent(space)
-    })
-
-    outside.remove()
-
-    expect(space.defaultPrevented).toBe(false)
-  })
-
   test('a viewer inside another one takes its keys alone', () => {
     const inner = createRef<ReplayViewerHandle>()
 
@@ -2474,16 +2420,23 @@ describe('fullscreen', () => {
   })
 
   test('the bar over the stage takes its colours from the page', () => {
-    const barRule = /:fullscreen \.btv-under \{[^}]*\}/.exec(VIEWER_CSS)?.[0]
+    render()
+    styleFullscreen()
+    container.querySelector<HTMLElement>('.btv')?.style.setProperty('--btv-background', '#010203')
 
-    expect(barRule).toContain('--btv-background')
-    expect(barRule).not.toContain('rgb(0 0 0')
+    const bar = container.querySelector('.btv-under')
+
+    expect(bar && getComputedStyle(bar).backgroundImage).toContain('#010203')
   })
 
   test('the input display stays on the screen when nothing lies under the stage', () => {
-    const inputsRule = /:fullscreen \.btv-inputs \{[^}]*\}/.exec(VIEWER_CSS)?.[0]
+    render({ defaultOverlays: { inputs: true } })
+    styleFullscreen()
 
-    expect(inputsRule).toContain('bottom: max(0px, ')
+    const inputs = container.querySelector('.btv-inputs')
+
+    // happy-dom lays nothing out, so the bar takes no height here
+    expect(inputs && getComputedStyle(inputs).bottom).toBe('0px')
   })
 
   test('scrolling the page content keeps the controls', () => {

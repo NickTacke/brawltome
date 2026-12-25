@@ -4,6 +4,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import postgres from 'postgres'
 import { activeBackgroundPlayerRefreshes } from '../../jobs/active-player-refreshes'
 import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
@@ -16,26 +17,6 @@ import { takeOverPlayerRefresh } from '../../jobs/visitor-refresh-takeover'
 
 let database: TestDatabase
 let connectionString = ''
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'freshness_operations', modules: [queueModule] })
@@ -151,7 +132,7 @@ describe('Recently viewed freshness operations', () => {
         WHERE work_class = 'interactive'
       `
 
-      const lease = await operations.claim('worker', 1_000, admission)
+      const lease = await operations.claim('worker', 1_000, testAdmission)
 
       expect(lease).toMatchObject({
         kind: 'interactive-player-refresh',

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { fixEncoding, formatDay, formatDayAndMonth, formatWhole, timeAgo } from '../src/lib'
+import { fixEncoding, formatDay, formatDayAndMonth, formatWhole, ordinalSuffix, timeAgo } from '../src/lib'
 
 describe('formatWhole', () => {
   test('groups a numeric string by thousands', () => {
@@ -90,4 +90,10 @@ describe('formatDayAndMonth', () => {
   test('reads the day in utc', () => {
     expect(formatDayAndMonth(Date.parse('2026-10-01T23:30:00.000Z'))).toBe('1 Oct')
   })
+})
+
+test('a place is said as in english, also past twenty', () => {
+  const said = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map((place) => `${place}${ordinalSuffix(place)}`)
+
+  expect(said.join(' ')).toBe('1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 101st 111th')
 })

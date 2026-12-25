@@ -12,40 +12,17 @@ import {
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
-import postgres from 'postgres'
 import { runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
-let connectionString = ''
-
-const admission = {
-  totalConcurrency: 4,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 2,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'primary_monitoring',
     modules: [...playerTestModules, requestAdmissionModule],
   })
-
-  connectionString = database.connectionString
 })
 
 afterAll(async () => {
@@ -138,9 +115,7 @@ describe('Primary Player monitoring', () => {
 
     expect(reconciled.reduce((sum, result) => sum + result.created, 0)).toBe(1)
 
-    const control = postgres(connectionString, { max: 1 })
-
-    await control`
+    await database.sql`
       UPDATE queue.schedules
       SET next_due_at = clock_timestamp() - interval '2 seconds',
           first_due_at = clock_timestamp() - interval '2 seconds'
@@ -197,7 +172,7 @@ describe('Primary Player monitoring', () => {
       runOneWithJobs(operations, workerId, {
         leaseMs: 10_000,
         retryDelayMs: 1,
-        admission,
+        admission: testAdmission,
         sourceAdmission,
         jobs: [refreshJob],
       })
@@ -218,7 +193,7 @@ describe('Primary Player monitoring', () => {
     expect(rankedProfile?.snapshot?.oneVsOne.rating).toBe(1700)
     expect(careerProfile?.snapshot?.account.level).toBe(2)
 
-    await control`DELETE FROM accounts.primary_players WHERE account_id = ${signedIn.account.id}`
+    await database.sql`DELETE FROM accounts.primary_players WHERE account_id = ${signedIn.account.id}`
     const afterRemoval = await accounts.primaryMonitoring.readSnapshot()
 
     expect(afterRemoval.targets).toEqual([])
@@ -243,7 +218,7 @@ describe('Primary Player monitoring', () => {
 
     expect(afterReassignment.targets.map(({ brawlhallaId: id }) => id)).toEqual([brawlhallaId + 1])
     expect(await reconcilePrimaryMonitoring(replicaClients[1], afterReassignment)).toEqual({ created: 1, retired: 0 })
-    await control`DELETE FROM accounts.primary_players WHERE account_id = ${signedIn.account.id}`
+    await database.sql`DELETE FROM accounts.primary_players WHERE account_id = ${signedIn.account.id}`
 
     expect(
       await reconcilePrimaryMonitoring(replicaClients[0], await accounts.primaryMonitoring.readSnapshot()),
@@ -252,17 +227,14 @@ describe('Primary Player monitoring', () => {
       retired: 1,
     })
 
-    await Promise.all([control.end(), ...replicaClients.map((client) => client.close())])
+    await Promise.all(replicaClients.map((client) => client.close()))
 
-    const restartedControl = postgres(connectionString, { max: 1 })
-
-    const [enabled] = await restartedControl`
+    const [enabled] = await database.sql`
       SELECT count(*)::int AS count
       FROM queue.schedules
       WHERE enabled AND provenance ->> 'source' = 'primary-player-monitoring'
     `
 
     expect(enabled.count).toBe(0)
-    await restartedControl.end()
   })
 })

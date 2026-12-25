@@ -26,8 +26,9 @@
 - **Clans and discovery:** clan pages and searchable player aliases and former names
 - **Discord bot:** slash commands for player, clan, and service information
 - **Desktop overlay:** live Windows opponent detection and player insights
+- **Replays:** uploaded replay files become match pages that play the match back
+- **Public API:** players, legends, guilds, and replays, described in the [API docs](https://api.brawltome.app/docs)
 - **Durable refresh operations:** PostgreSQL-backed refresh, ranking, discovery, and projection work
-- **Replay analysis preview:** backend replay processing coordinated through the replay bridge
 
 ## Architecture
 
@@ -36,12 +37,15 @@ flowchart LR
   Site[Site / TanStack Start] -->|HTTP| API[Hono + oRPC API]
   Desktop[Windows desktop overlay] -->|HTTP| API
   Discord[Discord bot] -->|HTTP| API
-  Bridge[Replay bridge] <-->|claims and results| API
+  Clients[Public API clients] -->|HTTP with a key| API
+  Replay[Replay worker] -->|claims jobs, sends results| API
   API <--> PG[(PostgreSQL)]
+  API <-->|replay files, match art| R2[(Cloudflare R2)]
   Worker[Operations worker] <--> PG
   PG -. LISTEN / NOTIFY .-> Worker
+  PG -->|backups| R2
   Worker --> BH[Brawlhalla API]
-  Bridge <--> Processor[Replay processor]
+  Worker --> BT[Brawltools API]
 ```
 
 - PostgreSQL owns durable operations, schedules, retries, dead letters, deduplication, and source quotas.
@@ -64,13 +68,7 @@ flowchart LR
 
 ### Repository layout
 
-| Path | Purpose |
-| --- | --- |
-| `apps/` | API and worker, site, Discord bot, Windows desktop overlay, and replay bridge |
-| `packages/modules/` | Accounts, players, clans, rankings, discovery, refresh operations, replay analysis, and statistics capabilities |
-| `packages/` | Database and Brawlhalla adapters, contracts, game data, and telemetry |
-| `infra/` | Application, observability, backup, storage, and host-service infrastructure with its checks |
-| `tooling/` | Cross-repository architecture policy and database migration commands |
+The [repository map](CONTRIBUTING.md#repository-map) in `CONTRIBUTING.md` says what lives in each folder.
 
 ## Getting started
 

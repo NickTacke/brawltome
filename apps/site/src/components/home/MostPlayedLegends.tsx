@@ -1,27 +1,12 @@
 import type { MostPlayedLegend } from '../../server/load-most-played-legends'
-import { legendAvatarUrl } from '../guild/legend-avatar-url'
+import { LegendTile } from './LegendTile'
 import { legendDisplayName } from './legend-display-name'
 import { SectionHeader } from './SectionHeader'
 
-function LegendShare({ legend }: { legend: MostPlayedLegend }) {
-  const sharePercent = (legend.share * 100).toFixed(1)
-  const name = legendDisplayName(legend.legendNameKey)
+function LegendShare({ legend: { legendNameKey, share } }: { legend: MostPlayedLegend }) {
+  const name = legendDisplayName(legendNameKey)
 
-  return (
-    // long names are cut off in the narrow columns, the title shows them whole
-    <figure title={name} className="flex min-w-0 flex-col items-center">
-      <div className="size-12 overflow-hidden rounded-lg bg-raised">
-        <img
-          src={legendAvatarUrl(legend.legendNameKey)}
-          alt=""
-          loading="lazy"
-          className="size-full object-cover object-top"
-        />
-      </div>
-      <figcaption className="mt-1.5 max-w-full truncate text-center text-xs font-semibold text-text">{name}</figcaption>
-      <span className="numeric text-xs text-soft">{sharePercent}%</span>
-    </figure>
-  )
+  return <LegendTile legendNameKey={legendNameKey} name={name} title={name} share={share} shareStyle="text-soft" />
 }
 
 export function MostPlayedLegends({ legends }: { legends: MostPlayedLegend[] }) {
