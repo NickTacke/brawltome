@@ -101,6 +101,11 @@ beforeAll(async () => {
     { at: '2026-09-20T12:00:00Z', rating: 2561 },
   ])
 
+  players.playedOnAtOnce = await addPlayer('US-E', [
+    { at: '2026-09-23T03:00:00Z', rating: 2561 },
+    { at: '2026-09-24T12:00:00Z', rating: 2300, wins: 10, games: 11 },
+  ])
+
   players.underTheLine = await addPlayer('US-E', [{ at: season42End, rating: 2503 }])
   players.fewWins = await addPlayer('US-E', [{ at: season42End, rating: 2700, wins: 99 }])
   players.imported = await addPlayer('US-E', [{ at: season40End, rating: 2561, isImported: true }])
@@ -127,6 +132,10 @@ afterAll(async () => {
 describe('players 0028 marks who ended a season as Valhallan', () => {
   test('on their last reading of it, also once they play the next one', async () => {
     expect(await tiersOf(players.onTheLine)).toEqual(['Diamond', 'Valhallan', 'Diamond', 'Diamond'])
+  })
+
+  test('and not on one of the next season’s first days', async () => {
+    expect(await tiersOf(players.playedOnAtOnce)).toEqual(['Valhallan', 'Diamond'])
   })
 
   test('and on every other reading of that last game', async () => {

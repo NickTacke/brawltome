@@ -19,8 +19,8 @@ ALTER TABLE players.ranked_rating_history DISABLE TRIGGER players_legacy_history
 WITH season (season, starts_at, ends_at) AS (
   VALUES
     (40, '2026-03-25T16:00:00Z'::timestamptz, '2026-06-24T14:00:00Z'::timestamptz),
-    (41, '2026-06-24T16:00:00Z', '2026-09-30T14:00:00Z'),
-    (42, '2026-09-30T16:00:00Z', '2026-12-16T14:00:00Z')
+    (41, '2026-06-24T16:00:00Z', '2026-09-23T14:00:00Z'),
+    (42, '2026-09-23T16:00:00Z', '2026-12-16T14:00:00Z')
 ),
 lowest_valhallan (region, season_39_rating, season_42_rating) AS (
   VALUES
@@ -75,6 +75,6 @@ ALTER TABLE players.ranked_rating_history ENABLE TRIGGER players_legacy_history_
 export const markPastValhallans = {
   identity: 'players/0028',
   predecessor: 'players/0027',
-  checksum: '2bd3755dbb61c51513bd73a4efee2e37f617b8af5af4590434f38bcf3856a136',
+  checksum: '539dc7e5d7fec44f9cb3125971e9b819748e2b2b48674b4e7fa04628a10ea1f3',
   sql,
 } as const
