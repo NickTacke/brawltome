@@ -4,8 +4,9 @@ import { keepFieldFocus } from '../../../search/keep-field-focus'
 import { LegendMark } from '../../LegendMark'
 import { weaponImageUrl } from '../../modules/weapon-image'
 import { weaponIconName } from '../../weapon-icon'
+import { weaponLabel } from '../../weapon-label'
 import type { MenuOption } from './menu-sections'
-import type { SearchOption } from './search-option'
+import type { SearchGroup, SearchOption } from './search-option'
 import type { SearchMenuState } from './use-search-menu'
 
 export const searchMenuId = 'openings-search'
@@ -52,7 +53,7 @@ function WeaponTiles({ weapons, search }: { weapons: MenuOption[]; search: Searc
   )
 }
 
-function markOf({ weapon, slot }: SearchOption, players: SummaryPlayer[]): ReactNode {
+function markOf({ weapon, slot, label }: SearchOption, players: SummaryPlayer[]): ReactNode {
   const player = players.find((each) => each.slot === slot)
 
   if (player) {
@@ -60,15 +61,30 @@ function markOf({ weapon, slot }: SearchOption, players: SummaryPlayer[]): React
   }
 
   if (weapon && weaponIconName(weapon)) {
-    return <img src={weaponImageUrl(weapon)} alt="" className="size-5 rounded-sm object-contain" />
+    return (
+      <img
+        src={weaponImageUrl(weapon)}
+        alt={weaponLabel(weapon) === label ? '' : weaponLabel(weapon)}
+        className="size-5 rounded-sm object-contain"
+      />
+    )
   }
 
   return <span className="size-5" />
 }
 
-type RowProps = MenuOption & Shared & { hasMark?: boolean }
+// what a player did and what was done to them stand under each other in what typing finds
+const wholeLabels: Partial<Record<SearchGroup, string>> = { by: 'Hits by', on: 'Hits on' }
 
-function Row({ option, count, isOn, search, players, hasMark = false }: RowProps) {
+function wholeLabelOf({ group, label }: SearchOption): string {
+  const before = wholeLabels[group]
+
+  return before ? `${before} ${label}` : label
+}
+
+type RowProps = MenuOption & Shared & { hasMark?: boolean; isWhole?: boolean }
+
+function Row({ option, count, isOn, search, players, hasMark = false, isWhole = false }: RowProps) {
   return (
     <button
       type="button"
@@ -76,7 +92,7 @@ function Row({ option, count, isOn, search, players, hasMark = false }: RowProps
       className={`flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-sm font-medium transition-colors data-[active=true]:bg-white/[0.06] pointer-coarse:h-11 ${isOn ? 'bg-white/[0.08] text-strong' : ''}`}
     >
       {hasMark ? markOf(option, players) : null}
-      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+      <span className="min-w-0 flex-1 truncate">{isWhole ? wholeLabelOf(option) : option.label}</span>
       <span className="text-[0.8125rem] font-normal text-soft tabular-nums">{count}</span>
     </button>
   )
@@ -114,7 +130,7 @@ export function SearchMenu({ search, players }: Shared) {
     return (
       <div id={searchMenuId} role="listbox" aria-label="Openings to show" className="p-1">
         {found.map((entry) => (
-          <Row key={entry.option.key} {...entry} {...shared} hasMark={hasMark} />
+          <Row key={entry.option.key} {...entry} {...shared} hasMark={hasMark} isWhole />
         ))}
         {found.length === 0 ? <p className="px-2 py-5 text-center text-sm text-soft">Not in this match</p> : null}
       </div>

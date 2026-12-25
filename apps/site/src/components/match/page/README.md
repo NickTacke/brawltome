@@ -5,9 +5,10 @@ before it is still there at `/match/<id>?page=old`.
 
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
-  as it plays, with every attack pressed in it (`replay/`), the search over the openings (`search/`), what followed what in a player's strings (`strings/`), the
-  KOs on the replay's seek line (`timeline/`), the small player that shows what a mark stands for (`clips/`), the
-  sections about everybody (`stats/`), and the part about one player (`player/`).
+  as it plays, with every attack pressed in it (`replay/`), the search over the openings (`search/`), what followed
+  what in a player's strings (`strings/`), the KOs on the replay's seek line (`timeline/`), the small player that
+  shows what a mark stands for (`clips/`), the sections about everybody (`stats/`), and the part about one player
+  (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.

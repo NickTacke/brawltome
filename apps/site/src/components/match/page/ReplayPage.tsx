@@ -87,14 +87,15 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
-  const skip = useSkip(time, story.moments, drive)
   const searchRef = useRef<(() => void) | null>(null)
 
   const isFromMark = wayBack.title !== null
+  const stepOfMark = isFromMark && wayBack.count > 1 ? wayBack.step : null
+  const skip = useSkip(time, story.moments, drive, stepOfMark)
 
   // the keys go through the clips of the mark that was pressed, or else through the list
   const keys = {
-    step: isFromMark && wayBack.count > 1 ? wayBack.step : drive.step,
+    step: stepOfMark ?? drive.step,
     replay: isFromMark ? wayBack.replay : drive.replay,
     togglePlay: drive.togglePlay,
     search: () => searchRef.current?.(),

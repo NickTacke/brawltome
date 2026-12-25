@@ -176,6 +176,50 @@ describe('the match page', () => {
     expect(rows()).toBe(48)
   })
 
+  test('searches the openings by key, and leaves no menu behind', async () => {
+    await open(match)
+
+    const field = container.querySelector<HTMLInputElement>('[aria-label="Search openings"]') as HTMLInputElement
+    const menu = () => container.querySelector('#openings-search')
+    const removes = () => container.querySelectorAll<HTMLElement>('button[aria-label^="Remove "]')
+
+    const press = (key: string, on: Element = field) =>
+      act(async () => on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+
+    await press('/', document.body)
+    expect(document.activeElement).toBe(field)
+    expect(menu()).not.toBeNull()
+
+    // the first weapon, whose moves show in the menu that stays
+    await press('ArrowDown')
+    await press('Enter')
+    expect(removes()).toHaveLength(1)
+    expect(menu()).not.toBeNull()
+
+    // taking it off from its own button leaves the keys in the field
+    await act(async () => {
+      removes()[0].focus()
+      removes()[0].click()
+    })
+
+    expect(removes()).toHaveLength(0)
+    expect(document.activeElement).toBe(field)
+
+    await press('ArrowDown')
+    await press('Enter')
+    await press('Backspace')
+    expect(removes()).toHaveLength(0)
+
+    await press('Escape')
+    expect(menu()).toBeNull()
+
+    // a press anywhere else closes it, whatever has the focus
+    await press('/', document.body)
+    expect(menu()).not.toBeNull()
+    await act(async () => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+    expect(menu()).toBeNull()
+  })
+
   test('plays a replay from before casts, hitboxes and the stage were recorded', async () => {
     await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
 

@@ -23,6 +23,10 @@ export function useSearchSheet({ isOpen }: Pick<SearchMenuState, 'isOpen'>) {
 
   useEffect(() => {
     const sheet = sheetRef.current
+    const content = sheet?.firstElementChild
+
+    // the first thing with the attribute is what a dialog focuses, and that isn't to be the field
+    content?.setAttribute('autofocus', '')
 
     if (isOpen && isTouch) {
       sheet?.showModal()
@@ -31,7 +35,7 @@ export function useSearchSheet({ isOpen }: Pick<SearchMenuState, 'isOpen'>) {
     }
   }, [isOpen, isTouch])
 
-  // a press beside the sheet lands on the dialog itself
+  // its content fills the sheet, so a press on the dialog itself is one beside it
   useEffect(() => {
     const sheet = sheetRef.current
 

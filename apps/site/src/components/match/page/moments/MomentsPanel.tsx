@@ -119,7 +119,7 @@ export function MomentsPanel({ story, replay, drive, time, isStrip, play, search
   // with something picked, the last one of the list the replay has been through
   const place = isFollowing ? shown.findLastIndex((moment) => moment.index <= progress.index) : -1
 
-  useImperativeHandle(searchRef, () => () => search.inputRef.current?.focus())
+  useImperativeHandle(searchRef, () => search.enter)
   useFocusRelease(panelRef)
   useListFollow(listRef, isFollowing ? progress.index : -1)
 

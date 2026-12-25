@@ -26,6 +26,8 @@ export function useSearchMenu({ options, moments, picks, onPicks }: Search) {
   // with something typed, enter takes the first
   const active = inOrder[activeIndex] ?? (isTyping ? inOrder[0] : undefined)
 
+  const open = () => setIsOpen(true)
+
   const close = () => {
     setIsOpen(false)
     setTyped('')
@@ -90,7 +92,14 @@ export function useSearchMenu({ options, moments, picks, onPicks }: Search) {
       case 'Escape': {
         event.stopPropagation()
 
-        return typed === '' ? leave() : type('')
+        if (typed === '') {
+          return leave()
+        }
+
+        // the sheet stays open too
+        event.preventDefault()
+
+        return type('')
       }
     }
   }
@@ -98,13 +107,16 @@ export function useSearchMenu({ options, moments, picks, onPicks }: Search) {
   return {
     inputRef,
     isOpen,
-    open: () => setIsOpen(true),
+    open,
+    // for its key, from anywhere on the page
+    enter: () => {
+      open()
+      inputRef.current?.focus()
+    },
     close,
-    leave,
     typed,
     type,
     sections,
-    isEmpty: inOrder.length === 0,
     active,
     setActive: (option: SearchOption) => setActiveKey(option.key),
     pick,

@@ -6,8 +6,8 @@ type StepDrive = Pick<MomentDrive, 'step' | 'replay' | 'togglePlay'> & { search:
 
 const typedInto = 'input:not([type="checkbox"]), textarea, select, [contenteditable]'
 
-// steps with N, P and R wherever focus is, searches with /, and plays with Space while nothing has it, as long as the replay can be
-// seen. it listens before the viewer, which has KOs on the same keys
+// steps with N, P and R wherever focus is, searches with /, and plays with Space while nothing has it, as long as the
+// replay can be seen. it listens before the viewer, which has KOs on the same keys
 export function useStepKeys(drive: StepDrive, isSeen: () => boolean): void {
   const driveRef = useLatest(drive)
 

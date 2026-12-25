@@ -70,7 +70,6 @@ const beginnings: Named[] = [
   { key: 'landing', label: 'Landing', isMatch: isLead('landing') },
   { key: 'dashed', label: 'Dash', isMatch: isAfter('dashed') },
   { key: 'jumped', label: 'Jump', isMatch: isAfter('jumped') },
-  { key: 'throw-lead', label: 'Throw', isMatch: isLead('throw') },
 ]
 
 const lights = new Set(['nlight', 'slight', 'dlight'])
@@ -101,7 +100,9 @@ function moveOption(
 
 const isGadget = (weapon: string) => weapon !== '' && weaponIconName(weapon) === null
 
-const anyGadget = moveOption({ key: 'gadgets', label: 'Gadgets', words: ['items'] }, ({ weapon }) => isGadget(weapon))
+const anyGadget = moveOption({ key: 'gadgets', label: 'Gadgets', words: ['items', 'thrown'] }, ({ weapon }) =>
+  isGadget(weapon),
+)
 
 const isWeapon = ({ weapon }: WeaponOptions) => !isGadget(weapon.key)
 
@@ -150,7 +151,10 @@ function weaponOptionsOf(weapon: string, landed: Landed[]): WeaponOptions {
   const codes = byCount(landed.filter((hit) => hit.weapon === weapon).map(({ code }) => code))
 
   return {
-    weapon: moveOption({ key: weapon, label, words: [weapon], weapon }, (hit) => hit.weapon === weapon),
+    weapon: moveOption(
+      { key: weapon, label, words: isGadget(weapon) ? [weapon, ...codes] : [weapon], weapon },
+      (hit) => hit.weapon === weapon,
+    ),
     moves: codes.map((code) =>
       moveOption(
         { key: `${weapon} ${code}`, label: code, words: [...(longNames[code] ?? []), label, weapon], weapon },

@@ -40,6 +40,10 @@ describe('what the openings can be searched for', () => {
     expect(withMine.weapons.map(({ weapon }) => weapon.key)).not.toContain('StickyBomb')
     expect(withMine.gadgets.map(({ label }) => label)).toEqual(['Gadgets', 'Sticky Bomb'])
     expect(options.gadgets).toEqual([])
+
+    const thrown = menuSectionsOf(withMine, [mine, ...others], [], 'sticky').found
+
+    expect(thrown.map(({ option }) => option.key)).toEqual(['StickyBomb'])
   })
 })
 
