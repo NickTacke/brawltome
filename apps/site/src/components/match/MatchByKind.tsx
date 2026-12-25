@@ -4,9 +4,15 @@ import { MatchView } from '../matches/MatchView'
 import { LazyMatchPage } from './lazy-match-page'
 import { ReplayPage } from './page/ReplayPage'
 
-type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isOldPage?: boolean }
+type MatchByKindProps = {
+  match: MatchDetailContract
+  isViewer?: boolean
+  isOldPage?: boolean
+  // the moment of the match its link is to
+  openAtMs?: number | null
+}
 
-export function MatchByKind({ match, isViewer = false, isOldPage = false }: MatchByKindProps) {
+export function MatchByKind({ match, isViewer = false, isOldPage = false, openAtMs = null }: MatchByKindProps) {
   const { insights } = match
 
   // the api builds insights only for stock and timed matches with a timeline
@@ -23,5 +29,5 @@ export function MatchByKind({ match, isViewer = false, isOldPage = false }: Matc
     )
   }
 
-  return <ReplayPage key={match.id} match={match} insights={insights} />
+  return <ReplayPage key={match.id} match={match} insights={insights} openAtMs={openAtMs} />
 }

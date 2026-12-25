@@ -113,10 +113,15 @@ function keepDrive(next: MomentDrive): void {
   drive = next
 }
 
-type PageProps = { handle: ReplayViewerHandle | null; of: StoryMoment[]; onDrive: typeof keepDrive }
+type PageProps = {
+  handle: ReplayViewerHandle | null
+  of: StoryMoment[]
+  openAtMs: number | null
+  onDrive: typeof keepDrive
+}
 
-function Page({ handle, of, onDrive }: PageProps) {
-  const own = useMomentDrive({ viewer: handle, clock, moments: of, picked })
+function Page({ handle, of, openAtMs, onDrive }: PageProps) {
+  const own = useMomentDrive({ viewer: handle, clock, moments: of, picked, openAtMs })
 
   useStepKeys({ ...own, search: () => calls.push('search') }, () => isSeen)
   onDrive(own)
@@ -124,8 +129,8 @@ function Page({ handle, of, onDrive }: PageProps) {
   return null
 }
 
-function open(handle: ReplayViewerHandle | null = viewer, of = moments): void {
-  act(() => root.render(<Page handle={handle} of={of} onDrive={keepDrive} />))
+function open(handle: ReplayViewerHandle | null = viewer, of = moments, openAtMs: number | null = null): void {
+  act(() => root.render(<Page handle={handle} of={of} openAtMs={openAtMs} onDrive={keepDrive} />))
 }
 
 function press(key: string): void {
@@ -173,6 +178,20 @@ describe('playing the match moment by moment', () => {
     act(() => drive.onPlaying(true))
     expect(calls).toHaveLength(1)
     expect(drive.stop).toBeNull()
+  })
+
+  test('a link to a moment opens the replay there once, halted, with the list on it', () => {
+    open(null, moments, 20_060)
+    expect(calls).toEqual([])
+
+    open(viewer, moments, 20_060)
+    expect(calls).toEqual(['seek 2006'])
+    expect(drive).toMatchObject({ hasStarted: true, opened: 1, stop: null })
+
+    // the viewer drawing again never takes the reader back
+    act(() => drive.seekTo(5000))
+    open({ ...viewer }, moments, 20_060)
+    expect(calls).toEqual(['seek 2006', 'seek 500'])
   })
 
   test('a pause on the way to a hit keeps the halt, and a seek gives it up', () => {

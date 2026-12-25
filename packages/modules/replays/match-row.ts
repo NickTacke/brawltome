@@ -27,6 +27,7 @@ export type ArtState = ReplayArtState
 export type StoredMatchRow = MatchRow & {
   build: string
   mapId: number
+  playedAt: Date | null
   timelineKey: string | null
   // set once it gave up its line
   insightsKey: string | null
@@ -43,7 +44,7 @@ export async function findMatchRow(sql: Sql, id: string): Promise<StoredMatchRow
       match.mode_name AS "modeName", match.queue, match.is_ranked AS "isRanked", match.is_custom AS "isCustom",
       match.has_teams AS "hasTeams", match.has_team_damage AS "hasTeamDamage", match.stocks,
       match.duration_ms AS "durationMs", match.is_reliable AS "isReliable", match.failed_checks AS "failedChecks",
-      match.parsed_at AS "parsedAt", file.deleted_at IS NOT NULL AS "fileDeleted", match.build,
+      match.parsed_at AS "parsedAt", match.played_at AS "playedAt", file.deleted_at IS NOT NULL AS "fileDeleted", match.build,
       match.map_id AS "mapId", match.timeline_key AS "timelineKey",
       match.insights_key AS "insightsKey", match.has_timeline AS "hasTimeline",
       ${isHidden(sql)} AS "isHidden", match.art_state AS "artState", match.art_manifest_key AS "artManifestKey"

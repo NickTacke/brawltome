@@ -1,4 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { matchMeta } from '../components/match/link/link-meta'
+import { linkedMomentOf, parseMoment } from '../components/match/link/moment-address'
 import { MatchByKind } from '../components/match/MatchByKind'
 import { useFreshMatch } from '../components/match/use-fresh-match'
 import { LoadError } from '../components/page-message/LoadError'
@@ -7,14 +9,20 @@ import { getMatch } from '../server/replays'
 
 const readMatch = (id: string) => getMatch({ data: id })
 
-type MatchSearch = { player?: 'viewer'; page?: 'old' }
+type MatchSearch = { player?: 'viewer'; page?: 'old'; t?: number }
 
 export const Route = createFileRoute('/match/$id')({
-  // ?page=old shows the page from before the replay came first, and ?player=viewer that page with the replay viewer
-  validateSearch: (search: Record<string, unknown>): MatchSearch => ({
-    ...(search.player === 'viewer' ? { player: 'viewer' } : {}),
-    ...(search.page === 'old' ? { page: 'old' } : {}),
-  }),
+  // ?page=old shows the page from before the replay came first, and ?player=viewer that page with the replay viewer.
+  // ?t=83 opens the replay at that second
+  validateSearch: (search: Record<string, unknown>): MatchSearch => {
+    const t = parseMoment(search.t)
+
+    return {
+      ...(search.player === 'viewer' ? { player: 'viewer' } : {}),
+      ...(search.page === 'old' ? { page: 'old' } : {}),
+      ...(t === undefined ? {} : { t }),
+    }
+  },
   loader: async ({ params }) => {
     const match = await getMatch({ data: params.id })
 
@@ -24,7 +32,11 @@ export const Route = createFileRoute('/match/$id')({
 
     return match
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.mapName ?? 'Match'} | BrawlTome` }] }),
+  head: ({ loaderData, match }) => ({
+    meta: loaderData
+      ? matchMeta(loaderData, linkedMomentOf(loaderData, match.search.t))
+      : [{ title: 'Match | BrawlTome' }],
+  }),
   notFoundComponent: MatchNotFound,
   errorComponent: MatchLoadError,
   component: MatchRoute,
@@ -40,7 +52,14 @@ function MatchLoadError() {
 
 function MatchRoute() {
   const match = useFreshMatch(Route.useLoaderData(), readMatch)
-  const { player, page } = Route.useSearch()
+  const { player, page, t } = Route.useSearch()
 
-  return <MatchByKind match={match} isViewer={player === 'viewer'} isOldPage={page === 'old'} />
+  return (
+    <MatchByKind
+      match={match}
+      isViewer={player === 'viewer'}
+      isOldPage={page === 'old'}
+      openAtMs={linkedMomentOf(match, t)}
+    />
+  )
 }

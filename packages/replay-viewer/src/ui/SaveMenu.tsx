@@ -1,4 +1,5 @@
 import type { Timeline } from '@brawltome/replay-core'
+import { timeAt } from '@brawltome/replay-core'
 import type { RefObject } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { FightMoment } from '../video/moments'
@@ -7,12 +8,15 @@ import { clipAt, megabytesOf, videoMsOf, wholeMatchOf } from '../video/stretch'
 import type { BusyState, SavedVideo } from '../video/use-saved-video'
 import { isMatchSaved } from '../video/use-saved-video'
 import { BarMenu } from './BarMenu'
-import { formatLength } from './format'
+import { formatDuration, formatLength } from './format'
 import { MomentPicture } from './MomentPicture'
 import { pressKeepingFocus } from './StageNote'
 
 // the match's own .replay file, on the page's server
 export type ReplayFile = { href: string; fileName: string }
+
+// the address that opens the match at a time, in whole ms from its first step
+export type MomentLink = (timeMs: number) => string
 
 const sizeOf = (videoMs: number) => `${Math.max(1, Math.round(megabytesOf(videoMs)))} MB`
 
@@ -90,10 +94,42 @@ function VideoChoices({ timeline, video, step, moments, drawMoment, done }: Save
 
 function FileChoice({ file, done }: MenuPartProps & { file: ReplayFile }) {
   return (
-    <a href={file.href} download={file.fileName} className="btv-choice btv-save-choice btv-save-file" onClick={done}>
+    <a href={file.href} download={file.fileName} className="btv-choice btv-save-choice btv-save-row" onClick={done}>
       <span>Replay file</span>
       <span className="btv-save-about">.replay</span>
     </a>
+  )
+}
+
+const copiedWords = { copied: 'Link copied', failed: "Couldn't copy" }
+
+export type LinkedMoment = { timeline: Timeline; step: number; linkTo: MomentLink }
+
+// stays open on a press, to say that the link is copied
+function LinkChoice({ timeline, step, linkTo }: LinkedMoment) {
+  // the moment the menu was opened at, also while the match plays on
+  const [timeMs] = useState(() => Math.round(timeAt(timeline, step)))
+  const [copy, setCopy] = useState<keyof typeof copiedWords>()
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(linkTo(timeMs))
+      setCopy('copied')
+    } catch {
+      setCopy('failed')
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" className="btv-choice btv-save-choice btv-save-row" onClick={() => void copyLink()}>
+        <span>{copy ? copiedWords[copy] : `Link to ${formatDuration(timeMs)}`}</span>
+        {copy ? null : <span className="btv-save-about">Copy</span>}
+      </button>
+      <span className="btv-said" role="status">
+        {copy ? copiedWords[copy] : ''}
+      </span>
+    </div>
   )
 }
 
@@ -101,11 +137,13 @@ type SaveMenuProps = {
   // none where the browser can't make a video, or before the match's art is there
   videos?: SaveVideos
   file: ReplayFile | undefined
+  // none before the match can play
+  link?: LinkedMoment
 }
 
-// everything there is to save of the match; nothing to save is no menu
-export function SaveMenu({ videos, file }: SaveMenuProps) {
-  if (!videos && !file) {
+// everything there is to take along of the match; nothing is no menu
+export function SaveMenu({ videos, file, link }: SaveMenuProps) {
+  if (!videos && !file && !link) {
     return null
   }
 
@@ -114,7 +152,12 @@ export function SaveMenu({ videos, file }: SaveMenuProps) {
       {(done) => (
         <>
           {videos ? <VideoChoices {...videos} done={done} /> : null}
-          {file ? <FileChoice file={file} done={done} /> : null}
+          {link || file ? (
+            <div className="btv-save-rows">
+              {link ? <LinkChoice {...link} /> : null}
+              {file ? <FileChoice file={file} done={done} /> : null}
+            </div>
+          ) : null}
         </>
       )}
     </BarMenu>
