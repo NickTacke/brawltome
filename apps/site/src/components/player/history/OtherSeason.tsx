@@ -5,6 +5,7 @@ import type { RatingScale } from './chart-scale'
 import { depthOf } from './chart-scale'
 import { sampledPath } from './chart-shape'
 import { ratingsOf } from './line-shape'
+import type { LineReach } from './OtherLabel'
 import { OtherLabel } from './OtherLabel'
 
 type OtherSeasonProps = {
@@ -19,14 +20,26 @@ function otherTeam({ partner }: ChartLine, team: LadderPartner | null): string |
   return partner && partner.brawlhallaId !== team?.brawlhallaId ? partnerName(partner) : null
 }
 
-function Course({ line, scale }: Pick<OtherSeasonProps, 'line' | 'scale'>) {
-  const ratings = ratingsOf(line.points)
+// the scale glides to make room for the other season, which can start out above or below the graph
+function depthInside(rating: number, scale: RatingScale): number {
+  return Math.min(Math.max(depthOf(rating, scale), 0), 100)
+}
 
+// the share of the graph's width a name takes on a phone, where it is widest
+const nameShare = 0.28
+
+function reachUnderName(ratings: number[], scale: RatingScale): LineReach {
+  const depths = ratings.slice(-Math.ceil(ratings.length * nameShare)).map((rating) => depthInside(rating, scale))
+
+  return { top: Math.min(...depths), bottom: Math.max(...depths) }
+}
+
+function Course({ ratings, scale }: { ratings: number[]; scale: RatingScale }) {
   return (
     <svg
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      className="absolute inset-0 size-full overflow-visible"
+      className="absolute inset-0 size-full overflow-visible [clip-path:inset(-0.125rem)]"
       aria-hidden="true"
     >
       <path
@@ -45,12 +58,12 @@ function Course({ line, scale }: Pick<OtherSeasonProps, 'line' | 'scale'>) {
 // a season without a graph only has its peak to compare with
 function PeakLevel({ line, team, scale }: OtherSeasonProps) {
   const { title, totals } = line
-  const depth = depthOf(totals.peak, scale)
+  const depth = depthInside(totals.peak, scale)
 
   return (
     <>
       <span className="absolute inset-x-0 border-t-2 border-strong" style={{ top: `${depth}%` }} />
-      <OtherLabel depth={depth} team={otherTeam(line, team)}>
+      <OtherLabel reach={{ top: depth, bottom: depth }} team={otherTeam(line, team)}>
         {`${title} · ${formatGrouped(totals.peak)} peak · no graph`}
       </OtherLabel>
     </>
@@ -61,18 +74,18 @@ function PeakLevel({ line, team, scale }: OtherSeasonProps) {
 export function OtherSeason({ line, team, scale }: OtherSeasonProps) {
   if (!hasGraph(line)) {
     return (
-      <span className="chart-label pointer-events-none absolute inset-0 z-10">
+      <span className="chart-label chart-label-late pointer-events-none absolute inset-0 z-10">
         <PeakLevel line={line} team={team} scale={scale} />
       </span>
     )
   }
 
-  const end = depthOf(line.points.at(-1)?.rating ?? 0, scale)
+  const ratings = ratingsOf(line.points)
 
   return (
-    <span className="chart-label pointer-events-none absolute inset-0 z-10">
-      <Course line={line} scale={scale} />
-      <OtherLabel depth={end} team={otherTeam(line, team)}>
+    <span className="chart-label chart-label-late pointer-events-none absolute inset-0 z-10">
+      <Course ratings={ratings} scale={scale} />
+      <OtherLabel reach={reachUnderName(ratings, scale)} team={otherTeam(line, team)}>
         {line.title}
       </OtherLabel>
     </span>
