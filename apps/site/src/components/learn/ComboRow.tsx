@@ -35,7 +35,7 @@ function TrueBar({ trueAt, isShown }: { trueAt: number[]; isShown: boolean }) {
   }
 
   return (
-    <span role="img" aria-label={`true at ${range.from} to ${range.to}%`} className="relative h-1.5 bg-line/80">
+    <span role="img" aria-label={`true at ${range.from} to ${range.to}%`} className="relative h-1.5 bg-white/[0.12]">
       <span
         className={`absolute inset-y-0 min-w-1 ${isShown ? 'bg-strong' : 'bg-soft'}`}
         style={barOf(range)}
