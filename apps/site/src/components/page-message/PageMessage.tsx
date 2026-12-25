@@ -13,7 +13,7 @@ type PageMessageProps = {
 // button that comes in later moves nothing above it
 export function PageMessage({ art, title, detail, isAnnounced = false, children }: PageMessageProps) {
   return (
-    <div className="flex flex-col items-center pt-[5vh] text-center sm:pt-[7vh]">
+    <div className="flex flex-col items-center gap-y-6 pt-[5vh] text-center sm:pt-[7vh]">
       <div
         data-search-dim
         className="flex w-full flex-col items-center gap-y-6"

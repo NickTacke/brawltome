@@ -63,7 +63,7 @@ export function PlayerLookup({ playerId, status, onRetry }: PlayerLookupProps) {
     <PageMessage art={<EmotePicture name={art} />} title={heading} detail={detail} isAnnounced>
       {way === 'search' && <SearchBox />}
       {way === 'retry' && (
-        <button type="button" onClick={onRetry} className={`mt-7 ${raisedButtonStyle}`}>
+        <button type="button" onClick={onRetry} className={raisedButtonStyle}>
           Try again
         </button>
       )}

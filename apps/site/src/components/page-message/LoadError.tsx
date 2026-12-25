@@ -15,7 +15,7 @@ export function LoadError({ title }: { title: string }) {
 
   return (
     <PageMessage art={<EmotePicture name="rip" />} title={title} detail={detail}>
-      <a href={retryHref} className={`mt-7 ${raisedButtonStyle}`}>
+      <a href={retryHref} className={raisedButtonStyle}>
         Try again
       </a>
     </PageMessage>

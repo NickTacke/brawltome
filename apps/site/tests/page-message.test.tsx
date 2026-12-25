@@ -99,6 +99,19 @@ describe('a page that could not be loaded', () => {
   })
 })
 
+describe('the place of a message page', () => {
+  const failed = renderAt('/stats', <LoadError title="The statistics couldn't be loaded" />)
+  const missing = renderAt('/nope', <NotFound />)
+
+  test('puts the search and the button at one distance under the words', () => {
+    const wayOf = (html: string) => /<\/p><\/div><\/div><(?:a|div)[^>]*class="([^"]*)"/.exec(html)?.[1]
+
+    expect(wayOf(failed)).toBeDefined()
+    expect(wayOf(missing)).toBeDefined()
+    expect(`${wayOf(failed)} ${wayOf(missing)}`).not.toMatch(/(^| )-?m[ty]-/)
+  })
+})
+
 describe('the address to load again', () => {
   test('keeps the path and the search', () => {
     expect(reloadAddress('/leaderboard', '?page=3')).toBe('/leaderboard?page=3')
