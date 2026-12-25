@@ -34,7 +34,7 @@ export function MapCell({ match, isRoomy = false }: MapCellProps) {
 
   return (
     <span
-      className={`flex min-w-0 flex-1 items-center gap-2 max-md:hidden lg:gap-3 ${isRoomy ? 'min-[90rem]:flex-none' : 'xl:flex-none'}`}
+      className={`flex min-w-0 flex-1 items-center gap-2 max-md:hidden lg:gap-3 ${isRoomy ? 'min-[90rem]:flex-none' : 'xl:max-w-full xl:flex-none'}`}
     >
       {mapPictureUrl ? (
         <img src={mapPictureUrl} alt="" loading="lazy" className={picture} />

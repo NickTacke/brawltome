@@ -84,6 +84,13 @@ describe('which match a line is, on a phone', () => {
   })
 })
 
+// an older line has the map in a box of its own beside two names, narrower than the longest names of maps
+test('the map’s cell grows no wider than what holds it', () => {
+  const cell = /<span class="([^"]*)"><img[^>]*><span[^>]*><span[^>]*>Mishima Dojo/.exec(lineFor(2, 2))?.[1]
+
+  expect(cell).toContain('xl:max-w-full xl:flex-none')
+})
+
 describe('the best string', () => {
   // what is cut depends on the width, so every count has to be the one for the chips beside it
   test('counts the moves it leaves out, for each number of them there is room for', () => {
