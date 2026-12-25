@@ -1743,6 +1743,19 @@ describe('the control bar', () => {
     expect(skipped).toEqual([1, -1])
     expect(stepOf(handle)).toBe(10)
 
+    // after a click Space plays again, and a press by key stays where it was
+    const next = button('Next opening')
+
+    next.focus()
+    act(() => next.click())
+    expect(document.activeElement).toBe(next)
+
+    act(() => {
+      next.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    })
+
+    expect(document.activeElement?.classList.contains('btv-play')).toBe(true)
+
     rerender({ skip: false })
     expect(container.querySelector('.btv-skips')).toBeNull()
   })
