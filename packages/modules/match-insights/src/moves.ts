@@ -24,8 +24,13 @@ function isLandedUse(strike: Strike, weapon: string, key: string): boolean {
 // it hits when it sticks, when it jumps over to somebody else and when it goes off
 const stickyBomb = 'StickyBomb'
 
-function throwBefore(throws: ThrowEvent[], strike: Strike): ThrowEvent | undefined {
-  return throws.findLast(({ weapon, step }) => weapon === strike.weapon && step <= strike.step)
+// a bomb goes off within 4 seconds of its throw, about 230 steps. a hit later than this was with somebody else's bomb
+const longestFuseSteps = 300
+
+function throwOf(throws: ThrowEvent[], { weapon, step }: Strike): ThrowEvent | undefined {
+  return throws.findLast(
+    (thrown) => thrown.weapon === weapon && thrown.step <= step && step - thrown.step <= longestFuseSteps,
+  )
 }
 
 function landedUses(strikes: Strike[], throws: ThrowEvent[], weapon: string, key: string): number {
@@ -36,7 +41,7 @@ function landedUses(strikes: Strike[], throws: ThrowEvent[], weapon: string, key
   }
 
   // one that jumped over from somebody else was not this player's throw
-  const throwsLanded = new Set(landed.flatMap((strike) => throwBefore(throws, strike) ?? []))
+  const throwsLanded = new Set(landed.flatMap((strike) => throwOf(throws, strike) ?? []))
 
   return throwsLanded.size
 }

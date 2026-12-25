@@ -63,4 +63,30 @@ describe('a sticky bomb, which hits when it sticks and again when it goes off', 
     expect(landed.some(([uses, usesLanded]) => usesLanded > 0 && usesLanded < uses)).toBe(true)
     expect(throwsOf(bombs, 'StickyBomb')).toEqual(landed)
   })
+
+  test('is not the throw of who only passed on a bomb long after their own', () => {
+    const bombs = JSON.parse(
+      JSON.stringify(readFixtureLine('doubles-a')).replaceAll('SpikeBall', 'StickyBomb'),
+    ) as EditableLine
+
+    const isHit = (event: RawEvent) => event.type === 'hit' && event.weapon === 'StickyBomb'
+    const late = bombs.timeline.events.map((event) => (isHit(event) ? { ...event, step: event.step + 2000 } : event))
+
+    bombs.timeline.events = late.toSorted((left, right) => left.step - right.step)
+
+    const throws = throwsOf(bombs, 'StickyBomb')
+
+    expect(throws.length).toBeGreaterThan(0)
+    expect(throws.filter(([, usesLanded]) => usesLanded > 0)).toEqual([])
+  })
+})
+
+test('a throw that names no weapon is still read', () => {
+  const nameless = eventsChanged('duel-a', ({ weapon, ...event }) => [
+    event.type === 'throw' ? event : { ...event, weapon },
+  ])
+
+  expect(readMatchInsights(nameless, null)?.summary.players).toEqual(
+    readMatchInsights(readFixtureLine('duel-a'), null)?.summary.players,
+  )
 })
