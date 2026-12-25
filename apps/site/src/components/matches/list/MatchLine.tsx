@@ -22,26 +22,40 @@ function leadWords({ lead }: Line, playerId: number): { title: string; note: str
   return { title: `with ${namesOf(partners)}`, note: legendsOf(lead) }
 }
 
+type MapCellProps = Pick<Line, 'match'> & {
+  // beside one face there is room for its name on a tablet, and on a laptop the best string takes what the name leaves
+  isRoomy?: boolean
+}
+
 // a match without a picture keeps its place, so the names after it stay in one line
-export function MapCell({ match }: Pick<Line, 'match'>) {
+export function MapCell({ match, isRoomy = false }: MapCellProps) {
   const { mapPictureUrl, mapName, durationMs } = match
   const picture = 'h-9 w-16 shrink-0 rounded-md bg-raised object-cover lg:h-11 lg:w-20'
 
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3 max-md:hidden">
+    <span
+      className={`flex min-w-0 flex-1 items-center gap-2 max-md:hidden lg:gap-3 ${isRoomy ? 'min-[90rem]:flex-none' : 'xl:max-w-full xl:flex-none'}`}
+    >
       {mapPictureUrl ? (
         <img src={mapPictureUrl} alt="" loading="lazy" className={picture} />
       ) : (
         <span className={picture} />
       )}
-      <span className="min-w-0 leading-tight max-xl:hidden">
-        <span className="block truncate text-text">{mapName}</span>
+      <span className={`min-w-0 leading-tight ${isRoomy ? '' : 'max-xl:hidden'}`}>
+        <span className="block truncate text-text max-xl:text-sm">{mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
           {queueLabel(match)} · {formatClock(durationMs)}
         </span>
       </span>
     </span>
   )
+}
+
+// beside one face a phone has room for a second picture, as large as a partner's face
+function PhoneMap({ url }: { url: string | null }) {
+  const picture = 'size-8 shrink-0 rounded-md bg-raised object-cover md:hidden'
+
+  return url ? <img src={url} alt="" loading="lazy" className={picture} /> : <span className={picture} />
 }
 
 // a tablet held upright needs its width for the names
@@ -78,21 +92,24 @@ type MatchLineProps = {
 export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const { match, lead, others, view } = line
   const best = line.followed?.bestString
+  const isAlone = lead.length === 1
+  const place = { mapName: match.mapName, length: formatClock(match.durationMs) }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
       <Link to="/match/$id" params={{ id: match.id }} className={`${lineLook} ${lineGrid}`}>
-        <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
-          <MapCell match={match} />
-          {best ? <BestString string={best} /> : null}
+        <span className="flex min-w-0 items-center justify-end gap-0.5 md:gap-2 lg:gap-4 min-[105rem]:gap-3">
+          <MapCell match={match} isRoomy={isAlone} />
+          {isAlone ? <PhoneMap url={match.mapPictureUrl} /> : null}
+          {best ? <BestString string={best} isRoomy={isAlone} /> : null}
           <LeadSide players={lead} {...leadWords(line, playerId)} />
         </span>
         <span className={`flex h-full items-center justify-center ${resultGround(line.result)}`}>
           <ResultFigure line={line} />
         </span>
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
-          <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
+          <OtherSide players={others} title={otherNames} note={legendsOf(others)} place={place} />
           <DamageCell {...line} />
           {mark ? (
             <span

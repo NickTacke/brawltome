@@ -70,6 +70,19 @@ function useOwnClip(picked: Store<ReplayClip | null>, onLeft: () => void) {
   return ownRef
 }
 
+// calls onThere the first time the replay is there to be moved
+function useOnceThere(isThere: boolean, onThere: () => void) {
+  const isDoneRef = useRef(false)
+  const onThereRef = useLatest(onThere)
+
+  useEffect(() => {
+    if (isThere && !isDoneRef.current) {
+      isDoneRef.current = true
+      onThereRef.current()
+    }
+  }, [isThere, onThereRef])
+}
+
 // what was clicked: where it begins, the hit it halts on, and its moment when the list holds it. it is over once the
 // replay is moved or plays on past it
 type Asked = { startMs: number; endMs: number; haltMs: number; moment: StoryMoment | null }
@@ -78,10 +91,12 @@ type Drive = ReplayAccess & {
   moments: StoryMoment[]
   // the clip being picked in the viewer's save menu, which plays over and over meanwhile
   picked: Store<ReplayClip | null>
+  // where the page's link opens the replay
+  openAtMs: number | null
 }
 
 // how the page plays the match moment by moment: a click plays one and the replay halts on its hit
-export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
+export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Drive) {
   // what the list is narrowed to
   const [picks, setPicks] = useState<SearchOption[]>(noPicks)
   const [hasStarted, setHasStarted] = useState(false)
@@ -183,6 +198,14 @@ export function useMomentDrive({ viewer, clock, moments, picked }: Drive) {
     viewer.seek(stepOfTime(clock, timeMs))
     leaveStop()
   }
+
+  // halted there, with the list on its moment as if that had been pressed
+  useOnceThere(viewer !== null && clock !== null && openAtMs !== null, () => {
+    if (openAtMs !== null) {
+      seekTo(openAtMs)
+      setOpened(progressAt(moments, openAtMs).index)
+    }
+  })
 
   // null while no clip is picked
   const clipStartMs = () => {

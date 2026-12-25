@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import type { InsightSummary, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { InsightSummary, MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
 import { leadSamplesFor } from '../src/components/match/lead/lead-samples'
 import { MatchHeader } from '../src/components/match/page/header/MatchHeader'
+import { exactTimeOf } from '../src/components/match/page/header/PlayedWhen'
 import { scoreOf } from '../src/components/match/page/header/score'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { placedSidesOf, playersInOrder } from '../src/components/match/places'
 import { queueName } from '../src/components/match/queue-name'
-import { readInsights } from './match-fixtures'
+import { matchDetailOf, readInsights } from './match-fixtures'
 import { renderWithRoutes } from './render-in-router'
 
 type Change = Partial<SummaryPlayer>
@@ -50,8 +51,14 @@ const timed = matchOf([
   { score: 89, stocksLeft: 0 },
 ])
 
-async function headerOf(insights: MatchInsights): Promise<string> {
-  return renderWithRoutes(<MatchHeader insights={insights} story={readMatchStory(insights)} replayFile={undefined} />)
+type Times = Pick<MatchDetailContract, 'playedAt' | 'arrivedAt'>
+
+async function headerOf(insights: MatchInsights, times: Times = {}): Promise<string> {
+  const match = { ...matchDetailOf('doubles-a', { state: 'none', manifestUrl: null, baseUrl: null }), ...times }
+
+  return renderWithRoutes(
+    <MatchHeader match={match} insights={insights} story={readMatchStory(insights)} replayFile={undefined} />,
+  )
 }
 
 describe('the places of a match', () => {
@@ -193,5 +200,36 @@ describe('what a match is called', () => {
     const uneven = matchOf([{ side: 1 }, { side: 2, isWinner: true }, { side: 2, isWinner: true }])
 
     expect(custom(uneven, 'custom')).toBe('Custom 2v1')
+  })
+})
+
+describe('when a match was played', () => {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000 - 60_000).toISOString()
+
+  async function venueOf(times?: Times): Promise<string | undefined> {
+    const text = (await headerOf(readInsights('doubles-a'), times)).replaceAll(/<[^>]+>/g, '')
+
+    return /Ranked 2v2( · (\d+[mhdwy]|now|Patch [\d.]+))?/.exec(text)?.[0]
+  }
+
+  test('stands behind its queue, as the lists say it', async () => {
+    const { patch } = matchDetailOf('doubles-a', { state: 'none', manifestUrl: null, baseUrl: null })
+
+    expect(await venueOf({ playedAt: hoursAgo(2), arrivedAt: null })).toBe('Ranked 2v2 · 2h')
+    expect(await venueOf({ playedAt: null, arrivedAt: hoursAgo(75) })).toBe('Ranked 2v2 · 3d')
+    expect(await venueOf({ playedAt: null, arrivedAt: null })).toBe(`Ranked 2v2 · Patch ${patch}`)
+  })
+
+  test('is left out when the api doesn’t say', async () => {
+    expect(await venueOf()).toBe('Ranked 2v2')
+  })
+
+  test('is exact on the visitor’s own clock', () => {
+    const at = '2026-12-31T23:07:00.000Z'
+    const inBerlin = { offsetMinutesAt: () => -60, isTwelveHour: false }
+
+    expect(exactTimeOf(at, inBerlin)).toBe('1 Jan 2027, 00:07')
+    expect(exactTimeOf(at, { offsetMinutesAt: () => 300, isTwelveHour: true })).toBe('31 Dec 2026, 6:07 PM')
+    expect(exactTimeOf(at, { ...inBerlin, isTwelveHour: null })).toBeUndefined()
   })
 })

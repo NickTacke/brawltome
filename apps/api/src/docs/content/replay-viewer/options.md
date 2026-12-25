@@ -38,6 +38,7 @@
 <ReplayViewer
   onClipChange={(clip) => {}} // the clip being picked in the save menu, to show on a timeline of your own
   replayFile={{ href: '/files/123.replay', fileName: '123.replay' }} // the match's own file, one more row in that menu
+  momentLink={(timeMs) => `https://example.com/replays/123?t=${timeMs / 1000}`} // and one that copies a link to the moment shown
 />
 ```
 

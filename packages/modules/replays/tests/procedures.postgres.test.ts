@@ -319,7 +319,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect([await ofQueue('1v1'), await ofQueue('ffa')]).toEqual([2, 0])
   })
 
-  test('a listed match says when its file was last changed and each player’s best string; the match page does not', async () => {
+  test('a listed match says when its file was last changed, as its page does, and each player’s best string', async () => {
     const { account, sessionToken } = await signIn()
     const played = Date.parse('2026-11-10T18:30:00.000Z')
 
@@ -340,7 +340,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const page = await call(procedures.match, { id: listed?.id }, visitor())
 
-    expect(page).not.toHaveProperty('playedAt')
+    expect(page).toMatchObject({ playedAt: listed?.playedAt, arrivedAt: null })
     expect(page.players[0]).not.toHaveProperty('bestString')
   })
 
