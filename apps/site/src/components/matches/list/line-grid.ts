@@ -11,3 +11,7 @@ export const headGrid = `flex items-center justify-between gap-x-4 md:grid ${wid
 
 // against the score, and as wide on every line so what stands before it lines up
 export const leadWidth = 'w-full md:w-[12.5rem] lg:w-[14rem] xl:w-[13.5rem] min-[105rem]:w-[13.75rem]'
+
+// a side of one needs less: below a desk its face says it all, and up to the widest layout its legend's name is short.
+// the match has the rest
+export const aloneWidth = 'xl:w-[9rem] min-[105rem]:w-[13.75rem]'

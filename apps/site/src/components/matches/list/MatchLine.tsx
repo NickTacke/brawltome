@@ -22,8 +22,13 @@ function leadWords({ lead }: Line, playerId: number): { title: string; note: str
   return { title: `with ${namesOf(partners)}`, note: legendsOf(lead) }
 }
 
+type MapCellProps = Pick<Line, 'match'> & {
+  // whether a tablet has room for its name
+  isRoomy?: boolean
+}
+
 // a match without a picture keeps its place, so the names after it stay in one line
-export function MapCell({ match }: Pick<Line, 'match'>) {
+export function MapCell({ match, isRoomy = false }: MapCellProps) {
   const { mapPictureUrl, mapName, durationMs } = match
   const picture = 'h-9 w-16 shrink-0 rounded-md bg-raised object-cover lg:h-11 lg:w-20'
 
@@ -34,7 +39,7 @@ export function MapCell({ match }: Pick<Line, 'match'>) {
       ) : (
         <span className={picture} />
       )}
-      <span className="min-w-0 leading-tight max-xl:hidden">
+      <span className={`min-w-0 leading-tight ${isRoomy ? '' : 'max-xl:hidden'}`}>
         <span className="block truncate text-text">{mapName}</span>
         <span className="numeric mt-0.5 block truncate text-xs text-soft">
           {queueLabel(match)} · {formatDuration(durationMs)}
@@ -42,6 +47,13 @@ export function MapCell({ match }: Pick<Line, 'match'>) {
       </span>
     </span>
   )
+}
+
+// beside one face a phone has room for a second picture, as large as a partner's face
+function PhoneMap({ url }: { url: string | null }) {
+  const picture = 'size-8 shrink-0 rounded-md bg-raised object-cover md:hidden'
+
+  return url ? <img src={url} alt="" loading="lazy" className={picture} /> : <span className={picture} />
 }
 
 // a tablet held upright needs its width for the names
@@ -78,22 +90,25 @@ type MatchLineProps = {
 export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const { match, lead, others, view } = line
   const best = line.followed?.bestString
+  const isAlone = lead.length === 1
+  const place = { mapName: match.mapName, length: formatDuration(match.durationMs) }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
       {/* opening a match has its art drawn, and one nobody opened for a while read again, so a hover must not */}
       <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${lineGrid}`}>
-        <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
-          <MapCell match={match} />
-          {best ? <BestString string={best} /> : null}
+        <span className="flex min-w-0 items-center justify-end gap-0.5 md:gap-4 min-[105rem]:gap-3">
+          <MapCell match={match} isRoomy={isAlone} />
+          {isAlone ? <PhoneMap url={match.mapPictureUrl} /> : null}
+          {best ? <BestString string={best} isRoomy={isAlone} /> : null}
           <LeadSide players={lead} {...leadWords(line, playerId)} />
         </span>
         <span className={`flex h-full items-center justify-center ${resultGround(line.result)}`}>
           <ResultFigure line={line} />
         </span>
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
-          <OtherSide players={others} title={otherNames} note={legendsOf(others)} />
+          <OtherSide players={others} title={otherNames} note={legendsOf(others)} place={place} />
           <DamageCell {...line} />
           {mark ? (
             <span

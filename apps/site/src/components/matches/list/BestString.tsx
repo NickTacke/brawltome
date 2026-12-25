@@ -17,23 +17,37 @@ function placedMoves({ moves }: ListString) {
   }))
 }
 
+function MoreMoves({ count, className = '' }: { count: number; className?: string }) {
+  return count > 0 ? <span className={`text-[0.8125rem] font-semibold text-soft ${className}`}>+{count}</span> : null
+}
+
+// the last chip has room in the widest layout only
+const widest = 'max-[105rem]:hidden'
+
+type BestStringProps = {
+  string: ListString
+  // beside one face there is room for two moves from a laptop on, beside two only in the widest layout
+  isRoomy: boolean
+}
+
 // the player's hardest string as the match page's chips, ending against their side
-export function BestString({ string }: { string: ListString }) {
-  const hidden = string.moves.length - shownMoves
+export function BestString({ string, isRoomy }: BestStringProps) {
+  const moveCount = string.moves.length
 
   return (
-    <span className="shrink-0 text-right leading-tight max-[105rem]:hidden">
+    <span className={`shrink-0 text-right leading-tight ${isRoomy ? 'max-[90rem]:hidden' : widest}`}>
       <span className="flex items-center justify-end gap-1">
-        {placedMoves(string).map(({ code, weapon, place, isNewWeapon }) => (
+        {placedMoves(string).map(({ code, weapon, place, isNewWeapon }, index) => (
           <span
             key={place}
-            className="flex h-6 items-center gap-1 bg-white/[0.09] px-1.5 text-[0.8125rem] leading-none font-semibold text-strong"
+            className={`flex h-6 items-center gap-1 bg-white/[0.09] px-1.5 text-[0.8125rem] leading-none font-semibold text-strong ${index === shownMoves - 1 ? widest : ''}`}
           >
             {isNewWeapon ? <WeaponIcon weapon={weapon} className="size-4" isDecorative /> : null}
             {code}
           </span>
         ))}
-        {hidden > 0 ? <span className="text-[0.8125rem] font-semibold text-soft">+{hidden}</span> : null}
+        <MoreMoves count={moveCount - shownMoves} className={widest} />
+        <MoreMoves count={moveCount - shownMoves + 1} className="min-[105rem]:hidden" />
       </span>
       <span className="numeric mt-1 block text-xs text-soft">Best string · {string.damage}</span>
     </span>
