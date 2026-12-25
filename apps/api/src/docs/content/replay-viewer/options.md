@@ -80,6 +80,7 @@ viewer.current?.makeVideo({ clip }) // an mp4 of a clip, or of the whole match w
 <ReplayViewer
   controls={false} // no bar, play button or click to play
   track={<Timeline />} // your own seek line in the bar, or false for none
+  skip={skip} // your own stops for the previous and next buttons, or false for none
   keyboard={false} // no shortcuts
   className="replay" // on the outer element
   style={{ maxWidth: 960 }} // on the outer element

@@ -7,6 +7,8 @@ import type { Keys } from '../input/buttons'
 export type GamePlayerProps = {
   // the address of the game's files, one for each patch
   gameUrl: string
+  // loads the game's files, about 21 MB, once the page has something to show. otherwise the first click does
+  isPreloaded?: boolean
   // the combo to show and try. without one it is free play
   combo?: string
   keys?: Keys

@@ -50,31 +50,3 @@ const weaponLabels: Record<string, string> = {
 export function weaponLabel(weapon: string): string {
   return weaponLabels[weapon] ?? weapon.replaceAll(/([a-z])([A-Z])/g, '$1 $2')
 }
-
-// moves as players write them; the names on the left are every name the insights give a move
-export const moveCodes: Record<string, string> = {
-  'Neutral light': 'nlight',
-  'Side light': 'slight',
-  'Down light': 'dlight',
-  'Neutral air': 'nair',
-  'Side air': 'sair',
-  'Down air': 'dair',
-  Recovery: 'rec',
-  'Ground pound': 'gp',
-  'Neutral sig': 'nsig',
-  'Side sig': 'ssig',
-  'Down sig': 'dsig',
-  Throw: 'throw',
-  // a greatsword's string after its opener
-  'Neutral bridge': 'nbridge',
-  'Side bridge': 'sbridge',
-  'Down bridge': 'dbridge',
-  'Neutral ender': 'nender',
-  'Side ender': 'sender',
-  'Down ender': 'dender',
-}
-
-// `Neutral light` is `nlight`; a name without a short form stays
-export function moveCode(name: string): string {
-  return moveCodes[name] ?? name.toLowerCase()
-}

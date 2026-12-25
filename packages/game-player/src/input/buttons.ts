@@ -1,12 +1,20 @@
 import type { Button } from '@brawltome/game-core'
 
-// the buttons with a key of their own, in the order a page asks for them
-export const BUTTONS = ['up', 'left', 'down', 'right', 'jump', 'light', 'heavy', 'dodge'] as const satisfies Button[]
-
-export type KeyButton = (typeof BUTTONS)[number]
+// in the order a page asks for them
+export const BUTTONS = [
+  'up',
+  'left',
+  'down',
+  'right',
+  'jump',
+  'light',
+  'heavy',
+  'dodge',
+  'throw',
+] as const satisfies Button[]
 
 // a key for each button, as KeyboardEvent.code names them
-export type Keys = Record<KeyButton, string>
+export type Keys = Record<Button, string>
 
 export const DEFAULT_KEYS: Keys = {
   up: 'KeyW',
@@ -17,6 +25,7 @@ export const DEFAULT_KEYS: Keys = {
   light: 'KeyJ',
   heavy: 'KeyK',
   dodge: 'ShiftLeft',
+  throw: 'KeyL',
 }
 
 const arrows: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }
@@ -30,5 +39,3 @@ export function keyLabel(code: string): string {
 
   return arrows[code] ?? name
 }
-
-export const hasKey = (button: Button): button is KeyButton => button !== 'throw'

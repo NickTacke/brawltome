@@ -1,8 +1,34 @@
-import { moveCodes } from '@brawltome/contracts/match-insights-rules'
+// the keys are every name the insights give a move
 
-export { moveCode } from '@brawltome/contracts/match-insights-rules'
+const moveCodes: Record<string, string> = {
+  'Neutral light': 'nLight',
+  'Side light': 'sLight',
+  'Down light': 'dLight',
+  'Neutral air': 'nAir',
+  'Side air': 'sAir',
+  'Down air': 'dAir',
+  Recovery: 'Rec',
+  'Ground pound': 'GP',
+  'Neutral sig': 'nSig',
+  'Side sig': 'sSig',
+  'Down sig': 'dSig',
+  Throw: 'Throw',
+  Thrown: 'Throw',
+  Clash: 'Clash',
+  // a greatsword's string goes on with the light attack of each direction
+  'Neutral bridge': 'nLight',
+  'Side bridge': 'sLight',
+  'Down bridge': 'dLight',
+  'Neutral ender': 'nLight',
+  'Side ender': 'sLight',
+  'Down ender': 'dLight',
+}
 
-// `Axe side light` becomes `axe slight`
+export function moveCode(name: string): string {
+  return moveCodes[name] ?? name.toLowerCase()
+}
+
+// `Axe side light` becomes `axe sLight`
 export function weaponMoveCode(weaponMove: string): string {
   const lowered = weaponMove.toLowerCase()
   const named = Object.entries(moveCodes).find(([name]) => lowered.endsWith(` ${name.toLowerCase()}`))

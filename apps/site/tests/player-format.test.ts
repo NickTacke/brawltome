@@ -32,6 +32,8 @@ describe('number formats', () => {
   test.each([
     [1_234_567, '1.23M'],
     [10_000, '10.0K'],
+    [999_949, '999.9K'],
+    [999_950, '1.00M'],
   ])('formatCompact(%p) is %p', (value, expected) => {
     expect(formatCompact(value)).toBe(expected)
   })

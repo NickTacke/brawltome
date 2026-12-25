@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createTelemetry } from '@brawltome/telemetry'
+import { createRuntimeTelemetry } from '../src/telemetry'
+import { plannerNames } from '../src/worker/planner-names'
 import type { PlannerDependencies } from '../src/worker/planners'
 import { createPlanners, runPlanners } from '../src/worker/planners'
 
@@ -156,18 +158,7 @@ describe('worker planners', () => {
 
     const planners = createPlanners(dependencies)
 
-    expect(planners.map(({ name }) => name)).toEqual([
-      'interactive-admissions',
-      'primary-monitoring',
-      'discovery',
-      'player-name-verification',
-      'freshness',
-      'ranked-coverage',
-      'leaderboard-schedules',
-      'hourly-games',
-      'ladder-days',
-      'operation-retention',
-    ])
+    expect(planners.map(({ name }) => name)).toEqual([...plannerNames])
 
     // 2 activated + 7 monitoring + 19 discovery + 7 name verification + 11 freshness + 13 coverage
     // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned
@@ -216,7 +207,7 @@ describe('worker planners', () => {
 
   test('runs the other planners when one throws, and logs and counts its failure', async () => {
     const { dependencies, calls } = createFakes({ failMonitoring: true })
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', plannerNames, drainIntervalMs: 0 })
     const errors: Array<{ event: string; fields: unknown }> = []
 
     telemetry.logger.error = (event, _error, fields) => {
@@ -232,6 +223,24 @@ describe('worker planners', () => {
     const failures = telemetry.metrics.snapshot().find(({ name }) => name === 'worker_planner_failures_total')
 
     expect(failures?.series).toEqual([{ labels: { planner: 'primary-monitoring' }, value: 1 }])
+  })
+
+  test('counts a failure of every planner under its own name', async () => {
+    const telemetry = createRuntimeTelemetry('operations-worker')
+
+    const failingPlanners = createPlanners(createFakes().dependencies).map(({ name }) => ({
+      name,
+      tick: () => Promise.reject(new Error('planner unavailable')),
+    }))
+
+    telemetry.logger.error = () => {}
+
+    await runPlanners(failingPlanners, telemetry)
+
+    const failures = telemetry.metrics.snapshot().find(({ name }) => name === 'worker_planner_failures_total')
+
+    expect(failures?.series).toEqual(failingPlanners.map(({ name }) => ({ labels: { planner: name }, value: 1 })))
+    await telemetry.shutdown(10)
   })
 
   describe('schedules', () => {
