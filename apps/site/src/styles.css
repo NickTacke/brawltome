@@ -174,7 +174,7 @@
   }
 }
 
-/* search on Home dims everything behind its field, see use-page-dim.ts */
+/* the search dims what is around its field, see use-page-dim.ts */
 [data-search-dim] {
   transition:
     filter 200ms ease-out,

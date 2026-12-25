@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { LeaderboardRecentActivityEntry } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -7,6 +6,8 @@ import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
+import type { Listed } from './day-board-fixtures'
+import { publishGeneration as publishGenerationOn } from './day-board-fixtures'
 
 type Mode = '1v1' | '2v2' | 'solo2v2' | '3v3'
 type Region = 'EU' | 'US-E'
@@ -20,6 +21,8 @@ const scanIntervalMs = 15 * minuteMs
 const currentWindow = new Date('2026-11-09T12:00:00.000Z')
 const playerCount = 40
 const namedPlayerId = 40
+// far from every rating here, so a read of the peak instead of the rating shows
+const peakRating = 3_000
 
 let database: TestDatabase
 
@@ -27,68 +30,22 @@ function minutesBefore(minutes: number): Date {
   return new Date(currentWindow.getTime() - minutes * minuteMs)
 }
 
-function boardRow(snapshotId: string, mode: Mode, region: Region, standing: Standing, index: number) {
-  const isTeam = mode === '2v2'
+function teamsOf(standings: Standing[]): Listed[] {
+  return standings.map((standing) => ({ ...standing, teammateId: standing.id + 1_000 }))
+}
 
-  return {
-    snapshot_id: snapshotId,
+function publishGeneration(mode: Mode, windowAt: Date, boards: Partial<Record<Region, Listed[]>>) {
+  return publishGenerationOn(database, {
     mode,
-    ordinal: index + 1,
-    standing: index + 1,
-    source_rank: index + 1,
-    identity_kind: isTeam ? 'fixed-two-vs-two-team' : identityKinds[mode],
-    player_one_id: standing.id,
-    player_one_name: `Captured ${standing.id}`,
-    player_two_id: isTeam ? standing.id + 1_000 : null,
-    player_two_name: isTeam ? `Teammate ${standing.id}` : null,
-    region,
-    rating: standing.rating,
-    peak_rating: 3_000,
-    wins: standing.wins,
-    losses: standing.losses,
-    tier: 'Diamond',
-  }
+    windowAt,
+    boards,
+    peakRating,
+    publicationIntervalMs: scanIntervalMs,
+  })
 }
 
-const identityKinds: Record<Mode, string> = {
-  '1v1': 'one-vs-one-player',
-  '2v2': 'fixed-two-vs-two-team',
-  solo2v2: 'solo-two-vs-two-player',
-  '3v3': 'three-vs-three-player',
-}
-
-async function publishGeneration(mode: Mode, windowAt: Date, boards: Partial<Record<Region, Standing[]>>) {
-  const generationId = randomUUID()
-  const provenance = { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 2, pageDepth: 1 }
-  const nextPublicationAt = new Date(windowAt.getTime() + scanIntervalMs)
-  const sql = database.sql
-
-  await sql`
-    INSERT INTO rankings.generations
-      (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-       expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-    VALUES (${generationId}, ${randomUUID()}, ${`recent-activity-test:${randomUUID()}`}, ${mode}, ${windowAt},
-      ${windowAt}, ${nextPublicationAt}, 1, 'brawlhalla-v1-ranked-leaderboard', 2, false, ${sql.json(provenance)})
-  `
-
-  for (const [region, standings] of Object.entries(boards) as Array<[Region, Standing[]]>) {
-    const snapshotId = randomUUID()
-
-    await sql`
-      INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-      VALUES (${snapshotId}, ${generationId}, ${mode}, ${region}, ${standings.length})
-    `
-
-    const rows = standings.map((standing, index) => boardRow(snapshotId, mode, region, standing, index))
-
-    await sql`INSERT INTO rankings.snapshot_rows ${sql(rows)}`
-  }
-
-  await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
-}
-
-function publishBoard(mode: Mode, windowAt: Date, standings: Standing[]) {
-  return publishGeneration(mode, windowAt, { EU: standings })
+function publishBoard(mode: Mode, windowAt: Date, listed: Listed[]) {
+  return publishGeneration(mode, windowAt, { EU: listed })
 }
 
 function previousStandings(): Standing[] {
@@ -173,8 +130,8 @@ beforeAll(async () => {
   await publishGeneration('1v1', currentWindow, { EU: currentStandings(), 'US-E': usEastCurrentStandings() })
 
   // 2v2 has a full hour in which nobody played
-  await publishBoard('2v2', minutesBefore(60), previousStandings())
-  await publishBoard('2v2', currentWindow, previousStandings())
+  await publishBoard('2v2', minutesBefore(60), teamsOf(previousStandings()))
+  await publishBoard('2v2', currentWindow, teamsOf(previousStandings()))
 
   // 3v3 went more than two hours without a scan but has history before that
   await publishBoard('3v3', minutesBefore(180), previousStandings())

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readManifestPaths } from '../art-manifest'
+import { readManifestPaths } from '../domain/art/art-manifest'
 import { fakeManifest, fakeManifestFormat4 } from './fixtures/art'
 
 describe('readManifestPaths', () => {

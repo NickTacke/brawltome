@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readMapFileSheets } from '../art-map-file'
+import { readMapFileSheets } from '../domain/art/art-map-file'
 
 const background = 'sheets/5555555555555555.webp'
 const platform = 'sheets/6666666666666666.webp'

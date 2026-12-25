@@ -1,10 +1,10 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { LoadError } from '../components/LoadError'
 import { matchMeta } from '../components/match/link/link-meta'
 import { momentMsOf, parseMoment } from '../components/match/link/moment-address'
 import { MatchByKind } from '../components/match/MatchByKind'
 import { useFreshMatch } from '../components/match/use-fresh-match'
-import { NotFound } from '../components/NotFound'
+import { LoadError } from '../components/page-message/LoadError'
+import { NotFoundMessage } from '../components/page-message/NotFound'
 import { getMatch } from '../server/replays'
 
 const readMatch = (id: string) => getMatch({ data: id })
@@ -37,15 +37,17 @@ export const Route = createFileRoute('/match/$id')({
       ? matchMeta(loaderData, momentMsOf(match.search.t, loaderData.durationMs))
       : [{ title: 'Match | BrawlTome' }],
   }),
-  notFoundComponent: NotFound,
+  notFoundComponent: MatchNotFound,
   errorComponent: MatchLoadError,
   component: MatchRoute,
 })
 
-function MatchLoadError() {
-  const { id } = Route.useParams()
+function MatchNotFound() {
+  return <NotFoundMessage title="Match not found" detail="Check the link, or search for one of its players." />
+}
 
-  return <LoadError title="This match couldn't be loaded" retryHref={`/match/${encodeURIComponent(id)}`} />
+function MatchLoadError() {
+  return <LoadError title="This match couldn't be loaded" />
 }
 
 function MatchRoute() {

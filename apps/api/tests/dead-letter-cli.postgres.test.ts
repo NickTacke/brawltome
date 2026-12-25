@@ -10,7 +10,7 @@ import { playerTestModules } from '@brawltome/player/testing'
 import type { AdmissionConfig, JobContract, Lease, WorkClass } from '@brawltome/queue'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
-import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
+import { proofTestContract, requireLease, testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
 import { statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
@@ -39,14 +39,6 @@ const admission: AdmissionConfig = {
     projection: 2,
     maintenance: 1,
   },
-}
-
-function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
-  if (!lease) {
-    throw new Error('Expected an operation lease')
-  }
-
-  return lease
 }
 
 beforeAll(async () => {

@@ -7,11 +7,7 @@ import type { DiscoveryRuntime } from './runtime'
 function countSearch(runtime: DiscoveryRuntime, result: DiscoverySearchResult): void {
   const outcome = result.players.length + result.clans.length > 0 ? 'hit' : 'miss'
 
-  try {
-    runtime.discovery.metrics?.add('search_requests_total', 1, { outcome })
-  } catch {
-    // a count must never fail a search
-  }
+  runtime.discovery.metrics?.add('search_requests_total', 1, { outcome })
 }
 
 export function createDiscoveryProcedures(runtime: DiscoveryRuntime) {

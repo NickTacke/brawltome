@@ -1,4 +1,4 @@
-import type { ObjectStore } from './object-store'
+import type { ObjectStore } from './domain/object-store'
 
 export function gzipJson(value: unknown): Uint8Array<ArrayBuffer> {
   return Bun.gzipSync(new TextEncoder().encode(JSON.stringify(value)))

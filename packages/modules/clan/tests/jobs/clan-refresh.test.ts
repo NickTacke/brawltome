@@ -1,13 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort } from '@brawltome/queue'
-import { runJobOnce } from '@brawltome/queue/testing'
+import type { Lease, SourceAdmissionPort } from '@brawltome/queue'
+import { createQueueSpy, runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { ClanRefreshEffect } from '../../domain/refresh-effect'
 import type { ClanRefreshPayload } from '../../jobs/clan-refresh-contract'
 import type { ClanRefreshJobDependencies } from '../../jobs/clan-refresh-job'
 import { createClanRefreshJob } from '../../jobs/clan-refresh-job'
-
-type Renewal = { outcome: 'renewed'; leaseExpiresAt: Date } | { outcome: 'lease-lost' }
 
 function clanLease(clanId: number, staleSections: ClanRefreshPayload['staleSections'], attemptNumber = 1) {
   const lease: Lease<unknown> = {
@@ -27,46 +25,6 @@ function clanLease(clanId: number, staleSections: ClanRefreshPayload['staleSecti
   }
 
   return lease
-}
-
-function renewedLease(): Renewal {
-  return { outcome: 'renewed', leaseExpiresAt: new Date(Date.now() + 60_000) }
-}
-
-function createQueueSpy(lease: Lease<unknown>, nextRenewal: () => Renewal = renewedLease) {
-  const committed: string[] = []
-  const deferred: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
-  const failed: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
-  let completions = 0
-
-  const queue = {
-    claim: async () => lease,
-    renew: async () => 'renewed' as const,
-    renewWithAuthority: async () => nextRenewal(),
-    beginInteractiveSection: async () => 'execute' as const,
-    commitInteractiveSection: async (_lease: Lease<unknown>, section: string) => {
-      committed.push(section)
-
-      return 'transitioned' as const
-    },
-    complete: async () => {
-      completions++
-
-      return 'transitioned' as const
-    },
-    defer: async (_lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) => {
-      deferred.push({ failure, retryDelayMs })
-
-      return 'transitioned' as const
-    },
-    fail: async (_lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) => {
-      failed.push({ failure, retryDelayMs })
-
-      return 'transitioned' as const
-    },
-  } as unknown as QueueWorker
-
-  return { queue, committed, deferred, failed, completions: () => completions }
 }
 
 function guildStats(clanId: number) {
@@ -162,10 +120,14 @@ describe('clan refresh job', () => {
   test('lost renewal mid-section revokes authority and does not commit', async () => {
     let renewals = 0
 
-    const { queue, committed } = createQueueSpy(clanLease(77, ['profile']), () => {
-      renewals++
+    const { queue, committed } = createQueueSpy(clanLease(77, ['profile']), {
+      renewWithAuthority: async () => {
+        renewals++
 
-      return renewals === 1 ? renewedLease() : { outcome: 'lease-lost' }
+        return renewals === 1
+          ? { outcome: 'renewed', leaseExpiresAt: new Date(Date.now() + 60_000) }
+          : { outcome: 'lease-lost' }
+      },
     })
 
     const { clans, revoked } = createClanStore()
@@ -247,7 +209,9 @@ describe('clan refresh job', () => {
     const leaseExpiresAt = new Date(Date.now() + 60_000)
     const steps: string[] = []
 
-    const { queue, committed, completions } = createQueueSpy(lease, () => ({ outcome: 'renewed', leaseExpiresAt }))
+    const { queue, committed, completions } = createQueueSpy(lease, {
+      renewWithAuthority: async () => ({ outcome: 'renewed', leaseExpiresAt }),
+    })
 
     const { clans, prepared } = createClanStore()
 

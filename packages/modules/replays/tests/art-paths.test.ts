@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { parseArtPath, verifyArtFile } from '../art-paths'
-import { MAX_ART_FILE_BYTES } from '../limits'
+import { parseArtPath, verifyArtFile } from '../domain/art/art-paths'
+import { MAX_ART_FILE_BYTES } from '../domain/limits'
 
 const groupName = 'a'.repeat(32)
 

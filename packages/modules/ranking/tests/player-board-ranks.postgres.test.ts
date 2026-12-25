@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import { leaderboardPageSize } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -8,20 +7,16 @@ import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { leaderboardSourcePageSize } from '../domain/leaderboard-source'
 import { rankingModule, readPlayerBoardRanks } from '../index'
+import type { Listed } from './day-board-fixtures'
+import { publishGeneration } from './day-board-fixtures'
 
-type Mode = '1v1' | 'solo2v2'
 type Region = 'EU' | 'US-E' | 'SEA'
 type Scope = 'all' | Region
-type Listed = { id: number; region: Region; rating: number; wins: number; sourceRank?: number }
-type Generation = { mode: Mode; windowAt: Date; isFinalized?: boolean; boards: Partial<Record<Scope, Listed[]>> }
 
 const internalCaller = { context: { isInternalCaller: true } }
 
-const identityKinds: Record<Mode, string> = { '1v1': 'one-vs-one-player', solo2v2: 'solo-two-vs-two-player' }
-
 // every generation here is scanned one page deep, so a board whose last row has this rank was filled by the scan
-const scannedPages = 1
-const fullScanRows = scannedPages * leaderboardSourcePageSize
+const fullScanRows = leaderboardSourcePageSize
 
 // the block brawlhalla lists first on the EU board, by rating, some of it far below the rest of the board
 const anna: Listed = { id: 201, region: 'EU', rating: 2_700, wins: 40 }
@@ -31,6 +26,9 @@ const atCutOff: Listed = { id: 204, region: 'EU', rating: 2_110, wins: 45 }
 const faded: Listed = { id: 205, region: 'EU', rating: 2_050, wins: 20 }
 const fallen: Listed = { id: 206, region: 'EU', rating: 1_900, wins: 20 }
 const europeFirstBlock = [anna, bram, cleo, atCutOff, faded, fallen]
+
+// far from every rating here, so a read of the peak instead of the rating shows
+const peakRating = 3_000
 
 const visitorRank = 20
 
@@ -117,84 +115,37 @@ const boardsWithBramOnTop: Partial<Record<Scope, Listed[]>> = {
 
 let database: TestDatabase
 
-function boardRow(snapshotId: string, mode: Mode, listed: Listed, index: number) {
-  return {
-    snapshot_id: snapshotId,
-    mode,
-    ordinal: index + 1,
-    standing: index + 1,
-    source_rank: listed.sourceRank ?? index + 1,
-    identity_kind: identityKinds[mode],
-    player_one_id: listed.id,
-    player_one_name: `Captured ${listed.id}`,
-    player_two_id: null,
-    player_two_name: null,
-    region: listed.region,
-    rating: listed.rating,
-    peak_rating: 3_000,
-    wins: listed.wins,
-    losses: 10,
-    tier: 'Diamond',
-  }
-}
-
-async function publishBoard(generationId: string, mode: Mode, scope: Scope, board: Listed[]) {
-  const snapshotId = randomUUID()
-  const rows = board.map((listed, index) => boardRow(snapshotId, mode, listed, index))
-  const sql = database.sql
-
-  await sql`
-    INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-    VALUES (${snapshotId}, ${generationId}, ${mode}, ${scope}, ${rows.length})
-  `
-
-  await sql`INSERT INTO rankings.snapshot_rows ${sql(rows)}`
-}
-
-async function publishGeneration({ mode, windowAt, isFinalized = true, boards }: Generation) {
-  const generationId = randomUUID()
-  const provenance = { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 2, pageDepth: scannedPages }
-  const nextPublicationAt = new Date(windowAt.getTime() + 15 * 60 * 1000)
-  const sql = database.sql
-
-  await sql`
-    INSERT INTO rankings.generations
-      (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-       expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-    VALUES (${generationId}, ${randomUUID()}, ${`board-ranks-test:${randomUUID()}`}, ${mode}, ${windowAt},
-      ${windowAt}, ${nextPublicationAt}, ${scannedPages}, 'brawlhalla-v1-ranked-leaderboard', 2, false,
-      ${sql.json(provenance)})
-  `
-
-  for (const [scope, board] of Object.entries(boards) as Array<[Scope, Listed[]]>) {
-    await publishBoard(generationId, mode, scope, board)
-  }
-
-  if (!isFinalized) {
-    return
-  }
-
-  await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
-}
-
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'player_board_ranks',
     modules: [...playerTestModules, rankingModule],
   })
 
-  await publishGeneration({ mode: '1v1', windowAt: new Date('2026-11-09T11:30:00.000Z'), boards: boardsWithBramOnTop })
-  await publishGeneration({ mode: '1v1', windowAt: new Date('2026-11-09T12:00:00.000Z'), boards: latestBoards })
+  await publishGeneration(database, {
+    mode: '1v1',
+    peakRating,
+    windowAt: new Date('2026-11-09T11:30:00.000Z'),
+    boards: boardsWithBramOnTop,
+  })
+
+  await publishGeneration(database, {
+    mode: '1v1',
+    peakRating,
+    windowAt: new Date('2026-11-09T12:00:00.000Z'),
+    boards: latestBoards,
+  })
 
   // both are newer than the latest published 1v1 boards, and neither may be read
-  await publishGeneration({
+  await publishGeneration(database, {
     mode: 'solo2v2',
+    peakRating,
     windowAt: new Date('2026-11-09T12:10:00.000Z'),
     boards: boardsWithBramOnTop,
   })
 
-  await publishGeneration({
+  await publishGeneration(database, {
     mode: '1v1',
+    peakRating,
     windowAt: new Date('2026-11-09T12:30:00.000Z'),
     isFinalized: false,
     boards: boardsWithBramOnTop,

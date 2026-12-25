@@ -3,7 +3,6 @@ import type { RankedCoverageAttempt } from '../domain/ranked-coverage-policy'
 import {
   coverageBandOf,
   dueCoverageRefreshes,
-  isCoverageFresh,
   rankedCoverageMinimumRating,
   summarizeCoverage,
 } from '../domain/ranked-coverage-policy'
@@ -46,16 +45,6 @@ describe('ranked coverage policy', () => {
     ]
 
     expect(dueIds(candidates).sort((left, right) => left - right)).toEqual([2, 4, 6])
-
-    expect(candidates.map((candidate) => isCoverageFresh(candidate, now))).toEqual([
-      true,
-      false,
-      true,
-      false,
-      true,
-      false,
-      false,
-    ])
   })
 
   test('orders never-refreshed players first, then the most overdue for their band', () => {

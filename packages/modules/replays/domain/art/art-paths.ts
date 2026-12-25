@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { MAX_ART_FILE_BYTES } from './limits'
+import { MAX_ART_FILE_BYTES } from '../limits'
 
 // the files the replay worker may put in the public art bucket, as the brawlhalla-anims export names them. art groups
 // (pre-drawn sets among them) and map files are named by a fingerprint of their inputs, so only their shape can be

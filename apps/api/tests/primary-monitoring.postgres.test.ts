@@ -206,7 +206,12 @@ describe('Primary Player monitoring', () => {
 
     expect(executions.filter(Boolean)).toHaveLength(1)
     expect({ rankedCalls, careerCalls }).toEqual({ rankedCalls: 1, careerCalls: 1 })
-    expect((await sourceAdmission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
+
+    expect((await sourceAdmission.inspectCurrentUsage()).domains).toEqual([
+      { domain: 'brawlhalla-v0', used: 2, limit: 180 },
+      { domain: 'brawlhalla-v1', used: 0, limit: 180 },
+    ])
+
     const rankedProfile = await rankedPlayers.byId(brawlhallaId)
     const careerProfile = await careerPlayers.byId(brawlhallaId)
 

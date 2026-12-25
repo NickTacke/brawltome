@@ -2,20 +2,17 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import postgres from 'postgres'
+import { searchPlayers } from '../db/search-players'
 
 let database: TestDatabase
-let connectionString = ''
 
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'discovery_player_search',
     modules: [queueModule, discoveryModule],
   })
-
-  connectionString = database.connectionString
 }, 20_000)
 
 afterAll(async () => {
@@ -68,63 +65,33 @@ describe('Discovery player search', () => {
     await expect(playerResults(discovery, ' team|alpha ')).resolves.toEqual([
       expect.objectContaining({ brawlhallaId: 90, name: 'Team | Alpha Prime' }),
     ])
+  })
 
-    const explain = postgres(connectionString, { max: 1 })
+  test('finds names by the prefix index on the generic plan', async () => {
+    const discovery = createPostgresDiscovery(database)
 
-    try {
-      const [generation] = await explain<Array<{ generation_id: string }>>`
-        SELECT generation_id FROM discovery.generations WHERE entity_kind = 'player' AND active
-      `
+    await discovery.rebuildPlayers({ sourceVersion: 1, facts: [fact(40, 'Alpha', 1800, 10)] })
 
-      await explain`
-        INSERT INTO discovery.terms
-          (entity_kind, generation_id, entity_id, term_kind, display_term, normalized_term,
-           canonical_name, view_count)
-        SELECT 'player', ${generation.generation_id}, 100000 + value, 'canonical',
-               'Noise ' || value, 'noise ' || lpad(value::text, 6, '0'),
-               'Noise ' || value, 0
-        FROM generate_series(1, 30000) AS value
-      `
+    await database.sql`
+      INSERT INTO discovery.terms
+        (entity_kind, generation_id, entity_id, term_kind, display_term, normalized_term, canonical_name, view_count)
+      SELECT 'player', generation_id, 100000 + value, 'canonical',
+             'Noise ' || value, 'noise ' || lpad(value::text, 6, '0'), 'Noise ' || value, 0
+      FROM discovery.generations, generate_series(1, 30000) AS value
+      WHERE entity_kind = 'player' AND active
+    `
 
-      await explain`ANALYZE discovery.terms`
+    await database.sql`ANALYZE discovery.terms`
 
-      const plan = await explain`
-        EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
-        WITH candidates AS (
-          SELECT term.*,
-                 term.normalized_term = 'alpha' COLLATE "C" AND term.term_kind <> 'word' AS exact_match,
-                 CASE WHEN term.term_kind = 'word' THEN 1 ELSE 0 END AS word_rank,
-                 CASE WHEN term.term_kind = 'alias' THEN 1 ELSE 0 END AS alias_rank,
-                 CASE term.term_kind WHEN 'canonical' THEN 0 WHEN 'segment' THEN 1 WHEN 'alias' THEN 2 ELSE 3 END
-                   AS stable_term_rank
-          FROM discovery.terms term
-          JOIN discovery.generations generation
-            ON generation.entity_kind = term.entity_kind
-           AND generation.generation_id = term.generation_id AND generation.active
-          WHERE term.entity_kind = 'player'
-            AND term.normalized_term >= 'alpha' COLLATE "C"
-            AND term.normalized_term < ${'alpha\u{10ffff}'} COLLATE "C"
-        ), winners AS (
-          SELECT DISTINCT ON (entity_id) *
-          FROM candidates
-          ORDER BY entity_id, alias_rank, exact_match DESC, word_rank, stable_term_rank,
-                   normalized_term, display_term
-        )
-        SELECT entity_id, canonical_name, region, rating, view_count,
-               best_legend_name_key, term_kind, display_term
-        FROM winners
-        ORDER BY alias_rank, exact_match DESC, word_rank, (rating IS NULL),
-                 (best_legend_name_key IS NULL), rating DESC NULLS LAST, view_count DESC, entity_id
-        LIMIT 40
-      `
+    const [statement, ...others] = await captureStatements(database.connectionString, (client) =>
+      searchPlayers(client.sql, 'alpha'),
+    )
 
-      const serializedPlan = JSON.stringify(plan)
+    expect(others).toEqual([])
+    const nodes = await genericPlanNodes(database.sql, statement)
 
-      expect(serializedPlan).toContain('discovery_terms_prefix')
-      expect(serializedPlan).not.toContain('Seq Scan on terms')
-    } finally {
-      await explain.end()
-    }
+    expect(nodes.flatMap((node) => node['Index Name'] ?? [])).toContain('discovery_terms_prefix')
+    expect(nodes.filter((node) => node['Node Type'] === 'Seq Scan' && node['Relation Name'] === 'terms')).toEqual([])
   })
 
   test('places available players with best legends ahead of missing legends and unavailable ratings', async () => {

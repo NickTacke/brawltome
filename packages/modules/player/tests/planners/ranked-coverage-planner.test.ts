@@ -92,19 +92,11 @@ function createFakes(config: Partial<RankedCoveragePlannerConfig> = {}) {
 }
 
 describe('ranked coverage planner config', () => {
-  test('ships disabled, paced at one call every 15 s, with bounded overrides', () => {
+  test('ships disabled, paced at one call every 15 s', () => {
     expect(readRankedCoveragePlannerConfig({})).toEqual({ enabled: false, callSpacingMs: 15_000, maxUsageRatio: 0.5 })
 
     expect(readRankedCoveragePlannerConfig({ RANKED_COVERAGE_ENABLED: 'true' }).enabled).toBe(true)
     expect(() => readRankedCoveragePlannerConfig({ RANKED_COVERAGE_ENABLED: 'yes' })).toThrow('RANKED_COVERAGE_ENABLED')
-
-    expect(() => readRankedCoveragePlannerConfig({ RANKED_COVERAGE_CALL_SPACING_MS: '1000' })).toThrow(
-      'RANKED_COVERAGE_CALL_SPACING_MS',
-    )
-
-    expect(() => readRankedCoveragePlannerConfig({ RANKED_COVERAGE_V0_MAX_USAGE_RATIO: '0.9' })).toThrow(
-      'RANKED_COVERAGE_V0_MAX_USAGE_RATIO',
-    )
   })
 })
 

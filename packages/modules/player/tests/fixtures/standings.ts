@@ -45,6 +45,22 @@ export async function insertSeasonStarts(sql: Sql, firstId = 900_000) {
   }
 }
 
+// thirty players with 40 games before the reset and 2 after it, which is how a season start is found
+export async function insertReset(sql: Sql, { before, after }: { before: string; after: string }) {
+  await sql`
+    INSERT INTO players.ranked_profiles
+      (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
+    SELECT id, 'Reset Player', ${after}, ${after}, 'EU', 1500, 1500, 'Gold 1', 1, 2
+    FROM generate_series(1000, 1029) id
+  `
+
+  await sql`
+    INSERT INTO players.ranked_rating_history (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at)
+    SELECT id, 1500, 1500, 'Gold 1', 1, games, recorded_at::timestamptz
+    FROM generate_series(1000, 1029) id, (VALUES (40, ${before}), (2, ${after})) AS points (games, recorded_at)
+  `
+}
+
 // what the ladder scans and the deep crawl write
 export function ladderWriter(database: Database) {
   const ladders = createPostgresLeaderboardRanked(database)

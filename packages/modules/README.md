@@ -59,8 +59,8 @@ another one:
 A module that hasn't been rebuilt keeps its old layout, arranged the way it grew.
 
 - `request-admission` still has its old layout.
-- `replays` keeps most of its files next to `index.ts`. What the public API's clients sent is on the new layout, in
-  `db/clients/`.
+- `replays` has its rules in `domain/`, but keeps most of the files that query next to `index.ts`. What the public API's
+  clients sent is on the new layout, in `db/clients/`.
 - `match-insights` keeps its code in `src/`, and `analytics` keeps its rules in `visits/`.
 
 ## Adding a background job
