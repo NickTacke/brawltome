@@ -1,9 +1,9 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { replayKey } from './keys'
-import { FILE_GRACE_DAYS } from './limits'
+import { replayKey } from './domain/keys'
+import { FILE_GRACE_DAYS } from './domain/limits'
+import { comparePatchesNewestFirst } from './domain/patches'
 import { deleteLineAndCopies } from './line-copies'
 import type { ReplaysDeps } from './model'
-import { comparePatchesNewestFirst } from './patches'
 
 // replay files live as long as their patch's game folder lives on the replay vm. the worker's claims say which
 // patches it runs, and they start this cleanup; with no claims (the worker is down) nothing is ever deleted

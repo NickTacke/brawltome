@@ -47,10 +47,10 @@ The `replays` schema, made by `migrations/`. The main tables:
 
 A match's art is stored in two parts. Files other matches can share (sheets, map files, sets and the objects' art
 groups) are single objects in the art bucket, listed in `art_files`. What only that match draws with (its manifest, the
-art groups cut down for it and its animation packs, about 40 files) is one object, an art pack (`art-pack.ts`), so a
-match costs one write and can be deleted on its own. `matches.art_manifest_key` names the pack, or the manifest of art
-drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the api's `/match-art` route, and
-`artAddressesOf` gives the addresses for both kinds.
+art groups cut down for it and its animation packs, about 40 files) is one object, an art pack
+(`domain/art/art-pack.ts`), so a match costs one write and can be deleted on its own. `matches.art_manifest_key` names
+the pack, or the manifest of art drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the
+api's `/match-art` route, and `artAddressesOf` gives the addresses for both kinds.
 
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
@@ -157,7 +157,7 @@ after the key is checked.
 
 The result is trimmed on each read. The timeline has every player's and game object's state, animations and looks. It
 takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
-extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes up one whenever it keeps something new.
+extract. Its trim (`REPLAY_TIMELINE_TRIM` in `domain/keys.ts`) goes up one whenever it keeps something new.
 
 For a public key, `readPublicParseArt` puts new art last in the queue, and queues none past the shared daily total. Art
 counts for the day it was asked for, also once a visitor moved it up.
@@ -194,7 +194,7 @@ on working and it can still hide what it sent.
   by the app.
 - `readPatchNotes`, which reads the newest patch notes from Brawlhalla's news feed. The app hands it to
   `createReplayJobs`, and tests hand in their own.
-- `ObjectStore` (`object-store.ts`), the port a bucket fills. Tests get a store in memory from
+- `ObjectStore` (`domain/object-store.ts`), the port a bucket fills. Tests get a store in memory from
   `createMemoryObjectStore` in `@brawltome/replays/testing`, which only test files may import.
 
 ## What it needs

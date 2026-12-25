@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib'
+import { readJson } from '../json'
+import { MAX_ART_FILE_BYTES, MAX_ART_PACK_FILES, MAX_ART_PACK_UNZIPPED_BYTES } from '../limits'
 import { parseArtPath, verifyArtFile } from './art-paths'
-import { readJson } from './json'
-import { MAX_ART_FILE_BYTES, MAX_ART_PACK_FILES, MAX_ART_PACK_UNZIPPED_BYTES } from './limits'
 
 // the files only one match draws with, in one object: its manifest, the art groups cut down for it and its animation
 // packs. about forty single objects a match would cost more to write than to keep. files other matches share, such as
