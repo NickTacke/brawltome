@@ -9,10 +9,14 @@ export type Filmed = { recording: Recording; art: GameArt }
 export function createReel(screen: Screen, onLit: (inputs: readonly number[]) => void) {
   let isReady = false
   let isHeld = false
-  let startedAt: number | null = null
+  // how far into the recording it is, at the game's own speed
+  let playedMs = 0
+  // the picture before, or null at the start
+  let beforeMs: number | null = null
 
   const rewind = () => {
-    startedAt = isReady && !isHeld ? performance.now() : null
+    playedMs = 0
+    beforeMs = null
     screen.cut()
   }
 
@@ -31,17 +35,22 @@ export function createReel(screen: Screen, onLit: (inputs: readonly number[]) =>
       isHeld = false
       rewind()
     },
-    show: ({ recording, art }: Filmed, nowMs: number) => {
-      const elapsedMs = startedAt === null ? 0 : nowMs - startedAt
+    show: ({ recording, art }: Filmed, nowMs: number, speed: number) => {
+      const isRunning = isReady && !isHeld
 
-      if (recording.isOver(elapsedMs)) {
-        startedAt = nowMs
+      if (isRunning) {
+        playedMs += beforeMs === null ? 0 : (nowMs - beforeMs) * speed
+        beforeMs = nowMs
+      }
+
+      if (recording.isOver(playedMs)) {
+        playedMs = 0
         screen.cut()
       }
 
-      screen.show(recording.at(elapsedMs), art.art, nowMs)
+      screen.show(recording.at(playedMs), art.art, nowMs)
 
-      const pressed = startedAt === null ? -1 : recording.pressAt(elapsedMs)
+      const pressed = isRunning ? recording.pressAt(playedMs) : -1
 
       onLit(pressed === -1 ? [] : [pressed])
     },

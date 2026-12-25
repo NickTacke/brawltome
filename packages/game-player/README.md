@@ -52,7 +52,7 @@ early from late.
 | `isPreloaded` | loads the game's files, about 21 MB, once the player shows something, so the first click starts sooner. Off by default, and never on a phone or for who asked their browser to save data |
 | `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X, C and V, and a controller, always work too |
 | `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |
-| `speed` | 1 is the game's own speed |
+| `speed` | 1 is the game's own speed. The recording and its lit keys follow it too, from where they are |
 | `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
 | `onString`, `onVerdict`, `onError` | every hit with the string it is part of, how a try at the combo went, and what failed |
 | `children` | a page's own controls for the player. A click on them keeps the game going, and what is typed in a text field isn't for the game. A list is for the mouse, as the game has the keys |

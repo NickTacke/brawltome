@@ -178,10 +178,11 @@ export class Player {
       return
     }
 
-    const moment = this.live?.picture(nowMs, this.options.settings().speed)
+    const { speed } = this.options.settings()
+    const moment = this.live?.picture(nowMs, speed)
 
     if (!moment) {
-      this.reel.show(this.shown, nowMs)
+      this.reel.show(this.shown, nowMs, speed)
 
       return
     }
