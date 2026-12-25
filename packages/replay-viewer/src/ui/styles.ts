@@ -337,7 +337,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-save-video .btv-save-choice { padding: 6px; }
 .btv-save-picture { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; background: var(--btv-line); }
 .btv-save-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-decoration: none; }
-.btv-choice.btv-save-row { padding: 0 6px; }
+.btv-choice.btv-save-row { width: 100%; padding: 0 6px; }
 /* what is about the moment stands under the clip, and what is about the whole match under the match */
 .btv-save-rows { display: grid; }
 .btv-save-videos + .btv-save-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
