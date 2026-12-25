@@ -17,7 +17,7 @@ const season42End = '2026-12-15T12:00:00Z'
 let database: TestDatabase
 let nextId = 1
 
-type Reading = { at: string; rating: number; wins?: number; isImported?: boolean }
+type Reading = { at: string; rating: number; wins?: number; games?: number; isImported?: boolean }
 
 async function addPlayer(profileRegion: string, readings: Reading[]): Promise<number> {
   const id = nextId
@@ -30,7 +30,7 @@ async function addPlayer(profileRegion: string, readings: Reading[]): Promise<nu
     VALUES (${id}, 'Player', now(), now(), ${profileRegion}, 2300, 2300, 'Diamond', 9, 22)
   `
 
-  for (const { at, rating, wins = 100, isImported = false } of readings) {
+  for (const { at, rating, wins = 100, games = 200, isImported = false } of readings) {
     const sourceOrder = isImported ? id : null
 
     await database.sql`
@@ -38,7 +38,7 @@ async function addPlayer(profileRegion: string, readings: Reading[]): Promise<nu
         (brawlhalla_id, rating, peak_rating, tier, wins, games, recorded_at, history_source, legacy_source_key,
          source_order)
       VALUES
-        (${id}, ${rating}, ${rating}, 'Diamond', ${wins}, 200, ${at},
+        (${id}, ${rating}, ${rating}, 'Diamond', ${wins}, ${games}, ${at},
          ${isImported ? 'v2-legacy' : 'v0-player-snapshot'}, ${isImported ? String(id) : null}, ${sourceOrder})
     `
   }
@@ -88,9 +88,17 @@ beforeAll(async () => {
   })
 
   players.onTheLine = await addPlayer('US-E', [
-    { at: '2026-12-01T12:00:00Z', rating: 2700 },
+    { at: '2026-12-01T12:00:00Z', rating: 2700, games: 199 },
     { at: season42End, rating: 2504 },
+    { at: '2026-12-16T14:00:00Z', rating: 2700 },
     { at: '2026-12-20T12:00:00Z', rating: 2700 },
+  ])
+
+  await addLadderStanding(players.onTheLine, 'US-E', '2026-12-20T12:00:00Z')
+
+  players.seenAgain = await addPlayer('US-E', [
+    { at: '2026-09-01T12:00:00Z', rating: 2561, isImported: true },
+    { at: '2026-09-20T12:00:00Z', rating: 2561 },
   ])
 
   players.underTheLine = await addPlayer('US-E', [{ at: season42End, rating: 2503 }])
@@ -117,8 +125,12 @@ afterAll(async () => {
 }, 20_000)
 
 describe('players 0028 marks who ended a season as Valhallan', () => {
-  test('on their last reading of it', async () => {
-    expect(await tiersOf(players.onTheLine)).toEqual(['Diamond', 'Valhallan', 'Diamond'])
+  test('on their last reading of it, also once they play the next one', async () => {
+    expect(await tiersOf(players.onTheLine)).toEqual(['Diamond', 'Valhallan', 'Diamond', 'Diamond'])
+  })
+
+  test('and on every other reading of that last game', async () => {
+    expect(await tiersOf(players.seenAgain)).toEqual(['Valhallan', 'Valhallan'])
   })
 
   test('from the line of that season up, with 100 wins', async () => {

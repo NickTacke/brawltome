@@ -2,13 +2,16 @@
 // game gives the rank to the best of each region with 100 wins, so whoever ended above the best Diamond had it.
 //
 // that line is known for two seasons: 39 from the final boards, 42 from the ladder's last week. 40 and 41 use the one of
-// season 39, the higher of the two everywhere, so nobody gets a rank they didn't have. whoever is still on the ladder of
-// season 42 already has the right one there. for the others the region is the profile's or the ladder's, and the higher
-// line where the two differ. on the season 42 ladder this finds 168 of 215 Valhallans and names 1 other; the missing
-// ones had dropped under the line again.
+// season 39, the higher of the two everywhere. whoever is still on the ladder of season 42 already has the right rank
+// there.
 //
-// only the last reading of a season changes, like in season 39. imported history can't be changed, so its trigger is off
-// for these rows and back on in the same transaction
+// it stays an estimate, because only today's regions are known: the profile's and the ladder's, with the higher line where
+// they differ. on the season 42 ladder it finds 168 of 215 Valhallans and names 1 other; the missing ones had dropped
+// under the line again.
+//
+// only the last reading of a season changes, like in season 39, with any other of the same games. the two hours a reset
+// takes are left out, their readings can be of either season. imported history can't be changed, so its trigger is off for
+// these rows and back on in the same transaction
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE players.ranked_rating_history DISABLE TRIGGER players_legacy_history_immutable;
@@ -33,7 +36,7 @@ lowest_valhallan (region, season_39_rating, season_42_rating) AS (
 ),
 final_reading AS (
   SELECT DISTINCT ON (season.season, history.brawlhalla_id)
-    season.season, history.id, history.brawlhalla_id, history.rating, history.wins
+    season.*, history.brawlhalla_id, history.rating, history.wins, history.games
   FROM season
   JOIN players.ranked_rating_history history
     ON history.recorded_at >= season.starts_at AND history.recorded_at < season.ends_at
@@ -49,7 +52,10 @@ CROSS JOIN LATERAL (
   FROM lowest_valhallan
   WHERE region IN (profile.region, observation.region)
 ) lowest
-WHERE history.id = final.id
+WHERE history.brawlhalla_id = final.brawlhalla_id
+  AND history.games = final.games
+  AND history.recorded_at >= final.starts_at
+  AND history.recorded_at < final.ends_at
   AND final.wins >= 100
   AND final.rating >= lowest.rating
   AND NOT (
@@ -69,6 +75,6 @@ ALTER TABLE players.ranked_rating_history ENABLE TRIGGER players_legacy_history_
 export const markPastValhallans = {
   identity: 'players/0028',
   predecessor: 'players/0027',
-  checksum: 'b049b0fd6bbb3ef7e269476bdd20d7531efc67258b03f2ace79a5116f0cd9819',
+  checksum: '2bd3755dbb61c51513bd73a4efee2e37f617b8af5af4590434f38bcf3856a136',
   sql,
 } as const
