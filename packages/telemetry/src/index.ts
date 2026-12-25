@@ -198,8 +198,11 @@ const failureCategory = [
 
 const analyticsSource = ['bar', 'palette'] as const
 
-// the operation metrics take their kind label values from the app, which knows its job contracts
-const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<MetricName, MetricDefinition>> => ({
+// the app passes the operation kinds and planner names, because it knows its job contracts and planners
+const buildMetricsCatalog = (
+  operationKind: readonly string[],
+  plannerNames: readonly string[],
+): Readonly<Record<MetricName, MetricDefinition>> => ({
   http_server_requests_total: {
     kind: 'counter',
     help: 'Completed HTTP requests',
@@ -283,19 +286,7 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
   worker_planner_failures_total: {
     kind: 'counter',
     help: 'Worker planner passes that threw, so only that planner skipped its tick',
-    labels: {
-      planner: [
-        'interactive-admissions',
-        'primary-monitoring',
-        'discovery',
-        'player-name-verification',
-        'freshness',
-        'leaderboard-schedules',
-        'hourly-games',
-        'ladder-days',
-        'operation-retention',
-      ],
-    },
+    labels: { planner: [...plannerNames, 'other'] },
     unknownAsOther: ['planner'],
   },
   source_calls_total: { kind: 'counter', help: 'External source calls', labels: { domain: sourceDomain, outcome } },
@@ -528,6 +519,13 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
 const forbiddenAttribute =
   /(?:authorization|cookie|token|secret|password|api[_-]?key|payload|body|headers?|url|ip|useragent|user_agent)/i
 
+// 'skipped' only holds 'ip' by accident; any other name that matches stays dropped, which is the safe side
+function isForbiddenAttribute(name: string): boolean {
+  const remainder = name.replaceAll(/[A-Z]?[a-z]+/g, (word) => (word.toLowerCase() === 'skipped' ? '_' : word))
+
+  return forbiddenAttribute.test(remainder)
+}
+
 const secretValue = /(?:bearer\s+\S+|(?:token|secret|password|api[_-]?key)\s*[=:]\s*\S+)/gi
 
 function randomHex(bytes: number): string {
@@ -561,7 +559,7 @@ function normalizeAttributes(attributes?: TelemetryAttributes): Readonly<Record<
       break
     }
 
-    if (forbiddenAttribute.test(key)) {
+    if (isForbiddenAttribute(key)) {
       continue
     }
 
@@ -673,6 +671,17 @@ function labelsKey(labels: MetricLabels): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
     .join(',')
+}
+
+// without an 'other' value the folded label is invalid, and the sample is dropped without a trace
+function checkFoldedLabels(catalog: Readonly<Record<string, MetricDefinition>>): void {
+  for (const [name, definition] of Object.entries(catalog)) {
+    for (const key of definition.unknownAsOther ?? []) {
+      if (!definition.labels[key]?.includes('other')) {
+        throw new Error(`metric ${name}: label ${key} counts unknown values as 'other' but doesn't list it`)
+      }
+    }
+  }
 }
 
 function foldUnknownLabels(definition: MetricDefinition, labels: MetricLabels): MetricLabels {
@@ -907,6 +916,7 @@ export function createTelemetry(options: {
   capacity?: number
   maxSeriesPerMetric?: number
   operationKinds?: readonly string[]
+  plannerNames?: readonly string[]
   drainIntervalMs?: number
   exportTimeoutMs?: number
   sampleRate?: number
@@ -922,7 +932,10 @@ export function createTelemetry(options: {
   }
 }) {
   const capacity = Math.max(1, Math.min(options.capacity ?? 1000, 10_000))
-  const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [])
+  const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [], options.plannerNames ?? [])
+
+  checkFoldedLabels(metricsCatalog)
+
   // operation_dead_letters keeps a series per kind in every work class, 130 with the api's 19 kinds and the cohorts
   const maxSeries = Math.max(1, Math.min(options.maxSeriesPerMetric ?? 256, 1024))
   const drainIntervalMs = Math.max(0, Math.min(options.drainIntervalMs ?? 1000, 60_000))

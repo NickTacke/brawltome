@@ -123,6 +123,12 @@ export function pointsAt(match: Match, slot: number, step: number): number | und
   }
 
   const count = countOf(match, slot)
+  const counted = count.at(-1)?.[1] ?? 0
 
-  return isByTheseRules(count.at(-1)?.[1] ?? 0, final) ? Math.min(valueAt(count, step) ?? 0, final) : undefined
+  if (!isByTheseRules(counted, final)) {
+    return undefined
+  }
+
+  // stretched to end on the game's number, so nobody stands ahead until the last step only for being counted better
+  return counted === 0 ? 0 : Math.round(((valueAt(count, step) ?? 0) * final) / counted)
 }

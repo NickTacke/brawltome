@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { GamePlayer } from '../src/GamePlayer'
+import { FakeWorker } from './support/fake-worker'
 
 type Answering = (url: string) => Promise<Response>
 
@@ -30,10 +31,8 @@ function swapGlobal(name: string, value: unknown): void {
   })
 }
 
-class IdleWorker extends EventTarget {
-  postMessage = () => {}
-  terminate = () => {}
-}
+let workers: FakeWorker[] = []
+let comeIntoView: () => void
 
 beforeAll(() => {
   GlobalRegistrator.register({ url: 'http://site.test/' })
@@ -47,8 +46,19 @@ beforeEach(() => {
   isPhone = false
   answering = never
   errors = []
+  workers = []
   swapGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  swapGlobal('Worker', IdleWorker)
+
+  swapGlobal(
+    'Worker',
+    class extends FakeWorker {
+      constructor() {
+        super()
+        workers.push(this)
+      }
+    },
+  )
+
   swapGlobal('fetch', (url: string) => answering(url))
   swapGlobal('matchMedia', () => ({ matches: isPhone }))
 
@@ -57,6 +67,10 @@ beforeEach(() => {
     class {
       observe = () => {}
       disconnect = () => {}
+
+      constructor(see: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        comeIntoView = () => see([{ isIntersecting: true }])
+      }
     },
   )
 
@@ -133,6 +147,30 @@ test('a click plays, and a click elsewhere or escape gives the keys back', async
   })
 
   expect(stateNow()).toBe('watching')
+})
+
+test('the ring fills with the game', async () => {
+  const answerPercent = (percent: number) =>
+    act(async () => {
+      workers.at(-1)?.answer({ kind: 'loading', percent })
+      await Bun.sleep(60)
+    })
+
+  const leftToFill = () => Number(document.querySelector<SVGElement>('.btg-mark-arc')?.style.strokeDashoffset)
+
+  show('http://game.test/loading/')
+  comeIntoView()
+  await click('.btg-picture')
+  expect(leftToFill()).toBe(100)
+
+  await answerPercent(40)
+  expect(leftToFill()).toBe(66)
+
+  await answerPercent(100)
+  expect(leftToFill()).toBe(0)
+
+  await click('#elsewhere')
+  expect(leftToFill()).toBe(100)
 })
 
 test('a text field among the controls keeps its focus and its letters', async () => {

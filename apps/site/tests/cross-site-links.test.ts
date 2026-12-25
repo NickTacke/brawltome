@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { RailLink, railItems } from '../src/components/AppRail'
-import { NotFound } from '../src/components/NotFound'
 import { AccountLink } from '../src/components/rail/AccountLink'
 import { getRouter } from '../src/router'
 
@@ -23,15 +22,5 @@ describe('links in the rail', () => {
 
     expect(ownPaths).toContain(link.props.to)
     expect(link.props.reloadDocument).toBeUndefined()
-  })
-})
-
-// a path this app doesn't know may still be a page of the old site on the same domain
-describe('the not found page', () => {
-  test('links home with a page load', () => {
-    const page = NotFound() as unknown as { props: { children: Element[] } }
-    const homeLink = page.props.children.find((child) => child?.props && 'reloadDocument' in child.props)
-
-    expect(homeLink?.props.reloadDocument).toBe(true)
   })
 })

@@ -1,3 +1,4 @@
+import { MAX_REPLAYS_PER_UPLOAD } from './limits'
 import { matchInsightsSchema } from './match-insights'
 import { brawlhallaIdSchema } from './player-reference'
 import { replayArtStates } from './replay-art'
@@ -270,9 +271,6 @@ export const replayUploadResultSchema = z
   .object({ outcomes: z.array(replayUploadOutcomeSchema) })
   .strict()
   .meta({ id: 'ReplayUploadResult' })
-
-// one request carries at most this many files; the site sends a dropped batch in chunks of it
-export const MAX_REPLAYS_PER_UPLOAD = 20
 
 export const replayUploadInputSchema = z.object({
   files: z.array(z.file()).min(1).max(MAX_REPLAYS_PER_UPLOAD),
