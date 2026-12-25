@@ -470,6 +470,25 @@ describe('saving a video', () => {
     expect(place()).not.toBe(before)
   })
 
+  test('goes to a KO beside the part shown when the page answers a click on it', async () => {
+    const told: Array<Stretch | null> = []
+    const long = { ...timeline, endStep: 6250 }
+    const handle = await show({ timeline: long, onClipChange: (clip) => told.push(clip) })
+    const knockout = { fromStep: 1000, toStep: 1300 }
+
+    await pickClip()
+    await act(async () => handle.current?.setClip({ fromStep: 3000, toStep: 3300 }))
+    await pointer(end('Seek'), 'pointerdown', 300)
+
+    await act(async () => {
+      end('Seek')?.dispatchEvent(new PointerEvent('pointerup', { button: 0, pointerId: 1, bubbles: true }))
+      handle.current?.setClip(knockout)
+      await Bun.sleep(1)
+    })
+
+    expect(told.at(-1)).toEqual(knockout)
+  })
+
   test('can be dragged again after its handle went away under a finger', async () => {
     const told: Array<Stretch | null> = []
     const handle = await show({ onClipChange: (clip) => told.push(clip), onError: () => {} })
@@ -609,7 +628,7 @@ describe('saving a video', () => {
   })
 
   test('leaves Escape to a field, a dialog and another viewer, and keeps it from a dialog it sits in', async () => {
-    const pressed: string[] = []
+    const reached: string[] = []
 
     await show({ children: <input aria-label="Note" /> })
     await pickClip()
@@ -633,14 +652,20 @@ describe('saving a video', () => {
 
     expect(saveLine()).not.toBeNull()
 
-    const listen = () => pressed.push('page')
+    const listen = () => reached.push('page')
 
     document.addEventListener('keydown', listen)
+    await pressEscape(document.body)
+    expect(saveLine()).toBeNull()
+    expect(reached).toEqual(['page'])
+
+    container.setAttribute('role', 'dialog')
+    await pickClip()
     await pressEscape(document.body)
     document.removeEventListener('keydown', listen)
 
     expect(saveLine()).toBeNull()
-    expect(pressed).toEqual([])
+    expect(reached).toEqual(['page'])
   })
 
   test('closes an open menu before it lets go of a video that failed', async () => {

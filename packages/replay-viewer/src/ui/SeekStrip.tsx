@@ -27,8 +27,7 @@ function holdWhilePressed({ button, pointerId }: PointerEvent, video: SavedVideo
 
     window.removeEventListener('pointerup', onEnd, true)
     window.removeEventListener('pointercancel', onEnd, true)
-    // once what is under the pointer has read where on the line it was let go
-    setTimeout(() => video.release(pointerId))
+    video.release(pointerId)
   }
 
   video.hold(pointerId)

@@ -344,14 +344,18 @@ export function useSavedVideo(match: Match, art: ViewerArt | null, options: Save
     heldByRef.current.add(pointerId)
   }
 
-  const release = (pointerId: number) => {
+  const settle = () => {
     const { current: now } = stateRef
-
-    heldByRef.current.delete(pointerId)
 
     if (heldByRef.current.size === 0 && now.status === 'picking' && now.isHeld) {
       move(now.stretch)
     }
+  }
+
+  const release = (pointerId: number) => {
+    heldByRef.current.delete(pointerId)
+    // the line moves once what is under the pointer has read where it was let go
+    setTimeout(settle)
   }
 
   const slide = (bySteps: number) => {

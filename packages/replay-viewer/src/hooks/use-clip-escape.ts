@@ -5,7 +5,7 @@ import { isTypedInto } from './keyboard'
 import { useLatest } from './use-latest'
 
 // what closes on Escape by itself, or keeps a clip of its own
-const escapeOwners = '.btv, dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+const dialogs = 'dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
 const openMenu = '.btv-menu-button[aria-expanded="true"]'
 
 // whether something else on the page wants this Escape: a field, an open menu, another viewer, or a dialog the viewer
@@ -15,7 +15,7 @@ function isForAnother(target: Element | null, root: HTMLElement): boolean {
     return true
   }
 
-  const owner = target?.closest(escapeOwners)
+  const owner = target?.closest(`.btv, ${dialogs}`)
 
   return owner ? !owner.contains(root) : false
 }
@@ -38,10 +38,15 @@ export function useClipEscape(rootRef: RefObject<HTMLElement | null>, isPicking:
         return
       }
 
-      event.preventDefault()
-      event.stopPropagation()
+      const isInside = target instanceof HTMLElement && root.contains(target)
 
-      if (target instanceof HTMLElement && root.contains(target)) {
+      event.preventDefault()
+
+      if (isInside || root.closest(dialogs)) {
+        event.stopPropagation()
+      }
+
+      if (isInside) {
         pressKeepingFocus(target, cancelRef.current)
 
         return
