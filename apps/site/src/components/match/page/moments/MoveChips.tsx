@@ -1,4 +1,4 @@
-import { weaponImageUrl } from '../../modules/weapon-image'
+import { WeaponIcon } from '../../WeaponIcon'
 import { weaponLabel } from '../../weapon-label'
 import type { StoryHit } from '../match-story'
 import { actorColour } from '../replay/actor-colour'
@@ -64,7 +64,7 @@ export function MoveChips({ hits, attacker, landed = null, isHit, look = 'string
             style={{ background: fillOf(index, landed, isSought, colour) }}
           >
             {isNewWeapon ? (
-              <img src={weaponImageUrl(hit.weapon)} alt={weaponLabel(hit.weapon)} className="size-4 object-contain" />
+              <WeaponIcon weapon={hit.weapon} className="size-4" isDecorative={weaponLabel(hit.weapon) === hit.code} />
             ) : null}
             {hit.code}
           </span>

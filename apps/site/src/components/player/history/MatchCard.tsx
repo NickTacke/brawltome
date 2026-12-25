@@ -1,6 +1,6 @@
 import { slotColour } from '../../match/match-styles'
-import { weaponImageUrl } from '../../match/modules/weapon-image'
 import { insightCode } from '../../match/page/replay/cast-code'
+import { WeaponIcon } from '../../match/WeaponIcon'
 import type { Line } from '../../matches/list/line-of'
 import type { RowPlayer } from '../../matches/list/match-row-model'
 import { hoverCard, statLabel } from '../player-styles'
@@ -75,7 +75,7 @@ function StringRow({ string, colour }: { string: BestString; colour: string }) {
             className="flex h-6 items-center gap-1 px-1.5 text-[0.8125rem] leading-none font-semibold text-strong"
             style={{ backgroundColor: `color-mix(in oklab, ${colour} 32%, transparent)` }}
           >
-            {isNewWeapon && <img src={weaponImageUrl(weapon)} alt="" className="size-4 object-contain" />}
+            {isNewWeapon && <WeaponIcon weapon={weapon} className="size-4" isDecorative />}
             {code}
           </span>
         ))}

@@ -1,5 +1,5 @@
-import { weaponImageUrl } from '../../match/modules/weapon-image'
 import { insightCode } from '../../match/page/replay/cast-code'
+import { WeaponIcon } from '../../match/WeaponIcon'
 import type { RowPlayer } from './match-row-model'
 
 type ListString = NonNullable<RowPlayer['bestString']>
@@ -29,7 +29,7 @@ export function BestString({ string }: { string: ListString }) {
             key={place}
             className="flex h-6 items-center gap-1 bg-white/[0.09] px-1.5 text-[0.8125rem] leading-none font-semibold text-strong"
           >
-            {isNewWeapon ? <img src={weaponImageUrl(weapon)} alt="" className="size-4 object-contain" /> : null}
+            {isNewWeapon ? <WeaponIcon weapon={weapon} className="size-4" isDecorative /> : null}
             {code}
           </span>
         ))}
