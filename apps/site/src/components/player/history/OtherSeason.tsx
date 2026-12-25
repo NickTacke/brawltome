@@ -33,7 +33,8 @@ function reachUnderName(ratings: number[], scale: RatingScale, share: number): L
 
 type OnceItFitsProps = { ratings: number[]; scale: RatingScale; children: ReactNode }
 
-// the scale glides to make room for the other season, which until then would run out of the graph
+// the scale glides to make room for the other season, which until then would run out of the graph. it takes the ratings
+// as they were read, as the ones along the curve can be rounded to just outside the scale
 function OnceItFits({ ratings, scale, children }: OnceItFitsProps) {
   const isInside = Math.max(...ratings) <= scale.high && Math.min(...ratings) >= scale.low
 
@@ -95,7 +96,7 @@ export function OtherSeason({ line, team, scale }: OtherSeasonProps) {
 
   return (
     <span className="chart-label pointer-events-none absolute inset-0 z-10">
-      <OnceItFits ratings={ratings} scale={scale}>
+      <OnceItFits ratings={line.points.map(({ rating }) => rating)} scale={scale}>
         <Course ratings={ratings} scale={scale} />
         <OtherLabel reach={reachUnderName(ratings, scale, namedTeam ? nameShareWithTeam : nameShare)} team={namedTeam}>
           {line.title}

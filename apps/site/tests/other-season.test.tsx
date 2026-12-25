@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ChartLine } from '../src/components/player/history/chart-lines'
+import { scaleOf } from '../src/components/player/history/chart-scale'
 import { OtherSeason } from '../src/components/player/history/OtherSeason'
 import type { ChartPoint } from '../src/components/player/rating-seasons'
 import { seasonTotals } from '../src/components/player/rating-seasons'
@@ -69,5 +70,22 @@ describe('another season over the graph', () => {
     expect(markupOf(peakOnly, scaleBeforeGlide)).toContain('opacity-0')
     expect(markupOf(line)).not.toContain('opacity-0')
     expect(markupOf(peakOnly)).not.toContain('opacity-0')
+  })
+
+  test('shows a season that stood on the floor of a rank', () => {
+    const rankFloor = 1680
+
+    const shownCount = Array.from({ length: 40 }, (_, step) => step).filter((step) => {
+      const points = Array.from({ length: 14 }, (_, index) => {
+        const isOnFloor = index === 5 || index === 6
+        const rating = isOnFloor ? rankFloor : rankFloor + 40 + ((index * 37 + step * 13) % 120)
+
+        return chartPoint(`2026-11-${10 + index}T18:00:00.000Z`, index * (7 + step), rating)
+      })
+
+      return !markupOf(lineOf(points), scaleOf(points)).includes('opacity-0')
+    }).length
+
+    expect(shownCount).toBe(40)
   })
 })
