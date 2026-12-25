@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import type { Context } from '@opentelemetry/api'
+import { createContextKey, context as otelContext, trace as otelTrace, ROOT_CONTEXT } from '@opentelemetry/api'
 import type { Telemetry } from '../src/index'
 import {
   createJsonConsoleSink,
@@ -33,6 +35,10 @@ function recordEveryOperationMetric(telemetry: Telemetry, kind: string): void {
 }
 
 describe('telemetry foundation', () => {
+  afterEach(() => {
+    mock.restore()
+  })
+
   test('propagates deterministic request and trace context across asynchronous work', async () => {
     const sink = createMemorySink()
 
@@ -76,7 +82,11 @@ describe('telemetry foundation', () => {
 
     expect(parseTraceparent(`00-${'0'.repeat(32)}-${'1'.repeat(16)}-01`)).toBeNull()
 
-    expect(requestContextFromHeaders({ 'x-request-id': 'contains spaces', traceparent: 'bad' }, ids)).toEqual({
+    expect(
+      requestContextFromHeaders({ 'x-request-id': 'contains spaces', traceparent: 'bad' }, ids, {
+        acceptIncoming: true,
+      }),
+    ).toEqual({
       requestId: 'request-new',
       traceId: '1'.repeat(32),
       spanId: '2'.repeat(16),
@@ -453,7 +463,7 @@ describe('telemetry foundation', () => {
       }
     }
 
-    const successCases = [
+    const successCases: Array<{ name: string; options?: object; breakOpenTelemetry?: () => void }> = [
       {
         name: 'context setup',
         options: {
@@ -464,12 +474,10 @@ describe('telemetry foundation', () => {
       },
       {
         name: 'tracer acquisition',
-        options: {
-          openTelemetry: {
-            getTracer: () => {
-              throw new Error('acquisition failed')
-            },
-          },
+        breakOpenTelemetry: () => {
+          spyOn(otelTrace, 'getTracer').mockImplementation(() => {
+            throw new Error('acquisition failed')
+          })
         },
       },
       {
@@ -487,59 +495,48 @@ describe('telemetry foundation', () => {
       { name: 'end', options: { tracer: { startSpan: () => throwingSpan('end') } } },
       {
         name: 'active context',
-        options: {
-          tracer: { startSpan: () => throwingSpan() },
-          openTelemetry: {
-            active: () => {
-              throw new Error('active failed')
-            },
-          },
+        options: { tracer: { startSpan: () => throwingSpan() } },
+        breakOpenTelemetry: () => {
+          spyOn(otelContext, 'active').mockImplementation(() => {
+            throw new Error('active failed')
+          })
         },
       },
       {
         name: 'setSpan',
-        options: {
-          tracer: { startSpan: () => throwingSpan() },
-          openTelemetry: {
-            active: () => ({}) as never,
-            setSpan: () => {
-              throw new Error('set span failed')
-            },
-          },
+        options: { tracer: { startSpan: () => throwingSpan() } },
+        breakOpenTelemetry: () => {
+          spyOn(otelTrace, 'setSpan').mockImplementation(() => {
+            throw new Error('set span failed')
+          })
         },
       },
       {
         name: 'context.with before callback',
-        options: {
-          tracer: { startSpan: () => throwingSpan() },
-          openTelemetry: {
-            active: () => ({}) as never,
-            setSpan: (context: never) => context,
-            with: () => {
-              throw new Error('context failed')
-            },
-          },
+        options: { tracer: { startSpan: () => throwingSpan() } },
+        breakOpenTelemetry: () => {
+          spyOn(otelContext, 'with').mockImplementation(() => {
+            throw new Error('context failed')
+          })
         },
       },
       {
         name: 'context.with after callback',
-        options: {
-          tracer: { startSpan: () => throwingSpan() },
-          openTelemetry: {
-            active: () => ({}) as never,
-            setSpan: (context: never) => context,
-            with: (_context: never, activeWork: () => Promise<unknown>) => {
-              void activeWork()
-              throw new Error('context failed after callback')
-            },
-          },
+        options: { tracer: { startSpan: () => throwingSpan() } },
+        breakOpenTelemetry: () => {
+          spyOn(otelContext, 'with').mockImplementation((_context, activeWork, _receiver, ...args) => {
+            void activeWork(...args)
+            throw new Error('context failed after callback')
+          })
         },
       },
     ]
 
     for (const testCase of successCases) {
+      testCase.breakOpenTelemetry?.()
+
       let calls = 0
-      const telemetry = createTelemetry({ service: 'test', drainIntervalMs: 0, ...testCase.options } as never)
+      const telemetry = createTelemetry({ service: 'test', drainIntervalMs: 0, ...testCase.options })
 
       await expect(
         telemetry.trace(testCase.name, {}, async () => {
@@ -550,6 +547,7 @@ describe('telemetry foundation', () => {
       ).resolves.toBe('product result')
 
       expect(calls).toBe(1)
+      mock.restore()
     }
 
     for (const method of ['recordException', 'setStatus', 'end'] as const) {
@@ -580,13 +578,17 @@ describe('telemetry foundation', () => {
       sampled: true,
     }
 
-    let parentContext: unknown
+    const activeKey = createContextKey('active')
+
+    spyOn(otelContext, 'active').mockReturnValue(ROOT_CONTEXT.setValue(activeKey, true))
+
+    let parentContext = ROOT_CONTEXT
 
     const telemetry = createTelemetry({
       service: 'test',
       drainIntervalMs: 0,
       tracer: {
-        startSpan: (_name: string, _options: unknown, context: unknown) => {
+        startSpan: (_name: string, _options: unknown, context: Context) => {
           parentContext = context
 
           return {
@@ -599,24 +601,17 @@ describe('telemetry foundation', () => {
           }
         },
       } as never,
-      openTelemetry: {
-        active: () => ({ active: true }) as never,
-        setSpanContext: (context, spanContext) => ({ context, spanContext }) as never,
-        setSpan: (context) => context,
-        with: (_context, work) => work(),
-      },
     })
 
     await telemetry.run(incoming, () => telemetry.trace('child', {}, async () => undefined))
 
-    expect(parentContext).toEqual({
-      context: { active: true },
-      spanContext: {
-        traceId: incoming.traceId,
-        spanId: incoming.spanId,
-        traceFlags: 1,
-        isRemote: true,
-      },
+    expect(parentContext.getValue(activeKey)).toBe(true)
+
+    expect(otelTrace.getSpanContext(parentContext)).toEqual({
+      traceId: incoming.traceId,
+      spanId: incoming.spanId,
+      traceFlags: 1,
+      isRemote: true,
     })
   })
 
