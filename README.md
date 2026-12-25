@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="apps/site/public/images/logo.png" alt="BrawlTome" width="400" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="apps/site/public/images/logo.png" />
+    <img src=".github/logo-moving.svg" alt="BrawlTome" width="400" />
+  </picture>
 </p>
 
 <p align="center">
