@@ -11,6 +11,7 @@ import { readExtract } from './extracts'
 import { insightsOf, logInsightsFailure } from './insights'
 import type { MapPictures } from './map-picture'
 import { mapKey } from './map-picture'
+import { readArrivals } from './match-arrivals'
 import { openMatch, reviveMatch } from './match-expiry'
 import { mapFileUrlOf } from './match-map-file'
 import type { StoredMatchRow } from './match-row'
@@ -91,9 +92,12 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
 
   const winners = winningSlots(players, row.hasTeams, row.stocks)
   const pictures = await deps.mapPictures([row])
+  const arrivals = await readArrivals(sql, [row.id])
 
   return {
     ...summaryOf(row, players, pictures.get(mapKey(row)) ?? null),
+    playedAt: row.playedAt?.toISOString() ?? null,
+    arrivedAt: arrivals.get(row.id)?.toISOString() ?? null,
     hasTeamDamage: row.hasTeamDamage,
     isReliable: row.isReliable,
     failedChecks: row.failedChecks,
