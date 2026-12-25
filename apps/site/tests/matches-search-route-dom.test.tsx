@@ -40,6 +40,7 @@ const getMoreMatches = mock(async (_: { data: ListFilter & { list: string; curso
 await mock.module('../src/server/replays', () => ({ ...server, getMatchesPage, getMoreMatches }))
 
 const { Route } = await import('../src/routes/matches')
+const { leaveAccount } = await import('../src/components/account/leave-account')
 
 const dom = installDomRoot()
 let router: ReturnType<typeof createTestRouter>
@@ -164,6 +165,39 @@ describe('back from a match', () => {
 
     await goBack()
     expect(shownIds()).toEqual(['any', 'later'])
+  })
+
+  test('the list is still there behind a text typed slowly, one step a pause', async () => {
+    const text = 'crystal temple'
+
+    await open('/matches')
+    await press('Show more')
+
+    for (let length = 1; length <= text.length; length++) {
+      await goTo(`/matches?q=${text.slice(0, length)}`)
+    }
+
+    await act(async () => router.history.go(-text.length))
+    await settle()
+
+    expect(shownIds()).toEqual(['any', 'later'])
+  })
+
+  test('nothing of it is left after signing out', async () => {
+    await open('/matches')
+    await press('Show more')
+    await goTo('/match/later')
+
+    await act(async () => leaveAccount(router))
+
+    const signedOut = { ...pageFor({}), recent: { matches: [matchOf('everyones')], nextCursor: null } } as MatchesPage
+
+    getMatchesPage.mockResolvedValueOnce(signedOut)
+    await act(async () => router.history.back())
+    expect(shownIds()).not.toContain('later')
+
+    await settle()
+    expect(shownIds()).toEqual(['everyones'])
   })
 
   test('a long run that was unfolded still is', async () => {

@@ -30,7 +30,8 @@ replays from old patches, and uploading.
   their number and record don't wait for Show more.
 - `memory/` is what the page looks like at each step of the browser's history: the pages opened with Show more and the
   runs that were unfolded. A list draws itself from it when the visitor comes back from a match, so they stand where
-  they were. It is this tab's memory only, and a list opened anew starts from its first page.
+  they were. It is this tab's memory only, and a list opened anew starts from its first page. Signing out empties it
+  (`account/leave-account.ts`).
 - `older/` is the list of replays from before patch 10.09, for a visitor who uploaded any. Those name their players
   without ids, so `line-of.ts` reads them through nobody: the winners first, a score in neither side's colour, no links
   to profiles and no record. A line shows its patch, on the first one of a run. The api says with the visitor's uploads

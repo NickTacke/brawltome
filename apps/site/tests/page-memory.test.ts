@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { memoryOf, remember } from '../src/components/matches/memory/page-memory'
+import { forgetSteps, memoryOf, remember } from '../src/components/matches/memory/page-memory'
 
 describe('what a page remembers', () => {
   test('is told apart by step and by part', () => {
@@ -19,12 +19,20 @@ describe('what a page remembers', () => {
     remember('used', 'yours', memory)
     remember('old', 'yours', memory)
 
-    for (let step = 0; step < 19; step++) {
+    for (let step = 0; step < 49; step++) {
+      remember(`later-${step}`, 'page', new Map())
       remember(`later-${step}`, 'yours', new Map())
       remember('used', 'yours', memory)
     }
 
     expect(memoryOf('used', 'yours')).toBe(memory)
     expect(memoryOf('old', 'yours').size).toBe(0)
+  })
+
+  test('can be forgotten at once', () => {
+    remember('step-1', 'yours', new Map([['pages', 2]]))
+    forgetSteps()
+
+    expect(memoryOf('step-1', 'yours').size).toBe(0)
   })
 })

@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { signOutAccount } from '../../server/account'
-import { railAccount } from '../rail/use-rail-account'
+import { leaveAccount } from './leave-account'
 
 export function useSignOut() {
   const router = useRouter()
@@ -22,8 +22,7 @@ export function useSignOut() {
       return
     }
 
-    railAccount.showSignedOut()
-    await router.invalidate()
+    await leaveAccount(router)
   }
 
   return { signOut, isSigningOut, hasFailed }
