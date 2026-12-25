@@ -105,18 +105,23 @@ export function readStoreMaps(store: string): ArtMap[] {
 // the index's words for a row that needs no set of its own
 const NOT_A_SET: ReadonlySet<unknown> = new Set(['nothing to draw', 'draw per look'])
 
-// every set and effect the index names (SetIndex in the export's src/format.ts); an index named before effects has
-// none. null when the file isn't an index or names one outside the store layout
-export function readIndexSets(indexFile: string): string[] | null {
-  let index: unknown
-
+// null for a file that isn't there, isn't json or isn't an object
+function readJsonRecord(path: string): Record<string, unknown> | null {
   try {
-    index = JSON.parse(readFileSync(indexFile, 'utf8'))
+    const value: unknown = JSON.parse(readFileSync(path, 'utf8'))
+
+    return isRecord(value) ? value : null
   } catch {
     return null
   }
+}
 
-  if (!isRecord(index) || !isRecord(index.skins) || !isRecord(index.weaponSkins) || !isRecord(index.classes)) {
+// every set and effect the index names (SetIndex in the export's src/format.ts); an index named before effects has
+// none. null when the file isn't an index or names one outside the store layout
+export function readIndexSets(indexFile: string): string[] | null {
+  const index = readJsonRecord(indexFile)
+
+  if (!index || !isRecord(index.skins) || !isRecord(index.weaponSkins) || !isRecord(index.classes)) {
     return null
   }
 
@@ -139,15 +144,9 @@ export function readIndexSets(indexFile: string): string[] | null {
 // the merged class groups of the index (merges in SetIndex), each with the class sets it holds; empty for an index
 // named before merged groups, null when they aren't { group: [class set, ...] } in the store layout
 export function readIndexMerges(indexFile: string): Map<string, string[]> | null {
-  let index: unknown
+  const index = readJsonRecord(indexFile)
 
-  try {
-    index = JSON.parse(readFileSync(indexFile, 'utf8'))
-  } catch {
-    return null
-  }
-
-  if (!isRecord(index)) {
+  if (!index) {
     return null
   }
 
@@ -175,15 +174,9 @@ export function readIndexMerges(indexFile: string): Map<string, string[]> | null
 // as render --sets checks it: the sets' format and the sha256 of the game's BrawlhallaAir.swf; null when the file isn't
 // a json object
 export function readIndexOrigin(indexFile: string): { format: unknown; game: unknown } | null {
-  let index: unknown
+  const index = readJsonRecord(indexFile)
 
-  try {
-    index = JSON.parse(readFileSync(indexFile, 'utf8'))
-  } catch {
-    return null
-  }
-
-  if (!isRecord(index)) {
+  if (!index) {
     return null
   }
 
