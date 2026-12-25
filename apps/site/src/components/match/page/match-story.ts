@@ -116,12 +116,15 @@ function killingMoveOf({ killer, victim, move, weapon }: Knockout, teamHit: Team
   return move ? { code: insightCode(move), weapon } : { code: teamHit?.code ?? null, weapon: teamHit?.weapon ?? null }
 }
 
+function enemyHitBefore({ victim, timeMs }: Knockout, insights: Insights) {
+  return insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= timeMs)
+}
+
 // the last hit the player took before going out, whether or not an opening is credited with the KO. a KO by a teammate
 // comes from their hit, not from an enemy's before it
 function flightStartOf(knockout: Knockout, teamHit: TeamHit | null, insights: Insights): number {
-  const { victim, timeMs, isByTeammate } = knockout
-  const enemyHit = insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= timeMs)
-  const last = isByTeammate ? teamHit : enemyHit
+  const { timeMs, isByTeammate } = knockout
+  const last = isByTeammate ? teamHit : enemyHitBefore(knockout, insights)
 
   return last && timeMs - last.timeMs <= longestFlightMs ? last.timeMs : Math.max(timeMs - fallShownMs, 0)
 }
@@ -143,10 +146,11 @@ function lastOpeningOf({ killer, victim, timeMs }: Knockout, insights: Insights,
 const sameHitMs = 40
 
 // the insights credit no opening with a KO that came a while after its last hit, though that hit sent them out
-function endsWithHitAt({ startMs, hits }: StoryOpening, hitMs: number): boolean {
+function hasTaken({ startMs, hits }: StoryOpening, knockout: Knockout, insights: Insights): boolean {
   const last = hits.at(-1)
+  const killing = enemyHitBefore(knockout, insights)
 
-  return last !== undefined && Math.abs(startMs + last.offsetMs - hitMs) < sameHitMs
+  return last !== undefined && killing !== undefined && Math.abs(startMs + last.offsetMs - killing.timeMs) < sameHitMs
 }
 
 function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit[]): StoryKo[] {
@@ -154,8 +158,7 @@ function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit
     const teamHit = teamHitBefore(knockout, teamHits)
     const credited = knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null)
     const lastOpening = credited ?? lastOpeningOf(knockout, insights, openings)
-    const flightFromMs = flightStartOf(knockout, teamHit, insights)
-    const isByLast = lastOpening !== null && endsWithHitAt(lastOpening, flightFromMs)
+    const isByLast = lastOpening !== null && hasTaken(lastOpening, knockout, insights)
 
     return {
       timeMs: knockout.timeMs,
@@ -166,7 +169,7 @@ function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit
       ...killingMoveOf(knockout, teamHit),
       opening: credited ?? (isByLast ? lastOpening : null),
       lastOpening,
-      flightFromMs,
+      flightFromMs: flightStartOf(knockout, teamHit, insights),
     }
   })
 }

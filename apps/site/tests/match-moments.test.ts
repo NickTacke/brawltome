@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Clip } from '../src/components/match/page/clips/clip'
-import type { StoryMoment } from '../src/components/match/page/match-story'
+import type { StoryKo, StoryMoment } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { momentLabel } from '../src/components/match/page/moments/MomentRow'
 import { neighbourOf, momentOf as ownMoment, progressAt } from '../src/components/match/page/moments/moment-progress'
@@ -53,6 +53,37 @@ describe('the moments of a match', () => {
     }
   })
 
+  test('say it once however long the way to the blast line took', () => {
+    const insights = structuredClone(readInsights('doubles-b'))
+
+    const late = insights.insights.knockouts.find(
+      ({ punishIndex, move, isByTeammate }) => punishIndex === null && move !== null && !isByTeammate,
+    )
+
+    const hit = insights.insights.stage.marks.hits.findLast(
+      ({ target, timeMs }) => target === late?.victim && timeMs <= late.timeMs,
+    )
+
+    if (!late || !hit) {
+      throw new Error('doubles-b has no late KO')
+    }
+
+    const key = insights.insights.moments.find(({ knockout }) => knockout?.timeMs === late.timeMs)
+    const farMs = hit.timeMs + 6100
+
+    late.timeMs = farMs
+
+    if (key?.knockout) {
+      key.knockout.timeMs = farMs
+    }
+
+    const own = readMatchStory(insights)
+    const ko = own.kos.find(({ timeMs }) => timeMs === farMs)
+
+    expect(ko?.opening).not.toBeNull()
+    expect(own.moments.filter((moment) => moment.ko === ko)).toHaveLength(1)
+  })
+
   test('hold the KOs no opening led to in a 2v2', () => {
     const team = readMatchStory(readInsights('doubles-b'))
     const alone = team.moments.filter((moment) => moment.ko && moment.hits.length === 0)
@@ -94,6 +125,15 @@ describe('the moments of a match', () => {
 
     expect(ownMoment([onSecond, onThird], clip)).toBe(onThird)
     expect(ownMoment([onSecond, onThird], { ...clip, startMs: 1200 })).toBeNull()
+  })
+
+  test('of a string on two enemies are the one the clip halts on, not the later one with the KO', () => {
+    const ko = {} as StoryKo
+    const [onSecond, onThird] = [momentOf(0, 1000, [0]), { ...momentOf(1, 1300, [0]), victim: 3, ko }]
+    const clip = { attacker: 1, startMs: 1000, slots: [1, 2, 3], hits: onSecond.hits, ko, haltMs: 1000 } as Clip
+
+    expect(ownMoment([onSecond, onThird], clip)).toBe(onSecond)
+    expect(ownMoment([onSecond, onThird], { ...clip, haltMs: 1300 })).toBe(onThird)
   })
 
   test('are found for the clip of every card, which begins before the first hit', () => {

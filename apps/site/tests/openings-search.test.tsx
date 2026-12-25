@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { matchOptionsOf } from '../src/components/match/page/search/match-options'
 import { inReadingOrder, menuSectionsOf } from '../src/components/match/page/search/menu-sections'
@@ -11,6 +12,7 @@ import {
   isShown,
   toggled,
 } from '../src/components/match/page/search/search-option'
+import { FoundMarks } from '../src/components/match/page/timeline/FoundMarks'
 import { readInsights } from './match-fixtures'
 
 const story = readMatchStory(readInsights('duel-a'))
@@ -111,6 +113,13 @@ describe('what was found on the timeline', () => {
 
     expect(foundIn([string], [pick])).toEqual([{ moment: string, foundMs: string.startMs + 400 }])
     expect(foundIn(moments, [])).toBeNull()
+  })
+
+  test('is marked from there to its end', () => {
+    const moment = { ...moments[0], startMs: 1000, endMs: 5000 }
+    const mark = renderToStaticMarkup(<FoundMarks moments={[{ moment, foundMs: 2000 }]} durationMs={10_000} />)
+
+    expect(mark).toContain('left:20%;width:30%')
   })
 })
 

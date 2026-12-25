@@ -1,4 +1,5 @@
 import type { Clip } from '../clips/clip'
+import { haltOf } from '../clips/clip'
 import type { StoryMoment } from '../match-story'
 
 // where the replay is in the match's moments: the last one begun, and how many of its hits have landed
@@ -28,11 +29,13 @@ export function neighbourOf(shown: StoryMoment[], from: number, direction: -1 | 
 const sameStartMs = 60
 
 // a mark's clip is one of the list's moments when they are about the same KO, or when their first hits are the same, on
-// the same player. a clip can begin before its first hit
-export function momentOf(moments: StoryMoment[], { attacker, startMs, slots, hits, ko }: Clip): StoryMoment | null {
+// the same player. a clip can begin before its first hit, and one of a string on two enemies can halt before the KO's
+// own moment begins
+export function momentOf(moments: StoryMoment[], clip: Clip): StoryMoment | null {
+  const { attacker, startMs, slots, hits, ko } = clip
   const firstHitMs = startMs + (hits[0]?.offsetMs ?? 0)
 
-  const byKo = ko && moments.find((moment) => moment.ko === ko)
+  const byKo = ko && moments.find((moment) => moment.ko === ko && moment.startMs <= haltOf(clip) + sameStartMs)
 
   if (byKo) {
     return byKo
