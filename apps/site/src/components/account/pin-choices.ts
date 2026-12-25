@@ -53,7 +53,6 @@ export function arrivingRow({ brawlhallaId, hit }: PinChoice): PinnedPlayerRow {
     tier: null,
     rating: hit?.rating ?? null,
     peakRating: null,
-    wins: 0,
     games: 0,
     topLegends: [],
     seasonRatings: [],

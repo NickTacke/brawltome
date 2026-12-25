@@ -9,7 +9,7 @@ export type ChartPlayer = Pick<PinnedPlayerRow, 'brawlhallaId' | 'name' | 'legen
 export type RatingBand = { low: number; high: number }
 
 // bands run from the lowest up. between two of them the axis is cut, so players far apart keep a readable line
-export type ChartDomain = { start: number; end: number; low: number; high: number; bands: RatingBand[] }
+export type ChartDomain = { start: number; end: number; bands: RatingBand[] }
 
 const verticalPadding = 0.12
 const minimumPaddingRating = 40
@@ -62,14 +62,12 @@ export function chartDomain(players: Array<Pick<ChartPlayer, 'seasonRatings'>>):
   const drawn = players.filter(({ seasonRatings }) => seasonRatings.length > 0)
   const times = drawn.flatMap(({ seasonRatings }) => seasonRatings.map(({ time }) => time))
   const bands = paddedBands(mergedBands(drawn.map(ratingRange)))
-  const lowest = bands[0]
-  const highest = bands.at(-1)
 
-  if (!lowest || !highest) {
+  if (bands.length === 0) {
     return null
   }
 
-  return { start: Math.min(...times), end: Math.max(...times), low: lowest.low, high: highest.high, bands }
+  return { start: Math.min(...times), end: Math.max(...times), bands }
 }
 
 // how far down the plot an elo sits, in percent. every band has the same height per point of elo

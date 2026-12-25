@@ -1,3 +1,4 @@
+import { ordinalSuffix } from '../../../lib'
 import type { EsportsProfile } from '../../../server/load-player'
 
 export type EsportsResult = EsportsProfile['results'][number]
@@ -9,22 +10,7 @@ const medalColours = ['text-gold', 'text-silver', 'text-bronze']
 const medalInks = ['var(--color-gold)', 'var(--color-silver)', 'var(--color-bronze)']
 
 export function ordinal(placement: number): string {
-  const lastTwo = placement % 100
-  const last = placement % 10
-
-  if (lastTwo >= 11 && lastTwo <= 13) {
-    return `${placement}th`
-  }
-
-  if (last === 1) {
-    return `${placement}st`
-  }
-
-  if (last === 2) {
-    return `${placement}nd`
-  }
-
-  return last === 3 ? `${placement}rd` : `${placement}th`
+  return `${placement}${ordinalSuffix(placement)}`
 }
 
 export function placementColour(placement: number): string {

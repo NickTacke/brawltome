@@ -42,13 +42,11 @@ import { markersIn } from '../markers'
 import { headUrlsOf } from '../portraits'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
-import { FrameState } from '../ui/FrameState'
 import { Hud } from '../ui/Hud'
-import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { PlayIcon } from '../ui/icons'
 import type { SeekTrack } from '../ui/PageTrack'
-import type { ReplayFile } from '../ui/SaveMenu'
+import type { MomentLink, ReplayFile } from '../ui/SaveMenu'
 import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { ViewerShell } from '../ui/ViewerShell'
@@ -116,6 +114,9 @@ export type ViewOptions = {
   onClipChange?: (clip: Stretch | null) => void
   // the match's own .replay file, for a page that has it: one more row in the save menu
   replayFile?: ReplayFile
+  // the address that opens the match at a time, in whole ms from its first step, for a page that has one: a row in the save
+  // menu that copies the link to the moment shown
+  momentLink?: MomentLink
   // the replay failing to load, the art failing, a video that can't be saved or a draw call throwing
   onError?: (error: Error) => void
   // whether the match's art is there, for a page that draws pictures with drawStill
@@ -142,8 +143,6 @@ export type MatchPlayerProps = ViewOptions & {
   mapPictureUrl?: string | null
   // what the stage says while the match plays, given whether the art is loading, there or failed
   noteFor?: (artState: PreloadState) => StageNoteContent | undefined
-  // loads the art again after it failed
-  onRetry?: () => void
 }
 
 export type ReplayViewerHandle = {
@@ -173,7 +172,6 @@ export type ReplayViewerHandle = {
 }
 
 const defaultTrailSteps = 60
-const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
 // while nothing can draw the match yet, nothing is drawn
 const noArt: ViewerArt = { drawPlayer: () => undefined }
@@ -299,26 +297,6 @@ function useArtStateReport(state: PreloadState, onChange: ViewOptions['onArtStat
   useEffect(() => {
     onChangeRef.current?.(state)
   }, [state, onChangeRef])
-}
-
-// art that failed to load: the same frame, with a way to load it again
-function DrawFailed(props: MatchPlayerProps) {
-  const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-
-  const bar =
-    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} track={props.track ?? true} />
-
-  return (
-    <ViewerShell
-      className={props.className}
-      style={props.style}
-      aspectRatio={props.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} hasBar={props.controls !== false} />}
-      bar={bar}
-    >
-      {props.children}
-    </ViewerShell>
-  )
 }
 
 type PlayerStageProps = {
@@ -565,11 +543,6 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     })
   })
 
-  // art that failed with nothing to stand in for it leaves the match with nothing to draw it
-  if (shown.artState === 'failed' && !standIn) {
-    return <DrawFailed {...props} />
-  }
-
   // beside the time in the bar, or on the stage for a viewer without one
   const note = shown.drawn ? props.noteFor?.(shown.artState) : undefined
 
@@ -612,6 +585,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       moments={moments}
       drawMoment={drawMoment}
       replayFile={props.replayFile}
+      momentLink={props.momentLink}
     />
   ) : null
 

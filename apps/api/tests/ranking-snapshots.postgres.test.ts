@@ -4,6 +4,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import type { Lease } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardMode,
@@ -31,26 +32,6 @@ let connectionString = ''
 
 const intervalMs = 15 * 60 * 1000
 const activityWindowMs = 60 * 60 * 1000
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 4,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
@@ -258,7 +239,7 @@ async function leaseOperation(
     maxAttempts: options.maxAttempts,
   })
 
-  const lease = await operations.claim(`worker:${label}`, 10_000, admission, kind)
+  const lease = await operations.claim(`worker:${label}`, 10_000, testAdmission, kind)
 
   if (
     !lease ||
@@ -270,6 +251,57 @@ async function leaseOperation(
   }
 
   return lease
+}
+
+type StoredGeneration = {
+  scheduledAt: Date
+  scope: LeaderboardScope
+  isFinalized: boolean
+  pageDepth?: number | null
+  provenance?: { source: string; contractVersion: number; [detail: string]: string | number }
+}
+
+// a 1v1 generation with one board of one row, written by hand because a publication always has every board
+async function insertGeneration(
+  control: postgres.Sql,
+  {
+    scheduledAt,
+    scope,
+    isFinalized,
+    pageDepth = 1,
+    provenance = { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 1, pageDepth: 1 },
+  }: StoredGeneration,
+) {
+  const generationId = randomUUID()
+  const snapshotId = randomUUID()
+
+  await control`
+    INSERT INTO rankings.generations
+      (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
+       expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
+    VALUES (${generationId}, ${randomUUID()}, ${`stored-generation:${randomUUID()}`}, '1v1', ${scheduledAt},
+      ${scheduledAt}, ${new Date(scheduledAt.getTime() + intervalMs)}, ${pageDepth}, ${provenance.source}, 1, false,
+      ${control.json(provenance)})
+  `
+
+  await control`
+    INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
+    VALUES (${snapshotId}, ${generationId}, '1v1', ${scope}, 1)
+  `
+
+  await control`
+    INSERT INTO rankings.snapshot_rows
+      (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
+       player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
+    VALUES (${snapshotId}, '1v1', 1, 1, 1, 'one-vs-one-player', 990000001, 'Stored By Hand',
+      NULL, NULL, 'EU', 2000, 2100, 20, 10, 'Diamond')
+  `
+
+  if (isFinalized) {
+    await control`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
+  }
+
+  return { generationId, snapshotId }
 }
 
 function validSource(mode: LeaderboardMode, variant = 0, rows = 1) {
@@ -379,91 +411,38 @@ describe('recent ranked activity', () => {
       }),
     ).toMatchObject({ status: 'unavailable', reason: 'not_enough_history' })
 
-    const insertPinnedSnapshot = async (
-      source: 'v2-legacy' | 'brawlhalla-v1-ranked-leaderboard',
-      finalized: boolean,
-    ) => {
-      const generationId = randomUUID()
-      const snapshotId = randomUUID()
-      const scheduled = new Date(window.getTime() + (source === 'v2-legacy' ? 1 : 2) * intervalMs)
+    const legacyWindow = new Date(window.getTime() + intervalMs)
 
-      const provenance =
-        source === 'v2-legacy'
-          ? {
-              source,
-              contractVersion: 1,
-              sourceChecksum: 'a'.repeat(64),
-              importedAt: scheduled.toISOString(),
-              completeness: 'frozen-repository-rows',
-            }
-          : { source, contractVersion: 1, pageDepth: 1 }
+    const legacy = await insertGeneration(control, {
+      scheduledAt: legacyWindow,
+      scope: 'EU',
+      isFinalized: true,
+      pageDepth: null,
+      provenance: {
+        source: 'v2-legacy',
+        contractVersion: 1,
+        sourceChecksum: 'a'.repeat(64),
+        importedAt: legacyWindow.toISOString(),
+        completeness: 'frozen-repository-rows',
+      },
+    })
 
-      await control`
-        INSERT INTO rankings.generations
-          (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-           expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-        VALUES (${generationId}, ${randomUUID()}, ${`activity-pin:${randomUUID()}`}, '1v1', ${scheduled}, ${scheduled},
-          ${new Date(scheduled.getTime() + intervalMs)}, ${source === 'v2-legacy' ? null : 1}, ${source}, 1, false,
-          ${control.json(provenance)})
-      `
+    const unfinished = await insertGeneration(control, {
+      scheduledAt: new Date(window.getTime() + 2 * intervalMs),
+      scope: 'EU',
+      isFinalized: false,
+    })
 
-      await control`
-        INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-        VALUES (${snapshotId}, ${generationId}, '1v1', 'EU', 1)
-      `
-
-      await control`
-        INSERT INTO rankings.snapshot_rows
-          (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
-           player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
-        VALUES (${snapshotId}, '1v1', 1, 1, 1, 'one-vs-one-player', 990000001, 'Pinned Invalid',
-          NULL, NULL, 'EU', 2000, 2100, 20, 10, 'Diamond')
-      `
-
-      if (finalized) {
-        await control`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
-      }
-
-      return snapshotId
-    }
-
-    for (const snapshotId of [
-      await insertPinnedSnapshot('v2-legacy', true),
-      await insertPinnedSnapshot('brawlhalla-v1-ranked-leaderboard', false),
-    ]) {
+    for (const { snapshotId } of [legacy, unfinished]) {
       expect(await ranking.queries.getRecentActivity({ mode: '1v1', region: 'EU', page: 1, snapshotId })).toMatchObject(
         { status: 'unavailable', reason: 'not_enough_history' },
       )
     }
 
-    const partialGenerationId = randomUUID()
-    const partialSnapshotId = randomUUID()
     const partialWindow = new Date(window.getTime() + 3 * intervalMs)
 
-    await control`
-      INSERT INTO rankings.generations
-        (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-         expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-      VALUES (${partialGenerationId}, ${randomUUID()}, ${`activity-partial:${randomUUID()}`}, '1v1',
-        ${partialWindow}, ${partialWindow}, ${new Date(partialWindow.getTime() + intervalMs)}, 1,
-        'brawlhalla-v1-ranked-leaderboard', 1, false,
-        ${control.json({ source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 1, pageDepth: 1 })})
-    `
+    await insertGeneration(control, { scheduledAt: partialWindow, scope: 'all', isFinalized: true })
 
-    await control`
-      INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-      VALUES (${partialSnapshotId}, ${partialGenerationId}, '1v1', 'all', 1)
-    `
-
-    await control`
-      INSERT INTO rankings.snapshot_rows
-        (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
-         player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
-      VALUES (${partialSnapshotId}, '1v1', 1, 1, 1, 'one-vs-one-player', 990000002, 'Missing EU',
-        NULL, NULL, 'EU', 2000, 2100, 20, 10, 'Diamond')
-    `
-
-    await control`UPDATE rankings.generations SET finalized = true WHERE id = ${partialGenerationId}`
     const currentWindow = new Date(partialWindow.getTime() + intervalMs)
 
     await publishActivityGeneration(operations, ranking, {
@@ -503,34 +482,11 @@ describe('recent ranked activity', () => {
       transform: (row) => ({ ...row, wins: row.wins + 1 }),
     })
 
-    const generationId = randomUUID()
-    const snapshotId = randomUUID()
-    const scheduleWindowAt = new Date(currentWindow.getTime() + intervalMs)
-
-    await control`
-      INSERT INTO rankings.generations
-        (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-         expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-      VALUES (${generationId}, ${randomUUID()}, ${`activity-missing-current:${randomUUID()}`}, '1v1',
-        ${scheduleWindowAt}, ${scheduleWindowAt}, ${new Date(scheduleWindowAt.getTime() + intervalMs)}, 1,
-        'brawlhalla-v1-ranked-leaderboard', 1, false,
-        ${control.json({ source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 1, pageDepth: 1 })})
-    `
-
-    await control`
-      INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-      VALUES (${snapshotId}, ${generationId}, '1v1', 'all', 1)
-    `
-
-    await control`
-      INSERT INTO rankings.snapshot_rows
-        (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
-         player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
-      VALUES (${snapshotId}, '1v1', 1, 1, 1, 'one-vs-one-player', 990000003, 'Missing Current EU',
-        NULL, NULL, 'EU', 2000, 2100, 20, 10, 'Diamond')
-    `
-
-    await control`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
+    await insertGeneration(control, {
+      scheduledAt: new Date(currentWindow.getTime() + intervalMs),
+      scope: 'all',
+      isFinalized: true,
+    })
 
     expect(await ranking.queries.getRecentActivity({ mode: '1v1', region: 'EU', page: 1 })).toMatchObject({
       region: 'EU',
@@ -1060,7 +1016,7 @@ describe('immutable Ranking snapshots for every mode', () => {
       throw new Error('Expected mode-specific replay')
     }
 
-    const successor = await operations.claim('mode-replay-worker', 10_000, admission, 'leaderboard-solo-2v2')
+    const successor = await operations.claim('mode-replay-worker', 10_000, testAdmission, 'leaderboard-solo-2v2')
 
     if (successor?.kind !== 'leaderboard-solo-2v2') {
       throw new Error('Expected Solo 2v2 replay lease')
@@ -1249,32 +1205,12 @@ describe('immutable Ranking snapshots for every mode', () => {
   test('never exposes an unfinalized publication', async () => {
     const ranking = createPostgresRanking(database)
     const control = postgres(connectionString, { max: 1 })
-    const generationId = randomUUID()
-    const snapshotId = randomUUID()
-    const scheduleWindowAt = new Date(Date.now() + 100 * intervalMs)
 
-    await control`
-      INSERT INTO rankings.generations
-        (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-         expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-      VALUES (${generationId}, ${randomUUID()}, ${`incomplete:${randomUUID()}`}, '1v1', ${scheduleWindowAt},
-        ${scheduleWindowAt}, ${new Date(scheduleWindowAt.getTime() + intervalMs)}, 1,
-        'brawlhalla-v1-ranked-leaderboard', 1, false,
-        ${control.json({ source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 1, pageDepth: 1 })})
-    `
-
-    await control`
-      INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-      VALUES (${snapshotId}, ${generationId}, '1v1', 'EU', 1)
-    `
-
-    await control`
-      INSERT INTO rankings.snapshot_rows
-        (snapshot_id, mode, ordinal, standing, source_rank, identity_kind, player_one_id, player_one_name,
-         player_two_id, player_two_name, region, rating, peak_rating, wins, losses, tier)
-      VALUES (${snapshotId}, '1v1', 1, 1, 1, 'one-vs-one-player', 800000001, 'Incomplete',
-        NULL, NULL, 'EU', 2000, 2100, 1, 1, 'Diamond')
-    `
+    const { generationId, snapshotId } = await insertGeneration(control, {
+      scheduledAt: new Date(Date.now() + 100 * intervalMs),
+      scope: 'EU',
+      isFinalized: false,
+    })
 
     expect(await ranking.queries.getLeaderboard({ mode: '1v1', region: 'EU', page: 1, snapshotId })).toEqual({
       status: 'unavailable',
@@ -1607,7 +1543,7 @@ describe('durable multi-mode collection operations', () => {
       await runOneWithJobs(operations, 'source-admission-worker', {
         leaseMs: 10_000,
         retryDelayMs: 0,
-        admission,
+        admission: testAdmission,
         jobs: [
           createLeaderboardTestJob('leaderboard-solo-2v2', {
             publication: ranking,
@@ -1673,7 +1609,7 @@ describe('durable multi-mode collection operations', () => {
         leaseMs: 10_000,
         renewEveryMs: 60_000,
         retryDelayMs: 0,
-        admission,
+        admission: testAdmission,
         jobs: [
           createLeaderboardTestJob('leaderboard-1v1', {
             publication: ranking,
@@ -1692,7 +1628,7 @@ describe('durable multi-mode collection operations', () => {
                   replacementLease = await replacementOperations.claim(
                     'replacement-leaderboard-worker',
                     10_000,
-                    admission,
+                    testAdmission,
                     'leaderboard-1v1',
                   )
 

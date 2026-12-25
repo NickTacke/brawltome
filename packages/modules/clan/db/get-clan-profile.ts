@@ -1,9 +1,8 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
+import { readOnlySnapshot } from '@brawltome/foundation'
 import { desc, eq } from 'drizzle-orm'
 import type { ClanMember, ClanProfile, ClanSectionState } from '../domain/clan-profile'
-import { readOnlySnapshot } from './read-only-snapshot'
 import { members, profileState, profiles, rosterState } from './tables'
-import type { Transaction } from './transaction'
 
 const rosterStateColumns = {
   checkedAt: rosterState.checkedAt,

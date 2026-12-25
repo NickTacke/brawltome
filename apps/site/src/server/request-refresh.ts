@@ -2,7 +2,7 @@ import '@tanstack/react-start/server-only'
 import type { RefreshOutcomeContract } from '@brawltome/contracts'
 import { visitorRefreshResponseSchema } from '@brawltome/contracts'
 import type { RefreshAnswer } from '../components/refresh/refresh-answer'
-import { postApi } from './api'
+import { writeApi } from './api'
 import { logFailure } from './telemetry'
 import type { Visitor } from './visitor-headers'
 
@@ -40,7 +40,7 @@ export async function requestRefresh(
   const description = `refresh ${target === 'players' ? 'player' : 'guild'} ${id} for a visitor`
 
   try {
-    const answer = await postApi(`/${target}/${id}/refresh`, body, visitorRefreshResponseSchema, description, {
+    const answer = await writeApi('POST', `/${target}/${id}/refresh`, body, visitorRefreshResponseSchema, description, {
       headers: visitor.headers,
     })
 

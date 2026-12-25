@@ -10,21 +10,11 @@ import { buildPlayerSelectMenu } from '../utils/components'
 import { buildCanonicalPlayerEmbed, buildErrorEmbed } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
+import type { LookupCommandDependencies } from './lookup'
+import { DEFAULT_POLL_LIMIT, DEFAULT_REQUEST_TIMEOUT_MS, dropExpired, INTERACTION_WORK_BUDGET_MS } from './lookup'
 
 const searchCache = new Map<string, { players: SearchResponse['players']; timestamp: number }>()
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000
-const DEFAULT_POLL_LIMIT = 4
-const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
-const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
-
-interface PlayerCommandDependencies {
-  client?: ApiClient
-  wait?: (milliseconds: number) => Promise<void>
-  now?: () => number
-  pollLimit?: number
-  requestTimeoutMs?: number
-  workBudgetMs?: number
-}
 
 async function pollPlayerUntilSectionsComplete(
   initial: CanonicalPlayerResponse,
@@ -147,7 +137,7 @@ export function createPlayerCommand({
   pollLimit = DEFAULT_POLL_LIMIT,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
   workBudgetMs = INTERACTION_WORK_BUDGET_MS,
-}: PlayerCommandDependencies = {}): Command {
+}: LookupCommandDependencies = {}): Command {
   return {
     data: new SlashCommandBuilder()
       .setName('player')
@@ -250,7 +240,7 @@ export function createPlayerCommand({
             timestamp: Date.now(),
           })
 
-          cleanupCache()
+          dropExpired(searchCache, SEARCH_CACHE_TTL_MS)
         }
 
         await interaction.editReply(responseOptions)
@@ -298,7 +288,7 @@ export function createPlayerSelectHandler({
   pollLimit = DEFAULT_POLL_LIMIT,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
   workBudgetMs = INTERACTION_WORK_BUDGET_MS,
-}: PlayerCommandDependencies = {}) {
+}: LookupCommandDependencies = {}) {
   return async function playerSelect(interaction: StringSelectMenuInteraction): Promise<void> {
     const playerId = Number.parseInt(interaction.values[0], 10)
     const interactionId = interaction.customId.split(':')[1]
@@ -348,10 +338,10 @@ export function createPlayerSelectHandler({
       }
 
       if (!searchResults) {
-        searchResults = getPlayersFromMessage(interaction.message, playerId)
+        searchResults = getPlayersFromMessage(interaction.message)
         if (interactionId && searchResults.length > 0) {
           searchCache.set(interactionId, { players: searchResults, timestamp: now() })
-          cleanupCache()
+          dropExpired(searchCache, SEARCH_CACHE_TTL_MS)
         }
       }
 
@@ -379,78 +369,50 @@ export function createPlayerSelectHandler({
 
 export const handlePlayerSelect = createPlayerSelectHandler()
 
-function getPlayersFromMessage(
-  message: Message<boolean> | InteractionResponse<boolean>,
-  selectedId: number,
-): SearchResponse['players'] {
-  try {
-    if (!('components' in message)) {
-      return []
-    }
-
-    const row = message.components[0]
-
-    if (!row || !('components' in row)) {
-      return []
-    }
-
-    const select = row.components[0]
-
-    if (select?.type !== ComponentType.StringSelect) {
-      return []
-    }
-
-    interface SelectOption {
-      label: string
-      value: string
-      description?: string
-      emoji?: { name?: string }
-    }
-
-    const options: SelectOption[] = 'data' in select ? (select.data as { options?: SelectOption[] }).options || [] : []
-
-    return options.map((opt) => {
-      const desc = opt.description || ''
-      const ratingValue = Number.parseInt(desc.split(' • ')[0], 10)
-      const rating = Number.isNaN(ratingValue) ? null : ratingValue
-
-      let bestLegendNameKey: string | null = null
-
-      if (opt.emoji?.name?.startsWith('avatar_')) {
-        bestLegendNameKey = opt.emoji.name.replace('avatar_', '')
-      }
-
-      return {
-        brawlhallaId: Number.parseInt(opt.value, 10),
-        name: opt.label,
-        region: '',
-        rating,
-        viewCount: 0,
-        bestLegendNameKey,
-        matchedAlias: null,
-      }
-    }) as SearchResponse['players']
-  } catch {
-    return [
-      {
-        brawlhallaId: selectedId,
-        name: 'Unknown',
-        region: '',
-        rating: null,
-        viewCount: 0,
-        bestLegendNameKey: null,
-        matchedAlias: null,
-      },
-    ] as SearchResponse['players']
+function getPlayersFromMessage(message: Message<boolean> | InteractionResponse<boolean>): SearchResponse['players'] {
+  if (!('components' in message)) {
+    return []
   }
-}
 
-function cleanupCache() {
-  const now = Date.now()
+  const row = message.components[0]
 
-  for (const [key, value] of searchCache.entries()) {
-    if (now - value.timestamp > SEARCH_CACHE_TTL_MS) {
-      searchCache.delete(key)
-    }
+  if (!row || !('components' in row)) {
+    return []
   }
+
+  const select = row.components[0]
+
+  if (select?.type !== ComponentType.StringSelect) {
+    return []
+  }
+
+  interface SelectOption {
+    label: string
+    value: string
+    description?: string
+    emoji?: { name?: string }
+  }
+
+  const options: SelectOption[] = 'data' in select ? (select.data as { options?: SelectOption[] }).options || [] : []
+
+  return options.map((opt) => {
+    const ratingValue = Number.parseInt(opt.description ?? '', 10)
+    const rating = Number.isNaN(ratingValue) ? null : ratingValue
+
+    let bestLegendNameKey: string | null = null
+
+    if (opt.emoji?.name?.startsWith('avatar_')) {
+      bestLegendNameKey = opt.emoji.name.replace('avatar_', '')
+    }
+
+    return {
+      brawlhallaId: Number.parseInt(opt.value, 10),
+      name: opt.label,
+      region: '',
+      rating,
+      viewCount: 0,
+      bestLegendNameKey,
+      matchedAlias: null,
+    }
+  }) as SearchResponse['players']
 }

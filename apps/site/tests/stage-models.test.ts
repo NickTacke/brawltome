@@ -425,6 +425,7 @@ describe('what the stage shows of a player', () => {
 
   test('the clock reads in minutes and seconds', () => {
     expect(formatClock(0)).toBe('0:00')
+    expect(formatClock(59_000)).toBe('0:59')
     expect(formatClock(168_832)).toBe('2:49')
   })
 })

@@ -1,6 +1,6 @@
 import { formatWhole } from '../../lib'
 import type { MetaLegend } from '../../server/load-meta-legends'
-import { legendAvatarUrl } from '../guild/legend-avatar-url'
+import { LegendTile } from './LegendTile'
 import { legendDisplayName } from './legend-display-name'
 import { SectionHeader } from './SectionHeader'
 
@@ -12,19 +12,13 @@ function MetaLegendTile({ legend }: { legend: MetaLegend }) {
   const detail = `${name} · ${sharePercent}% of games at 2200+ · ${players} players · ${winPercent}% win rate`
 
   return (
-    // the same tile as most played, so the two halves of the row line up
-    <figure title={detail} className="flex min-w-0 flex-col items-center">
-      <div className="size-12 overflow-hidden rounded-lg bg-raised">
-        <img
-          src={legendAvatarUrl(legend.legendNameKey)}
-          alt=""
-          loading="lazy"
-          className="size-full object-cover object-top"
-        />
-      </div>
-      <figcaption className="mt-1.5 max-w-full truncate text-center text-xs font-semibold text-text">{name}</figcaption>
-      <span className="numeric text-xs font-bold text-strong">{sharePercent}%</span>
-    </figure>
+    <LegendTile
+      legendNameKey={legend.legendNameKey}
+      name={name}
+      title={detail}
+      share={legend.gameShare}
+      shareStyle="font-bold text-strong"
+    />
   )
 }
 

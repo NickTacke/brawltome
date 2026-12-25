@@ -1,21 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { GuildContract } from '@brawltome/contracts'
-import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildBoard } from '../src/components/guilds/GuildBoard'
 import type { GuildTableProps } from '../src/components/guilds/GuildTable'
-import { routeTree } from '../src/routeTree.gen'
 import type { GuildBoardPage } from '../src/server/guild-board'
 import { guildBoardPage, guildStanding, listedGuild } from './guild-fixtures'
+import { renderWithRoutes } from './render-in-router'
 import { rowLinks } from './row-links'
-
-// links need a router to build their addresses
-function renderInRouter(element: ReactNode): string {
-  const router = createRouter({ routeTree, history: createMemoryHistory() })
-
-  return renderToStaticMarkup(<RouterContextProvider router={router}>{element}</RouterContextProvider>)
-}
 
 function renderBoard(board: GuildBoardPage | null, options: Partial<GuildTableProps> = {}): string {
   const table: Omit<GuildTableProps, 'board'> = {
@@ -26,7 +16,7 @@ function renderBoard(board: GuildBoardPage | null, options: Partial<GuildTablePr
     ...options,
   }
 
-  return renderInRouter(<GuildBoard {...table} board={board} controls={null} onPage={() => {}} />)
+  return renderWithRoutes(<GuildBoard {...table} board={board} controls={null} onPage={() => {}} />)
 }
 
 const { lastWeek, oneVsOne } = listedGuild(1)

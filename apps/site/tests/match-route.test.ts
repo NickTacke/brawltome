@@ -1,6 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { isNotFound } from '@tanstack/react-router'
 import { runWithStartContext } from '@tanstack/start-storage-context'
+import { matchMeta } from '../src/components/match/link/link-meta'
+import { matchDetailOf } from './match-fixtures'
 
 const server = await import('../src/server/replays')
 // taken out before the mock below replaces it
@@ -48,6 +50,53 @@ describe('the match address', () => {
     expect(read({ page: 'old' })).toEqual({ page: 'old' })
     expect(read({ player: 'viewer' })).toEqual({ player: 'viewer' })
     expect(read({ page: 'old', player: 'viewer' })).toEqual({ page: 'old', player: 'viewer' })
+  })
+
+  test('takes a moment in seconds, and nothing that is no time', () => {
+    expect(read({ t: 83.46 })).toEqual({ t: 83.46 })
+
+    for (const t of ['abc', '83', -3, 0, Number.POSITIVE_INFINITY, null, [83]]) {
+      expect(read({ t })).toEqual({})
+    }
+  })
+})
+
+describe('the head of a match page', () => {
+  type HeadContext = { loaderData: unknown; match: { search: { t?: number } } }
+
+  const headOf = (loaderData: unknown, search = {}) => {
+    const { head } = Route.options as unknown as { head: (context: HeadContext) => unknown }
+
+    return head({ loaderData, match: { search } })
+  }
+
+  test('names the match that was loaded', () => {
+    const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
+
+    expect(headOf(match)).toEqual({ meta: matchMeta(match) })
+  })
+
+  test('says which moment the link is to, unless the match was over by then', () => {
+    const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
+
+    expect(headOf(match, { t: 13.5 })).toEqual({ meta: matchMeta(match, 13_500) })
+    expect(headOf(match, { t: 99_999 })).toEqual({ meta: matchMeta(match) })
+  })
+
+  test('says no moment of a match without a replay, but does while it is being read', () => {
+    const expired = {
+      ...matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null }),
+      timelinePath: null,
+    }
+
+    const read = { ...expired, art: { state: 'queued', manifestUrl: null, baseUrl: null } } as const
+
+    expect(headOf(expired, { t: 13.5 })).toEqual({ meta: matchMeta(expired) })
+    expect(headOf(read, { t: 13.5 })).toEqual({ meta: matchMeta(read, 13_500) })
+  })
+
+  test('claims nothing of a match that is not there or did not load', () => {
+    expect(headOf(undefined)).toEqual({ meta: [{ title: 'Match | BrawlTome' }] })
   })
 })
 

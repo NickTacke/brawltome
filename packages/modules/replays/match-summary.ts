@@ -1,7 +1,7 @@
 import type { MatchStringContract, MatchSummaryContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
-import { winningSlots } from './match-result'
+import { winningSlots } from './domain/match-result'
 
 export type SummaryRow = {
   id: string

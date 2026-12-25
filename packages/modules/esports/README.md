@@ -54,4 +54,3 @@ The `esports` schema, described in `db/tables.ts`:
   refresh enqueues the backfill
 - `esportsRefreshContract` and `esportsSetsBackfillContract`: the job contracts. `esportsJobContracts` lists both,
   for the app's list of job kinds
-- `linkedTtlMs`, `noneTtlMs` and `failureBackoffMs`: how long stored data stays fresh, for whoever enqueues a refresh

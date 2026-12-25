@@ -1,15 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { fallsOf, msOf, stateSeries, stepAt } from './derive'
 import { damageAt } from './derive-state'
-import { fixtures, insightOf } from './insights'
+import { insightOf, playerCases } from './insights'
 
-const cases = fixtures().flatMap((fixture) =>
-  fixture.insights.summary.players.map((player) => ({
-    fixture,
-    slot: player.slot,
-    label: `${fixture.name} slot ${player.slot}`,
-  })),
-)
+const cases = playerCases()
 
 // a stock starts on the step its player went live with no stock in play
 function liveStarts(series: Array<[number, unknown]>): number[] {

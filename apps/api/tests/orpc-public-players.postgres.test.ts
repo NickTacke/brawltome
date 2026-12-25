@@ -24,11 +24,10 @@ import {
   playerTestModules,
 } from '@brawltome/player/testing'
 import { rankingModule, readBoardPlaces } from '@brawltome/ranking'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import { createOrpcRoutes } from '../src/orpc/mount'
+import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
 import { publishBoards } from './fixtures/boards'
+import { createRouterApp } from './fixtures/router-app'
 
 const connectionString = process.env.DATABASE_URL
 const secret = 'orpc-public-players-test-secret'
@@ -85,13 +84,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       },
     }
 
-    const routes = createOrpcRoutes({
-      telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
-      router: createOrpcRouter([playerModule], runtime, {}),
-      internalSecret: secret,
-    })
-
-    return new Hono().route('/', routes)
+    return createRouterApp({ router: createOrpcRouter([playerModule], runtime, {}), internalSecret: secret })
   }
 
   async function seedPlayers() {
@@ -140,7 +133,7 @@ describe.skipIf(!connectionString)('the public player endpoints over /v1', () =>
       all: [{ id: anna, teammateId: nameless, region: 'EU', rating: 2300, tier: 'Valhallan' }],
     })
 
-    await createPostgresDiscovery(database).rebuildPlayersFrom(createPostgresPlayerDiscoverySource(database))
+    await createPostgresDiscovery(database).reconcilePlayers(createPostgresPlayerDiscoverySource(database))
   }
 
   beforeAll(async () => {

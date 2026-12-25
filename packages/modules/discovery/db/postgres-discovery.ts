@@ -14,7 +14,7 @@ import { deliverPendingEvents } from './deliver-pending-events'
 import { projectionEffectState, reconciliationEffectApplied } from './effect-state'
 import { playerChanges } from './projection-changes'
 import { eagerClanSnapshot, eagerPlayerSnapshot } from './projection-source'
-import { rebuild, rebuildFrom } from './rebuild'
+import { rebuild } from './rebuild'
 import { reconcile } from './reconcile'
 import { reconciliationDue } from './reconciliation-due'
 import { search } from './search'
@@ -39,8 +39,6 @@ export type PostgresDiscovery = DiscoveryQueries & {
   ): Promise<{ appliedEvents: number; eventIds: string[] }>
   rebuildPlayers(snapshot: PlayerProjectionSnapshot): Promise<void>
   rebuildClans(snapshot: ClanProjectionSnapshot): Promise<void>
-  rebuildPlayersFrom(source: PlayerProjectionSource): Promise<void>
-  rebuildClansFrom(source: ClanProjectionSource): Promise<void>
   reconcilePlayers(
     source: PlayerProjectionSource,
     operationId?: string,
@@ -54,8 +52,6 @@ export type PostgresDiscovery = DiscoveryQueries & {
   reconciliationDue(owner: ProjectionOwner, intervalMs: number): Promise<boolean>
   reconciliationEffectApplied(operationId: string): Promise<boolean>
   projectionEffectState(owner: ProjectionOwner, operationId: string): Promise<'none' | 'applied' | 'acknowledged'>
-  playerProjectionEffectState(operationId: string): Promise<'none' | 'applied' | 'acknowledged'>
-  clanProjectionEffectState(operationId: string): Promise<'none' | 'applied' | 'acknowledged'>
 }
 
 export function createPostgresDiscovery(database: Database): PostgresDiscovery {
@@ -71,8 +67,6 @@ export function createPostgresDiscovery(database: Database): PostgresDiscovery {
       deliverPendingEvents(client, { owner: 'clan', source }, limit, operationId, authorizeEffect),
     rebuildPlayers: (snapshot) => rebuild(client, eagerPlayerSnapshot(snapshot)),
     rebuildClans: (snapshot) => rebuild(client, eagerClanSnapshot(snapshot)),
-    rebuildPlayersFrom: (source) => rebuildFrom(client, { owner: 'player', source }),
-    rebuildClansFrom: (source) => rebuildFrom(client, { owner: 'clan', source }),
     reconcilePlayers: (source, operationId, authorizeEffect) =>
       reconcile(client, { owner: 'player', source }, operationId, authorizeEffect),
     reconcileClans: (source, operationId, authorizeEffect) =>
@@ -80,7 +74,5 @@ export function createPostgresDiscovery(database: Database): PostgresDiscovery {
     reconciliationDue: (owner, intervalMs) => reconciliationDue(client, owner, intervalMs),
     reconciliationEffectApplied: (operationId) => reconciliationEffectApplied(client, operationId),
     projectionEffectState: (owner, operationId) => projectionEffectState(client, owner, operationId),
-    playerProjectionEffectState: (operationId) => projectionEffectState(client, 'player', operationId),
-    clanProjectionEffectState: (operationId) => projectionEffectState(client, 'clan', operationId),
   }
 }

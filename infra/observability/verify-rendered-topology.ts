@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { posix } from 'node:path'
+import { checkExactKeys, isRecord, sameValues } from '../rendered-topology'
 
 const approvedHost = 'observability.brawltome.app'
 
@@ -229,11 +230,10 @@ function checkNodeExporter(violations: string[], nodeExporter: Record<string, un
 // the relay holds the Discord webhook and egress, so it may only see its own code (read-only) and its state directory
 function checkAlertRelay(violations: string[], relay: Record<string, unknown>): void {
   const volumes = Array.isArray(relay.volumes) ? relay.volumes : []
-  const bind = (volume: unknown): volume is Record<string, unknown> => isRecord(volume) && volume.type === 'bind'
 
   const code = volumes.filter(
     (volume) =>
-      bind(volume) &&
+      isBind(volume) &&
       volume.target === '/app' &&
       volume.read_only === true &&
       typeof volume.source === 'string' &&
@@ -242,7 +242,7 @@ function checkAlertRelay(violations: string[], relay: Record<string, unknown>): 
 
   const state = volumes.filter(
     (volume) =>
-      bind(volume) && volume.target === '/state' && volume.source === '/srv/brawltome-observability/alert-relay',
+      isBind(volume) && volume.target === '/state' && volume.source === '/srv/brawltome-observability/alert-relay',
   )
 
   if (volumes.length !== 2 || code.length !== 1 || state.length !== 1) {
@@ -253,12 +253,17 @@ function checkAlertRelay(violations: string[], relay: Record<string, unknown>): 
   // always-attached observability network must win the primary slot
   const networks = isRecord(relay.networks) ? relay.networks : {}
 
-  const priority = (network: unknown) =>
-    isRecord(network) && typeof network.priority === 'number' ? network.priority : 0
-
-  if (!(priority(networks.observability) > priority(networks.notifications))) {
+  if (!(networkPriority(networks.observability) > networkPriority(networks.notifications))) {
     violations.push('alert-relay must give the observability network a higher priority than notifications')
   }
+}
+
+function isBind(volume: unknown): volume is Record<string, unknown> {
+  return isRecord(volume) && volume.type === 'bind'
+}
+
+function networkPriority(network: unknown): number {
+  return isRecord(network) && typeof network.priority === 'number' ? network.priority : 0
 }
 
 function checkGrafana(violations: string[], grafana: Record<string, unknown>): void {
@@ -377,17 +382,6 @@ function grafanaTraefikLabels(base: string): Record<string, string> {
   }
 }
 
-function checkExactKeys(
-  violations: string[],
-  subject: string,
-  record: Record<string, unknown>,
-  expectedKeys: string[],
-): void {
-  if (!sameValues(Object.keys(record), expectedKeys)) {
-    violations.push(`${subject} must be exactly: ${[...expectedKeys].sort().join(', ')}`)
-  }
-}
-
 function checkNetwork(
   violations: string[],
   networks: Record<string, unknown>,
@@ -401,10 +395,6 @@ function checkNetwork(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
@@ -416,13 +406,6 @@ function mountTargetsOf(mounts: unknown[]): unknown[] {
 
 function isStringRecord(value: unknown): value is Record<string, string> {
   return isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string')
-}
-
-function sameValues(left: string[], right: string[]): boolean {
-  const sortedLeft = [...left].sort()
-  const sortedRight = [...right].sort()
-
-  return sortedLeft.length === sortedRight.length && sortedLeft.every((value, index) => value === sortedRight[index])
 }
 
 function sameStringRecords(left: Record<string, string>, right: Record<string, string>): boolean {

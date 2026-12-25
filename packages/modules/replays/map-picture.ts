@@ -1,7 +1,7 @@
 import type { ModuleLogger, Sql } from '@brawltome/foundation'
-import { isSheetPath } from './art-paths'
-import { readJson } from './json'
-import type { ObjectStore } from './object-store'
+import { isSheetPath } from './domain/art/art-paths'
+import { readJson } from './domain/json'
+import type { ObjectStore } from './domain/object-store'
 
 // a match list shows each map's background, which the map file the art export stored for that patch names. a map
 // file is named by its content and never changes, so a picture once found is kept for the life of the process. a map

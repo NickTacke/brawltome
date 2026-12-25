@@ -1,12 +1,12 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { AccountApiContract } from '@brawltome/contracts'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ApiKeyWriteAnswer } from '../src/components/account/account-model'
 import { KeysSheet } from '../src/components/account/KeysSheet'
 import type { KeyWritePorts } from '../src/components/account/use-key-writes'
+import { installDom } from './dom'
 
 const secret = 'bt_k9Wd4Zr81LmQeXv7TbNc02HsYpGu5AjF'
 
@@ -88,10 +88,7 @@ function alertText(): string | undefined {
   return host.querySelector('[role="alert"]')?.textContent
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
+installDom()
 
 beforeEach(() => {
   sent = []
@@ -101,10 +98,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('making a key', () => {

@@ -4,11 +4,10 @@ import { createDailyVisitorKeys, createVisitLimiter } from '@brawltome/analytics
 import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
 import { requestWithVerifiedClientIp } from '../src/client-ip'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import { createOrpcRouter } from '../src/orpc/router'
 import { createSiteVisitProcedures } from '../src/orpc/site-visits'
+import { createRouterApp } from './fixtures/router-app'
 
 const internalSecret = 'site-visits-test-internal-secret-01234567'
 const siteAddress = '172.18.0.9'
@@ -39,9 +38,7 @@ function createHarness({ visitsPerMinute = 120, eventsPerMinute = 120, loadSalt 
   const eventLimiter = createVisitLimiter(eventsPerMinute, Date.now)
   const visits = createSiteVisitProcedures({ visitorKeys, limiter, eventLimiter })
   const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { visits })
-  const app = new Hono()
-
-  app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
+  const app = createRouterApp({ telemetry, internalSecret, router })
 
   // goes through the same address check serve.ts runs before any route
   async function send(headers: Record<string, string> = siteHeaders, body: unknown = visit, path = '/v1/visits') {

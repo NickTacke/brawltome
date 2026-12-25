@@ -9,6 +9,7 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
+    "@brawltome/foundation": "workspace:*",
     "@brawltome/telemetry": "workspace:*"
   },
   "devDependencies": {

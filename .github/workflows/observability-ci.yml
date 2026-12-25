@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - "infra/observability/**"
+      - "infra/rendered-topology.ts"
       - "packages/telemetry/**"
       - "package.json"
       - "bun.lock"
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - "infra/observability/**"
+      - "infra/rendered-topology.ts"
       - "packages/telemetry/**"
       - "package.json"
       - "bun.lock"

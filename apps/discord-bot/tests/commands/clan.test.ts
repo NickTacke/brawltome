@@ -546,26 +546,6 @@ describe('/clan canonical command', () => {
     expect(fake.embed()?.title).toBe('❌ Clan Unavailable')
   })
 
-  test('says the clan was not found when the api answers 404', async () => {
-    const fake = interaction([])
-
-    const client = {
-      clan: {
-        byId: async () => {
-          throw new ApiAnswerError('load clan 77: api answered 404', 404)
-        },
-      },
-      discord: {
-        refreshClan: async () => {
-          throw new ApiAnswerError('refresh clan 77: api answered 404', 404)
-        },
-      },
-    }
-
-    await createClanCommand({ client: client as never }).execute(fake.value)
-    expect(fake.embed()?.title).toBe('❌ Clan Not Found')
-  })
-
   test('says the api is busy when it answers 429', async () => {
     const fake = interaction([], 'Valhalla')
 

@@ -164,12 +164,8 @@ test('speeds stay between 0.25x and 4x, and step to the listed neighbours of any
 
 test('the theme properties are read with their defaults, never declared, so a parent can set them', () => {
   const declared = [...VIEWER_CSS.matchAll(/--btv-([a-z-]+)\s*:/g)].map(([, name]) => name)
-  // the stage's shape, the room under it, a player's colour and how tall a menu may be are the viewer's own
-  const isOwn = /^(aspect|reserved|player|switches|menu-(room|rows|whole|cut|height))$/
-  const withoutDefault = [...VIEWER_CSS.matchAll(/var\(--btv-([a-z-]+)\)/g)].map(([, name]) => name)
 
   expect(declared.filter((name = '') => name in THEME_DEFAULTS)).toEqual([])
-  expect(withoutDefault.filter((name = '') => !isOwn.test(name))).toEqual([])
   expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
 })
 

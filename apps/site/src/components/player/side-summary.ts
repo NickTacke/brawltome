@@ -37,10 +37,6 @@ export function soloQueueStanding(entries: SoloQueueEntry[]): SoloQueueEntry | n
   return entries.find((entry) => entry.games > 0) ?? null
 }
 
-export function hasSoloQueue(entries: SoloQueueEntry[]): boolean {
-  return soloQueueStanding(entries) !== null
-}
-
 export function rankedStanding(profile: PlayerRankedProfileContract | null): OneVsOne | null {
   return profile?.snapshot?.oneVsOne ?? null
 }

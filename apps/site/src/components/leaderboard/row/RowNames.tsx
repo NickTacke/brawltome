@@ -32,11 +32,9 @@ export function RowNames({ players, isValhallan, isStacked = false }: RowNamesPr
             className={`flex min-w-0 gap-1.5 ${isSharingLine && player === shortest ? '2xl:max-w-1/2 2xl:shrink-0' : ''}`}
           >
             {isSharingLine && index > 0 && <span className="text-soft max-2xl:hidden">&</span>}
-            {/* a page has fifty rows, and each preloaded player page is six internal reads */}
             <Link
               to="/player/$id"
               params={{ id: String(player.brawlhallaId) }}
-              preload={false}
               className={`truncate transition-colors hover:text-primary ${index === 0 ? rowLinkStyle : aboveRowLinkStyle}`}
             >
               {fixEncoding(player.name)}

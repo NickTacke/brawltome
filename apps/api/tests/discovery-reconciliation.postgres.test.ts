@@ -8,74 +8,29 @@ import {
   discoveryModule,
   discoveryReconciliationContract,
 } from '@brawltome/discovery'
-import type { BrawltomeModule, Database } from '@brawltome/foundation'
-import { migratePostgres, orderMigrations } from '@brawltome/foundation/migrations'
+import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
-import type { AdmissionConfig } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import postgres from 'postgres'
 import { createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
 
 let connectionString = ''
 let database: TestDatabase
 
-// starts empty: player migration 0005 adds its triggers only when the legacy public.player tables exist
-// before it runs, so they are created before migrating
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'discovery_reconcile', modules: [] })
+  database = await createTestDatabase({
+    label: 'discovery_reconcile',
+    modules: [...playerTestModules, clanModule, discoveryModule],
+  })
+
   connectionString = database.connectionString
-  const setup = postgres(connectionString, { max: 1 })
-
-  try {
-    await setup.unsafe(`
-      CREATE TABLE public.player (
-        brawlhalla_id integer PRIMARY KEY,
-        name text NOT NULL,
-        region text,
-        rating integer NOT NULL DEFAULT 0,
-        view_count integer NOT NULL DEFAULT 0
-      );
-      CREATE TABLE public.player_alias (
-        brawlhalla_id integer NOT NULL REFERENCES public.player(brawlhalla_id) ON DELETE CASCADE,
-        key text NOT NULL,
-        value text NOT NULL,
-        created_at timestamp NOT NULL DEFAULT now(),
-        PRIMARY KEY (brawlhalla_id, key)
-      );
-    `)
-  } finally {
-    await setup.end()
-  }
-
-  const modules: readonly BrawltomeModule[] = [...playerTestModules, clanModule, discoveryModule]
-
-  await migratePostgres(connectionString, orderMigrations(modules.flatMap((module) => module.migrations)))
 }, 30_000)
 
 afterAll(async () => {
   await database?.drop()
 }, 20_000)
-
-const admission: AdmissionConfig = {
-  totalConcurrency: 2,
-  interactiveReservation: 1,
-  classConcurrency: {
-    interactive: 1,
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 1,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 1,
-    maintenance: 1,
-  },
-}
 
 const profile = (name: string, xp: string) => ({
   clanId: 42,
@@ -111,14 +66,14 @@ describe('Clan Discovery delivery and reconciliation', () => {
     let operations = createTestQueue({ database: operationsClient }, discovery)
 
     const projectionJobDependencies = {
-      projectionEffectState: discovery.clanProjectionEffectState,
+      projectionEffectState: (operationId: string) => discovery.projectionEffectState('clan', operationId),
       leaseActive: async () => true,
     }
 
     const projectionOptions = {
       leaseMs: 10_000,
       retryDelayMs: 0,
-      admission,
+      admission: testAdmission,
       jobs: [
         createClanDiscoveryProjectionJob({
           ...projectionJobDependencies,
@@ -182,7 +137,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
         maxAttempts: 1,
       })
 
-      const deadLease = await operations.claim('dead-letter-worker', 10_000, admission, 'clan-discovery-projection')
+      const deadLease = await operations.claim('dead-letter-worker', 10_000, testAdmission, 'clan-discovery-projection')
 
       if (deadLease?.kind !== 'clan-discovery-projection') {
         throw new Error('Expected Clan projection lease')
@@ -228,7 +183,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
       const reconciliationLease = await operations.claim(
         'crashing-reconciliation-worker',
         10_000,
-        admission,
+        testAdmission,
         'discovery-reconciliation',
       )
 
@@ -247,7 +202,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
       `
 
       expect(
-        await operations.claim('reconciliation-recovery', 10_000, admission, 'discovery-reconciliation'),
+        await operations.claim('reconciliation-recovery', 10_000, testAdmission, 'discovery-reconciliation'),
       ).toBeNull()
 
       expect((await operations.inspect(reconciliation.operationId)).operation.status).toBe('succeeded')
@@ -294,7 +249,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
         maxAttempts: 1,
       })
 
-      const lateLease = await operations.claim('late-worker', 10_000, admission, 'discovery-reconciliation')
+      const lateLease = await operations.claim('late-worker', 10_000, testAdmission, 'discovery-reconciliation')
 
       if (lateLease?.kind !== 'discovery-reconciliation') {
         throw new Error('Expected late lease')
@@ -306,7 +261,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
         WHERE id = ${lateLease.operationId}
       `
 
-      const recovery = operations.claim('final-attempt-recovery', 10_000, admission, 'discovery-reconciliation')
+      const recovery = operations.claim('final-attempt-recovery', 10_000, testAdmission, 'discovery-reconciliation')
 
       await effectStateWasRead
 

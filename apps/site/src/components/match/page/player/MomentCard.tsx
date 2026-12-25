@@ -1,9 +1,9 @@
 import { formatDamage, momentClock } from '../../match-format'
-import { damageTextColour } from '../../match-styles'
 import type { Clip } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
 import type { StoryHit, StoryMoment } from '../match-story'
-import { isFall, killingHitsOf } from '../match-story'
+import { isFall, saidHitsOf } from '../match-story'
+import { KoDamage } from '../moments/KoDamage'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
 import { StillPicture } from '../replay/StillPicture'
@@ -49,7 +49,7 @@ export function MomentCard({ moment, clips, index, caption, replay, isAlone }: M
   const picture = useMomentPicture(replay, moment)
   const clip = clips[index]
   const { attacker, startMs, damage, ko } = moment
-  const hits = moment.hits.length > 0 || !ko ? moment.hits : killingHitsOf(ko)
+  const hits = saidHitsOf(moment)
 
   return (
     <button
@@ -73,14 +73,7 @@ export function MomentCard({ moment, clips, index, caption, replay, isAlone }: M
         <span className="min-w-0 flex-1 py-0.5">
           <MoveChips hits={hits} attacker={attacker} look="small" />
         </span>
-        {ko ? (
-          <span className="flex h-7 shrink-0 items-baseline gap-1.5 leading-7">
-            <span className="text-[0.8125rem] font-bold text-strong">KO</span>
-            <span className="text-lg font-bold tabular-nums" style={{ color: damageTextColour(ko.damage) }}>
-              {formatDamage(ko.damage)}
-            </span>
-          </span>
-        ) : null}
+        {ko ? <KoDamage koDamage={ko.damage} lineHeight="h-7 leading-7" /> : null}
       </span>
       <span className="mt-1.5 flex justify-between gap-3 text-sm text-soft">
         <span className="truncate">{caption}</span>

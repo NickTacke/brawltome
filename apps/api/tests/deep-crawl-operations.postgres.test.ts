@@ -3,6 +3,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { testAdmission } from '@brawltome/queue/testing'
 import {
   createLeaderboardDeepCrawlProgress,
   disableLeaderboardDeepCrawlSchedule,
@@ -15,26 +16,6 @@ import { leaderboardDeepCrawlScheduleDefinitions } from '../src/operations-worke
 
 let database: TestDatabase
 let connectionString = ''
-
-const admission = {
-  totalConcurrency: 8,
-  interactiveReservation: 2,
-  classConcurrency: {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  },
-  backgroundWeights: {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  },
-} as const
 
 beforeAll(async () => {
   database = await createTestDatabase({
@@ -95,7 +76,7 @@ describe('Leaderboard deep crawl operations', () => {
       await control.end()
     }
 
-    const lease = await operations.claim('worker', 1_000, admission)
+    const lease = await operations.claim('worker', 1_000, testAdmission)
 
     expect(lease).toMatchObject({
       kind: 'leaderboard-deep-crawl',
