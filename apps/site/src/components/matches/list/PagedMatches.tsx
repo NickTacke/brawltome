@@ -2,8 +2,8 @@ import type { ComponentProps } from 'react'
 import { useRef } from 'react'
 import { getMoreMatches } from '../../../server/replays'
 import type { ListFilter, ListName } from '../matches-model'
-import { queueNames } from '../matches-model'
 import { Remembered } from '../memory/Remembered'
+import { EmptyList } from './EmptyList'
 import { FoundList } from './FoundList'
 import type { FirstPage } from './match-pages'
 import { SessionList } from './SessionList'
@@ -18,6 +18,8 @@ type PagedMatchesProps = {
   // whose list it is; null for everyone's
   yourId: number | null
   loadedAt: string
+  // an empty list leads to everyone's, where that isn't the list itself and has some
+  hasEveryones?: boolean
 }
 
 // a list and its Show more. another list, queue or search starts from its own first page
@@ -31,14 +33,6 @@ export function PagedMatches(props: PagedMatchesProps) {
   )
 }
 
-function emptyText({ queue, q }: ListFilter): string {
-  if (q) {
-    return 'No matches found.'
-  }
-
-  return queue ? `No ${queueNames[queue]} matches yet.` : 'No matches yet.'
-}
-
 type YourMatchesProps = ComponentProps<typeof SessionList> & Pick<FirstPage, 'found'>
 
 // an api that doesn't know of searching finds nothing, and sends the whole list
@@ -46,7 +40,7 @@ function YourMatches({ found, isCut, ...props }: YourMatchesProps) {
   return found ? <FoundList found={found} {...props} /> : <SessionList isCut={isCut} {...props} />
 }
 
-function Pages({ name, first, filter, yourId, loadedAt }: PagedMatchesProps) {
+function Pages({ name, first, filter, yourId, loadedAt, hasEveryones = false }: PagedMatchesProps) {
   const listElement = useRef<HTMLDivElement>(null)
   const loadPage = (cursor: string) => getMoreMatches({ data: { ...filter, list: name, cursor } })
   const pages = useMatchPages(first, loadPage, listElement)
@@ -55,7 +49,7 @@ function Pages({ name, first, filter, yourId, loadedAt }: PagedMatchesProps) {
   const isCut = nextCursor !== null
 
   if (matches.length === 0) {
-    return <p className="border-t border-line/60 py-10 text-soft">{emptyText(filter)}</p>
+    return <EmptyList filter={filter} hasEveryones={hasEveryones} />
   }
 
   return (

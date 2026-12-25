@@ -96,6 +96,7 @@ function PickedList({ page, filter, current }: PickedListProps) {
       filter={filter}
       yourId={isYours ? (page.mine.player?.brawlhallaId ?? null) : null}
       loadedAt={page.loadedAt}
+      hasEveryones={isYours && page.recent.matches.length > 0}
     />
   )
 }

@@ -35,6 +35,7 @@ replays from old patches, and uploading.
   just show up.
   The visitor's own matches a search found stand in one run (`FoundList.tsx`). The api counts them on every page, so
   their number and record don't wait for Show more.
+  An empty list of their own leads to everyone's for the same queue and search, if that has some (`EmptyList.tsx`).
 - `memory/` is what the page looks like at each step of the browser's history: the pages opened with Show more and the
   runs that were unfolded. A list draws itself from it when the visitor comes back from a match, so they stand where
   they were. It is this tab's memory only, and a list opened anew starts from its first page. Signing out empties it
