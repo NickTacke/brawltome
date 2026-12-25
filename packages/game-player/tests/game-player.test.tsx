@@ -284,6 +284,31 @@ describe('another combo', () => {
     expect(workers).toHaveLength(0)
   })
 
+  test('is named once its art is in, as the picture before stays until then', async () => {
+    const art = Promise.withResolvers<void>()
+    const loadMatches = spyOn(noArt, 'loadMatches').mockReturnValue(art.promise)
+
+    restoreGlobals.push(() => loadMatches.mockRestore())
+    await lookIn()
+    expect(namedInputs()).toEqual(['dLight', 'sAir'])
+
+    showNext()
+    await lookIn()
+    expect(namedInputs()).toEqual(['dLight', 'sAir'])
+
+    art.resolve()
+    await settle()
+    expect(namedInputs()).toEqual(['dLight', 'sLight'])
+  })
+
+  test('of another game waits for a click of its own', async () => {
+    await startPlaying()
+    show(`${gameUrl}other/`, undefined, 'next')
+    await lookIn()
+
+    expect(stateNow()).toBe('watching')
+  })
+
   test('is only watched after they left the one before', async () => {
     await startPlaying()
     await click('#elsewhere')
