@@ -3,11 +3,14 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { logoFrameAt } from '../src/components/logo/logo-frame'
 import { MovingLogo } from '../src/components/logo/MovingLogo'
 
 let root: Root
 let container: HTMLElement
 let frames: FrameRequestCallback[] = []
+let isWatched = false
+let nowMs = 0
 let seen: (isOnScreen: boolean) => void = () => {}
 
 class FakeIntersectionObserver {
@@ -16,9 +19,13 @@ class FakeIntersectionObserver {
       report([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver)
   }
 
-  observe(): void {}
+  observe(): void {
+    isWatched = true
+  }
 
-  disconnect(): void {}
+  disconnect(): void {
+    isWatched = false
+  }
 }
 
 function fireNow(): string | null | undefined {
@@ -29,7 +36,8 @@ function passSeconds(count: number): void {
   for (let i = 0; i < count * 10; i++) {
     const [next] = frames.splice(0)
 
-    next?.(performance.now() + i * 100)
+    nowMs += 100
+    next?.(nowMs)
   }
 }
 
@@ -56,6 +64,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   frames = []
+  nowMs = performance.now()
   seen = () => {}
 
   container = document.createElement('div')
@@ -83,9 +92,50 @@ describe('the logo on Home', () => {
     const moved = fireNow()
 
     expect(moved).not.toBe(atRest)
+
+    expect(container.querySelector('[data-logo="book"]')?.getAttribute('transform')).toMatch(
+      /^translate\(0 -?[1-9]|^translate\(0 -?0\.[1-9]/,
+    )
+
     seen(false)
     passSeconds(3)
     expect(fireNow()).toBe(moved)
+  })
+
+  test('goes on where it was after a while without frames', async () => {
+    using _ = preferStill(false)
+
+    await act(async () => root.render(<MovingLogo className="" />))
+    seen(true)
+    frames.splice(0)[0]?.(performance.now() + 60_000)
+    expect(fireNow()).toBe(logoFrameAt(0.1).fire)
+  })
+
+  test('rests behind the search', async () => {
+    using _ = preferStill(false)
+
+    await act(async () => root.render(<MovingLogo className="" />))
+    seen(true)
+
+    const atRest = fireNow()
+
+    document.body.dataset.searching = 'true'
+    passSeconds(3)
+    expect(fireNow()).toBe(atRest)
+    delete document.body.dataset.searching
+    passSeconds(3)
+    expect(fireNow()).not.toBe(atRest)
+  })
+
+  test('stops when the visitor leaves the page', async () => {
+    using _ = preferStill(false)
+
+    await act(async () => root.render(<MovingLogo className="" />))
+    seen(true)
+    expect(frames).toHaveLength(1)
+    await act(async () => root.render(null))
+    expect(frames).toHaveLength(0)
+    expect(isWatched).toBe(false)
   })
 
   test('stays still for who asked for less motion', async () => {

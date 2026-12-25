@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { fireEdge, tailEdge } from '../src/components/logo/flame-edges'
+import { fireEdge, lightEdge, tailEdge } from '../src/components/logo/flame-edges'
 import { logoFrameAt } from '../src/components/logo/logo-frame'
 
 type Place = [x: number, y: number]
@@ -36,10 +36,11 @@ function isInside([x, y]: Place, edge: Place[]): boolean {
 
 describe('the moving logo', () => {
   test('starts as the still logo', () => {
-    const { fire, tail, bookY, swordY } = logoFrameAt(0)
+    const { fire, tail, light, bookY, swordY } = logoFrameAt(0)
 
     expect(placesOf(fire)).toEqual(fireEdge.map(([x, y]) => [x, y]))
     expect(placesOf(tail)).toEqual(tailEdge.map(([x, y]) => [x, y]))
+    expect(placesOf(light)).toEqual(lightEdge.map(([x, y]) => [x, y]))
     expect([bookY, swordY]).toEqual([0, 0])
   })
 
@@ -62,6 +63,40 @@ describe('the moving logo', () => {
     })
 
     expect(Math.min(...rooms)).toBeGreaterThan(10)
+  })
+
+  test('stretches its flames upwards, and never far to a side', () => {
+    const moves = minute.flatMap(({ fire, bookY }) =>
+      placesOf(fire).map(([x, y], index) => {
+        const [restX, restY] = fireEdge[index] ?? [0, 0]
+
+        return { aside: Math.abs(x - restX), up: restY - (y - bookY) }
+      }),
+    )
+
+    const highest = Math.max(...moves.map(({ up }) => up))
+
+    expect(highest).toBeGreaterThan(15)
+    expect(highest).toBeLessThan(30)
+    expect(Math.min(...moves.map(({ up }) => up))).toBeGreaterThan(-6)
+    expect(Math.max(...moves.map(({ aside }) => aside))).toBeLessThan(12)
+  })
+
+  test('keeps the scoops between its flames open', () => {
+    // the left flame's end against the crown's side, and the crown's hook against the right flame's end
+    const gaps = minute.map(({ fire }) => {
+      const edge = placesOf(fire)
+
+      const gapBetween = (from: number, to: number) => {
+        const [[fromX, fromY] = [0, 0], [toX, toY] = [0, 0]] = [edge[from], edge[to]]
+
+        return Math.hypot(fromX - toX, fromY - toY)
+      }
+
+      return Math.min(gapBetween(69, 96), gapBetween(180, 215))
+    })
+
+    expect(Math.min(...gaps)).toBeGreaterThan(10)
   })
 
   test('floats a little, and the sword stays with the book', () => {

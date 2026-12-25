@@ -22,7 +22,11 @@ function painterOf(logo: SVGSVGElement): (frame: LogoFrame) => void {
   }
 }
 
-// moves the logo while it is on screen, unless the visitor asked for less motion
+function isSearching(): boolean {
+  return document.body.dataset.searching === 'true'
+}
+
+// moves the logo while it is on screen and not behind the search, unless the visitor asked for less motion
 export function useLogoMotion(logoRef: RefObject<SVGSVGElement | null>): void {
   useEffect(() => {
     const logo = logoRef.current
@@ -37,9 +41,13 @@ export function useLogoMotion(logoRef: RefObject<SVGSVGElement | null>): void {
     let request = 0
 
     const move = (nowMs: number) => {
-      timeSec += Math.min((nowMs - beforeMs) / 1000, longestFrameSec)
+      // the search blurs the logo, which costs more the more often it changes
+      if (!isSearching()) {
+        timeSec += Math.min((nowMs - beforeMs) / 1000, longestFrameSec)
+        paint(logoFrameAt(timeSec))
+      }
+
       beforeMs = nowMs
-      paint(logoFrameAt(timeSec))
       request = requestAnimationFrame(move)
     }
 
