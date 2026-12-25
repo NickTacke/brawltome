@@ -1,7 +1,6 @@
 //! System tray menu: open the window, pause the overlay, open the log folder, quit.
 
 use tauri::{
-    image::Image,
     menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager,
@@ -12,6 +11,7 @@ use crate::app_status::{AppStatus, DetectionStatus, ServiceStatus};
 use crate::main_window;
 use crate::session::Input;
 use crate::session_runner::SessionHandle;
+use crate::tray_icon::tray_icon;
 
 const TRAY_ID: &str = "tray";
 
@@ -73,7 +73,7 @@ pub fn install(app: &AppHandle, session: SessionHandle) -> tauri::Result<()> {
 
     let session_for_menu = session.clone();
     let tray = TrayIconBuilder::with_id(TRAY_ID)
-        .icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
+        .icon(tray_icon(primary_scale_factor(app))?)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .tooltip(tray_tooltip(&initial_status))
@@ -86,6 +86,18 @@ pub fn install(app: &AppHandle, session: SessionHandle) -> tauri::Result<()> {
     follow_status(tray, pause, session);
 
     Ok(())
+}
+
+/// the taskbar with the tray is on the primary monitor
+fn primary_scale_factor(app: &AppHandle) -> f64 {
+    match app.primary_monitor() {
+        Ok(Some(monitor)) => monitor.scale_factor(),
+        Ok(None) => 1.0,
+        Err(error) => {
+            log::warn!("find the display scale for the tray icon: {error}");
+            1.0
+        }
+    }
 }
 
 /// returns once the main thread has done it; the update hides the icon itself, because its quit skips tauri's
