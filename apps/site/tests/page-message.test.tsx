@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { LoadError } from '../src/components/page-message/LoadError'
 import { NotFound, NotFoundMessage } from '../src/components/page-message/NotFound'
 import { reloadAddress } from '../src/components/page-message/reload-address'
+import { getRouter } from '../src/router'
+import { Route as RootRoute } from '../src/routes/__root'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
 import { Route as PlayerRoute } from '../src/routes/player.$id'
 import { routeTree } from '../src/routeTree.gen'
@@ -85,5 +87,20 @@ describe('the address to load again', () => {
 
   test('never names another site', () => {
     expect(reloadAddress('//other.example/page', '')).toBe('/other.example/page')
+  })
+})
+
+describe('a route without a page for a failed load', () => {
+  test('gets the site-wide one, which keeps the error to itself', () => {
+    const fallback = getRouter().options.defaultErrorComponent as (props: { error: Error }) => ReactNode
+    const html = renderAt('/matches', createElement(fallback, { error: new Error('load matches: api answered 503') }))
+
+    expect(html).toContain('This page couldn&#x27;t be loaded')
+    expect(html).not.toContain('api answered')
+  })
+
+  // without the shell a failure of the frame would replace the document, and the page would lose its styles
+  test('keeps the document when the frame around the pages fails', () => {
+    expect(Object.keys(RootRoute.options)).toEqual(expect.arrayContaining(['shellComponent', 'component']))
   })
 })

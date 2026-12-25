@@ -20,3 +20,8 @@ export function LoadError({ title }: { title: string }) {
     </PageMessage>
   )
 }
+
+// for a route that names no page of its own
+export function PageLoadError() {
+  return <LoadError title="This page couldn't be loaded" />
+}

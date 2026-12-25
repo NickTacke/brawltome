@@ -32,6 +32,8 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.png' },
     ],
   }),
+  // the document stays when the frame below it fails, so that page still has its styles and scripts
+  shellComponent: RootDocument,
   component: RootComponent,
 })
 
@@ -42,7 +44,7 @@ function RootComponent() {
   useWebVitals()
 
   return (
-    <RootDocument>
+    <>
       <AppRail />
       <MobileMenu />
       {/* clip, not hidden, so sticky columns keep working: full-width pages use 100vw, which counts the scrollbar */}
@@ -52,7 +54,7 @@ function RootComponent() {
         </main>
         <SiteFooter />
       </div>
-    </RootDocument>
+    </>
   )
 }
 
