@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import * as gamePlayer from '@brawltome/game-player'
 import { act, useState } from 'react'
 import type { LearnSearch } from '../src/components/learn/learn-choice'
 import { installDomRoot } from './dom'
@@ -11,9 +12,11 @@ const combos = [
 
 const page = installDomRoot({ url: 'http://localhost/learn' })
 let picked: LearnSearch[]
+let player: ReturnType<typeof spyOn<typeof gamePlayer, 'GamePlayer'>>
 
 beforeEach(() => {
   picked = []
+  player = spyOn(gamePlayer, 'GamePlayer')
 
   // no combo ever comes in, as only the page around the player is looked at
   spyOn(globalThis, 'fetch').mockImplementation(
@@ -56,6 +59,13 @@ function button(text: string): HTMLButtonElement {
 const click = (text: string) => act(async () => button(text).click())
 const rows = () => [...page.container.querySelectorAll<HTMLElement>('[data-combo]')].map(({ dataset }) => dataset.combo)
 const isCurrent = (text: string) => button(text).getAttribute('aria-current') === 'true'
+const playerProps = () => player.mock.lastCall?.[0]
+
+// what the page asks of the player, without the controls in it, which take forever to print
+const playerGets = () => ({ ...playerProps(), children: undefined })
+
+const string = { hits: [{ at: 1, lastAt: 1, move: 'dlight', isTrue: true, freeSteps: 0 }], damage: 9, totalDamage: 9 }
+const stringLine = () => page.container.querySelector('p[role="status"]')?.textContent
 const hasChoice = (label: string) => page.container.querySelector(`fieldset[aria-label="${label}"]`) !== null
 
 const chosen = (label: string) =>
@@ -126,5 +136,63 @@ describe('the learn page', () => {
 
     expect(chosen('Speed')).toBe('0.5x')
     expect(chosen('Holding up and a side')).toBe('Neutral')
+  })
+
+  test('shows the picked combo or training room in the player', async () => {
+    await open()
+    expect(playerGets()).toMatchObject({ gameUrl: 'http://game.test/', combo: 'sword-one', weapon: 'Sword' })
+
+    await click('dLightdAir')
+    expect(playerGets()).toMatchObject({ combo: 'sword-two' })
+
+    await click('Hammer')
+    expect(playerGets()).toMatchObject({ combo: 'hammer-one', weapon: 'Hammer' })
+
+    await click('Training room')
+    expect(playerGets()).toMatchObject({ weapon: 'Hammer', opponent: 'stands', damage: 0 })
+    expect(playerGets().combo).toBeUndefined()
+  })
+
+  test('hands every setting to the player', async () => {
+    await open({ room: 'sword' })
+    expect(playerGets()).toMatchObject({ speed: 1, isNeutralFirst: true })
+
+    await click('0.5x')
+    await click('Side')
+    await click('Walks')
+    await click('100%')
+    expect(playerGets()).toMatchObject({ speed: 0.5, isNeutralFirst: false, opponent: 'walks about', damage: 100 })
+  })
+
+  test('has every control inside the player, where a click keeps the game going', async () => {
+    await open({ room: 'sword' })
+
+    const outside = [...page.container.querySelectorAll('button')]
+      .filter((one) => !one.closest('figure'))
+      .map(({ textContent }) => textContent)
+
+    expect(rows()).toHaveLength(2)
+    expect(hasChoice('Speed') && hasChoice('Opponent')).toBe(true)
+    expect(outside).toEqual([])
+  })
+
+  test('starts every training room without the string of the one before', async () => {
+    await open({ room: 'sword' })
+    await act(async () => playerProps()?.onString?.(string))
+    expect(stringLine()).toBe('dLight9 damage, up to 9%')
+
+    await click('Hammer')
+    await click('Training room')
+    expect(stringLine()).toBe('')
+  })
+
+  test('has as much room for the combos of every weapon', async () => {
+    const roomForRows = () => page.container.querySelector('ul')?.style.minHeight
+
+    await open()
+    expect(roomForRows()).toBe('5.25rem')
+
+    await click('Hammer')
+    expect(roomForRows()).toBe('5.25rem')
   })
 })
