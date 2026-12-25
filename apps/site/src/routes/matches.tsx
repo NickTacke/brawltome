@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { loadForVisitor } from '../components/matches/load-for-visitor'
+import { MatchesLoadError } from '../components/matches/MatchesLoadError'
 import { MatchesView } from '../components/matches/MatchesView'
 import { listQueues } from '../components/matches/matches-model'
 import { Remembered } from '../components/matches/memory/Remembered'
@@ -21,6 +22,7 @@ export const Route = createFileRoute('/matches')({
   // the page lists one visitor's uploads, so no cache may keep it
   headers: () => ({ 'cache-control': 'private, no-store' }),
   component: MatchesRoute,
+  errorComponent: MatchesLoadError,
 })
 
 function MatchesRoute() {

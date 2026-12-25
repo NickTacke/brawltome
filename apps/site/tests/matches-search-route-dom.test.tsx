@@ -79,6 +79,15 @@ async function goTo(address: string): Promise<void> {
   await settle()
 }
 
+// the next page is asked for, but comes only when the test says so
+function holdNextAnswer(filter: ListFilter) {
+  const { promise, resolve } = Promise.withResolvers<MatchesPage>()
+
+  getMatchesPage.mockImplementationOnce(() => promise)
+
+  return { resolve: () => resolve(pageFor(filter)) }
+}
+
 async function goBack(): Promise<void> {
   await act(async () => router.history.back())
   await settle()
@@ -171,6 +180,40 @@ describe('a queue or search that fails', () => {
     expect(dom.container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
   })
 
+  test('is not shown again once the visitor has moved on', async () => {
+    await open('/matches')
+    getMatchesPage.mockImplementationOnce(failing)
+    await goTo('/matches?q=kelpo')
+    await goTo('/match/any')
+
+    const answer = holdNextAnswer({ q: 'kelpo' })
+
+    await goTo('/matches?q=kelpo')
+    expect(dom.container.textContent).toBe('One match')
+
+    answer.resolve()
+    await settle()
+    expect(shownIds()).toEqual(['found-kelpo'])
+  })
+
+  test('leaves the way back instant after trying again', async () => {
+    await open('/matches')
+    getMatchesPage.mockImplementationOnce(failing)
+    await goTo('/matches?q=kelpo')
+    await press('Didn’t load, try again')
+    await press('Show more')
+    await goTo('/match/later')
+
+    const answer = holdNextAnswer({ q: 'kelpo' })
+
+    await goBack()
+    expect(shownIds()).toEqual(['found-kelpo', 'later'])
+
+    answer.resolve()
+    await settle()
+    expect(shownIds()).toEqual(['found-kelpo', 'later'])
+  })
+
   test('goes away with another pick', async () => {
     await open('/matches')
     getMatchesPage.mockImplementationOnce(failing)
@@ -200,8 +243,19 @@ describe('a queue or search that fails', () => {
     getMatchesPage.mockImplementationOnce(failing)
     await goTo('/matches')
 
-    expect(dom.container.querySelector('h1')).toBeNull()
-    expect(dom.container.textContent).toContain('Something went wrong')
+    expect(dom.container.textContent).toContain('This page couldn')
+
+    // and it isn't shown again either
+    await goTo('/match/any')
+
+    const answer = holdNextAnswer({})
+
+    await goTo('/matches')
+    expect(dom.container.textContent).toBe('One match')
+
+    answer.resolve()
+    await settle()
+    expect(shownIds()).toEqual(['any'])
     quiet.mockRestore()
     quietWarning.mockRestore()
   })

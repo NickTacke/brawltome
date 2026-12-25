@@ -14,6 +14,7 @@ import { PendingUploads } from './upload/PendingUploads'
 import { useChecksWhileReading } from './upload/use-checks-while-reading'
 import { useReplayUpload } from './upload/use-replay-upload'
 import { useFreshPage } from './use-fresh-page'
+import { useForgetFailure, useLoadAgain } from './use-load-again'
 
 // as wide as the stats page and the leaderboards, centred by margin: a translate would hold fixed children in the page
 const widePage =
@@ -29,11 +30,14 @@ type FilteredProps<Page> = {
   filter: ListFilter
   // the page is of another queue or search, and the lists of this one didn't come
   hasFailed: boolean
-  refresh: () => Promise<void>
+  loadAgain: () => Promise<void>
 }
 
 export function MatchesView({ page: loaded, list, filter = {} }: MatchesViewProps) {
   const { page, hasFailed, refresh } = useFreshPage(loaded, filter, getMatchesPage)
+  const loadAgain = useLoadAgain()
+
+  useForgetFailure(loaded)
 
   if (page.kind === 'comingSoon') {
     return <ComingSoonPage slug="matches" />
@@ -42,22 +46,29 @@ export function MatchesView({ page: loaded, list, filter = {} }: MatchesViewProp
   return (
     <div className={widePage}>
       {page.kind === 'signedIn' && page.canUpload ? (
-        <UploaderMatches page={page} list={list} filter={filter} hasFailed={hasFailed} refresh={refresh} />
+        <UploaderMatches
+          page={page}
+          list={list}
+          filter={filter}
+          hasFailed={hasFailed}
+          loadAgain={loadAgain}
+          refresh={refresh}
+        />
       ) : (
-        <VisitorMatches page={page} filter={filter} hasFailed={hasFailed} refresh={refresh} />
+        <VisitorMatches page={page} filter={filter} hasFailed={hasFailed} loadAgain={loadAgain} />
       )}
     </div>
   )
 }
 
 // a visitor who can't upload sees everyone's matches, with the one step that would let them
-function VisitorMatches({ page, filter, hasFailed, refresh }: FilteredProps<VisitorPage>) {
+function VisitorMatches({ page, filter, hasFailed, loadAgain }: FilteredProps<VisitorPage>) {
   return (
     <>
       <MatchesHead action={<HeadAction page={page} />} views={['everyone']} current="everyone" filter={filter} />
       <SearchStatus q={filter.q} list={page.recent} hasFailed={hasFailed} />
       {hasFailed ? (
-        <FailedList onRetry={refresh} />
+        <FailedList onRetry={loadAgain} />
       ) : (
         <PagedMatches name="everyone" first={page.recent} filter={filter} yourId={null} loadedAt={page.loadedAt} />
       )}
@@ -67,7 +78,7 @@ function VisitorMatches({ page, filter, hasFailed, refresh }: FilteredProps<Visi
 
 const noMatches = { matches: [], nextCursor: null }
 
-type UploaderMatchesProps = FilteredProps<SignedInPage> & { list: ViewName | undefined }
+type UploaderMatchesProps = FilteredProps<SignedInPage> & { list: ViewName | undefined; refresh: () => Promise<void> }
 
 type PickedListProps = Pick<UploaderMatchesProps, 'page' | 'filter'> & { current: ViewName }
 
@@ -89,7 +100,7 @@ function PickedList({ page, filter, current }: PickedListProps) {
   )
 }
 
-function UploaderMatches({ page, list, filter, hasFailed, refresh }: UploaderMatchesProps) {
+function UploaderMatches({ page, list, filter, hasFailed, loadAgain, refresh }: UploaderMatchesProps) {
   const upload = useReplayUpload(refresh)
   const loadedAt = new Date(page.loadedAt)
   const uploads = uploadsInView(page.replays, loadedAt)
@@ -108,7 +119,7 @@ function UploaderMatches({ page, list, filter, hasFailed, refresh }: UploaderMat
       <PendingUploads uploads={uploads} ready={linked} message={upload.message} refusals={upload.refusals} />
       <SearchStatus q={filter.q} list={lists[current]} hasFailed={hasFailed} />
       {views.includes('yours') ? null : <DropHere upload={upload} />}
-      {hasFailed ? <FailedList onRetry={refresh} /> : <PickedList page={page} filter={filter} current={current} />}
+      {hasFailed ? <FailedList onRetry={loadAgain} /> : <PickedList page={page} filter={filter} current={current} />}
     </DropZone>
   )
 }

@@ -41,8 +41,7 @@ type FreshPage = {
 
 // the page as the route loaded it, or as a refresh found it since. a refresh that gets no answer leaves it as it is,
 // where reloading the route would put an error in its place. it always asks for the queue and search on screen, also
-// for an upload that began under another one. when the route found nothing, the last page stays, and a refresh can still
-// bring the one asked for
+// for an upload that began under another one. when the route found nothing, the last page stays
 export function useFreshPage(loaded: LoadedPage, { queue, q }: ListFilter, loadPage: LoadPage): FreshPage {
   const [checked, setChecked] = useKeptState<Checked | null>('checked', () => null)
   const [lastShown, setLastShown] = useKeptState<Checked | null>('shown', () => null)
