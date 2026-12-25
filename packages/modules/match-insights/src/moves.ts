@@ -1,9 +1,10 @@
 import type { MoveRow, WeaponRow } from '@brawltome/contracts'
+import { weaponLabel } from '@brawltome/contracts/match-insights-rules'
 import type { ThrowEvent } from './line'
 import { counterKeyOf, counterLabel } from './move-names'
 import type { PlayerStats } from './player-stats'
 import type { Strike } from './strikes'
-import { isRealWeapon, weaponLabel } from './weapon-names'
+import { isRealWeapon } from './weapon-names'
 
 // the game's counters per weapon and per move, as rows: weapons most held first, moves most damage first. the game
 // counts a multi-hit move's every hit, so the uses that landed come from the player's own strikes instead

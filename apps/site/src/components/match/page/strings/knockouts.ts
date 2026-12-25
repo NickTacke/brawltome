@@ -1,6 +1,5 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
-
-type LooseEvent = { step: number; type: string } & Record<string, unknown>
+import type { LooseEvent } from '../replay/timeline-hits'
 
 // a KO and who the game credits with it; null for a fall
 export type NextKo = { step: number; killer: number | null }

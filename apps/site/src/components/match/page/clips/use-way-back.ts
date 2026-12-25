@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../../../prefers-reduced-motion'
 
 // where the reader was when a mark took them to the replay
 type Place = { scrollY: number; mark: HTMLElement; isByKey: boolean }
 
 function scrollPage(top: number): void {
-  const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  window.scrollTo({ top, behavior: isStill ? 'instant' : 'smooth' })
+  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
 }
 
 function titleOf(mark: HTMLElement): string {

@@ -39,8 +39,6 @@ function storyOf(told: Told[], kos: StoryKo[] = []): MatchStory {
       startMs,
       endMs: startMs + 200,
       damage,
-      cause: 'clean',
-      startStep: index,
       damageFrom,
       hits,
     }

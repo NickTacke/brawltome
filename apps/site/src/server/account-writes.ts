@@ -9,6 +9,8 @@ import {
 import type { ApiKeyWriteAnswer, PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
 import { ApiAnswerError, writeApi } from './api'
 import type { VisitorSession } from './session-cookie'
+import type { SessionHeaders } from './session-headers'
+import { sessionHeaders } from './session-headers'
 import { logFailure, siteTelemetry } from './telemetry'
 
 export type AccountWriteRequest = {
@@ -17,7 +19,7 @@ export type AccountWriteRequest = {
 }
 
 // a failure for the visitor to retry, unless the session ended elsewhere or ran out
-export function failedWrite(event: string, error: unknown): { kind: 'signedOut' } | { kind: 'failed' } {
+function failedWrite(event: string, error: unknown): { kind: 'signedOut' } | { kind: 'failed' } {
   if (error instanceof ApiAnswerError && error.status === 401) {
     return { kind: 'signedOut' }
   }
@@ -27,10 +29,8 @@ export function failedWrite(event: string, error: unknown): { kind: 'signedOut' 
   return { kind: 'failed' }
 }
 
-type PinWrite = (sessionHeaders: { headers: Record<string, string> }) => Promise<AccountPinnedPlayersContract>
-
 // with the session cookie a write from another site would act as the visitor, so it never reaches the api
-export function refusesRequest(request: AccountWriteRequest, description: string): boolean {
+function refusesRequest(request: AccountWriteRequest, description: string): boolean {
   if (request.isSameOrigin) {
     return false
   }
@@ -40,7 +40,18 @@ export function refusesRequest(request: AccountWriteRequest, description: string
   return true
 }
 
-async function writePins(request: AccountWriteRequest, description: string, write: PinWrite): Promise<PinWriteAnswer> {
+type VisitorWrite = {
+  request: AccountWriteRequest
+  // what a refusal is logged as
+  description: string
+  failureEvent: string
+}
+
+// a write with the visitor's session, which only a page of this site can ask for
+export async function writeForVisitor<Answer>(
+  { request, description, failureEvent }: VisitorWrite,
+  write: (options: SessionHeaders) => Promise<Answer>,
+): Promise<Answer | { kind: 'signedOut' } | { kind: 'failed' }> {
   if (refusesRequest(request, description)) {
     return { kind: 'failed' }
   }
@@ -50,12 +61,22 @@ async function writePins(request: AccountWriteRequest, description: string, writ
   }
 
   try {
-    const pins = await write({ headers: { 'x-visitor-session': request.session.token } })
+    return await write(sessionHeaders(request.session.token))
+  } catch (error) {
+    return failedWrite(failureEvent, error)
+  }
+}
+
+type PinWrite = (options: SessionHeaders) => Promise<AccountPinnedPlayersContract>
+
+function writePins(request: AccountWriteRequest, description: string, write: PinWrite): Promise<PinWriteAnswer> {
+  const failureEvent = 'site.account.pins_write_failed'
+
+  return writeForVisitor({ request, description, failureEvent }, async (options) => {
+    const pins = await write(options)
 
     return { kind: 'saved', pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId) }
-  } catch (error) {
-    return failedWrite('site.account.pins_write_failed', error)
-  }
+  })
 }
 
 // the api refuses a pin past the limit, which reads as failed here; the button already knows the count
@@ -86,30 +107,12 @@ export function reorderPinsForVisitor(brawlhallaIds: number[], request: AccountW
   )
 }
 
-async function writeApiKey(
-  request: AccountWriteRequest,
-  description: string,
-  write: (sessionHeaders: { headers: Record<string, string> }) => Promise<ApiKeyWriteAnswer>,
-): Promise<ApiKeyWriteAnswer> {
-  if (refusesRequest(request, description)) {
-    return { kind: 'failed' }
-  }
-
-  if (!request.session.token) {
-    return { kind: 'signedOut' }
-  }
-
-  try {
-    return await write({ headers: { 'x-visitor-session': request.session.token } })
-  } catch (error) {
-    return failedWrite('site.account.api_key_write_failed', error)
-  }
-}
+const keyFailureEvent = 'site.account.api_key_write_failed'
 
 export function createApiKeyForVisitor(name: string, request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
   const description = 'create api key'
 
-  return writeApiKey(request, description, async (options) => {
+  return writeForVisitor({ request, description, failureEvent: keyFailureEvent }, async (options) => {
     const body = { name }
     const created = await writeApi('POST', '/account/api/keys', body, createdApiKeySchema, description, options)
 
@@ -120,7 +123,7 @@ export function createApiKeyForVisitor(name: string, request: AccountWriteReques
 export function deleteApiKeyForVisitor(id: string, request: AccountWriteRequest): Promise<ApiKeyWriteAnswer> {
   const description = `delete api key ${id}`
 
-  return writeApiKey(request, description, async (options) => {
+  return writeForVisitor({ request, description, failureEvent: keyFailureEvent }, async (options) => {
     const path = `/account/api/keys/${id}`
 
     return { kind: 'deleted', api: await writeApi('DELETE', path, undefined, accountApiSchema, description, options) }
@@ -140,7 +143,7 @@ export async function signOutVisitor(request: AccountWriteRequest): Promise<Sign
   }
 
   try {
-    const options = { headers: { 'x-visitor-session': request.session.token } }
+    const options = sessionHeaders(request.session.token)
 
     await writeApi('POST', '/account/sign-out', {}, accountSignOutSchema, description, options)
   } catch (error) {

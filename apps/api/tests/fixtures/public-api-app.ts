@@ -1,16 +1,15 @@
 import type { Database } from '@brawltome/foundation'
 import { listPublicApiSections } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
+import type { Hono } from 'hono'
 import type { ReadArt } from '../../src/docs/player/example-replay'
 import type { ApiRuntime } from '../../src/modules'
 import { apiModules } from '../../src/modules'
-import { createOrpcRoutes } from '../../src/orpc/mount'
 import { createOrpcRouter } from '../../src/orpc/router'
+import { createRouterApp } from './router-app'
 
-// building the procedures only hands the database to them; the reference and the docs call no handler
-const runtime: ApiRuntime = {
+// building the procedures only hands the database to them; the tests that use this call no handler that would read it
+export const idleApiRuntime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
   discovery: { metrics: null },
@@ -20,20 +19,12 @@ const runtime: ApiRuntime = {
 }
 
 export function createPublicApiApp(options: { readArt?: ReadArt } = {}): Hono {
-  const router = createOrpcRouter(apiModules, runtime, {})
-  const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-  const app = new Hono()
+  const router = createOrpcRouter(apiModules, idleApiRuntime, {})
 
-  app.route(
-    '/',
-    createOrpcRoutes({
-      telemetry,
-      internalSecret: undefined,
-      router,
-      publicSections: listPublicApiSections(apiModules),
-      readArt: options.readArt,
-    }),
-  )
-
-  return app
+  return createRouterApp({
+    internalSecret: undefined,
+    router,
+    publicSections: listPublicApiSections(apiModules),
+    readArt: options.readArt,
+  })
 }

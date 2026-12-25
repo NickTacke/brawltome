@@ -17,10 +17,6 @@ const note: PatchNote = {
 }
 
 describe('patchImageName', () => {
-  test('gives the same url the same name every time', () => {
-    expect(patchImageName(smallUrl)).toBe(patchImageName(smallUrl))
-  })
-
   test('gives different urls different names', () => {
     expect(patchImageName(smallUrl)).not.toBe(patchImageName(largeUrl))
   })

@@ -5,7 +5,7 @@ import { countedMovement } from './derive-counters'
 import { isLiveAt, secondsByPlace, switchesOff } from './derive-state'
 import { swingsOf, topShare } from './derive-swings'
 import type { Fixture } from './insights'
-import { fixtures, insightOf } from './insights'
+import { insightOf, playerCases } from './insights'
 
 // a move as players write it: the weapon, then the move in community notation
 const notation = /^[a-z]+( [a-z]+)? ([nsd](light|air|sig|bridge|ender)|rec|gp)$/
@@ -36,13 +36,7 @@ function landings(fixture: Fixture, slot: number): number[] {
   )
 }
 
-const cases = fixtures().flatMap((fixture) =>
-  fixture.insights.summary.players.map((player) => ({
-    fixture,
-    slot: player.slot,
-    label: `${fixture.name} slot ${player.slot}`,
-  })),
-)
+const cases = playerCases()
 
 const habitCases = cases.flatMap(({ fixture, slot, label }) =>
   insightOf(fixture, slot).habits.map((habit) => ({ habit, label: `${label} ${habit.key}` })),

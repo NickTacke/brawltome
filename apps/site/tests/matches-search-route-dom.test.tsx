@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,41 +8,19 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { act } from 'react'
-import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
 import type { ListFilter, ListMatch, MatchesPage } from '../src/components/matches/matches-model'
+import { installDomRoot } from './dom'
+import { matchPlayer, matchSummary } from './match-summary'
 
 const loadedAt = '2026-12-22T12:00:00.000Z'
 
 function matchOf(id: string): ListMatch {
-  const player = {
-    team: 0,
-    legendId: 3,
-    legendName: 'Ember',
-    legendKey: 'ember',
-    kos: 1,
-    damageDealt: 250,
-    score: null,
-  }
+  const players = [
+    matchPlayer(1001, { slot: 1, name: 'Kelpo', kos: 1, damageDealt: 250 }),
+    matchPlayer(1002, { slot: 2, name: 'Bravo', kos: 1, damageDealt: 250, isWinner: false }),
+  ]
 
-  return {
-    id,
-    patch: '11.02',
-    mapName: 'Mishima Dojo',
-    modeName: 'Stock',
-    isRanked: true,
-    isCustom: false,
-    queue: 'ranked',
-    hasTeams: false,
-    stocks: 3,
-    durationMs: 90_000,
-    parsedAt: loadedAt,
-    mapPictureUrl: null,
-    players: [
-      { ...player, slot: 1, brawlhallaId: 1001, name: 'Kelpo', deaths: 1, isWinner: true },
-      { ...player, slot: 2, brawlhallaId: 1002, name: 'Bravo', deaths: 3, isWinner: false },
-    ],
-  }
+  return matchSummary(id, players, { parsedAt: loadedAt })
 }
 
 function pageFor({ q }: ListFilter): MatchesPage {
@@ -63,9 +40,9 @@ const getMoreMatches = mock(async (_: { data: ListFilter & { list: string; curso
 await mock.module('../src/server/replays', () => ({ ...server, getMatchesPage, getMoreMatches }))
 
 const { Route } = await import('../src/routes/matches')
+const { leaveAccount } = await import('../src/components/account/leave-account')
 
-let root: Root
-let container: HTMLElement
+const dom = installDomRoot()
 let router: ReturnType<typeof createTestRouter>
 
 function createTestRouter(address: string) {
@@ -79,26 +56,9 @@ function createTestRouter(address: string) {
   })
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
-
 beforeEach(() => {
   getMatchesPage.mockClear()
   getMoreMatches.mockClear()
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  container.remove()
 })
 
 async function settle(): Promise<void> {
@@ -110,7 +70,7 @@ async function settle(): Promise<void> {
 async function open(address: string): Promise<void> {
   router = createTestRouter(address)
 
-  await act(async () => root.render(<RouterProvider router={router as never} />))
+  await act(async () => dom.root.render(<RouterProvider router={router as never} />))
   await settle()
 }
 
@@ -125,7 +85,7 @@ async function goBack(): Promise<void> {
 }
 
 async function press(label: string): Promise<void> {
-  const button = [...container.querySelectorAll('button')].find((candidate) => candidate.textContent === label)
+  const button = [...dom.container.querySelectorAll('button')].find((candidate) => candidate.textContent === label)
 
   if (!button) {
     throw new Error(`press ${label}: no such button on the page`)
@@ -135,7 +95,8 @@ async function press(label: string): Promise<void> {
   await settle()
 }
 
-const shownIds = () => [...container.querySelectorAll('[data-match]')].map((line) => line.getAttribute('data-match'))
+const shownIds = () =>
+  [...dom.container.querySelectorAll('[data-match]')].map((line) => line.getAttribute('data-match'))
 
 describe('the matches page at an address with a search', () => {
   test('asks for what the address says, and has its text in the field', async () => {
@@ -143,8 +104,8 @@ describe('the matches page at an address with a search', () => {
 
     expect(getMatchesPage.mock.calls).toEqual([[{ data: { queue: '2v2', q: 'kelpo' } }]])
     expect(shownIds()).toEqual(['found-kelpo'])
-    expect(container.querySelector('input')?.value).toBe('kelpo')
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
+    expect(dom.container.querySelector('input')?.value).toBe('kelpo')
+    expect(dom.container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
   })
 
   test('asks again when the text changes', async () => {
@@ -158,7 +119,7 @@ describe('the matches page at an address with a search', () => {
   test('has Show more read on in the same search, and drops those pages with it', async () => {
     await open('/matches?q=kelpo&queue=2v2')
 
-    const showMore = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Show more')
+    const showMore = [...dom.container.querySelectorAll('button')].find((button) => button.textContent === 'Show more')
 
     await act(async () => showMore?.click())
     await settle()
@@ -184,17 +145,17 @@ describe('a queue or search that fails', () => {
   test('leaves the head and the field where they are, and says so in the place of the list', async () => {
     await open('/matches')
 
-    const field = container.querySelector('input')
+    const field = dom.container.querySelector('input')
 
     getMatchesPage.mockImplementationOnce(failing)
     await goTo('/matches?q=kelpo&queue=2v2')
 
-    expect(container.querySelector('input')).toBe(field)
+    expect(dom.container.querySelector('input')).toBe(field)
     expect(field?.value).toBe('kelpo')
-    expect(container.querySelector('[aria-label="Queue"] [aria-current]')?.textContent).toBe('2v2')
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('The matches didn’t load')
+    expect(dom.container.querySelector('[aria-label="Queue"] [aria-current]')?.textContent).toBe('2v2')
+    expect(dom.container.querySelector('[role="status"]')?.textContent).toBe('The matches didn’t load')
     expect(shownIds()).toEqual([])
-    expect(container.textContent).toContain('Didn’t load, try again')
+    expect(dom.container.textContent).toContain('Didn’t load, try again')
   })
 
   test('can be asked for once more, for as long as it takes', async () => {
@@ -207,7 +168,7 @@ describe('a queue or search that fails', () => {
 
     await press('Didn’t load, try again')
     expect(shownIds()).toEqual(['found-kelpo'])
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
+    expect(dom.container.querySelector('[role="status"]')?.textContent).toBe('More than 1 matches found')
   })
 
   test('goes away with another pick', async () => {
@@ -239,8 +200,8 @@ describe('a queue or search that fails', () => {
     getMatchesPage.mockImplementationOnce(failing)
     await goTo('/matches')
 
-    expect(container.querySelector('h1')).toBeNull()
-    expect(container.textContent).toContain('Something went wrong')
+    expect(dom.container.querySelector('h1')).toBeNull()
+    expect(dom.container.textContent).toContain('Something went wrong')
     quiet.mockRestore()
     quietWarning.mockRestore()
   })
@@ -253,7 +214,7 @@ describe('back from a match', () => {
 
     getMoreMatches.mockClear()
     await goTo('/match/later')
-    expect(container.textContent).toBe('One match')
+    expect(dom.container.textContent).toBe('One match')
 
     await goBack()
     expect(shownIds()).toEqual(['any', 'later'])
@@ -274,6 +235,39 @@ describe('back from a match', () => {
 
     await goBack()
     expect(shownIds()).toEqual(['any', 'later'])
+  })
+
+  test('the list is still there behind a text typed slowly, one step a pause', async () => {
+    const text = 'crystal temple'
+
+    await open('/matches')
+    await press('Show more')
+
+    for (let length = 1; length <= text.length; length++) {
+      await goTo(`/matches?q=${text.slice(0, length)}`)
+    }
+
+    await act(async () => router.history.go(-text.length))
+    await settle()
+
+    expect(shownIds()).toEqual(['any', 'later'])
+  })
+
+  test('nothing of it is left after signing out', async () => {
+    await open('/matches')
+    await press('Show more')
+    await goTo('/match/later')
+
+    await act(async () => leaveAccount(router))
+
+    const signedOut = { ...pageFor({}), recent: { matches: [matchOf('everyones')], nextCursor: null } } as MatchesPage
+
+    getMatchesPage.mockResolvedValueOnce(signedOut)
+    await act(async () => router.history.back())
+    expect(shownIds()).not.toContain('later')
+
+    await settle()
+    expect(shownIds()).toEqual(['everyones'])
   })
 
   test('a long run that was unfolded still is', async () => {

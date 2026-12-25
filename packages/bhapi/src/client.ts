@@ -42,7 +42,6 @@ export type BhApiSourceDomain = 'brawlhalla-v0' | 'brawlhalla-v1'
 
 export interface BhApiClientOptions {
   apiKey: string
-  onDemandHeadroom?: number
   baseUrl?: string
   fetchTimeoutMs?: number
   telemetry?: Telemetry
@@ -77,8 +76,8 @@ export class BhApiClient {
     this.telemetry = opts.telemetry
     this.beforeRequest = opts.beforeRequest
     this.onRateLimited = opts.onRateLimited
-    this.v0Queue = opts.v0Queue ?? createBhApiRequestQueue(opts.onDemandHeadroom)
-    this.v1Queue = opts.v1Queue ?? createBhApiV1RequestQueue(undefined, opts.onDemandHeadroom)
+    this.v0Queue = opts.v0Queue ?? createBhApiRequestQueue()
+    this.v1Queue = opts.v1Queue ?? createBhApiV1RequestQueue()
   }
 
   // every method hands back the body as the api sent it; the module that asked decodes the fields it reads

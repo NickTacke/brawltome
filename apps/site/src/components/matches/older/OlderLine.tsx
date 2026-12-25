@@ -60,8 +60,7 @@ export function OlderLine({ match, mark }: OlderLineProps) {
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
-      {/* opening a match has its art drawn, so a hover must not */}
-      <Link to="/match/$id" params={{ id: match.id }} preload={false} className={`${lineLook} ${olderGrid}`}>
+      <Link to="/match/$id" params={{ id: match.id }} className={`${lineLook} ${olderGrid}`}>
         <span className="flex min-w-0 items-center justify-end gap-4 min-[105rem]:gap-3">
           {/* two long names would take the picture's room */}
           <span className="flex min-w-16 flex-1 max-md:hidden lg:min-w-20">

@@ -9,8 +9,7 @@ import { createInteractionRuntime } from './interaction-runtime'
 import { api } from './lib/api'
 import { discordTelemetry } from './lib/telemetry'
 import { startDiscordMetricsServer } from './metrics-server'
-import { setEmojiCache } from './utils/components'
-import { getEmojiCache, getEmojiCount, initEmojis } from './utils/emojis'
+import { loadEmojis } from './utils/emojis'
 
 const discordToken = process.env.DISCORD_TOKEN
 const discordClientId = process.env.DISCORD_CLIENT_ID
@@ -83,20 +82,7 @@ const onClientReady = async (readyClient: Client<true>): Promise<void> => {
     return
   }
 
-  try {
-    const rest = new REST().setToken(discordToken)
-
-    await initEmojis(rest, discordClientId)
-    const cache = getEmojiCache()
-
-    if (cache) {
-      setEmojiCache(cache)
-    }
-
-    discordTelemetry.logger.info('discord.emojis.loaded', { emojiCount: getEmojiCount() })
-  } catch (error) {
-    discordTelemetry.logger.error('discord.emojis.failed', error)
-  }
+  await loadEmojis(new REST().setToken(discordToken), discordClientId)
 }
 
 client.once(Events.ClientReady, (readyClient) => void onClientReady(readyClient))

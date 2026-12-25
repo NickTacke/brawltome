@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
@@ -8,6 +7,7 @@ import { useWatchRequests } from '../src/components/match/review/use-watch-reque
 import type { Playback } from '../src/components/match/stage/use-playback'
 import { usePlayback } from '../src/components/match/stage/use-playback'
 import { useWatch, WatchProvider } from '../src/components/match/watch-moment'
+import { installDom } from './dom'
 
 const durationMs = 60_000
 
@@ -46,15 +46,11 @@ function render(): void {
   )
 }
 
+installDom()
+
 beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   // the dom lays nothing out, so there is nothing to scroll to
   HTMLElement.prototype.scrollIntoView = () => undefined
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('a request to watch a moment', () => {

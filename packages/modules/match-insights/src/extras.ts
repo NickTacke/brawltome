@@ -1,10 +1,10 @@
 import type { InsightExtras, PlayerExtras } from '@brawltome/contracts'
 import { hasReliableNumbers } from '@brawltome/contracts'
+import { weaponLabel } from '@brawltome/contracts/match-insights-rules'
 import { countPresses } from './inputs'
 import type { LinePlayer } from './line'
 import type { MatchRecord } from './record'
 import { stateOf, statsOf, toMs } from './record'
-import { weaponLabel } from './weapon-names'
 
 const stanceNames: Record<string, string> = {
   Base: 'Base',

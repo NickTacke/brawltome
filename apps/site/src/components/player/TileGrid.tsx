@@ -1,8 +1,8 @@
-import { ChevronDown } from 'lucide-react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 import { HoverCard, useHoverCard } from './HoverCard'
+import { ShowMoreButton } from './ShowMoreButton'
 
 const detailCloseMs = 180
 
@@ -184,26 +184,6 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
   )
 }
 
-function ShowMoreButton({ isExpanded, onToggle }: { isExpanded: boolean; onToggle: () => void }) {
-  return (
-    <div className="mt-3 flex justify-center">
-      <button
-        type="button"
-        data-tiles-toggle
-        aria-expanded={isExpanded}
-        onClick={onToggle}
-        className="flex min-h-6 items-center gap-1.5 text-sm font-semibold text-soft transition-colors hover:text-strong"
-      >
-        {isExpanded ? 'Show less' : 'Show more'}
-        <ChevronDown
-          aria-hidden="true"
-          className={`size-4 transition-transform duration-300 ease-out motion-reduce:transition-none ${isExpanded ? 'rotate-180' : ''}`}
-        />
-      </button>
-    </div>
-  )
-}
-
 export function TileGrid<Item>({
   items,
   keyOf,
@@ -279,7 +259,7 @@ export function TileGrid<Item>({
           </div>
         </div>
       )}
-      {hasMore && <ShowMoreButton isExpanded={isExpanded} onToggle={toggleExpanded} />}
+      {hasMore && <ShowMoreButton className="mt-3" isExpanded={isExpanded} onToggle={toggleExpanded} />}
       {hoverCard.card && renderCard && (
         <HoverCard position={hoverCard.card} hint="Click for extended stats">
           {renderCard(hoverCard.card.item)}

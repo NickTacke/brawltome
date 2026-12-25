@@ -23,8 +23,6 @@ const opening: StoryOpening = {
   startMs: 5000,
   endMs: 5900,
   damage: 30,
-  cause: 'clean',
-  startStep: 500,
   damageFrom: 150,
   hits,
 }

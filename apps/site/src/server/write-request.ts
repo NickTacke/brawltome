@@ -4,12 +4,15 @@ import type { AccountWriteRequest } from './account-writes'
 import { isSameOriginRequest } from './same-origin'
 import { currentSession } from './session-cookie'
 
-export function currentWriteRequest(): AccountWriteRequest {
-  const source = {
+// whether a page of this site sent the current request
+export function isFromThisSite(): boolean {
+  return isSameOriginRequest({
     fetchSite: getRequestHeader('sec-fetch-site'),
     origin: getRequestHeader('origin'),
     host: getRequestHeader('host'),
-  }
+  })
+}
 
-  return { session: currentSession(), isSameOrigin: isSameOriginRequest(source) }
+export function currentWriteRequest(): AccountWriteRequest {
+  return { session: currentSession(), isSameOrigin: isFromThisSite() }
 }

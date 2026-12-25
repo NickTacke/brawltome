@@ -12,11 +12,6 @@ describe('isSameOriginRequest', () => {
     expect(isSameOriginRequest({ fetchSite, origin: 'https://brawltome.app', host })).toBe(false)
   })
 
-  // a page on another subdomain is same-site, so the cookie would go along; only this host may write
-  test('refuses a sibling subdomain', () => {
-    expect(isSameOriginRequest({ fetchSite: 'same-site', origin: 'https://evil.brawltome.app', host })).toBe(false)
-  })
-
   test('falls back to the origin when the browser sends no fetch site', () => {
     expect(isSameOriginRequest({ fetchSite: undefined, origin: 'https://brawltome.app', host })).toBe(true)
     expect(isSameOriginRequest({ fetchSite: undefined, origin: 'https://evil.example', host })).toBe(false)

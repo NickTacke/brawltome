@@ -77,28 +77,28 @@ describe('worker settings', () => {
   })
 })
 
-describe('the art format', () => {
-  const folders: string[] = []
+const folders: string[] = []
 
-  afterEach(() => {
-    for (const folder of folders.splice(0)) {
-      rmSync(folder, { recursive: true, force: true })
-    }
-  })
+afterEach(() => {
+  for (const folder of folders.splice(0)) {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
 
-  function bundle(files: Record<string, string>): string {
-    const root = mkdtempSync(join(tmpdir(), 'replay-worker-anims-'))
+function bundle(files: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), 'replay-worker-anims-'))
 
-    folders.push(root)
+  folders.push(root)
 
-    for (const [path, text] of Object.entries(files)) {
-      mkdirSync(join(root, path, '..'), { recursive: true })
-      writeFileSync(join(root, path), text)
-    }
-
-    return root
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true })
+    writeFileSync(join(root, path), text)
   }
 
+  return root
+}
+
+describe('the art format', () => {
   test('is the format the export bundle writes', () => {
     const animsPath = bundle({
       'scripts/export.ts': '// render --plan-first',
@@ -127,27 +127,7 @@ describe('the art format', () => {
 })
 
 describe('the set format', () => {
-  const folders: string[] = []
   const format = 'export const FORMAT = 3;\nexport const SET_FORMAT = 4;\n'
-
-  afterEach(() => {
-    for (const folder of folders.splice(0)) {
-      rmSync(folder, { recursive: true, force: true })
-    }
-  })
-
-  function bundle(files: Record<string, string>): string {
-    const root = mkdtempSync(join(tmpdir(), 'replay-worker-anims-'))
-
-    folders.push(root)
-
-    for (const [path, text] of Object.entries(files)) {
-      mkdirSync(join(root, path, '..'), { recursive: true })
-      writeFileSync(join(root, path), text)
-    }
-
-    return root
-  }
 
   const beforeEffects = { 'scripts/predraw-draw.ts': '', 'scripts/predraw-merge.ts': '', 'scripts/export-sets.ts': '' }
   const scripts = { ...beforeEffects, 'scripts/predraw-effects.ts': '' }

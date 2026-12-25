@@ -66,33 +66,6 @@ button.card {
   align-self: start;
 }
 
-.banner {
-  display: block;
-  width: 100%;
-  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.55));
-  animation: unroll 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes unroll {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-6px);
-  }
-  to {
-    clip-path: inset(0 0 -20% 0);
-    transform: translateY(0);
-  }
-}
-
-/* without a tier the slot shows the diamond banner's outline, so loading and failed cards keep their shape */
-.banner-empty {
-  display: block;
-  width: 100%;
-  aspect-ratio: 190 / 326;
-  background: hsl(var(--raised) / 0.8);
-  mask: url("/banners/Diamond.png") top / 100% auto no-repeat;
-}
-
 /* on the right of the screen the card is mirrored, so the banner hangs on the outer edge */
 [data-banner-side="right"] .card {
   grid-template-columns: 1fr 96px 10px;
@@ -239,14 +212,6 @@ button.card {
   letter-spacing: -0.02em;
   color: hsl(var(--strong));
   font-variant-numeric: tabular-nums;
-}
-
-.label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: hsl(var(--soft) / 0.75);
 }
 
 .rate-high {

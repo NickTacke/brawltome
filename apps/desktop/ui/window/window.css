@@ -119,32 +119,6 @@ body {
   pointer-events: none;
 }
 
-.window .banner {
-  display: block;
-  width: 100%;
-  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.55));
-  animation: unroll 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes unroll {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-6px);
-  }
-  to {
-    clip-path: inset(0 0 -20% 0);
-    transform: translateY(0);
-  }
-}
-
-.window .banner-empty {
-  display: block;
-  width: 100%;
-  aspect-ratio: 190 / 326;
-  background: hsl(var(--raised) / 0.8);
-  mask: url("/banners/Diamond.png") top / 100% auto no-repeat;
-}
-
 .window .standing-name {
   max-width: 100%;
   overflow: hidden;

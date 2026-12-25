@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import type { Database } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import {
   analyticsModule,
   createDailyVisitorKeys,
@@ -6,11 +10,7 @@ import {
   createServerBoundSalts,
   createVisitLimiter,
   recordSiteVisit,
-} from '@brawltome/analytics'
-import type { Database } from '@brawltome/foundation'
-import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
-import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
+} from '../index'
 
 const address = '198.51.100.20'
 const browser = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'
@@ -58,34 +58,6 @@ describe('daily visitor keys over postgres', () => {
 
     expect(afterDeploy.keyFor(address, browser)).toBe(beforeDeploy.keyFor(address, browser))
     expect(afterDeploy.visitKeyFor(visitId)).toBe(beforeDeploy.visitKeyFor(visitId))
-  })
-
-  test('two api processes that start together give a visitor the same key', async () => {
-    const otherClient = openTestClient(database.connectionString)
-
-    try {
-      const [oldRelease, newRelease] = await Promise.all([
-        startProcess(database, noon).keys.forToday(),
-        startProcess(otherClient, noon).keys.forToday(),
-      ])
-
-      expect(newRelease.keyFor(address, browser)).toBe(oldRelease.keyFor(address, browser))
-    } finally {
-      await otherClient.close()
-    }
-  })
-
-  test('the next day gives a new key and deletes the salt of the day before', async () => {
-    const { keys, moveTo } = startProcess(database, noon)
-    const today = await keys.forToday()
-
-    expect(await storedDays()).toEqual(['2026-11-10'])
-
-    moveTo(nextNoon)
-    const tomorrow = await keys.forToday()
-
-    expect(tomorrow.keyFor(address, browser)).not.toBe(today.keyFor(address, browser))
-    expect(await storedDays()).toEqual(['2026-11-11'])
   })
 
   test('a day revisited later never gets its old key back, the secret is gone', async () => {

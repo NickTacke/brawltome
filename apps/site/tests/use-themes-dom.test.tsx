@@ -1,11 +1,11 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { afterEach, describe, expect, test } from 'bun:test'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { themePresets, themeVariables, tokensFromColours } from '../src/components/theme/theme-palettes'
 import { activeThemeStorageKey, savedThemesStorageKey } from '../src/components/theme/theme-storage'
 import { useThemes } from '../src/components/theme/use-themes'
+import { installDom } from './dom'
 
 type Themes = ReturnType<typeof useThemes>
 
@@ -30,18 +30,11 @@ function mount(): void {
   act(() => root.render(<Picker onRender={keepThemes} />))
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
+installDom()
 
 afterEach(() => {
   act(() => root.unmount())
   localStorage.clear()
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
 })
 
 describe('the theme picker', () => {

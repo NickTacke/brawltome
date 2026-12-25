@@ -133,14 +133,7 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
     }
 
     return new Promise((resolve) => {
-      let settled = false
-
       const finish = (drained: boolean) => {
-        if (settled) {
-          return
-        }
-
-        settled = true
         clearTimeout(timer)
         drainWaiters.delete(onDrained)
         resolve(drained)
@@ -203,9 +196,6 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
     beginShutdown,
     readiness,
     shutdown,
-    get state(): RuntimeState {
-      return state
-    },
     get signal(): AbortSignal {
       return shutdownController.signal
     },
@@ -222,14 +212,7 @@ function waitForSettled<T>(promise: Promise<T>, timeoutMs: number): Promise<T | 
   }
 
   return new Promise((resolve) => {
-    let settled = false
-
     const finish = (value: T | undefined) => {
-      if (settled) {
-        return
-      }
-
-      settled = true
       clearTimeout(timer)
       resolve(value)
     }

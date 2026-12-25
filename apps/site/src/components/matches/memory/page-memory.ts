@@ -1,31 +1,33 @@
 // what one part of the page keeps of itself, by name: the pages opened in a list, which of its runs are unfolded
 export type PartMemory = Map<string, unknown>
 
-// a visitor goes back a few steps, not a whole evening
-const mostKept = 20
+// a visitor goes back a few steps, not a whole evening. a search takes one for each pause in the typing
+const mostSteps = 50
 
-const memories = new Map<string, PartMemory>()
-
-function memoryKey(step: string, part: string): string {
-  return `${step} ${part}`
-}
+// the parts of the page at each step
+const steps = new Map<string, Map<string, PartMemory>>()
 
 export function memoryOf(step: string | null, part: string): PartMemory {
-  const known = step === null ? undefined : memories.get(memoryKey(step, part))
+  const known = step === null ? undefined : steps.get(step)?.get(part)
 
   return known ?? new Map()
 }
 
 // a step is one place in the browser's history. a page loaded anew has forgotten them all
 export function remember(step: string, part: string, memory: PartMemory): void {
-  const key = memoryKey(step, part)
+  const parts = steps.get(step) ?? new Map<string, PartMemory>()
 
-  memories.delete(key)
-  memories.set(key, memory)
+  parts.set(part, memory)
+  steps.delete(step)
+  steps.set(step, parts)
 
-  const [oldest] = memories.keys()
+  const [oldest] = steps.keys()
 
-  if (memories.size > mostKept && oldest !== undefined) {
-    memories.delete(oldest)
+  if (steps.size > mostSteps && oldest !== undefined) {
+    steps.delete(oldest)
   }
+}
+
+export function forgetSteps(): void {
+  steps.clear()
 }
