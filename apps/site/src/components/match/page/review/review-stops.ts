@@ -1,10 +1,10 @@
 import type { MatchPlayer } from '../../match-players'
 import { isTimed } from '../../places'
 import type { MatchStory, StoryMoment } from '../match-story'
+import type { Lesson } from '../player/lessons'
+import { lessonName, readLessons } from '../player/lessons'
+import { readLives } from '../player/lives'
 import { damageOf, hardestFirst, momentsLostBy } from '../player/own-moments'
-import type { Lesson } from './lessons'
-import { lessonName, readLessons } from './lessons'
-import { readLives } from './lives'
 
 export type StopGroup = {
   key: string

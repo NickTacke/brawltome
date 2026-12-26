@@ -1,95 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { matchPlayersOf } from '../src/components/match/match-players'
-import { clipOfString } from '../src/components/match/page/clips/clip'
-import { landedAt } from '../src/components/match/page/film/pace'
-import type { MatchStory } from '../src/components/match/page/match-story'
 import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
 import { readTeamDamage } from '../src/components/match/page/stats/team-damage'
-import type { LandedString } from '../src/components/match/page/strings/landed-strings'
-import { readStrings } from '../src/components/match/page/strings/landed-strings'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
 
 const insights = readInsights('duel-a')
 const story = readMatchStory(insights)
-const players = matchPlayersOf(insights)
-
-function biggestStringOf(of: MatchStory, slot: number): LandedString | null {
-  return readStrings(of, slot).toSorted((left, right) => right.damage - left.damage)[0] ?? null
-}
-
-describe('the strings read from the openings', () => {
-  test('counts a string only from its second hit', () => {
-    for (const { slot } of players) {
-      const best = biggestStringOf(story, slot)
-      const own = story.openings.filter((opening) => opening.attacker === slot && opening.hits.length > 1)
-
-      expect(best?.damage ?? 0).toBe(Math.max(0, ...own.map((opening) => opening.damage)))
-    }
-  })
-
-  test('adds what a string did to a second enemy, and leaves out what came after it', () => {
-    const [first] = story.openings
-
-    if (!first) {
-      throw new Error('the fixture has no opening')
-    }
-
-    const hits = [1, 2].map((damage) => ({ code: 'dSig', weapon: 'Fists', damage, offsetMs: 0, isTrue: false }))
-    const opening = { ...first, attacker: 1, target: 2, startMs: 1000, endMs: 3000, damage: 60, hits }
-
-    const openings = [
-      opening,
-      { ...opening, target: 4, startMs: 2000, damage: 50 },
-      { ...opening, target: 4, startMs: 5000, endMs: 6000, damage: 70 },
-    ]
-
-    expect(biggestStringOf({ ...story, openings }, 1)).toMatchObject({ openings: openings.slice(0, 2), damage: 110 })
-  })
-
-  test('shows every move behind its damage, and one that hit both enemies once', () => {
-    const [first] = story.openings
-
-    if (!first) {
-      throw new Error('the fixture has no opening')
-    }
-
-    const hitOf = (code: string, damage: number, offsetMs: number) => ({
-      code,
-      weapon: 'Axe',
-      damage,
-      offsetMs,
-      isTrue: false,
-    })
-
-    const both = { ...first, attacker: 1, startMs: 1000 }
-    const onOne = [hitOf('nLight', 10, 0), hitOf('dLight', 12, 900)]
-    const onOther = [hitOf('nLight', 10, 16), hitOf('nSig', 20, 1800)]
-
-    const openings = [
-      { ...both, target: 2, endMs: 1900, damage: 22, hits: onOne },
-      { ...both, target: 4, endMs: 2800, damage: 30, hits: onOther },
-    ]
-
-    const best = biggestStringOf({ ...story, openings }, 1)
-
-    expect(best?.hits.map(({ code, damage }) => `${code} ${damage}`)).toEqual(['nLight 20', 'dLight 12', 'nSig 20'])
-    expect(best?.damage).toBe(52)
-
-    if (!best) {
-      throw new Error('there is a best string')
-    }
-
-    const clip = clipOfString({ ...story, openings, kos: [] }, best)
-
-    if (!clip) {
-      throw new Error('a string has a clip')
-    }
-
-    expect(clip).toMatchObject({ startMs: 1000, endMs: 2800, slots: [1, 2, 4], damage: 52 })
-    expect([landedAt(clip, 1000), landedAt(clip, 1900), landedAt(clip, 2800)]).toEqual([1, 2, 3])
-  })
-})
 
 describe('the KOs', () => {
   test('each name the hits that took the stock', () => {

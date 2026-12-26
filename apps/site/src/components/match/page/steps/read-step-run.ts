@@ -1,10 +1,10 @@
 import type { Clip } from '../clips/clip'
 import type { StoryMoment } from '../match-story'
 import type { MomentDrive } from '../moments/use-moment-drive'
-import type { PanelStep } from './ReviewPanel'
+import type { PanelStep } from '../review/ReviewPanel'
+import type { Review } from '../review/use-review'
 import type { StepRun } from './step-run'
 import { calledOfClip, calledOfMoment } from './step-run'
-import type { Review } from './use-review'
 
 type OpenedDrive = Pick<MomentDrive, 'opened' | 'shown' | 'step' | 'replay' | 'close'>
 

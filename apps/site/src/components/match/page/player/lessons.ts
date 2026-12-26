@@ -2,9 +2,9 @@ import type { SummaryPlayer } from '@brawltome/contracts'
 import { formatDamage } from '../../match-format'
 import { isTimed } from '../../places'
 import type { MatchStory, StoryHit, StoryMoment } from '../match-story'
-import { moveOf } from '../player/fixes'
-import { killChancesOf } from '../player/kill-chances'
-import { damageOf, hardestFirst, momentsLostBy } from '../player/own-moments'
+import { killChancesOf } from './kill-chances'
+import { moveOf } from './move-of'
+import { damageOf, hardestFirst, momentsLostBy } from './own-moments'
 
 // one thing worth changing, with every time it happened
 export type Lesson = {
@@ -29,6 +29,10 @@ const smallestShare = 0.15
 const fewestDodges = 4
 const fewestKillChances = 3
 const earlyDamage = 100
+// about what a stock goes at, to weigh an early one against damage taken
+const usualKoDamage = 200
+
+const listed = new Intl.ListFormat('en')
 
 function groupBy<Key>(moments: StoryMoment[], keyOf: (moment: StoryMoment) => Key | null): Map<Key, StoryMoment[]> {
   const groups = new Map<Key, StoryMoment[]>()
@@ -45,7 +49,7 @@ function groupBy<Key>(moments: StoryMoment[], keyOf: (moment: StoryMoment) => Ke
 }
 
 function isOwnAttack({ lead }: StoryMoment): boolean {
-  return lead?.action != null && (lead.kind === 'whiff' || lead.kind === 'swing')
+  return Boolean(lead?.action) && (lead?.kind === 'whiff' || lead?.kind === 'swing')
 }
 
 // a recovery is one habit whatever is held; any other move belongs to its weapon
@@ -53,7 +57,7 @@ function moveKeyOf({ code, weapon }: StoryHit): string {
   return code === 'Rec' ? code : `${weapon} ${code}`
 }
 
-export function punishedMovesOf(story: MatchStory, player: SummaryPlayer): Map<string, StoryMoment[]> {
+function punishedMovesOf(story: MatchStory, player: SummaryPlayer): Map<string, StoryMoment[]> {
   const punished = momentsLostBy(story, player.slot).filter(isOwnAttack)
 
   return groupBy(punished, ({ lead }) => moveKeyOf(moveOf(lead?.action ?? '', player)))
@@ -115,8 +119,8 @@ function earlyLessons(story: MatchStory, slot: number): Lesson[] {
       hit: null,
       title: early.length > 1 ? 'Stocks lost early' : 'Stock lost early',
       times: early.length,
-      detail: `At ${early.map(({ ko }) => formatDamage(ko?.damage ?? 0)).join(' and ')} damage`,
-      cost: early.reduce((total, { ko }) => total + 200 - (ko?.damage ?? 200), 0),
+      detail: `At ${listed.format(early.map(({ ko }) => formatDamage(ko?.damage ?? 0)))} damage`,
+      cost: early.reduce((total, { ko }) => total + usualKoDamage - (ko?.damage ?? usualKoDamage), 0),
       moments: early,
       practice: 'recover',
     },

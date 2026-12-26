@@ -12,7 +12,6 @@ const calls: string[] = []
 const clipOf = (key: string) => ({ key }) as Clip
 const clips = [clipOf('first'), clipOf('second')]
 let current: Clip | null = null
-let isByFinger = false
 let root: Root
 let box: HTMLElement
 let show: (share: number) => void = () => {}
@@ -29,7 +28,6 @@ const marks = {
   play: (played: Clip[], index: number, _mark: HTMLElement, isByKey: boolean) =>
     calls.push(`play ${played[index]?.key}${isByKey ? ' by key' : ''}`),
   current: () => current,
-  isByFinger: () => isByFinger,
 }
 
 function Marks({ place }: { place: MarkPlace }) {
@@ -106,7 +104,6 @@ afterAll(async () => {
 beforeEach(() => {
   calls.length = 0
   current = null
-  isByFinger = false
   box = document.createElement('div')
   document.body.append(box)
   root = createRoot(box)
@@ -117,7 +114,7 @@ describe('a mark that stands for clips', () => {
     act(() =>
       root.render(
         <ClipMarksContext value={marks}>
-          <Marks place="screen" />
+          <Marks place="float" />
         </ClipMarksContext>,
       ),
     )
@@ -129,13 +126,6 @@ describe('a mark that stands for clips', () => {
 
     point('pointerover', 'mouse')
     expect(calls).toEqual(['enter by pointer'])
-  })
-
-  test('plays on the screen at once for a tap, also when its click does not say it was one', () => {
-    isByFinger = true
-    press(1)
-
-    expect(calls).toEqual(['enter by pointer at once'])
   })
 
   test('opens nothing where no film plays its clips, and is still pressed', () => {

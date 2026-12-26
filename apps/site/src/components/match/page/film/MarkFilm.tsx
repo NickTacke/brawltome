@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom'
 import { formatDamage, momentClock } from '../../match-format'
 import type { Clip } from '../clips/clip'
 import { PointedContext } from '../clips/use-pointing'
-import { FilmCanvases } from '../film/FilmCanvases'
-import { Pieces } from '../film/Pieces'
-import { usePointedFilm } from '../film/use-pointed-film'
 import { KoDamage } from '../moments/KoDamage'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
+import { FilmCanvases } from './FilmCanvases'
+import { Pieces } from './Pieces'
+import { usePointedFilm } from './use-pointed-film'
 
 const gap = 12
 const edge = 8

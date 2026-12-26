@@ -21,7 +21,7 @@ function playClip({ key }: Clip): void {
 }
 
 function Mark() {
-  const mark = useClipMarks('screen')
+  const mark = useClipMarks('float')
 
   return (
     <button type="button" id="mark" {...mark(clips)}>
@@ -55,7 +55,7 @@ function Page() {
       <button type="button" id="previous" onClick={() => wayBack.step(-1)}>
         previous
       </button>
-      <section data-title="Stocks" data-film-on={pointing.pointed !== null}>
+      <section data-title="Stocks">
         <Mark />
       </section>
     </ClipMarksContext>
@@ -199,35 +199,5 @@ describe('a pressed mark', () => {
 
     expect(calls.at(-1)).toBe('pause')
     expect(box.querySelector('#back')).toBeNull()
-  })
-})
-
-describe('a film', () => {
-  test('a finger started is over at a press beside the marks, and not at a press on a button', () => {
-    const isOn = () => box.querySelector('section')?.getAttribute('data-film-on')
-
-    const pressDown = (target: Element | null) =>
-      act(() => {
-        target?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
-      })
-
-    act(() => {
-      box
-        .querySelector('#mark')
-        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
-    })
-
-    // as safari sends the click of a tap
-    press('#mark')
-
-    expect(isOn()).toBe('true')
-
-    pressDown(box.querySelector('#next'))
-
-    expect(isOn()).toBe('true')
-
-    pressDown(box.querySelector('section'))
-
-    expect(isOn()).toBe('false')
   })
 })

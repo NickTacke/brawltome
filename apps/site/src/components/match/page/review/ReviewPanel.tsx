@@ -4,10 +4,10 @@ import type { MatchPlayer } from '../../match-players'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { MomentRow } from '../moments/MomentRow'
 import { useFocusRelease } from '../moments/use-focus-release'
+import { LessonTitle } from '../player/LessonTitle'
 import type { MatchReplay } from '../replay/match-replay'
 import { ownScroll } from '../replay/use-near-view'
 import { PlayerSwitch } from '../stats/PlayerSwitch'
-import { LessonTitle } from './LessonTitle'
 import type { StopGroup } from './review-stops'
 
 type ReviewPanelProps = {

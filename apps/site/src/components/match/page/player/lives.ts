@@ -1,6 +1,6 @@
 import type { Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryMoment } from '../match-story'
-import { momentsLostBy, momentsWonBy } from '../player/own-moments'
+import { momentsLostBy, momentsWonBy } from './own-moments'
 
 // one stock of a player from their spawn to their KO: what hit them, and what they landed meanwhile
 export type Life = {

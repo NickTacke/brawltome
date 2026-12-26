@@ -1,9 +1,9 @@
 import { memo } from 'react'
 import type { MatchPlayer } from '../../match-players'
-import { StocksSection } from '../improve/StocksSection'
 import type { MatchStory } from '../match-story'
 import { MatchOverview } from '../overview/MatchOverview'
 import type { MatchReplay } from '../replay/match-replay'
+import { StocksSection } from '../stocks/StocksSection'
 import { PlayerBar } from './PlayerBar'
 
 type MatchStatsProps = {

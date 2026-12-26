@@ -1,8 +1,8 @@
 import type { Clip } from './clip'
 
-// where a mark stands, which says what plays its clips when it is pointed at: the screen beside it, or on the rest of
-// the page nothing
-export type MarkPlace = 'screen' | 'float' | 'page'
+// where a mark stands, which says what plays its clips when it is pointed at: a film that floats by it, or on the rest
+// of the page nothing
+export type MarkPlace = 'float' | 'page'
 
 // the mark that is pointed at, with the clips it stands for
 export type Pointed = {
@@ -13,14 +13,13 @@ export type Pointed = {
   isByKey: boolean
 }
 
-// long enough that a pointer on its way somewhere else starts nothing. the screen covers nothing, so it only waits
-// that out. it waits as long from one mark to the next, or a pointer crossing a row of them would cut the picture for each
+// long enough that a pointer on its way somewhere else starts nothing. it waits as long from one mark to the next, or a pointer crossing a row of them would cut the picture for each
 export const OPEN_AFTER_MS = 70
 // the gap between two marks is crossed within this
 export const CLOSE_AFTER_MS = 150
 
 export type Pointing = {
-  enter: (pointed: Pointed, afterMs?: number) => void
+  enter: (pointed: Pointed) => void
   leave: () => void
   // ends at once, as for a press
   close: () => void
@@ -52,9 +51,9 @@ export function createPointing(onChange: (pointed: Pointed | null) => void): Poi
   }
 
   return {
-    enter: (pointed, afterMs = OPEN_AFTER_MS) => {
+    enter: (pointed) => {
       // a pointer that moves on over the mark it is on says nothing new, and must not start its wait again
-      if (latest?.mark === pointed.mark && afterMs > 0 && !isLeaving) {
+      if (latest?.mark === pointed.mark && !isLeaving) {
         return
       }
 
@@ -62,13 +61,7 @@ export function createPointing(onChange: (pointed: Pointed | null) => void): Poi
       isLeaving = false
       latest = pointed
 
-      if (afterMs === 0) {
-        show(pointed)
-
-        return
-      }
-
-      timer = setTimeout(() => show(pointed), afterMs)
+      timer = setTimeout(() => show(pointed), OPEN_AFTER_MS)
     },
     leave: () => {
       clearTimeout(timer)

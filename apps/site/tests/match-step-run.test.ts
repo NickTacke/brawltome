@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lead } from '@brawltome/contracts'
 import type { Clip } from '../src/components/match/page/clips/clip'
-import { leadMove } from '../src/components/match/page/improve/lead-move'
-import type { MarkSet } from '../src/components/match/page/improve/read-step-run'
-import { panelStepOf, runOfOpening, runOfReview, runOfSet } from '../src/components/match/page/improve/read-step-run'
-import type { Review } from '../src/components/match/page/improve/use-review'
 import type { StoryMoment } from '../src/components/match/page/match-story'
+import type { Review } from '../src/components/match/page/review/use-review'
+import { leadMove } from '../src/components/match/page/steps/lead-move'
+import type { MarkSet } from '../src/components/match/page/steps/read-step-run'
+import { panelStepOf, runOfOpening, runOfReview, runOfSet } from '../src/components/match/page/steps/read-step-run'
 import { weaponOfMove } from '../src/components/match/weapon-icon'
 
 function leadOf(kind: Lead['kind'], action: string | null): Lead {
@@ -35,6 +35,7 @@ function reviewAt(index: number | null): Review {
     { name: 'Rec punished', stops: [moments[0], moments[1]] },
     { name: 'Stock 1', stops: [moments[2]] },
   ]
+
   const current = index === null ? null : moments[index]
 
   return {
