@@ -1,5 +1,5 @@
 import type { PlayerLegendPlacesContract, PlayerRankedProfileContract } from '@brawltome/contracts'
-import { mainLegendKey } from '@brawltome/contracts'
+import { legendBoardRatingFloor, mainLegendKey } from '@brawltome/contracts'
 import type { RankedLegend } from '../components/player/weapon-stats'
 
 type LegendPlace = PlayerLegendPlacesContract['places'][number]
@@ -24,4 +24,11 @@ export function rankedLegendsWith(profile: PlayerRankedProfileContract | null, p
   const newerIds = new Set(newer.map(({ legend }) => legend.id))
 
   return [...known.filter(({ legendId }) => !newerIds.has(legendId)), ...newer.flatMap(rankedLegendOf)]
+}
+
+// the boards are a few minutes behind a refreshed profile. somebody it shows below where a board starts has left it
+export function placesStillHeld(places: LegendPlace[], rankedLegends: RankedLegend[]): LegendPlace[] {
+  const ratingById = new Map(rankedLegends.map(({ legendId, rating }) => [legendId, rating]))
+
+  return places.filter(({ legend, rating }) => (ratingById.get(legend.id) ?? rating) >= legendBoardRatingFloor)
 }

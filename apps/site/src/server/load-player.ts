@@ -27,7 +27,7 @@ import type { HomeLadders } from './home-ladders'
 import { createLaddersByModeLoader, homeLaddersOf } from './home-ladders'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
-import { rankedLegendsWith } from './ranked-legends'
+import { placesStillHeld, rankedLegendsWith } from './ranked-legends'
 import { readPlayer } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import { logFailure } from './telemetry'
@@ -205,14 +205,15 @@ export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadd
   }
 
   const homeLadders = homeLaddersOf(known, ranked, ladders)
+  const rankedLegends = rankedLegendsWith(ranked, legendPlaces)
 
   return {
     player,
     homeLadders,
-    rankedLegends: rankedLegendsWith(ranked, legendPlaces),
+    rankedLegends,
     seasonStarts,
     ladderSeasons,
-    legendPlaces,
+    legendPlaces: placesStillHeld(legendPlaces, rankedLegends),
     matches,
     loadedAt: new Date().toISOString(),
   }

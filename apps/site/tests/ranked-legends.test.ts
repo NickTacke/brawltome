@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { PlayerLegendPlacesContract, PlayerRankedProfileContract } from '@brawltome/contracts'
-import { rankedLegendsWith } from '../src/server/ranked-legends'
+import { placesStillHeld, rankedLegendsWith } from '../src/server/ranked-legends'
 
 const monday = '2026-12-21T12:00:00.000Z'
 const tuesday = '2026-12-22T12:00:00.000Z'
@@ -32,4 +32,15 @@ test('a newer profile keeps its numbers, and the place adds a legend it does not
     wuShang,
     { ...seen, legendId: 15, legendNameKey: 'sentinel' },
   ])
+})
+
+test('a place goes once a refresh shows the player below where the board starts', () => {
+  const places = [placeOf(14, 'Ada', monday), placeOf(29, 'Wu Shang', monday), placeOf(15, 'Sentinel', monday)]
+
+  const refreshed = [
+    { ...ada, rating: 1799 },
+    { ...wuShang, rating: 1800 },
+  ]
+
+  expect(placesStillHeld(places, refreshed).map(({ legend }) => legend.name)).toEqual(['Wu Shang', 'Sentinel'])
 })

@@ -120,6 +120,7 @@ export {
   type LegendPlayerContract,
   type LegendPlayersContract,
   lastLegendPlayersPage,
+  legendBoardRatingFloor,
   legendPlayersAnswerSchema,
   legendPlayersFindCount,
   legendPlayersFindInputSchema,

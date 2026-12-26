@@ -9,6 +9,8 @@ import { z } from './zod'
 
 export const legendPlayersPageSize = 50
 export const lastLegendPlayersPage = 500
+// a legend's board starts at this Elo on the legend
+export const legendBoardRatingFloor = 1800
 
 const countSchema = z.int().nonnegative()
 const timeSchema = z.iso.datetime()
