@@ -30,7 +30,9 @@ describe("a film's plan", () => {
 
   test('runs past the last hit, and past a KO far enough for the burst at the edge to be over', () => {
     expect(planOf(string).toMs).toBe(7000)
-    expect(planOf(kill).toMs).toBe(7900)
+    expect(planOf(kill).toMs).toBe(8600)
+    // the last stock ends the match, and nothing moves after it
+    expect(planOf(kill, 7200).toMs).toBe(7200)
   })
 })
 

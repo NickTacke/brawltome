@@ -19,7 +19,7 @@ const clock = { startStep: 0, stepMs: 10 }
 
 function momentOf(index: number, attacker: number, ko: StoryKo | null = null): StoryMoment {
   const startMs = 10_000 * (index + 1)
-  const hits = [{ code: 'nAir', weapon: 'Sword', damage: 5, offsetMs: 0, isTrue: false }]
+  const hit = { code: 'nAir', weapon: 'Sword', damage: 5, offsetMs: 0, isTrue: false }
 
   return {
     index,
@@ -29,7 +29,7 @@ function momentOf(index: number, attacker: number, ko: StoryKo | null = null): S
     attacker,
     victim: 3 - attacker,
     damage: 5,
-    hits,
+    hits: [hit, { ...hit, offsetMs: 500 }],
     ko,
     lead: null,
   }
@@ -123,7 +123,7 @@ type PageProps = {
 function Page({ handle, of, openAtMs, onDrive }: PageProps) {
   const own = useMomentDrive({ viewer: handle, clock, moments: of, picked, openAtMs })
 
-  useStepKeys({ ...own, search: () => calls.push('search') }, () => isSeen)
+  useStepKeys({ ...own, search: () => calls.push('search'), leave: () => calls.push('leave') }, () => isSeen)
   onDrive(own)
 
   return null
@@ -172,12 +172,42 @@ describe('playing the match moment by moment', () => {
     playOnTo(2000)
     expect(drive.target).toBeNull()
 
-    // the reader plays on from there, and nothing stops the match any more
+    // playing on from its hit plays the rest of the string and halts after it
     haltAt(2006)
     expect(drive.stop).toBe(1)
     act(() => drive.onPlaying(true))
+    expect(calls.at(-1)).toBe('play to 2100 from here')
+    haltAt(2100)
+    expect(drive.opened).toBe(1)
+
+    // from there nothing stops the match any more, and the moment is no longer the one being watched
+    act(() => drive.onPlaying(true))
+    expect(calls).toHaveLength(2)
+    expect(drive).toMatchObject({ stop: null, opened: null })
+  })
+
+  test('a moment of one hit has nothing left to play, so the match goes on after it', () => {
+    // the last touch of a move that hits more than once comes well after the first
+    const single = { ...moments[1], hits: moments[1].hits.slice(0, 1) }
+
+    open(viewer, [moments[0], single])
+    act(() => drive.goTo(single))
+    haltAt(2006)
+    act(() => drive.onPlaying(true))
+
     expect(calls).toHaveLength(1)
-    expect(drive.stop).toBeNull()
+    expect(drive).toMatchObject({ stop: null, opened: null })
+  })
+
+  test('a single hit that took the stock still plays on to the KO first', () => {
+    const killing = { ...moments[2], hits: moments[2].hits.slice(0, 1) }
+
+    open(viewer, [moments[0], moments[1], killing])
+    act(() => drive.goTo(killing))
+    haltAt(3006)
+    act(() => drive.onPlaying(true))
+
+    expect(calls.at(-1)).toBe('play to 3100 from here')
   })
 
   test('a link to a moment opens the replay there once, halted, with the list on it', () => {
@@ -255,13 +285,13 @@ describe('playing the match moment by moment', () => {
   test("a mark's clip plays from its own start, and the list goes along when it holds it", () => {
     open()
     act(() => drive.setPicks([byPlayer(first)]))
-    act(() => drive.playClip(clipFrom(2, 20_030)))
+    act(() => drive.playClip(clipFrom(2, 20_030), 'set'))
 
     expect(calls.at(-1)).toBe('play to 2009 from 1853')
     expect(drive.target).toBe(1)
     expect(drive.shown).toHaveLength(3)
 
-    act(() => drive.playClip(clipFrom(2, 24_000)))
+    act(() => drive.playClip(clipFrom(2, 24_000), 'set'))
     expect(calls.at(-1)).toBe('play to 2406 from 2250')
     expect(drive.target).toBeNull()
 
@@ -269,6 +299,39 @@ describe('playing the match moment by moment', () => {
     haltAt(2406)
     press('r')
     expect(calls.at(-1)).toBe('play to 2406 from 2250')
+  })
+
+  test('what is watched is the last thing asked for, until the clock is moved by hand', () => {
+    open()
+    expect(drive.watched).toBeNull()
+
+    act(() => drive.goTo(moments[0]))
+    expect(drive.watched).toBe('opening')
+
+    act(() => drive.goTo(moments[1], 'review'))
+    expect(drive.watched).toBe('review')
+
+    act(() => drive.playClip(clipFrom(1, 10_000), 'set'))
+    expect(drive.watched).toBe('set')
+
+    act(() => drive.seekTo(2_000))
+    expect(drive.watched).toBeNull()
+
+    act(() => drive.goTo(moments[0]))
+    act(() => drive.leave('review'))
+    expect(drive.watched).toBe('opening')
+    act(() => drive.close())
+    expect(drive.watched).toBeNull()
+  })
+
+  test('R after a close plays the opening the replay is at, and no longer what was closed', () => {
+    open()
+    act(() => drive.goTo(moments[1], 'review'))
+    haltAt(2006)
+    act(() => drive.leave('review'))
+    press('r')
+
+    expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
   })
 
   test('N, P and R step through it, and Space plays, while the replay can be seen', () => {
@@ -284,6 +347,9 @@ describe('playing the match moment by moment', () => {
 
     press('/')
     expect(calls.at(-1)).toBe('search')
+
+    press('Escape')
+    expect(calls.at(-1)).toBe('leave')
 
     calls.length = 0
     isSeen = false
@@ -312,6 +378,21 @@ describe('playing the match moment by moment', () => {
 
     press('n')
     expect(drive.target).toBe(1)
+  })
+
+  test('R after a clip was picked plays what was asked for meanwhile, unless the clip was moved', async () => {
+    open()
+    act(() => drive.goTo(moments[0]))
+    picked.set({ fromStep: 100, toStep: 600 })
+    act(() => drive.goTo(moments[1]))
+    await act(async () => {})
+    press('r')
+    await act(async () => {})
+    expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
+
+    act(() => drive.seekTo(5_000))
+    await act(async () => {})
+    expect(drive).toMatchObject({ watched: null, opened: null })
   })
 
   test('a moment or a time picked while a clip is being saved becomes the clip', async () => {

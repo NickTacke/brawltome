@@ -1,3 +1,5 @@
+import { weaponLabel } from './weapon-label'
+
 // weapons with an icon in public/images/weapons, by the game's names
 const iconNames: Record<string, string> = {
   Sword: 'Sword',
@@ -16,6 +18,13 @@ const iconNames: Record<string, string> = {
   Boots: 'Boots',
   Chakram: 'Chakrams',
   Unarmed: 'Unarmed',
+}
+
+// the weapon a move is named with, as in `Rocket Lance side light`. null for a move that names none
+export function weaponOfMove(move: string): string | null {
+  const said = move.toLowerCase()
+
+  return Object.keys(iconNames).find((weapon) => said.startsWith(`${weaponLabel(weapon).toLowerCase()} `)) ?? null
 }
 
 // gadgets with an icon in public/images/weapons/gadgets, by the game's names

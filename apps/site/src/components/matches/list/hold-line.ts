@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { holdPlace } from '../../match/page/player/hold-place'
+import { holdPlace } from './hold-place'
 
 function linesOf(list: HTMLElement | null): HTMLElement[] {
   return [...(list?.querySelectorAll<HTMLElement>('li[data-match]') ?? [])]

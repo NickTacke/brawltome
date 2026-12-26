@@ -107,22 +107,26 @@ const koMarks = () => [...container.querySelectorAll<HTMLButtonElement>('[role="
 
 const labelOf = (element: Element | null | undefined) => element?.getAttribute('aria-label')
 
-const findingLines = () => [
-  ...container.querySelectorAll<HTMLButtonElement>(
-    'section[aria-labelledby="fix"] [aria-pressed], section[aria-labelledby="worked"] [aria-pressed]',
-  ),
-]
+const stocksSection = () => container.querySelector('section[data-title="Stocks"]')
 
-const pickedLines = () =>
-  findingLines()
-    .filter((line) => line.getAttribute('aria-pressed') === 'true')
-    .map(labelOf)
+const openingsOf = (part: ParentNode | null | undefined) =>
+  [...(part?.querySelectorAll<HTMLButtonElement>('[data-set] button') ?? [])].filter((mark) =>
+    /^\d+:\d\d/.test(labelOf(mark) ?? ''),
+  )
 
-const findingTimes = () => container.querySelector<HTMLElement>('section[aria-label][data-title^="What "]')
-const timeCards = () => [...(findingTimes()?.querySelectorAll<HTMLButtonElement>('button[aria-current]') ?? [])]
+const tab = (name: string) =>
+  [...container.querySelectorAll<HTMLButtonElement>('aside button[aria-pressed]')].find(
+    ({ textContent }) => textContent === name,
+  )
 
-const watchAll = () =>
-  [...(findingTimes()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.startsWith('Watch all'))
+const reviewPanel = () => container.querySelector('section[aria-label="Review"]')
+const press = (button: HTMLElement | null | undefined) => act(async () => button?.click())
+
+const pressKey = (key: string) =>
+  act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
+
+// the title of the bar at the foot of a phone, which says the same as the picture
+const watched = () => container.querySelector('aside p.truncate')?.textContent ?? null
 
 describe('the match page', () => {
   test('plays the replay with the damage and KOs as its only seek line', async () => {
@@ -224,125 +228,228 @@ describe('the match page', () => {
     await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
-    // what was pressed isn't known, only what landed
-    expect(hasSection('fix') && hasSection('worked')).toBe(true)
-    expect(hasSection('moves')).toBe(true)
-    expect(container.textContent).not.toContain('Every follow-up')
+    expect(hasSection('stocks')).toBe(true)
   })
 
-  test('shows what was pressed and what followed in a replay that recorded it', async () => {
+  test('opens on the openings, and the review goes from stop to stop to its end', async () => {
     await open(match)
 
-    expect(hasSection('fix') && hasSection('worked')).toBe(true)
+    expect(tab('Openings')?.getAttribute('aria-pressed')).toBe('true')
+    expect(reviewPanel()).toBeNull()
 
-    const allStrings = [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Every follow-up',
-    )
+    await press(tab('Review'))
 
-    const followed = () => container.querySelectorAll('button[aria-label*=" then "]').length
+    const stops = () => [...(reviewPanel()?.querySelectorAll('[data-moment]') ?? [])]
+    const current = () => stops().findIndex((stop) => stop.getAttribute('aria-current') === 'true')
+    const count = stops().length
 
-    expect(followed()).toBe(0)
+    expect(count).toBeGreaterThan(2)
+    expect(current()).toBe(-1)
 
-    await act(async () => allStrings?.click())
-    expect(followed()).toBeGreaterThan(0)
-  })
+    await press(buttonOf('Start review'))
+    expect(current()).toBe(0)
 
-  test('gives every finding a line, and shows every time the picked one happened', async () => {
-    await open(match)
-
-    const labels = findingLines().map(labelOf)
-
-    expect(labels.length).toBeGreaterThan(2)
-
-    for (const label of labels) {
-      await act(async () =>
-        findingLines()
-          .find((line) => labelOf(line) === label)
-          ?.click(),
-      )
-
-      const count = Number(label?.match(/, (\d+) times/)?.[1] ?? 1)
-
-      expect(pickedLines()).toEqual([label])
-      expect(labelOf(findingTimes())).toBe(label)
-      expect(timeCards()).toHaveLength(count)
-      expect(watchAll()?.textContent).toBe(count > 1 ? `Watch all ${count}` : undefined)
+    for (let stop = 1; stop < count; stop += 1) {
+      await press(buttonOf('Next'))
+      expect(current()).toBe(stop)
     }
+
+    await press(buttonOf('Done'))
+    expect(current()).toBe(-1)
   })
 
-  test('starts with the costliest thing to fix, and says which list the times are from', async () => {
+  test('says what was asked for last, whichever part of the page that was', async () => {
     await open(match)
 
-    const worked = container.querySelector<HTMLButtonElement>('section[aria-labelledby="worked"] [aria-pressed]')
+    const opening = () => container.querySelector<HTMLButtonElement>('section[aria-label="Openings"] [data-moment]')
 
-    expect(pickedLines()).toEqual([labelOf(findingLines()[0])])
-    expect(findingTimes()?.dataset.title).toBe('What to fix')
+    await press(openingsOf(stocksSection())[0])
+    expect(watched()).toMatch(/^Stock 1/)
 
-    await act(async () => worked?.click())
-    expect(findingTimes()?.dataset.title).toBe('What worked')
+    await press(opening())
+    expect(watched()).toMatch(/^Opening1\//)
+
+    await press(tab('Review'))
+    await press(buttonOf('Start review'))
+    expect(watched()).toMatch(/^Hardest hits/)
+
+    await press(koMarks()[0])
+    expect(watched()).toMatch(/^Opening/)
+
+    // the review goes on from where it was
+    await press(reviewPanel()?.querySelector<HTMLElement>('button.w-full'))
+    expect(watched()).toMatch(/^Hardest hits2\//)
+
+    await press(openingsOf(stocksSection())[0])
+    await press(buttonOf('Back to stocks'))
+    expect(watched()).toBeNull()
+
+    await pressKey('r')
+    expect(watched()).toMatch(/^Opening/)
   })
 
-  test('opens the times under their line on a narrow page', async () => {
-    const wide = globalThis.matchMedia
+  test('has nothing left to say of a review that was closed', async () => {
+    await open(match)
+    await press(tab('Review'))
+    await press(buttonOf('Start review'))
+    await press(buttonOf('Close'))
+    await press(tab('Openings'))
 
-    const narrow = spyOn(globalThis, 'matchMedia').mockImplementation((query) =>
-      query === '(min-width: 64rem)' ? Object.assign(new EventTarget(), wide('(max-width: 0px)')) : wide(query),
+    expect(buttonOf('Close')).toBeUndefined()
+
+    await pressKey('r')
+    expect(watched()).toMatch(/^Opening/)
+
+    await pressKey('n')
+    expect(watched()).toMatch(/^Opening/)
+  })
+
+  test('leaves the review with its player, and nothing else that is watched', async () => {
+    await open(match)
+    await press(tab('Review'))
+    await press(buttonOf('Start review'))
+    await press(reviewPanel()?.querySelector<HTMLElement>('button[aria-pressed="false"]'))
+    expect(watched()).toBeNull()
+
+    await press(tab('Openings'))
+    await pressKey('n')
+    expect(watched()).toMatch(/^Opening/)
+
+    await press(openingsOf(stocksSection())[0])
+    await press(container.querySelector<HTMLElement>('.sticky button[aria-pressed="false"]'))
+    expect(watched()).toMatch(/^Stock 1/)
+  })
+
+  test('brings the replay back into view before it plays an opening, a stop or the next one', async () => {
+    const scroll = spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+    await open(match)
+    await press(tab('Review'))
+
+    const stage = container.querySelector('.btv')?.closest('.relative.min-w-0') as HTMLElement
+
+    // a third of it is on the screen
+    const place = spyOn(stage, 'getBoundingClientRect')
+
+    place.mockReturnValue({ top: -400, bottom: 200, height: 600 } as DOMRect)
+
+    await press(buttonOf('Start review'))
+    expect(scroll).toHaveBeenCalledTimes(1)
+
+    await press(tab('Openings'))
+    await press(container.querySelector<HTMLElement>('section[aria-label="Openings"] [data-moment]'))
+    expect(scroll).toHaveBeenCalledTimes(2)
+
+    await pressKey('n')
+    expect(scroll).toHaveBeenCalledTimes(3)
+
+    await pressKey('r')
+    expect(scroll).toHaveBeenCalledTimes(4)
+
+    // nothing comes after the last one
+    const last = [...container.querySelectorAll<HTMLElement>('section[aria-label="Openings"] [data-moment]')].at(-1)
+
+    await press(last)
+    expect(scroll).toHaveBeenCalledTimes(5)
+    await pressKey('n')
+    expect(scroll).toHaveBeenCalledTimes(5)
+
+    place.mockReturnValue({ top: 0, bottom: 600, height: 600 } as DOMRect)
+    await pressKey('p')
+    expect(scroll).toHaveBeenCalledTimes(5)
+    scroll.mockRestore()
+  })
+
+  test('drops a stop the page was still scrolling up for when the player is switched', async () => {
+    const scroll = spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+    await open(match)
+    await press(tab('Review'))
+
+    const stage = container.querySelector('.btv')?.closest('.relative.min-w-0') as HTMLElement
+    const place = spyOn(stage, 'getBoundingClientRect')
+
+    place.mockReturnValue({ top: -700, bottom: -100, height: 600 } as DOMRect)
+    await press(buttonOf('Start review'))
+    await press(reviewPanel()?.querySelector<HTMLElement>('button[aria-pressed="false"]'))
+
+    place.mockReturnValue({ top: 0, bottom: 600, height: 600 } as DOMRect)
+    await act(async () => window.dispatchEvent(new Event('scroll')))
+    expect(seekLine()?.getAttribute('aria-valuenow')).toBe('0')
+
+    scroll.mockRestore()
+  })
+
+  test('keeps the times of a pinned habit lit when the replay arrives', async () => {
+    let arrive: (response: Response) => void = () => {}
+
+    await open(
+      match,
+      {},
+      () =>
+        new Promise<Response>((resolve) => {
+          arrive = resolve
+        }),
     )
 
+    const lit = () => openingsOf(stocksSection()).filter(({ className }) => !className.includes('opacity-20')).length
+
+    await press(stocksSection()?.querySelector<HTMLElement>('button[aria-pressed]'))
+
+    const litBefore = lit()
+
+    expect(litBefore).toBeGreaterThan(0)
+    expect(litBefore).toBeLessThan(openingsOf(stocksSection()).length)
+
+    await act(async () => {
+      arrive(Response.json(demo.timeline))
+      await Bun.sleep(20)
+    })
+
+    expect(openingsOf(stocksSection()).some((mark) => mark.disabled)).toBe(false)
+    expect(lit()).toBe(litBefore)
+  })
+
+  test('draws every stock of the picked player as the openings that took it', async () => {
     await open(match)
-    narrow.mockRestore()
 
-    expect(findingTimes()).not.toBeNull()
+    const stocks = stocksSection()?.querySelectorAll('[data-set^="Stock "]') ?? []
 
-    expect(container.querySelector('section[aria-labelledby="fix"] section[data-title="What to fix"]')).toBe(
-      findingTimes(),
+    // the loser's, all of them gone
+    expect(stocks).toHaveLength(3)
+    expect([...stocks].every((stock) => openingsOf(stock.parentElement).length > 0)).toBe(true)
+    expect(stocksSection()?.textContent).not.toContain('Survived')
+
+    await press(container.querySelector<HTMLElement>('.sticky button[aria-pressed="false"]'))
+    expect(stocksSection()?.textContent).toContain('Survived')
+  })
+
+  test('lights the hits of a move the player took most, and not the strings they are in', async () => {
+    await open(match)
+
+    const habit = [...(stocksSection()?.querySelectorAll<HTMLElement>('button[aria-pressed]') ?? [])].find(
+      ({ textContent }) => textContent?.includes('Hit most by'),
     )
-  })
 
-  test('plays a pressed time as one of its finding, and all of them from the first', async () => {
-    await open(match)
+    const [, times, damage] = habit?.textContent?.match(/^(\d+)×.*?(\d+) damage/) ?? []
 
-    const count = timeCards().length
+    await press(habit)
 
-    expect(count).toBeGreaterThan(1)
+    const lit = openingsOf(stocksSection())
+      .flatMap((piece) => [...piece.querySelectorAll<HTMLElement>(':scope > span[style]')])
+      .filter(({ className }) => !className.includes('opacity-20'))
 
-    await act(async () => timeCards()[1]?.click())
-    expect(container.textContent).toContain(`2 of ${count}Back to What to fix`)
+    const total = lit.reduce((sum, hit) => sum + Number(hit.style.flexGrow), 0)
 
-    await act(async () => watchAll()?.click())
-    expect(container.textContent).toContain(`1 of ${count}Back to What to fix`)
-  })
-
-  test('walks the times of a finding with the arrow keys', async () => {
-    await open(match)
-
-    const press = (key: string) =>
-      act(async () => {
-        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
-      })
-
-    await act(async () => timeCards()[0]?.focus())
-    await press('ArrowRight')
-    expect(document.activeElement).toBe(timeCards()[1] ?? null)
-
-    await press('ArrowLeft')
-    expect(document.activeElement).toBe(timeCards()[0] ?? null)
-  })
-
-  test('lists every move a player pressed with how often it landed', async () => {
-    await open(match)
-
-    const moves = [...container.querySelectorAll('section[aria-labelledby="moves"] button[aria-label*="landed"]')]
-
-    expect(moves.length).toBeGreaterThan(0)
-    expect(moves.every((move) => /landed \d+ of \d+/.test(move.getAttribute('aria-label') ?? ''))).toBe(true)
+    expect(lit).toHaveLength(Number(times))
+    expect(Math.round(total)).toBe(Number(damage))
   })
 
   test('shows what is read from the openings while the replay loads', async () => {
     await open(match, {}, neverAnswers)
 
-    expect(hasSection('fix') && hasSection('worked')).toBe(true)
-    expect(timeCards().length).toBeGreaterThan(0)
+    expect(openingsOf(stocksSection()).length).toBeGreaterThan(0)
+    expect(openingsOf(stocksSection()).every((mark) => mark.disabled)).toBe(true)
     // the line shows its KOs and seeks nothing
     expect(seekLine()).toBeNull()
     expect(koMarks()).toHaveLength(4)
@@ -363,7 +470,7 @@ describe('the match page', () => {
 
     expect(container.textContent).toContain("Custom games can't be played back.")
     expect(container.textContent).toContain('Player A')
-    expect(hasSection('fix') && hasSection('worked')).toBe(true)
+    expect(hasSection('stocks')).toBe(true)
 
     // there is no line, and the list says what happened and plays nothing
     expect(seekLine()).toBeNull()
@@ -409,23 +516,21 @@ describe('the match page', () => {
   test('plays the clip of a pressed mark, steps through its others and leads back', async () => {
     await open(match)
 
-    const shown = () => container.textContent
-    // a move that landed more than once, so there are others to step through
-    const moves = [...container.querySelectorAll<HTMLElement>('section[data-title="Moves"] button')]
-    const mark = moves.find((move) => /landed ([2-9]|\d\d) of/.test(move.getAttribute('aria-label') ?? ''))
+    const place = () => container.querySelector('.numeric.ml-2')?.textContent
 
-    await act(async () => mark?.click())
-    expect(shown()).toMatch(/1 of \d+Back to Moves/)
+    await press(openingsOf(stocksSection())[0])
+    expect(container.textContent).toContain('Back to stocks')
+    expect(place()).toMatch(/^1\/\d+$/)
 
-    await act(async () => container.querySelector<HTMLElement>('[aria-label="Next one"]')?.click())
-    expect(shown()).toMatch(/2 of \d+Back/)
+    await press(buttonOf('Next'))
+    expect(place()).toMatch(/^2\//)
 
-    await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
-    await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
-    expect(shown()).toMatch(/(\d+) of \1Back/)
+    await press(buttonOf('Previous'))
+    await press(buttonOf('Previous'))
+    expect(place()).toMatch(/^(\d+)\/\1$/)
 
-    await act(async () => buttonOf('Back to Moves')?.click())
-    expect(shown()).not.toContain('Back to')
+    await press(buttonOf('Back to stocks'))
+    expect(container.textContent).not.toContain('Back to')
   })
 
   test('plays a KO from its mark on the timeline, which needs no way back', async () => {

@@ -10,15 +10,10 @@ type ClipMarks = {
   play: (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => void
   // which of a mark's clips its film is at
   current: () => Clip | null
-  // whether the press that is on is a finger's. the click itself can't tell: in safari it says mouse, or nothing
-  isByFinger: () => boolean
 }
 
 // what a figure's marks need to stand for a clip; null on a page without a replay
 export const ClipMarksContext = createContext<ClipMarks | null>(null)
-
-// where the marks under it stand
-export const MarkPlaceContext = createContext<MarkPlace>('page')
 
 type ClipMarkProps = {
   onPointerEnter?: (event: PointerEvent<HTMLElement>) => void
@@ -75,8 +70,8 @@ function pointPropsOf({ control }: ClipMarks, { clips, place }: Marked): ClipMar
 }
 
 function markPropsOf(marks: ClipMarks, marked: Marked): ClipMarkProps {
-  const { control, play, current, isByFinger } = marks
-  const { clips, set, place } = marked
+  const { control, play, current } = marks
+  const { clips, set } = marked
 
   if (clips.length === 0) {
     return noMark
@@ -87,13 +82,6 @@ function markPropsOf(marks: ClipMarks, marked: Marked): ClipMarkProps {
     onClick: (event) => {
       // a press by key counts as a click too, without a click count
       const isByKey = event.detail === 0
-
-      // a finger's tap plays it on the screen, as a pointer would have been shown it already
-      if (place === 'screen' && !isByKey && isByFinger()) {
-        control.enter({ clips, mark: event.currentTarget, place, isByKey: false }, 0)
-
-        return
-      }
 
       const shown = current()
       const seenIndex = shown ? clips.indexOf(shown) : 0
@@ -110,10 +98,8 @@ type MarkOf = (clips: Clip[], set?: ClipSet) => ClipMarkProps
 // useClipMarks makes a button stand for one or more clips: pointing at it or focusing it plays them where its place
 // has a film for them, a press plays the one being shown in the replay. a mark that is one of a set shows its own
 // clip and plays it as part of the set
-export function useClipMarks(ownPlace?: MarkPlace): MarkOf {
+export function useClipMarks(place: MarkPlace = 'page'): MarkOf {
   const marks = use(ClipMarksContext)
-  const around = use(MarkPlaceContext)
-  const place = ownPlace ?? around
 
   return useMemo<MarkOf>(
     () => (clips, set) => (marks ? markPropsOf(marks, { clips, set, place }) : noReplay),
