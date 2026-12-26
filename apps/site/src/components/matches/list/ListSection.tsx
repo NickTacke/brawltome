@@ -3,12 +3,15 @@ import { headGrid } from './line-grid'
 import type { SessionRecord } from './sessions'
 
 // the colours the scores under it have, so it reads as their sum
-function RecordFigure({ wins, losses }: SessionRecord) {
+function RecordFigure({ wins, losses, unranked = 0 }: SessionRecord) {
   return (
-    <p className="flex shrink-0 justify-center gap-2 numeric text-lg font-bold whitespace-nowrap">
-      <span className="text-record-win">{`${wins}W`}</span>
-      <span className="text-record-loss">{`${losses}L`}</span>
-    </p>
+    <div className="shrink-0 text-center numeric whitespace-nowrap max-md:text-right">
+      <p className="flex justify-center gap-2 text-lg leading-none font-bold max-md:justify-end">
+        <span className="text-record-win">{`${wins}W`}</span>
+        <span className="text-record-loss">{`${losses}L`}</span>
+      </p>
+      {unranked > 0 ? <p className="mt-1 text-xs text-soft">{unranked} unranked</p> : null}
+    </div>
   )
 }
 

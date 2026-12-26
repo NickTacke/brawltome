@@ -71,12 +71,16 @@ describe('the answer the viewer plays', () => {
 
   test('says why a match cannot be played', () => {
     const noArt: Art = { state: 'none', manifestUrl: null, baseUrl: null }
-    const custom = { ...match, isRanked: false }
+    const custom = { ...match, isRanked: false, queue: 'custom' }
     const unplayed = viewerAnswerOf(id, custom, { state: 'none' }, noArt)
 
     expect(unplayed).toMatchObject({ reason: 'no-timeline' })
     expect(isPlayable(unplayed)).toBe(false)
     expect(viewerAnswerOf(id, match, { state: 'none' }, noArt)).toMatchObject({ reason: 'expired' })
+
+    const unranked = { ...match, isRanked: false, queue: 'unranked' }
+
+    expect(viewerAnswerOf(id, unranked, { state: 'none' }, noArt)).toMatchObject({ reason: 'expired' })
     expect(viewerAnswerOf(id, match, { state: 'failed' }, ready)).toMatchObject({ reason: 'parse-failed' })
   })
 

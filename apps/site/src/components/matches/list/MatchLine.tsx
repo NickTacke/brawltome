@@ -93,7 +93,9 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const { match, lead, others, view } = line
   const best = line.followed?.bestString
   const isAlone = lead.length === 1
-  const place = { mapName: match.mapName, length: formatClock(match.durationMs) }
+  // a phone has no room for the queue, and only an unranked match has to say so
+  const mapName = match.queue === 'unranked' ? `Unranked · ${match.mapName}` : match.mapName
+  const place = { mapName, length: formatClock(match.durationMs) }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
 
   return (

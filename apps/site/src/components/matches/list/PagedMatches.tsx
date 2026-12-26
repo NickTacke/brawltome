@@ -24,7 +24,7 @@ type PagedMatchesProps = {
 
 // a list and its Show more. another list, queue or search starts from its own first page
 export function PagedMatches(props: PagedMatchesProps) {
-  const listKey = `${props.name}-${props.filter.queue}-${props.filter.q}`
+  const listKey = `${props.name}-${props.filter.queue}-${props.filter.q}-${props.filter.unranked}`
 
   return (
     <Remembered key={listKey} part={listKey}>

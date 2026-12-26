@@ -7,7 +7,7 @@ type LoadPage = (options: { data: ListFilter }) => Promise<MatchesPage>
 type Checked = { page: MatchesPage; filter: ListFilter }
 
 function isSame(one: ListFilter, other: ListFilter): boolean {
-  return one.queue === other.queue && one.q === other.q
+  return one.queue === other.queue && one.q === other.q && one.unranked === other.unranked
 }
 
 function loadedAtOf(page: MatchesPage): string {
@@ -42,21 +42,21 @@ type FreshPage = {
 // the page as the route loaded it, or as a refresh found it since. a refresh that gets no answer leaves it as it is,
 // where reloading the route would put an error in its place. it always asks for the queue and search on screen, also
 // for an upload that began under another one. when the route found nothing, the last page stays
-export function useFreshPage(loaded: LoadedPage, { queue, q }: ListFilter, loadPage: LoadPage): FreshPage {
+export function useFreshPage(loaded: LoadedPage, { queue, q, unranked }: ListFilter, loadPage: LoadPage): FreshPage {
   const [checked, setChecked] = useKeptState<Checked | null>('checked', () => null)
   const [lastShown, setLastShown] = useKeptState<Checked | null>('shown', () => null)
-  const answer = answerFor(loaded, { queue, q }, checked)
+  const answer = answerFor(loaded, { queue, q, unranked }, checked)
   const shown = answer ?? lastShown
 
   if (answer && answer.page !== lastShown?.page) {
     setLastShown(answer)
   }
 
-  const shownFilter = useRef<ListFilter>({ queue, q })
+  const shownFilter = useRef<ListFilter>({ queue, q, unranked })
 
   useLayoutEffect(() => {
-    shownFilter.current = { queue, q }
-  }, [queue, q])
+    shownFilter.current = { queue, q, unranked }
+  }, [queue, q, unranked])
 
   const refresh = useCallback(async () => {
     let asked = shownFilter.current
@@ -84,12 +84,12 @@ export function useFreshPage(loaded: LoadedPage, { queue, q }: ListFilter, loadP
     }
   })
 
-  useEffect(() => catchUp({ queue, q }), [queue, q])
+  useEffect(() => catchUp({ queue, q, unranked }), [queue, q, unranked])
 
   // nothing was ever there to keep, so it is the whole page that failed
   if (!shown) {
     throw loaded.kind === 'failed' ? loaded.error : new Error('show matches: no page was loaded')
   }
 
-  return { page: shown.page, hasFailed: !isSame(shown.filter, { queue, q }), refresh }
+  return { page: shown.page, hasFailed: !isSame(shown.filter, { queue, q, unranked }), refresh }
 }

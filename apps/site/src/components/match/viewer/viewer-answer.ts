@@ -76,14 +76,14 @@ export function viewerAnswerOf(id: string, match: ReplayMatchInput, timeline: Vi
   return { state: 'failed', id, reason, match, timeline: timeline.timeline }
 }
 
-// the game records none for a custom room. a ranked match had one, which was deleted after nobody opened it for a while
+// the game records none for a custom room. any other match had one, which was deleted after nobody opened it for a while
 function withoutTimeline(id: string, match: ReplayMatchInput, art: Art): ReplayAnswer {
   // art is only waited for where there is a timeline to draw, so its file is being read again
   if (art.state === 'queued') {
     return { state: 'parsing', id, match }
   }
 
-  return { state: 'failed', id, reason: match.isRanked ? 'expired' : 'no-timeline', match }
+  return { state: 'failed', id, reason: match.queue === 'custom' ? 'no-timeline' : 'expired', match }
 }
 
 // whether the viewer has a match to play and to draw pictures of

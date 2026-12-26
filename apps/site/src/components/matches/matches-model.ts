@@ -7,8 +7,9 @@ export type ViewName = ListName | 'older'
 
 export type Queue = MatchListQueue
 
-// what the visitor narrowed the lists to: a queue, and the text they searched for
-export type ListFilter = { queue?: Queue | undefined; q?: string | undefined }
+// what the visitor narrowed the lists to: a queue, and the text they searched for. everyone's comes without unranked
+// matches unless they are asked for
+export type ListFilter = { queue?: Queue | undefined; q?: string | undefined; unranked?: 'shown' | undefined }
 
 // listed here again for the route: importing the contracts' list would put every contract in the site's main script
 export const listQueues = ['1v1', '2v2', 'ffa'] as const satisfies readonly Queue[]

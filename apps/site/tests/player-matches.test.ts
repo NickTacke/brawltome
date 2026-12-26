@@ -70,6 +70,15 @@ describe('the matches of a mode', () => {
     expect(idsOf(matchesOfMode(withCustom, '1v1', 2))).toEqual(['duel'])
   })
 
+  test('have the unranked ones with as many players among them, which the graph leaves out', () => {
+    const at = '2026-12-22T19:00:00.000Z'
+    const unranked = { ...duelAt('unranked', at), isRanked: false, queue: 'unranked' }
+    const withUnranked = playerMatches([unranked, duelAt('duel', at), doublesAt('doubles', 9)], playerId, [])
+
+    expect(idsOf(matchesOfMode(withUnranked, '1v1', 3))).toEqual(['unranked', 'duel'])
+    expect(idsOf(matchesInPart(withUnranked, evening, '1v1', null))).toEqual(['duel'])
+  })
+
   test('are all of them when none was in it', () => {
     const doubles = playerMatches([doublesAt('doubles', 9)], playerId, [])
 

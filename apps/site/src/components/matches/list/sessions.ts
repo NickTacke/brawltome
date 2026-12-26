@@ -67,11 +67,23 @@ export function sessionsOf(matches: ListMatch[]): Session[] {
   return joinUntimed(cutAtBreaks(matches)).map((session) => ({ matches: session }))
 }
 
-export type SessionRecord = { wins: number; losses: number }
+// unranked: how many matches of the run aren't counted
+export type SessionRecord = { wins: number; losses: number; unranked?: number }
 
-// a match without a winner is in neither count
-export function recordOf(matches: ListMatch[], playerId: number): SessionRecord {
-  const results = matches.map((match) => outcomeFor(match, playerId))
+// a match without a winner is in neither count, and neither is an unranked one. null when fewer than two count, as
+// one match has its result on its own line
+export function recordOf(matches: ListMatch[], playerId: number): SessionRecord | null {
+  const counted = matches.filter((match) => match.queue !== 'unranked')
 
-  return { wins: results.filter(isWin).length, losses: results.filter(isLoss).length }
+  if (counted.length < 2) {
+    return null
+  }
+
+  const results = counted.map((match) => outcomeFor(match, playerId))
+
+  return {
+    wins: results.filter(isWin).length,
+    losses: results.filter(isLoss).length,
+    unranked: matches.length - counted.length,
+  }
 }

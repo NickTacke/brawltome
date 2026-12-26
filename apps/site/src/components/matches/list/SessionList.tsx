@@ -25,15 +25,13 @@ export function SessionList({ matches, yourId, now, isCut }: SessionListProps) {
     <>
       {sessions.map((session, index) => {
         const isWhole = !isCut || index < sessions.length - 1
-        // one match has its result on its own line
-        const hasRecord = isWhole && session.matches.length > 1
 
         return (
           <ListSection
             key={keys[index]}
             id={`session-${keys[index]}`}
             title={<SessionTitle matches={session.matches} isWhole={isWhole} now={now} clock={clock} />}
-            record={hasRecord ? recordOf(session.matches, yourId) : null}
+            record={isWhole ? recordOf(session.matches, yourId) : null}
           >
             <ul>
               {session.matches.map((match) => (

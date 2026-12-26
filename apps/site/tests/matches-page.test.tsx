@@ -200,6 +200,34 @@ describe('the matches page', () => {
     expect(current).toEqual(['Everyone', '2v2'])
   })
 
+  test('everyone’s list has a switch for unranked matches, and their own list none', async () => {
+    const switchIn = async (view: ReactNode, address: string) => {
+      const html = await renderInRouter(view, address)
+
+      return /<button[^>]*aria-pressed="(\w+)"[^>]*>Unranked</.exec(html)?.[1]
+    }
+
+    const page = signedInPage()
+    const everyones = '/matches?list=everyone'
+    const shown = <MatchesView page={page} list="everyone" filter={{ unranked: 'shown' }} />
+
+    expect(await switchIn(<MatchesView page={page} list="everyone" />, everyones)).toBe('false')
+    expect(await switchIn(shown, `${everyones}&unranked=shown`)).toBe('true')
+    expect(await switchIn(<MatchesView page={page} list="yours" />, '/matches?list=yours')).toBeUndefined()
+  })
+
+  test('unranked matches stand in the list like any other, once they are asked for', async () => {
+    const recent = { matches: [summary({ isRanked: false, queue: 'unranked' })], nextCursor: null }
+    const page = signedInPage({ recent })
+
+    const html = await renderInRouter(
+      <MatchesView page={page} list="everyone" filter={{ unranked: 'shown' }} />,
+      '/matches?list=everyone&unranked=shown',
+    )
+
+    expect(html).toContain('Unranked 1v1')
+  })
+
   test('a queue without matches says which one', async () => {
     const mine = { ...yourMatches, matches: [] }
 
