@@ -89,6 +89,10 @@ first when another one needs a new version of it: `game-player` needs both cores
 `replay-core`. Inside the repo they all resolve to their source through the root `tsconfig.json` paths, so the site
 and the demos never need a build.
 
+The first version of a new package can't come from its workflow, as npm only trusts a workflow for a package it has.
+Make the tarball with the workflow's own steps, stage it from a maintainer's npm login, approve it, and then set up the
+trusted publisher shortly before the next version, as it lapses when nothing is published within two days.
+
 ## Production
 
 - Hosting: one Dokploy VM (`ssh dokploy`), panel at panel.aidey.app. Cloudflare in front of `brawltome.app`,
