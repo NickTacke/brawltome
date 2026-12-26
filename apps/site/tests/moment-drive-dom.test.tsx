@@ -11,7 +11,6 @@ import type { MomentDrive } from '../src/components/match/page/moments/use-momen
 import { useMomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useStepKeys } from '../src/components/match/page/moments/use-step-keys'
 import { byPlayer } from '../src/components/match/page/search/match-options'
-import type { SearchOption } from '../src/components/match/page/search/search-option'
 import { createStore } from '../src/components/match/viewer/time-store'
 
 // a step is 10 ms here, so a time in ms is ten times its step
@@ -161,9 +160,22 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()))
 
 describe('playing the match moment by moment', () => {
-  test('a click plays a moment from a little before its first hit, and halts on it', () => {
+  test('a click plays the match on from a little before the opening, with nothing said over it', () => {
     open()
     act(() => drive.goTo(moments[1]))
+
+    expect(calls).toEqual(['seek 1850', 'play'])
+    expect(drive).toMatchObject({ target: 1, stop: null, watched: null, opened: 1, hasStarted: true })
+
+    playOnTo(2100)
+    act(() => drive.onPlaying(false))
+    act(() => drive.onPlaying(true))
+    expect(calls).toHaveLength(2)
+  })
+
+  test('a stop of the review plays from a little before its first hit, and halts on it', () => {
+    open()
+    act(() => drive.goTo(moments[1], 'review'))
 
     expect(calls).toEqual(['play to 2006 from 1850'])
     expect(drive.target).toBe(1)
@@ -180,10 +192,10 @@ describe('playing the match moment by moment', () => {
     haltAt(2100)
     expect(drive.opened).toBe(1)
 
-    // from there nothing stops the match any more, and the moment is no longer the one being watched
+    // from there nothing stops the match any more
     act(() => drive.onPlaying(true))
     expect(calls).toHaveLength(2)
-    expect(drive).toMatchObject({ stop: null, opened: null })
+    expect(drive).toMatchObject({ stop: null, opened: 1 })
   })
 
   test('a moment of one hit has nothing left to play, so the match goes on after it', () => {
@@ -191,19 +203,19 @@ describe('playing the match moment by moment', () => {
     const single = { ...moments[1], hits: moments[1].hits.slice(0, 1) }
 
     open(viewer, [moments[0], single])
-    act(() => drive.goTo(single))
+    act(() => drive.goTo(single, 'review'))
     haltAt(2006)
     act(() => drive.onPlaying(true))
 
     expect(calls).toHaveLength(1)
-    expect(drive).toMatchObject({ stop: null, opened: null })
+    expect(drive).toMatchObject({ stop: null, opened: 1 })
   })
 
   test('a single hit that took the stock still plays on to the KO first', () => {
     const killing = { ...moments[2], hits: moments[2].hits.slice(0, 1) }
 
     open(viewer, [moments[0], moments[1], killing])
-    act(() => drive.goTo(killing))
+    act(() => drive.goTo(killing, 'review'))
     haltAt(3006)
     act(() => drive.onPlaying(true))
 
@@ -226,7 +238,7 @@ describe('playing the match moment by moment', () => {
 
   test('a pause on the way to a hit keeps the halt, and a seek gives it up', () => {
     open()
-    act(() => drive.goTo(moments[1]))
+    act(() => drive.goTo(moments[1], 'review'))
     haltAt(1950)
     act(() => drive.onPlaying(true))
     expect(calls.at(-1)).toBe('play to 2006 from here')
@@ -248,38 +260,16 @@ describe('playing the match moment by moment', () => {
     expect(drive.target).toBe(2)
   })
 
-  test('halts on the move that was searched for, also when it comes later in the string', () => {
-    const [nAir] = moments[0].hits
-    const string = { ...moments[0], hits: [nAir, { ...nAir, code: 'dAir', offsetMs: 300 }] }
-
-    const dAir: SearchOption = {
-      group: 'move',
-      key: 'any dAir',
-      label: 'dAir',
-      words: [],
-      isMatch: ({ hits }) => hits.some(({ code }) => code === 'dAir'),
-      isHit: ({ code }) => code === 'dAir',
-    }
-
-    open(viewer, [string, moments[1]])
-    act(() => drive.setPicks([dAir]))
-    press('n')
-
-    expect(drive.shown).toEqual([string])
-    expect(calls).toEqual(['play to 1036 from 850'])
-  })
-
   test('P begins an opening again once it is well past its hit, and goes back until then', () => {
     open()
     act(() => drive.goTo(moments[1]))
-    haltAt(2006)
     playOnTo(2150)
     press('p')
-    expect(calls.at(-1)).toBe('play to 2006 from 1850')
+    expect(calls.at(-2)).toBe('seek 1850')
 
-    haltAt(2006)
+    playOnTo(2006)
     press('p')
-    expect(calls.at(-1)).toBe('play to 1006 from 850')
+    expect(calls.at(-2)).toBe('seek 850')
   })
 
   test("a mark's clip plays from its own start, and the list goes along when it holds it", () => {
@@ -305,9 +295,6 @@ describe('playing the match moment by moment', () => {
     open()
     expect(drive.watched).toBeNull()
 
-    act(() => drive.goTo(moments[0]))
-    expect(drive.watched).toBe('opening')
-
     act(() => drive.goTo(moments[1], 'review'))
     expect(drive.watched).toBe('review')
 
@@ -317,10 +304,10 @@ describe('playing the match moment by moment', () => {
     act(() => drive.seekTo(2_000))
     expect(drive.watched).toBeNull()
 
+    act(() => drive.goTo(moments[1], 'review'))
+    act(() => drive.leave('set'))
+    expect(drive.watched).toBe('review')
     act(() => drive.goTo(moments[0]))
-    act(() => drive.leave('review'))
-    expect(drive.watched).toBe('opening')
-    act(() => drive.close())
     expect(drive.watched).toBeNull()
   })
 
@@ -331,7 +318,7 @@ describe('playing the match moment by moment', () => {
     act(() => drive.leave('review'))
     press('r')
 
-    expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
+    expect(drive).toMatchObject({ watched: null, opened: 1 })
   })
 
   test('N, P and R step through it, and Space plays, while the replay can be seen', () => {
@@ -340,7 +327,7 @@ describe('playing the match moment by moment', () => {
     press('n')
     press('p')
     press('r')
-    expect(calls.map((call) => call.split(' from ')[1])).toEqual(['850', '1850', '850', '850'])
+    expect(calls.filter((call) => call !== 'play')).toEqual(['seek 850', 'seek 1850', 'seek 850', 'seek 850'])
 
     press(' ')
     expect(calls.at(-1)).toBe('toggle')
@@ -372,12 +359,53 @@ describe('playing the match moment by moment', () => {
     const overlapping = { ...second, startMs: first.startMs + 40, endMs: first.endMs + 100 }
 
     open(viewer, [first, overlapping, momentOf(2, 1)])
-    act(() => drive.goTo(first))
+    act(() => drive.goTo(first, 'review'))
     haltAt(1006)
     expect(drive.stop).toBe(0)
 
     press('n')
     expect(drive.target).toBe(1)
+  })
+
+  test('a review halts on the first hit, whatever the list is narrowed to', () => {
+    const [nAir] = moments[1].hits
+    const string = { ...moments[1], hits: [nAir, { ...nAir, code: 'dAir', offsetMs: 300 }] }
+    const isHit = ({ code }: typeof nAir) => code === 'dAir'
+
+    open(viewer, [moments[0], string])
+    act(() => drive.setPicks([{ group: 'move', key: 'dAir', label: 'dAir', words: [], isMatch: () => true, isHit }]))
+    act(() => drive.goTo(string, 'review'))
+
+    expect(calls.at(-1)).toBe('play to 2006 from 1850')
+  })
+
+  test('R plays the opening that was asked for again after a pause, though another began meanwhile', () => {
+    const [asked, second] = [momentOf(1, 1), momentOf(2, 2)]
+
+    open(viewer, [moments[0], asked, { ...second, startMs: asked.startMs + 40, endMs: asked.endMs + 100 }])
+    act(() => drive.goTo(asked))
+    playOnTo(2010)
+    act(() => drive.onPlaying(false))
+    act(() => drive.onPlaying(true))
+    press('r')
+
+    expect(drive).toMatchObject({ target: 1, opened: 1 })
+  })
+
+  test('N and P step from the opening that was asked for while it plays, though another began meanwhile', () => {
+    const [asked, second] = [momentOf(1, 1), momentOf(2, 2)]
+    const meanwhile = { ...second, startMs: asked.startMs + 40, endMs: asked.endMs + 100 }
+
+    open(viewer, [moments[0], asked, meanwhile])
+    act(() => drive.goTo(asked))
+    playOnTo(2010)
+    press('p')
+    expect(drive.target).toBe(0)
+
+    act(() => drive.goTo(asked))
+    playOnTo(2010)
+    press('n')
+    expect(drive.target).toBe(2)
   })
 
   test('R after a clip was picked plays what was asked for meanwhile, unless the clip was moved', async () => {
@@ -388,7 +416,7 @@ describe('playing the match moment by moment', () => {
     await act(async () => {})
     press('r')
     await act(async () => {})
-    expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
+    expect(drive).toMatchObject({ watched: null, opened: 1 })
 
     act(() => drive.seekTo(5_000))
     await act(async () => {})

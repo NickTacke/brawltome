@@ -4,12 +4,12 @@ import type { SetSteps } from '../moments/use-skip'
 import type { PanelStep } from '../review/ReviewPanel'
 import type { Review } from '../review/use-review'
 import type { MarkSet } from './read-step-run'
-import { panelStepOf, runOfOpening, runOfReview, runOfSet } from './read-step-run'
+import { panelStepOf, runOfReview, runOfSet } from './read-step-run'
 import type { StepRun } from './step-run'
 
 type WatchedArgs = {
   moments: StoryMoment[]
-  drive: Pick<MomentDrive, 'watched' | 'opened' | 'shown' | 'step' | 'replay' | 'close'>
+  watched: MomentDrive['watched']
   review: Review
   // null while no mark further down the page leads the replay
   set: MarkSet | null
@@ -35,12 +35,11 @@ function stepsOfReview({ index, count, step }: Review): SetSteps {
   return { step, hasPrevious: (index ?? 0) > 0, hasNext: (index ?? -1) < count - 1 }
 }
 
-export function readWatched({ moments, drive, review, set, isReview }: WatchedArgs): Watching {
-  const { watched } = drive
+export function readWatched({ moments, watched, review, set, isReview }: WatchedArgs): Watching {
   const reviewRun = runOfReview(review)
   const isSetOn = watched === 'set' && set !== null
   // also between two stops, once the replay was moved by hand
-  const isReviewOn = watched === 'review' || (isReview && watched !== 'opening' && !isSetOn)
+  const isReviewOn = watched === 'review' || (isReview && !isSetOn)
   const advance = panelStepOf(review, reviewRun, isReviewOn)
 
   if (isSetOn) {
@@ -51,5 +50,5 @@ export function readWatched({ moments, drive, review, set, isReview }: WatchedAr
     return { run: watched === 'review' ? reviewRun : null, steps: stepsOfReview(review), advance, reviewRun }
   }
 
-  return { run: watched === 'opening' ? runOfOpening(moments, drive) : null, steps: null, advance, reviewRun }
+  return { run: null, steps: null, advance, reviewRun }
 }

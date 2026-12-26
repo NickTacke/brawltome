@@ -10,7 +10,7 @@ import { scrollPage, useWayBack } from './use-way-back'
 type ClipPlayback = {
   stageRef: RefObject<HTMLElement | null>
   viewer: ReplayViewerHandle | null
-  playClip: (clip: Clip, watched: Watched) => void
+  playClip: (clip: Clip, watched: Watched | null) => void
   // the replay left the screen, and with it the mark whose clips were watched
   onLeave: () => void
 }
@@ -64,7 +64,7 @@ export function useClipPlayback({ stageRef, viewer, playClip, onLeave }: ClipPla
 
     if (clip) {
       setPressed({ clips, index })
-      whenSeen(() => playClip(clip, isAtReplay ? 'opening' : 'set'))
+      whenSeen(() => playClip(clip, isAtReplay ? null : 'set'))
     }
 
     if (isByKey) {

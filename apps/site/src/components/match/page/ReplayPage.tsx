@@ -155,7 +155,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   const { run, steps, advance, reviewRun } = readWatched({
     moments: story.moments,
-    drive: inView,
+    watched: drive.watched,
     review,
     set: wayBack.title === null ? null : { ...wayBack, title: wayBack.title, goBack: goBackToMark },
     isReview,

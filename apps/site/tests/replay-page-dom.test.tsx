@@ -103,6 +103,10 @@ const seekLine = () => container.querySelector('[aria-label="Seek"]')
 const buttonOf = (text: string) =>
   [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
 
+// the opening the list is on
+const currentRow = () =>
+  container.querySelector('section[aria-label="Openings"] [aria-current="true"]')?.getAttribute('data-moment')
+
 const koMarks = () => [...container.querySelectorAll<HTMLButtonElement>('[role="toolbar"][aria-label="KOs"] button')]
 
 const labelOf = (element: Element | null | undefined) => element?.getAttribute('aria-label')
@@ -267,14 +271,15 @@ describe('the match page', () => {
     expect(watched()).toMatch(/^Stock 1/)
 
     await press(opening())
-    expect(watched()).toMatch(/^Opening1\//)
+    expect(currentRow()).toBe('0')
+    expect(watched()).toBeNull()
 
     await press(tab('Review'))
     await press(buttonOf('Start review'))
     expect(watched()).toMatch(/^Hardest hits/)
 
     await press(koMarks()[0])
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
 
     // the review goes on from where it was
     await press(reviewPanel()?.querySelector<HTMLElement>('button.w-full'))
@@ -285,7 +290,7 @@ describe('the match page', () => {
     expect(watched()).toBeNull()
 
     await pressKey('r')
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
   })
 
   test('has nothing left to say of a review that was closed', async () => {
@@ -297,11 +302,14 @@ describe('the match page', () => {
 
     expect(buttonOf('Close')).toBeUndefined()
 
+    const reviewed = Number(currentRow())
+
     await pressKey('r')
-    expect(watched()).toMatch(/^Opening/)
+    expect(Number(currentRow())).toBe(reviewed)
 
     await pressKey('n')
-    expect(watched()).toMatch(/^Opening/)
+    expect(Number(currentRow())).toBe(reviewed + 1)
+    expect(watched()).toBeNull()
   })
 
   test('leaves the review with its player, and nothing else that is watched', async () => {
@@ -312,8 +320,12 @@ describe('the match page', () => {
     expect(watched()).toBeNull()
 
     await press(tab('Openings'))
+
+    const reviewed = Number(currentRow())
+
     await pressKey('n')
-    expect(watched()).toMatch(/^Opening/)
+    expect(Number(currentRow())).toBe(reviewed + 1)
+    expect(watched()).toBeNull()
 
     await press(openingsOf(stocksSection())[0])
     await press(container.querySelector<HTMLElement>('.sticky button[aria-pressed="false"]'))

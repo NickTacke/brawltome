@@ -22,9 +22,9 @@ export function useSkip(
   drive: MomentDrive,
   ofSet: SetSteps | null,
 ): ReplaySkip {
-  const { shown, target, stop } = drive
+  const { shown } = drive
   const stepRef = useLatest(ofSet?.step ?? drive.step)
-  const readIndex = () => target ?? progressAt(moments, time.get(), stop).index
+  const readIndex = () => progressAt(moments, time.get(), drive).index
   const first = shown[0]?.index ?? Infinity
   const last = shown.at(-1)?.index ?? -Infinity
 

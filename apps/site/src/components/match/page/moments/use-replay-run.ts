@@ -48,6 +48,17 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
   // on until what ends at endMs is over, and what it did can be seen
   const playOut = (endMs: number) => playUpTo(endMs + settleMs, 0)
 
+  // on with the match from there, with no stop
+  const playFrom = (fromMs: number) => {
+    if (!viewer || !clock) {
+      return
+    }
+
+    isHeadingRef.current = false
+    viewer.seek(stepOfTime(clock, fromMs))
+    viewer.play()
+  }
+
   // whether the stop on hitMs is still to come. by step, as a stop lies between two of them
   const isAhead = (hitMs: number) => clock !== null && stepOfTime(clock, hitMs + holdMs) > stepNow()
 
@@ -65,6 +76,7 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
   return {
     headFor,
     playOut,
+    playFrom,
     isAhead,
     forgetStop,
     onPlaying,
