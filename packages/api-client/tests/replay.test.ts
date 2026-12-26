@@ -8,7 +8,8 @@ const match = { mapName: 'Shadowscar Landing', isCustom: false, players: [] }
 const customMatch = { ...match, isCustom: true }
 const timeline = { version: 1, stepMs: 16, startStep: 0, endStep: 100 }
 
-const dataBody = (body = match) => jsonResponse({ version: 1, match: body })
+const dataBody = (body = match, trimmed: object | null = { stepMs: 16 }) =>
+  jsonResponse({ version: 1, match: body, timeline: trimmed })
 
 const noTimeline = jsonResponse(
   { defined: true, code: 'NO_TIMELINE', status: 404, message: 'This replay has no timeline' },
@@ -92,7 +93,8 @@ describe('getReplay', () => {
       [[jsonResponse(parseBody('expired'))], 'expired'],
       [[jsonResponse(parseBody('done', artBody('failed'))), dataBody()], 'art-failed'],
       [[jsonResponse(parseBody('done', artBody('none'))), dataBody()], 'no-art'],
-      [[jsonResponse(parseBody('done', artBody('none'))), dataBody(customMatch)], 'no-timeline'],
+      [[jsonResponse(parseBody('done', artBody('none'))), dataBody(customMatch)], 'no-art'],
+      [[jsonResponse(parseBody('done', artBody('none'))), dataBody(customMatch, null)], 'no-timeline'],
       [[jsonResponse(parseBody('done', artBody('ready', manifestUrl))), dataBody(), noTimeline], 'no-timeline'],
     ]
 

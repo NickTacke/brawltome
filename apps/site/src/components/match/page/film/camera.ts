@@ -35,7 +35,7 @@ type Shot = {
   replay: MatchReplay
   clip: Clip
   shape: FilmShape
-  // as far as the camera goes: the lines a player goes out at, or for a level without them where its own camera ends
+  // as far as the game's own camera goes. past it a level's art ends, and who is knocked out leaves the picture there
   bounds: Rect
   narrowest: number
   firstHitStep: number
@@ -63,7 +63,7 @@ function shotOf(replay: MatchReplay, clip: Clip, shape: FilmShape): Shot {
     replay,
     clip,
     shape,
-    bounds: timeline.stage?.blastZones ?? cameraBoundsOf(timeline),
+    bounds: cameraBoundsOf(timeline),
     narrowest: narrowestFor(shape.widthPx),
     firstHitStep: stepOfTime(source, startMs + (hits[0]?.offsetMs ?? 0)),
     lastHitStep: stepOfTime(source, startMs + (hits.at(-1)?.offsetMs ?? 0)),

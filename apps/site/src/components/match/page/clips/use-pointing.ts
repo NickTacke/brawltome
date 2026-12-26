@@ -20,7 +20,6 @@ export function usePointing(play: Play) {
   const [pointed, setPointed] = useState<Pointed | null>(null)
   const [control] = useState(() => createPointing(setPointed))
   const currentRef = useRef<Clip | null>(null)
-  const pressedByRef = useRef('mouse')
   const playRef = useLatest(play)
 
   useEffect(() => {
@@ -30,24 +29,12 @@ export function usePointing(play: Play) {
       }
     }
 
-    // a film a finger started has no pointer that leaves it: a press beside the marks ends it. a press on a button is
-    // that button's to answer
-    const onPointerDown = (event: PointerEvent) => {
-      pressedByRef.current = event.pointerType
-
-      if (!(event.target instanceof Element) || !event.target.closest('button')) {
-        control.close()
-      }
-    }
-
     window.addEventListener('scroll', control.scrolled, { passive: true })
     window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('pointerdown', onPointerDown)
 
     return () => {
       window.removeEventListener('scroll', control.scrolled)
       window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('pointerdown', onPointerDown)
       control.close()
     }
   }, [control])
@@ -57,7 +44,6 @@ export function usePointing(play: Play) {
       control,
       play: (...pressed: Parameters<Play>) => playRef.current(...pressed),
       current: () => currentRef.current,
-      isByFinger: () => pressedByRef.current === 'touch',
     }),
     [control, playRef],
   )

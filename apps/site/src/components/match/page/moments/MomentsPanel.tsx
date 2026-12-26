@@ -156,7 +156,7 @@ export function MomentsPanel({ story, replay, drive, time, isStrip, play, search
               players={players}
               replay={replay}
               isCurrent={isCurrent}
-              landed={isCurrent ? progress.landed : null}
+              landed={isFollowing ? (progress.landed.get(moment.index) ?? null) : null}
               hasPicture={isStrip}
               hasBeginning={areBeginningsShown || (isCurrent && drive.opened === moment.index)}
               isHit={isHit}

@@ -24,7 +24,8 @@ The `replays` schema, made by `migrations/`. The main tables:
   a ranked or unranked game the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
-  played and the time it is listed by. `match_players.skin_id` is the skin a player wore, by the game's id. The match
+  played and the time it is listed by. `match_players.skin_id` is the skin a player wore, by the game's id, and
+  `match_players.starting_stocks` the stocks they started with, which a custom room can set per player. The match
   answers have it, and `readLastSkins` says which one each player wore last on a legend, for the site's pictures.
   A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
   was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
@@ -155,7 +156,7 @@ after the key is checked.
 - `GET /v1/replays/{id}/data`: the trimmed result (`replayDataSchema`) from `readReplayData`, gzip-encoded
   when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with `Vary: Accept-Encoding`.
 - `GET /v1/replays/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
-  served like the data. A custom room has none (`NO_TIMELINE`).
+  served like the data. A custom room read by an older parser has none (`NO_TIMELINE`).
 - `GET /v1/replays/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
   is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked and unranked game is; a
   file that is no match answers `none` with no addresses. The first read of a match's art queues its export. Sending a

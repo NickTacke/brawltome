@@ -1,5 +1,5 @@
 import type { MatchRecord } from './record'
-import { sideOf, statsOf } from './record'
+import { sideOf, startingStocksOf, statsOf } from './record'
 
 // who won: the side with the most stocks left, as the game's own score is missing from stock matches. a timed match
 // goes to the side that scored most
@@ -23,12 +23,11 @@ function totalBySide(record: MatchRecord, valueOf: (slot: number) => number): Ma
 // a tie leaves more than one side winning
 export function winningSides(record: MatchRecord): Set<number> {
   const isTimed = isScored(record)
-  const stocks = record.line.match.rules.stocks ?? 0
 
   const totals = totalBySide(record, (slot) => {
     const { Score, Deaths } = statsOf(record, slot)
 
-    return isTimed ? (Score ?? 0) : stocks - Deaths
+    return isTimed ? (Score ?? 0) : startingStocksOf(record, slot) - Deaths
   })
 
   const best = Math.max(...totals.values())

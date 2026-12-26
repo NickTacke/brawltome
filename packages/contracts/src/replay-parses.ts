@@ -207,7 +207,9 @@ export const replayDataSchema = z
     isReliable: z.boolean().describe("False when the parse disagrees with the game's end-of-match counters"),
     match: replayMatchSchema,
     stats: z.array(replayStatsSchema),
-    timeline: replayTimelineSchema.nullable().describe('Null for a custom room'),
+    timeline: replayTimelineSchema
+      .nullable()
+      .describe('Null when none was recorded, as in a custom room read by an older parser'),
   })
   .meta({ id: 'ReplayData' })
 

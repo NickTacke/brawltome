@@ -46,6 +46,8 @@ export type FrameInput = {
   hasPlayers?: boolean
   // false draws nobody for a player out of view, instead of the bubble at the edge
   hasBubbles?: boolean
+  // the only players who get one. everybody out of view does without it
+  bubbleSlots?: readonly number[]
   // the players are drawn as portraits, which can't show a move: its reach is drawn under them, and whoever acts
   // lies on top where two share a spot
   arePortraits?: boolean

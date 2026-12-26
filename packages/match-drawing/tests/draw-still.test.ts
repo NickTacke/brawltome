@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayTimeline } from '@brawltome/api-client'
-import type { ArtAdapter } from '../src/art-adapter'
+import type { ArtAdapter, BubbleDrawing } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import { cropTo, drawStill } from '../src/draw/draw-still'
 import { prepareMatch } from '../src/match'
@@ -123,6 +123,33 @@ describe('drawStill', () => {
 
     expect(textsOf(context).length).toBeGreaterThan(0)
     expect(drawings).toBe(1)
+  })
+
+  test('has a bubble for everybody out of view, for the slots asked for, or for nobody', () => {
+    const bubblesWith = (showBubbles?: StillOptions['showBubbles']) => {
+      const { source, canvas } = stillOf(() => {})
+      const slots: number[] = []
+
+      const art = {
+        ...source.art,
+        drawBubble: (_: CanvasRenderingContext2D, { slot }: BubbleDrawing) => {
+          slots.push(slot)
+        },
+      }
+
+      // far from where anybody is
+      const view = { x: 20_000, y: 0, width: 320, height: 180 }
+
+      drawStill(canvas, { ...source, art }, { step: 150, view, showBubbles })
+
+      return slots
+    }
+
+    const everybody = bubblesWith()
+
+    expect(everybody).toHaveLength(2)
+    expect(bubblesWith(everybody.slice(0, 1))).toEqual(everybody.slice(0, 1))
+    expect(bubblesWith(false)).toEqual([])
   })
 
   test('leaves the players to an overlay that asks for that', () => {

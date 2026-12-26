@@ -363,6 +363,16 @@ function drawOverlay(frame: Frame): boolean {
 
 const noBubbles = new Map<string, Bubble>()
 
+function bubblesOf({ hasBubbles, bubbleSlots, match, view, step }: Frame): Map<string, Bubble> {
+  if (hasBubbles === false) {
+    return noBubbles
+  }
+
+  const bubbles = bubblesBySlot(match.timeline, view, step)
+
+  return bubbleSlots ? new Map([...bubbles].filter(([slot]) => bubbleSlots.includes(Number(slot)))) : bubbles
+}
+
 // fuller than the hitbox overlay, which lies over art that shows the move itself
 const reachFillAlpha = 0.5
 
@@ -427,7 +437,7 @@ function layersOf(frame: Frame, { poses, bubbles }: Players): Layers {
 // everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
 function drawMatch(frame: Frame, sidekicks: SidekickPose[]): boolean {
   const poses = posesOf(frame)
-  const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(frame.match.timeline, frame.view, frame.step)
+  const bubbles = bubblesOf(frame)
   const players = { poses, bubbles }
   const { under, among, over } = layersOf(frame, players)
 

@@ -266,7 +266,7 @@ describe('replay data', () => {
     expect(trimReplayData(line, 'dev-1').timeline?.state[0]?.lastHit).toEqual([])
   })
 
-  test('a custom room, which has no timeline, keeps its match and counters', () => {
+  test('a custom room without a timeline keeps its match and counters', () => {
     const data = trimReplayData(JSON.parse(makeLine({ queue: 'custom' })), 'dev-1')
 
     expect(data.timeline).toBeNull()

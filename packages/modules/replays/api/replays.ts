@@ -318,7 +318,7 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
     .errors({
       NOT_FOUND: notFound,
       NOT_DONE: notDone,
-      NO_TIMELINE: { status: 404, message: 'This replay has no timeline: the game records none for a custom room' },
+      NO_TIMELINE: { status: 404, message: 'This replay has no timeline: none was recorded when it was read' },
     })
     .input(replayParseIdSchema)
     .output(gzippedJsonOutput)

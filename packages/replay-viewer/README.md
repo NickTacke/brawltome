@@ -247,7 +247,7 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 | `step` | the step to draw |
 | `view` | the part of the level to show, in level units. Without it, what the game's camera showed |
 | `showPlayers: false` | the stage alone, for a `drawOverlay` that places the players itself |
-| `showBubbles: false` | no bubble at the edge for a player out of view |
+| `showBubbles` | `false` for no bubble at the edge for a player out of view, or the slots of the only players who get one |
 | `drawOverlay` | as on the viewer, for this picture |
 | `showOverlays: true` | what the View menu has on is drawn over it as on the stage, your `drawOverlay` too. Damage and stocks, KOs and inputs lie over the stage and stay out. Draw a picture that stands still again after `onOverlaysChange` and the `onChange` of `overlaySwitch` |
 | `isMoving: true` | a frame of a clip you play yourself: a slow map or portrait no longer returns `false`, only the match's art does |

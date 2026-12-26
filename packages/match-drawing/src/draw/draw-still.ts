@@ -10,8 +10,8 @@ export type StillOptions = {
   view?: Rect
   // false shows the stage alone, for a drawOverlay that fills it
   showPlayers?: boolean
-  // false leaves out the bubbles at the edge for players out of view
-  showBubbles?: boolean
+  // false leaves out the bubbles at the edge for players out of view, and a list of slots leaves out everybody else's
+  showBubbles?: boolean | readonly number[]
   drawOverlay?: FrameInput['drawOverlay']
   // true draws over it what the viewer has switched on for the match, and the page's own drawing if that is on
   showOverlays?: boolean
@@ -67,7 +67,8 @@ export function drawStill(canvas: HTMLCanvasElement, source: StillSource, option
     view: cropTo(options.view ?? cameraView, width / height),
     pixelRatio: canvas.clientWidth > 0 ? width / canvas.clientWidth : 1,
     hasPlayers: options.showPlayers,
-    hasBubbles: options.showBubbles,
+    hasBubbles: options.showBubbles !== false,
+    bubbleSlots: typeof options.showBubbles === 'object' ? options.showBubbles : undefined,
     drawOverlay: options.drawOverlay ?? shown.drawOverlay,
   })
 }

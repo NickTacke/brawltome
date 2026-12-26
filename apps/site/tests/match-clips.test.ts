@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { clipOfDrop, clipOfHit, clipOfKo, clipOfOpening, haltOf } from '../src/components/match/page/clips/clip'
+import { clipOfHit, clipOfKo, clipOfOpening, haltOf } from '../src/components/match/page/clips/clip'
 import type { Pointed } from '../src/components/match/page/clips/pointing'
 import { CLOSE_AFTER_MS, createPointing, OPEN_AFTER_MS } from '../src/components/match/page/clips/pointing'
 import type { MatchStory, StoryKo, StoryOpening } from '../src/components/match/page/match-story'
@@ -56,15 +56,6 @@ describe('a clip', () => {
     expect([clip.startMs, clip.endMs, clip.slots]).toEqual([5900, 7000, [2]])
   })
 
-  test('of a dropped follow-up runs on to when it should have hit', () => {
-    const run = { attacker: 1, startMs: 3000, endMs: 3100, targets: [2], hits: hits.slice(0, 1), damage: 10, kos: [] }
-    const whole = { ...run, lastBlows: new Map(), lastLanding: { step: 187, lastStep: 193, damage: 10, blows: [] } }
-    const drop = { run: whole, after: 'sLight', code: 'sAir', lateSteps: 2 }
-
-    expect(clipOfDrop(story, { ...drop, hitMs: 3700 })).toMatchObject({ startMs: 3000, endMs: 3700, damage: 10 })
-    expect(clipOfDrop(story, { ...drop, hitMs: 3050 }).endMs).toBe(3100)
-  })
-
   test('of a hit on a teammate stays with that move', () => {
     const hit = { timeMs: 5400, lastMs: 5600, attacker: 1, target: 3, code: 'nAir', weapon: 'Sword', damage: 10 }
     const clip = clipOfHit(hit)
@@ -77,7 +68,7 @@ describe('pointing at marks', () => {
   const calls: Array<string | null> = []
 
   const pointedAt = (name: string, isByKey = false) =>
-    ({ clips: [], mark: name, place: 'screen', isByKey }) as unknown as Pointed
+    ({ clips: [], mark: name, place: 'float', isByKey }) as unknown as Pointed
 
   const nameOf = (pointed: Pointed | null) => (pointed ? String(pointed.mark) : null)
   let control = createPointing(() => {})
@@ -104,12 +95,6 @@ describe('pointing at marks', () => {
     jest.advanceTimersByTime(OPEN_AFTER_MS)
 
     expect(calls).toEqual(['a'])
-  })
-
-  test('does not wait for a tap', () => {
-    control.enter(pointedAt('tapped'), 0)
-
-    expect(calls).toEqual(['tapped'])
   })
 
   test('does not start its wait again for a pointer that moves on over the mark', () => {

@@ -6,7 +6,11 @@ import { backgroundIn, createMapPictures } from '../map-picture'
 import { recordOf } from '../match-lists'
 
 function line(slot: number, deaths: number, team = 0, score: number | null = null): ResultLine {
-  return { slot, team, deaths, score }
+  return { slot, team, deaths, score, startingStocks: null }
+}
+
+function lineFrom(startingStocks: number, slot: number, deaths: number, team = 0): ResultLine {
+  return { ...line(slot, deaths, team), startingStocks }
 }
 
 describe('who won', () => {
@@ -36,6 +40,12 @@ describe('who won', () => {
     const lines = [line(1, 4, 0, 38), line(2, 2, 0, 58), line(3, 3, 0, 52), line(4, 1, 0, 85)]
 
     expect(winningSlots(lines, false, 3)).toEqual(new Set([4]))
+  })
+
+  test('a player with more stocks than the match has counts down from their own', () => {
+    const lines = [lineFrom(3, 1, 2), lineFrom(3, 2, 3), lineFrom(99, 3, 18)]
+
+    expect(winningSlots(lines, false, 3)).toEqual(new Set([3]))
   })
 
   test('a draw leaves both sides winning', () => {
@@ -78,6 +88,14 @@ describe('the result the replay api sends', () => {
     expect(resultOf(closed, false, 3)).toMatchObject({ winningSide: 2, endedBy: 'cut-short' })
   })
 
+  test('a player with stocks of their own is out only once those are gone', () => {
+    const ongoing = [lineFrom(3, 1, 2), lineFrom(99, 2, 18)]
+    const handicapped = [lineFrom(3, 1, 2), lineFrom(1, 2, 1)]
+
+    expect(resultOf(ongoing, false, 3)).toEqual({ winningSide: 2, winningSlots: [2], endedBy: 'cut-short' })
+    expect(resultOf(handicapped, false, 3)).toEqual({ winningSide: 1, winningSlots: [1], endedBy: 'stocks' })
+  })
+
   test('a match with no stock count ends on time', () => {
     expect(resultOf([line(1, 2), line(2, 1)], false, null)).toMatchObject({ endedBy: 'time' })
   })
@@ -105,6 +123,7 @@ describe('a player’s record', () => {
       team: 0,
       deaths,
       score: null,
+      startingStocks: null,
       legendId,
       legendName: `LEGEND ${legendId}`,
     }

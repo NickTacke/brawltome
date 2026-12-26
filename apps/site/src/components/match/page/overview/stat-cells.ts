@@ -6,13 +6,13 @@ import { clipOfHit, clipOfKo, clipOfOpening } from '../clips/clip'
 import type { MatchStory, StoryHit, StoryMoment } from '../match-story'
 import { clipOfMoment } from '../player/moment-clip'
 import { hardestFirst, momentsLostBy } from '../player/own-moments'
-import { readWins } from '../player/wins'
+import { readWaysIn } from '../player/ways-in'
 import { readBeatenAttacks } from './beaten-attacks'
 import type { BoardPlayer, StatKind } from './board'
 import type { FilmCell } from './film-cell'
 import { mostCells } from './film-cell'
 
-// the hardest few say it, more is the list further down the page
+// the hardest few say it, the openings beside the replay have them all
 const mostMoments = 4
 // the names of more moves than this don't fit a cell
 const mostCodes = 3
@@ -38,19 +38,18 @@ function accuracyCells({ weapons, matchPlayer }: BoardPlayer, story: MatchStory)
   })
 }
 
-// how they got in, by what the enemy was doing, as the page names it further down
+// how they got in, by what the enemy was doing
 function openingCells({ matchPlayer }: BoardPlayer, story: MatchStory): FilmCell[] {
-  const ways = readWins(story, matchPlayer.slot).filter(({ key }) => key.startsWith('won-'))
-  const oftenFirst = ways.toSorted((left, right) => right.count - left.count).slice(0, mostMoments)
+  const ways = readWaysIn(story, matchPlayer.slot).slice(0, mostMoments)
 
-  return oftenFirst.map(({ key, title, count, moments }) => {
+  return ways.map(({ situation, title, moments }) => {
     const [hardest] = moments
 
     return {
       ...plain,
-      key,
+      key: `won-${situation}`,
       title,
-      detail: { figure: String(count) },
+      detail: { figure: String(moments.length) },
       clip: hardest ? clipOfMoment(story, hardest) : null,
     }
   })

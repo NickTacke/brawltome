@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { holdPlace } from '../../match/page/player/hold-place'
+import { holdPlace } from './hold-place'
 import { lineGrid } from './line-grid'
 import { lineHover } from './MatchLine'
 

@@ -1,7 +1,15 @@
 // a made-up line in bh-native's format 1 (see the service interface), with the game's stats dump keys as they appear
 // on VM 106; names and ids are invented, the repo is public
 
-export type FakePlayer = { slot: number; brawlhallaId: number; name: string; team?: number; skinId?: number }
+export type FakePlayer = {
+  slot: number
+  brawlhallaId: number
+  name: string
+  team?: number
+  skinId?: number
+  startingStocks?: number
+  deaths?: number
+}
 
 export type FakeLineOptions = {
   players?: FakePlayer[]
@@ -13,7 +21,7 @@ export type FakeLineOptions = {
   isReliable?: boolean
   // other is free for all, 3v3 and the brawl of the week
   queue?: 'ranked' | 'unranked' | 'other' | 'custom'
-  // matchmaking records one, and a custom room doesn't unless told
+  // left out, a custom room has none, as older parsers left it
   hasTimeline?: boolean
   // a timed match, whose stats dump scores each player; stock dumps have no score
   timed?: boolean
@@ -40,7 +48,7 @@ function playerStats(player: FakePlayer, isTimed: boolean) {
     TimeOnGround: 29520,
     TimeOnWall: 1600,
     KOs: 1,
-    Deaths: 4,
+    Deaths: player.deaths ?? 4,
     Suicides: 0,
     Clashes: 1,
     ...(isTimed ? { Score: 38 } : {}),
@@ -63,6 +71,16 @@ const standingState = {
   dodging: [[375, false]],
   airJumpsUsed: [[375, 0]],
   input: [[375, 0]],
+}
+
+function stateOf({ startingStocks = 3 }: FakePlayer) {
+  return {
+    ...standingState,
+    stocks: [
+      [375, startingStocks],
+      [1328, startingStocks - 1],
+    ],
+  }
 }
 
 // an exit other than 0 gives an error line
@@ -127,7 +145,7 @@ export function makeLine(options: FakeLineOptions = {}): string {
           { step: 579, type: 'hit', attacker: 2, target: 1, move: 'AxeSide', weapon: 'Axe', damage: 9.7, x: 1, y: 2 },
           { step: options.firstKoStep ?? 1328, type: 'ko', player: 1, killer: 2, damage: 83.04 },
         ],
-        state: Object.fromEntries(players.map((player) => [player.slot, standingState])),
+        state: Object.fromEntries(players.map((player) => [player.slot, stateOf(player)])),
         positions: {
           every: 4,
           ...Object.fromEntries(players.map((player) => [player.slot, { from: 375, x: [0], y: [0] }])),

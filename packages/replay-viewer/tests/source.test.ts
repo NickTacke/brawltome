@@ -107,7 +107,7 @@ describe('the frame', () => {
 
   test('names each failure in a line', () => {
     expect(answered({ state: 'failed', id: 'a', reason: 'no-timeline', match })?.copy).toBe(
-      "Custom games can't be played back.",
+      "This match can't be played back.",
     )
 
     expect(answered({ state: 'failed', id: 'a', reason: 'art-failed', match })?.copy).toBe("Couldn't draw this match.")

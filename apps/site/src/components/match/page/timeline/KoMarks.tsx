@@ -21,15 +21,15 @@ function hitOf(code: string, weapon: string | null): StoryHit {
 
 type KoTipProps = { ko: StoryKo; story: MatchStory }
 
-// what the face on the line can't say, in one line over it: who went out, to what, and at how much damage. the
-// moment itself is a press away in the replay right above
+// what the face on the line can't say, in one line over it: who took the stock, with what, and at how much damage.
+// the moment itself is a press away in the replay right above
 function KoTip({ ko, story }: KoTipProps) {
-  const victim = story.players.find((player) => player.slot === ko.victim)
   const hasFallen = isFall(ko)
+  const killer = hasFallen ? undefined : story.players.find((player) => player.slot === ko.killer)
 
   return (
     <span className={tipLook}>
-      {victim ? <LegendMark player={victim} slot={victim.slot} className="size-5 rounded" isDecorative /> : null}
+      {killer ? <LegendMark player={killer} slot={killer.slot} className="size-5 rounded" isDecorative /> : null}
       {ko.code === null || hasFallen ? null : (
         <MoveChips hits={[hitOf(ko.code, ko.weapon)]} attacker={ko.killer} look="small" />
       )}
@@ -43,14 +43,13 @@ function KoTip({ ko, story }: KoTipProps) {
 
 type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean }
 
-// who took the stock, or in grey who fell
+// who lost the stock, as the game shows a KO, and in grey when they fell by themselves
 function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
   const mark = useClipMarks()
   const hasFallen = isFall(ko)
-  const by = hasFallen ? ko.victim : ko.killer
   const nameOf = (slot: number | null) => story.players.find((player) => player.slot === slot)?.name
-  const actor = story.players.find((player) => player.slot === by)
-  const byWhom = hasFallen ? ', a fall' : `, by ${nameOf(by)}`
+  const victim = story.players.find((player) => player.slot === ko.victim)
+  const byWhom = hasFallen ? ', a fall' : `, by ${nameOf(ko.killer)}`
 
   return (
     <button
@@ -61,10 +60,10 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
       style={{ left }}
       {...mark([clipOfKo(story, ko)])}
     >
-      {actor ? (
+      {victim ? (
         <LegendMark
-          player={actor}
-          slot={actor.slot}
+          player={victim}
+          slot={victim.slot}
           className={`size-[18px] rounded transition-[scale] duration-100 group-[:enabled:hover]:scale-120 group-focus-visible:outline-2 group-focus-visible:outline-offset-3 group-focus-visible:outline-primary @max-[900px]:size-3.5 @max-[900px]:rounded-sm @max-[900px]:ring-[1.5px] ${hasFallen ? 'grayscale' : ''}`}
           isDecorative
         />

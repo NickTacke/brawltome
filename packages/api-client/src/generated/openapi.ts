@@ -2729,7 +2729,7 @@ export interface operations {
                                 kos: number;
                             }[];
                         }[];
-                        /** @description Null for a custom room */
+                        /** @description Null when none was recorded, as in a custom room read by an older parser */
                         timeline: {
                             stepMs: number;
                             startStep: number;
@@ -3593,7 +3593,7 @@ export interface operations {
                         code: "NO_TIMELINE";
                         /** @constant */
                         status: 404;
-                        /** @default This replay has no timeline: the game records none for a custom room */
+                        /** @default This replay has no timeline: none was recorded when it was read */
                         message: string;
                         data?: unknown;
                     } | {

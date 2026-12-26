@@ -123,7 +123,7 @@ describe('the match page with ?player=viewer', () => {
 
     await mount(<MatchByKind match={match} isViewer />)
 
-    expect(container.textContent).toContain("Custom games can't be played back.")
+    expect(container.textContent).toContain("This match can't be played back.")
     expect(asked).toEqual([])
 
     await unmount()

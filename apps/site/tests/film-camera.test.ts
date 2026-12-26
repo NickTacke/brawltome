@@ -30,7 +30,7 @@ const board: FilmShape = { aspectRatio: 2, widthPx: 869 }
 const kos = story.kos.filter(({ killer }) => killer !== null).map((ko) => clipOfKo(story, ko))
 const strings = story.openings.filter(({ hits }) => hits.length > 1).map((opening) => clipOfOpening(story, opening))
 // as far as the camera goes with a player: the lines they go out at
-const level = timeline.stage?.blastZones ?? cameraBoundsOf(timeline)
+const level = cameraBoundsOf(timeline)
 // from the feet to about the middle of the body, which is what has to be in the picture
 const bodyMiddle = 110
 

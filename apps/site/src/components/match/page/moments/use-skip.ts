@@ -6,40 +6,42 @@ import { useLatest } from '../use-latest'
 import { progressAt } from './moment-progress'
 import type { MomentDrive } from './use-moment-drive'
 
-type Step = (direction: -1 | 1) => void
+// the steps of a set that is being watched, and whether it has one on each side
+export type SetSteps = { step: (direction: -1 | 1) => void; hasPrevious: boolean; hasNext: boolean }
 
-// the replay's own previous and next buttons, for the openings the list shows, or for the clips of a pressed mark when
-// it has a step of its own. it draws the viewer again only where one of them ends
+const labels = {
+  list: { previousLabel: 'Previous opening', nextLabel: 'Next opening' },
+  set: { previousLabel: 'Previous one', nextLabel: 'Next one' },
+}
+
+// the replay's own previous and next buttons, for the openings the list shows, or for a set that is being watched when
+// it has steps of its own. it draws the viewer again only where one of them ends
 export function useSkip(
   time: TimeStore,
   moments: StoryMoment[],
   drive: MomentDrive,
-  stepOfMark: Step | null,
+  ofSet: SetSteps | null,
 ): ReplaySkip {
-  const { shown, target, stop } = drive
-  const stepRef = useLatest(stepOfMark ?? drive.step)
-  const readIndex = () => target ?? progressAt(moments, time.get(), stop).index
+  const { shown } = drive
+  const stepRef = useLatest(ofSet?.step ?? drive.step)
+  const readIndex = () => progressAt(moments, time.get(), drive).index
   const first = shown[0]?.index ?? Infinity
   const last = shown.at(-1)?.index ?? -Infinity
-  // the clips of a mark go round
-  const isOfMark = stepOfMark !== null
 
   const hasPrevious = useSyncExternalStore(
     time.subscribe,
-    () => isOfMark || first <= readIndex(),
+    () => ofSet?.hasPrevious ?? first <= readIndex(),
     () => false,
   )
 
   const hasNext = useSyncExternalStore(
     time.subscribe,
-    () => isOfMark || last > readIndex(),
+    () => ofSet?.hasNext ?? last > readIndex(),
     () => true,
   )
 
   const onSkip = useCallback((direction: -1 | 1) => stepRef.current(direction), [stepRef])
+  const said = ofSet ? labels.set : labels.list
 
-  return useMemo(
-    () => ({ previousLabel: 'Previous opening', nextLabel: 'Next opening', hasPrevious, hasNext, onSkip }),
-    [hasPrevious, hasNext, onSkip],
-  )
+  return useMemo(() => ({ ...said, hasPrevious, hasNext, onSkip }), [said, hasPrevious, hasNext, onSkip])
 }

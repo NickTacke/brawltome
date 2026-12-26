@@ -102,7 +102,7 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | `patch-not-supported` | the replay is from before patch 8.03, or too new for the parser yet; try a new one again after an update |
 | `parse-failed` | the file couldn't be read |
 | `expired` | the data was deleted, see [Limits](#limits) |
-| `no-timeline` | a custom room records no timeline |
+| `no-timeline` | no timeline was recorded, as in a custom room read by an older parser |
 | `no-art` | BrawlTome draws only ranked and unranked games |
 | `art-failed` | the match couldn't be drawn; it may work the next day |
 
@@ -313,7 +313,7 @@ try {
 | `INVALID_VISIBILITY` | 400 | the visibility isn't `public` or `private` |
 | `NOT_FOUND` | 404 | you have no replay with this id |
 | `NOT_DONE` | 409 | the replay isn't done yet |
-| `NO_TIMELINE` | 404 | a custom room records no timeline |
+| `NO_TIMELINE` | 404 | no timeline was recorded, as in a custom room read by an older parser |
 | `UNEXPECTED_RESPONSE` | any | an answer the API doesn't document, like a proxy's error page |
 
 `status`, `message` and `data` are on the error too. Network failures throw what `fetch` throws.

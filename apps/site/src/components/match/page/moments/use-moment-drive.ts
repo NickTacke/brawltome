@@ -6,17 +6,19 @@ import type { Clip } from '../clips/clip'
 import { haltOf } from '../clips/clip'
 import { clipFrom, savedClipOf } from '../clips/saved-clip'
 import type { StoryMoment } from '../match-story'
+import { saidHitsOf } from '../match-story'
 import type { SearchOption } from '../search/search-option'
-import { foundAtMs, isShown } from '../search/search-option'
+import { isShown } from '../search/search-option'
 import { useLatest } from '../use-latest'
 import { momentOf, neighbourOf, progressAt } from './moment-progress'
+import { restOf } from './rest'
 import type { ReplayAccess } from './use-replay-run'
 import { useReplayRun } from './use-replay-run'
 
 // so what led up to a moment is seen
 const leadInMs = 1500
 
-// going back begins the opening again once it is this far past its halt, and goes to the one before it until then
+// going back begins the opening again once it is this far past its first hit, and goes to the one before it until then
 const watchingMs = 1000
 
 const noPicks: SearchOption[] = []
@@ -83,9 +85,16 @@ function useOnceThere(isThere: boolean, onThere: () => void) {
   }, [isThere, onThereRef])
 }
 
+// what the replay goes through hit by hit: the stops of the review, or a mark's clips
+export type Watched = 'review' | 'set'
+
 // what was clicked: where it begins, the hit it halts on, and its moment when the list holds it. it is over once the
-// replay is moved or plays on past it
-type Asked = { startMs: number; endMs: number; haltMs: number; moment: StoryMoment | null }
+// replay is moved or plays on past it. an opening isn't watched hit by hit: the match plays on from it
+type Asked = Pick<StoryMoment, 'startMs' | 'endMs' | 'hits' | 'ko'> & {
+  haltMs: number
+  moment: StoryMoment | null
+  watched: Watched | null
+}
 
 type Drive = ReplayAccess & {
   moments: StoryMoment[]
@@ -95,19 +104,44 @@ type Drive = ReplayAccess & {
   openAtMs: number | null
 }
 
-// how the page plays the match moment by moment: a click plays one and the replay halts on its hit
+// how the page plays the match moment by moment: a click on an opening plays the match from there, and a stop of the
+// review or a mark halts on its hit
 export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Drive) {
   // what the list is narrowed to
   const [picks, setPicks] = useState<SearchOption[]>(noPicks)
   const [hasStarted, setHasStarted] = useState(false)
+  const [isRunning, setIsRunning] = useState(false)
   const { target, setTarget, reachTarget } = useTarget()
   // the moment the replay halts on, on the way there and once it has
   const [stop, setStop, stopRef] = useNowState<number | null>(null)
   // the moment that was last asked for, to say more of it than of one that is only passed
-  const [opened, setOpened] = useState<number | null>(null)
+  const [opened, setOpened, openedRef] = useNowState<number | null>(null)
+  // what the page says is being watched: only ever the last thing that was asked for
+  const [watched, setWatched, watchedRef] = useNowState<Watched | null>(null)
   const askedRef = useRef<Asked | null>(null)
   const run = useReplayRun({ viewer, clock })
-  const ownClipRef = useOwnClip(picked, () => setTarget(null))
+
+  // what was asked for is over, wherever the replay is
+  const close = () => {
+    askedRef.current = null
+    setOpened(null)
+    setWatched(null)
+  }
+
+  // the same, when it is this that is watched and not something asked for since
+  const leave = (from: Watched) => {
+    if (watchedRef.current === from) {
+      close()
+    }
+  }
+
+  const leaveClip = () => {
+    setTarget(null)
+    close()
+  }
+
+  const ownClipRef = useOwnClip(picked, leaveClip)
+  const nowMs = () => (clock ? timeOfStep(clock, run.stepNow()) : 0)
   const shown = moments.filter((moment) => isShown(moment, picks))
 
   // makes something else the clip that is being picked, and plays that
@@ -124,48 +158,86 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     }
   }
 
-  // from a little before it, and no further than its hit
+  const startOf = ({ startMs }: Asked) => Math.max(startMs - leadInMs, 0)
+
+  // from a little before it, and on with the match
+  const playThrough = (asked: Asked) => {
+    close()
+    setStop(null)
+    setHasStarted(true)
+    run.playFrom(startOf(asked))
+    setOpened(asked.moment?.index ?? null)
+    setTarget(asked.moment)
+  }
+
+  // from a little before it, and no further than its hit when it is watched hit by hit
   const play = (asked: Asked) => {
     if (!viewer || !clock) {
       return
     }
 
-    setOpened(asked.moment?.index ?? null)
+    const isPicking = picked.get() !== null
 
-    // the list stays on the moment the clip was made of, wherever in it the replay is
-    if (picked.get()) {
+    if (isPicking) {
       pickClip(savedClipOf(clock, asked), true)
+    }
 
-      return setTarget(asked.moment)
+    if (asked.watched === null && !isPicking) {
+      return playThrough(asked)
     }
 
     askedRef.current = asked
+    setOpened(asked.moment?.index ?? null)
+    setWatched(asked.watched)
     setTarget(asked.moment)
+
+    // the list stays on the moment the clip was made of, wherever in it the replay is
+    if (isPicking) {
+      return
+    }
+
     setStop(asked.moment?.index ?? null)
     setHasStarted(true)
-    run.headFor(asked.haltMs, Math.max(asked.startMs - leadInMs, 0))
+    run.headFor(asked.haltMs, startOf(asked))
   }
 
-  const goTo = (moment: StoryMoment) =>
-    play({ startMs: moment.startMs, endMs: moment.endMs, haltMs: foundAtMs(moment, picks), moment })
+  const askedOf = (moment: StoryMoment, from: Watched | null): Asked => ({
+    startMs: moment.startMs,
+    endMs: moment.endMs,
+    hits: saidHitsOf(moment),
+    ko: moment.ko,
+    haltMs: moment.startMs,
+    moment,
+    watched: from,
+  })
+
+  const goTo = (moment: StoryMoment, from: Watched | null = null) => play(askedOf(moment, from))
 
   // the list goes along when the clip is one of its moments
-  const playClip = (clip: Clip) => {
+  const playClip = (clip: Clip, from: Watched | null) => {
     const own = momentOf(moments, clip)
 
     if (own && !isShown(own, picks)) {
       setPicks(noPicks)
     }
 
-    play({ startMs: clip.startMs, endMs: clip.endMs, haltMs: haltOf(clip), moment: own })
+    const { startMs, endMs, hits, ko } = clip
+
+    play({ startMs, endMs, hits, ko, haltMs: haltOf(clip), moment: own, watched: from })
   }
 
-  // on from a pause: to the hit that was asked for when that is still to come, or else past it
+  // on from a pause: to the hit that was asked for when that is still to come, then to the end of its string or its
+  // KO when there is more of it to see, and from there on it is the match that plays. a review and a mark's set are still
+  // gone through meanwhile
   const playOn = () => {
     const asked = askedRef.current
 
     if (asked && run.isAhead(asked.haltMs)) {
       return run.headFor(asked.haltMs)
+    }
+
+    if (asked && restOf(asked, nowMs())) {
+      return run.playOut(asked.endMs)
     }
 
     askedRef.current = null
@@ -174,10 +246,9 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   // the clock was moved: whatever was asked for before is over
   const leaveStop = () => {
-    askedRef.current = null
     setTarget(null)
     setStop(null)
-    setOpened(null)
+    close()
     run.forgetStop()
   }
 
@@ -191,7 +262,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     if (clip) {
       pickClip(clipFrom(clock, clip, timeMs), false)
 
-      return setTarget(null)
+      return leaveClip()
     }
 
     setHasStarted(true)
@@ -201,9 +272,14 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   // halted there, with the list on its moment as if that had been pressed
   useOnceThere(viewer !== null && clock !== null && openAtMs !== null, () => {
+    const moment = openAtMs === null ? undefined : moments[progressAt(moments, openAtMs).index]
+
     if (openAtMs !== null) {
       seekTo(openAtMs)
-      setOpened(progressAt(moments, openAtMs).index)
+    }
+
+    if (moment) {
+      setOpened(moment.index)
     }
   })
 
@@ -216,6 +292,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   const onPlaying = (isPlaying: boolean) => {
     run.onPlaying(isPlaying)
+    setIsRunning(isPlaying)
 
     if (!isPlaying) {
       return
@@ -228,21 +305,27 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     }
   }
 
-  const nowMs = () => (clock ? timeOfStep(clock, run.stepNow()) : 0)
-  const currentIndex = () => target ?? progressAt(moments, nowMs(), stopRef.current).index
+  const currentIndex = () =>
+    progressAt(moments, nowMs(), { target, stop: stopRef.current, opened: openedRef.current }).index
 
   // the one being watched begins again when it is well on its way, or when nothing comes before it
   const previousOf = (index: number) => {
     const before = neighbourOf(shown, index, -1)
     const current = shown.find((moment) => moment.index === index)
-    const isWatched = current && target === null && nowMs() > foundAtMs(current, picks) + watchingMs
+    const isWatched = current && target === null && nowMs() > current.startMs + watchingMs
 
     return current && (isWatched || !before) ? current : before
   }
 
-  const step = (direction: -1 | 1) => {
+  // the moment a step goes to, if there is one
+  const besideOf = (direction: -1 | 1) => {
     const index = currentIndex()
-    const next = direction === 1 ? neighbourOf(shown, index, 1) : previousOf(index)
+
+    return direction === 1 ? neighbourOf(shown, index, 1) : previousOf(index)
+  }
+
+  const step = (direction: -1 | 1) => {
+    const next = besideOf(direction)
 
     return next ? goTo(next) : undefined
   }
@@ -273,13 +356,17 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     setPicks,
     shown,
     opened,
+    watched,
     target,
     stop,
     hasStarted,
+    isRunning,
     goTo,
+    besideOf,
     step,
     replay,
     togglePlay,
+    leave,
     playClip,
     seekTo,
     clipStartMs,

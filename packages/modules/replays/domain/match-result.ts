@@ -4,11 +4,23 @@ import type { ReplayDataContract, ReplayEnding } from '@brawltome/contracts'
 // stocks left, the rule the match page's insights use; a timed match to the side that scored most, since every timed
 // line has its score
 
-export type ResultLine = { slot: number; team: number; deaths: number; score: number | null }
+// startingStocks: a player's own number, which a custom room can set apart from the match's. null for a match read
+// before it was kept, whose players count from the match's
+export type ResultLine = {
+  slot: number
+  team: number
+  deaths: number
+  score: number | null
+  startingStocks: number | null
+}
 
 // the team in a team match, the player's own slot otherwise
 export function sideOf(line: ResultLine, hasTeams: boolean): number {
   return hasTeams ? line.team : line.slot
+}
+
+function stocksLeftOf(line: ResultLine, stocks: number | null): number {
+  return (line.startingStocks ?? stocks ?? 0) - line.deaths
 }
 
 function isTimed(lines: ResultLine[]): boolean {
@@ -22,7 +34,7 @@ export function winningSlots(lines: ResultLine[], hasTeams: boolean, stocks: num
 
   for (const line of lines) {
     const side = sideOf(line, hasTeams)
-    const amount = isTimedMatch ? (line.score ?? 0) : (stocks ?? 0) - line.deaths
+    const amount = isTimedMatch ? (line.score ?? 0) : stocksLeftOf(line, stocks)
 
     totals.set(side, (totals.get(side) ?? 0) + amount)
   }
@@ -40,19 +52,17 @@ export function endingOf(lines: ResultLine[], hasTeams: boolean, stocks: number 
     return 'time'
   }
 
-  // counted per side, since a player who is out can take a stock from a teammate and fall more than `stocks` times
-  const deathsBySide = new Map<number, number>()
-  const playersBySide = new Map<number, number>()
+  // counted per side, since a player who is out can take a stock from a teammate and fall more often than they had
+  // stocks
+  const stocksLeftBySide = new Map<number, number>()
 
   for (const line of lines) {
     const side = sideOf(line, hasTeams)
 
-    deathsBySide.set(side, (deathsBySide.get(side) ?? 0) + line.deaths)
-    playersBySide.set(side, (playersBySide.get(side) ?? 0) + 1)
+    stocksLeftBySide.set(side, (stocksLeftBySide.get(side) ?? 0) + stocksLeftOf(line, stocks))
   }
 
-  const sides = [...deathsBySide.keys()]
-  const sidesLeft = sides.filter((side) => (deathsBySide.get(side) ?? 0) < stocks * (playersBySide.get(side) ?? 0))
+  const sidesLeft = [...stocksLeftBySide.values()].filter((stocksLeft) => stocksLeft > 0)
 
   return sidesLeft.length <= 1 ? 'stocks' : 'cut-short'
 }
