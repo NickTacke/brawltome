@@ -21,12 +21,16 @@ import { clipsOfMoments, readMomentClips } from './moment-clips'
 
 type PieceProps = { moment: StoryMoment; clips: MomentClips; set: StoryMoment[]; isLit: boolean; isThick: boolean }
 
+const longestMove = 'sLight'.length
+
 // one opening, as wide as the damage it did
 function Piece({ moment, clips, set, isLit, isThick }: PieceProps) {
   const mark = useClipMarks('float')
   const clip = clips.clipOf(moment)
   const all = clipsOfMoments(clips, set)
   const [first] = moment.hits
+  // a gadget goes by its name, which its icon says too where it doesn't fit
+  const isLongName = (first?.code.length ?? 0) > longestMove
 
   return (
     <button
@@ -43,7 +47,7 @@ function Piece({ moment, clips, set, isLit, isThick }: PieceProps) {
           </span>
           <span className="hidden items-center gap-1 text-[0.8125rem] leading-none font-semibold whitespace-nowrap @[4.2rem]:flex">
             <WeaponIcon weapon={first?.weapon ?? ''} className="size-3.5" isDecorative />
-            {first?.code}
+            <span className={isLongName ? 'hidden @[7.5rem]:inline' : ''}>{first?.code}</span>
           </span>
         </span>
       ) : null}
@@ -197,7 +201,7 @@ function LessonMark({ lesson, clips, isOn, onPoint, onPin }: LessonMarkProps) {
         <Link
           to="/learn"
           search={{ do: lesson.practice }}
-          className="text-sm font-semibold text-soft underline decoration-white/25 underline-offset-4 hover:text-strong"
+          className="text-sm font-semibold text-soft underline decoration-white/25 max-sm:hidden underline-offset-4 hover:text-strong"
         >
           Practice
         </Link>
