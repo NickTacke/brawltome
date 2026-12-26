@@ -5,11 +5,13 @@ import type { Playback } from '../hooks/use-playback'
 import { BarMenu } from './BarMenu'
 import { Choices } from './Choices'
 import type { CameraMode } from './Controls'
-import { CheckIcon, ViewIcon } from './icons'
+import { ViewIcon } from './icons'
 import { SpeedChoices } from './SpeedMenu'
+import type { ToggleProps } from './Toggle'
+import { Toggle } from './Toggle'
 
 // what the page draws over the match itself, with a switch of its own
-export type PageOverlay = { label: string; isOn: boolean; onChange: (isOn: boolean) => void }
+export type PageOverlay = ToggleProps
 
 type ViewMenuProps = {
   overlayNames: OverlayName[]
@@ -25,16 +27,6 @@ const cameras: Array<{ value: CameraMode; label: string }> = [
   { value: 'game', label: 'Game' },
   { value: 'stage', label: 'Whole stage' },
 ]
-
-function Toggle({ label, isOn, onChange }: PageOverlay) {
-  return (
-    <label className="btv-toggle">
-      <input type="checkbox" checked={isOn} onChange={(event) => onChange(event.currentTarget.checked)} />
-      <span>{label}</span>
-      <CheckIcon />
-    </label>
-  )
-}
 
 type OverlayTogglesProps = Pick<ViewMenuProps, 'overlayNames' | 'overlays' | 'onOverlaysChange' | 'pageOverlay'>
 

@@ -135,6 +135,7 @@ that matches share. Without them in `img-src` the corner falls back as above.
 | `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer without a `timeline` then shows Try again, which calls this |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, a video that can't be saved, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
+| `soundLibraryUrl` | `string` | | the folder of the game's sound library, on your own host. With it, a match whose timeline has `sounds` gets a sound button in the bar; the sound starts off, and what a viewer picks is kept in their browser |
 
 ### Playback
 

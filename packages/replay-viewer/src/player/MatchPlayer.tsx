@@ -40,6 +40,7 @@ import { useHeldTab } from '../hooks/use-held-tab'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
 import { useLingering } from '../hooks/use-lingering'
+import { useMatchSound } from '../hooks/use-match-sound'
 import { useOpening } from '../hooks/use-opening'
 import { usePicturesAhead } from '../hooks/use-pictures-ahead'
 import type { Playback } from '../hooks/use-playback'
@@ -131,6 +132,8 @@ export type ViewOptions = {
   // the address that opens the match at a time, in whole ms from its first step, for a page that has one: a row in the save
   // menu that copies the link to the moment shown
   momentLink?: MomentLink
+  // the folder of the game's sounds. with it, a match that has its sounds gets a sound menu, off until it is turned on
+  soundLibraryUrl?: string
   // the replay failing to load, the art failing, a video that can't be saved or a draw call throwing
   onError?: (error: Error) => void
   // whether the match's art is there, for a page that draws pictures with drawStill
@@ -452,6 +455,14 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isLoading: shown.drawn === null,
   })
 
+  const sound = useMatchSound({
+    sounds: timeline.sounds,
+    libraryUrl: props.soundLibraryUrl,
+    timeline: match.timeline,
+    playback,
+    onError: props.onError,
+  })
+
   const { isOpen, onWaitingChange } = useOpening(timeline, playback.setWaiting)
   const isClosed = shown.drawn === null || !isOpen
   const byHand = useHandPlayback(playback, props.onSeek)
@@ -641,6 +652,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       overlays={overlays}
       onOverlaysChange={setOverlays}
       pageOverlay={pageOverlay}
+      sound={sound}
       track={props.track ?? true}
       note={note}
       video={canSaveVideo && videoArt ? video : undefined}

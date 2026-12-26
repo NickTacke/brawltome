@@ -4,6 +4,7 @@ import { timeAt } from '@brawltome/replay-core'
 import { lineSeek } from '../hooks/clip-steering'
 import type { Skip } from '../hooks/skips'
 import type { Fullscreen } from '../hooks/use-fullscreen'
+import type { SoundControl } from '../hooks/use-match-sound'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
 import type { FightMoment } from '../video/moments'
@@ -15,6 +16,7 @@ import type { DrawMoment, MomentLink, ReplayFile } from './SaveMenu'
 import { SaveLine, SaveMenu } from './SaveMenu'
 import { SeekStrip } from './SeekStrip'
 import { SkipButtons } from './SkipButtons'
+import { SoundMenu } from './SoundMenu'
 import { SpeedMenu } from './SpeedMenu'
 import type { StageNoteContent } from './StageNote'
 import { BarNote } from './StageNote'
@@ -64,6 +66,8 @@ type ControlsProps = {
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
   pageOverlay: PageOverlay | undefined
+  // none for a match without its sounds
+  sound: SoundControl | undefined
   // the viewer's own, none, or the page's in its place
   track: SeekTrack
   // none where the browser can't make a video, or before the match's art is there
@@ -158,6 +162,7 @@ export function Controls(props: ControlsProps) {
       <SeekLine {...props} />
       {video && saving ? <SaveLine timeline={timeline} video={video} state={saving} /> : null}
       <div className="btv-bar-end">
+        {props.sound ? <SoundMenu sound={props.sound} /> : null}
         <SpeedMenu playback={playback} />
         <ViewMenu
           overlayNames={availableOverlays(props.match, props.art)}

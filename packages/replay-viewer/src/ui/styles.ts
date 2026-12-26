@@ -417,6 +417,9 @@ export const VIEWER_CSS = withFallbacks(`
   color: var(--btv-muted);
 }
 .btv-view-speed { display: none; }
+.btv-sound .btv-menu-panel { min-width: 15em; }
+.btv-sound .btv-menu-row { min-height: 2.3em; padding-right: 8px; font-weight: 500; }
+.btv-volume { flex: 1; min-width: 0; max-width: 8em; margin: 0; accent-color: var(--btv-accent); cursor: pointer; }
 .btv-choices { display: flex; }
 .btv-speed .btv-choices { flex-direction: column; min-width: 5.5em; }
 .btv-choice, .btv-toggle {
