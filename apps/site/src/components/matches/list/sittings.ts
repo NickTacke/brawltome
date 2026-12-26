@@ -7,8 +7,10 @@ type Player = ListMatch['players'][number]
 
 type WornLegend = Pick<Player, 'legendKey' | 'skinId'>
 
+type KnownPlayer = Player & { brawlhallaId: number }
+
 // whose sitting it is, with the legend they played in most of it
-export type SittingPlayer = Player & { mostPlayed: WornLegend }
+export type SittingPlayer = KnownPlayer & { mostPlayed: WornLegend }
 
 // one or two players and the matches they played in a row, the newest first
 export type Sitting = {
@@ -21,8 +23,13 @@ export type Sitting = {
 
 type Open = { matches: ListMatch[]; ids: Set<number> }
 
+// a bot has no id, so two matches with one don't share a player
+function isKnown(player: Player): player is KnownPlayer {
+  return player.brawlhallaId !== null
+}
+
 function idsIn(match: ListMatch): Set<number> {
-  return new Set(match.players.map((player) => player.brawlhallaId))
+  return new Set(match.players.filter(isKnown).map((player) => player.brawlhallaId))
 }
 
 function shared(ids: Set<number>, match: ListMatch): Set<number> {
@@ -64,21 +71,21 @@ function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
 }
 
 // the side that is in every match, the winners of the newest when both are
-function playersOf({ matches, ids }: Open): Player[] {
+function playersOf({ matches, ids }: Open): KnownPlayer[] {
   const newest = matches[0]
 
   if (!newest) {
     return []
   }
 
-  const common = newest.players.filter((player) => ids.has(player.brawlhallaId))
-  const lead = common.find((player) => player.isWinner) ?? common[0] ?? newest.players[0]
+  const common = newest.players.filter(isKnown).filter((player) => ids.has(player.brawlhallaId))
+  const lead = common.find((player) => player.isWinner) ?? common[0]
 
   return common.filter((player) => player === lead || (newest.hasTeams && player.team === lead?.team))
 }
 
 // the latest of two played as often
-function mostPlayedOf(matches: ListMatch[], player: Player): WornLegend {
+function mostPlayedOf(matches: ListMatch[], player: KnownPlayer): WornLegend {
   const counts = new Map<string, number>()
 
   for (const match of matches) {

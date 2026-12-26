@@ -1,10 +1,4 @@
-import type {
-  MatchListQueue,
-  MatchSummaryContract,
-  MyMatchesContract,
-  MyReplayContract,
-  OlderMatchContract,
-} from '@brawltome/contracts'
+import type { MatchListQueue, MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
 
 export type ListName = 'yours' | 'everyone'
 
@@ -23,9 +17,6 @@ export const queueNames: Record<Queue, string> = { '1v1': '1v1', '2v2': '2v2', f
 
 export type ListMatch = MatchSummaryContract
 
-// a match whose players may have no id, so nobody can be linked to or marked in it
-export type OlderMatch = OlderMatchContract
-
 export type MatchList<Match = ListMatch> = { matches: Match[]; nextCursor: string | null }
 
 export type FoundTally = NonNullable<MyMatchesContract['found']>
@@ -41,7 +32,7 @@ export type MatchesPage =
       mine: MyMatchesContract
       recent: MatchList
       // null for a visitor who has none, and with an older api
-      older: MatchList<OlderMatch> | null
+      older: MatchList | null
       loadedAt: string
     }
 

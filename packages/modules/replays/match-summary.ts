@@ -78,7 +78,7 @@ export function summaryOf(
     mapPictureUrl,
     players: players.map((player) => ({
       slot: player.slot,
-      brawlhallaId: player.brawlhallaId,
+      brawlhallaId: player.brawlhallaId || null,
       name: player.name,
       team: player.team,
       legendId: player.legendId,

@@ -37,7 +37,8 @@ const matchStringSchema = z
 const matchPlayerSummarySchema = z
   .object({
     slot: z.number().int().min(1),
-    brawlhallaId: brawlhallaIdSchema,
+    // null for a bot, and for everyone in a replay from before patch 10.09, which only names its players
+    brawlhallaId: brawlhallaIdSchema.nullable(),
     name: z.string(),
     team: z.number().int(),
     legendId: z.number().int(),
@@ -92,9 +93,6 @@ export const matchSummarySchema = z
 
 const matchPlayerSchema = matchPlayerSummarySchema
   .extend({
-    // null in a replay from before patch 10.09, which only names its players. such a match is only in its
-    // uploader's list of older replays
-    brawlhallaId: brawlhallaIdSchema.nullable(),
     damageDealt: z.number(),
     damageTaken: z.number(),
     kos: z.number().int(),
@@ -154,13 +152,9 @@ export const playerMatchesSchema = z
   .strict()
   .meta({ id: 'PlayerMatches' })
 
-// a match whose replay is from before patch 10.09, which only names its players. only its uploader's own list has it
-const olderMatchSchema = matchSummarySchema
-  .extend({ players: z.array(listedPlayerSchema.extend({ brawlhallaId: brawlhallaIdSchema.nullable() }).strict()) })
-  .strict()
-
+// matches whose replays are from before patch 10.09. only their uploader's own list has them
 export const olderMatchesSchema = z
-  .object({ matches: z.array(olderMatchSchema), nextCursor: z.string().nullable() })
+  .object({ matches: z.array(matchSummarySchema), nextCursor: z.string().nullable() })
   .strict()
   .meta({ id: 'OlderMatches' })
 
@@ -304,7 +298,6 @@ export type MatchSummaryContract = z.infer<typeof matchSummarySchema>
 export type MatchDetailContract = z.infer<typeof matchDetailSchema>
 export type LastSkinsContract = z.infer<typeof lastSkinsSchema>
 export type PlayerMatchesContract = z.infer<typeof playerMatchesSchema>
-export type OlderMatchContract = z.infer<typeof olderMatchSchema>
 export type OlderMatchesContract = z.infer<typeof olderMatchesSchema>
 export type RecentMatchesContract = z.infer<typeof recentMatchesSchema>
 export type MatchListQueue = (typeof matchListQueues)[number]

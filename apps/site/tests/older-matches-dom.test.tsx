@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act } from 'react'
-import type { ListFilter, MatchList, OlderMatch } from '../src/components/matches/matches-model'
+import type { ListFilter, ListMatch, MatchList } from '../src/components/matches/matches-model'
 import { installDomRoot } from './dom'
 
-type PageOfOlder = MatchList<OlderMatch>
+type PageOfOlder = MatchList<ListMatch>
 
 const server = await import('../src/server/replays')
 const getMoreOlderMatches = mock(async (_: { data: ListFilter & { cursor: string } }) => pageOf(['third'], null))
@@ -20,7 +20,7 @@ beforeEach(() => {
 })
 
 function pageOf(ids: string[], nextCursor: string | null): PageOfOlder {
-  const matches = ids.map((id) => ({ id, patch: '9.05', durationMs: 60_000, players: [] }) as unknown as OlderMatch)
+  const matches = ids.map((id) => ({ id, patch: '9.05', durationMs: 60_000, players: [] }) as unknown as ListMatch)
 
   return { matches, nextCursor }
 }

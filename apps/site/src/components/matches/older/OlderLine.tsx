@@ -8,7 +8,7 @@ import { lineOf } from '../list/line-of'
 import { DamageCell, lineLook, MapCell } from '../list/MatchLine'
 import type { RowPlayer } from '../list/match-row-model'
 import { ResultFigure } from '../list/ResultFigure'
-import type { OlderMatch } from '../matches-model'
+import type { ListMatch } from '../matches-model'
 import { freeForAllWord, wordsOf } from './older-words'
 
 // both wings are equally wide on a phone too, as the names on either side are all that tells such matches apart. the
@@ -48,7 +48,7 @@ function WideLead({ players, title, note }: SideProps & { note: string }) {
   )
 }
 
-type OlderLineProps = { match: OlderMatch; mark: AgoMark | undefined }
+type OlderLineProps = { match: ListMatch; mark: AgoMark | undefined }
 
 // a match whose file doesn't say who the uploader was: both sides by name, and how it ended for neither
 export function OlderLine({ match, mark }: OlderLineProps) {

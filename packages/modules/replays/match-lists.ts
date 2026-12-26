@@ -24,7 +24,8 @@ function playedBy(sql: Sql, brawlhallaId: number) {
   return sql`match.id IN (SELECT match_id FROM replays.match_players WHERE brawlhalla_id = ${brawlhallaId})`
 }
 
-// a match from before patch 10.09 has players without an id. anyone may upload one, so everyone's list leaves it out
+// a bot has no id, and neither has anyone in a match from before patch 10.09. anyone may upload one of those, so
+// everyone's list leaves out matches with such players
 function namesEveryPlayer(sql: Sql) {
   return sql`NOT EXISTS (SELECT 1 FROM replays.match_players WHERE match_id = match.id AND brawlhalla_id = 0)`
 }

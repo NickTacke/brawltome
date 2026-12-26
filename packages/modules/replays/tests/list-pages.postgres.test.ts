@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { MatchListQueue, MatchPageInput } from '@brawltome/contracts'
-import { matchSummarySchema } from '@brawltome/contracts'
+import { matchSummarySchema, playerMatchesSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
 import { noteListQueues } from '../list-queue'
@@ -23,6 +23,8 @@ type StoredMatch = {
   playedAt?: Date | null
   listedAt?: Date
   gameQueue?: string | null
+  // the players without an id, by slot
+  botSlots?: number[]
 }
 
 const duel = [0, 0]
@@ -50,6 +52,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     playedAt = null,
     listedAt = playedAt ?? parsedAt,
     gameQueue = null,
+    botSlots = [],
   }: StoredMatch = {}) {
     const { digest } = fakeReplay()
     const id = randomUUID()
@@ -66,11 +69,13 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     `
 
     for (const [index, team] of teams.entries()) {
+      const brawlhallaId = botSlots.includes(index + 1) ? 0 : you + index
+
       await database.sql`
         INSERT INTO replays.match_players (match_id, slot, brawlhalla_id, name, team, legend_id, legend_name,
           damage_dealt, damage_taken, kos, deaths, suicides, team_kos, clashes, dodges, air_dodges, jumps, air_jumps,
           dashes, dash_jumps, time_in_air_ms, time_on_ground_ms, time_on_wall_ms, weapons)
-        VALUES (${id}, ${index + 1}, ${you + index}, 'Player', ${team}, 3, 'EMBER', 200, 200, 3, ${index}, 0, 0, 0, 0,
+        VALUES (${id}, ${index + 1}, ${brawlhallaId}, 'Player', ${team}, 3, 'EMBER', 200, 200, 3, ${index}, 0, 0, 0, 0,
           0, 0, 0, 0, 0, 0, 0, 0, '{}')
       `
     }
@@ -99,6 +104,17 @@ describe.skipIf(!connectionString)('pages of matches', () => {
 
     return pages
   }
+
+  test('a player’s list has their matches against bots, who have no id, and everyone’s doesn’t', async () => {
+    const withBot = await stored({ botSlots: [2] })
+    const withPlayer = await stored({ parsedAt: day(0) })
+
+    const page = playerMatchesSchema.parse(await yours())
+
+    expect(page.matches.map((match) => match.id)).toEqual([withBot, withPlayer])
+    expect(page.matches[0]?.players.map((player) => player.brawlhallaId)).toEqual([you, null])
+    expect(idsOf(await everyones())).toEqual([withPlayer])
+  })
 
   test('a queue holds the matches with that many players, custom rooms too, whatever the game called it', async () => {
     const custom = await stored({ gameQueue: null })

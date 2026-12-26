@@ -1,7 +1,6 @@
-import type { OlderMatchContract } from '@brawltome/contracts'
+import type { MatchSummaryContract } from '@brawltome/contracts'
 
-// any listed match reads as one whose players may have no id
-export type RowMatch = OlderMatchContract
+export type RowMatch = MatchSummaryContract
 
 export type RowPlayer = RowMatch['players'][number]
 

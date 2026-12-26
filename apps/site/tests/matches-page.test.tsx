@@ -3,7 +3,7 @@ import type { MatchDetailContract, MatchSummaryContract, MyReplayContract } from
 import type { ReactNode } from 'react'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
-import type { MatchesPage, OlderMatch } from '../src/components/matches/matches-model'
+import type { ListMatch, MatchesPage } from '../src/components/matches/matches-model'
 import { replayStatusText } from '../src/components/matches/matches-model'
 import { matchPlayer, matchSummary } from './match-summary'
 import { renderAtAddress } from './render-in-router'
@@ -387,7 +387,7 @@ describe('a search of the matches', () => {
 
 type OlderPlayer = { name: string; deaths: number; isWinner: boolean; team?: number }
 
-function olderMatch(place: number, players: OlderPlayer[], overrides: Partial<OlderMatch> = {}): OlderMatch {
+function olderMatch(place: number, players: OlderPlayer[], overrides: Partial<ListMatch> = {}): ListMatch {
   const [template] = summary().players
 
   if (!template) {
@@ -407,7 +407,7 @@ const lost = { name: 'Marrow', deaths: 3, isWinner: false }
 const won = { name: 'Fenwick', deaths: 1, isWinner: true }
 
 describe('the visitor’s older replays', () => {
-  const listed = (...matches: OlderMatch[]) => ({ matches, nextCursor: null })
+  const listed = (...matches: ListMatch[]) => ({ matches, nextCursor: null })
   const tabsOf = (html: string) => [...html.matchAll(/<a[^>]*href="\/matches[^>]*>([^<]*)</g)].map(([, label]) => label)
   const queueTabs = ['All', '1v1', '2v2', 'FFA']
 
@@ -495,7 +495,7 @@ describe('the visitor’s older replays', () => {
   test('name partners together, and everyone in a free for all apart', async () => {
     const four = ['Marrow', 'Fenwick', 'Wren', 'Plinth']
 
-    const matchOf = (place: number, winners: string[], overrides: Partial<OlderMatch> = {}, team = (_: number) => 0) =>
+    const matchOf = (place: number, winners: string[], overrides: Partial<ListMatch> = {}, team = (_: number) => 0) =>
       olderMatch(
         place,
         four.map((name, index) => ({ name, deaths: 1, isWinner: winners.includes(name), team: team(index) })),
