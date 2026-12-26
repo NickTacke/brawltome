@@ -1,11 +1,18 @@
+import type { ReactNode } from 'react'
 import { Faces } from './Faces'
 import { aloneWidth, leadWidth } from './line-grid'
 import type { RowPlayer } from './match-row-model'
 
-type Place = { queue: string | null; mapName: string; length: string }
+type Place = {
+  queue: string | null
+  mapName: string
+  length: string
+  // a tablet's cell for the map has no words beside two faces, so there an unranked match still has to say so
+  isOnTablet: boolean
+}
 
 // the queue stays whole where the map's name has to give way
-function QueueAndMap({ queue, mapName }: Omit<Place, 'length'>) {
+function QueueAndMap({ queue, mapName }: Pick<Place, 'queue' | 'mapName'>) {
   return (
     <span className="flex min-w-0 max-w-full">
       {queue ? <span className="shrink-0 whitespace-pre">{queue} · </span> : null}
@@ -24,22 +31,22 @@ function StackedNames({ players, place }: { players: RowPlayer[]; place: Place |
         </span>
       ))}
       {place ? (
-        <span className="mt-0.5 block text-xs font-normal text-soft md:hidden">
-          <QueueAndMap {...place} />
+        <span className={`mt-0.5 block text-xs font-normal text-soft ${place.isOnTablet ? '' : 'md:hidden'}`}>
+          <QueueAndMap queue={place.queue} mapName={place.mapName} />
         </span>
       ) : null}
     </span>
   )
 }
 
-type Words = { title: string; note: string | null }
+type Words = { title: string; note: ReactNode }
 
 // a legend is on its face already, so where a phone has one line for both, it says where the match was. how long it
 // took wraps out of sight beside a long name
-function PlaceLine({ length, ...place }: Place) {
+function PlaceLine({ queue, mapName, length }: Place) {
   return (
     <span className="numeric mt-0.5 flex h-4 flex-wrap gap-x-1 overflow-hidden text-xs text-soft md:hidden">
-      <QueueAndMap {...place} />
+      <QueueAndMap queue={queue} mapName={mapName} />
       <span>· {length}</span>
     </span>
   )
@@ -86,9 +93,18 @@ type OtherSideProps = SideProps & {
 }
 
 // beside three faces a phone has room for where it was, if the line says no more
-function CrowdPlace({ queue, mapName }: Place) {
+function CrowdPlace({ queue, mapName, isOnTablet }: Place) {
+  const mapOnly = '@min-[11rem]:max-md:[display:-webkit-box]'
+
+  // the queue is a short word, which fits a narrower phone too
+  const withQueue = isOnTablet
+    ? '@min-[10.25rem]:max-lg:[display:-webkit-box]'
+    : '@min-[10.25rem]:max-md:[display:-webkit-box]'
+
   return (
-    <span className="line-clamp-2 hidden min-w-0 flex-1 text-xs leading-tight text-soft @min-[11rem]:max-md:[display:-webkit-box]">
+    <span
+      className={`line-clamp-2 hidden min-w-0 flex-1 text-xs leading-tight text-soft ${queue ? withQueue : mapOnly}`}
+    >
       {queue ? <span className="block">{queue}</span> : null}
       {mapName}
     </span>

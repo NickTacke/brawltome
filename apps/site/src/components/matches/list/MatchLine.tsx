@@ -95,8 +95,16 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const isAlone = lead.length === 1
   // a phone has no room for the queue, and only an unranked match has to say so
   const queue = isUnranked(match) ? 'Unranked' : null
-  const place = { queue, mapName: match.mapName, length: formatClock(match.durationMs) }
+  const isOnTablet = queue !== null && !isAlone
+  const place = { queue, mapName: match.mapName, length: formatClock(match.durationMs), isOnTablet }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
+
+  const otherNote = (
+    <>
+      {isOnTablet ? <span className="xl:hidden">{queue} · </span> : null}
+      {legendsOf(others)}
+    </>
+  )
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
@@ -111,7 +119,7 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
           <ResultFigure line={line} />
         </span>
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
-          <OtherSide players={others} title={otherNames} note={legendsOf(others)} place={place} />
+          <OtherSide players={others} title={otherNames} note={otherNote} place={place} />
           <DamageCell {...line} />
           {mark ? (
             <span
