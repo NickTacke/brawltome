@@ -183,8 +183,8 @@ for (const { legend, rank, region } of places) {
 }
 ```
 
-A board starts at 1800 Elo and 10 games on the legend. It changes at most every 5 minutes, and each player usually once
-a day.
+A board starts at 1800 Elo and 10 games on the legend. It changes at most every 5 minutes, and each player usually
+within two hours of a game.
 
 ## Guilds
 

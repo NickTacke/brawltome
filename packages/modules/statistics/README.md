@@ -22,20 +22,23 @@ failed ones, but don't replay them: no job runs their kinds anymore, so a replay
 ## Season picks
 
 The old runs took at most 750 players of a region, so they never saw all of diamond. The `season-picks` job reads
-everybody from 1800 elo with at least ten games. Every five minutes it reads the 1v1 season of 40 players from the V1
-API, in this order:
+everybody from 1800 elo with at least ten games. Every five minutes it reads the 1v1 season of up to 120 players from
+the V1 API, in this order:
 
 1. Diamond players it hasn't seen this season, and then the rest from 1800
 2. Players who failed before
 3. Players who have played since their last read, or whose picks are older than six days, longest ago first
 
-Nobody is read twice within a day. A legend's rating is almost never above the player's own, so with everybody from 1800 a
-legend's best players with at least ten games are complete down to 1800. The job can read 11,520 players a day. That
-is enough for about 25,000 players from 1800, and with more of them the picks get days old. Somebody who drops below
-1800 is read once more a day later, and after that every six days: those who reach diamond next season can then be
-compared with this one.
+Somebody who has played is read again after an hour, everybody else after a day at the soonest. The ladder scans say
+who has played: within 15 minutes for the first 1,000 of a region, about an hour for the others. With 16,000 players
+from 1800 in December 2026 that is about 14,300 reads a day. The job can do 34,560, and with more to read the picks get
+older evenly.
 
-While all jobs together made more than 1,300 calls to V1 in the last five minutes, a run reads nobody.
+A legend's rating is almost never above the player's own, so with everybody from 1800 a legend's best players with at
+least ten games are complete down to 1800. Somebody who drops below 1800 is read once more a day later, and after that
+every six days: those who reach diamond next season can then be compared with this one.
+
+While all jobs together made more than 1,500 calls to V1 in the last five minutes, a run reads nobody.
 
 V1 drops out for everybody at once, mostly for less than a minute, and answers 404 or 500 meanwhile. So a failed read is
 tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a

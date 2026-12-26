@@ -51,22 +51,33 @@ describe('playersDue', () => {
     expect(idsDue([2], [sixDays, almost])).toEqual([1])
   })
 
-  test('reads a player again a day after the last read once they have played', () => {
-    const played = standing(1, { playedHoursAgo: 2 })
-    const playedToday = standing(2, { playedHoursAgo: 2 })
+  test('reads a player again an hour after the last read once they have played', () => {
+    const played = standing(1, { playedHoursAgo: 0.5 })
+    const justRead = standing(2, { playedHoursAgo: 0.5 })
     const idle = standing(3, { playedHoursAgo: 25 })
-    const dayAgo = { hoursAgo: 24, seenHoursAgo: 24 }
 
-    const reads = [checked(1, dayAgo), checked(2, { hoursAgo: 23, seenHoursAgo: 23 }), checked(3, dayAgo)]
+    const reads = [
+      checked(1, { hoursAgo: 1, seenHoursAgo: 1 }),
+      checked(2, { hoursAgo: 0.9, seenHoursAgo: 0.9 }),
+      checked(3, { hoursAgo: 24, seenHoursAgo: 24 }),
+    ]
 
-    expect(idsOf([played, playedToday, idle], reads)).toEqual([1])
+    expect(idsOf([played, justRead, idle], reads)).toEqual([1])
+  })
+
+  test('lets a player who failed wait a day, also when they have played', () => {
+    const played = standing(1, { playedHoursAgo: 0.5 })
+
+    expect(idsOf([played], [checked(1, { hoursAgo: 23, seenHoursAgo: 30 })])).toEqual([])
+    expect(idsOf([played], [checked(1, { hoursAgo: 24, seenHoursAgo: 30 })])).toEqual([1])
   })
 
   test('reads a player again who dropped below the floor, but not one who was already below it', () => {
     const dropped = checked(1, { hoursAgo: 24, seenHoursAgo: 24, rating: 1800 })
-    const below = checked(2, { hoursAgo: 24, seenHoursAgo: 24, rating: 1799 })
+    const justDropped = checked(2, { hoursAgo: 23, seenHoursAgo: 23, rating: 1800 })
+    const below = checked(3, { hoursAgo: 24, seenHoursAgo: 24, rating: 1799 })
 
-    expect(idsDue([], [dropped, below])).toEqual([1])
+    expect(idsDue([], [dropped, justDropped, below])).toEqual([1])
   })
 
   test('reads a player on the ladder again whose legend ratings were not kept', () => {
@@ -103,7 +114,7 @@ describe('playersDue', () => {
   })
 })
 
-test('V1 is busy above 1,300 calls', () => {
-  expect(isV1Busy(1300)).toBe(false)
-  expect(isV1Busy(1301)).toBe(true)
+test('V1 is busy above 1,500 calls', () => {
+  expect(isV1Busy(1500)).toBe(false)
+  expect(isV1Busy(1501)).toBe(true)
 })
