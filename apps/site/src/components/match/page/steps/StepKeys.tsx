@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
+import type { Rest } from '../moments/rest'
 import type { StepRun } from './step-run'
-import type { Rest } from './use-landed'
 
 export const restLabels: Record<NonNullable<Rest>, string> = { string: 'Play string', ko: 'Play KO' }
 

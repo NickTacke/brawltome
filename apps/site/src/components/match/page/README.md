@@ -114,10 +114,11 @@ Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay
 What is being watched stands on the picture (`steps/StageCall.tsx`): its set and place in it, what the hit player did,
 the string that fills in as it lands, and the buttons to go on, watch again, go back and leave. The way on is first, so
 it stays under the pointer from one moment to the next. While the replay stands on a hit with more to come, the button
-to watch again plays the rest instead: "Play string", then "Play KO" (`useRest` in `steps/use-landed.ts`). A string that is
-played on ends at its last hit, and the next press lets the match go on. On a narrow page the same stands in a bar at
-the foot of the window (`steps/StepBar.tsx`), while any of the replay is on the screen. An opening, a stop of the review
-and the clip of a mark are all told as one `StepRun` (`steps/read-step-run.ts`), so they look and work the same.
+to watch again plays the rest instead: "Play string", then "Play KO" (`moments/rest.ts`). A string that is played on
+ends at its last hit, and the next press lets the match go on. After a single hit the first press does. On a narrow page
+the same stands in a bar at the foot of the window (`steps/StepBar.tsx`), while any of the replay is on the screen. An
+opening, a stop of the review and the clip of a mark are all told as one `StepRun` (`steps/read-step-run.ts`), so they
+look and work the same.
 
 It only ever says what was asked for last (`watched` in `moments/use-moment-drive.ts`, read in `steps/read-watched.ts`),
 and nothing once the replay was moved by hand or while a clip is picked. The keys go through the same set. Whatever is

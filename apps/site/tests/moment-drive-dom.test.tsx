@@ -19,7 +19,7 @@ const clock = { startStep: 0, stepMs: 10 }
 
 function momentOf(index: number, attacker: number, ko: StoryKo | null = null): StoryMoment {
   const startMs = 10_000 * (index + 1)
-  const hits = [{ code: 'nAir', weapon: 'Sword', damage: 5, offsetMs: 0, isTrue: false }]
+  const hit = { code: 'nAir', weapon: 'Sword', damage: 5, offsetMs: 0, isTrue: false }
 
   return {
     index,
@@ -29,7 +29,7 @@ function momentOf(index: number, attacker: number, ko: StoryKo | null = null): S
     attacker,
     victim: 3 - attacker,
     damage: 5,
-    hits,
+    hits: [hit, { ...hit, offsetMs: 500 }],
     ko,
     lead: null,
   }
@@ -187,7 +187,8 @@ describe('playing the match moment by moment', () => {
   })
 
   test('a moment of one hit has nothing left to play, so the match goes on after it', () => {
-    const single = { ...moments[1], endMs: moments[1].startMs }
+    // the last touch of a move that hits more than once comes well after the first
+    const single = { ...moments[1], hits: moments[1].hits.slice(0, 1) }
 
     open(viewer, [moments[0], single])
     act(() => drive.goTo(single))
@@ -196,6 +197,17 @@ describe('playing the match moment by moment', () => {
 
     expect(calls).toHaveLength(1)
     expect(drive).toMatchObject({ stop: null, opened: null })
+  })
+
+  test('a single hit that took the stock still plays on to the KO first', () => {
+    const killing = { ...moments[2], hits: moments[2].hits.slice(0, 1) }
+
+    open(viewer, [moments[0], moments[1], killing])
+    act(() => drive.goTo(killing))
+    haltAt(3006)
+    act(() => drive.onPlaying(true))
+
+    expect(calls.at(-1)).toBe('play to 3100 from here')
   })
 
   test('a link to a moment opens the replay there once, halted, with the list on it', () => {

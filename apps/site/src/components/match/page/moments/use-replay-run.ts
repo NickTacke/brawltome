@@ -48,14 +48,8 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
   // on until what ends at endMs is over, and what it did can be seen
   const playOut = (endMs: number) => playUpTo(endMs + settleMs, 0)
 
-  // by step, as a stop lies between two of them
-  const isBefore = (timeMs: number) => clock !== null && stepOfTime(clock, timeMs) > stepNow()
-
-  // whether the stop on hitMs is still to come
-  const isAhead = (hitMs: number) => isBefore(hitMs + holdMs)
-
-  // whether what ends at endMs is still going on
-  const isGoingOn = (endMs: number) => isBefore(endMs)
+  // whether the stop on hitMs is still to come. by step, as a stop lies between two of them
+  const isAhead = (hitMs: number) => clock !== null && stepOfTime(clock, hitMs + holdMs) > stepNow()
 
   // the replay was moved by hand, so no stop is waiting any more
   const forgetStop = () => {
@@ -72,7 +66,6 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
     headFor,
     playOut,
     isAhead,
-    isGoingOn,
     forgetStop,
     onPlaying,
     onStep,
