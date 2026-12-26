@@ -7,7 +7,7 @@ import { tryBestStrings } from './best-strings'
 import { lineKey, replayKey } from './domain/keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './domain/limits'
 import type { PlayedLine } from './domain/line'
-import { candidateKey, parseReplayLine, UnknownFormatError } from './domain/line'
+import { candidateKey, isMatchmade, parseReplayLine, UnknownFormatError } from './domain/line'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
 import { cleanupIfDue } from './file-cleanup'
 import { deleteLineAndCopies } from './line-copies'
@@ -53,7 +53,7 @@ export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
 
 // what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for a
-// ranked game. an extract: a replay api parse waits on a game outside ranked. nothing: neither
+// ranked or unranked game. an extract: a replay api parse waits on a custom room. nothing: neither
 type Kept = 'match' | 'extract' | 'nothing' | 'lease-lost'
 
 // bh-native's exit codes for a replay it couldn't play
@@ -258,10 +258,10 @@ async function keepLine(
   const owners = await owningUploads(deps, uploads, playerIds)
   const isRequested = job.kind === 'extract' || (await isExtractPending(transaction, job.digest))
 
-  // a ranked game the replay api sent becomes a match with nobody as its uploader, a private one too: its art hangs on
+  // a ranked or unranked game the replay api sent becomes a match with nobody as its uploader, a private one too: its art hangs on
   // the match, and `isHidden` keeps it off every page. settling the uploads turns away anyone who didn't play in it,
   // as the extract below would
-  if (stored.isMatch || owners.size > 0 || (isRequested && line.match.isRanked)) {
+  if (stored.isMatch || owners.size > 0 || (isRequested && isMatchmade(line.match))) {
     await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
     await markCompleted(transaction, job.id)
 

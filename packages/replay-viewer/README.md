@@ -84,7 +84,7 @@ is for a page that adds its own.
 | a 404 from the route | "Replay not found." |
 | another error before any answer | a line and Try again |
 | art that is still being drawn | the same, with the rim turning, as nobody knows how long it takes. After two minutes the match plays without its art |
-| a match without art, as in unranked | the match, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. Art that comes after all takes over in place, at the same step |
+| a match without art | the match, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. Art that comes after all takes over in place, at the same step |
 | art that fails to load | the same tiles, with Try again in the control bar |
 | a map that fails to load, or some of its images | the match without them once its art is there, with Try again in the control bar |
 | a map whose background moves in the game (light, smoke, water) | the same movement, on the step the game has it. It is a still picture until that art has loaded or when it fails, with more than four players, as in the game, and for a visitor who asked their system for less motion |

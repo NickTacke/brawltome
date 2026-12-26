@@ -1,4 +1,4 @@
-import type { MatchListInput, MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
+import type { MatchListInput, MatchSummaryContract, MyMatchesContract, RecentMatchesInput } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import { sideOf, winningSlots } from './domain/match-result'
@@ -30,6 +30,11 @@ function namesEveryPlayer(sql: Sql) {
   return sql`NOT EXISTS (SELECT 1 FROM replays.match_players WHERE match_id = match.id AND brawlhalla_id = 0)`
 }
 
+// as players say it: neither ranked nor a custom room
+function isUnranked(sql: Sql) {
+  return sql`(NOT match.is_ranked AND NOT match.is_custom)`
+}
+
 export function listPlayerMatches(
   deps: MatchListDeps,
   brawlhallaId: number,
@@ -38,8 +43,14 @@ export function listPlayerMatches(
   return listMatches(deps, playedBy(deps.sql, brawlhallaId), input)
 }
 
-export function listRecentMatches(deps: MatchListDeps, input: MatchListInput): Promise<MatchPage> {
-  return listMatches(deps, namesEveryPlayer(deps.sql), input)
+export function listRecentMatches(deps: MatchListDeps, { unranked, ...input }: RecentMatchesInput): Promise<MatchPage> {
+  const { sql } = deps
+  const named = namesEveryPlayer(sql)
+  // no free for all is ranked, so asking for those asks for unranked
+  const hasUnranked = unranked !== undefined || input.queue === 'ffa'
+  const isListed = hasUnranked ? named : sql`${named} AND NOT ${isUnranked(sql)}`
+
+  return listMatches(deps, isListed, input)
 }
 
 // isListed is a condition on `match`. no match is ever merged into another, but the lists' indexes only cover those with
@@ -90,6 +101,7 @@ export async function listMatches(
 
 type RecordLine = {
   matchId: string
+  isUnranked: boolean
   hasTeams: boolean
   stocks: number | null
   parsedAt: Date
@@ -105,7 +117,7 @@ type RecordLine = {
 
 export async function readMatchRecord(sql: Sql, brawlhallaId: number, filter: MatchFilter = {}): Promise<MatchRecord> {
   const lines = await sql<RecordLine[]>`
-    SELECT player.match_id AS "matchId", match.has_teams AS "hasTeams", match.stocks, match.parsed_at AS "parsedAt",
+    SELECT player.match_id AS "matchId", ${isUnranked(sql)} AS "isUnranked", match.has_teams AS "hasTeams", match.stocks, match.parsed_at AS "parsedAt",
       player.slot, player.brawlhalla_id AS "brawlhallaId", player.team, player.deaths, player.score,
       player.starting_stocks AS "startingStocks", player.legend_id AS "legendId", player.legend_name AS "legendName"
     FROM replays.match_players AS player
@@ -121,12 +133,13 @@ export async function readMatchRecord(sql: Sql, brawlhallaId: number, filter: Ma
   )
 }
 
-// kept apart from the query so it can be tested
+// kept apart from the query so it can be tested. an unranked match is a game, and neither a win nor a draw
 export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord {
   const legends = new Map<number, MatchRecord['legends'][number]>()
   let games = 0
   let wins = 0
   let draws = 0
+  let unranked = 0
   let lastParsedAt: Date | null = null
 
   for (const matchLines of groupByMatch(lines).values()) {
@@ -143,8 +156,13 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
     const legend = legends.get(own.legendId) ?? { legendId: own.legendId, ...names, games: 0, wins: 0, draws: 0 }
 
     games += 1
-    wins += win
-    draws += draw
+
+    if (own.isUnranked) {
+      unranked += 1
+    } else {
+      wins += win
+      draws += draw
+    }
 
     legends.set(own.legendId, {
       ...legend,
@@ -160,7 +178,7 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
 
   const byGames = [...legends.values()].sort((left, right) => right.games - left.games || right.wins - left.wins)
 
-  return { games, wins, draws, lastParsedAt: lastParsedAt?.toISOString() ?? null, legends: byGames }
+  return { games, wins, draws, unranked, lastParsedAt: lastParsedAt?.toISOString() ?? null, legends: byGames }
 }
 
 // a draw leaves more than one side winning; only a match the player's side won alone is a win

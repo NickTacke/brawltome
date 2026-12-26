@@ -44,11 +44,15 @@ function matchOf(sideSizes: number[]): ListMatch {
 }
 
 function lineFor(...sideSizes: number[]): string {
+  return lineOfMatch(matchOf(sideSizes))
+}
+
+function lineOfMatch(match: ListMatch): string {
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/matches'] }) })
 
   return renderToStaticMarkup(
     <RouterContextProvider router={router}>
-      <MatchLine line={lineOf(matchOf(sideSizes), 1001)} playerId={1001} />
+      <MatchLine line={lineOf(match, 1001)} playerId={1001} />
     </RouterContextProvider>,
   )
 }
@@ -67,20 +71,35 @@ describe('which match a line is, on a phone', () => {
     const html = lineFor(1, 1)
 
     expect(onPhone(html).filter((part) => part.includes(mapPictureUrl))).toHaveLength(1)
-    expect(html).toContain('>Mishima Dojo</span><span>· 1:55</span>')
+    expect(html).toContain('>Mishima Dojo</span></span><span>· 1:55</span>')
   })
 
   test('a 2v2 has two faces there, and the name of the map under both opponents', () => {
-    const phone = onPhone(lineFor(2, 2))
+    const html = lineFor(2, 2)
 
-    expect(phone.filter((part) => part.includes(mapPictureUrl))).toHaveLength(0)
-    expect(phone).toContain('Mishima Dojo')
+    expect(onPhone(html).filter((part) => part.includes(mapPictureUrl))).toHaveLength(0)
+    expect(html).toMatch(/md:hidden"><span[^>]*><span[^>]*>Mishima Dojo/)
   })
 
   test('three opponents leave room for the name, more don’t', () => {
     expect(onPhone(lineFor(3, 3)).at(0)).toBe('Mishima Dojo')
     expect(lineFor(1, 1, 1, 1)).toContain('line-clamp-2')
     expect(lineFor(4, 4)).not.toContain('line-clamp-2')
+  })
+
+  test('an unranked match says so before the map, and a free for all or 3v3 above it', () => {
+    const casual = (...sideSizes: number[]) =>
+      lineOfMatch({ ...matchOf(sideSizes), isRanked: false, queue: sideSizes.length === 2 ? 'unranked' : 'other' })
+
+    for (const html of [casual(1, 1), casual(2, 2)]) {
+      expect(html).toMatch(/>Unranked · <\/span><span[^>]*>Mishima Dojo/)
+    }
+
+    for (const html of [casual(1, 1, 1, 1), casual(3, 3)]) {
+      expect(html).toContain('>Unranked</span>Mishima Dojo')
+    }
+
+    expect(lineFor(1, 1)).not.toContain('Unranked')
   })
 })
 

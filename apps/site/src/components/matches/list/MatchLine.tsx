@@ -5,7 +5,7 @@ import { BestString } from './BestString'
 import { LeadSide, OtherSide } from './LineSides'
 import { lineGrid } from './line-grid'
 import type { Line } from './line-of'
-import { queueLabel } from './match-row-model'
+import { isUnranked, queueLabel } from './match-row-model'
 import { legendsOf, namesOf } from './names'
 import { ResultFigure } from './ResultFigure'
 import { resultGround } from './result-ground'
@@ -93,8 +93,18 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const { match, lead, others, view } = line
   const best = line.followed?.bestString
   const isAlone = lead.length === 1
-  const place = { mapName: match.mapName, length: formatClock(match.durationMs) }
+  // a phone has no room for the queue, and only an unranked match has to say so
+  const queue = isUnranked(match) ? 'Unranked' : null
+  const isOnTablet = queue !== null && !isAlone
+  const place = { queue, mapName: match.mapName, length: formatClock(match.durationMs), isOnTablet }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
+
+  const otherNote = (
+    <>
+      {isOnTablet ? <span className="xl:hidden">{queue} · </span> : null}
+      {legendsOf(others)}
+    </>
+  )
 
   return (
     <li data-match={match.id} className="border-b border-line/40 last:border-b-0">
@@ -109,7 +119,7 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
           <ResultFigure line={line} />
         </span>
         <span className="flex min-w-0 items-center gap-2.5 md:gap-4 2xl:gap-6">
-          <OtherSide players={others} title={otherNames} note={legendsOf(others)} place={place} />
+          <OtherSide players={others} title={otherNames} note={otherNote} place={place} />
           <DamageCell {...line} />
           {mark ? (
             <span

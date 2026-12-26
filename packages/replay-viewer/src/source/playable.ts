@@ -46,7 +46,7 @@ function waitingOf(answer: ReplayAnswer, wait: Wait): Waiting | null {
         return withoutArt("Legends couldn't be drawn")
       }
 
-      return answer.reason === 'no-art' ? withoutArt('Unranked, portraits only') : null
+      return answer.reason === 'no-art' ? withoutArt('Portraits only') : null
     }
 
     case 'parsing':

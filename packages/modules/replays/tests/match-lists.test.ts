@@ -114,6 +114,7 @@ describe('a player’s record', () => {
   function recordLine(matchId: string, slot: number, brawlhallaId: number, deaths: number, legendId: number) {
     return {
       matchId,
+      isUnranked: false,
       hasTeams: false,
       stocks: 3,
       parsedAt: matchId === 'b' ? later : at,
@@ -143,6 +144,7 @@ describe('a player’s record', () => {
       games: 3,
       wins: 2,
       draws: 0,
+      unranked: 0,
       lastParsedAt: later.toISOString(),
       legends: [
         { legendId: 930, legendName: 'Legend 930', legendKey: 'legend 930', games: 2, wins: 1, draws: 0 },
@@ -159,8 +161,16 @@ describe('a player’s record', () => {
     expect(record.legends[0]).toMatchObject({ games: 1, wins: 0, draws: 1 })
   })
 
+  test('an unranked match is a game, and neither a win nor a draw', () => {
+    const won = [recordLine('a', 1, 7, 1, 930), recordLine('a', 2, 8, 3, 12)]
+    const unranked = [recordLine('b', 1, 7, 1, 930), recordLine('b', 2, 8, 3, 12)]
+    const record = recordOf([...won, ...unranked.map((line) => ({ ...line, isUnranked: true }))], 7)
+
+    expect(record).toMatchObject({ games: 2, wins: 1, draws: 0, unranked: 1 })
+  })
+
   test('a player in no match has an empty record', () => {
-    expect(recordOf([], 7)).toEqual({ games: 0, wins: 0, draws: 0, lastParsedAt: null, legends: [] })
+    expect(recordOf([], 7)).toEqual({ games: 0, wins: 0, draws: 0, unranked: 0, lastParsedAt: null, legends: [] })
   })
 })
 

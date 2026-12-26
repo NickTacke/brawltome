@@ -19,7 +19,8 @@ export type FakeLineOptions = {
   seconds?: number
   firstKoStep?: number
   isReliable?: boolean
-  queue?: 'ranked' | 'unranked' | 'custom'
+  // other is free for all, 3v3 and the brawl of the week
+  queue?: 'ranked' | 'unranked' | 'other' | 'custom'
   // left out, a custom room has none, as older parsers left it
   hasTimeline?: boolean
   // a timed match, whose stats dump scores each player; stock dumps have no score

@@ -12,6 +12,7 @@ import {
   olderMatchesSchema,
   playerMatchesInputSchema,
   playerMatchesSchema,
+  recentMatchesInputSchema,
   recentMatchesSchema,
   replayAccessSchema,
   replayUploadInputSchema,
@@ -179,7 +180,7 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
 
   const recentMatches = internalProcedure
     .route({ method: 'GET', path: '/matches', operationId: 'replays.recentMatches', summary: 'Recent matches', tags })
-    .input(matchListInputSchema)
+    .input(recentMatchesInputSchema)
     .output(recentMatchesSchema)
     .handler(async ({ context, input }) => {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
@@ -368,10 +369,10 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
   }
 }
 
-const emptyRecord = { games: 0, wins: 0, draws: 0, lastParsedAt: null, legends: [] }
+const emptyRecord = { games: 0, wins: 0, draws: 0, unranked: 0, lastParsedAt: null, legends: [] }
 
-function tallyOf({ games, wins, draws }: MatchRecord): NonNullable<MyMatchesContract['found']> {
-  return { games, wins, draws }
+function tallyOf({ games, wins, draws, unranked }: MatchRecord): NonNullable<MyMatchesContract['found']> {
+  return { games, wins, draws, unranked }
 }
 
 async function requireAccount(accounts: Accounts, sessionToken: string | undefined) {

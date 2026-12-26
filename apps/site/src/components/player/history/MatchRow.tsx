@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import type { PointerEvent } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { useState } from 'react'
 import { formatClock } from '../../match/match-format'
 import type { RowMatch, RowPlayer } from '../../matches/list/match-row-model'
-import { queueLabel, shortAgo } from '../../matches/list/match-row-model'
+import { isUnranked, queueLabel, shortAgo } from '../../matches/list/match-row-model'
 import { legendsOf, namesOf } from '../../matches/list/names'
 import { ResultFigure } from '../../matches/list/ResultFigure'
 import { resultGround } from '../../matches/list/result-ground'
@@ -27,7 +27,7 @@ function Faces({ players, className = '' }: { players: RowPlayer[]; className?: 
   )
 }
 
-function Words({ title, note, className }: { title: string; note: string | null; className: string }) {
+function Words({ title, note, className }: { title: string; note: ReactNode; className: string }) {
   return (
     <span className={`min-w-0 leading-tight ${className}`}>
       <span className="block truncate font-semibold text-strong">{title}</span>
@@ -77,11 +77,21 @@ function OwnSide({ line: { match, lead, followed }, partner }: OwnSideProps) {
   )
 }
 
-function OtherSide({ line: { others, leadDamage, otherDamage }, ago }: { line: PlayerMatch['line']; ago: string }) {
+function OtherSide({ line, ago }: { line: PlayerMatch['line']; ago: string }) {
+  const { match, others, leadDamage, otherDamage } = line
+
+  // the map with the queue under it is only there on a wider page
+  const note = (
+    <>
+      {isUnranked(match) && <span className="@min-[36rem]:hidden">Unranked · </span>}
+      {legendsOf(others)}
+    </>
+  )
+
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Faces players={others} />
-      <Words title={namesOf(others)} note={legendsOf(others)} className="flex-1" />
+      <Words title={namesOf(others)} note={note} className="flex-1" />
       <span className="numeric shrink-0 text-right leading-tight @max-[52rem]:hidden">
         <span className="block font-bold text-strong">
           {formatGrouped(leadDamage)}

@@ -142,6 +142,11 @@ export function resultFor(match: RowMatch, yourId: number | null): RowResult | n
   return anotherSideWon ? { kind: 'draw' } : { kind: 'won' }
 }
 
+// as players say it: whatever the game matched outside ranked, a free for all too
+export function isUnranked({ isRanked, isCustom }: Pick<RowMatch, 'isRanked' | 'isCustom'>): boolean {
+  return !isRanked && !isCustom
+}
+
 // as players say it: `Ranked 2v2`, `Custom FFA`
 export function queueLabel(match: RowMatch): string {
   const sides = sidesOf(match)

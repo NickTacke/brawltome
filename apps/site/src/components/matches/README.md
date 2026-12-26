@@ -10,7 +10,8 @@ replays from old patches, and uploading.
   The router forgets a failed answer once something else is shown (`use-load-again.ts`), so it is never shown first when
   the visitor comes back.
 - `head/` is the title with the page's one action, and the choices under it. `viewsOf` in `matches-model.ts` says which
-  lists are offered: only those with something in them for the visitor.
+  lists are offered: only those with something in them for the visitor. Everyone's list leaves unranked matches out until
+  the visitor turns them on.
 - `search/` is the field that narrows every list to the matches with each typed word in a player's name, a legend's or
   the map's. The text is `q` in the address and goes with the queue to the api, whose limits `search-text.ts` repeats.
   The letters of one search share a step in the browser's history, and picking a tab is a step of its own.

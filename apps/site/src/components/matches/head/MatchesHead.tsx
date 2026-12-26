@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { ListFilter, Queue, ViewName } from '../matches-model'
 import { queueNames } from '../matches-model'
@@ -27,7 +27,7 @@ function choice(isCurrent: boolean): string {
 
 function WhoseChoices({ views, current }: Pick<MatchesHeadProps, 'views' | 'current'>) {
   return (
-    <nav aria-label="Whose matches" className={`${choices} max-sm:flex-1`}>
+    <nav aria-label="Whose matches" className={`${choices} max-sm:w-full`}>
       {views.map((view) => (
         <Link
           key={view}
@@ -63,6 +63,28 @@ function QueueChoices({ queue }: Pick<ListFilter, 'queue'>) {
   )
 }
 
+// everyone's list leaves unranked out until this is on
+function UnrankedSwitch({ unranked }: Pick<ListFilter, 'unranked'>) {
+  const navigate = useNavigate()
+  const isOn = unranked !== undefined
+  const look = isOn ? 'border-transparent bg-raised text-strong' : 'border-line text-soft hover:text-strong'
+
+  function toggle() {
+    void navigate({ to: '/matches', search: (search) => ({ ...search, unranked: isOn ? undefined : 'shown' }) })
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isOn}
+      onClick={toggle}
+      className={`h-11 rounded-control border px-3.5 text-sm font-semibold transition-colors ${look}`}
+    >
+      Unranked
+    </button>
+  )
+}
+
 type MatchesHeadProps = {
   action: ReactNode
   // the lists to choose from. a single one is no choice, and isn't offered
@@ -76,6 +98,9 @@ type MatchesHeadProps = {
 // a phone has its menu button in that corner, and the narrowest of them a line for each choice. below a desktop
 // the search takes a row of its own above the choices
 export function MatchesHead({ action, views, current, filter }: MatchesHeadProps) {
+  // free for all is never ranked, so its list has the unranked ones anyway
+  const hasSwitch = current === 'everyone' && filter.queue !== 'ffa'
+
   return (
     <header>
       <div className="flex items-center justify-between gap-x-3 max-md:pr-12">
@@ -88,6 +113,7 @@ export function MatchesHead({ action, views, current, filter }: MatchesHeadProps
         </div>
         {views.length > 1 ? <WhoseChoices views={views} current={current} /> : null}
         <QueueChoices queue={filter.queue} />
+        {hasSwitch ? <UnrankedSwitch unranked={filter.unranked} /> : null}
       </div>
     </header>
   )

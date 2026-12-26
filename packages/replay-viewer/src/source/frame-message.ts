@@ -24,7 +24,7 @@ const failureCopy: Record<ReplayFailureReason, string> = {
   'parse-failed': "Couldn't read this replay.",
   expired: 'This replay is no longer available.',
   'no-timeline': "This match can't be played back.",
-  'no-art': 'Only ranked games can be played back.',
+  'no-art': "This match isn't drawn.",
   'art-failed': "Couldn't draw this match.",
 }
 

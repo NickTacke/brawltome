@@ -7,8 +7,8 @@ import type { JobFailureCode } from './jobs'
 import type { ReplayFile } from './replay-files'
 import { trackReplayFile } from './replay-files'
 
-// a replay api client's parse. the file is stored like an upload and played by the same worker. a ranked game
-// becomes a BrawlTome match, and so does any game a player uploads too; the rest is kept as an extract, which
+// a replay api client's parse. the file is stored like an upload and played by the same worker. a ranked or
+// unranked game becomes a BrawlTome match, and so does any game a player uploads too; the rest is kept as an extract, which
 // nobody but a holder of the file can ask for, for 7 days after the last request
 
 export type ExtractState =

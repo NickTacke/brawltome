@@ -192,6 +192,9 @@ const searchWordsSchema = z
 // cursor
 export const matchListInputSchema = matchPageInputSchema.extend({ q: searchWordsSchema.optional() })
 
+// everyone's matches come without the unranked ones unless asked for. it goes with the cursor too
+export const recentMatchesInputSchema = matchListInputSchema.extend({ unranked: z.literal('shown').optional() })
+
 // how a player has done in their uploaded matches, all of them, not just the page shown. a draw counts as a game
 // but neither a win nor a loss
 const matchRecordSchema = z
@@ -305,6 +308,7 @@ export type RecentMatchesContract = z.infer<typeof recentMatchesSchema>
 export type MatchListQueue = (typeof matchListQueues)[number]
 export type MatchPageInput = z.infer<typeof matchPageInputSchema>
 export type MatchListInput = z.infer<typeof matchListInputSchema>
+export type RecentMatchesInput = z.infer<typeof recentMatchesInputSchema>
 export type MatchStringContract = z.infer<typeof matchStringSchema>
 export type MyMatchesContract = z.infer<typeof myMatchesSchema>
 export type MyReplayContract = z.infer<typeof myReplaySchema>

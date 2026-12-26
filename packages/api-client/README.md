@@ -103,7 +103,7 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | `parse-failed` | the file couldn't be read |
 | `expired` | the data was deleted, see [Limits](#limits) |
 | `no-timeline` | no timeline was recorded, as in a custom room read by an older parser |
-| `no-art` | BrawlTome draws only ranked games |
+| `no-art` | BrawlTome draws only ranked and unranked games |
 | `art-failed` | the match couldn't be drawn; it may work the next day |
 
 Within one process the client keeps the match of the last 200 replays it read, so a poll while the art is drawn
@@ -118,8 +118,9 @@ for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeAp
 
 ## Private replays
 
-A ranked replay you upload becomes a public match on BrawlTome with the file to download, from patch 10.09 on also on
-its players' profiles. Unranked and custom ones never do. To keep a ranked one off BrawlTome, send it as `private`:
+A ranked or unranked replay you upload becomes a public match on BrawlTome with the file to download, from patch 10.09 on
+also on its players' profiles. Custom rooms never do. When a player asks to keep theirs off BrawlTome, send it as
+`private`:
 
 ```ts
 const { id } = await brawltome.uploadReplay(file, { visibility: 'private' })
@@ -129,7 +130,8 @@ await brawltome.setVisibility(id, 'public')
 ```
 
 All your own calls work the same for a private replay, `getReplay` and its art too. `setVisibility` also hides
-replays you sent before, and doesn't count as an upload.
+replays you sent before, and doesn't count as an upload. `private` is about what BrawlTome shows, it doesn't protect the
+data.
 
 It covers the file, not the game: the match still shows on BrawlTome when a player uploads the same file there, when
 another site sent it as `public`, or when an opponent uploads their own recording.
@@ -225,7 +227,7 @@ are null on Wednesday until BrawlTome has counted them, so read those on Thursda
 | `waitForParse(id, { intervalMs?, timeoutMs?, signal? })` | the parse once it's `done`, `failed` or `expired` |
 | `getData(id)` | `ReplayData`: players and end-of-match stats |
 | `getTimeline(id)` | `ReplayTimeline`: every step of the players and game objects |
-| `getArt(id)` | `ReplayArt`: where the match's art is. The first call for a ranked match starts the drawing; `art` on its `done` parse is null while nobody asked for it |
+| `getArt(id)` | `ReplayArt`: where the match's art is. The first call for a ranked or unranked match starts the drawing; `art` on its `done` parse is null while nobody asked for it |
 | `getReplay(id)` | `Replay`: `parsing`, `drawing`, `ready` or `failed` |
 | `waitForReplay(id, { intervalMs?, timeoutMs?, signal? })` | the replay once it's `ready` or `failed` |
 
@@ -321,11 +323,11 @@ try {
 - 100 requests per 15 minutes\* and 100 uploads a day\*, all your keys together. Uploads reset at 00:00 UTC.
 - At most 50 replays pending at once, and 2 MiB a file.
 - Uploading a file again on the same day returns the same replay and doesn't count toward the daily limit.
-- Ranked replays are kept 30 days after the last read, and 90 days after somebody watched them. After that,
+- Ranked and unranked replays are kept 30 days after the last read, and 90 days after somebody watched them. After that,
   `getParse`, `waitForParse`, `getReplay` and `waitForReplay` have the file parsed again, which counts as an upload.
   `getData`, `getTimeline` and `getArt` throw `NOT_DONE` until it is. Once BrawlTome no longer runs their patch, or while
   your daily limit is used up, the parse is `expired`.
-- Unranked and custom replays are kept 7 days after the last upload, then the parse is `expired` and the file can be
+- Custom replays are kept 7 days after the last upload, then the parse is `expired` and the file can be
   uploaded again.
 
 \* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).

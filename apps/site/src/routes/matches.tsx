@@ -12,11 +12,12 @@ const searchSchema = z.object({
   list: z.enum(['yours', 'everyone', 'older']).optional().catch(undefined),
   queue: z.enum(listQueues).optional().catch(undefined),
   q: z.unknown().transform(textInAddress).optional(),
+  unranked: z.literal('shown').optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/matches')({
   validateSearch: searchSchema,
-  loaderDeps: ({ search: { queue, q } }) => ({ queue, q }),
+  loaderDeps: ({ search: { queue, q, unranked } }) => ({ queue, q, unranked }),
   loader: ({ deps }) => loadForVisitor(getMatchesPage({ data: deps })),
   head: () => ({ meta: [{ title: 'Matches | BrawlTome' }] }),
   // the page lists one visitor's uploads, so no cache may keep it

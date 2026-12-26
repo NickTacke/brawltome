@@ -19,7 +19,7 @@ import { sessionHeaders } from './session-headers'
 export type MatchListOptions = ListFilter & { cursor?: string | undefined }
 
 // a session's record is only told once all of its matches are loaded, so the page asks for as many as it may
-function pagePath(path: string, { cursor, queue, q }: MatchListOptions): string {
+function pagePath(path: string, { cursor, queue, q, unranked }: MatchListOptions): string {
   const query = new URLSearchParams({ limit: String(MAX_MATCHES_PER_PAGE) })
 
   if (cursor) {
@@ -32,6 +32,10 @@ function pagePath(path: string, { cursor, queue, q }: MatchListOptions): string 
 
   if (q) {
     query.set('q', q)
+  }
+
+  if (unranked) {
+    query.set('unranked', unranked)
   }
 
   return `${path}?${query}`

@@ -75,10 +75,10 @@ const options = {
 ```ts
 'parse-failed' // the file couldn't be read
 'patch-not-supported' // from before patch 8.03, or too new for the parser yet
-'no-art' // not a ranked game, so it isn't drawn
+'no-art' // not a ranked or unranked game, so it isn't drawn
 'no-timeline' // none was recorded, as in a custom room read by an older parser
 'art-failed' // drawing the match failed
-'expired' // deleted: 7 days after the upload, or if ranked once its patch is gone
+'expired' // deleted: once its patch is gone, or 7 days after the upload for a custom room
 ```
 
 ---

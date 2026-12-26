@@ -72,7 +72,21 @@ describe('sessions', () => {
     const drawn = matchOf('a', afterNoon(0), [playerOf(1, 1, false, { brawlhallaId: you }), playerOf(2, 2, false)])
     const matches = [ownMatch('d', 10, true), ownMatch('c', 5, false), ownMatch('b', 1, true), drawn]
 
-    expect(recordOf(matches, you)).toEqual({ wins: 2, losses: 1 })
+    expect(recordOf(matches, you)).toEqual({ wins: 2, losses: 1, unranked: 0 })
+  })
+
+  test('the record says how many unranked matches it leaves out', () => {
+    const unranked = ownMatch('a', 0, true, { queue: 'unranked', isRanked: false })
+    const matches = [ownMatch('c', 10, false), ownMatch('b', 5, true), unranked]
+
+    expect(recordOf(matches, you)).toEqual({ wins: 1, losses: 1, unranked: 1 })
+  })
+
+  test('there is no record over fewer than two matches that count', () => {
+    const unranked = ownMatch('a', 0, true, { queue: 'unranked', isRanked: false })
+
+    expect(recordOf([ownMatch('b', 5, false), unranked], you)).toBeNull()
+    expect(recordOf([unranked, unranked], you)).toBeNull()
   })
 })
 

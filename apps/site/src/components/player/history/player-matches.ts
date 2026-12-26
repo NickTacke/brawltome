@@ -43,12 +43,17 @@ export function playerMatches(
   })
 }
 
-function isRankedBetween(sideSize: number, { line }: PlayerMatch): boolean {
-  return line.match.isRanked && line.view.kind === 'versus' && line.lead.length === sideSize
+function hasSidesOf(size: number, { line }: PlayerMatch): boolean {
+  return line.view.kind === 'versus' && line.lead.length === size
 }
 
+function isRankedBetween(sideSize: number, match: PlayerMatch): boolean {
+  return match.line.match.isRanked && hasSidesOf(sideSize, match)
+}
+
+// unranked has no graph of its own, so its matches stand with the ranked ones of as many players
 function isInMode(match: PlayerMatch, mode: ChartMode): boolean {
-  return isRankedBetween(mode === '1v1' ? 1 : 2, match)
+  return !match.line.match.isCustom && hasSidesOf(mode === '1v1' ? 1 : 2, match)
 }
 
 // later pages don't change this, or a list would get shorter while it loads more

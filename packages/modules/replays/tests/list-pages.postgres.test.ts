@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import type { MatchListQueue, MatchPageInput } from '@brawltome/contracts'
+import type { MatchListQueue, MatchPageInput, RecentMatchesInput } from '@brawltome/contracts'
 import { matchSummarySchema, playerMatchesSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
@@ -28,6 +28,7 @@ type StoredMatch = {
 }
 
 const duel = [0, 0]
+const trios = { teams: [1, 1, 1, 2, 2, 2], hasTeams: true }
 const doubles = { teams: [1, 1, 2, 2], hasTeams: true }
 
 describe.skipIf(!connectionString)('pages of matches', () => {
@@ -54,6 +55,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     gameQueue = null,
     botSlots = [],
   }: StoredMatch = {}) {
+    const isCustom = gameQueue === null || gameQueue === 'custom'
     const { digest } = fakeReplay()
     const id = randomUUID()
 
@@ -63,7 +65,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
       INSERT INTO replays.matches (id, digest, candidate_key, patch, format, build, map_id, map_name, mode_name, queue,
         is_ranked, is_custom, has_teams, has_team_damage, stocks, duration_ms, is_reliable, failed_checks, unchecked,
         parsed_at, played_at, listed_at)
-      VALUES (${id}, ${digest}, 'key', '11.02', 1, 'dev-1', 1, 'Map', 'Stock', ${gameQueue}, false, ${gameQueue === null},
+      VALUES (${id}, ${digest}, 'key', '11.02', 1, 'dev-1', 1, 'Map', 'Stock', ${gameQueue}, ${gameQueue === 'ranked'}, ${isCustom},
         ${hasTeams}, false, 3, 180000, true, '[]', '[]', ${parsedAt}, ${playedAt},
         ${listedAt})
     `
@@ -87,7 +89,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
 
   const lists = () => ({ sql: database.sql, mapPictures: async () => new Map<string, string>() })
   const yours = (input: Partial<MatchPageInput> = {}) => listPlayerMatches(lists(), you, { limit: 20, ...input })
-  const everyones = (input: Partial<MatchPageInput> = {}) => listRecentMatches(lists(), { limit: 20, ...input })
+  const everyones = (input: Partial<RecentMatchesInput> = {}) => listRecentMatches(lists(), { limit: 20, ...input })
   const idsOf = (page: MatchPage) => page.matches.map((match) => match.id)
 
   // every page of a list, one after the other
@@ -133,6 +135,33 @@ describe.skipIf(!connectionString)('pages of matches', () => {
       expect(await inQueue(list, 'ffa')).toEqual([four, threeTeams].sort())
       expect(await inQueue(list)).toEqual([custom, ranked, teams, four, threeTeams, threes, threeOnOne].sort())
     }
+  })
+
+  test('everyone’s list has unranked matches only when asked for, a player’s own always', async () => {
+    const ranked = await stored({ gameQueue: 'ranked' })
+    const unranked = await stored({ gameQueue: 'unranked' })
+    const other = await stored({ ...trios, gameQueue: 'other' })
+    const custom = await stored({ gameQueue: 'custom' })
+    const sorted = (page: MatchPage) => idsOf(page).sort()
+
+    expect(sorted(await everyones())).toEqual([ranked, custom].sort())
+    expect(sorted(await everyones({ unranked: 'shown' }))).toEqual([ranked, unranked, other, custom].sort())
+    expect(sorted(await yours())).toEqual([ranked, unranked, other, custom].sort())
+  })
+
+  test('everyone’s free for alls come without asking for unranked, as none is ranked', async () => {
+    const casual = await stored({ teams: [0, 0, 0, 0], gameQueue: 'other' })
+
+    expect(idsOf(await everyones({ queue: 'ffa' }))).toEqual([casual])
+    expect(idsOf(await everyones())).toEqual([])
+  })
+
+  test('a record counts unranked matches apart', async () => {
+    await stored({ gameQueue: 'ranked' })
+    await stored({ gameQueue: 'unranked' })
+    await stored({ gameQueue: 'other' })
+
+    expect(await readMatchRecord(database.sql, you)).toMatchObject({ games: 3, wins: 1, unranked: 2 })
   })
 
   test('the pages of a queue go on where the last one ended', async () => {

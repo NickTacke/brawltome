@@ -137,6 +137,12 @@ export type LineMatch = {
   firstKoStep: number | null
 }
 
+// a game whose sides were matched, which the replay api's matches on BrawlTome are. whatever isn't ranked is unranked to
+// players, also what the game calls `other`: free for all, 3v3 and the brawl of the week
+export function isMatchmade(match: Pick<LineMatch, 'isCustom'>): boolean {
+  return !match.isCustom
+}
+
 export type FailedLine = { played: false; exit: number }
 
 export type PlayedLine = {

@@ -14,7 +14,8 @@ type FoundListProps = {
 
 // the visitor's own matches a search found. they are from many evenings, so they stand as one run
 export function FoundList({ matches, found, yourId, now }: FoundListProps) {
-  const { games, wins, draws } = found
+  const { games, wins, draws, unranked = 0 } = found
+  const counted = games - unranked
   const agoMarks = agoMarksOf(matches, now)
 
   return (
@@ -22,7 +23,7 @@ export function FoundList({ matches, found, yourId, now }: FoundListProps) {
       id="found-matches"
       title={games === 1 ? '1 match' : `${games} matches`}
       // one match has its result on its own line
-      record={games === 1 ? null : { wins, losses: games - wins - draws }}
+      record={counted < 2 ? null : { wins, losses: counted - wins - draws, unranked }}
     >
       <ul>
         {matches.map((match, place) => (

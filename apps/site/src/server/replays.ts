@@ -13,6 +13,7 @@ import { currentWriteRequest } from './write-request'
 const filterShape = {
   queue: z.enum(matchListQueues).optional(),
   q: z.string().max(MAX_SEARCH_LENGTH).optional(),
+  unranked: z.literal('shown').optional(),
 } satisfies Record<keyof ListFilter, z.ZodType>
 
 const listOptionsSchema = z.object(filterShape)

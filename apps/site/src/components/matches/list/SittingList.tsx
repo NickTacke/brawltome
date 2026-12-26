@@ -21,8 +21,7 @@ function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps
     return null
   }
 
-  // one match has its result on its own line
-  const record = isWhole && matches.length > 1 ? recordOf(matches, lead.brawlhallaId) : null
+  const record = isWhole ? recordOf(matches, lead.brawlhallaId) : null
   const shown = isLong && !isOpen ? matches.slice(0, foldedTo) : matches
 
   return (

@@ -21,7 +21,7 @@ The `replays` schema, made by `migrations/`. The main tables:
   on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
   waiting for.
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
-  a ranked game the replay API sent, which has no upload.
+  a ranked or unranked game the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
   played and the time it is listed by. `match_players.skin_id` is the skin a player wore, by the game's id, and
@@ -55,7 +55,7 @@ the pack, or the manifest of art drawn before packs. `createMatchArt` (`match-ar
 api's `/match-art` route, and `artAddressesOf` gives the addresses for both kinds.
 
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
-(or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
+(or an operator) waits on it, or if the replay API waits on a ranked or unranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
 
 A replay from before patch 10.09 names its players without their ids, so nothing tells who played in it. Any upload of
@@ -110,8 +110,10 @@ minutes can't use them all up. A line the bucket doesn't give counts as one. Any
 
 ## The replay API
 
-Takes a replay from whoever has an API key and gives back the parsed match. A ranked game sent here becomes a public
-BrawlTome match with no uploader, unless its sender keeps it private; anything else is never published. The sites read
+Takes a replay from whoever has an API key and gives back the parsed match. A ranked or unranked game sent here
+becomes a public BrawlTome match with no uploader, unless its sender keeps it private; a custom room is never published
+(`isMatchmade` in `domain/line.ts`). Unranked is every game that is neither ranked nor custom, so free for all too. Everyone's match list leaves unranked out unless it is
+asked for. The sites read
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
@@ -143,7 +145,7 @@ after the key is checked.
   sent per UTC day, by this client and, for a public one, by all of them) and the pending cap (50 files waiting on
   their parse). The limits are checked again under api-keys' lock on the client, in the transaction that records the
   parse and queues the file with `queueExtract`.
-- `GET /v1/replays/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a ranked parse
+- `GET /v1/replays/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a ranked or unranked parse
   whose match gave up its data has the file parsed again, so it is `queued`. That counts as a file sent today, and past
   the client's limits it stays `expired`. A done parse carries its `art` too, from `peekParseArt`: null while nobody has
   asked for the art of a match that can have some. `getReplay` in `@brawltome/api-client` answers a null by reading the
@@ -156,7 +158,7 @@ after the key is checked.
 - `GET /v1/replays/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
   served like the data. A custom room read by an older parser has none (`NO_TIMELINE`).
 - `GET /v1/replays/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
-  is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked game is; a
+  is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked and unranked game is; a
   file that is no match answers `none` with no addresses. The first read of a match's art queues its export. Sending a
   file again queues no new export.
 

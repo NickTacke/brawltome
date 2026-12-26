@@ -221,7 +221,7 @@ export type ReplayEnding = (typeof replayEndings)[number]
 const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
 
 // where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
-// every ranked game is. its export starts when somebody first asks for it
+// every ranked and unranked game is. its export starts when somebody first asks for it
 export const replayArtSchema = z
   .object({
     state: z
@@ -248,7 +248,9 @@ export const replayVisibilities = ['public', 'private'] as const
 
 const replayVisibilitySchema = z
   .enum(replayVisibilities)
-  .describe('`private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same')
+  .describe(
+    '`private`: BrawlTome shows the match on none of its own pages, for when a player asks. Your own calls answer the same',
+  )
 
 // one file a site sent. patch, build and isReliable are set once it's done, failure once it failed. expired: its
 // data was deleted because nobody read or sent it for a while; sending the file again parses it again

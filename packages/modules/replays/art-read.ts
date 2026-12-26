@@ -90,7 +90,7 @@ export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<M
 }
 
 // asks for a parse's art, so it is queued unless it was before. a parse has art once its file is a BrawlTome match,
-// which every ranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
+// which every ranked and unranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
 // process without an art bucket serves nothing, whatever the match row says
 export async function readParseArt(
   deps: ArtReadDeps,
