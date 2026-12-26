@@ -96,18 +96,42 @@ describe('the moments of a match', () => {
   test('are followed by the clock: the last one begun, and the hits of it that have landed', () => {
     const own = [momentOf(0, 1000, [0, 400]), momentOf(1, 5000, [0])]
 
-    expect(progressAt(own, 500)).toEqual({ index: -1, landed: 0 })
-    expect(progressAt(own, 1100)).toEqual({ index: 0, landed: 1 })
-    expect(progressAt(own, 3000)).toEqual({ index: 0, landed: 2 })
-    expect(progressAt(own, 5000)).toEqual({ index: 1, landed: 1 })
+    expect(progressAt(own, 500)).toEqual({ index: -1, landed: new Map() })
+    expect(progressAt(own, 1100)).toEqual({ index: 0, landed: new Map([[0, 1]]) })
+    expect(progressAt(own, 3000)).toEqual({ index: 0, landed: new Map([[0, 2]]) })
+    expect(progressAt(own, 5000)).toEqual({ index: 1, landed: new Map([[1, 1]]) })
   })
 
   test('stay on the one the replay halts after, though another has begun', () => {
     const own = [momentOf(0, 1000, [0, 400]), momentOf(1, 1300, [0])]
 
-    expect(progressAt(own, 1900)).toEqual({ index: 1, landed: 1 })
-    expect(progressAt(own, 1900, 0)).toEqual({ index: 0, landed: 2 })
-    expect(progressAt(own, 500, 1)).toEqual({ index: -1, landed: 0 })
+    expect(progressAt(own, 1900)).toEqual({ index: 1, landed: new Map([[1, 1]]) })
+    expect(progressAt(own, 1900, 0)).toEqual({ index: 0, landed: new Map([[0, 2]]) })
+    expect(progressAt(own, 500, 1)).toEqual({ index: -1, landed: new Map() })
+  })
+
+  test('go on being played while another fight begins', () => {
+    const own = [momentOf(0, 1000, [0, 1500]), momentOf(1, 1300, [0])]
+    const playedAt = (timeMs: number) => [...progressAt(own, timeMs).landed]
+
+    expect(playedAt(1400)).toEqual([
+      [0, 1],
+      [1, 1],
+    ])
+    expect(playedAt(2400)).toEqual([
+      [0, 1],
+      [1, 1],
+    ])
+    expect(playedAt(2600)).toEqual([[1, 1]])
+  })
+
+  test('are seen when the next begins a frame later or on the same hit', () => {
+    const own = [momentOf(0, 1000, [0]), momentOf(1, 1000, [0]), momentOf(2, 1033, [0])]
+    const playedAt = (timeMs: number) => [...progressAt(own, timeMs).landed.keys()]
+
+    expect(playedAt(1000)).toEqual([0, 1])
+    expect(playedAt(1500)).toEqual([0, 1, 2])
+    expect(playedAt(1700)).toEqual([2])
   })
 
   test('are kept by player and by KO', () => {
