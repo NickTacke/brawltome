@@ -202,6 +202,8 @@ const matchRecordSchema = z
     games: z.number().int().nonnegative(),
     wins: z.number().int().nonnegative(),
     draws: z.number().int().nonnegative(),
+    // the games among them in neither count
+    unranked: z.number().int().nonnegative().optional(),
     lastParsedAt: dateTimeSchema.nullable(),
     legends: z.array(
       z
@@ -225,7 +227,7 @@ export const myMatchesSchema = z
     // only on the first page: it covers every match, not just the page
     record: matchRecordSchema.nullable(),
     // only on the first page of a search: what everything it found adds up to, not just the page
-    found: matchRecordSchema.pick({ games: true, wins: true, draws: true }).optional(),
+    found: matchRecordSchema.pick({ games: true, wins: true, draws: true, unranked: true }).optional(),
     matches: z.array(matchSummarySchema),
     nextCursor: z.string().nullable(),
   })

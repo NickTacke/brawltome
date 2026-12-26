@@ -110,8 +110,8 @@ minutes can't use them all up. A line the bucket doesn't give counts as one. Any
 ## The replay API
 
 Takes a replay from whoever has an API key and gives back the parsed match. A ranked or unranked game sent here
-becomes a public BrawlTome match with no uploader, unless its sender keeps it private; a custom room or a game of another
-queue is never published (`isMatchmade` in `domain/line.ts`). Everyone's match list leaves unranked out unless it is
+becomes a public BrawlTome match with no uploader, unless its sender keeps it private; a custom room is never published
+(`isMatchmade` in `domain/line.ts`). Unranked is every game that is neither ranked nor custom, so free for all too. Everyone's match list leaves unranked out unless it is
 asked for. The sites read
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.

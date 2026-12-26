@@ -53,7 +53,7 @@ export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
 
 // what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for a
-// ranked game. an extract: a replay api parse waits on a game outside ranked. nothing: neither
+// ranked or unranked game. an extract: a replay api parse waits on a custom room. nothing: neither
 type Kept = 'match' | 'extract' | 'nothing' | 'lease-lost'
 
 // bh-native's exit codes for a replay it couldn't play

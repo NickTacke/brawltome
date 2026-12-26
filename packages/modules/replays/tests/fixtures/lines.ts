@@ -11,8 +11,10 @@ export type FakeLineOptions = {
   seconds?: number
   firstKoStep?: number
   isReliable?: boolean
-  // matchmaking records a timeline, a custom room doesn't. other is a queue such as brawl of the week
+  // other is free for all, 3v3 and the brawl of the week
   queue?: 'ranked' | 'unranked' | 'other' | 'custom'
+  // matchmaking records one, and a custom room doesn't unless told
+  hasTimeline?: boolean
   // a timed match, whose stats dump scores each player; stock dumps have no score
   timed?: boolean
 }
@@ -113,23 +115,24 @@ export function makeLine(options: FakeLineOptions = {}): string {
     })),
   }
 
-  const timeline =
-    queue === 'custom'
-      ? undefined
-      : {
-          stepMs: 16,
-          startStep: 375,
-          endStep: 4343,
-          events: [
-            { step: 579, type: 'hit', attacker: 2, target: 1, move: 'AxeSide', weapon: 'Axe', damage: 9.7, x: 1, y: 2 },
-            { step: options.firstKoStep ?? 1328, type: 'ko', player: 1, killer: 2, damage: 83.04 },
-          ],
-          state: Object.fromEntries(players.map((player) => [player.slot, standingState])),
-          positions: {
-            every: 4,
-            ...Object.fromEntries(players.map((player) => [player.slot, { from: 375, x: [0], y: [0] }])),
-          },
-        }
+  const hasTimeline = options.hasTimeline ?? queue !== 'custom'
+
+  const timeline = !hasTimeline
+    ? undefined
+    : {
+        stepMs: 16,
+        startStep: 375,
+        endStep: 4343,
+        events: [
+          { step: 579, type: 'hit', attacker: 2, target: 1, move: 'AxeSide', weapon: 'Axe', damage: 9.7, x: 1, y: 2 },
+          { step: options.firstKoStep ?? 1328, type: 'ko', player: 1, killer: 2, damage: 83.04 },
+        ],
+        state: Object.fromEntries(players.map((player) => [player.slot, standingState])),
+        positions: {
+          every: 4,
+          ...Object.fromEntries(players.map((player) => [player.slot, { from: 375, x: [0], y: [0] }])),
+        },
+      }
 
   const isReliable = options.isReliable ?? true
 

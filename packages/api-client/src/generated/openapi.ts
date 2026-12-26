@@ -220,7 +220,7 @@ export interface paths {
         head?: never;
         /**
          * Hide or show a replay
-         * @description `private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever sent, and doesn't count as an upload.
+         * @description `private` takes the match off BrawlTome, `public` puts it back. Works for any replay you ever sent, and doesn't count as an upload.
          */
         patch: operations["replays.setVisibility"];
         trace?: never;
