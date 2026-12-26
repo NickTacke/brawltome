@@ -1,10 +1,12 @@
-import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { Sql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstPatchArt } from './art-queue'
+import { queueReparses } from './build-rereads'
 import { comparePatchesNewestFirst } from './domain/patches'
 import type { ReplaysDeps, WorkerReport } from './model'
 
-// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a new
-// patch queues its warm and predraw jobs and a new art format re-exports the matches drawn in another
+// a build never seen before queues a re-parse of every match whose file and line are kept, or only of those an operator
+// registered it for (build-rereads.ts). with an art bucket, a new patch queues its warm and predraw jobs and a new art
+// format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
@@ -77,17 +79,4 @@ async function noteBuild(sql: Sql, build: string): Promise<void> {
       await queueReparses(transaction, build)
     }
   })
-}
-
-// patch by patch, as the worker loads a game anew for each change of old patch, and jobs go in the order they came
-async function queueReparses(transaction: TransactionSql, build: string): Promise<void> {
-  await transaction`
-    INSERT INTO replays.jobs (digest, kind)
-    SELECT match.digest, 'reparse'
-    FROM replays.matches AS match
-    JOIN replays.replay_files AS file ON file.digest = match.digest
-    WHERE file.deleted_at IS NULL AND match.build <> ${build} AND match.timeline_key IS NOT NULL
-    ORDER BY file.patch, file.digest
-    ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
-  `
 }
