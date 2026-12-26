@@ -111,8 +111,8 @@ async function failExhaustedJobs(sql: Sql): Promise<void> {
   }
 }
 
-// a new build queues a re-parse of every match, and an old patch's play one at a time. the worker would hold them all
-// and an upload of an old replay would come last, so they stay here while it has old replays waiting
+// a new build can queue a re-parse of every match, and an old patch's play one at a time. the worker would hold them
+// all and an upload of an old replay would come last, so they stay here while it has old replays waiting
 async function takeNextJob(
   sql: Sql,
   { build, busyPatches = [] }: WorkerReport,

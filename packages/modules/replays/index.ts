@@ -21,6 +21,7 @@ import { indexFileArrivals } from './migrations/0016-index-file-arrivals'
 import { moveClientTables } from './migrations/0017-move-client-tables'
 import { addSkinId } from './migrations/0018-add-skin-id'
 import { addStartingStocks } from './migrations/0019-add-starting-stocks'
+import { addBuildRereads } from './migrations/0020-add-build-rereads'
 import { createReplayApi } from './migrations/replay-api/0001-create-replay-api'
 import { addParses } from './migrations/replay-api/0002-add-parses'
 import { addClientRequestLimits } from './migrations/replay-api/0003-add-client-request-limits'
@@ -90,6 +91,7 @@ const migrations = [
   moveClientTables,
   addSkinId,
   addStartingStocks,
+  addBuildRereads,
 ] as const
 
 export const replaysModule = {

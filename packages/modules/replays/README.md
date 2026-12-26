@@ -34,6 +34,8 @@ The `replays` schema, made by `migrations/`. The main tables:
   BrawlTome uses on its own pages, like the match in the docs (`keepMatch`).
 - `worker_reports`: the patches the worker plays, those it loads from its library included. A patch's replay files are
   kept while it is reported (`file-cleanup.ts`).
+- `builds`, `build_rereads`: the bh-native builds the worker reported, and which matches an operator wants a new one to
+  read again (`build-rereads.ts`).
 - `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
@@ -186,6 +188,30 @@ api-keys. `set-limits` changes either one of a site with a live key and keeps th
 owner only, and prints the path, never the key. Hand it over with `pbcopy < <file>`, then delete the file. To give a
 site a new key, revoke the old one and create again under the same name: the site stays the same client, so its ids go
 on working and it can still hide what it sent.
+
+## A new bh-native build
+
+The first time the worker reports a build, every match whose file and line are kept is read again, and drawn again if
+its art was asked for before. To read fewer, register the build before the worker starts on it:
+
+```bash
+DATABASE_URL=... bun run replay-build --build <build> --reread incomplete
+```
+
+The build is the name of its folder on the replay VM, such as `main-ac171e9-pgo`. `incomplete` reads the matches without
+a timeline and those that failed a check, `none` reads nothing, and `all` is what a build does that nobody registered.
+Skipped matches keep the line of their old build until a later build reads every match.
+
+Registering a build again changes its scope until the worker first reports it. After that it is refused, also when the
+worker went back to an older build in between: what a build reads again is settled once. A misspelt build registers too,
+so compare it with the newest build the command prints.
+
+In production the command runs in an api container:
+
+```bash
+docker exec <api container> sh -c \
+  'DATABASE_URL="$(cat /run/secrets/runtime_database_url)" bun run replay-build --build <build> --reread incomplete'
+```
 
 ## What it exposes
 
