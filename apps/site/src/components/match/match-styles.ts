@@ -1,5 +1,6 @@
-// one colour per slot, checked for colour blindness against the page background
-const slotColours = ['#3987e5', '#d95926', '#199e70', '#c98500', '#cfb2dd', '#96cc79', '#a169a7', '#23d6ac']
+// one colour per slot, each dark enough for white to read on it, and checked for colour blindness against the page
+// background and against each other
+const slotColours = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d94fc9', '#7f52c4', '#a169a7', '#37816d']
 
 export function slotColour(slot: number): string {
   return slotColours[(slot - 1) % slotColours.length] ?? '#3987e5'
