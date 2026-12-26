@@ -1,10 +1,20 @@
-import type { Match, OverlayFrame, Overlays, PlayerInfo, StillOptions, ViewerArt } from '@brawltome/match-drawing'
+import type {
+  Match,
+  OverlayFrame,
+  Overlays,
+  PlayerInfo,
+  ShownOverlays,
+  StillOptions,
+  ViewerArt,
+} from '@brawltome/match-drawing'
 import {
   cameraFor,
   drawStill,
   overlaysWith,
+  prefersStill,
   prepareMatch,
   reportError,
+  sidekicksFor,
   stockPaths,
   withPlayers,
 } from '@brawltome/match-drawing'
@@ -86,8 +96,9 @@ export type ViewOptions = {
   trailSteps?: number
   // draws over everything each frame, in level units
   drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
-  // gives drawOverlay a switch under this name in the View menu, off until the viewer turns it on or `defaultOn`
-  overlaySwitch?: { label: string; defaultOn?: boolean }
+  // gives drawOverlay a switch under this name in the View menu, off until the viewer turns it on or `defaultOn`.
+  // onChange hears each turn
+  overlaySwitch?: { label: string; defaultOn?: boolean; onChange?: (isOn: boolean) => void }
   // the control bar under the stage
   controls?: boolean
   // the seek line in the control bar. false leaves it out, for a page with a timeline of its own under it, and an
@@ -287,7 +298,12 @@ function usePageOverlay({ drawOverlay, overlaySwitch }: ViewOptions): PageOverla
     return undefined
   }
 
-  return { label: overlaySwitch.label, isOn: chosen ?? overlaySwitch.defaultOn ?? false, onChange: setChosen }
+  const onChange = (isOn: boolean) => {
+    setChosen(isOn)
+    overlaySwitch.onChange?.(isOn)
+  }
+
+  return { label: overlaySwitch.label, isOn: chosen ?? overlaySwitch.defaultOn ?? false, onChange }
 }
 
 function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
@@ -487,6 +503,17 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const playbackRef = useLatest(playback)
   const timelineRef = useLatest(match.timeline)
 
+  // read once, as a computed style is slow to read every frame
+  const stageFontRef = useRef<string | null>(null)
+
+  const stageFont = () => {
+    if (!stageFontRef.current && canvasRef.current) {
+      stageFontRef.current = getComputedStyle(canvasRef.current).fontFamily
+    }
+
+    return stageFontRef.current ?? undefined
+  }
+
   const stillRef = useLatest((canvas: HTMLCanvasElement, options: StillOptions) => {
     const cameraView = cameraTrack.at(options.step) ?? match.bounds
     const onError = (error: Error) => reportError(props.onError, error)
@@ -498,7 +525,17 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     // art that plays a match may show an earlier pose while a sheet is on its way, which a picture mustn't
     const art = shown.drawn.forStills ?? shown.drawn
 
-    const isWhole = drawStill(canvas, { match, art, cameraView, onError }, options)
+    const over: ShownOverlays = {
+      overlays,
+      paths,
+      trailSteps,
+      drawOverlay,
+      sidekicks: overlays.sidekicks ? sidekicksFor(match, cameraTrack, overlays.stage) : undefined,
+      isShaking: overlays.shake && options.isMoving === true && !prefersStill(),
+      fontFamily: stageFont(),
+    }
+
+    const isWhole = drawStill(canvas, { match, art, cameraView, onError, shown: over }, options)
 
     if (options.isMoving) {
       return isWhole

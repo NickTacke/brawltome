@@ -159,7 +159,7 @@ them.
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units. `frame.drawPlayer(slot, step, { opacity, hasTint })` draws a player as they were at any step |
-| `overlaySwitch` | `{ label, defaultOn? }` | | gives `drawOverlay` a switch in the View menu, under `label`. It starts off unless `defaultOn` is `true`, and with `controls` off it stays as it starts. Without this prop `drawOverlay` always draws |
+| `overlaySwitch` | `{ label, defaultOn?, onChange? }` | | gives `drawOverlay` a switch in the View menu, under `label`. It starts off unless `defaultOn` is `true`, and with `controls` off it stays as it starts. Without this prop `drawOverlay` always draws |
 | `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
 | `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
 
@@ -249,6 +249,7 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 | `showPlayers: false` | the stage alone, for a `drawOverlay` that places the players itself |
 | `showBubbles: false` | no bubble at the edge for a player out of view |
 | `drawOverlay` | as on the viewer, for this picture |
+| `showOverlays: true` | what the View menu has on is drawn over it as on the stage, your `drawOverlay` too. Damage and stocks, KOs and inputs lie over the stage and stay out. Draw a picture that stands still again after `onOverlaysChange` and the `onChange` of `overlaySwitch` |
 | `isMoving: true` | a frame of a clip you play yourself: a slow map or portrait no longer returns `false`, only the match's art does |
 
 ## Saving a video
