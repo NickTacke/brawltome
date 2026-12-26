@@ -13,14 +13,27 @@ export type StillOptions = {
   // false leaves out the bubbles at the edge for players out of view
   showBubbles?: boolean
   drawOverlay?: FrameInput['drawOverlay']
+  // true draws over it what the viewer has switched on for the match, and the page's own drawing if that is on
+  showOverlays?: boolean
   // true for one frame of something that plays on, such as a clip: a map or portrait that is slow never makes it a
   // picture to draw again, since the next frame is drawn anyway
   isMoving?: boolean
 }
 
-type StillSource = Pick<FrameInput, 'match' | 'art' | 'onError'> & { cameraView: Rect }
+// what the viewer draws over the match at the moment
+export type ShownOverlays = Pick<
+  FrameInput,
+  'overlays' | 'paths' | 'trailSteps' | 'sidekicks' | 'isShaking' | 'fontFamily' | 'drawOverlay'
+>
 
-const noOverlays = overlaysWith({ hud: false })
+type StillSource = Pick<FrameInput, 'match' | 'art' | 'onError'> & { cameraView: Rect; shown?: ShownOverlays }
+
+const nothingShown: ShownOverlays = {
+  overlays: overlaysWith({ hud: false }),
+  paths: undefined,
+  trailSteps: 0,
+  drawOverlay: undefined,
+}
 
 // the largest part of a view with the given shape, around the view's middle
 export function cropTo(view: Rect, aspectRatio: number): Rect {
@@ -40,8 +53,10 @@ export function drawStill(canvas: HTMLCanvasElement, source: StillSource, option
   }
 
   const { match, art, onError, cameraView } = source
+  const shown = (options.showOverlays && source.shown) || nothingShown
 
   return drawFrame({
+    ...shown,
     match,
     art,
     onError,
@@ -51,11 +66,8 @@ export function drawStill(canvas: HTMLCanvasElement, source: StillSource, option
     step: options.step,
     view: cropTo(options.view ?? cameraView, width / height),
     pixelRatio: canvas.clientWidth > 0 ? width / canvas.clientWidth : 1,
-    overlays: noOverlays,
     hasPlayers: options.showPlayers,
     hasBubbles: options.showBubbles,
-    trailSteps: 0,
-    paths: undefined,
-    drawOverlay: options.drawOverlay,
+    drawOverlay: options.drawOverlay ?? shown.drawOverlay,
   })
 }

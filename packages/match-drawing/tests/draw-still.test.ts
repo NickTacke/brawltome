@@ -4,6 +4,7 @@ import type { ArtAdapter } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import { cropTo, drawStill } from '../src/draw/draw-still'
 import { prepareMatch } from '../src/match'
+import { overlaysWith } from '../src/overlays'
 import { fakeContext, saveDepthOf, textsOf } from './support/fake-canvas'
 import { viewerTimeline } from './support/fixture'
 
@@ -99,6 +100,29 @@ describe('drawStill', () => {
     drawStill(canvas, source, { step: 150 })
 
     expect(textsOf(context)).toEqual([])
+  })
+
+  test('has the names and the drawing the viewer shows when it asks for them', () => {
+    const { source, canvas, context } = stillOf(() => {})
+    let drawings = 0
+
+    const shown = {
+      overlays: overlaysWith({ names: true }),
+      paths: undefined,
+      trailSteps: 0,
+      drawOverlay: () => {
+        drawings += 1
+      },
+    }
+
+    drawStill(canvas, { ...source, shown }, { step: 150 })
+
+    expect([textsOf(context).length, drawings]).toEqual([0, 0])
+
+    drawStill(canvas, { ...source, shown }, { step: 150, showOverlays: true })
+
+    expect(textsOf(context).length).toBeGreaterThan(0)
+    expect(drawings).toBe(1)
   })
 
   test('leaves the players to an overlay that asks for that', () => {
