@@ -44,6 +44,11 @@ function createFakes(options: FakeOptions = {}) {
 
         return 'transitioned'
       },
+      rejectExpiredInteractiveRefresh: async (operationId) => {
+        calls.push(['reject', operationId])
+
+        return 'transitioned'
+      },
     },
     actorAdmission: {
       hasActorReservation: async (operationId) => (options.reservedRefreshes ?? []).includes(operationId),
@@ -201,7 +206,7 @@ describe('worker planners', () => {
     ])
   })
 
-  test('skips interactive refreshes whose actor reservation has not come through', async () => {
+  test('activates the admitted interactive refreshes and rejects the others', async () => {
     const { dependencies, calls } = createFakes({
       awaitingRefreshes: ['refresh-1', 'refresh-2'],
       reservedRefreshes: ['refresh-2'],
@@ -210,7 +215,11 @@ describe('worker planners', () => {
     const [interactiveAdmissions] = createPlanners(dependencies)
 
     expect(await interactiveAdmissions.tick()).toBe(1)
-    expect(calls).toEqual([['activate', 'refresh-2']])
+
+    expect(calls).toEqual([
+      ['reject', 'refresh-1'],
+      ['activate', 'refresh-2'],
+    ])
   })
 
   test('runs the other planners when one throws, and logs and counts its failure', async () => {

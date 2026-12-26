@@ -4,7 +4,7 @@ import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
 import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
-import { createPlayerRefreshReservations } from '@brawltome/player'
+import { createPlayerRefreshReservations, createRecentlyViewedRefreshes } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { proofTestContract, testAdmission } from '@brawltome/queue/testing'
 import type { LeaderboardPageSource } from '@brawltome/ranking'
@@ -278,6 +278,41 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(1)
     expect((await operations.inspect(reserved.operationId)).operation.status).toBe('pending')
     expect(await readActorUnits()).toBe(1)
+  })
+
+  test('lets go of a player whose request died before it was admitted', async () => {
+    const operations = createTestQueue({ database })
+
+    const admission = createPostgresRequestAdmission(database, {
+      authenticatedIpLimit: 120,
+      sourceLimits: { 'brawlhalla-v0': 180 },
+    })
+
+    const key = `admission-crash:${randomUUID()}`
+
+    const abandoned = await playerRefreshes().reserveInteractivePlayerRefresh({
+      dedupeKey: key,
+      operationKey: key,
+      brawlhallaId: 44,
+      staleSections: ['ranked'],
+      provenance: { source: 'integration-test' },
+      reservationTtlSeconds: 0,
+    })
+
+    if (abandoned.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
+
+    const { enqueueRecentlyViewedRefreshes } = createRecentlyViewedRefreshes(database)
+
+    expect(await enqueueRecentlyViewedRefreshes([44])).toEqual([])
+    expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(0)
+
+    const { operation } = await operations.inspect(abandoned.operationId)
+
+    expect(operation.status).toBe('dead_letter')
+    expect(operation.last_error?.code).toBe('admission_reservation_expired')
+    expect(await enqueueRecentlyViewedRefreshes([44])).toEqual([44])
   })
 
   test('leaves actor-admitted work with a live reservation to its request', async () => {

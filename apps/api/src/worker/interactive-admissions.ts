@@ -1,11 +1,12 @@
 import type { PostgresRefreshOperations } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 
-// activates player and clan refreshes whose actor reservation has come through, across both owners' kinds
+// settles player and clan refreshes whose request died before it finished admitting them. an admitted one still runs.
+// the rest are rejected, because a reservation nobody settles blocks every later refresh of that player or clan
 export async function reconcileInteractiveAdmissions(
   operations: Pick<
     PostgresRefreshOperations,
-    'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh'
+    'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh' | 'rejectExpiredInteractiveRefresh'
   >,
   actorAdmission: Pick<ActorAdmission, 'hasActorReservation'>,
 ): Promise<number> {
@@ -13,6 +14,8 @@ export async function reconcileInteractiveAdmissions(
 
   for (const operationId of await operations.listAwaitingInteractiveRefreshes()) {
     if (!(await actorAdmission.hasActorReservation(operationId))) {
+      await operations.rejectExpiredInteractiveRefresh(operationId)
+
       continue
     }
 
