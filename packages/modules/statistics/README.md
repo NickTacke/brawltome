@@ -38,7 +38,7 @@ A legend's rating is almost never above the player's own, so with everybody from
 least ten games are complete down to 1800. Somebody who drops below 1800 is read once more a day later, and after that
 every six days: those who reach diamond next season can then be compared with this one.
 
-While all jobs together made more than 1,300 calls to V1 in the last five minutes, a run reads nobody.
+While all jobs together made more than 1,500 calls to V1 in the last five minutes, a run reads nobody.
 
 V1 drops out for everybody at once, mostly for less than a minute, and answers 404 or 500 meanwhile. So a failed read is
 tried again for about a minute before it counts. The player then waits a day. After three such failures in a row, at a

@@ -114,7 +114,7 @@ describe('playersDue', () => {
   })
 })
 
-test('V1 is busy above 1,300 calls', () => {
-  expect(isV1Busy(1300)).toBe(false)
-  expect(isV1Busy(1301)).toBe(true)
+test('V1 is busy above 1,500 calls', () => {
+  expect(isV1Busy(1500)).toBe(false)
+  expect(isV1Busy(1501)).toBe(true)
 })

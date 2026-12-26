@@ -23,9 +23,9 @@ const restMs = dayMs
 // to this Elo
 export const legendRatingFloor = legendBoardRatingFloor
 
-// of the 1,800 calls we may make to V1 in five minutes. everything together stayed below this in December 2026, so
-// above it something else needs them more
-const busyV1Calls = 1_300
+// of the 1,800 calls we may make to V1 in five minutes, our last run included. a full run of 120 still fits above it and
+// leaves some for the others. nineteen in twenty times everything together stayed below 1,100 in December 2026
+const busyV1Calls = 1_500
 
 export function isV1Busy(callsInWindow: number): boolean {
   return callsInWindow > busyV1Calls

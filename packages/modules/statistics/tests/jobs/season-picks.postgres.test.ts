@@ -350,7 +350,7 @@ describe('season picks job', () => {
   test('leaves V1 to the others while it is busy', async () => {
     await insertStandings([1])
 
-    const busy = await collect(undefined, thisSeason, sourceAdmission, false, 1301)
+    const busy = await collect(undefined, thisSeason, sourceAdmission, false, 1501)
 
     expect(busy).toMatchObject({ readIds: [], events: ['statistics.season_picks.skipped'], outcome: 'succeeded' })
     expect((await collect()).readIds).toEqual([1])
