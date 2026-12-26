@@ -208,6 +208,35 @@ describe('collectAndPublishLeaderboardGeneration', () => {
     })
   }
 
+  for (const mode of ['1v1', '2v2', 'solo2v2', '3v3'] as const) {
+    test(`reads ${mode} regions to the full depth while nobody is Valhallan`, async () => {
+      const recorder = publicationRecorder()
+
+      await collectAndPublishLeaderboardGeneration({
+        mode,
+        authorization: auth(mode),
+        pageDepth: 3,
+        source: {
+          async fetchPage({ region, page }) {
+            const regionOffset = regionalLeaderboardScopes.indexOf(region) * 100_000
+
+            const rankings = Array.from({ length: 50 }, (_, index) => {
+              const rank = (page - 1) * 50 + index + 1
+
+              return row(region, mode, regionOffset + rank, rank, 2_000 - rank)
+            })
+
+            return { rankings, totalPages: 5 }
+          },
+        },
+        publication: recorder.publication,
+      })
+
+      expect(recorder.regionPublication('EU')?.scopePageDepths).toEqual({ EU: 3 })
+      expect(recorder.boards().get('EU')).toHaveLength(150)
+    })
+  }
+
   test('leaves a visiting player where the source ranks them on a regional board', async () => {
     const recorder = publicationRecorder()
 
