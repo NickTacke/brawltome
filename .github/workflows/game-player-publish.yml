@@ -46,7 +46,7 @@ jobs:
       - name: Check the bundle asks for no private package
         working-directory: packages/game-player
         run: |
-          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/(match-drawing|replay-art)" dist/*.js dist/*.d.ts; then
+          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/" dist/*.js dist/*.d.ts | grep -vE "@brawltome/(game-core|replay-core)(/[a-z]+)?['\"]"; then
             echo "the bundle imports a package that is not published"
             exit 1
           fi
