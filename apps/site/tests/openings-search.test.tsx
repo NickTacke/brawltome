@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { legendAvatarUrl } from '../src/components/guild/legend-avatar-url'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { matchOptionsOf } from '../src/components/match/page/search/match-options'
 import { inReadingOrder, menuSectionsOf } from '../src/components/match/page/search/menu-sections'
@@ -131,6 +132,20 @@ describe('what was found on the timeline', () => {
     const mark = renderToStaticMarkup(<FoundMarks moments={[{ moment, foundMs: 2000 }]} durationMs={10_000} />)
 
     expect(mark).toContain('left:20%;width:30%')
+  })
+
+  test('shows who lost the stock on the line, and who took it over it', () => {
+    const ko = story.kos.find(({ killer, victim }) => killer !== null && killer !== victim)
+    const markup = renderToStaticMarkup(<KoMarks story={{ ...story, kos: ko ? [ko] : [] }} found={null} />)
+    const [face, over] = markup.match(/<img[^>]*>/g) ?? []
+    const artOf = (slot: number | null | undefined) => {
+      const player = story.players.find((each) => each.slot === slot)
+
+      return player ? legendAvatarUrl(player.legendKey, player.skinId) : 'nobody'
+    }
+
+    expect(face).toContain(artOf(ko?.victim))
+    expect(over).toContain(artOf(ko?.killer))
   })
 
   test('takes the faces of the other KOs off the line, and leaves its own where it was', () => {
