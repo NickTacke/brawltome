@@ -14,7 +14,7 @@ import type { MomentClips } from './clips-of'
 import { clipsOfMoments, readMomentClips } from './clips-of'
 import { LessonTitle } from './LessonTitle'
 import type { Lesson } from './lessons'
-import { readLessons } from './lessons'
+import { lessonName, readLessons } from './lessons'
 import type { Life } from './lives'
 import { readLives } from './lives'
 import { MarkFilm } from './MarkFilm'
@@ -89,7 +89,10 @@ function LifeRow({ life, mostDamage, lit, clips, slot, hasTeams, word }: LifeRow
   const rest = stock.damageTaken - damageOf(lost)
 
   return (
-    <div className="grid grid-cols-[10rem_minmax(0,1fr)] items-start gap-x-6 max-lg:grid-cols-1 max-lg:gap-y-3">
+    <div
+      data-set={`${word} ${number}`}
+      className="grid grid-cols-[10rem_minmax(0,1fr)] items-start gap-x-6 max-lg:grid-cols-1 max-lg:gap-y-3"
+    >
       <div>
         <h3 className="text-xl leading-tight font-bold text-strong">
           {word} {number}
@@ -171,6 +174,7 @@ function LessonMark({ lesson, clips, isOn, onPoint, onPin }: LessonMarkProps) {
 
   return (
     <div
+      data-set={lessonName(lesson)}
       className={`flex min-w-0 items-center gap-5 rounded-lg pr-4 transition-colors ${isOn ? 'bg-raised' : 'bg-white/[0.04] hover:bg-white/[0.07]'}`}
       onPointerEnter={() => onPoint(lesson)}
       onPointerLeave={() => onPoint(null)}

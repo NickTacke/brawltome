@@ -6,6 +6,7 @@ type WayBackProps = {
   title: string
   goBack: () => void
   forget?: () => void
+  name?: string
   // which of the pressed mark's clips is on, and to the one before or after it
   index: number
   count: number

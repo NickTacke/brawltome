@@ -70,7 +70,16 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
 
   return {
     isSeen,
-    wayBack: { title: wayBack.title, goBack, forget: wayBack.forget, index, count: clips.length, step, replay },
+    wayBack: {
+      title: wayBack.title,
+      name: wayBack.name,
+      goBack,
+      forget: wayBack.forget,
+      index,
+      count: clips.length,
+      step,
+      replay,
+    },
     pointing,
   }
 }

@@ -17,6 +17,7 @@ type ReviewPanelProps = {
   onPick: (slot: number) => void
   groups: StopGroup[]
   current: StoryMoment | null
+  onStart: () => void
   // null while the replay can't play
   onPlay: ((moment: StoryMoment) => void) | null
 }
@@ -33,7 +34,17 @@ function GroupHead({ group }: { group: StopGroup }) {
 }
 
 // what decided the match for one player, for the replay to go through one after the other
-export function ReviewPanel({ story, replay, players, picked, onPick, groups, current, onPlay }: ReviewPanelProps) {
+export function ReviewPanel({
+  story,
+  replay,
+  players,
+  picked,
+  onPick,
+  groups,
+  current,
+  onStart,
+  onPlay,
+}: ReviewPanelProps) {
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -49,6 +60,16 @@ export function ReviewPanel({ story, replay, players, picked, onPick, groups, cu
     <section aria-label="Review" className="flex min-h-0 flex-1 flex-col">
       <div className="px-2 pt-2 pb-1 max-lg:px-4">
         <PlayerSwitch players={players} picked={picked} onPick={onPick} />
+        {groups.length > 0 ? (
+          <button
+            type="button"
+            disabled={onPlay === null}
+            onClick={onStart}
+            className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-center rounded-lg text-base font-bold transition-colors disabled:cursor-default disabled:opacity-40 max-lg:hidden ${current ? 'bg-white/10 text-strong hover:bg-white/[0.16]' : 'bg-strong text-ink hover:bg-white'}`}
+          >
+            {current ? 'Start over' : 'Start review'}
+          </button>
+        ) : null}
       </div>
       <div
         {...ownScroll}

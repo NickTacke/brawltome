@@ -200,3 +200,12 @@ export function readLessons(story: MatchStory, player: SummaryPlayer): Lesson[] 
 
   return [...own, ...enemyMoveLesson(story, player)].slice(0, mostLessons)
 }
+
+// the lesson in words alone
+export function lessonName({ key, hit, title }: Lesson): string {
+  if (!hit) {
+    return title
+  }
+
+  return key === 'enemy-move' ? `Hit by ${hit.code}` : `${hit.code} ${title}`
+}

@@ -58,7 +58,7 @@ function TradeRow({ trade, most, slot, clips }: TradeRowProps) {
   const enemy = punished[0]?.attacker ?? null
 
   return (
-    <div className="grid min-h-[3.9rem] grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-5">
+    <div data-set={hit.code} className="grid min-h-[3.9rem] grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-5">
       <div>
         <span className="block text-xl leading-tight font-bold text-strong">{hit.code}</span>
         <span className="mt-0.5 block text-sm text-soft tabular-nums">

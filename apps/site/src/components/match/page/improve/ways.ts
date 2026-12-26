@@ -30,3 +30,18 @@ export function useWay(): [Way, (way: Way) => void] {
 
   return [way, pick]
 }
+
+// where the review's controls stand, picked in the address too
+export type ControlsPlace = 'above' | 'picture'
+
+export function useControlsPlace(): [ControlsPlace, (place: ControlsPlace) => void] {
+  const [place, setPlace] = useState<ControlsPlace>('above')
+
+  useEffect(() => {
+    if (location.hash.includes('controls=picture')) {
+      setPlace('picture')
+    }
+  }, [])
+
+  return [place, setPlace]
+}

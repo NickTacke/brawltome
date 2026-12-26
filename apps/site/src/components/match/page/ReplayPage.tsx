@@ -14,11 +14,12 @@ import { PointedContext } from './clips/use-pointing'
 import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
 import { PanelTabs } from './improve/PanelTabs'
+import { ReviewBar } from './improve/ReviewBar'
 import { ReviewControls } from './improve/ReviewControls'
 import { ReviewPanel } from './improve/ReviewPanel'
 import { useReview } from './improve/use-review'
 import { WaySwitch } from './improve/WaySwitch'
-import { useWay } from './improve/ways'
+import { useControlsPlace, useWay } from './improve/ways'
 import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
@@ -113,6 +114,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const searchRef = useRef<(() => void) | null>(null)
 
   const [way, setWay] = useWay()
+  const [place, setPlace] = useControlsPlace()
   const [tab, setTab] = useState<'openings' | 'review'>('review')
   const review = useReview({ insights, story, goTo: drive.goTo })
   const hasReview = way === '1' || way === '4'
@@ -198,6 +200,30 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       timeline={timeline}
                     />
                     {wayBack.title === null || way !== 'now' ? null : <WayBack {...wayBack} title={wayBack.title} />}
+                    {way !== 'now' && wayBack.title !== null ? (
+                      <ReviewBar
+                        place={place}
+                        name={wayBack.name}
+                        index={wayBack.index}
+                        count={wayBack.count}
+                        step={wayBack.step}
+                        again={wayBack.replay}
+                        back={{ title: wayBack.title, go: wayBack.goBack }}
+                        onEnd={wayBack.goBack}
+                      />
+                    ) : null}
+                    {isReview && review.index !== null ? (
+                      <ReviewBar
+                        place={place}
+                        name={review.name}
+                        index={review.index}
+                        count={review.count}
+                        step={review.step}
+                        again={review.again}
+                        back={null}
+                        onEnd={review.leave}
+                      />
+                    ) : null}
                   </div>
                 </div>
                 {/* the list is as tall as the replay beside it, however many openings it holds */}
@@ -213,6 +239,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         onPick={review.pick}
                         groups={review.groups}
                         current={review.current}
+                        onStart={review.start}
                         onPlay={canPlay ? review.play : null}
                       />
                     ) : (
@@ -261,7 +288,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                 way={way}
               />
             ) : null}
-            <WaySwitch way={way} onPick={setWay} />
+            <WaySwitch way={way} onPick={setWay} place={place} onPlace={setPlace} />
           </div>
         </PointedContext>
       </ClipMarksContext>

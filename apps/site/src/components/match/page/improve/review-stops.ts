@@ -3,7 +3,7 @@ import { isTimed } from '../../places'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { damageOf, hardestFirst, momentsLostBy } from '../player/own-moments'
 import type { Lesson } from './lessons'
-import { readLessons } from './lessons'
+import { lessonName, readLessons } from './lessons'
 import { readLives } from './lives'
 
 export type StopGroup = {
@@ -11,6 +11,8 @@ export type StopGroup = {
   // a group without one is a stock, named by its number
   lesson: Lesson | null
   title: string
+  // said over the replay while its moments play
+  name: string
   note: string
   stops: StoryMoment[]
 }
@@ -36,6 +38,7 @@ export function readReview(story: MatchStory, { slot, player }: MatchPlayer): St
       key: lesson.key,
       lesson,
       title: lesson.title,
+      name: lessonName(lesson),
       note: `${lesson.times}×, ${lesson.detail.toLowerCase()}`,
       stops,
     }
@@ -47,6 +50,7 @@ export function readReview(story: MatchStory, { slot, player }: MatchPlayer): St
     key: 'hardest',
     lesson: null,
     title: 'Hit hardest by',
+    name: 'Hardest hits',
     note: `${Math.round(damageOf(hardest))} damage`,
     stops: hardest,
   }
@@ -57,6 +61,7 @@ export function readReview(story: MatchStory, { slot, player }: MatchPlayer): St
           key: `stock-${number}`,
           lesson: null,
           title: `${isTimed(story) ? 'Life' : 'Stock'} ${number}`,
+          name: `${isTimed(story) ? 'Life' : 'Stock'} ${number}`,
           note: `${Math.round(damageOf(won))} dealt, ${Math.round(end.ko?.damage ?? stock.damageTaken)} taken`,
           stops: [end],
         }

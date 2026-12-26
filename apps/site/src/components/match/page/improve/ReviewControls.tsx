@@ -29,8 +29,7 @@ function Steps({ index, count }: { index: number | null; count: number }) {
   )
 }
 
-// steps the replay through a set of moments. it stands under the list, in line with the replay's own controls, and at the
-// foot of the window where the page is narrow
+// steps the replay through a set of moments. at the foot of the window, where the page is narrow
 export function ReviewControls({ index, count, step, again, back }: ReviewRun) {
   const barRef = useRef<HTMLDivElement>(null)
   const hasStarted = index !== null
@@ -40,7 +39,7 @@ export function ReviewControls({ index, count, step, again, back }: ReviewRun) {
   return (
     <div
       ref={barRef}
-      className="relative flex h-12 flex-none items-center gap-1 border-line/50 bg-raised px-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:h-16 max-lg:px-3"
+      className="flex items-center gap-1 bg-raised lg:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:h-16 max-lg:px-3"
     >
       <Steps index={index} count={count} />
       {back ? (

@@ -16,10 +16,12 @@ function titleOf(mark: HTMLElement): string {
 export function useWayBack() {
   const placeRef = useRef<Place | null>(null)
   const [title, setTitle] = useState<string | null>(null)
+  const [name, setName] = useState('')
 
   const goUp = useCallback((mark: HTMLElement, isByKey: boolean) => {
     placeRef.current = { scrollY: window.scrollY, mark, isByKey }
     setTitle(titleOf(mark))
+    setName(mark.closest('[data-set]')?.getAttribute('data-set') ?? titleOf(mark))
     scrollPage(0)
   }, [])
 
@@ -44,5 +46,5 @@ export function useWayBack() {
     }
   }, [forget])
 
-  return { title, goUp, goBack, forget }
+  return { title, name, goUp, goBack, forget }
 }
