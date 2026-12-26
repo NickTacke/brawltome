@@ -98,10 +98,3 @@ export function panelStepOf(review: Review, run: StepRun | null): PanelStep {
 
   return { ...run.onward, isLit: false }
 }
-
-// as it was with the controls that were turned down
-export function rejectedPanelStepOf(review: Review): PanelStep {
-  const hasStarted = review.current !== null
-
-  return { label: hasStarted ? 'Start over' : 'Start review', keyName: null, isLit: !hasStarted, go: review.start }
-}

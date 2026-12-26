@@ -11,18 +11,13 @@ import { isPlayable } from '../viewer/viewer-answer'
 import { ClipMarksContext } from './clips/clip-marks'
 import { useClipPlayback } from './clips/use-clip-playback'
 import { PointedContext } from './clips/use-pointing'
-import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
 import { PanelTabs } from './improve/PanelTabs'
-import { RejectedBar } from './improve/RejectedBar'
 import { ReviewPanel } from './improve/ReviewPanel'
-import { panelStepOf, rejectedPanelStepOf, runOfOpening, runOfReview, runOfSet } from './improve/read-step-run'
+import { panelStepOf, runOfOpening, runOfReview, runOfSet } from './improve/read-step-run'
 import { StageCall } from './improve/StageCall'
 import { StepBar } from './improve/StepBar'
-import { useIsPointerResting } from './improve/use-is-pointer-resting'
 import { useReview } from './improve/use-review'
-import { WaySwitch } from './improve/WaySwitch'
-import { useControlsPlace, useWay } from './improve/ways'
 import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
@@ -116,14 +111,9 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   const searchRef = useRef<(() => void) | null>(null)
 
-  const way = useWay()
-  const [place, setPlace] = useControlsPlace()
   const [tab, setTab] = useState<'openings' | 'review'>('openings')
   const review = useReview({ insights, story, goTo: drive.goTo })
-  const isPointerResting = useIsPointerResting(stageRef)
-  const hasReview = way === '1' || way === '4'
-  const hasSteps = way !== 'now'
-  const isReview = hasReview && tab === 'review' && wayBack.title === null
+  const isReview = tab === 'review' && wayBack.title === null
 
   const pickTab = (next: 'openings' | 'review') => {
     setTab(next)
@@ -200,7 +190,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                   />
                   <div
                     ref={stageRef}
-                    className="group/stage relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
+                    className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
                   >
                     <MatchStage
                       ref={setViewer}
@@ -219,8 +209,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       onLooksChange={onLooksChange}
                       timeline={timeline}
                     />
-                    {set && !hasSteps ? <WayBack {...set} /> : null}
-                    {hasSteps && place === 'call' && run ? (
+                    {run ? (
                       <StageCall
                         run={run}
                         players={story.players}
@@ -230,21 +219,12 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         onPlay={drive.togglePlay}
                       />
                     ) : null}
-                    {hasSteps && place !== 'call' ? (
-                      <RejectedBar
-                        place={place}
-                        isAway={drive.isRunning && isPointerResting}
-                        review={review}
-                        isReview={isReview}
-                        set={set}
-                      />
-                    ) : null}
                   </div>
                 </div>
                 {/* the list is as tall as the replay beside it, however many openings it holds */}
                 <aside className="relative min-w-0 border-line/50 lg:border-x">
                   <div className="flex flex-col lg:absolute lg:inset-0">
-                    {hasReview ? <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={pickTab} /> : null}
+                    <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={pickTab} />
                     {isReview && review.picked ? (
                       <ReviewPanel
                         story={story}
@@ -254,7 +234,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         onPick={review.pick}
                         groups={review.groups}
                         current={review.current}
-                        advance={place === 'call' ? panelStepOf(review, reviewRun) : rejectedPanelStepOf(review)}
+                        advance={panelStepOf(review, reviewRun)}
                         onPlay={canPlay ? review.play : null}
                       />
                     ) : (
@@ -268,19 +248,15 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         searchRef={searchRef}
                       />
                     )}
-                    {hasSteps ? (
-                      <StepBar
-                        run={run}
-                        start={
-                          isReview && canPlay && review.count > 0 ? { count: review.count, go: review.start } : null
-                        }
-                        players={story.players}
-                        time={time}
-                        isOnTheWay={drive.target !== null}
-                        isHalted={!drive.isRunning}
-                        onPlay={drive.togglePlay}
-                      />
-                    ) : null}
+                    <StepBar
+                      run={run}
+                      start={isReview && canPlay && review.count > 0 ? { count: review.count, go: review.start } : null}
+                      players={story.players}
+                      time={time}
+                      isOnTheWay={drive.target !== null}
+                      isHalted={!drive.isRunning}
+                      onPlay={drive.togglePlay}
+                    />
                   </div>
                 </aside>
               </div>
@@ -295,10 +271,8 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                 onPick={review.pick}
                 story={story}
                 replay={replay}
-                way={way}
               />
             ) : null}
-            {hasSteps ? <WaySwitch place={place} onPlace={setPlace} /> : null}
           </div>
         </PointedContext>
       </ClipMarksContext>
