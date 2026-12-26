@@ -184,30 +184,29 @@ function mostPlayedLegendKey(career: PlayerCareerProfileContract | null): string
 
 const loadLadders = createLaddersByModeLoader()
 
-export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadders): Promise<PlayerPage | null> {
+async function readParts(playerId: number, loadCurrentLadders: typeof loadLadders) {
   const startsRead = readSeasonStarts()
 
-  const [
-    [known, ranked, career],
-    clan,
-    seasonStarts,
-    esports,
-    ladderSeasons,
-    legendPlaces,
-    matches,
-    ladders,
-    lastSkinOf,
-  ] = await Promise.all([
-    readRequiredParts(playerId),
-    readClan(playerId),
-    startsRead,
-    readEsports(playerId),
-    readLadderSeasons(playerId, startsRead),
-    readOptional(() => readLegendPlaces(playerId), []),
-    readMatches(playerId),
-    loadCurrentLadders(),
-    readLastSkins([playerId]),
-  ])
+  const [required, clan, seasonStarts, esports, ladderSeasons, legendPlaces, matches, ladders, lastSkinOf] =
+    await Promise.all([
+      readRequiredParts(playerId),
+      readClan(playerId),
+      startsRead,
+      readEsports(playerId),
+      readLadderSeasons(playerId, startsRead),
+      readOptional(() => readLegendPlaces(playerId), []),
+      readMatches(playerId),
+      loadCurrentLadders(),
+      readLastSkins([playerId]),
+    ])
+
+  return { required, clan, seasonStarts, esports, ladderSeasons, legendPlaces, matches, ladders, lastSkinOf }
+}
+
+export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadders): Promise<PlayerPage | null> {
+  const parts = await readParts(playerId, loadCurrentLadders)
+  const [known, ranked, career] = parts.required
+  const { clan, esports, seasonStarts, ladderSeasons, legendPlaces, matches } = parts
 
   // some players we only know by id, from a leaderboard or a teammate
   if (!known?.name) {
@@ -222,13 +221,13 @@ export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadd
     aliases: known.otherNames,
     clan,
     bestLegendNameKey,
-    lastSkinId: lastSkinOf(playerId, bestLegendNameKey),
+    lastSkinId: parts.lastSkinOf(playerId, bestLegendNameKey),
     currentSeason: withBoardRanks(ranked, known.ranked.oneVsOne?.rank ?? null),
     career,
     esports,
   }
 
-  const homeLadders = homeLaddersOf(known, ranked, ladders)
+  const homeLadders = homeLaddersOf(known, ranked, parts.ladders)
   const rankedLegends = rankedLegendsWith(ranked, legendPlaces)
 
   return {
