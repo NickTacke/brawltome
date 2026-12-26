@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import type {
   ArtAdapter,
   OverlayFrame,
@@ -1901,7 +1901,7 @@ describe('the control bar', () => {
     expect(stepOf(handle)).toBe(300)
   })
 
-  test('the stage plays from a click, and the play button over it goes once it has started', () => {
+  test('the stage plays from a click, and the play button over it goes once it has started', async () => {
     const { handle } = render()
 
     expect(container.querySelector('.btv-start')).not.toBeNull()
@@ -1910,6 +1910,11 @@ describe('the control bar', () => {
     runFrames(2)
 
     expect(stepOf(handle)).toBeGreaterThan(0)
+    // on its way out, where a second press does nothing
+    expect(container.querySelector<HTMLButtonElement>('button.btv-start')?.disabled).toBe(true)
+
+    await act(() => Bun.sleep(200))
+
     expect(container.querySelector('.btv-start')).toBeNull()
   })
 
@@ -2507,7 +2512,7 @@ describe('a stand-in for the art', () => {
     const standIn = recordingArt()
     const failing = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
     const again = lateArt()
-    const options = { standIn: standIn.art, standInAfterMs: 1200, noteFor, onError: () => {} }
+    const options = { standIn: standIn.art, waitsForArt: true, noteFor, onError: () => {} }
     const { handle, rerender } = render({ ...options, art: failing.art })
 
     await act(() => Bun.sleep(0))
@@ -2566,34 +2571,165 @@ describe('a stand-in for the art', () => {
     let takeOvers = 0
     const art: ViewerArt = { ...real.art, takeOver: () => takeOvers++ }
 
-    render({ art, standIn: recordingArt().art, standInAfterMs: 1000, noteFor })
+    render({ art, standIn: recordingArt().art, waitsForArt: true, noteFor })
     await real.arrive()
     runFrames(2)
 
     expect(takeOvers).toBe(0)
   })
 
-  test('holds back for art that may arrive at once, showing the level alone', async () => {
-    const standIn = recordingArt()
-    const real = lateArt()
-    let stagesDrawn = 0
+  describe('for a match that waits for its art', () => {
+    const isClosed = () => container.querySelector('.btv-closed:not([data-leaving="true"])') !== null
+    const startButton = () => container.querySelector<HTMLButtonElement>('button.btv-start')
+    const rim = () => container.querySelector<SVGElement>('.btv-start-rim')
+    const arcOffset = () => container.querySelector<SVGElement>('.btv-start-arc')?.style.strokeDashoffset
 
-    standIn.art.drawStage = () => {
-      stagesDrawn++
-    }
+    const waiting = (more: Partial<MatchPlayerProps>): Partial<MatchPlayerProps> => ({
+      standIn: recordingArt().art,
+      waitsForArt: true,
+      waitingStage: <p>who plays</p>,
+      noteFor,
+      ...more,
+    })
 
-    render({ art: real.art, standIn: standIn.art, standInAfterMs: 20, noteFor })
+    test('never plays it, and stays closed until it is there', async () => {
+      const standIn = recordingArt()
+      const real = lateArt()
 
-    expect(stagesDrawn).toBeGreaterThan(0)
-    expect(standIn.players).toHaveLength(0)
-    expect(noteText()).toBeNull()
-    expect(container.querySelector('.btv-start')).toBeNull()
+      render(waiting({ art: real.art, standIn: standIn.art }))
+      await act(() => Bun.sleep(30))
 
-    await act(() => Bun.sleep(30))
+      expect(standIn.players).toHaveLength(0)
+      expect(isClosed()).toBe(true)
+      expect(container.querySelector('.btv-closed')?.textContent).toBe('who plays')
+      // the stage says it, so the bar never changes its width for it
+      expect(noteText()).toBeNull()
 
-    expect(standIn.players.length).toBeGreaterThan(0)
-    expect(noteText()).toBe('Drawing the legends')
-    expect(container.querySelector('.btv-start')).not.toBeNull()
+      await real.arrive()
+
+      expect(real.players.length).toBeGreaterThan(0)
+      expect(isClosed()).toBe(false)
+      expect(startButton()).not.toBeNull()
+    })
+
+    test('remembers that play was pressed, and stands still until then', async () => {
+      const real = lateArt()
+      const { handle } = render(waiting({ art: real.art }))
+      const before = stepOf(handle) ?? 0
+
+      act(() => startButton()?.click())
+      runFrames(3)
+
+      expect(stepOf(handle)).toBe(before)
+      expect(startButton()?.getAttribute('aria-pressed')).toBe('true')
+
+      await real.arrive()
+      runFrames(3)
+
+      expect(stepOf(handle)).toBeGreaterThan(before)
+    })
+
+    test('keeps its start button at the moment it opened at, until it plays or moves on', async () => {
+      const real = lateArt()
+      const { handle } = render(waiting({ art: real.art, defaultStep: 300 }))
+
+      startButton()?.focus()
+      await real.arrive()
+
+      expect(isClosed()).toBe(false)
+      expect(startButton()?.disabled).toBe(false)
+      expect(document.activeElement).toBe(startButton())
+
+      act(() => handle.current?.seek(310))
+      await act(() => Bun.sleep(200))
+
+      expect(startButton()).toBeNull()
+
+      // and it does not come back with the moment
+      act(() => handle.current?.seek(300))
+
+      expect(startButton()).toBeNull()
+    })
+
+    test('survives a page that seeks to no number while it is closed', () => {
+      const { handle } = render(waiting({ art: lateArt().art }))
+
+      act(() => handle.current?.seek(Number.NaN))
+
+      expect(isClosed()).toBe(true)
+    })
+
+    test('fills the rim of its button as the art loads, and turns it while nobody knows how much there is', () => {
+      const real = lateArt()
+      const { rerender } = render(waiting({ art: undefined }))
+
+      expect(rim()?.dataset.turning).toBe('true')
+
+      rerender(waiting({ art: real.art, openingShare: 0 }))
+
+      const empty = Number(arcOffset())
+
+      expect(rim()?.dataset.turning).toBe('false')
+
+      rerender(waiting({ art: real.art, openingShare: 0.5 }))
+
+      expect(Number(arcOffset())).toBeLessThan(empty)
+      expect(Number(arcOffset())).toBeGreaterThan(0)
+    })
+
+    test('opens with portraits once its art has failed', async () => {
+      const standIn = recordingArt()
+      const failing = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
+
+      render(waiting({ art: failing.art, standIn: standIn.art, onError: () => {} }))
+      await act(() => Bun.sleep(0))
+
+      expect(isClosed()).toBe(false)
+      expect(standIn.players.length).toBeGreaterThan(0)
+    })
+
+    test('opens with portraits once there is no art to wait for any more', () => {
+      const standIn = recordingArt().art
+      const { rerender } = render(waiting({ art: undefined, standIn }))
+
+      expect(isClosed()).toBe(true)
+
+      rerender(waiting({ art: undefined, standIn, waitsForArt: false }))
+
+      expect(isClosed()).toBe(false)
+    })
+
+    test('stays closed while the moment it opens at is not whole yet', async () => {
+      const real = recordingArt()
+      let isWhole = false
+      let redraw = () => {}
+
+      const art: ViewerArt = {
+        ...real.art,
+        drawPlayer: () => isWhole,
+        subscribe: (onChange) => {
+          redraw = onChange
+
+          return () => {}
+        },
+      }
+
+      render(waiting({ art }))
+      await act(() => Bun.sleep(0))
+
+      expect(isClosed()).toBe(true)
+
+      isWhole = true
+      act(() => redraw())
+
+      expect(isClosed()).toBe(false)
+
+      // a sheet that is late later on holds the clock, and leaves the match open
+      isWhole = false
+      act(() => redraw())
+
+      expect(isClosed()).toBe(false)
+    })
   })
 
   test('draws pictures of a moment before the art is there', () => {
@@ -2739,7 +2875,13 @@ describe('the public viewer', () => {
     })
   }
 
-  const statusText = () => container.querySelector('[role="status"]')?.textContent ?? ''
+  const statusText = () => {
+    const statuses = [...container.querySelectorAll('[role="status"]')]
+
+    // what fades out over the match is no longer read
+    return statuses.find((status) => !status.closest('[aria-hidden="true"]'))?.textContent ?? ''
+  }
+
   const stageStyle = () => container.querySelector<HTMLElement>('.btv-stage')?.style.aspectRatio
 
   test('a replay still drawing shows who plays and asks nothing without src', async () => {
@@ -2860,7 +3002,7 @@ describe('the public viewer', () => {
     expect(handle.current?.getStep()).toBe(300)
   })
 
-  test('a replay with its timeline plays while its art is drawn', async () => {
+  test('a replay with its timeline waits for its art to be drawn, with who plays on the stage', async () => {
     const handle = createRef<ReplayViewerHandle>()
     const states: string[] = []
     const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
@@ -2869,7 +3011,8 @@ describe('the public viewer', () => {
     await act(() => Bun.sleep(5))
 
     expect(statusText()).toBe('Drawing legends')
-    expect(container.querySelector('.btv-lineup')).toBeNull()
+    expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
+    expect(container.querySelector('.btv-hud')).toBeNull()
     expect(button('Play').disabled).toBe(false)
     expect(states).toEqual(['loading'])
 
@@ -2902,9 +3045,9 @@ describe('the public viewer', () => {
 
     expect(picture?.style.backgroundImage).toContain('https://art.test/sheets/map.webp')
     expect(picture?.dataset.dimmed).toBe('false')
-    expect(container.querySelector<HTMLElement>('.btv-bar-note')?.dataset.late).toBe('true')
+    expect(container.querySelector<HTMLElement>('.btv-state-line')?.dataset.late).toBe('true')
     expect(statusText()).toBe('Reading replay')
-    expect(container.querySelector('.btv-state-line')).toBeNull()
+    expect(container.querySelector('.btv-bar-note')).toBeNull()
     expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
     expect(button('Play').disabled).toBe(true)
   })
@@ -3045,7 +3188,7 @@ describe('the public viewer', () => {
 
   test('art that comes while the match plays takes over a match that never stopped', async () => {
     const handle = createRef<ReplayViewerHandle>()
-    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: pictured, timeline }
+    const drawing: ReplayAnswer = { state: 'failed', id: 'a', reason: 'art-failed', match: pictured, timeline }
 
     answerWith((url) => (url === storedArt.manifestUrl ? never() : gone()))
     await show({ replay: drawing, ref: handle })
@@ -3064,7 +3207,7 @@ describe('the public viewer', () => {
   })
 
   test('a screen reader hears what loads, not every number of it', async () => {
-    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
+    const drawing: ReplayAnswer = { state: 'failed', id: 'a', reason: 'art-failed', match: lineupMatch, timeline }
 
     answerWith(never)
     await show({ replay: drawing })
@@ -3236,7 +3379,7 @@ describe('the public viewer', () => {
     const pictures = () =>
       [...container.querySelectorAll<HTMLImageElement>('.btv-hud-rows img')].map((image) => image.src)
 
-    await show({ replay: { state: 'drawing', id: 'a', match, timeline }, onError: () => {} })
+    await show({ replay: { state: 'failed', id: 'a', reason: 'art-failed', match, timeline }, onError: () => {} })
     await act(() => Bun.sleep(5))
 
     expect(askedFor(tilePictureUrl)).toBeGreaterThan(0)
@@ -3353,10 +3496,11 @@ describe('the public viewer', () => {
   }
 
   test('trying again starts its percentage from nothing', async () => {
-    const { files } = legendStore()
+    const { files, sendTheRest } = legendStore()
     let respond = (url: string) => files[url]?.() ?? Response.json(emptyMapFile)
 
     answerWith((url) => respond(url))
+    sendTheRest()
 
     await show({
       replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
@@ -3366,13 +3510,62 @@ describe('the public viewer', () => {
     await act(() => Bun.sleep(5))
     runFrames(2)
 
-    // half of the art is there, and player 2 has none
+    // the art is there, and player 2 has none
     expect(statusText()).toContain("legend didn't load")
 
     respond = never
     await act(async () => button('Try again').click())
 
     expect(statusText()).toBe('Loading legends 0%')
+  })
+
+  // waits of these lengths are over at once, and any other takes as long as it says
+  function skipWaitsOf(...skippedMs: number[]): Disposable {
+    const real = globalThis.setTimeout
+
+    const skipping = (run: () => void, ms?: number, ...rest: unknown[]) =>
+      real(run, skippedMs.includes(ms ?? 0) ? 1 : ms, ...(rest as []))
+
+    return spyOn(globalThis, 'setTimeout').mockImplementation(skipping as never)
+  }
+
+  const isClosed = () => container.querySelector('.btv-closed:not([data-leaving="true"])') !== null
+
+  test('a match whose art stops arriving opens with portraits', async () => {
+    answerWith(never)
+
+    const ready: ReplayAnswer = { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt }
+
+    await show({ replay: ready })
+    await act(() => Bun.sleep(20))
+
+    expect(isClosed()).toBe(true)
+
+    // and what the portraits wait for their own pictures
+    using _skipped = skipWaitsOf(12_000, 2500)
+
+    await show({ replay: { ...ready, id: 'b' } })
+    await act(() => Bun.sleep(20))
+
+    expect(isClosed()).toBe(false)
+    expect(statusText()).toBe('Loading legends 0%')
+  })
+
+  test('a match that is drawn for more than two minutes opens with portraits', async () => {
+    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
+
+    await show({ replay: drawing })
+    await act(() => Bun.sleep(20))
+
+    expect(isClosed()).toBe(true)
+
+    using _skipped = skipWaitsOf(2 * 60_000)
+
+    await show({ replay: { ...drawing, id: 'b' } })
+    await act(() => Bun.sleep(20))
+
+    expect(isClosed()).toBe(false)
+    expect(statusText()).toBe('Drawing legends, busy')
   })
 
   test('names the map once the legends are there and only the map is on its way', async () => {
@@ -3462,7 +3655,7 @@ describe('the public viewer', () => {
     expect(statusText()).toBe('')
   })
 
-  test('a picture of a moment is not whole while art of its legends is on its way', async () => {
+  test('a picture of a moment is not whole before the match can open', async () => {
     const handle = createRef<ReplayViewerHandle>()
     const canvas = document.createElement('canvas')
     const { files, sendTheRest } = legendStore()

@@ -4,6 +4,7 @@ import type { Ref } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { useFocusReturn } from './hooks/use-focus-return'
 import type { PreloadState } from './hooks/use-preload'
+import { useStalled } from './hooks/use-stalled'
 import { lateErrors } from './late-errors'
 import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
 import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
@@ -32,9 +33,6 @@ export type ReplayViewerProps = ViewOptions & {
   // viewer's
   playerColors?: PageColors
 }
-
-// art that arrives within this never follows a flash of the players' portraits
-const standInAfterMs = 1200
 
 type Heads = ReadonlyMap<number, Head>
 
@@ -117,8 +115,7 @@ function useReplayArt({ art, load, get, standIn, onError }: ReplayArtOptions) {
   }, [manifestUrl, baseUrl, load, get, standIn, errors])
 
   const current = told.load === load ? told : { load, ...nothingTold }
-  const { progress } = current
-  const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
+  const loaded = current.progress?.startShare ?? 0
   const heads = found && found.manifestUrl === manifestUrl ? found.heads : noHeads
 
   return { adapter, loaded, told: current, heads }
@@ -193,6 +190,7 @@ function Player(props: PlayerProps) {
   const load = `${artAttempt} ${playable.id}`
   const art = useReplayArt({ art: playable.art, load, get, standIn, onError: props.onError })
   const { adapter, loaded, heads } = art
+  const isStalled = useStalled(playable.waitsForArt && adapter !== undefined, `${load} ${manifestUrl} ${loaded}`)
   const timeline = useHeld(playable.id, playable.timeline)
   // the match player keys its players by content, so a new object with the same colours changes nothing
   const players = useMemo(() => playersOf(playable.match, pageColors, heads), [playable.match, pageColors, heads])
@@ -210,7 +208,7 @@ function Player(props: PlayerProps) {
       }
 
       // a legend still waiting for their art long after the match began says so, as the first load did
-      return art.told.isWaiting ? { copy: playable.note, loaded } : undefined
+      return art.told.isWaiting ? { copy: playable.note } : undefined
     }
 
     if (artState === 'failed') {
@@ -221,6 +219,20 @@ function Player(props: PlayerProps) {
     return loaded >= 1 ? { copy: LOADING_MAP_NOTE } : { copy: playable.note, loaded }
   }
 
+  // the frame the replay was read in, so nothing moves until the match opens
+  const waitingStage = (
+    <FrameState
+      message={{
+        copy: noteFor('loading')?.copy ?? playable.note,
+        match: playable.match,
+        canRetry: false,
+        isPassing: true,
+      }}
+      playerColors={pageColors}
+      isLineHidden={view.controls !== false && adapter !== undefined}
+    />
+  )
+
   return (
     <MatchPlayer
       ref={viewerRef}
@@ -228,7 +240,9 @@ function Player(props: PlayerProps) {
       timeline={timeline}
       art={adapter}
       standIn={standIn}
-      standInAfterMs={adapter ? standInAfterMs : 0}
+      waitsForArt={playable.waitsForArt && !isStalled}
+      waitingStage={waitingStage}
+      openingShare={adapter ? loaded : undefined}
       isArtComing={playable.isArtComing}
       mapPictureUrl={playable.match.mapPictureUrl}
       players={players}
@@ -269,7 +283,6 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
         durationMs={match?.durationMs ?? null}
         isOnItsWay={isOnItsWay(source)}
         track={view.track ?? true}
-        note={message?.isPassing ? message.copy : undefined}
         replayFile={view.replayFile}
       />
     ) : null
@@ -279,7 +292,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       message={message}
       playerColors={pageColors}
       onRetry={(hasFailed && retryByPage) || retry}
-      hasBar={hasBar}
+      hasStart={hasBar && isOnItsWay(source)}
       onFocusLost={returnFocus}
     />
   ) : null

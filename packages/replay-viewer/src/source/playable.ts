@@ -11,6 +11,9 @@ export type Playable = {
   // null while the art is drawn, and for a match that gets none
   art: ReplayArtInput | null
   isArtComing: boolean
+  // the match doesn't open before its art is there. art that is drawn long after the others leaves it to the portraits,
+  // so nobody is kept waiting for good
+  waitsForArt: boolean
   // what the stage says while the players' portraits stand in for the art that isn't there
   note: string
   // asking the route again can bring the art
@@ -27,21 +30,23 @@ export const LOADING_NOTE = 'Loading legends'
 export const LOADING_MAP_NOTE = 'Loading the map'
 export const LOAD_FAILED_NOTE = "Legends didn't load"
 
-type Waiting = Pick<Playable, 'art' | 'isArtComing' | 'note'>
+type Waiting = Pick<Playable, 'art' | 'isArtComing' | 'waitsForArt' | 'note'>
+
+const withoutArt = (note: string): Waiting => ({ art: null, isArtComing: false, waitsForArt: false, note })
 
 function waitingOf(answer: ReplayAnswer, wait: Wait): Waiting | null {
   switch (answer.state) {
     case 'ready':
-      return { art: answer.art, isArtComing: true, note: LOADING_NOTE }
+      return { art: answer.art, isArtComing: true, waitsForArt: true, note: LOADING_NOTE }
     case 'drawing':
-      return { art: null, isArtComing: true, note: drawingNotes[wait] }
+      return { art: null, isArtComing: true, waitsForArt: wait === 'short', note: drawingNotes[wait] }
 
     case 'failed': {
       if (answer.reason === 'art-failed') {
-        return { art: null, isArtComing: false, note: "Legends couldn't be drawn" }
+        return withoutArt("Legends couldn't be drawn")
       }
 
-      return answer.reason === 'no-art' ? { art: null, isArtComing: false, note: 'Unranked, portraits only' } : null
+      return answer.reason === 'no-art' ? withoutArt('Unranked, portraits only') : null
     }
 
     case 'parsing':

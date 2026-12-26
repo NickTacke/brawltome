@@ -853,6 +853,36 @@ describe('saving a video', () => {
     expect(downloads).toHaveLength(1)
   })
 
+  // the first looks at the clock are a second apart, so a wait of 15 s is over at once. then it stands still, as making
+  // the video takes a turn off whenever some time has passed
+  function hurryClock(): Disposable {
+    let nowMs = performance.now()
+    let looksLeft = 40
+
+    return spyOn(performance, 'now').mockImplementation(() => {
+      looksLeft -= 1
+      nowMs += looksLeft > 0 ? 1000 : 0
+
+      return nowMs
+    })
+  }
+
+  test('makes the video without a map picture that never comes', async () => {
+    const handle = await show({ art: { ...art, arePicturesComing: () => true } })
+
+    using _hurried = hurryClock()
+
+    expect(await handle.current?.makeVideo({ clip: { fromStep: 0, toStep: 63 } })).toBeInstanceOf(Blob)
+  })
+
+  test('makes no video that would lose a player whose art never comes', async () => {
+    const handle = await show({ art: { ...art, drawPlayer: () => false } })
+
+    using _hurried = hurryClock()
+
+    await expect(handle.current?.makeVideo({ clip: { fromStep: 0, toStep: 63 } })).rejects.toThrow('is still loading')
+  })
+
   test('gives a page the video itself, and downloads nothing', async () => {
     const percents: number[] = []
     const handle = await show({ controls: false })

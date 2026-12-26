@@ -49,6 +49,13 @@ const manifest = {
   bytes: {},
 } as unknown as Manifest
 
+const lateObjects = {
+  art: [groupPath],
+  start: startPackPath,
+  rest: 'anims/8888888888888888.bin',
+  startAnimations: [startAnimation],
+}
+
 // the body bone shows piece 0 (on the start sheet) at sprite frame 0, and piece 1 (on the background sheet) at 1
 const group = {
   format: 3,
@@ -72,7 +79,12 @@ const restPack = writePack([{ index: restAnimation, frameCount: 1, frames: new M
 
 // stubArtStore serves the store, records every url asked for, and holds the background sheet until release().
 // onFetch is told of each url as it's asked for, and portraits are the heads its manifest names
-type StoreOptions = { onFetch?: (url: string) => void; portraits?: Manifest['portraits'] }
+// and hasLateObjects gives it objects whose other animations never arrive
+type StoreOptions = {
+  onFetch?: (url: string) => void
+  portraits?: Manifest['portraits']
+  hasLateObjects?: boolean
+}
 
 export function stubArtStore(options: StoreOptions = {}) {
   const urls: string[] = []
@@ -82,13 +94,15 @@ export function stubArtStore(options: StoreOptions = {}) {
     release = resolve
   })
 
-  const { portraits } = options
+  const { portraits, hasLateObjects = false } = options
+  const objects = hasLateObjects ? { objects: lateObjects } : {}
 
   const files = new Map<string, () => Response | Promise<Response>>([
-    [manifestUrl, () => Response.json(portraits ? { ...manifest, portraits } : manifest)],
+    [manifestUrl, () => Response.json({ ...manifest, ...objects, ...(portraits ? { portraits } : {}) })],
     [`${artUrl}${groupPath}`, () => Response.json(group)],
     [`${artUrl}${startPackPath}`, () => new Response(startPack)],
     [`${artUrl}${restPackPath}`, () => new Response(restPack)],
+    [`${artUrl}${lateObjects.rest}`, () => new Promise<never>(() => {})],
     [`${artUrl}${startSheetPath}`, () => new Response(new Blob(['start sheet']))],
     [`${artUrl}${backgroundSheetPath}`, () => backgroundSheetSent.then(() => new Response(new Blob(['background'])))],
     [`${artUrl}${queuedSheetPath}`, () => new Response(new Blob(['queued']))],

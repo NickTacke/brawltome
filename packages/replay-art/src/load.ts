@@ -31,6 +31,8 @@ export type Progress = {
   loaded: number
   // bytes of every file the replay draws with
   total: number
+  // how much of what the first seconds draw is there, 0 to 1
+  startShare: number
   // whether the first seconds can be drawn
   started: boolean
 }
@@ -50,6 +52,9 @@ export type LoadOptions = {
   // loads a sheet when something first draws from it, or loadAnimations asks for it, rather than every sheet: for art
   // that holds far more than is shown
   isOnDemand?: boolean
+  // animations to have ready before loadReplay resolves, beyond the first seconds the manifest names: a page that knows
+  // what the match shows next then never starts it just ahead of what is still loading
+  ahead?: (manifest: AnyManifest) => WantedAnimations[]
 }
 
 // animations to have ready: a player's by slot, or the objects' where slot is left out
@@ -67,7 +72,13 @@ const SHEETS_AT_ONCE = 4
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
-type Drawable = { animations: Animations; sets: Map<string, ArtSet>; ready: Map<string, boolean> }
+// hasAllAnimations is false until the other animations are in: one that isn't there by then never will be
+type Drawable = {
+  animations: Animations
+  hasAllAnimations: boolean
+  sets: Map<string, ArtSet>
+  ready: Map<string, boolean>
+}
 
 // a player's sets are by look: "" for a format 3 player's only one, or the index into their manifest looks. set is
 // the first. a player whose art can't be drawn (a set or a sheet failed to load, or they have no looks) is missing,
@@ -122,6 +133,10 @@ async function fetchManifest(manifestUrl: string | URL, options: LoadOptions): P
   return readManifest(await response.json(), url)
 }
 
+// which sheets the first seconds draw is known only once the piece tables and the animations are in, so those fill a
+// share of their own, about what they take of the wait
+const TABLES_SHARE = 0.35
+
 class Store {
   readonly manifest: AnyManifest
   started = false
@@ -131,6 +146,10 @@ class Store {
   private readonly onProgress?: (progress: Progress) => void
   private totalBytes: number
   private loadedBytes = 0
+  // what the first seconds need, by path: the tables and animations from the start, their sheets once those are read
+  private readonly startTables: Set<string>
+  private readonly startSheets = new Set<string>()
+  private mostStartShare = 0
   // the files counted in so far: a sheet loaded again, after a lost GPU context, isn't counted twice
   private readonly counted = new Set<string>()
   // the sizes of the files a manifest's bytes don't list: a player's sides, and a set's sheets, which its file gives
@@ -143,6 +162,7 @@ class Store {
     this.signal = options.signal
     this.onProgress = options.onProgress
     this.totalBytes = Object.values(manifest.bytes).reduce((total, bytes) => total + bytes, 0)
+    this.startTables = new Set(startTablesOf(manifest, options.ahead !== undefined))
 
     for (const { sides } of Object.values(manifest.players)) {
       for (const [path, bytes] of Object.entries(sides?.bytes ?? {})) {
@@ -183,13 +203,58 @@ class Store {
     this.totalBytes += bytes
   }
 
+  // names the sheets the start waits for, as they become known
+  expectStart(sheets: Iterable<string>) {
+    for (const src of sheets) {
+      this.startSheets.add(src)
+    }
+  }
+
   progress(path?: string) {
     if (path && !this.counted.has(path)) {
       this.counted.add(path)
-      this.loadedBytes += this.manifest.bytes[path] ?? this.expected.get(path) ?? 0
+      this.loadedBytes += this.bytesOf(path)
     }
 
-    this.onProgress?.({ loaded: this.loadedBytes, total: this.totalBytes, started: this.started })
+    this.onProgress?.({
+      loaded: this.loadedBytes,
+      total: this.totalBytes,
+      startShare: this.startShare(),
+      started: this.started,
+    })
+  }
+
+  private bytesOf(path: string): number {
+    return this.manifest.bytes[path] ?? this.expected.get(path) ?? 0
+  }
+
+  private startShare(): number {
+    if (this.started) {
+      return 1
+    }
+
+    const tables = TABLES_SHARE * this.countedShare(this.startTables)
+    const sheets = this.startSheets.size === 0 ? 0 : (1 - TABLES_SHARE) * this.countedShare(this.startSheets)
+
+    // sheets that are named later make the rest a smaller part of the whole, which nobody should see go back
+    this.mostStartShare = Math.max(this.mostStartShare, tables + sheets)
+
+    return this.mostStartShare
+  }
+
+  // how much of these files is in, by bytes. files of no known size are as good as in
+  private countedShare(paths: Set<string>): number {
+    let all = 0
+    let counted = 0
+
+    for (const path of paths) {
+      const bytes = this.bytesOf(path)
+
+      all += bytes
+      counted += this.counted.has(path) ? bytes : 0
+    }
+
+    return all === 0 ? 1 : counted / all
   }
 
   async file(path: string): Promise<Response> {
@@ -332,7 +397,9 @@ class Sheets {
     const every = new Set(whole.flatMap((group) => group.json.sheets.map((sheet) => sheet.src)))
     const inOrder = order.filter((src) => every.has(src))
 
-    this.queue = [...new Set([...this.queue, ...inOrder, ...every])].filter((src) => !this.jobs.has(src))
+    this.queue = [...new Set([...this.queue, ...inOrder, ...every])].filter(
+      (src) => !this.jobs.has(src) || this.failedSources.has(src),
+    )
   }
 
   // queueDrawn queues, after the rest, the sets' sheets the match draws from
@@ -572,6 +639,17 @@ class Sheets {
   }
 }
 
+// startTablesOf is what the start reads besides sheets: every piece table, and the first seconds' animations or, for a
+// start that has more ahead, all of the players'
+function startTablesOf(manifest: AnyManifest, isAheadToo: boolean): string[] {
+  const players = Object.values(manifest.players)
+  const arts = [...players, ...(manifest.objects ? [manifest.objects] : [])]
+  const sides = players.flatMap((player) => Object.keys(player.sides?.bytes ?? {}))
+  const rest = isAheadToo ? players.flatMap((player) => player.rest ?? []) : []
+
+  return [...arts.flatMap((art) => [...art.art, art.start]), ...rest, ...sides]
+}
+
 type GroupFiles = { jsons: Map<string, AnyArtGroup>; failed: Map<string, unknown> }
 
 // loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need. in
@@ -672,7 +750,15 @@ function playerOf(
   sets: Map<string, ArtSet>,
   missing?: Error,
 ): PlayerAssets {
-  const player: PlayerAssets = { slot, info, set, sets, animations: new Animations(), ready: new Map() }
+  const player: PlayerAssets = {
+    slot,
+    info,
+    set,
+    sets,
+    animations: new Animations(),
+    hasAllAnimations: !info.rest,
+    ready: new Map(),
+  }
 
   if (missing) {
     player.missing = missing
@@ -748,7 +834,7 @@ function objectsOf(art: ManifestArt | undefined, groups: Groups): ObjectAssets |
     }),
   )
 
-  return { sets, animations: new Animations(), ready: new Map() }
+  return { sets, animations: new Animations(), hasAllAnimations: !art.rest, ready: new Map() }
 }
 
 // addPack adds a pack's animations; its names are resolved against the sets it's drawn with, which share their bones'
@@ -805,7 +891,7 @@ function sheetsDrawn(set: ArtSet, frame: Frame, sheets: Sheets, into: Set<string
 }
 
 // firstSheetsOf is the sheets the first seconds draw: each start animation's pieces, the first candidate of each
-function firstSheetsOf(drawables: Array<[ManifestArt, Drawable]>, sheets: Sheets): Set<string> {
+function firstSheetsOf(drawables: Drawables, sheets: Sheets): Set<string> {
   const firstSheets = new Set<string>()
 
   for (const [art, drawable] of drawables) {
@@ -841,35 +927,50 @@ function setSheetsDrawnOf(drawables: Drawable[], groups: Group[], sheets: Sheets
 }
 
 type PackFailed = (drawable: Drawable, error: unknown) => boolean
+type Drawables = Array<[ManifestArt, Drawable]>
 
-// loadRest loads, in the background, the other animations, then every sheet in the order playback first needs it, then
-// the sets' sheets the animations draw from. other animations that fail to load are handed to onPackFailed, and the
-// rest still loads; a failure it doesn't take care of fails the load once everything else is in
-async function loadRest(
-  store: Store,
-  drawables: Array<[ManifestArt, Drawable]>,
-  sheets: Sheets,
-  groups: Group[],
-  onPackFailed: PackFailed,
-  isOnDemand: boolean,
-) {
+// the packs of the other animations: when each drawable's is in, and the failures once all are
+type RestPacks = { byDrawable: Map<Drawable, Promise<void>>; failures: Promise<unknown[]> }
+
+// loadRestPacks loads the other animations. ones that fail are handed to onPackFailed, and the failures it doesn't take
+// care of are returned, for once everything else is in
+function loadRestPacks(store: Store, drawables: Drawables, onPackFailed: PackFailed): RestPacks {
   const failures: unknown[] = []
 
-  await Promise.all(
-    drawables.map(async ([art, drawable]) => {
-      if (!art.rest) {
-        return
-      }
+  const load = async ([art, drawable]: Drawables[number]) => {
+    if (!art.rest) {
+      return
+    }
 
-      try {
-        addPack(drawable, await store.pack(art.rest))
-      } catch (error) {
-        if (!onPackFailed(drawable, error)) {
-          failures.push(error)
-        }
+    try {
+      addPack(drawable, await store.pack(art.rest))
+      drawable.hasAllAnimations = true
+    } catch (error) {
+      if (!onPackFailed(drawable, error)) {
+        failures.push(error)
       }
-    }),
-  )
+    }
+  }
+
+  const byDrawable = new Map(drawables.map((entry) => [entry[1], load(entry)]))
+  const all = Promise.all(byDrawable.values()).then(() => failures)
+
+  // an abort rejects these too, maybe before anything waits for them
+  all.catch(() => undefined)
+
+  return { byDrawable, failures: all }
+}
+
+// loadRest loads, in the background, every sheet in the order playback first needs it once the other animations are in,
+// then the sets' sheets the animations draw from. an animation pack that failed fails the load once everything else is in
+async function loadRest(
+  restPacks: Promise<unknown[]>,
+  drawables: Drawables,
+  sheets: Sheets,
+  groups: Group[],
+  isOnDemand: boolean,
+) {
+  const failures = await restPacks
 
   if (!isOnDemand) {
     sheets.queueDrawn(
@@ -886,6 +987,46 @@ async function loadRest(
   if (failures.length > 0) {
     throw failures[0]
   }
+}
+
+// sheetsOf is every sheet these animations draw from, in every look
+function sheetsOf(
+  wanted: WantedAnimations[],
+  drawableOf: (slot: string | undefined) => Drawable | undefined,
+  sheets: Sheets,
+): Set<string> {
+  const needed = new Set<string>()
+
+  for (const { slot, indexes } of wanted) {
+    const drawable = drawableOf(slot)
+
+    if (!drawable) {
+      continue
+    }
+
+    for (const index of indexes) {
+      for (const frame of framesOf(drawable.animations, index)) {
+        for (const set of setsOf(drawable)) {
+          sheetsDrawn(set, frame, sheets, needed)
+        }
+      }
+    }
+  }
+
+  return needed
+}
+
+// loadAhead loads the sheets of what comes after the first seconds. one that fails doesn't fail the start: it's queued
+// again with the rest, which tells of it
+async function loadAhead(store: Store, sheets: Sheets, sources: Set<string>) {
+  for (const src of sources) {
+    sheets.expect(src)
+  }
+
+  store.expectStart(sources)
+
+  await Promise.allSettled([...sources].map((src) => sheets.load(src)))
+  store.throwIfAborted()
 }
 
 function usesGroupOf(drawable: Drawable, groups: Set<number>): boolean {
@@ -985,7 +1126,7 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
     }
   }
 
-  const drawables: Array<[ManifestArt, Drawable]> = [...players.values()].map((player) => [player.info, player])
+  const drawables: Drawables = [...players.values()].map((player) => [player.info, player])
 
   if (manifest.objects && objects) {
     drawables.push([manifest.objects, objects])
@@ -1019,7 +1160,29 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
     sheets.expect(src)
   }
 
-  await Promise.all(firstSheets.map((src) => sheets.load(src)))
+  store.expectStart(firstSheets)
+
+  const ahead = options.ahead?.(manifest) ?? []
+  const loadPacks = () => loadRestPacks(store, drawables, missingWithoutRest(store, players, options))
+
+  const drawableOf = (slot: string | undefined) => (slot === undefined ? objects : players.get(slot))
+  const sheetsFor = (wanted: WantedAnimations[]) => sheetsOf(wanted, drawableOf, sheets)
+
+  const waitForPacksOf = async (wanted: WantedAnimations[], { byDrawable }: RestPacks) => {
+    const drawn = wanted.flatMap(({ slot }) => drawableOf(slot) ?? [])
+
+    await Promise.all(drawn.map((drawable) => byDrawable.get(drawable)))
+  }
+
+  // what's ahead is drawn from the other animations too, so those load beside the first sheets
+  const packsAhead = ahead.length > 0 ? loadPacks() : undefined
+
+  const loadWhatIsAhead = async (packs: RestPacks) => {
+    await waitForPacksOf(ahead, packs)
+    await loadAhead(store, sheets, sheetsFor(ahead))
+  }
+
+  await Promise.all([...firstSheets.map((src) => sheets.load(src)), packsAhead && loadWhatIsAhead(packsAhead)])
   store.started = true
   store.progress()
 
@@ -1028,32 +1191,18 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
     sheets.queueRest(manifest.sheetOrder)
   }
 
-  const onPackFailed = missingWithoutRest(store, players, options)
-  const loaded = loadRest(store, drawables, sheets, groups.list, onPackFailed, options.isOnDemand ?? false)
+  const loaded = loadRest(
+    (packsAhead ?? loadPacks()).failures,
+    drawables,
+    sheets,
+    groups.list,
+    options.isOnDemand ?? false,
+  )
 
   const loadAnimations = async (wanted: WantedAnimations[]) => {
     // on demand, that's the packs alone
     await loaded
-
-    const needed = new Set<string>()
-
-    for (const { slot, indexes } of wanted) {
-      const drawable = slot === undefined ? objects : players.get(slot)
-
-      if (!drawable) {
-        continue
-      }
-
-      for (const index of indexes) {
-        for (const frame of framesOf(drawable.animations, index)) {
-          for (const set of setsOf(drawable)) {
-            sheetsDrawn(set, frame, sheets, needed)
-          }
-        }
-      }
-    }
-
-    await Promise.all([...needed].map((src) => sheets.load(src)))
+    await Promise.all([...sheetsFor(wanted)].map((src) => sheets.load(src)))
   }
 
   return {

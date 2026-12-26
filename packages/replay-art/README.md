@@ -44,7 +44,7 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
 }
 ```
 
-- `loadReplay(manifestUrl, { baseUrl, onProgress?, onPortraits?, fetch?, signal? })` fetches the manifest, then every art group's
+- `loadReplay(manifestUrl, { baseUrl, ahead?, onProgress?, onPortraits?, fetch?, signal? })` fetches the manifest, then every art group's
   piece table, the first seconds' animation packs and the sheets they draw from, and resolves with the `Replay`. Every path
   in the manifest is resolved against `baseUrl`, where the match's art is served (a file there may
   redirect to another host), not against the manifest's URL;
@@ -54,6 +54,10 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
   file of the wrong shape, saying what's wrong. Abort `signal` when the page leaves the match or opens another: every
   download stops, `loadReplay` rejects if it hasn't resolved yet, and `replay.loaded` rejects with the signal's reason
   (an `AbortError`), so catch it or ignore that error.
+- `ahead` names more animations to have ready before `loadReplay` resolves, by player: a page that knows the match can
+  ask for what its first seconds really show, so it never catches up with what is still loading.
+- `onProgress` is told the bytes so far and in all, whether the first seconds can be drawn (`started`), and how much of
+  what they need is there (`startShare`, 0 to 1, which never goes down).
 - `onPortraits` is told once, as soon as the manifest is there, of each player's head by slot: the address of the picture
   and its place in diameters of the disc behind it, from the disc's top left corner, with the `ko` and `victory` faces it
   has. A head that isn't whole is left out, and an export from before the heads has none. The page shows the pictures

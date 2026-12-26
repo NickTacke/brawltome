@@ -1,7 +1,8 @@
 // what a page passes brawltomeArt, and what it hears back while the art loads
 
-// bytes of the match's art loaded so far, and whether its first seconds can be drawn
-export type ArtProgress = { loaded: number; total: number; started: boolean }
+// bytes of the match's art loaded so far, how much of what its first seconds draw is there (0 to 1), and whether they
+// can be drawn
+export type ArtProgress = { loaded: number; total: number; startShare: number; started: boolean }
 
 export type ArtFetch = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
 

@@ -8,6 +8,7 @@ import {
   objectLooksOf,
   objectPoseOf,
   playerPoseOf,
+  shownAtFirst,
 } from '../src/brawltome-art/poses'
 import { viewerTimeline } from './support/fixture'
 
@@ -78,6 +79,48 @@ describe('the animation index', () => {
 
   test("falls back to the timeline's own index for a name the manifest does not list", () => {
     expect(animationIndexOf(animations, { index: 7, class: 'a__AnimationOrb', name: 'Spin', frame: 0 })).toBe(7)
+  })
+})
+
+describe('the animations a match shows at first', () => {
+  const shown = (timeline: ReplayTimelineInput) =>
+    shownAtFirst(timeline, animations).map(({ slot, indexes }) => [slot, [...indexes]])
+
+  // the fixture's runs, with one more for player 1 that starts at a step; 5 s are 312.5 steps of 16 ms
+  const timelineWith = (step: number, startStep = 0): ReplayTimelineInput => {
+    const timeline = viewerTimeline()
+    const [first, second] = timeline.state
+
+    if (!first || !second) {
+      throw new Error('shown at first: the fixture has two players')
+    }
+
+    const runs: typeof first.animation = [...first.animation, [step, 1, 0, 1]]
+
+    return { ...timeline, startStep, state: [second, { ...first, animation: runs }] }
+  }
+
+  const [runIndex, idleIndex] = ['Run', 'Idle'].map((name, index) =>
+    animationIndexOf(animations, { index, class: 'a__Animation', name, frame: 0 }),
+  )
+
+  test('are the ones that start in the first five seconds, by the player and not by their place', () => {
+    expect(shown(timelineWith(312))).toEqual([
+      ['2', [idleIndex]],
+      ['1', [runIndex, idleIndex]],
+    ])
+
+    expect(shown(timelineWith(313))).toEqual([
+      ['2', [idleIndex]],
+      ['1', [runIndex]],
+    ])
+  })
+
+  test('leave out one that is over before the match starts', () => {
+    expect(shown(timelineWith(50, 60))).toEqual([
+      ['2', [idleIndex]],
+      ['1', [idleIndex]],
+    ])
   })
 })
 

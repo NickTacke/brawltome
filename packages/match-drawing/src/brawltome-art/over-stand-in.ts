@@ -1,6 +1,8 @@
-// the players of a match that already plays with a stand-in, while its art arrives sheet by sheet. the match never
-// waits: a player keeps the stand-in's drawing until their own art can draw them, which then fades in over it once.
-// from there a step whose sheet is still on its way holds the pose the art drew last, so no player turns back
+// the players of a match with a stand-in, while its art arrives sheet by sheet. a match that opened with its art waits
+// for a sheet that is late, as a video does, and shows no stand-in for it, unless nothing arrives any more: then it
+// plays on and never waits again. one the stand-in played first never waits at all: a
+// player keeps the stand-in's drawing until their own art can draw them, which then fades in over it once. in both, a
+// step whose sheet is still on its way holds the pose the art drew last, so no player turns back
 import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
 import { fader } from '../draw/faded'
 import type { Head } from '../head'
@@ -28,8 +30,17 @@ type Pose = Pick<PlayerDrawing, 'animation' | 'weapon' | 'look'>
 type Arrived = { atMs: number; pose: Pose }
 
 const arriveMs = 280
-// a sheet on its way is the usual start of a match. one that still isn't there after this is worth a word
-const lateMs = 2500
+// a match that plays on past a sheet on its way says so only once that takes long. one that stands still for it has to
+// say why sooner
+const lateMs = { playingOn: 2500, standingStill: 500 }
+// how long a match stands still while nothing of its art arrives. one that hasn't shown a whole frame yet can wait
+// longer, as nobody is watching a play that stopped
+const mostQuietMs = { opening: 12_000, playing: 4000 }
+// how long a play stands still at most, whatever else arrives meanwhile
+const mostHoldMs = 10_000
+// a frame that comes later than this found the page asleep, such as a phone showing another app
+const longestBeatMs = 1000
+const notHeld = { totalMs: 0, quietMs: 0, seenMs: Number.POSITIVE_INFINITY }
 
 const poseOf = ({ animation, weapon, look }: PlayerDrawing): Pose => ({ animation, weapon, look })
 
@@ -45,15 +56,21 @@ function drawOne(ctx: CanvasRenderingContext2D, draw: () => Drawn | void): Drawn
 }
 
 export type PlayersOver = {
-  draw: (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt) => void
+  // false for a player the match waits for
+  draw: (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt) => boolean
+  // whether the stand-in played the match first, which then never waits for art
+  hasTakenOver: () => boolean
+  // a file of the art has arrived, so what is still missing is on its way
+  noteArrival: () => void
   // the stand-in drew the frame that is on the canvas, so the players drawn next fade in over it
   takeOver: () => void
   // a new match starts with every player on the stand-in again
   reset: () => void
 }
 
-// onFading asks for the frame again while a player fades in, so a paused match finishes the fade too
-export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersOver {
+// redraw asks for the frame again: while a player fades in, so a paused match finishes the fade too, and while the match
+// stands still, which ends when it has taken too long
+export function playersOver(standIn: ArtStandIn, redraw: () => void): PlayersOver {
   const arrived = new Map<number, Arrived>()
   // the viewer fades a player who respawns through a fader of its own, which this one is drawn into
   const drawFaded = fader()
@@ -72,7 +89,7 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
       return true
     })
 
-    onFading()
+    redraw()
   }
 
   // frames are told apart by a player being drawn a second time. a player fades in only over a stand-in that was on
@@ -83,6 +100,7 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
   let frame = 0
   let tookOverFrame = -1
 
+  const hasTakenOver = () => tookOverFrame !== -1
   const isStandInShown = (slot: number) => stoodInFrame.get(slot) === frame - 1 || tookOverFrame === frame
 
   // since when each player has waited for art that is on its way, and whether anyone has for long
@@ -91,15 +109,51 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
   // a match that begins with a legend still waiting says so at once, with no gap after the first load's own note
   let hasBeenWhole = false
 
+  let hasGivenUp = false
+  let holdTimer: ReturnType<typeof setTimeout> | undefined
+
+  const redrawSoon = () => {
+    holdTimer ??= setTimeout(() => {
+      holdTimer = undefined
+      redraw()
+    }, lateMs.standingStill)
+  }
+
+  // whether the match stands still for a player whose art is on its way
+  const holds = (): boolean => {
+    const now = performance.now()
+    const passedMs = Math.min(Math.max(0, now - hold.seenMs), longestBeatMs)
+
+    hold = { totalMs: hold.totalMs + passedMs, quietMs: hold.quietMs + passedMs, seenMs: now }
+
+    const isTooLong = hasBeenWhole
+      ? hold.quietMs >= mostQuietMs.playing || hold.totalMs >= mostHoldMs
+      : hold.quietMs >= mostQuietMs.opening
+
+    hasGivenUp = hasGivenUp || isTooLong
+
+    if (hasTakenOver() || hasGivenUp) {
+      return false
+    }
+
+    redrawSoon()
+
+    return true
+  }
+
   // counted in frames and not in time: a paused match draws one only when some of its art arrives. two of them, as
   // players drawn in another order than the frame before can end two frames between two draws of one player
   const isStillDrawn = (wait: { seenFrame: number }) => frame - wait.seenFrame <= 2
+
+  // how long the match has stood still, in all and since the last file arrived
+  let hold = notHeld
 
   const startDraw = (slot: number) => {
     if (drawnThisFrame.has(slot)) {
       const wasWaited = [...waits.values()].some((wait) => wait.seenFrame === frame)
 
       hasBeenWhole = hasBeenWhole || !wasWaited
+      hold = wasWaited ? hold : notHeld
       drawnThisFrame.clear()
       frame += 1
     }
@@ -120,7 +174,8 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     }
 
     // a player who is no longer drawn, knocked out while they waited, is not waiting for anything
-    const lateAfterMs = hasBeenWhole ? lateMs : 0
+    const patienceMs = hasTakenOver() || hasGivenUp ? lateMs.playingOn : lateMs.standingStill
+    const lateAfterMs = hasBeenWhole ? patienceMs : 0
 
     const isLateNow = [...waits.values()].some((wait) => isStillDrawn(wait) && now - wait.sinceMs >= lateAfterMs)
 
@@ -130,7 +185,7 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     }
   }
 
-  const draw = (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt) => {
+  const draw = (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt): boolean => {
     startDraw(drawing.slot)
 
     const before = arrived.get(drawing.slot)
@@ -145,8 +200,10 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
       arrived.set(drawing.slot, now)
       fadeStandInOut(ctx, drawing, now.atMs)
 
-      return
+      return true
     }
+
+    const isWaitedFor = drawn === 'coming' && holds()
 
     // art that failed is told whatever is drawn in its place, or a legend would slide on in the pose a lost sheet
     // left them in with nothing said and nothing to press
@@ -157,11 +214,17 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     if (before && drawOne(ctx, () => drawArt({ ...drawing, ...before.pose })) === 'drawn') {
       fadeStandInOut(ctx, drawing, before.atMs)
 
-      return
+      return !isWaitedFor
+    }
+
+    if (isWaitedFor) {
+      return false
     }
 
     stoodInFrame.set(drawing.slot, frame)
     standIn.art.drawPlayer(ctx, drawing)
+
+    return true
   }
 
   const takeOver = () => {
@@ -178,13 +241,21 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     tookOverFrame = -1
     isLate = false
     hasBeenWhole = false
+    hasGivenUp = false
+    hold = notHeld
+    clearTimeout(holdTimer)
+    holdTimer = undefined
   }
 
-  return { draw, takeOver, reset }
+  const noteArrival = () => {
+    hold = { ...hold, quietMs: 0 }
+  }
+
+  return { draw, hasTakenOver, noteArrival, takeOver, reset }
 }
 
-// a picture of one moment, for the page's own canvas: nothing fades and nothing is remembered. false while the
-// player's art is still on its way, so the page draws the picture again
+// a picture of one moment, for the page's own canvas: nothing fades and nothing is remembered. a player whose art is
+// still on its way is left out and answers false, so the page draws the picture again
 export function drawPlayerStill(
   ctx: CanvasRenderingContext2D,
   standIn: ArtStandIn,
@@ -193,11 +264,13 @@ export function drawPlayerStill(
 ): boolean {
   const drawn = drawOne(ctx, () => drawArt(drawing))
 
-  if (drawn === 'drawn') {
-    return true
+  if (drawn === 'coming') {
+    return false
   }
 
-  standIn.art.drawPlayer(ctx, drawing)
+  if (drawn !== 'drawn') {
+    standIn.art.drawPlayer(ctx, drawing)
+  }
 
-  return drawn !== 'coming'
+  return true
 }

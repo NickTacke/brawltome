@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Matrix, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
-import type { PlayerDrawing, SidekickDrawing } from '../src/art-adapter'
+import type { PlayerDrawing, SidekickDrawing, ViewerArt } from '../src/art-adapter'
 import { arcsOf, fakeContext } from './support/fake-canvas'
 import { viewerTimeline } from './support/fixture'
 
@@ -79,6 +79,8 @@ function fakeReplay() {
 // a copy, because mock.module replaces the module's own exports in place
 const realPlayer = { ...(await import('@brawltome/replay-art')) }
 let isFaked = false
+// the loader telling of one more file, after the match has opened
+let fileArrives = () => {}
 
 await mock.module('@brawltome/replay-art', () => ({
   ...realPlayer,
@@ -98,6 +100,7 @@ await mock.module('@brawltome/replay-art', () => ({
     // the loader refuses before it fetches anything, as the real one does
     options.signal?.throwIfAborted()
     loads.push({ manifestUrl, baseUrl: options.baseUrl, signal: options.signal })
+    fileArrives = () => options.onProgress?.({ loaded: 1, total: 2, started: true })
 
     if (loadFails) {
       throw loadFails
@@ -493,7 +496,7 @@ describe('art that never arrives', () => {
   })
 })
 
-// a match that already plays with portraits never stops for its art, and never loses a player to it
+// a match that opens with its art waits for a sheet that is late, and one the portraits played first never does
 describe('over a stand-in', () => {
   let nowMs = 0
 
@@ -603,6 +606,7 @@ describe('over a stand-in', () => {
     const { behind } = standIn()
     const art = await loadedOver(behind)
 
+    art.takeOver?.()
     isPlayerDrawn = false
     art.drawPlayer(ctx(), playerDrawing())
     isPlayerDrawn = true
@@ -646,10 +650,52 @@ describe('over a stand-in', () => {
     expect(redraws).toBe(1)
   })
 
-  test('keeps the portrait of a player whose sheet is still on its way, and holds no clock', async () => {
+  test('waits for a player whose sheet is still on its way, and shows no portrait meanwhile', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)
 
+    isPlayerDrawn = false
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(false)
+    expect(drawn).toEqual([])
+    expect(stoodIn).toEqual([])
+  })
+
+  test('waits in the pose it drew last, where the player is now', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+    animationOnItsWay = 1
+
+    expect(art.drawPlayer(ctx(), playerDrawing({ animation: idle, x: 300 }))).toBe(false)
+
+    const held = drawnPlayers.at(-1)?.pose
+
+    expect([held?.animationIndex, held?.x]).toEqual([0, 300])
+    expect(drawn).toEqual([])
+  })
+
+  test('waits for no animation that the packs, all in, turn out not to have', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+    const legend = replay.players.get('1')
+
+    if (legend) {
+      Object.assign(legend, { animations: packOf([0]), hasAllAnimations: true })
+    }
+
+    isPlayerDrawn = false
+
+    expect(art.drawPlayer(ctx(), playerDrawing({ animation: idle }))).toBe(true)
+    expect(drawn).toHaveLength(1)
+  })
+
+  test('keeps the portrait of a player whose sheet is on its way once portraits played the match', async () => {
+    const { drawn, stoodIn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.takeOver?.()
     isPlayerDrawn = false
 
     expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
@@ -669,7 +715,7 @@ describe('over a stand-in', () => {
     await finishLoading(new Error('sheet 7 is gone'))
     art.drawPlayer(ctx(), playerDrawing())
 
-    expect(drawn).toHaveLength(2)
+    expect(drawn).toHaveLength(1)
     expect(stoodIn).toEqual([1])
   })
 
@@ -723,6 +769,7 @@ describe('over a stand-in', () => {
     const { behind } = standIn()
     const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
 
+    art.takeOver?.()
     // two frames with everyone drawn: the match has begun
     art.drawPlayer(ctx(), playerDrawing())
     art.drawPlayer(ctx(), playerDrawing())
@@ -742,6 +789,128 @@ describe('over a stand-in', () => {
     art.drawPlayer(ctx(), playerDrawing())
 
     expect(waits).toEqual([true, false])
+  })
+
+  // the timers art sets while the match stands still, run by hand as performance.now is
+  function heldTimers() {
+    const timers: Array<() => void> = []
+
+    spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void) => timers.push(run)) as never)
+
+    return { runAll: () => timers.splice(0).forEach((run) => run()) }
+  }
+
+  // whether the match still stands still after this long, drawn every half second as it is while it does
+  function isHeldAfter(art: ViewerArt, ms: number): boolean {
+    let isHeld = !art.drawPlayer(ctx(), playerDrawing())
+
+    for (let passedMs = 0; passedMs < ms; passedMs += 500) {
+      nowMs += 500
+      isHeld = !art.drawPlayer(ctx(), playerDrawing())
+    }
+
+    return isHeld
+  }
+
+  test('stands still for a few seconds while nothing arrives, then plays on and never waits again', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    heldTimers()
+    art.drawPlayer(ctx(), playerDrawing())
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = false
+
+    expect(isHeldAfter(art, 3500)).toBe(true)
+    expect(drawn).toEqual([])
+
+    expect(isHeldAfter(art, 500)).toBe(false)
+    expect(drawn).toHaveLength(1)
+
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = false
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
+  })
+
+  test('gives a match that has not opened yet longer', async () => {
+    const art = await loadedOver(standIn().behind)
+
+    heldTimers()
+    isPlayerDrawn = false
+
+    expect(isHeldAfter(art, 11_500)).toBe(true)
+    expect(isHeldAfter(art, 500)).toBe(false)
+  })
+
+  test('stands still longer while files keep arriving, but not for all of them', async () => {
+    const art = await loadedOver(standIn().behind)
+
+    heldTimers()
+    art.drawPlayer(ctx(), playerDrawing())
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = false
+
+    const heldAt = [3, 6, 9, 12].map(() => {
+      fileArrives()
+
+      return isHeldAfter(art, 3000)
+    })
+
+    expect(heldAt).toEqual([true, true, true, false])
+  })
+
+  test('counts no time the page was asleep', async () => {
+    const art = await loadedOver(standIn().behind)
+
+    heldTimers()
+    art.drawPlayer(ctx(), playerDrawing())
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 60_000
+
+    expect(art.drawPlayer(ctx(), playerDrawing())).toBe(false)
+  })
+
+  test('asks for the frame again while it stands still, as nothing else draws it', async () => {
+    const art = await loadedOver(standIn().behind)
+    const timers = heldTimers()
+    let redrawCount = 0
+
+    art.subscribe?.(() => {
+      redrawCount += 1
+    })
+
+    runFrame()
+    redrawCount = 0
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    timers.runAll()
+    runFrame()
+
+    expect(redrawCount).toBe(1)
+  })
+
+  test('says so sooner in a match that stands still for it', async () => {
+    const waits: boolean[] = []
+    const { behind } = standIn()
+    const art = await loadedOver({ ...behind, onWaitingChange: (isWaiting) => waits.push(isWaiting) })
+
+    art.drawPlayer(ctx(), playerDrawing())
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    nowMs += 400
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([])
+
+    nowMs += 200
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(waits).toEqual([true])
   })
 
   test('keeps saying so while a paused match draws a frame only now and then', async () => {
@@ -856,7 +1025,7 @@ describe('over a stand-in', () => {
     expect(stoodIn).toEqual([])
   })
 
-  test('a picture of a moment says when a sheet is on its way, and draws the portrait meanwhile', async () => {
+  test('a picture of a moment says when a sheet is on its way, and leaves the player out meanwhile', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)
     const stills = art.forStills
@@ -866,7 +1035,7 @@ describe('over a stand-in', () => {
 
     expect(stills?.drawPlayer(ctx(), playerDrawing())).toBe(false)
     expect(stills?.drawObject?.(ctx(), objectDrawing)).toBe(false)
-    expect(drawn).toEqual([{ slot: 1, isOnLayer: false }])
+    expect(drawn).toEqual([])
 
     await finishLoading()
 
@@ -927,6 +1096,7 @@ describe('over a stand-in', () => {
     art.drawPlayer(ctx(), playerDrawing())
     nowMs += 400
     await art.preload?.(timeline, new AbortController().signal)
+    art.takeOver?.()
     animationOnItsWay = 1
     art.drawPlayer(ctx(), playerDrawing({ animation: idle }))
 

@@ -58,8 +58,9 @@ const pause = (ms: number) =>
 // a draw call that throws is left out of the picture, and the viewer has reported it already
 const ignoreError = () => undefined
 
-// answers whether everything on the picture was there to be drawn
-type Paint = (step: number) => boolean
+// whether the match on the picture was whole, and whether the map behind it still gets better
+type Painted = { isWhole: boolean; arePicturesComing: boolean }
+type Paint = (step: number) => Painted
 
 function framePainter(source: VideoSource, ctx: CanvasRenderingContext2D, pictures: LoadedPictures): Paint {
   const { match, art, overlays, camera, knockouts, trailSteps, drawOverlay, fontFamily } = source
@@ -82,15 +83,26 @@ function framePainter(source: VideoSource, ctx: CanvasRenderingContext2D, pictur
       drawInputs(ctx, { match, step, fontFamily })
     }
 
-    return isWhole && !art.arePicturesComing?.()
+    return { isWhole, arePicturesComing: art.arePicturesComing?.() ?? false }
   }
 }
 
-// a player whose art never comes is drawn as the viewer draws them
-async function paintWhole(paint: Paint, step: number, signal: AbortSignal): Promise<void> {
+// a player without art is drawn as the viewer draws them. one whose art is on its way is left out of a picture, so a
+// video that would lose them isn't made. the map's pictures are waited for once, and the video goes on without them
+async function paintWhole({ paint, picturesUntilMs }: Film, step: number, signal: AbortSignal): Promise<void> {
   const giveUpAt = performance.now() + artTimeoutMs
 
-  while (!paint(step) && performance.now() < giveUpAt) {
+  for (;;) {
+    const { isWhole, arePicturesComing } = paint(step)
+
+    if (isWhole && (!arePicturesComing || performance.now() >= picturesUntilMs)) {
+      return
+    }
+
+    if (!isWhole && performance.now() >= giveUpAt) {
+      throw new Error(`make the video: the art of step ${Math.round(step)} is still loading`)
+    }
+
     await pause(20)
     signal.throwIfAborted()
   }
@@ -107,7 +119,14 @@ function createCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContex
   return { canvas, ctx }
 }
 
-type Film = { canvas: HTMLCanvasElement; paint: Paint; stretch: Stretch; frameCount: number; stepsPerFrame: number }
+type Film = {
+  canvas: HTMLCanvasElement
+  paint: Paint
+  picturesUntilMs: number
+  stretch: Stretch
+  frameCount: number
+  stepsPerFrame: number
+}
 
 // passes a percent on once, when it goes up
 function percentTeller(onProgress: VideoProgress['onProgress']): (percent: number) => void {
@@ -122,7 +141,7 @@ function percentTeller(onProgress: VideoProgress['onProgress']): (percent: numbe
 }
 
 async function encodeFilm(film: Film, bitsPerSec: number, { signal, onProgress }: VideoProgress): Promise<Blob> {
-  const { canvas, paint, stretch, frameCount, stepsPerFrame } = film
+  const { canvas, stretch, frameCount, stepsPerFrame } = film
   const encoder = createFrameEncoder(bitsPerSec)
   const tellPercent = percentTeller(onProgress)
   let turnEndsAt = performance.now() + turnMs
@@ -132,7 +151,7 @@ async function encodeFilm(film: Film, bitsPerSec: number, { signal, onProgress }
 
   try {
     for (let index = 0; index < frameCount; index += 1) {
-      await paintWhole(paint, Math.min(stretch.fromStep + index * stepsPerFrame, stretch.toStep), signal)
+      await paintWhole(film, Math.min(stretch.fromStep + index * stepsPerFrame, stretch.toStep), signal)
       encoder.add(canvas, index)
 
       tellPercent(Math.floor((index / frameCount) * 100))
@@ -170,6 +189,7 @@ export async function makeVideo(source: VideoSource, wish: VideoWish, progress: 
   const film: Film = {
     canvas,
     paint: framePainter(source, ctx, await loadPictures(source.match, source.overlays, progress.signal)),
+    picturesUntilMs: performance.now() + artTimeoutMs,
     stretch: wish.stretch,
     frameCount: Math.max(1, Math.floor((videoMs * VIDEO.fps) / 1000)),
     stepsPerFrame: 1000 / VIDEO.fps / stepMsOf(timeline),
