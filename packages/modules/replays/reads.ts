@@ -26,6 +26,7 @@ type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'lege
   // 0 for a player whose replay has none
   brawlhallaId: number
   skinId: number | null
+  startingStocks: number | null
 }
 
 // the game's own replay file names: [11.00] BigCrystalTemple.replay
@@ -44,7 +45,7 @@ async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
       damage_taken AS "damageTaken", kos, deaths, suicides, team_kos AS "teamKos", clashes, dodges,
       air_dodges AS "airDodges", jumps, air_jumps AS "airJumps",
       dashes, dash_jumps AS "dashJumps", time_in_air_ms AS "timeInAirMs", time_on_ground_ms AS "timeOnGroundMs",
-      time_on_wall_ms AS "timeOnWallMs", score, weapons
+      time_on_wall_ms AS "timeOnWallMs", score, starting_stocks AS "startingStocks", weapons
     FROM replays.match_players WHERE match_id IN ${sql(matchIds)}
     ORDER BY match_id, slot
   `
@@ -115,7 +116,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
     hasTeamDamage: row.hasTeamDamage,
     isReliable: row.isReliable,
     failedChecks: row.failedChecks,
-    players: players.map(({ matchId: _matchId, ...player }) => ({
+    players: players.map(({ matchId: _matchId, startingStocks: _startingStocks, ...player }) => ({
       ...player,
       brawlhallaId: player.brawlhallaId || null,
       ...legendNamesOf({ id: player.legendId, name: player.legendName }),

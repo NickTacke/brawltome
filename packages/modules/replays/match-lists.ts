@@ -98,6 +98,7 @@ type RecordLine = {
   team: number
   deaths: number
   score: number | null
+  startingStocks: number | null
   legendId: number
   legendName: string
 }
@@ -106,7 +107,7 @@ export async function readMatchRecord(sql: Sql, brawlhallaId: number, filter: Ma
   const lines = await sql<RecordLine[]>`
     SELECT player.match_id AS "matchId", match.has_teams AS "hasTeams", match.stocks, match.parsed_at AS "parsedAt",
       player.slot, player.brawlhalla_id AS "brawlhallaId", player.team, player.deaths, player.score,
-      player.legend_id AS "legendId", player.legend_name AS "legendName"
+      player.starting_stocks AS "startingStocks", player.legend_id AS "legendId", player.legend_name AS "legendName"
     FROM replays.match_players AS player
     JOIN replays.matches AS match ON match.id = player.match_id
     WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND player.match_id IN (

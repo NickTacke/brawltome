@@ -54,6 +54,19 @@ describe('reading a bh-native line', () => {
     expect(line.players.map((player) => player.skinId)).toEqual([351, null])
   })
 
+  test('reads the stocks each player started with, and none without a timeline', () => {
+    const players = [
+      { slot: 1, brawlhallaId: 1001, name: 'Alpha' },
+      { slot: 2, brawlhallaId: 0, name: 'Bot', startingStocks: 99 },
+    ]
+
+    const recorded = played(makeLine({ queue: 'custom', hasTimeline: true, players }))
+    const unrecorded = played(makeLine({ queue: 'custom', players }))
+
+    expect(recorded.players.map((player) => player.startingStocks)).toEqual([3, 99])
+    expect(unrecorded.players.map((player) => player.startingStocks)).toEqual([null, null])
+  })
+
   test('keeps the score of a timed match', () => {
     const line = played(makeLine({ timed: true }))
 

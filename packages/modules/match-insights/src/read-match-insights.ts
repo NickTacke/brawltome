@@ -5,13 +5,13 @@ import { readFacts } from './facts'
 import { readInsights } from './insights'
 import { lineSchema } from './line'
 import { isInsightMatch } from './match-kind'
-import { readRecord } from './record'
+import { readRecord, startingStocksOf } from './record'
 import { readReviewStops } from './review-stops'
 import { readSummary } from './summary'
 
 // names the stored insights. bumped when a figure is worked out differently or more matches get them, so they are worked
 // out again
-export const INSIGHTS_VERSION = 4
+export const INSIGHTS_VERSION = 5
 
 const shapeVersion = 2 satisfies MatchInsights['version']
 
@@ -33,14 +33,19 @@ export function readMatchInsights(line: unknown, layout: LevelLayout | null): Ma
   const summary = readSummary(facts)
   const insights = readInsights(facts, layout)
   const firstSide = summary.players[0]?.side ?? 0
-  const standings = summary.players.map((player) => ({ side: player.side, stocks: stocksOf(insights, player.slot) }))
+
+  const standings = summary.players.map(({ side, slot }) => ({
+    side,
+    startingStocks: startingStocksOf(record, slot),
+    stocks: stocksOf(insights, slot),
+  }))
 
   return {
     version: shapeVersion,
     summary,
     extras: readExtras(record),
     insights,
-    advantage: readAdvantage(standings, firstSide, record.line.match.rules.stocks ?? 0, summary.durationMs),
+    advantage: readAdvantage(standings, firstSide, summary.durationMs),
     reviewStops: readReviewStops(
       insights.moments,
       summary.players.map((player) => player.slot),
