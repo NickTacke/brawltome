@@ -668,7 +668,7 @@ describe('replay timeline', () => {
     expect(timeline.state[0]?.animation).toEqual([])
   })
 
-  test('a custom room has no timeline', () => {
+  test('a line without a timeline gives none', () => {
     expect(trimReplayTimeline(JSON.parse(makeLine({ queue: 'custom' })), 'dev-1')).toBeNull()
   })
 

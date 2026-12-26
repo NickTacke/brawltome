@@ -118,8 +118,8 @@ export type Dropped =
   // out with none
   | { kind: 'entries'; field: EntryField; count: number; isEmptied: boolean }
 
-// null for a line without a timeline; throws for a line of a replay that didn't play. onDropped hears of what the line has that
-// doesn't fit the contract and is left out
+// null for a line without a timeline; throws for a line of a replay that didn't play. onDropped hears of what the
+// line has that doesn't fit the contract and is left out
 export function trimReplayTimeline(
   raw: unknown,
   build: string,
