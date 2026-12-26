@@ -3,14 +3,26 @@
 A React component that shows a Brawlhalla combo, or an [exercise](#exercises), and lets people try it themselves, in the
 real game, in their browser. Without either it is a training room.
 
-Not published yet.
+[See it on BrawlTome's Learn page](https://brawltome.app/learn).
+
+## Install
+
+```sh
+npm i @brawltome/game-player
+```
+
+React 18.2 or 19 is a peer dependency.
+
+## Example
 
 ```tsx
 import { GamePlayer } from '@brawltome/game-player'
 
-<GamePlayer gameUrl="https://games.example.com/11.00/" combo="sword-dlight-jump-sair" />
-<GamePlayer gameUrl="https://games.example.com/11.00/" exercise="recover" />
-<GamePlayer gameUrl="https://games.example.com/11.00/" weapon="Hammer" opponent="dodges out" damage={60} />
+const gameUrl = 'https://game.brawltome.app/11.00.7/'
+
+<GamePlayer gameUrl={gameUrl} combo="sword-dlight-jump-sair" />
+<GamePlayer gameUrl={gameUrl} exercise="recover" />
+<GamePlayer gameUrl={gameUrl} weapon="Hammer" opponent="dodges out" damage={60} />
 ```
 
 It loops the combo until someone clicks it. Then it stands still while the ring in its middle fills with the loading
@@ -130,7 +142,8 @@ kilobytes. A player that is scrolled out of view does nothing. The game goes ten
 
 ## What the address has to serve
 
-The package holds no part of the game. Everything of it comes from `gameUrl`:
+The package holds no part of the game. Everything of it comes from `gameUrl`. BrawlTome serves
+`https://game.brawltome.app/11.00.7/` for any site, and what is there never changes. An address of your own needs:
 
 - the files of [`@brawltome/game-core`](../game-core#where-the-files-come-from)
 - `art/`, the art of both players and the map, with its `manifest.json`

@@ -1,7 +1,6 @@
 {
   "name": "@brawltome/game-player",
-  "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React component that shows Brawlhalla combos and lets people play them in the real game, in the browser",
   "license": "MIT",
   "repository": {
@@ -9,6 +8,13 @@
     "url": "git+https://github.com/NickTacke/brawltome.git",
     "directory": "packages/game-player"
   },
+  "homepage": "https://github.com/NickTacke/brawltome/tree/master/packages/game-player#readme",
+  "keywords": [
+    "brawlhalla",
+    "combo",
+    "react",
+    "brawltome"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -45,5 +51,8 @@
     "tsdown": "0.23.11",
     "typescript": "^5.7.0",
     "vite": "8.3.6"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

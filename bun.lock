@@ -172,7 +172,7 @@
     },
     "packages/game-core": {
       "name": "@brawltome/game-core",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@brawltome/replay-core": "workspace:^",
       },
@@ -190,7 +190,7 @@
     },
     "packages/game-player": {
       "name": "@brawltome/game-player",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@brawltome/game-core": "workspace:^",
         "@brawltome/replay-core": "workspace:^",

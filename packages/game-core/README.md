@@ -3,12 +3,17 @@
 Runs the real Brawlhalla one step at a time, without a picture: hold buttons, step, read what happened. It runs in a
 browser's worker, Node and Bun.
 
-Not published yet. [`@brawltome/game-player`](../game-player) is the ready React player built on it.
+[`@brawltome/game-player`](../game-player) is the ready React player built on it, and
+[brawltome.app/learn](https://brawltome.app/learn) uses both.
+
+```sh
+npm i @brawltome/game-core
+```
 
 ```ts
 import { buttonsOf, createStringCounter, openGame, play, urlFiles } from '@brawltome/game-core'
 
-const game = await openGame(urlFiles('https://games.example.com/11.00/'))
+const game = await openGame(urlFiles('https://game.brawltome.app/11.00.7/'))
 const strings = createStringCounter()
 
 const script = {
@@ -74,7 +79,9 @@ as a dodge only protects from its second.
 `openGame(files, { onLoaded })` tells how much of them is in, in whole percents, for files that come from an address.
 
 The package holds no part of the game. It takes the files from `urlFiles(address)`, or in Node and Bun also from
-`folderFiles(folder)` of `@brawltome/game-core/node`.
+`folderFiles(folder)` of `@brawltome/game-core/node`. BrawlTome serves them for any site at
+`https://game.brawltome.app/11.00.7/`: patch 11.00, with Bödvar on Sword and Hammer against Cassidy. What is there
+never changes, and a newer patch gets an address of its own.
 
 | File | |
 | --- | --- |
