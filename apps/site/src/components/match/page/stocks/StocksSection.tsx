@@ -226,7 +226,7 @@ export function StocksSection({ story, replay, picked }: StocksSectionProps) {
   const mostDamage = Math.max(1, ...lives.flatMap(({ stock, won }) => [stock.damageTaken, damageOf(won)]))
 
   return (
-    <StatSection id="stocks" title={isTimed(story) ? 'Lives' : 'Stocks'} className="pt-8 max-lg:pt-6">
+    <StatSection id="stocks" title={isTimed(story) ? 'Lives' : 'Stocks'}>
       {lessons.length > 0 ? (
         <div className="mb-9 grid gap-3 lg:grid-cols-3">
           {lessons.map((lesson) => (
