@@ -5,7 +5,7 @@ import type { MatchReplay } from '../replay/match-replay'
 import { fitToBox } from '../replay/stills'
 import { filmCamera } from './camera'
 import type { FilmPlan } from './pace'
-import { isOver, landedAt, planOf, progressOf, tick } from './pace'
+import { isOver, landedAt, planIn, progressOf, tick } from './pace'
 import { playing } from './playing'
 
 // a tab that was away, or a slow frame, moves the film on by no more than this
@@ -98,8 +98,8 @@ function tell({ clip, onFrame }: Film, plan: FilmPlan, atMs: number): void {
 // plays the clip to its end, then says so and starts over, and returns what stops it. while another film plays it
 // waits, and the clock waits for art that is still on its way
 export function playFilm(film: Film): () => void {
-  const { viewer, onWhole, onEnd } = film
-  const plan = planOf(film.clip)
+  const { viewer, replay, onWhole, onEnd } = film
+  const plan = planIn(replay, film.clip)
   const paint = createPainter(film, plan)
   const seat = playing.sit()
   let atMs = plan.fromMs
@@ -141,8 +141,8 @@ export function playFilm(film: Film): () => void {
 
 // shows the clip's first hit and nothing that moves, for who asked for less motion
 export function showFilmStill(film: Film): () => void {
-  const { clip, onFrame, onWhole } = film
-  const plan = planOf(clip)
+  const { clip, replay, onFrame, onWhole } = film
+  const plan = planIn(replay, clip)
   const paint = createPainter(film, plan)
   const hitMs = clip.startMs + (clip.hits[0]?.offsetMs ?? 0) + impactMs
 

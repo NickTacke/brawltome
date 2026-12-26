@@ -1,11 +1,13 @@
+import { timeOfStep } from '../../viewer/use-viewer-review'
 import type { Clip } from '../clips/clip'
+import type { MatchReplay } from '../replay/match-replay'
 
 // the run-up is seen as well as the swing, so a film that starts over does so with room to breathe
 const runUpMs = 900
 // past the last hit far enough to see where it sent them, and past a KO for the burst at the edge to be over. the match
 // plays on until the cut: a picture that stands still at the end looks stuck
 const afterHitMs = 1100
-const afterKoMs = 900
+const afterKoMs = 1600
 
 export type FilmPlan = { fromMs: number; toMs: number }
 
@@ -13,14 +15,20 @@ function firstHitOf({ startMs, hits }: Clip): number {
   return startMs + (hits[0]?.offsetMs ?? 0)
 }
 
-// the stretch of the match a film shows of a clip
-export function planOf(clip: Clip): FilmPlan {
+// the stretch of the match a film shows of a clip. past the match's own end there is only a picture that stands still
+export function planOf(clip: Clip, matchEndMs = Infinity): FilmPlan {
   const { endMs, ko } = clip
+  const seenMs = ko ? ko.timeMs + afterKoMs : endMs + afterHitMs
 
   return {
     fromMs: Math.max(firstHitOf(clip) - runUpMs, 0),
-    toMs: ko ? ko.timeMs + afterKoMs : endMs + afterHitMs,
+    toMs: Math.min(seenMs, matchEndMs),
   }
+}
+
+// as far as the replay itself goes
+export function planIn({ source, timeline }: MatchReplay, clip: Clip): FilmPlan {
+  return planOf(clip, timeOfStep(source, timeline.endStep))
 }
 
 export function landedAt({ startMs, hits }: Clip, timeMs: number): number {
