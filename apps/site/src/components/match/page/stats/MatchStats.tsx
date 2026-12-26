@@ -2,9 +2,9 @@ import type { MatchInsights } from '@brawltome/contracts'
 import { memo } from 'react'
 import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory } from '../match-story'
+import { MatchOverview } from '../overview/MatchOverview'
 import { PlayerReview } from '../player/PlayerReview'
 import type { MatchReplay } from '../replay/match-replay'
-import { NumbersSection } from './NumbersSection'
 import { PlayerBar } from './PlayerBar'
 
 type MatchStatsProps = { insights: MatchInsights; story: MatchStory; replay: MatchReplay | null }
@@ -19,7 +19,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
 
   return (
     <>
-      <NumbersSection story={story} players={players} replay={replay} />
+      <MatchOverview story={story} players={players} replay={replay} />
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={pick} />
         <PlayerReview key={picked.slot} story={story} replay={replay} picked={picked} />

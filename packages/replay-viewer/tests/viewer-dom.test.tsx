@@ -324,6 +324,35 @@ describe('drawStill', () => {
     expect(stepOf(handle)).toBe(100)
   })
 
+  test('has over it what the View menu has on, when it asks for that', () => {
+    const turns: boolean[] = []
+    let drawings = 0
+
+    const drawOverlay = () => {
+      drawings += 1
+    }
+
+    const overlaySwitch = { label: 'Moves and knockback', onChange: (isOn: boolean) => turns.push(isOn) }
+    const { handle } = render({ drawOverlay, overlaySwitch })
+    const { canvas } = stillCanvas()
+
+    const drawingsOf = (options: Partial<StillOptions>) => {
+      const before = drawings
+
+      handle.current?.drawStill(canvas, { step: 150, ...options })
+
+      return drawings - before
+    }
+
+    expect(drawingsOf({ showOverlays: true })).toBe(0)
+
+    act(() => button('View').click())
+    act(() => switchOf('Moves and knockback')?.click())
+
+    expect(turns).toEqual([true])
+    expect([drawingsOf({ showOverlays: true }), drawingsOf({})]).toEqual([1, 0])
+  })
+
   test('lays a faint player over the picture as one image', () => {
     const { handle } = render()
     const { canvas, context } = stillCanvas()

@@ -4,7 +4,7 @@ import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
 import type { LandedString } from '../strings/landed-strings'
 import type { StringRun } from '../strings/string-run'
 
-// a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
+// a stretch of the match a figure stands for: what a film plays, and the replay on a press
 export type Clip = {
   key: string
   // the first hit, or what led to it
@@ -145,28 +145,4 @@ export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, dama
     damage,
     ko: null,
   }
-}
-
-// how much is seen before the first hit, and after the last or the KO
-const leadInMs = 800
-const holdMs = 550
-
-export function loopOf(clip: Clip): { fromMs: number; toMs: number } {
-  return { fromMs: Math.max(clip.startMs - leadInMs, 0), toMs: clip.endMs + holdMs }
-}
-
-// the hit that takes a stock is over in a blink, so it goes by slowly
-const slowPace = 0.3
-const slowBeforeMs = 90
-const slowAfterMs = 170
-
-// how fast a clip runs at a moment, where 1 is the match's own speed
-export function paceAt({ ko }: Clip, timeMs: number): number {
-  const isAtKill = ko !== null && timeMs >= ko.flightFromMs - slowBeforeMs && timeMs <= ko.flightFromMs + slowAfterMs
-
-  return isAtKill ? slowPace : 1
-}
-
-export function landedAt({ startMs, hits }: Clip, timeMs: number): number {
-  return hits.filter((hit) => startMs + hit.offsetMs <= timeMs).length
 }

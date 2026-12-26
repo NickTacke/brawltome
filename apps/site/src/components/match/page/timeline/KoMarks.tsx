@@ -4,11 +4,42 @@ import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { clipOfKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
-import type { MatchStory, StoryKo } from '../match-story'
+import type { MatchStory, StoryHit, StoryKo } from '../match-story'
 import { isFall } from '../match-story'
+import { MoveChips } from '../moments/MoveChips'
 import type { FoundMoment } from '../search/search-option'
 import { koPlacesOf } from './ko-places'
 import { shareOf } from './timeline-place'
+
+const tipLook =
+  'pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-2.5 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-raised px-2.5 py-1.5 whitespace-nowrap opacity-0 shadow-2xl ring-1 ring-white/10 transition-[opacity,visibility] duration-100 group-hover:visible group-hover:opacity-100 group-hover:delay-[120ms] group-focus-visible:visible group-focus-visible:opacity-100 motion-reduce:transition-none'
+
+// the move that took the stock, as a chip is drawn from
+function hitOf(code: string, weapon: string | null): StoryHit {
+  return { code, weapon: weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }
+}
+
+type KoTipProps = { ko: StoryKo; story: MatchStory }
+
+// what the face on the line can't say, in one line over it: who went out, to what, and at how much damage. the
+// moment itself is a press away in the replay right above
+function KoTip({ ko, story }: KoTipProps) {
+  const victim = story.players.find((player) => player.slot === ko.victim)
+  const hasFallen = isFall(ko)
+
+  return (
+    <span className={tipLook}>
+      {victim ? <LegendMark player={victim} slot={victim.slot} className="size-5 rounded" isDecorative /> : null}
+      {ko.code === null || hasFallen ? null : (
+        <MoveChips hits={[hitOf(ko.code, ko.weapon)]} attacker={ko.killer} look="small" />
+      )}
+      <span className="text-sm text-soft">
+        {hasFallen ? 'SD at ' : 'KO at '}
+        <span className="font-bold text-strong tabular-nums">{formatDamage(ko.damage)}</span>
+      </span>
+    </span>
+  )
+}
 
 type KoMarkProps = { ko: StoryKo; left: string | undefined; story: MatchStory; isTabStop: boolean }
 
@@ -38,14 +69,15 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
           isDecorative
         />
       ) : null}
+      <KoTip ko={ko} story={story} />
     </button>
   )
 }
 
 type KoMarksProps = { story: MatchStory; found: FoundMoment[] | null }
 
-// the KOs on the seek line, each to look at and to play, with the line free to press above and below them. a finger has no room between them on a small stage, where a
-// press only seeks
+// the KOs on the seek line. pointing at one says it in a line of words and a press plays it, with the line free to
+// press above and below them. a finger has no room between them on a small stage, where a press only seeks
 export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
   // a line too short for all the faces has them closer together, on two thirds of it so they stay near their moment
   const faceStep = { '--face-step': `min(var(--face-room), 66% / ${Math.max(story.kos.length, 1)})` } as CSSProperties
@@ -59,7 +91,6 @@ export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
       role="toolbar"
       tabIndex={-1}
       aria-label="KOs"
-      data-mini-over
       onKeyDown={walkMarks}
       className="pointer-events-none absolute inset-0 outline-none [--face-room:1.4375rem] @max-[900px]:[--face-room:1.125rem]"
       style={faceStep}

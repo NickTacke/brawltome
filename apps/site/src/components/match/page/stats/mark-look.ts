@@ -17,6 +17,3 @@ export const markPress =
 // the same for marks made of text and pictures, on the room around them
 export const cardPress =
   'enabled:cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary'
-
-// the picture in one of those
-export const picturePress = 'transition-[filter] duration-150 group-[:enabled:hover]:brightness-110'

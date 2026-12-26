@@ -9,8 +9,8 @@ import { createStore, createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
 import { isPlayable } from '../viewer/viewer-answer'
 import { ClipMarksContext } from './clips/clip-marks'
-import { MiniPlayer } from './clips/MiniPlayer'
 import { useClipPlayback } from './clips/use-clip-playback'
+import { PointedContext } from './clips/use-pointing'
 import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
 import { MatchStage } from './MatchStage'
@@ -91,12 +91,16 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const canDraw = canPlay || mayCome
   const play = playOf(canPlay, !mayCome)
   const replayFile = useMemo(() => replayFileOf(match), [match])
-  const stills = useMemo(() => ({ viewer, canDraw, artState }), [viewer, canDraw, artState])
+  const [looksChanged, setLooksChanged] = useState(0)
+  const onLooksChange = useCallback(() => setLooksChanged((count) => count + 1), [])
+
+  const stills = useMemo(() => ({ viewer, canDraw, artState, looksChanged }), [viewer, canDraw, artState, looksChanged])
+
   const [time] = useState(createTimeStore)
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip, openAtMs })
-  const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
+  const { isSeen, wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
   const momentLink = useCallback((timeMs: number) => momentAddress(location.origin, match.id, timeMs), [match.id])
 
@@ -141,63 +145,65 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   return (
     <StillsContext value={stills}>
-      <ClipMarksContext value={replay && canPlay ? mini.marks : null}>
-        <div className={fullBleed}>
-          <div className={theatre}>
-            <div className={heroColumns}>
-              <div className={stageColumn}>
-                <MatchHeader
-                  match={match}
-                  insights={insights}
-                  story={story}
-                  // the viewer has it in its save menu, but only with a match to play
-                  replayFile={answer.state === 'failed' && !canPlay ? replayFile : undefined}
-                />
-                <div
-                  ref={stageRef}
-                  className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
-                >
-                  <MatchStage
-                    ref={setViewer}
-                    answer={answer}
-                    playerColors={playerColors}
-                    clock={clock}
-                    replay={replay}
-                    drive={drive}
-                    time={time}
-                    clip={clip}
-                    skip={skip}
-                    replayFile={replayFile}
-                    momentLink={momentLink}
-                    onArtStateChange={setArtState}
-                    onRetry={retryTimeline}
-                    timeline={timeline}
-                  />
-                  {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
-                </div>
-              </div>
-              {/* the list is as tall as the replay beside it, however many openings it holds */}
-              <aside className="relative min-w-0 border-line/50 lg:border-x">
-                <div className="flex flex-col lg:absolute lg:inset-0">
-                  <MomentsPanel
+      <ClipMarksContext value={replay && canPlay ? pointing.marks : null}>
+        <PointedContext value={pointing.shown}>
+          <div className={fullBleed}>
+            <div className={theatre}>
+              <div className={heroColumns}>
+                <div className={stageColumn}>
+                  <MatchHeader
+                    match={match}
+                    insights={insights}
                     story={story}
-                    replay={replay}
-                    drive={drive}
-                    time={time}
-                    isStrip={!isWide}
-                    play={play}
-                    searchRef={searchRef}
+                    // the viewer has it in its save menu, but only with a match to play
+                    replayFile={answer.state === 'failed' && !canPlay ? replayFile : undefined}
                   />
+                  <div
+                    ref={stageRef}
+                    className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
+                  >
+                    <MatchStage
+                      ref={setViewer}
+                      answer={answer}
+                      playerColors={playerColors}
+                      clock={clock}
+                      replay={replay}
+                      drive={drive}
+                      time={time}
+                      clip={clip}
+                      skip={skip}
+                      replayFile={replayFile}
+                      momentLink={momentLink}
+                      onArtStateChange={setArtState}
+                      onRetry={retryTimeline}
+                      onLooksChange={onLooksChange}
+                      timeline={timeline}
+                    />
+                    {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
+                  </div>
                 </div>
-              </aside>
+                {/* the list is as tall as the replay beside it, however many openings it holds */}
+                <aside className="relative min-w-0 border-line/50 lg:border-x">
+                  <div className="flex flex-col lg:absolute lg:inset-0">
+                    <MomentsPanel
+                      story={story}
+                      replay={replay}
+                      drive={drive}
+                      time={time}
+                      isStrip={!isWide}
+                      play={play}
+                      searchRef={searchRef}
+                    />
+                  </div>
+                </aside>
+              </div>
             </div>
+            <div className={`pb-3 empty:hidden ${pageSides}`}>
+              <ReliabilityNote match={match} insights={insights} />
+            </div>
+            <MatchStats insights={insights} story={story} replay={replay} />
           </div>
-          <div className={`pb-3 empty:hidden ${pageSides}`}>
-            <ReliabilityNote match={match} insights={insights} />
-          </div>
-          <MatchStats insights={insights} story={story} replay={replay} />
-        </div>
-        {viewer ? <MiniPlayer shown={mini.shown} story={story} replay={replay} onClip={mini.onClip} /> : null}
+        </PointedContext>
       </ClipMarksContext>
     </StillsContext>
   )

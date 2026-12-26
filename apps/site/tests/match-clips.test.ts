@@ -1,17 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import {
-  clipOfDrop,
-  clipOfHit,
-  clipOfKo,
-  clipOfOpening,
-  haltOf,
-  landedAt,
-  loopOf,
-  paceAt,
-} from '../src/components/match/page/clips/clip'
-import type { MiniShown } from '../src/components/match/page/clips/mini-control'
-import { CLOSE_AFTER_MS, createMiniControl, OPEN_AFTER_MS } from '../src/components/match/page/clips/mini-control'
-import { placeMini } from '../src/components/match/page/clips/mini-place'
+import { clipOfDrop, clipOfHit, clipOfKo, clipOfOpening, haltOf } from '../src/components/match/page/clips/clip'
+import type { Pointed } from '../src/components/match/page/clips/pointing'
+import { CLOSE_AFTER_MS, createPointing, OPEN_AFTER_MS } from '../src/components/match/page/clips/pointing'
 import type { MatchStory, StoryKo, StoryOpening } from '../src/components/match/page/match-story'
 
 const hits = [0, 400, 900].map((offsetMs) => ({ code: 'nAir', weapon: 'Sword', damage: 10, offsetMs, isTrue: false }))
@@ -43,23 +33,10 @@ const ko: StoryKo = {
 const story = { openings: [opening], kos: [ko] } as unknown as MatchStory
 
 describe('a clip', () => {
-  test('runs from just before the first hit to the end of the string', () => {
+  test('runs from the first hit to the end of the string', () => {
     const clip = clipOfOpening({ ...story, kos: [] }, opening)
-    const { fromMs, toMs } = loopOf(clip)
 
     expect([clip.startMs, clip.endMs, clip.damage]).toEqual([5000, 5900, 30])
-    expect(fromMs).toBeLessThan(5000)
-    expect(toMs).toBeGreaterThan(5900)
-    expect(loopOf({ ...clip, startMs: 100 }).fromMs).toBe(0)
-  })
-
-  test('slows down for the hit that takes a stock, and for no other', () => {
-    const clip = clipOfKo(story, ko)
-
-    expect(paceAt(clip, 5000)).toBe(1)
-    expect(paceAt(clip, ko.flightFromMs)).toBeLessThan(1)
-    expect(paceAt(clip, 6500)).toBe(1)
-    expect(paceAt({ ...clip, ko: null }, ko.flightFromMs)).toBe(1)
   })
 
   test('runs on to the KO when it took the stock', () => {
@@ -94,51 +71,78 @@ describe('a clip', () => {
 
     expect([clip.slots, clip.startMs, clip.endMs, clip.damage]).toEqual([[1, 3], 5400, 5600, 10])
   })
-
-  test('knows which of its hits have landed', () => {
-    const clip = clipOfOpening(story, opening)
-
-    expect([landedAt(clip, 4900), landedAt(clip, 5000), landedAt(clip, 5450)]).toEqual([0, 1, 2])
-  })
 })
 
-describe('the mini player', () => {
+describe('pointing at marks', () => {
   const calls: Array<string | null> = []
-  const shownOf = (name: string, atX: number | null = 10) => ({ clips: [], mark: name, atX }) as unknown as MiniShown
-  const nameOf = (shown: MiniShown | null) => (shown ? String(shown.mark) : null)
-  let control = createMiniControl(() => {})
+
+  const pointedAt = (name: string, isByKey = false) =>
+    ({ clips: [], mark: name, place: 'screen', isByKey }) as unknown as Pointed
+
+  const nameOf = (pointed: Pointed | null) => (pointed ? String(pointed.mark) : null)
+  let control = createPointing(() => {})
 
   beforeEach(() => {
     jest.useFakeTimers()
     calls.length = 0
-    control = createMiniControl((shown) => calls.push(nameOf(shown)))
+    control = createPointing((pointed) => calls.push(nameOf(pointed)))
   })
 
   afterEach(() => {
     jest.useRealTimers()
   })
 
-  test('opens after a short rest on a mark, and not for a pointer passing by', () => {
-    control.enter(shownOf('a'))
+  test('counts after a short rest on a mark, and not for a pointer passing by', () => {
+    control.enter(pointedAt('a'))
     jest.advanceTimersByTime(OPEN_AFTER_MS - 1)
     control.leave()
     jest.advanceTimersByTime(1000)
 
     expect(calls).toEqual([])
 
-    control.enter(shownOf('a'))
+    control.enter(pointedAt('a'))
     jest.advanceTimersByTime(OPEN_AFTER_MS)
 
     expect(calls).toEqual(['a'])
   })
 
-  test('goes from one mark to the next without closing', () => {
-    control.enter(shownOf('a'))
+  test('does not wait for a tap', () => {
+    control.enter(pointedAt('tapped'), 0)
+
+    expect(calls).toEqual(['tapped'])
+  })
+
+  test('does not start its wait again for a pointer that moves on over the mark', () => {
+    control.enter(pointedAt('a'))
+    jest.advanceTimersByTime(OPEN_AFTER_MS - 1)
+    control.enter(pointedAt('a'))
+    jest.advanceTimersByTime(1)
+
+    expect(calls).toEqual(['a'])
+
+    control.enter(pointedAt('a'))
+
+    expect(calls).toEqual(['a'])
+  })
+
+  test('comes back to a mark the pointer left and returned to before it ended', () => {
+    control.enter(pointedAt('a'))
     jest.advanceTimersByTime(OPEN_AFTER_MS)
     control.leave()
-    jest.advanceTimersByTime(CLOSE_AFTER_MS - 1)
-    control.enter(shownOf('b'))
-    jest.advanceTimersByTime(1000)
+    control.enter(pointedAt('a'))
+    jest.advanceTimersByTime(CLOSE_AFTER_MS * 2)
+
+    expect(calls).toEqual(['a', 'a'])
+  })
+
+  test('goes on to the next mark after the same short rest, with no end in between', () => {
+    control.enter(pointedAt('a'))
+    jest.advanceTimersByTime(OPEN_AFTER_MS)
+    control.leave()
+    control.enter(pointedAt('crossed'))
+    jest.advanceTimersByTime(OPEN_AFTER_MS - 1)
+    control.enter(pointedAt('b'))
+    jest.advanceTimersByTime(OPEN_AFTER_MS)
 
     expect(calls).toEqual(['a', 'b'])
 
@@ -148,43 +152,28 @@ describe('the mini player', () => {
     expect(calls).toEqual(['a', 'b', null])
   })
 
-  test('closes when the page scrolls under the pointer, and goes along with a mark reached by key', () => {
-    control.enter(shownOf('a'))
+  test('ends when the page scrolls under the pointer, and stays for a mark reached by key', () => {
+    control.enter(pointedAt('a'))
     jest.advanceTimersByTime(OPEN_AFTER_MS)
     control.scrolled()
 
     expect(calls).toEqual(['a', null])
 
-    // focus scrolls the mark into view before the picture opens
-    control.enter(shownOf('b', null))
+    // the pointer has not left the mark, so its next move is what enters it again
+    control.enter(pointedAt('a'))
+    jest.advanceTimersByTime(OPEN_AFTER_MS)
+
+    expect(calls).toEqual(['a', null, 'a'])
+
+    control.close()
+    calls.length = 0
+
+    // focus scrolls the mark into view before it counts
+    control.enter(pointedAt('b', true))
     control.scrolled()
     jest.advanceTimersByTime(OPEN_AFTER_MS)
     control.scrolled()
 
-    expect(calls).toEqual(['a', null, 'b', 'b'])
-  })
-})
-
-describe('the place of the mini player', () => {
-  const size = { width: 400, height: 300 }
-  const screen = { width: 1900, height: 1000 }
-
-  test('is above the mark, centred on the pointer', () => {
-    const mark = { left: 500, top: 600, right: 700, bottom: 620, atX: 600 }
-
-    expect(placeMini(mark, size, screen)).toEqual({ left: 400, top: 290 })
-  })
-
-  test('stays on the screen at its sides, and goes under a mark near its top', () => {
-    const mark = { left: 0, top: 100, right: 60, bottom: 120, atX: 20 }
-
-    expect(placeMini(mark, size, screen)).toEqual({ left: 8, top: 130 })
-  })
-
-  test('is beside a mark too tall for either, on the side with more room', () => {
-    const mark = { left: 100, top: 200, right: 500, bottom: 800, atX: 300 }
-
-    expect(placeMini(mark, size, screen)).toEqual({ left: 510, top: 350 })
-    expect(placeMini({ ...mark, left: 1200, right: 1600 }, size, screen)).toEqual({ left: 790, top: 350 })
+    expect(calls).toEqual(['b'])
   })
 })
