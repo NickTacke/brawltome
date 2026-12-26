@@ -28,7 +28,7 @@ export function ExercisePage({ gameUrl, exercise, startsPlaying }: ExercisePageP
         gameUrl={gameUrl}
         exercise={they}
         poster={startUrl(gameUrl, exercise.id)}
-        startsPlaying={startsPlaying}
+        startsPlaying={startsPlaying && picked === undefined}
         speed={Number(speed)}
         onVerdict={({ kind }) => pageTries.add(exercise.id, kind === 'landed')}
         aside={<TenTries tries={triesOf(tries, exercise.id)} />}
