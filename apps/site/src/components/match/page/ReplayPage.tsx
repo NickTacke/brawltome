@@ -105,7 +105,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip, openAtMs })
-  const { isSeen, wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
+  const { isSeen, isInView, wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
   const momentLink = useCallback((timeMs: number) => momentAddress(location.origin, match.id, timeMs), [match.id])
 
@@ -248,15 +248,19 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         searchRef={searchRef}
                       />
                     )}
-                    <StepBar
-                      run={run}
-                      start={isReview && canPlay && review.count > 0 ? { count: review.count, go: review.start } : null}
-                      players={story.players}
-                      time={time}
-                      isOnTheWay={drive.target !== null}
-                      isHalted={!drive.isRunning}
-                      onPlay={drive.togglePlay}
-                    />
+                    {isInView ? (
+                      <StepBar
+                        run={run}
+                        start={
+                          isReview && canPlay && review.count > 0 ? { count: review.count, go: review.start } : null
+                        }
+                        players={story.players}
+                        time={time}
+                        isOnTheWay={drive.target !== null}
+                        isHalted={!drive.isRunning}
+                        onPlay={drive.togglePlay}
+                      />
+                    ) : null}
                   </div>
                 </aside>
               </div>

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLatest } from '../use-latest'
 
 // enough of the stage to follow the match on
@@ -32,6 +32,7 @@ function isOffScreen(stage: HTMLElement): boolean {
 // begins once the page has got to it
 export function useStageView({ stageRef, onLeave }: StageView) {
   const isSeenRef = useRef(true)
+  const [isInView, setIsInView] = useState(true)
   const waitingRef = useRef<(() => void) | null>(null)
   const onLeaveRef = useLatest(onLeave)
 
@@ -68,6 +69,8 @@ export function useStageView({ stageRef, onLeave }: StageView) {
 
         const share = shareInView(entry)
         const wasSeen = isSeenRef.current
+
+        setIsInView(share > 0)
 
         if (share >= seenShare || isAtTop(share)) {
           arrive()
@@ -116,5 +119,5 @@ export function useStageView({ stageRef, onLeave }: StageView) {
     waitingRef.current = null
   }, [])
 
-  return { isSeen, whenSeen, forgetWaiting }
+  return { isSeen, isInView, whenSeen, forgetWaiting }
 }

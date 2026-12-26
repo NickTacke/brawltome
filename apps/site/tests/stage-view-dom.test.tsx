@@ -31,10 +31,12 @@ function countLeave(): void {
 function Stage({ onCheck }: { onCheck: typeof keepCheck }) {
   const stageRef = useRef<HTMLDivElement>(null)
 
-  onCheck(useStageView({ stageRef, onLeave: countLeave }).isSeen)
+  const view = useStageView({ stageRef, onLeave: countLeave })
+
+  onCheck(view.isSeen)
 
   return (
-    <div ref={stageRef}>
+    <div ref={stageRef} data-any-seen={view.isInView}>
       <span id="viewer" />
     </div>
   )
@@ -97,6 +99,16 @@ describe('the replay', () => {
     show(100, { stage: 800, window: 1000 })
     expect(isInView()).toBe(true)
     expect(leaves).toBe(1)
+  })
+
+  test('says when none of it is on the screen, for what goes with it to go too', () => {
+    const isAnySeen = () => document.querySelector('[data-any-seen]')?.getAttribute('data-any-seen')
+
+    show(0, { stage: 800, window: 1000 })
+    expect(isAnySeen()).toBe('false')
+
+    show(100, { stage: 800, window: 1000 })
+    expect(isAnySeen()).toBe('true')
   })
 
   test('is in view in a window too low to ever show most of it', () => {

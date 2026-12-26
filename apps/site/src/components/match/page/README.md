@@ -116,8 +116,8 @@ the string that fills in as it lands, and the buttons to go on, watch again, go 
 it stays under the pointer from one moment to the next. While the replay stands on a hit with more to come, the button
 to watch again plays the rest instead: "Play string", then "Play KO" (`useRest` in `steps/use-landed.ts`). A string that is
 played on ends at its last hit, and the next press lets the match go on. On a narrow page the same stands in a bar at
-the foot of the window (`steps/StepBar.tsx`). An opening, a stop of the review and the clip of a mark are all told as one
-`StepRun` (`steps/read-step-run.ts`), so they look and work the same.
+the foot of the window (`steps/StepBar.tsx`), while any of the replay is on the screen. An opening, a stop of the review
+and the clip of a mark are all told as one `StepRun` (`steps/read-step-run.ts`), so they look and work the same.
 
 A KO belongs to the opening whose last hit sent the player out, also when the insights credit none because the way to the
 blast line took a while. So every hit is in the list once, and only falls and KOs by a teammate stand there without an
