@@ -10,8 +10,8 @@ import { renderWithRoutes } from './render-in-router'
 const loadedAt = '2026-12-26T12:00:00.000Z'
 const places = { allTime: 3, xp: 9, averageElo: 1234 }
 
-function summary(brawlhallaId: number, rating: number): MemberSummary {
-  return { brawlhallaId, rating, wins: 30, games: 50, seenAt: loadedAt, mainLegend: null }
+function summary(brawlhallaId: number, rating: number, overrides: Partial<MemberSummary> = {}): MemberSummary {
+  return { brawlhallaId, rating, wins: 30, games: 50, seenAt: loadedAt, mainLegend: null, ...overrides }
 }
 
 function textOf(guild: GuildDetailContract, summaries: MemberSummary[] = []): string {
@@ -49,5 +49,21 @@ describe('guild ranking', () => {
 
     expect(text).toContain('300 games · 60.0% win rate')
     expect(text.toLowerCase().match(/average elo/g)).toHaveLength(1)
+  })
+
+  test('says nothing about games when no rated member was seen recently', () => {
+    const members = [guildMember(1)]
+    const text = textOf(guildDetail({ members }), [summary(1, 1700, { seenAt: '2026-10-01T12:00:00.000Z' })])
+
+    expect(text).toContain('Ranked statistics')
+    expect(text).not.toContain('0 games')
+  })
+
+  test('writes a single game in the singular', () => {
+    const members = [guildMember(1)]
+
+    expect(textOf(guildDetail({ members }), [summary(1, 1700, { wins: 1, games: 1 })])).toContain(
+      'Ranked statistics 1 game 1,700',
+    )
   })
 })

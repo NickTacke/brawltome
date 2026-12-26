@@ -38,7 +38,7 @@ export function Laurel({ colour, flip }: { colour: string; flip?: boolean }) {
   return (
     <svg
       viewBox="0 0 32 64"
-      className={`h-12 w-6 shrink-0 sm:h-16 sm:w-8 ${colour} ${flip ? '-scale-x-100' : ''}`}
+      className={`h-12 w-6 shrink-0 sm:h-16 sm:w-8 lg:h-12 lg:w-6 xl:h-16 xl:w-8 ${colour} ${flip ? '-scale-x-100' : ''}`}
       aria-hidden="true"
     >
       <path d={stem} fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />

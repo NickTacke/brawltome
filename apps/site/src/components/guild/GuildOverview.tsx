@@ -45,7 +45,9 @@ function RankRow({ label, rank, value }: RankEntry) {
     <div className="min-w-0 text-center xl:flex xl:h-[4.5rem] xl:items-center xl:gap-3 xl:text-left">
       <div className="flex h-16 items-center justify-center gap-1 xl:w-36 xl:shrink-0 xl:justify-start">
         {hasLaurels && <Laurel colour={laurelColour} />}
-        <span className={`text-2xl font-bold tracking-tight sm:text-4xl ${placeColour(rank, 'text-strong')}`}>
+        <span
+          className={`text-2xl font-bold tracking-tight sm:text-4xl lg:text-3xl xl:text-4xl ${placeColour(rank, 'text-strong')}`}
+        >
           {rankText(rank)}
         </span>
         {hasLaurels && <Laurel colour={laurelColour} flip />}

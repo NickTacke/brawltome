@@ -71,6 +71,11 @@ function bandText(band: Band | null): string {
 function Summary({ record }: { record: RankedRecord }) {
   const winRate = winRatePercent(record)
 
+  // only recently seen members count here, so a quiet guild can have rated members and no games
+  if (record.games === 0) {
+    return null
+  }
+
   return (
     <>
       {formatWhole(record.games)} {record.games === 1 ? 'game' : 'games'}
