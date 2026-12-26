@@ -372,6 +372,7 @@ describe('playing the match moment by moment', () => {
     act(() => drive.goTo(moments[1]))
     await act(async () => {})
     press('r')
+    await act(async () => {})
     expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
 
     act(() => drive.seekTo(5_000))

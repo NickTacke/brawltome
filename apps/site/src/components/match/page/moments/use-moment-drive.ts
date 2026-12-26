@@ -296,9 +296,15 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     return current && (isWatched || !before) ? current : before
   }
 
-  const step = (direction: -1 | 1) => {
+  // the moment a step goes to, if there is one
+  const besideOf = (direction: -1 | 1) => {
     const index = currentIndex()
-    const next = direction === 1 ? neighbourOf(shown, index, 1) : previousOf(index)
+
+    return direction === 1 ? neighbourOf(shown, index, 1) : previousOf(index)
+  }
+
+  const step = (direction: -1 | 1) => {
+    const next = besideOf(direction)
 
     return next ? goTo(next) : undefined
   }
@@ -335,6 +341,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     hasStarted,
     isRunning,
     goTo,
+    besideOf,
     step,
     replay,
     togglePlay,

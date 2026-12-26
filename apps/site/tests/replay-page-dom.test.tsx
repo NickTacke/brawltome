@@ -283,6 +283,9 @@ describe('the match page', () => {
     await press(openingsOf(stocksSection())[0])
     await press(buttonOf('Back to stocks'))
     expect(watched()).toBeNull()
+
+    await pressKey('r')
+    expect(watched()).toMatch(/^Opening/)
   })
 
   test('has nothing left to say of a review that was closed', async () => {
@@ -340,9 +343,40 @@ describe('the match page', () => {
     await pressKey('n')
     expect(scroll).toHaveBeenCalledTimes(3)
 
-    place.mockReturnValue({ top: 0, bottom: 600, height: 600 } as DOMRect)
+    await pressKey('r')
+    expect(scroll).toHaveBeenCalledTimes(4)
+
+    // nothing comes after the last one
+    const last = [...container.querySelectorAll<HTMLElement>('section[aria-label="Openings"] [data-moment]')].at(-1)
+
+    await press(last)
+    expect(scroll).toHaveBeenCalledTimes(5)
     await pressKey('n')
-    expect(scroll).toHaveBeenCalledTimes(3)
+    expect(scroll).toHaveBeenCalledTimes(5)
+
+    place.mockReturnValue({ top: 0, bottom: 600, height: 600 } as DOMRect)
+    await pressKey('p')
+    expect(scroll).toHaveBeenCalledTimes(5)
+    scroll.mockRestore()
+  })
+
+  test('drops a stop the page was still scrolling up for when the player is switched', async () => {
+    const scroll = spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+    await open(match)
+    await press(tab('Review'))
+
+    const stage = container.querySelector('.btv')?.closest('.relative.min-w-0') as HTMLElement
+    const place = spyOn(stage, 'getBoundingClientRect')
+
+    place.mockReturnValue({ top: -700, bottom: -100, height: 600 } as DOMRect)
+    await press(buttonOf('Start review'))
+    await press(reviewPanel()?.querySelector<HTMLElement>('button[aria-pressed="false"]'))
+
+    place.mockReturnValue({ top: 0, bottom: 600, height: 600 } as DOMRect)
+    await act(async () => window.dispatchEvent(new Event('scroll')))
+    expect(seekLine()?.getAttribute('aria-valuenow')).toBe('0')
+
     scroll.mockRestore()
   })
 

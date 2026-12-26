@@ -92,6 +92,7 @@ export function useClipPlayback({ stageRef, viewer, playClip, onLeave }: ClipPla
     // any of the replay is on the screen
     isInView,
     bringUp,
+    forgetWaiting,
     wayBack: {
       title: wayBack.title,
       name: wayBack.name,

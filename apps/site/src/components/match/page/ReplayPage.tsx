@@ -108,7 +108,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip, openAtMs })
 
-  const { isSeen, isInView, bringUp, wayBack, pointing } = useClipPlayback({
+  const { isSeen, isInView, bringUp, forgetWaiting, wayBack, pointing } = useClipPlayback({
     stageRef,
     viewer,
     playClip: drive.playClip,
@@ -119,7 +119,12 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const inView: MomentDrive = {
     ...drive,
     goTo: (moment, from) => bringUp(() => drive.goTo(moment, from)),
-    step: (direction) => bringUp(() => drive.step(direction)),
+    step: (direction) => {
+      // past the last one there is nothing to play, so the page stays where it is
+      if (drive.besideOf(direction)) {
+        bringUp(() => drive.step(direction))
+      }
+    },
     replay: () => bringUp(drive.replay),
   }
 
@@ -135,7 +140,11 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
     insights,
     story,
     goTo: (moment) => inView.goTo(moment, 'review'),
-    onLeave: () => drive.leave('review'),
+    onLeave: () => {
+      // a stop the page is still on its way up for
+      forgetWaiting()
+      drive.leave('review')
+    },
   })
 
   // back at the mark, nothing is watched any more
