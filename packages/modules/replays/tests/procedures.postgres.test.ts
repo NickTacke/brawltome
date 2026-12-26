@@ -7,6 +7,7 @@ import { call, ORPCError } from '@orpc/server'
 import { createInternalProcedures } from '../api/internal'
 import { REPLAY_TIMELINE_TRIM } from '../domain/keys'
 import { claimJob, completeJob } from '../jobs'
+import { readMatchRecord } from '../match-lists'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
@@ -419,6 +420,29 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     expect(matches[0]?.players.map((player) => player.skinId)).toEqual([null, 351])
     expect(match.players.map((player) => player.skinId)).toEqual([null, 351])
+  })
+
+  test('a bot with stocks of its own wins on the page, in the lists and in a record', async () => {
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
+
+    const line = makeLine({
+      queue: 'custom',
+      hasTimeline: true,
+      players: [
+        { slot: 1, brawlhallaId: 7004, name: 'Alpha', deaths: 2 },
+        { slot: 2, brawlhallaId: 0, name: 'Bot', deaths: 18, startingStocks: 99 },
+      ],
+    })
+
+    const matchId = await storeParsedMatch(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null }, line)
+    const match = await call(procedures.match, { id: matchId }, visitor())
+    const { matches } = await call(procedures.playerMatches, { brawlhallaId: 7004 }, visitor())
+    const record = await readMatchRecord(database.sql, 7004)
+
+    expect(match.players.map((player) => player.isWinner)).toEqual([false, true])
+    expect(match.insights?.summary.players.map((player) => player.isWinner)).toEqual([false, true])
+    expect(matches[0]?.players.map((player) => player.isWinner)).toEqual([false, true])
+    expect(record).toMatchObject({ games: 1, wins: 0 })
   })
 
   test('the insights of a match page have the skins too', async () => {

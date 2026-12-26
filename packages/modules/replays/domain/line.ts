@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import { seriesOf } from './line-timeline'
 
 // reads the one JSON line bh-native prints per replay; only what the tables keep is checked here. the timeline
 // stays opaque: it goes to the object store whole, and the stats computed from it come later
@@ -41,7 +42,10 @@ const okLineSchema = z.object({
       .min(1),
   }),
   timeline: z
-    .object({ events: z.array(z.object({ step: z.number(), type: z.string() }).loose()) })
+    .object({
+      events: z.array(z.object({ step: z.number(), type: z.string() }).loose()),
+      state: z.unknown().optional(),
+    })
     .loose()
     .optional(),
   reliability: z.object({
@@ -50,6 +54,8 @@ const okLineSchema = z.object({
     unchecked: z.array(z.string()).optional(),
   }),
 })
+
+type OkLine = z.infer<typeof okLineSchema>
 
 // the game's own counters per player, under its own names
 const playerStatsSchema = z
@@ -76,6 +82,11 @@ const playerStatsSchema = z
   .loose()
 
 const loadoutSchema = z.object({ Loadout: z.object({ SkinID: z.number().int() }) })
+
+// a player's stocks over the match, by the game's own count
+const stocksSchema = z.object({ stocks: seriesOf(z.number().int()) })
+
+const stateSchema = z.record(z.string(), z.unknown())
 
 // keys in a player's dump that are not weapons
 const notWeapons = new Set(['Loadout', 'Sequence'])
@@ -107,6 +118,8 @@ export type LinePlayer = {
   timeOnWallMs: number
   // null for a stock match, which the game doesn't score
   score: number | null
+  // null without a timeline
+  startingStocks: number | null
   weapons: Record<string, Record<string, number>>
 }
 
@@ -167,7 +180,7 @@ export function readReplayLine(raw: unknown): ParsedLine {
     patch: line.patch,
     format: SUPPORTED_FORMAT,
     match: toMatch(line),
-    players: line.match.players.map((player) => toPlayer(player, line.stats[`Player${player.slot}`])),
+    players: line.match.players.map((player) => toPlayer(line, player)),
     hasTimeline: line.timeline !== undefined,
     reliability: {
       isReliable: line.reliability.isReliable,
@@ -177,7 +190,7 @@ export function readReplayLine(raw: unknown): ParsedLine {
   }
 }
 
-function toMatch(line: z.infer<typeof okLineSchema>): LineMatch {
+function toMatch(line: OkLine): LineMatch {
   const firstKo = line.timeline?.events.find((event) => event.type === 'ko')
 
   return {
@@ -195,7 +208,15 @@ function toMatch(line: z.infer<typeof okLineSchema>): LineMatch {
   }
 }
 
-function toPlayer(player: z.infer<typeof okLineSchema>['match']['players'][number], dump: unknown): LinePlayer {
+function startingStocksOf(line: OkLine, slot: number): number | null {
+  const state = stateSchema.safeParse(line.timeline?.state).data?.[slot]
+  const stocks = stocksSchema.safeParse(state).data?.stocks ?? []
+
+  return stocks[0]?.[1] ?? null
+}
+
+function toPlayer(line: OkLine, player: OkLine['match']['players'][number]): LinePlayer {
+  const dump = line.stats[`Player${player.slot}`]
   const stats = playerStatsSchema.parse(dump)
 
   return {
@@ -223,6 +244,7 @@ function toPlayer(player: z.infer<typeof okLineSchema>['match']['players'][numbe
     timeOnGroundMs: stats.TimeOnGround,
     timeOnWallMs: stats.TimeOnWall,
     score: stats.Score ?? null,
+    startingStocks: startingStocksOf(line, player.slot),
     weapons: weaponsOf(stats),
   }
 }

@@ -111,6 +111,8 @@ const inputBitsSchema = z
 
 const playerStateSchema = z.object({
   damage: seriesOf(z.number()),
+  // from the player's own number, which a custom room can set apart from the match's
+  stocks: seriesOf(z.number().int()).optional(),
   status: seriesOf(z.string()),
   inAir: seriesOf(z.boolean()),
   onWall: seriesOf(z.boolean()),

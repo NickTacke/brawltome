@@ -20,6 +20,7 @@ import { addIsPrivate } from './migrations/0015-add-is-private'
 import { indexFileArrivals } from './migrations/0016-index-file-arrivals'
 import { moveClientTables } from './migrations/0017-move-client-tables'
 import { addSkinId } from './migrations/0018-add-skin-id'
+import { addStartingStocks } from './migrations/0019-add-starting-stocks'
 import { createReplayApi } from './migrations/replay-api/0001-create-replay-api'
 import { addParses } from './migrations/replay-api/0002-add-parses'
 import { addClientRequestLimits } from './migrations/replay-api/0003-add-client-request-limits'
@@ -88,6 +89,7 @@ const migrations = [
   addDailyFiles,
   moveClientTables,
   addSkinId,
+  addStartingStocks,
 ] as const
 
 export const replaysModule = {

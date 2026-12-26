@@ -4,7 +4,7 @@ import { legendNamesOf } from './legend-names'
 import type { LinePlayer } from './line'
 import { readMoveRows, readWeaponRows } from './moves'
 import type { MatchRecord } from './record'
-import { sideOf, statsOf, toMs } from './record'
+import { sideOf, startingStocksOf, statsOf, toMs } from './record'
 import { winningSides } from './sides'
 
 function readKos(record: MatchRecord): SummaryKo[] {
@@ -56,7 +56,7 @@ function readPlayer(facts: MatchFacts, winners: Set<number>, player: LinePlayer)
     ...legendNamesOf(player.legend),
     side,
     isWinner: winners.has(side),
-    stocksLeft: Math.max(0, (record.line.match.rules.stocks ?? 0) - stats.Deaths),
+    stocksLeft: Math.max(0, startingStocksOf(record, player.slot) - stats.Deaths),
     score: stats.Score ?? null,
     kos: stats.KOs,
     falls: stats.Deaths,

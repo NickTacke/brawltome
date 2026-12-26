@@ -8,7 +8,7 @@ import { ADVANTAGE_SAMPLE_MS, ADVANTAGE_STOCK_DAMAGE } from '@brawltome/contract
 // one without
 const mostSpentShare = 0.95
 
-export type Standing = { side: number; stocks: Stock[] }
+export type Standing = { side: number; startingStocks: number; stocks: Stock[] }
 
 function damageAt(stock: Stock, timeMs: number): number {
   return stock.tape.findLast(([atMs]) => atMs <= timeMs)?.[1] ?? 0
@@ -21,17 +21,17 @@ function isInPlay(stock: Stock, timeMs: number): boolean {
   return stock.startMs <= timeMs && isBeforeEnd
 }
 
-function standingAt(standing: Standing, stockCount: number, timeMs: number): number {
+function standingAt(standing: Standing, timeMs: number): number {
   const lost = standing.stocks.filter((stock) => stock.isKo && stock.endMs <= timeMs).length
   const current = standing.stocks.find((stock) => isInPlay(stock, timeMs))
   const damage = current ? damageAt(current, timeMs) : 0
   const spent = Math.min(damage / ADVANTAGE_STOCK_DAMAGE, mostSpentShare)
 
-  if (lost >= stockCount) {
+  if (lost >= standing.startingStocks) {
     return 0
   }
 
-  return stockCount - lost - spent
+  return standing.startingStocks - lost - spent
 }
 
 // every sample interval from the start, and the end itself, after the last KO, when it falls between two
@@ -42,10 +42,10 @@ function sampleTimes(durationMs: number): number[] {
   return times.at(-1) === durationMs ? times : [...times, durationMs]
 }
 
-export function readAdvantage(standings: Standing[], side: number, stockCount: number, durationMs: number): number[] {
+export function readAdvantage(standings: Standing[], side: number, durationMs: number): number[] {
   return sampleTimes(durationMs).map((timeMs) =>
     standings.reduce((lead, standing) => {
-      const value = standingAt(standing, stockCount, timeMs)
+      const value = standingAt(standing, timeMs)
 
       return standing.side === side ? lead + value : lead - value
     }, 0),

@@ -87,6 +87,10 @@ export function sideOf(record: MatchRecord, slot: number): number {
   return record.hasTeams ? (player?.team ?? slot) : slot
 }
 
+export function startingStocksOf(record: MatchRecord, slot: number): number {
+  return stateOf(record, slot).stocks?.[0]?.[1] ?? record.line.match.rules.stocks ?? 0
+}
+
 export function areEnemies(record: MatchRecord, left: number, right: number): boolean {
   return left !== right && sideOf(record, left) !== sideOf(record, right)
 }
