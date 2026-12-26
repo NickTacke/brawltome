@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
@@ -88,7 +88,7 @@ beforeAll(() => {
             rootBounds: { height: 1000 },
           } as IntersectionObserverEntry
 
-          onChange([entry], this as unknown as IntersectionObserver)
+          act(() => onChange([entry], this as unknown as IntersectionObserver))
         }
       }
       observe = jest.fn()
@@ -107,6 +107,11 @@ beforeEach(() => {
   box = document.createElement('div')
   document.body.append(box)
   root = createRoot(box)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  box.remove()
 })
 
 describe('a mark that stands for clips', () => {
