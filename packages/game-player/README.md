@@ -61,8 +61,8 @@ says nothing.
 | Rule | A try at it |
 | --- | --- |
 | `back on the stage` | lands on it again. `Fell with a jump left` when it doesn't, or `Fell without using Rec` |
-| `hit during their signature` | hits from the step the signature can hit until they can move again, without being hit |
-| `hit after their dodge` | hits, lets them dodge out of it, and hits again before they are on the ground |
+| `hit during their signature` | starts to hit from the step the signature can hit until they can move again, and does 20 damage or more before they could dodge, without being hit |
+| `hit after their dodge` | hits, lets them dodge out of it, and hits again before they have been on the ground for 0.2 s |
 
 A rule looks at what happened in the game, never at which buttons were pressed, so another way to the same result
 counts. `bun scripts/record-exercises.ts <folder>` plays every exercise in `scripts/exercises/wanted.ts` in the game,

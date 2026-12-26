@@ -1,7 +1,7 @@
 // what the other player holds at each step of an exercise. each does one thing, and is named by it
 import type { Button, Moment } from '@brawltome/game-core'
 
-export type ExerciseOpponent = 'stands' | 'dSig out of reach' | 'dodges away'
+export type ExerciseOpponent = 'stands' | 'dSig out of reach' | 'dodges away' | 'dodges any way'
 
 export type AskedOpponent = { moment: Moment; step: number }
 type Opponent = (asked: AskedOpponent) => Button[]
@@ -18,9 +18,29 @@ function dSigOutOfReach(random: () => number): Opponent {
   return ({ step }) => (step >= at && step < at + tapSteps ? ['down', 'heavy'] : nobody)
 }
 
-// out of the first hit on the first step they can, away from who hit them, and then nothing
-function dodgesAway(): Opponent {
-  let way: Button | undefined
+// where a dodge out goes, seen from who hit them. none is on the spot
+type Way = { side?: 'away' | 'toward'; isUp?: boolean }
+
+const anyWay: Way[] = [
+  {},
+  { side: 'away' },
+  { side: 'toward' },
+  { isUp: true },
+  { side: 'away', isUp: true },
+  { side: 'toward', isUp: true },
+]
+
+function buttonsOf({ side, isUp }: Way, isLeftOfMe: boolean): Button[] {
+  const away: Button = isLeftOfMe ? 'left' : 'right'
+  const toward: Button = isLeftOfMe ? 'right' : 'left'
+  const sideways = side === 'away' ? [away] : [toward]
+
+  return [...(side ? sideways : []), ...(isUp ? (['up'] as const) : [])]
+}
+
+// out of the first hit on the first step they can, and then nothing
+function dodgesOut(way: Way): Opponent {
+  let held: Button[] | undefined
   let hasDodged = false
 
   return ({ moment, step }) => {
@@ -31,22 +51,25 @@ function dodgesAway(): Opponent {
     }
 
     if (them.isStunned) {
-      way ??= them.x < me.x ? 'left' : 'right'
+      held ??= buttonsOf(way, them.x < me.x)
     }
 
-    if (hasDodged || way === undefined) {
+    if (hasDodged || held === undefined) {
       return nobody
     }
 
     // let go and pressed again until it comes out
-    return them.isStunned || step % 2 === 1 ? [way] : [way, 'dodge']
+    return them.isStunned || step % 2 === 1 ? held : [...held, 'dodge']
   }
 }
+
+const oneOf = (random: () => number): Way => anyWay[Math.floor(random() * anyWay.length)] ?? {}
 
 const opponents: Record<ExerciseOpponent, (random: () => number) => Opponent> = {
   stands: () => () => nobody,
   'dSig out of reach': dSigOutOfReach,
-  'dodges away': dodgesAway,
+  'dodges away': () => dodgesOut({ side: 'away' }),
+  'dodges any way': (random) => dodgesOut(oneOf(random)),
 }
 
 export const createExerciseOpponent = (name: ExerciseOpponent, random: () => number = Math.random): Opponent =>

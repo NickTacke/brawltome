@@ -108,3 +108,20 @@ test('who dodges away does it on the first step they can, and once', () => {
   expect(opponent({ moment: dodged, step: 4 })).toEqual([])
   expect(opponent({ moment: free, step: 6 })).toEqual([])
 })
+
+test('who dodges any way takes another one each time', () => {
+  const waysOf = (random: number) => {
+    const opponent = createExerciseOpponent('dodges any way', () => random)
+
+    return opponent({ moment: momentAt(1, { isStunned: true, x: 50 }), step: 1 })
+  }
+
+  expect([0, 0.2, 0.4, 0.5, 0.7, 0.99].map(waysOf)).toEqual([
+    [],
+    ['right'],
+    ['left'],
+    ['up'],
+    ['right', 'up'],
+    ['left', 'up'],
+  ])
+})

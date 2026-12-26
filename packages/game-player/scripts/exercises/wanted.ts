@@ -2,7 +2,8 @@
 import type { Button, Press } from '@brawltome/game-core'
 import type { ExerciseSetup } from '../../src/exercise/exercise'
 
-export type Try = { name: string; presses: Press[]; says: string }
+// draw is from 0 to 1, for an opponent who does something else each time
+export type Try = { name: string; presses: Press[]; says: string; draw?: number }
 
 export type WantedExercise = ExerciseSetup & {
   id: string
@@ -62,74 +63,131 @@ const getBack: WantedExercise = {
   ],
 }
 
+// runs in once the signature is there, 16 steps after it starts
+const runIn = [hold(46, 58, 'right'), tap(58, 'down', 'light')]
+
 const punishTheSig: WantedExercise = {
   id: 'punish',
   weapon: 'Sword',
   damage: 0,
-  start: { presses: [hold(0, 20, 'left')], steps: 60 },
+  // just out of its reach, near enough that somebody who waits to see it can still run in
+  start: { presses: [hold(0, 14, 'left')], steps: 60 },
   stillMs: 0,
   opponent: 'dSig out of reach',
   rule: 'hit during their signature',
   withinSteps: 260,
   answer: [
-    { input: 'dash', buttons: ['right', 'dodge'], at: 43 },
-    { input: 'slight', buttons: ['right', 'light'], at: 56 },
+    { input: 'dlight', buttons: ['down', 'light'], at: 58 },
+    { input: 'rec', buttons: ['right', 'heavy'], at: 85 },
   ],
   tries: [
+    { name: 'runs in, dLight, Rec', presses: [...runIn, hold(85, 118, 'right', 'heavy')], says: 'Punished for 25' },
     {
-      name: 'dashes in 12 steps after it starts, sLight',
-      presses: [hold(42, 59, 'right'), tap(43, 'dodge'), tap(56, 'light')],
-      says: 'Punished',
+      name: 'runs in, dLight, jump, sAir',
+      presses: [...runIn, hold(85, 118, 'right'), tap(85, 'jump'), tap(87, 'light')],
+      says: 'Punished for 23',
     },
     {
-      name: 'dashes in when nothing has come yet',
-      presses: [hold(8, 40, 'right'), tap(9, 'dodge'), tap(24, 'light')],
+      name: 'runs in, sLight',
+      presses: [hold(46, 61, 'right'), tap(58, 'light')],
+      says: 'Only 14. dLight, then Rec does 25',
+    },
+    { name: 'runs in, only dLight', presses: runIn, says: 'Only 7. dLight, then Rec does 25' },
+    {
+      name: 'goes in when nothing has come yet',
+      presses: [hold(4, 24, 'right'), tap(14, 'down', 'light')],
       says: "Too early. Their dSig wasn't out yet",
     },
     {
       name: 'waits until it is over',
-      presses: [hold(90, 110, 'right'), tap(100, 'light')],
-      says: '40 frames late. They could move again',
+      presses: [hold(80, 100, 'right'), tap(92, 'right', 'light')],
+      says: '27 frames late. They could move again',
     },
     { name: 'walks into it', presses: [hold(0, 30, 'right')], says: 'Got hit' },
-    {
-      name: 'dashes in and stands there',
-      presses: [hold(42, 59, 'right'), tap(43, 'dodge')],
-      says: 'No hit',
-    },
+    { name: 'runs in and stands there', presses: [hold(46, 58, 'right')], says: 'No hit' },
   ],
 }
 
-const dLight = tap(0, 'down', 'light')
+const sLight = tap(0, 'right', 'light')
 
+// nothing is true after a sLight, so they get to dodge every time
 const catchTheDodge: WantedExercise = {
   id: 'dodge-read',
   weapon: 'Sword',
   damage: 0,
-  start: { presses: [], steps: 24 },
+  // so far to the left that a dodge away still ends on the stage
+  start: {
+    presses: [
+      { ...hold(0, 24, 'left'), slot: 1 },
+      { ...hold(0, 24, 'left'), slot: 2 },
+    ],
+    steps: 60,
+  },
   stillMs: 0,
   opponent: 'dodges away',
   rule: 'hit after their dodge',
   withinSteps: 1500,
   answer: [
-    { input: 'dlight', buttons: ['down', 'light'], at: 0 },
-    { input: 'jump', buttons: ['right', 'jump'], at: 46 },
-    { input: 'sair', buttons: ['right', 'light'], at: 52 },
+    { input: 'slight', buttons: ['right', 'light'], at: 0 },
+    { input: 'dlight', buttons: ['down', 'light'], at: 52 },
   ],
   tries: [
     {
-      name: 'jumps after them, sAir',
-      presses: [dLight, hold(30, 72, 'right'), tap(46, 'jump'), tap(52, 'light')],
-      says: 'Caught, 20 frames after the dodge',
+      name: 'runs after them, dLight',
+      presses: [sLight, hold(30, 52, 'right'), tap(52, 'down', 'light')],
+      says: 'Caught, 19 frames after the dodge',
     },
     {
-      name: 'sAir into the dodge',
-      presses: [dLight, hold(24, 60, 'right'), tap(34, 'jump'), tap(38, 'light')],
+      name: 'nLight straight away, into the dodge',
+      presses: [sLight, hold(30, 38, 'right'), tap(40, 'light')],
       says: 'Hit into the dodge',
     },
-    { name: 'nothing after the dLight', presses: [dLight], says: 'Too late. They landed' },
-    { name: 'dLight from too far', presses: [hold(0, 20, 'left'), tap(22, 'down', 'light')], says: 'dLight missed' },
+    { name: 'nothing after the sLight', presses: [sLight], says: 'Too late. They could move again' },
+    { name: 'sLight the other way', presses: [tap(0, 'left', 'light')], says: 'sLight missed' },
   ],
 }
 
-export const WANTED = [getBack, punishTheSig, catchTheDodge]
+// where they go is drawn anew each try, so the same press doesn't catch them twice
+const catchAnyDodge: WantedExercise = {
+  ...catchTheDodge,
+  id: 'dodge-read-any',
+  opponent: 'dodges any way',
+  // what comes next is theirs to say
+  answer: catchTheDodge.answer.slice(0, 1),
+  tries: [
+    { ...catchTheDodge.tries[0], name: 'away, runs after them, dLight', draw: 0.2 },
+    {
+      name: 'on the spot, waits, nLight',
+      presses: [sLight, tap(60, 'light')],
+      says: 'Caught, 24 frames after the dodge',
+      draw: 0,
+    },
+    {
+      name: 'over to the other side, nLight',
+      presses: [sLight, tap(51, 'light')],
+      says: 'Caught, 15 frames after the dodge',
+      draw: 0.4,
+    },
+    {
+      name: 'up, jump, sAir',
+      presses: [sLight, tap(54, 'jump'), tap(60, 'right', 'light')],
+      says: 'Caught, 30 frames after the dodge',
+      draw: 0.5,
+    },
+    {
+      name: 'up and away, jumps after them, sAir',
+      presses: [sLight, hold(30, 66, 'right'), tap(48, 'jump'), tap(54, 'light')],
+      says: 'Caught, 24 frames after the dodge',
+      draw: 0.7,
+    },
+    {
+      name: 'up and over, jump, Rec',
+      presses: [sLight, tap(51, 'jump'), tap(57, 'heavy')],
+      says: 'Caught, 26 frames after the dodge',
+      draw: 0.99,
+    },
+    { ...catchTheDodge.tries[0], name: 'runs after them, and they went up', says: 'Hit into the dodge', draw: 0.5 },
+  ],
+}
+
+export const WANTED = [getBack, punishTheSig, catchTheDodge, catchAnyDodge]

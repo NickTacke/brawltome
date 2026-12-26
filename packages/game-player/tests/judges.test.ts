@@ -63,8 +63,24 @@ describe('hit during their signature', () => {
   const over = { them: { move: '' } }
   const say = (steps: Record<number, Step>) => judged('hit during their signature', steps, 200)?.text
 
-  test('counts from the step it can hit until they can move', () => {
-    expect(say({ 30: sig, 50: { ...sig, events: [hitOf(1)] } })).toBe('Punished')
+  const stunned = { them: { isStunned: true } }
+  const hitFor = (damage: number) => ({ ...stunned, events: [{ ...hitOf(1), damage }] })
+  const free = { them: { isStunned: false } }
+
+  test('is done with as much as a true combo or a signature does', () => {
+    expect(say({ 30: sig, 50: hitFor(7.2), 60: stunned, 80: hitFor(18.1), 81: stunned })).toBe('Punished for 25')
+    expect(say({ 30: sig, 50: hitFor(25.7), 51: stunned })).toBe('Punished for 26')
+  })
+
+  test('a hit that leaves most of it, or one they could dodge, is not enough', () => {
+    expect(say({ 30: sig, 50: hitFor(14), 51: stunned, 80: free })).toBe('Only 14. dLight, then Rec does 25')
+
+    expect(say({ 30: sig, 50: hitFor(7.2), 51: stunned, 70: free, 75: hitFor(18.1) })).toBe(
+      'Only 7. dLight, then Rec does 25',
+    )
+  })
+
+  test('a hit before their signature is out is no punish', () => {
     expect(say({ 10: { events: [hitOf(1)] } })).toBe("Too early. Their dSig wasn't out yet")
     expect(say({ 30: sig, 38: { ...sig, events: [hitOf(1)] } })).toBe("Too early. Their dSig wasn't out yet")
   })
@@ -106,7 +122,14 @@ describe('hit after their dodge', () => {
     const early = { ...dodge, events: [attackOf(1, 'SwordAirSide')] }
 
     expect(say({ 5: first, 30: dodge, 35: early, 45: free, 60: landed })).toBe('Hit into the dodge')
-    expect(say({ 5: first, 30: dodge, 45: free, 60: landed })).toBe('Too late. They landed')
+    expect(say({ 5: first, 30: dodge, 45: free, 60: landed })).toBe('Too late. They could move again')
+  })
+
+  test('landing is no way out of it at once', () => {
+    const steps = { 5: first, 30: dodge, 45: free, 60: landed }
+
+    expect(say({ ...steps, 70: { ...landed, events: second } })).toBe('Caught, 40 frames after the dodge')
+    expect(say({ ...steps, 74: { ...landed, events: second } })).toBe('Too late. They could move again')
   })
 
   test('a first hit that misses, and anybody who falls, ends it', () => {

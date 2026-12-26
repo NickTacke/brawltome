@@ -45,7 +45,9 @@ const problemOf = (wanted: WantedExercise, { name, says }: Try, said: string | u
   said === says ? [] : [`${wanted.id}, ${name}: said ${said ?? 'nothing'}, not ${says}`]
 
 function checkExercise(game: Game, wanted: WantedExercise): string[] {
-  const problems = wanted.tries.flatMap((one) => problemOf(wanted, one, playTry(game, wanted, one.presses).said))
+  const problems = wanted.tries.flatMap((one) =>
+    problemOf(wanted, one, playTry(game, wanted, one.presses, one.draw).said),
+  )
 
   if (wanted.opponent !== 'dSig out of reach') {
     return problems
@@ -70,7 +72,7 @@ function recordExercise(game: Game, wanted: WantedExercise): Exercise {
     inputs: answer.map(({ input }) => input),
     buttons: answer.map(({ buttons }) => buttons),
     presses: answer.map(({ at }) => ({ at, until: at + litSteps })),
-    looks: playTry(game, wanted, tries[0].presses).looks,
+    looks: playTry(game, wanted, tries[0].presses, tries[0].draw).looks,
   }
 }
 
