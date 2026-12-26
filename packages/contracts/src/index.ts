@@ -268,6 +268,9 @@ export {
   replayTimelineSchema,
 } from './replay-timeline'
 export {
+  type LastSkinsContract,
+  lastSkinsInputSchema,
+  lastSkinsSchema,
   MAX_MATCHES_PER_PAGE,
   MAX_SEARCH_LENGTH,
   MAX_SEARCH_WORDS,

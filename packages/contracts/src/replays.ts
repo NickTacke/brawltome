@@ -1,6 +1,7 @@
 import { MAX_REPLAYS_PER_UPLOAD } from './limits'
 import { matchInsightsSchema } from './match-insights'
 import { brawlhallaIdSchema } from './player-reference'
+import { askedIdsSchema } from './players'
 import { replayArtStates } from './replay-art'
 import { z } from './zod'
 
@@ -43,6 +44,9 @@ const matchPlayerSummarySchema = z
     // the legend as the game data names it, and the key the site finds its portrait by
     legendName: z.string(),
     legendKey: z.string(),
+    // the skin worn in this match, by the game's id. null for a match read before we kept it. optional too: the site
+    // reads answers strictly, and it may be newer than the api
+    skinId: z.number().int().nullable().optional(),
     kos: z.number().int(),
     deaths: z.number().int(),
     damageDealt: z.number(),
@@ -235,6 +239,18 @@ export const playerMatchesInputSchema = matchPageInputSchema.extend({
   brawlhallaId: z.coerce.number().pipe(brawlhallaIdSchema),
 })
 
+export const lastSkinsInputSchema = z.object({ ids: askedIdsSchema })
+
+// the skin each player wore last on each legend they have a match with
+export const lastSkinsSchema = z
+  .object({
+    skins: z.array(
+      z.object({ brawlhallaId: brawlhallaIdSchema, legendKey: z.string(), skinId: z.number().int() }).strict(),
+    ),
+  })
+  .strict()
+  .meta({ id: 'LastSkins' })
+
 const myReplaySchema = z
   .object({
     uploadId: z.uuid(),
@@ -286,6 +302,7 @@ export const replayAccessSchema = z
 
 export type MatchSummaryContract = z.infer<typeof matchSummarySchema>
 export type MatchDetailContract = z.infer<typeof matchDetailSchema>
+export type LastSkinsContract = z.infer<typeof lastSkinsSchema>
 export type PlayerMatchesContract = z.infer<typeof playerMatchesSchema>
 export type OlderMatchContract = z.infer<typeof olderMatchSchema>
 export type OlderMatchesContract = z.infer<typeof olderMatchesSchema>
