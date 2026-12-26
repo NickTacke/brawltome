@@ -182,6 +182,14 @@ export type ReplayCast = {
   parent: number | null
 }
 
+// what the game asked its sound engine for: the names of its sound events, each once, and [step, name, strength,
+// stopStep] for each sound in step order. name is an index into names, strength how hard the hit is that it's the sound
+// of and stopStep where the game ends it, null or left out for a sound without them
+export type ReplaySounds = {
+  names: string[]
+  played: Array<[number, number, (number | null)?, (number | null)?]>
+}
+
 // what this package reads of a ReplayTimeline. @brawltome/api-client's ReplayTimeline fits it as it is
 export type ReplayTimelineInput = {
   version?: number
@@ -210,6 +218,8 @@ export type ReplayTimelineInput = {
   // null from older parser versions
   shakes?: Series<number> | null
   sidekicks?: ReplaySidekick[] | null
+  // null from older parser versions. not read into the Timeline
+  sounds?: ReplaySounds | null
 }
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
