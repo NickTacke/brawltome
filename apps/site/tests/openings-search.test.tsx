@@ -138,6 +138,7 @@ describe('what was found on the timeline', () => {
     const ko = story.kos.find(({ killer, victim }) => killer !== null && killer !== victim)
     const markup = renderToStaticMarkup(<KoMarks story={{ ...story, kos: ko ? [ko] : [] }} found={null} />)
     const [face, over] = markup.match(/<img[^>]*>/g) ?? []
+
     const artOf = (slot: number | null | undefined) => {
       const player = story.players.find((each) => each.slot === slot)
 

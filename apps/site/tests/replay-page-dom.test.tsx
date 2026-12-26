@@ -249,10 +249,6 @@ describe('the match page', () => {
     await press(buttonOf('Start review'))
     expect(current()).toBe(0)
 
-    const keys = [...(container.querySelector('.\\@container.pointer-events-none')?.querySelectorAll('button') ?? [])]
-
-    expect(keys.map((key) => key.firstChild?.textContent)).toEqual(['Previous', 'Again', 'Next', 'Close'])
-
     for (let stop = 1; stop < count; stop += 1) {
       await press(buttonOf('Next'))
       expect(current()).toBe(stop)

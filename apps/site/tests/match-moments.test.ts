@@ -114,14 +114,10 @@ describe('the moments of a match', () => {
     const own = [momentOf(0, 1000, [0, 1500]), momentOf(1, 1300, [0])]
     const playedAt = (timeMs: number) => [...progressAt(own, timeMs).landed]
 
-    expect(playedAt(1400)).toEqual([
-      [0, 1],
-      [1, 1],
-    ])
-    expect(playedAt(2400)).toEqual([
-      [0, 1],
-      [1, 1],
-    ])
+    const both = [0, 1].map((index): [number, number] => [index, 1])
+
+    expect(playedAt(1400)).toEqual(both)
+    expect(playedAt(2400)).toEqual(both)
     expect(playedAt(2600)).toEqual([[1, 1]])
   })
 

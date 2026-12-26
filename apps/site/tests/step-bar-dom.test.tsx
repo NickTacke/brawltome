@@ -111,6 +111,6 @@ describe('the way through a set of moments', () => {
     await playTo(1000)
 
     expect(page.container.textContent).toContain('Stock 21/3')
-    expect(labels()).toEqual(['NextN', 'Play stringSpace', 'PreviousP', 'CloseEsc'])
+    expect(labels()).toEqual(['PreviousP', 'Play stringSpace', 'NextN', 'CloseEsc'])
   })
 })

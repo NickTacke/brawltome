@@ -6,15 +6,21 @@ import { progressAt } from './moment-progress'
 
 type Place = { target: number | null; stop: number | null }
 
-// the same text for as long as the list looks the same
+// the same text for as long as the list looks the same: "4 3:2 4:1" is on the fifth, with two hits of the fourth landed
 function textOf({ index, landed }: MomentProgress): string {
-  return JSON.stringify([index, [...landed]])
+  return [index, ...[...landed].map(([played, count]) => `${played}:${count}`)].join(' ')
 }
 
 function progressOf(text: string): MomentProgress {
-  const [index, landed]: [number, Array<[number, number]>] = JSON.parse(text)
+  const [index = '-1', ...played] = text.split(' ')
 
-  return { index, landed: new Map(landed) }
+  const landed = played.map((each): [number, number] => {
+    const [moment = -1, count = 0] = each.split(':').map(Number)
+
+    return [moment, count]
+  })
+
+  return { index: Number(index), landed: new Map(landed) }
 }
 
 const beforeAll = textOf({ index: -1, landed: new Map() })

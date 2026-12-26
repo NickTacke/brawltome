@@ -11,7 +11,6 @@ import type { MomentDrive } from '../src/components/match/page/moments/use-momen
 import { useMomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useStepKeys } from '../src/components/match/page/moments/use-step-keys'
 import { byPlayer } from '../src/components/match/page/search/match-options'
-import type { SearchOption } from '../src/components/match/page/search/search-option'
 import { createStore } from '../src/components/match/viewer/time-store'
 
 // a step is 10 ms here, so a time in ms is ten times its step
