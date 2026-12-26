@@ -14,9 +14,11 @@ import { PointedContext } from './clips/use-pointing'
 import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
 import { PanelTabs } from './improve/PanelTabs'
-import { ReviewBar } from './improve/ReviewBar'
-import { ReviewControls } from './improve/ReviewControls'
+import { RejectedBar } from './improve/RejectedBar'
 import { ReviewPanel } from './improve/ReviewPanel'
+import { panelStepOf, rejectedPanelStepOf, runOfReview, runOfSet } from './improve/read-step-run'
+import { StageCall } from './improve/StageCall'
+import { StepBar } from './improve/StepBar'
 import { useIsPointerResting } from './improve/use-is-pointer-resting'
 import { useReview } from './improve/use-review'
 import { WaySwitch } from './improve/WaySwitch'
@@ -114,13 +116,13 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   const searchRef = useRef<(() => void) | null>(null)
 
-  const [way, setWay] = useWay()
+  const way = useWay()
   const [place, setPlace] = useControlsPlace()
   const [tab, setTab] = useState<'openings' | 'review'>('review')
   const review = useReview({ insights, story, goTo: drive.goTo })
   const isPointerResting = useIsPointerResting(stageRef)
-  const isAway = drive.isRunning && isPointerResting
   const hasReview = way === '1' || way === '4'
+  const hasSteps = way !== 'now'
   const isReview = hasReview && tab === 'review' && wayBack.title === null
 
   const pickTab = (next: 'openings' | 'review') => {
@@ -128,15 +130,23 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
     wayBack.forget()
   }
 
-  const isFromMark = wayBack.title !== null
-  const stepOfSet = isFromMark && wayBack.count > 1 ? wayBack.step : null
-  const stepOfMark = isReview && !isFromMark ? review.step : stepOfSet
-  const skip = useSkip(time, story.moments, drive, stepOfMark)
+  // the clips of a mark that was pressed come before the review, which waits where it was
+  const set = wayBack.title === null ? null : { ...wayBack, title: wayBack.title }
+  const reviewRun = isReview ? runOfReview(review) : null
+  const run = set ? runOfSet(set, story.moments) : reviewRun
+  const stepsOfSet = set && set.count > 1 ? { step: set.step, hasPrevious: true, hasNext: true } : null
 
-  // the keys go through the clips of the mark that was pressed, or else through the list
+  const stepsOfReview = isReview
+    ? { step: review.step, hasPrevious: (review.index ?? 0) > 0, hasNext: (review.index ?? -1) < review.count - 1 }
+    : null
+
+  const steps = stepsOfSet ?? stepsOfReview
+  const skip = useSkip(time, story.moments, drive, steps)
+
+  // the keys go through the clips of the mark that was pressed, or through the review, or else through the list
   const keys = {
-    step: stepOfMark ?? drive.step,
-    replay: isFromMark ? wayBack.replay : isReview ? review.again : drive.replay,
+    step: steps?.step ?? drive.step,
+    replay: run?.again ?? drive.replay,
     togglePlay: drive.togglePlay,
     search: () => searchRef.current?.(),
   }
@@ -202,31 +212,23 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       onLooksChange={onLooksChange}
                       timeline={timeline}
                     />
-                    {wayBack.title === null || way !== 'now' ? null : <WayBack {...wayBack} title={wayBack.title} />}
-                    {way !== 'now' && wayBack.title !== null ? (
-                      <ReviewBar
-                        place={place}
-                        isAway={isAway}
-                        name={wayBack.name}
-                        index={wayBack.index}
-                        count={wayBack.count}
-                        step={wayBack.step}
-                        again={wayBack.replay}
-                        back={{ title: wayBack.title, go: wayBack.goBack }}
-                        onEnd={wayBack.goBack}
+                    {set && !hasSteps ? <WayBack {...set} /> : null}
+                    {hasSteps && place === 'call' && run ? (
+                      <StageCall
+                        run={run}
+                        players={story.players}
+                        time={time}
+                        isOnTheWay={drive.target !== null}
+                        isHalted={!drive.isRunning}
                       />
                     ) : null}
-                    {isReview && review.index !== null ? (
-                      <ReviewBar
+                    {hasSteps && place !== 'call' ? (
+                      <RejectedBar
                         place={place}
-                        isAway={isAway}
-                        name={review.name}
-                        index={review.index}
-                        count={review.count}
-                        step={review.step}
-                        again={review.again}
-                        back={null}
-                        onEnd={review.leave}
+                        isAway={drive.isRunning && isPointerResting}
+                        review={review}
+                        isReview={isReview}
+                        set={set}
                       />
                     ) : null}
                   </div>
@@ -244,7 +246,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         onPick={review.pick}
                         groups={review.groups}
                         current={review.current}
-                        onStart={review.start}
+                        advance={place === 'call' ? panelStepOf(review, reviewRun) : rejectedPanelStepOf(review)}
                         onPlay={canPlay ? review.play : null}
                       />
                     ) : (
@@ -258,22 +260,15 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         searchRef={searchRef}
                       />
                     )}
-                    {way !== 'now' && wayBack.title !== null ? (
-                      <ReviewControls
-                        index={wayBack.index}
-                        count={wayBack.count}
-                        step={wayBack.step}
-                        again={wayBack.replay}
-                        back={{ title: wayBack.title, go: wayBack.goBack }}
-                      />
-                    ) : null}
-                    {isReview && wayBack.title === null && canPlay && review.count > 0 ? (
-                      <ReviewControls
-                        index={review.index}
-                        count={review.count}
-                        step={review.step}
-                        again={review.again}
-                        back={null}
+                    {hasSteps ? (
+                      <StepBar
+                        run={run}
+                        start={
+                          isReview && canPlay && review.count > 0 ? { count: review.count, go: review.start } : null
+                        }
+                        players={story.players}
+                        time={time}
+                        isOnTheWay={drive.target !== null}
                       />
                     ) : null}
                   </div>
@@ -293,7 +288,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                 way={way}
               />
             ) : null}
-            <WaySwitch way={way} onPick={setWay} place={place} onPlace={setPlace} />
+            {hasSteps ? <WaySwitch place={place} onPlace={setPlace} /> : null}
           </div>
         </PointedContext>
       </ClipMarksContext>

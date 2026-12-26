@@ -17,9 +17,32 @@ type ReviewPanelProps = {
   onPick: (slot: number) => void
   groups: StopGroup[]
   current: StoryMoment | null
-  onStart: () => void
+  // starts the review, and goes on from the stop it is on, in the same place
+  advance: PanelStep
   // null while the replay can't play
   onPlay: ((moment: StoryMoment) => void) | null
+}
+
+export type PanelStep = { label: string; keyName: string | null; isLit: boolean; go: () => void }
+
+const lit = 'bg-strong text-ink hover:bg-white'
+const quiet = 'bg-white/10 text-strong hover:bg-white/[0.16]'
+
+// one button for the whole way through, so the pointer that started it can stay where it is
+function Advance({ advance, isOff }: { advance: PanelStep; isOff: boolean }) {
+  const { label, keyName, isLit, go } = advance
+
+  return (
+    <button
+      type="button"
+      disabled={isOff}
+      onClick={go}
+      className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg text-base font-bold transition-colors disabled:cursor-default disabled:opacity-40 max-lg:hidden ${isLit ? lit : quiet}`}
+    >
+      {label}
+      {keyName ? <kbd className="font-sans text-[0.8em] font-bold opacity-40">{keyName}</kbd> : null}
+    </button>
+  )
 }
 
 function GroupHead({ group }: { group: StopGroup }) {
@@ -42,7 +65,7 @@ export function ReviewPanel({
   onPick,
   groups,
   current,
-  onStart,
+  advance,
   onPlay,
 }: ReviewPanelProps) {
   const listRef = useRef<HTMLDivElement>(null)
@@ -60,16 +83,7 @@ export function ReviewPanel({
     <section aria-label="Review" className="flex min-h-0 flex-1 flex-col">
       <div className="px-2 pt-2 pb-1 max-lg:px-4">
         <PlayerSwitch players={players} picked={picked} onPick={onPick} />
-        {groups.length > 0 ? (
-          <button
-            type="button"
-            disabled={onPlay === null}
-            onClick={onStart}
-            className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-center rounded-lg text-base font-bold transition-colors disabled:cursor-default disabled:opacity-40 max-lg:hidden ${current ? 'bg-white/10 text-strong hover:bg-white/[0.16]' : 'bg-strong text-ink hover:bg-white'}`}
-          >
-            {current ? 'Start over' : 'Start review'}
-          </button>
-        ) : null}
+        {groups.length > 0 ? <Advance advance={advance} isOff={onPlay === null} /> : null}
       </div>
       <div
         {...ownScroll}

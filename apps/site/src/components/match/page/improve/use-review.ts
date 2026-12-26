@@ -14,6 +14,7 @@ export function useReview({ insights, story, goTo }: ReviewArgs) {
   const stops = useMemo(() => groups.flatMap((group) => group.stops), [groups])
   const current = index === null ? null : (stops[index] ?? null)
 
+  // it ends at its last stop and doesn't go round, as it is watched from the first one
   const playAt = (next: number) => {
     const moment = stops[next]
 
@@ -32,13 +33,15 @@ export function useReview({ insights, story, goTo }: ReviewArgs) {
     },
     groups,
     current,
-    name: groups.find((group) => current !== null && group.stops.includes(current))?.name ?? '',
+    group: groups.find((group) => current !== null && group.stops.includes(current)) ?? null,
     index,
     count: stops.length,
-    step: (direction: -1 | 1) => playAt(index === null ? 0 : (index + direction + stops.length) % stops.length),
+    step: (direction: -1 | 1) => playAt(index === null ? 0 : index + direction),
     start: () => playAt(0),
     again: () => playAt(index ?? 0),
     play: (moment: StoryMoment) => playAt(stops.indexOf(moment)),
     leave: () => setIndex(null),
   }
 }
+
+export type Review = ReturnType<typeof useReview>

@@ -75,6 +75,8 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
       name: wayBack.name,
       goBack,
       forget: wayBack.forget,
+      // the one that is on, for what the picture says of it
+      clip: clips[index] ?? null,
       index,
       count: clips.length,
       step,

@@ -2,11 +2,14 @@ import { useRef } from 'react'
 import { useFocusRelease } from '../moments/use-focus-release'
 import { DockControls } from './DockControls'
 import { EdgeControls } from './EdgeControls'
-import type { ReviewRun } from './ReviewControls'
-import type { ControlsPlace } from './ways'
 
-export type ReviewBarProps = Omit<ReviewRun, 'index'> & {
+export type ReviewBarProps = {
   index: number
+  count: number
+  step: (direction: -1 | 1) => void
+  again: () => void
+  // where the reader came from
+  back: { title: string; go: () => void } | null
   // what is being watched
   name: string
   // ends it where there is nothing to go back to
@@ -15,10 +18,10 @@ export type ReviewBarProps = Omit<ReviewRun, 'index'> & {
   isAway: boolean
 }
 
-type PlacedProps = Omit<ReviewBarProps, 'index'> & { index: number | null; place: ControlsPlace }
+type PlacedProps = ReviewBarProps & { place: 'edges' | 'dock' }
 
 // on the picture of a wide page while a set of moments is watched
-export function ReviewBar({ place, index, ...bar }: PlacedProps) {
+export function ReviewBar({ place, ...bar }: PlacedProps) {
   const barRef = useRef<HTMLDivElement>(null)
 
   useFocusRelease(barRef)
@@ -27,7 +30,7 @@ export function ReviewBar({ place, index, ...bar }: PlacedProps) {
 
   return (
     <div ref={barRef} className="pointer-events-none absolute inset-x-0 top-0 z-10 aspect-video max-lg:hidden">
-      <Controls {...bar} index={index ?? 0} />
+      <Controls {...bar} />
     </div>
   )
 }

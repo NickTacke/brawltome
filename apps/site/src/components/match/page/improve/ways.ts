@@ -8,11 +8,11 @@ export type Way = (typeof ways)[number]
 function readWay(): Way {
   const asked = new URLSearchParams(location.hash.slice(1)).get('way')
 
-  return ways.find((way) => way === asked) ?? '1'
+  return ways.find((way) => way === asked) ?? '4'
 }
 
-export function useWay(): [Way, (way: Way) => void] {
-  const [way, setWay] = useState<Way>('1')
+export function useWay(): Way {
+  const [way, setWay] = useState<Way>('4')
 
   useEffect(() => {
     const read = () => setWay(readWay())
@@ -23,25 +23,24 @@ export function useWay(): [Way, (way: Way) => void] {
     return () => window.removeEventListener('hashchange', read)
   }, [])
 
-  const pick = (next: Way) => {
-    history.replaceState(history.state, '', `#way=${next}`)
-    setWay(next)
-  }
-
-  return [way, pick]
+  return way
 }
 
-// where the review's controls stand, picked in the address too
-export type ControlsPlace = 'edges' | 'dock'
+// how a set of moments is stepped through on the picture: the call, or one of the two that were turned down
+export const controlsPlaces = ['call', 'edges', 'dock'] as const
+
+export type ControlsPlace = (typeof controlsPlaces)[number]
+
+function readPlace(): ControlsPlace {
+  const asked = new URLSearchParams(location.hash.slice(1)).get('controls')
+
+  return controlsPlaces.find((place) => place === asked) ?? 'call'
+}
 
 export function useControlsPlace(): [ControlsPlace, (place: ControlsPlace) => void] {
-  const [place, setPlace] = useState<ControlsPlace>('edges')
+  const [place, setPlace] = useState<ControlsPlace>('call')
 
-  useEffect(() => {
-    if (location.hash.includes('controls=dock')) {
-      setPlace('dock')
-    }
-  }, [])
+  useEffect(() => setPlace(readPlace()), [])
 
   return [place, setPlace]
 }
