@@ -14,7 +14,6 @@ import { PlayerPanel } from './PlayerPanel'
 import { panelSizeOf } from './panel-look'
 import { useFilm } from './use-film'
 import { useFloats } from './use-floats'
-import { useSeen } from './use-seen'
 
 type MatchOverviewProps = { story: MatchStory; players: MatchPlayer[]; replay: MatchReplay | null }
 
@@ -28,7 +27,6 @@ export function MatchOverview({ story, players, replay }: MatchOverviewProps) {
   const floats = useFloats()
   const { shown, control, panelRef: filmRef } = useFilm(sectionRef, floats)
   const marks = use(ClipMarksContext)
-  const seen = useSeen(boardRef)
   // the floating film is only made once one was asked for, which is never on the server
   const [hasFloated, setHasFloated] = useState(false)
   const size = panelSizeOf(players.length)
@@ -57,7 +55,7 @@ export function MatchOverview({ story, players, replay }: MatchOverviewProps) {
         Scoreboard
       </h2>
       <BoardPressContext value={press}>
-        <div ref={boardRef} data-seen={seen} className="group/board grid gap-3 xl:grid-cols-2 xl:gap-x-6 xl:gap-y-3.5">
+        <div ref={boardRef} className="grid gap-3 xl:grid-cols-2 xl:gap-x-6 xl:gap-y-3.5">
           {board.sides.map(({ side, players: sidePlayers }) => (
             <div key={side.side} data-side className="grid min-w-0 content-start gap-3 xl:gap-3.5">
               {sidePlayers.map((player) => {
