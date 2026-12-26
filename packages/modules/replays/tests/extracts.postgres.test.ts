@@ -602,7 +602,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayData(deps, replay.digest)).toBeNull()
   })
 
-  test('the timeline of a queued file is not there yet, and a custom room has none', async () => {
+  test('the timeline of a queued file is not there yet, and a line without one has none', async () => {
     const queued = await requested()
 
     expect(await readReplayTimeline(deps, queued.digest)).toEqual({ status: 'not-done' })

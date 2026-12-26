@@ -3086,7 +3086,7 @@ describe('the public viewer', () => {
 
     expect(container.querySelector('.btv-controls')).toBeNull()
     expect(container.querySelector('button')).toBeNull()
-    expect(statusText()).toBe("Custom games can't be played back.")
+    expect(statusText()).toBe("This match can't be played back.")
     expect(container.querySelectorAll('.btv-lineup-player').length).toBe(2)
     expect(container.querySelector<HTMLElement>('.btv-stage')?.dataset.compact).toBe('true')
     expect(stageStyle()).toStartWith(String((16 / 9) * 2))

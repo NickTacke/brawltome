@@ -468,7 +468,7 @@ describe('the match page', () => {
   test('keeps the page round a replay that cannot be played, with nothing to press that plays', async () => {
     await open({ ...match, isRanked: false, timelinePath: null })
 
-    expect(container.textContent).toContain("Custom games can't be played back.")
+    expect(container.textContent).toContain("This match can't be played back.")
     expect(container.textContent).toContain('Player A')
     expect(hasSection('stocks')).toBe(true)
 

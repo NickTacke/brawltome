@@ -153,7 +153,7 @@ after the key is checked.
 - `GET /v1/replays/{id}/data`: the trimmed result (`replayDataSchema`) from `readReplayData`, gzip-encoded
   when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with `Vary: Accept-Encoding`.
 - `GET /v1/replays/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
-  served like the data. A custom room has none (`NO_TIMELINE`).
+  served like the data. A custom room read by an older parser has none (`NO_TIMELINE`).
 - `GET /v1/replays/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
   is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked game is; a
   file that is no match answers `none` with no addresses. The first read of a match's art queues its export. Sending a

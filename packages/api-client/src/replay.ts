@@ -1,10 +1,11 @@
 import { BrawltomeApiError } from './errors'
 import type { ReplayArt, ReplayData, ReplayMatch, ReplayParse, ReplayTimeline } from './types'
 
-// why a replay can't be played back. patch-not-supported: from before patch 8.03, or too new for the parser
-// yet, then try again after an update. parse-failed: the file couldn't be read. expired: the data was deleted, 7 days after the upload or,
-// if ranked, once its patch is gone. no-timeline: a custom room records none. no-art: BrawlTome draws only its own
-// matches, which every ranked game is. art-failed: drawing the match failed
+// why a replay can't be played back. patch-not-supported: from before patch 8.03, or too new for the parser yet, then
+// try again after an update. parse-failed: the file couldn't be read. expired: the data was deleted, 7 days after the
+// upload or, if ranked, once its patch is gone. no-timeline: none was recorded, as in a custom room read by an older
+// parser. no-art: BrawlTome draws only its own matches, which every ranked game is. art-failed: drawing the match
+// failed
 export type ReplayFailureReason =
   | 'patch-not-supported'
   | 'parse-failed'
@@ -34,11 +35,13 @@ export type ReplayReads = {
 // a done parse's match never changes, so a poll while its art is drawn costs one request
 const keptMatches = 200
 
+type KeptMatch = { match: ReplayMatch; hasTimeline: boolean }
+
 export function createReplayReader(reads: ReplayReads): (id: string) => Promise<Replay> {
-  const matches = new Map<string, ReplayMatch>()
+  const matches = new Map<string, KeptMatch>()
   const inFlight = new Map<string, Promise<Replay>>()
 
-  async function matchOf(id: string): Promise<ReplayMatch> {
+  async function matchOf(id: string): Promise<KeptMatch> {
     const kept = matches.get(id)
 
     // read again, so the replay read longest ago is the first to go
@@ -50,8 +53,9 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
     }
 
     const data = await reads.getData(id)
+    const read = { match: data.match, hasTimeline: data.timeline !== null }
 
-    matches.set(id, data.match)
+    matches.set(id, read)
 
     const oldest = matches.keys().next().value
 
@@ -59,7 +63,7 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
       matches.delete(oldest)
     }
 
-    return data.match
+    return read
   }
 
   async function readReplay(id: string): Promise<Replay> {
@@ -78,7 +82,7 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
   }
 
   async function readDone(id: string, parse: ReplayParse): Promise<Replay> {
-    const match = await matchOf(id)
+    const { match, hasTimeline } = await matchOf(id)
     // the parse has null art until somebody asks for it, and asking starts the drawing
     const art = parse.art ?? (await reads.getArt(id))
 
@@ -95,7 +99,7 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
       return { state: 'failed', id, reason: 'art-failed', match }
     }
 
-    return { state: 'failed', id, reason: match.isCustom ? 'no-timeline' : 'no-art', match }
+    return { state: 'failed', id, reason: hasTimeline ? 'no-art' : 'no-timeline', match }
   }
 
   async function readTimeline(id: string, match: ReplayMatch, art: ReplayArtFiles): Promise<Replay> {

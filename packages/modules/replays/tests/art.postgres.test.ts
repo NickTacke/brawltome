@@ -220,6 +220,13 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artOf(matchId))?.state).toBe('none')
   })
 
+  test('an uploaded custom room with a timeline gets its art like any other match', async () => {
+    const matchId = await parsedMatch(report, makeLine({ queue: 'custom', hasTimeline: true }))
+
+    expect(await artJobs()).toHaveLength(1)
+    expect((await artOf(matchId))?.state).toBe('queued')
+  })
+
   test('a ranked game the replay api sent has no art queued by its parse', async () => {
     const matchId = await apiMatch()
 

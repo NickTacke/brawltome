@@ -133,7 +133,7 @@ export type PlayedLine = {
   format: 1
   match: LineMatch
   players: LinePlayer[]
-  // bh-native records no timeline for a custom room, so such a match has stats but nothing to draw
+  // older builds of bh-native recorded no timeline for a custom room, so such a match has stats but nothing to draw
   hasTimeline: boolean
   reliability: { isReliable: boolean; failedChecks: string[]; unchecked: string[] }
 }

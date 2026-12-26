@@ -76,7 +76,7 @@ const options = {
 'parse-failed' // the file couldn't be read
 'patch-not-supported' // from before patch 8.03, or too new for the parser yet
 'no-art' // not a ranked game, so it isn't drawn
-'no-timeline' // a custom room records none
+'no-timeline' // none was recorded, as in a custom room read by an older parser
 'art-failed' // drawing the match failed
 'expired' // deleted: 7 days after the upload, or if ranked once its patch is gone
 ```
@@ -120,6 +120,6 @@ error.data // what else the API said
 'INVALID_VISIBILITY' // 400, it isn't `public` or `private`
 'NOT_FOUND' // 404, you have no replay with this id
 'NOT_DONE' // 409, the replay isn't done yet
-'NO_TIMELINE' // 404, a custom room records none
+'NO_TIMELINE' // 404, none was recorded, as in a custom room read by an older parser
 'UNEXPECTED_RESPONSE' // an answer that isn't the API's own
 ```
