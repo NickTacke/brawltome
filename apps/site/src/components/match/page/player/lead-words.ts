@@ -49,6 +49,11 @@ function theirWords(lead: Lead): string {
   }
 }
 
+// whether it says more than where the player was
+export function isTelling(lead: Lead | null): boolean {
+  return lead !== null && (lead.kind !== 'free' || lead.action !== null)
+}
+
 type LeadSide = 'own' | 'theirs'
 
 export function leadWords(lead: Lead | null, side: LeadSide): string {

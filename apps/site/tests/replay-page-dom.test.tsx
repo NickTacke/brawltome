@@ -424,6 +424,27 @@ describe('the match page', () => {
     expect(stocksSection()?.textContent).toContain('Survived')
   })
 
+  test('lights the hits of a move the player took most, and not the strings they are in', async () => {
+    await open(match)
+
+    const habit = [...(stocksSection()?.querySelectorAll<HTMLElement>('button[aria-pressed]') ?? [])].find(
+      ({ textContent }) => textContent?.includes('Hit most by'),
+    )
+
+    const [, times, damage] = habit?.textContent?.match(/^(\d+)×.*?(\d+) damage/) ?? []
+
+    await press(habit)
+
+    const lit = openingsOf(stocksSection())
+      .flatMap((piece) => [...piece.querySelectorAll<HTMLElement>(':scope > span[style]')])
+      .filter(({ className }) => !className.includes('opacity-20'))
+
+    const total = lit.reduce((sum, hit) => sum + Number(hit.style.flexGrow), 0)
+
+    expect(lit).toHaveLength(Number(times))
+    expect(Math.round(total)).toBe(Number(damage))
+  })
+
   test('shows what is read from the openings while the replay loads', async () => {
     await open(match, {}, neverAnswers)
 

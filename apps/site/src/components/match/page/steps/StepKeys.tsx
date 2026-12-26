@@ -38,7 +38,7 @@ function Key({ keyName, isLit = false, isOn = true, isWide = false, room = '', o
     <button
       type="button"
       aria-disabled={!isOn}
-      aria-keyshortcuts={keyName ?? undefined}
+      aria-keyshortcuts={keyName === 'Esc' ? 'Escape' : (keyName ?? undefined)}
       onClick={isOn ? onPress : undefined}
       className={`flex h-full items-center justify-center gap-[0.55em] leading-none font-bold whitespace-nowrap transition-colors duration-100 -outline-offset-2 ${isWide ? 'px-[1.6em]' : 'px-[1em]'} ${room} ${lookOf(isLit, isOn)}`}
     >
@@ -83,7 +83,7 @@ export function StepKeys({ onward, again, previous, leave, isHalted, rest, onPla
       </span>
       {leave ? (
         <span className="flex overflow-hidden rounded-[0.45em]">
-          <Key keyName={null} onPress={leave.go}>
+          <Key keyName="Esc" onPress={leave.go}>
             {leave.label}
           </Key>
         </span>

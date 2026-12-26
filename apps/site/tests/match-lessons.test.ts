@@ -3,6 +3,7 @@ import type { MatchPlayer } from '../src/components/match/match-players'
 import { matchPlayersOf } from '../src/components/match/match-players'
 import type { MatchStory } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
+import { isTelling } from '../src/components/match/page/player/lead-words'
 import { lessonName, readLessons } from '../src/components/match/page/player/lessons'
 import { readLives } from '../src/components/match/page/player/lives'
 import { momentsLostBy } from '../src/components/match/page/player/own-moments'
@@ -118,5 +119,14 @@ describe('the review of a player', () => {
 
   test('calls the stocks of a timed match lives', () => {
     expect(namesOf(timed(seatOf('doubles-a', 1)))).toContain('Life 1')
+  })
+
+  test('leaves out where a player was hit when nothing else is known', () => {
+    const lead = { kind: 'free' as const, action: null, beforeMs: null, wasInAir: true, attackBeforeMs: null }
+
+    expect(isTelling(lead)).toBe(false)
+    expect(isTelling({ ...lead, action: 'jumped' })).toBe(true)
+    expect(isTelling({ ...lead, kind: 'landing' })).toBe(true)
+    expect(isTelling(null)).toBe(false)
   })
 })

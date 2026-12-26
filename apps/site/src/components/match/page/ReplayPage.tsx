@@ -179,6 +179,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
     replay: run?.again ?? inView.replay,
     togglePlay: drive.togglePlay,
     search: () => searchRef.current?.(),
+    leave: run && !isPicking ? (run.leave ?? run.onward).go : null,
   }
 
   useStepKeys(keys, isSeen)

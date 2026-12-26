@@ -123,7 +123,7 @@ type PageProps = {
 function Page({ handle, of, openAtMs, onDrive }: PageProps) {
   const own = useMomentDrive({ viewer: handle, clock, moments: of, picked, openAtMs })
 
-  useStepKeys({ ...own, search: () => calls.push('search') }, () => isSeen)
+  useStepKeys({ ...own, search: () => calls.push('search'), leave: () => calls.push('leave') }, () => isSeen)
   onDrive(own)
 
   return null
@@ -347,6 +347,9 @@ describe('playing the match moment by moment', () => {
 
     press('/')
     expect(calls.at(-1)).toBe('search')
+
+    press('Escape')
+    expect(calls.at(-1)).toBe('leave')
 
     calls.length = 0
     isSeen = false

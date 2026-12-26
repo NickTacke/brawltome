@@ -6,6 +6,7 @@ import { MomentRow } from '../moments/MomentRow'
 import { useFocusRelease } from '../moments/use-focus-release'
 import { useListFollow } from '../moments/use-list-follow'
 import { LessonTitle } from '../player/LessonTitle'
+import { isTelling } from '../player/lead-words'
 import type { MatchReplay } from '../replay/match-replay'
 import { ownScroll } from '../replay/use-near-view'
 import { PlayerSwitch } from '../stats/PlayerSwitch'
@@ -48,7 +49,7 @@ function GroupHead({ group }: { group: StopGroup }) {
   const { lesson, title, note } = group
 
   return (
-    <div className="mb-1 flex items-baseline justify-between gap-3 px-2">
+    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-(--ground) px-2 pt-3 pb-1">
       <h3 className="text-lg font-bold text-strong">{lesson ? <LessonTitle lesson={lesson} /> : title}</h3>
       <span className="text-sm whitespace-nowrap text-soft tabular-nums">{note}</span>
     </div>
@@ -83,7 +84,7 @@ export function ReviewPanel({
       <div
         {...ownScroll}
         ref={listRef}
-        className="relative grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain px-2 pt-3 pb-4 [scrollbar-width:thin]"
+        className="relative grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain px-2 pb-4 [scrollbar-width:thin]"
       >
         {groups.map((group) => (
           <div key={group.key}>
@@ -97,7 +98,8 @@ export function ReviewPanel({
                 isCurrent={moment === current}
                 landed={null}
                 hasPicture={false}
-                hasBeginning
+                // the picture of a KO shows where they were
+                hasBeginning={moment.ko === null || isTelling(moment.lead)}
                 isHit={null}
                 onPlay={onPlay}
               />
