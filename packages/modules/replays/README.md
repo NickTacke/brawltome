@@ -13,8 +13,9 @@ The `replays` schema, made by `migrations/`. The main tables:
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
   `is_private` says the sites that sent it keep it off BrawlTome. Its match is stored and drawn like any other, but
-  hidden while nobody uploaded it here: no list, record, page or download has it (`match-visibility.ts`). Whatever
-  shows a match to a visitor reads it with `findShownMatchRow` or leaves out `isHidden`.
+  hidden while nobody uploaded it here: no list, record, page or download has it (`match-visibility.ts`). A custom room
+  nobody uploaded here is hidden whatever those sites say. Whatever shows a match to a visitor reads it with
+  `findShownMatchRow` or leaves out `isHidden`.
 - `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
   itself, is queued again when the player sends the file again, and counts as sent then. Any other refusal stays.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match

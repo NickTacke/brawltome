@@ -120,10 +120,18 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   }
 
   // an operator's upload of a real 1v1, which the match page reads
-  function insightMatch(): Promise<string> {
+  function insightMatch(line = insightLine()): Promise<string> {
     const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
 
-    return storeParsedMatch(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null }, insightLine())
+    return storeParsedMatch(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null }, line)
+  }
+
+  function customInsightLine(): string {
+    const line = JSON.parse(insightLine())
+
+    line.match.rules = { ...line.match.rules, queue: 'custom', isRanked: false, isCustom: true }
+
+    return JSON.stringify(line)
   }
 
   async function errorCode(work: Promise<unknown>): Promise<string> {
@@ -550,6 +558,45 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     const key = `replay-timeline/${row?.digest.replace(/^sha256:/, '')}/dev-1/${REPLAY_TIMELINE_TRIM}.json.gz`
 
     expect(objectStore.keys()).toContain(key)
+  })
+
+  test('a custom room nobody uploaded answers no visitor, though its site made it public', async () => {
+    const matchId = await insightMatch(customInsightLine())
+    const { players } = await call(procedures.match, { id: matchId }, visitor())
+    const brawlhallaId = players[0]?.brawlhallaId as number
+
+    const answers = async () => {
+      const played = { id: matchId, build: 'dev-1' }
+      const { matches } = await call(procedures.playerMatches, { brawlhallaId }, visitor())
+
+      return {
+        isListed: matches.some((match) => match.id === matchId),
+        match: await errorCode(call(procedures.match, { id: matchId }, visitor())),
+        file: await errorCode(call(procedures.replayFile, { id: matchId }, visitor())),
+        playback: await errorCode(call(procedures.playback, { ...played, version: 1 }, visitor())),
+        timeline: await errorCode(
+          call(procedures.matchTimeline, { ...played, version: REPLAY_TIMELINE_TRIM }, visitor()),
+        ),
+      }
+    }
+
+    expect(await answers()).toEqual({
+      isListed: true,
+      match: 'null',
+      file: 'null',
+      playback: 'null',
+      timeline: 'null',
+    })
+
+    await database.sql`DELETE FROM replays.match_uploads WHERE match_id = ${matchId}`
+
+    expect(await answers()).toEqual({
+      isListed: false,
+      match: 'NOT_FOUND',
+      file: 'NOT_FOUND',
+      playback: 'NOT_FOUND',
+      timeline: 'NOT_FOUND',
+    })
   })
 
   test('timeline answers NOT_FOUND for another build or trim, and a match without one has no path', async () => {

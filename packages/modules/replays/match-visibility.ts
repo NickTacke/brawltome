@@ -1,13 +1,14 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 
-// a match is hidden while the sites that sent its file all want it private and nobody uploaded it on BrawlTome.
-// every page and list leaves it out, as if it weren't stored; only the replay api still reads it, by its file
+// a match nobody uploaded on BrawlTome is hidden while the sites that sent its file all want it private, and a custom room
+// whatever they want. every page and list leaves it out, as if it weren't stored; only the replay api still reads it, by
+// its file
 
 // for a query that names replays.matches `match`. as EXISTS, postgres reads every file and upload into memory for each
 // page of a list; a subquery for one value looks up only the rows of the page
 export function isHidden(sql: Sql | TransactionSql) {
   return sql`(
-    (SELECT is_private FROM replays.replay_files WHERE digest = match.digest)
+    (match.is_custom OR (SELECT is_private FROM replays.replay_files WHERE digest = match.digest))
     AND (SELECT count(*) FROM replays.match_uploads WHERE match_id = match.id) = 0
   )`
 }
