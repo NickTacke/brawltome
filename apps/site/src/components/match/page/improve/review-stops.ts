@@ -20,6 +20,11 @@ export type StopGroup = {
 const timesShown = 5
 const hardestShown = 2
 
+// says so when the list leaves some out, as those that took a stock stand with their stock
+function timesOf({ times }: Lesson, stops: StoryMoment[]): string {
+  return stops.length < times ? `${stops.length} of ${times}` : `${times}×`
+}
+
 // what the review goes through: the habits with their hardest times, then every stock lost. a moment is only in it once
 export function readReview(story: MatchStory, { slot, player }: MatchPlayer): StopGroup[] {
   const lives = readLives(story, slot)
@@ -39,7 +44,7 @@ export function readReview(story: MatchStory, { slot, player }: MatchPlayer): St
       lesson,
       title: lesson.title,
       name: lessonName(lesson),
-      note: `${lesson.times}×, ${lesson.detail.toLowerCase()}`,
+      note: `${timesOf(lesson, stops)}, ${lesson.detail.toLowerCase()}`,
       stops,
     }
   })
@@ -49,7 +54,7 @@ export function readReview(story: MatchStory, { slot, player }: MatchPlayer): St
   const strings: StopGroup = {
     key: 'hardest',
     lesson: null,
-    title: 'Hit hardest by',
+    title: 'Hardest hits',
     name: 'Hardest hits',
     note: `${Math.round(damageOf(hardest))} damage`,
     stops: hardest,
