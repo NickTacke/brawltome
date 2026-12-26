@@ -1,3 +1,4 @@
+import type { RankedBoardFind } from '@brawltome/contracts'
 import { everyRegion } from '@brawltome/contracts'
 import type { LegendLook, LegendStanding } from '@brawltome/player'
 
@@ -9,7 +10,8 @@ export type BoardStanding = LegendStanding & { look: Omit<LegendLook, 'legends'>
 
 export type LegendBoards = ReadonlyMap<number, readonly BoardStanding[]>
 
-export type BoardPage = { players: number; pages: number; standings: Array<BoardStanding & { place: number }> }
+export type PlacedStanding = BoardStanding & { place: number }
+export type BoardPage = { players: number; pages: number; standings: PlacedStanding[] }
 
 // the id keeps players with the same ratings in the same order on every page
 function byRating(left: BoardStanding, right: BoardStanding): number {
@@ -24,18 +26,41 @@ export function legendBoards(looks: readonly LegendLook[]): LegendBoards {
   return Map.groupBy(standings.toSorted(byRating), ({ legendId }) => legendId)
 }
 
+// places count within the region, so everybody's is 1 to the number of players
+function regionBoard(board: readonly BoardStanding[], region: string): PlacedStanding[] {
+  const listed = region === everyRegion ? board : board.filter(({ look }) => look.region === region)
+
+  return listed.map((standing, index) => ({ ...standing, place: index + 1 }))
+}
+
 type PageInput = { region: string; page: number; pageSize: number }
 
-// places count within the region, so everybody's is 1 to the number of players
 export function boardPage(board: readonly BoardStanding[], { region, page, pageSize }: PageInput): BoardPage {
-  const listed = region === everyRegion ? board : board.filter(({ look }) => look.region === region)
+  const listed = regionBoard(board, region)
   const start = (page - 1) * pageSize
 
   return {
     players: listed.length,
     pages: Math.ceil(listed.length / pageSize),
-    standings: listed
-      .slice(start, start + pageSize)
-      .map((standing, index) => ({ ...standing, place: start + index + 1 })),
+    standings: listed.slice(start, start + pageSize),
   }
+}
+
+type FindInput = { region: string; find: RankedBoardFind; namedIds: ReadonlySet<number>; limit: number }
+
+// the row at the asked place or rating first, then names from the top of the board down. a rating nobody has gives the
+// first row below it
+export function findOnBoard(
+  board: readonly BoardStanding[],
+  { region, find, namedIds, limit }: FindInput,
+): PlacedStanding[] {
+  const listed = regionBoard(board, region)
+
+  const numbered = listed.find(
+    ({ place, rating }) => place === find.place || (find.rating !== null && rating <= find.rating),
+  )
+
+  const named = listed.filter((standing) => standing !== numbered && namedIds.has(standing.look.brawlhallaId))
+
+  return [...(numbered ? [numbered] : []), ...named].slice(0, limit)
 }

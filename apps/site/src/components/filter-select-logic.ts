@@ -2,6 +2,8 @@
 const viewportMarginRem = 0.5
 // the space between the trigger and the panel, mt-1 on the panel
 const panelGapRem = 0.25
+// a scrolling panel lower than this shows too little to choose from
+const lowestScrollPanelRem = 12
 
 // when the panel can't fit, its start edge wins so the first options stay reachable
 export function viewportShiftPx(
@@ -34,29 +36,42 @@ type PanelPlacement = {
   rootFontSizePx: number
 }
 
-// flips before it shifts, because a shifted panel can land under the cursor and take the click meant for the trigger
-export function panelVerticalShiftPx({
+// without a maxHeightPx the panel keeps its own height
+type PanelPosition = { shiftPx: number; maxHeightPx?: number }
+
+// flips, then scrolls, and only shifts when there is no room for either. a shifted panel can land under the cursor and
+// take the click meant for the trigger
+export function verticalPanelPosition({
   panelTopPx,
   panelBottomPx,
   triggerTopPx,
   viewportHeightPx,
   rootFontSizePx,
-}: PanelPlacement): number {
+}: PanelPlacement): PanelPosition {
   const viewportMarginPx = viewportMarginRem * rootFontSizePx
-  const fitsBelow = panelBottomPx <= viewportHeightPx - viewportMarginPx
-
-  if (fitsBelow) {
-    return viewportShiftPx(panelTopPx, panelBottomPx, viewportHeightPx, rootFontSizePx)
-  }
-
   const panelHeightPx = panelBottomPx - panelTopPx
-  const flippedTopPx = triggerTopPx - panelGapRem * rootFontSizePx - panelHeightPx
+  const roomBelowPx = viewportHeightPx - viewportMarginPx - panelTopPx
+  const flippedBottomPx = triggerTopPx - panelGapRem * rootFontSizePx
+  const roomAbovePx = flippedBottomPx - viewportMarginPx
+  const shiftPx = viewportShiftPx(panelTopPx, panelBottomPx, viewportHeightPx, rootFontSizePx)
 
-  if (flippedTopPx >= viewportMarginPx) {
-    return flippedTopPx - panelTopPx
+  if (panelHeightPx <= roomBelowPx) {
+    return { shiftPx }
   }
 
-  return viewportShiftPx(panelTopPx, panelBottomPx, viewportHeightPx, rootFontSizePx)
+  if (panelHeightPx <= roomAbovePx) {
+    return { shiftPx: flippedBottomPx - panelBottomPx }
+  }
+
+  if (Math.max(roomBelowPx, roomAbovePx) < lowestScrollPanelRem * rootFontSizePx) {
+    return { shiftPx }
+  }
+
+  if (roomBelowPx >= roomAbovePx) {
+    return { shiftPx: 0, maxHeightPx: roomBelowPx }
+  }
+
+  return { shiftPx: viewportMarginPx - panelTopPx, maxHeightPx: roomAbovePx }
 }
 
 function wrapDown(currentIndex: number, optionCount: number, columns: number): number {

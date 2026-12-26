@@ -1,10 +1,9 @@
 import type { LeaderboardFindOutput } from '@brawltome/contracts'
-import { leaderboardFindCount, leaderboardFindOutputSchema } from '@brawltome/contracts'
+import { leaderboardFindCount, leaderboardFindOutputSchema, parseRankedBoardFind } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import type { PlayerReferenceQueries } from '@brawltome/player'
 import { findPlayersNamed } from '@brawltome/player'
 import { findOnBoard, readNewestBoard } from '../db/find-on-board'
-import { parseBoardFind } from '../domain/board-find'
 import type { LeaderboardScope } from '../domain/leaderboard-publication'
 import type { LeaderboardMode } from '../domain/leaderboard-source'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'
@@ -27,7 +26,7 @@ export async function findNamedRows(
 
   const rows = await findOnBoard(sql, {
     snapshotId: board.snapshotId,
-    find: parseBoardFind(text),
+    find: parseRankedBoardFind(text),
     namedIds,
     limit: leaderboardFindCount,
   })

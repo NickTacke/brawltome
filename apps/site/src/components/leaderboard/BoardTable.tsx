@@ -1,14 +1,27 @@
-import type { LeaderboardEntry } from '@brawltome/contracts'
+import { legendDisplayName } from '../home/legend-display-name'
 import { columnLabel } from '../player/player-styles'
 import { boardColumns, columnsStyle, guildColumnStyle } from './board-columns'
-import type { RowKey } from './board-row'
+import type { BoardEntry, RowKey } from './board-row'
 import { rowKey } from './board-row'
 import type { BoardPage } from './leaderboard-search'
 import { defaultPageSize } from './leaderboard-search'
 import { BoardRow } from './row/BoardRow'
 import { BoardRowSkeleton } from './row/BoardRowSkeleton'
 
-function BoardHead({ isTeams }: { isTeams: boolean }) {
+// a long name goes on over the players' column, which has room there
+function EloLabel({ legend }: { legend: string | undefined }) {
+  const elo = legend ? `${legendDisplayName(legend)} Elo` : null
+
+  return (
+    <span className="flex justify-end">
+      {/* a tablet has no room for the peak */}
+      <span className="max-lg:hidden">{elo ?? 'Current'} / Peak</span>
+      <span className="lg:hidden">{elo ?? 'Elo'}</span>
+    </span>
+  )
+}
+
+function BoardHead({ isTeams, legend }: Pick<BoardTableProps, 'isTeams' | 'legend'>) {
   const numberLabel = `${columnLabel} text-right!`
 
   return (
@@ -21,12 +34,10 @@ function BoardHead({ isTeams }: { isTeams: boolean }) {
           {isTeams ? 'Team' : 'Player'}
         </th>
         <th scope="col" className={numberLabel}>
-          {/* a tablet has no room for the peak */}
-          <span className="max-lg:hidden">Current / Peak</span>
-          <span className="lg:hidden">Elo</span>
+          <EloLabel legend={legend} />
         </th>
         <th scope="col" className={numberLabel}>
-          24 h
+          {legend ? '1v1 Elo' : '24 h'}
         </th>
         <th scope="col" className={`${columnLabel} ${guildColumnStyle}`}>
           {isTeams ? 'Guilds' : 'Guild'}
@@ -61,11 +72,13 @@ export type BoardTableProps = {
   found: RowKey | undefined
   isLoading: boolean
   isTeams: boolean
+  // whose best players these are, everybody when there is none
+  legend: string | undefined
   // a board of one region would repeat the same flag on every row
   isRegionShown: boolean
 }
 
-type RowsProps = Pick<BoardTableProps, 'found' | 'isRegionShown'> & { entries: LeaderboardEntry[]; highGames: number }
+type RowsProps = Pick<BoardTableProps, 'found' | 'isRegionShown'> & { entries: BoardEntry[]; highGames: number }
 
 function Rows({ entries, highGames, found, isRegionShown }: RowsProps) {
   return entries.map((entry) => {
@@ -111,7 +124,7 @@ export function BoardTable(props: BoardTableProps) {
 
   return (
     <table className="-mx-3 block" style={boardColumns(largestPlace)}>
-      <BoardHead isTeams={props.isTeams} />
+      <BoardHead isTeams={props.isTeams} legend={props.legend} />
       <tbody className="block">
         <BoardBody {...props} />
       </tbody>

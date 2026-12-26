@@ -1,4 +1,5 @@
 import { rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
+import { boardFindTextSchema } from './board-find'
 import { playerNameSchema } from './player-reference'
 import { int32 as nonnegativeInt32, utcDateTime } from './scalars'
 import { z } from './zod'
@@ -179,13 +180,7 @@ export const leaderboardFindCount = 7
 export const leaderboardFindInputSchema = leaderboardPageInputSchema
   .pick({ mode: true, region: true })
   .extend({
-    text: z
-      .string()
-      .trim()
-      .min(1)
-      .max(100)
-      // postgres refuses the character in any text
-      .refine((text) => !text.includes('\0'), 'Must not contain a NUL character'),
+    text: boardFindTextSchema,
   })
   .strict()
 

@@ -1,20 +1,21 @@
-import type { LeaderboardEntry } from '@brawltome/contracts'
 import { entryPlayers } from '../../home/entry-players'
 import { formatChange } from '../../queue/queue-format'
 import { regionOption } from '../../regions'
 import { aboveRowLinkStyle } from '../../table-styles'
+import type { BoardEntry } from '../board-row'
 import { dayRecord } from '../board-row'
 import { DayChange } from './DayElo'
 
-type PhoneEloProps = { entry: LeaderboardEntry; isDayShown: boolean; onDayShown: (isShown: boolean) => void }
+type PhoneEloProps = { entry: BoardEntry; isDayShown: boolean; onDayShown: (isShown: boolean) => void }
 
 // everything the row shows, since a screen reader gets the other numbers from columns a phone doesn't have
-function spokenRow(entry: LeaderboardEntry): string {
-  const { rating, peakRating, dayChange, wins, losses, region } = entry
+function spokenRow(entry: BoardEntry): string {
+  const { rating, peakRating, ownRating, dayChange, wins, losses, region } = entry
 
   const facts = [
-    `${rating} Elo`,
+    ownRating === undefined ? `${rating} Elo` : `${rating} Elo on this legend`,
     peakRating !== null && `peak ${peakRating}`,
+    ownRating !== undefined && `${ownRating} Elo in 1v1`,
     dayChange && dayChange.rating !== 0 && `${formatChange(dayChange.rating)} Elo in 24 h`,
     dayRecord(entry),
     `${wins}W ${losses}L this season`,
@@ -22,6 +23,15 @@ function spokenRow(entry: LeaderboardEntry): string {
   ]
 
   return facts.filter(Boolean).join(', ')
+}
+
+// below the Elo, on a line of its own
+function BelowElo({ entry: { ownRating, dayChange } }: { entry: BoardEntry }) {
+  if (ownRating !== undefined) {
+    return <span className="text-xs text-soft">1v1 {ownRating}</span>
+  }
+
+  return dayChange && dayChange.rating !== 0 ? <DayChange change={dayChange.rating} /> : null
 }
 
 type PeakProps = { peakRating: number; isTeam: boolean }
@@ -58,7 +68,11 @@ export function PhoneElo({ entry, isDayShown, onDayShown }: PhoneEloProps) {
         {entry.peakRating !== null && <Peak peakRating={entry.peakRating} isTeam={isTeam} />}
       </span>
       {/* one player's Elo keeps its place whether or not it moved today */}
-      {(change !== 0 || !isTeam) && <span className="h-5">{change !== 0 && <DayChange change={change} />}</span>}
+      {(change !== 0 || !isTeam) && (
+        <span className="h-5">
+          <BelowElo entry={entry} />
+        </span>
+      )}
     </button>
   )
 }

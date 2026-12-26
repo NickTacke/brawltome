@@ -1,5 +1,6 @@
+import type { RankedBoardFind } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
-import type { BoardFind, FoundRow } from '../domain/board-find'
+import type { FoundRow } from '../domain/board-find'
 import type { LeaderboardScope } from '../domain/leaderboard-publication'
 import type { LeaderboardMode, RegionalLeaderboardScope } from '../domain/leaderboard-source'
 import { rowsByRating } from './rows-by-rating'
@@ -10,7 +11,7 @@ export type NewestBoard = { snapshotId: string; brawlhallaIds: number[] }
 
 type FoundBoardRow = StoredIdentityRow & { standing: number; region: RegionalLeaderboardScope; rating: number }
 
-type FindInput = { snapshotId: string; find: BoardFind; namedIds: readonly number[]; limit: number }
+type FindInput = { snapshotId: string; find: RankedBoardFind; namedIds: readonly number[]; limit: number }
 
 // everyone on the newest scan of a board, or null while there is none
 export async function readNewestBoard(

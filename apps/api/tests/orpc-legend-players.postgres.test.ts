@@ -119,6 +119,13 @@ describe.skipIf(!connectionString)('GET /v1/legends/{legend}/players', () => {
     expect((await get('/ada/players', {})).status).toBe(401)
   })
 
+  test('keeps the search of a board to our own site', async () => {
+    const siteHeaders = { 'x-internal-secret': 'orpc-legend-players-test-secret' }
+
+    expect((await get('/ada/players/find?text=1', siteHeaders)).status).toBe(200)
+    expect((await get('/ada/players/find?text=1')).status).toBe(403)
+  })
+
   const regionMessage = 'region has to be all or one of US-E, US-W, EU, SEA, AUS, BRZ, JPN, ME, SA'
   const pageMessage = 'page has to be a whole number from 1 to 500'
 

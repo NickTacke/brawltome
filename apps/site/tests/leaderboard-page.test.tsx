@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanst
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { BoardTableProps } from '../src/components/leaderboard/BoardTable'
+import type { BoardEntry } from '../src/components/leaderboard/board-row'
 import { LeaderboardBoard } from '../src/components/leaderboard/LeaderboardBoard'
 import type { BoardPage } from '../src/components/leaderboard/leaderboard-search'
 import { routeTree } from '../src/routeTree.gen'
@@ -18,7 +19,15 @@ function renderInRouter(element: ReactNode): string {
 }
 
 function renderBoard(board: BoardPage | null, options: Partial<BoardTableProps> = {}): string {
-  const table = { page: 1, found: undefined, isLoading: false, isTeams: false, isRegionShown: true, ...options }
+  const table = {
+    page: 1,
+    found: undefined,
+    isLoading: false,
+    isTeams: false,
+    legend: undefined,
+    isRegionShown: true,
+    ...options,
+  }
 
   return renderInRouter(<LeaderboardBoard {...table} board={board} controls={null} onPage={() => {}} />)
 }
@@ -29,7 +38,7 @@ function boardPage(page: number, entryCount: number, totalRows: number): BoardPa
   return { entries: body.entries as LeaderboardEntry[], totalRows, pageSize: 30, highGames: 200 }
 }
 
-type RowChanges = Partial<Pick<LeaderboardEntry, 'region' | 'tier' | 'dayChange' | 'identity'>>
+type RowChanges = Partial<Pick<BoardEntry, 'region' | 'tier' | 'dayChange' | 'identity' | 'ownRating'>>
 
 function boardWith(changes: RowChanges): BoardPage {
   const board = boardPage(1, 1, 1)
@@ -119,6 +128,17 @@ describe('leaderboard page', () => {
     for (const dayChange of [unmoved, null]) {
       expect(renderBoard(boardWith({ dayChange }))).not.toContain('in 24 h')
     }
+  })
+
+  test("a legend's board names the legend over its Elo, and has the player's own 1v1 Elo beside it", () => {
+    const board = boardWith({ ownRating: 2466 })
+    const html = renderBoard(board, { legend: 'wu shang' })
+
+    expect(html).toContain('Wu Shang Elo')
+    expect(html).toContain('1v1 Elo')
+    expect(html).not.toContain('24 h')
+    expect(html).toContain('>2466<')
+    expect(html).toMatch(/aria-label="\d+ Elo on this legend, peak \d+, 2466 Elo in 1v1, /)
   })
 
   test('keeps the record of a player whose day came out even', () => {

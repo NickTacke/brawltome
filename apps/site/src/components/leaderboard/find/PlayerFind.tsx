@@ -42,10 +42,18 @@ function FoundRowFacts({ row, query }: { row: FoundRow; query: string }) {
   )
 }
 
-type PlayerFindProps = { mode: BoardMode; region: BoardRegion; onFind: (row: FoundRow) => void }
+type PlayerFindProps = {
+  mode: BoardMode
+  region: BoardRegion
+  legend: string | undefined
+  onFind: (row: FoundRow) => void
+}
 
-export function PlayerFind({ mode, region, onFind }: PlayerFindProps) {
-  const find = useCallback((text: string) => findOnBoard({ data: { mode, region, text } }), [mode, region])
+export function PlayerFind({ mode, region, legend, onFind }: PlayerFindProps) {
+  const find = useCallback(
+    (text: string) => findOnBoard({ data: { mode, region, legend, text } }),
+    [mode, region, legend],
+  )
 
   return (
     <BoardFind
