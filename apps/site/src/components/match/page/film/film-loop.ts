@@ -56,7 +56,7 @@ function createPainter({ shown, draft, viewer, replay, clip }: Film, plan: FilmP
     const isWhole = viewer.drawStill(draft, {
       step,
       view: viewAt(step),
-      showBubbles: false,
+      showBubbles: clip.slots,
       isMoving,
       showOverlays: true,
     })

@@ -16,7 +16,7 @@ export function stillOf(replay: MatchReplay, clip: Clip): Picture {
   return (aspectRatio, widthPx) => ({
     step,
     view: filmCamera(replay, clip, plan, { aspectRatio, widthPx })(step),
-    showBubbles: false,
+    showBubbles: clip.slots,
     showOverlays: true,
   })
 }
