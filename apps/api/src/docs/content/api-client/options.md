@@ -78,7 +78,7 @@ const options = {
 'no-art' // it isn't drawn, as in a custom room read before those had art
 'no-timeline' // none was recorded, as in a custom room read by an older parser
 'art-failed' // drawing the match failed
-'expired' // deleted, and its patch is gone or your daily limit is used up
+'expired' // deleted; upload the file again, unless its patch is gone or your daily limit is used up
 ```
 
 ---

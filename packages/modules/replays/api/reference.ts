@@ -49,6 +49,8 @@ export const replaysSection: PublicApiSection = {
     '| Ranked and unranked | As a public BrawlTome match, unless it is `private` |',
     '| Custom rooms (`match.isCustom`) | No, also not as `public`, until one of its players uploads the file on BrawlTome |',
     '',
+    'A replay from before patch 10.09 names no player by id, so there anyone with the file can upload it.',
+    '',
     'The data of all of them is kept 30 days after the last read, and 90 days after the timeline or the art was read.',
     '',
     'Every public match has a page on BrawlTome, where its file can be downloaded. From patch 10.09 on it is also in the',

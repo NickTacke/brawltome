@@ -166,8 +166,8 @@ after the key is checked.
   file again queues no new export.
 
 The result is trimmed on each read. The timeline has every player's and game object's state, animations and looks. It
-takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
-extract. Its trim (`REPLAY_TIMELINE_TRIM` in `domain/keys.ts`) goes up one whenever it keeps something new.
+takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with the
+line it came from. Its trim (`REPLAY_TIMELINE_TRIM` in `domain/keys.ts`) goes up one whenever it keeps something new.
 
 For a public key, `readPublicParseArt` puts new art last in the queue, and queues none past the shared daily total. Art
 counts for the day it was asked for, also once a visitor moved it up.

@@ -34,7 +34,7 @@ export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
   { name: 'art-failed', note: 'Drawing the match failed.' },
   {
     name: 'expired',
-    note: 'The data was deleted, and its patch is gone or your daily limit is used up.',
+    note: 'The data was deleted. Upload the file again, unless its patch is gone or your daily limit is used up.',
   },
 ]
 

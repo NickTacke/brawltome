@@ -509,23 +509,20 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     expect(await whereShown()).toEqual(nowhere)
   })
 
-  test.each(['before', 'after'])(
-    'a player uploading a custom room on BrawlTome %s its parse shows it',
-    async (when) => {
-      const bytes = replayBytes()
+  test.each(['before', 'after'])('an upload of a custom room on BrawlTome %s its parse shows it', async (when) => {
+    const bytes = replayBytes()
 
-      await send(await clientKey(), bytes)
+    await send(await clientKey(), bytes)
 
-      if (when === 'before') {
-        await uploadOnSite(bytes)
-        await parseNext({ line: customLine })
-      } else {
-        await parseNext({ line: customLine })
-        expect(await whereShown()).toEqual(nowhere)
-        await uploadOnSite(bytes)
-      }
+    if (when === 'before') {
+      await uploadOnSite(bytes)
+      await parseNext({ line: customLine })
+    } else {
+      await parseNext({ line: customLine })
+      expect(await whereShown()).toEqual(nowhere)
+      await uploadOnSite(bytes)
+    }
 
-      expect(await whereShown()).toEqual(everywhere)
-    },
-  )
+    expect(await whereShown()).toEqual(everywhere)
+  })
 })

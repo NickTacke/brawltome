@@ -2,8 +2,8 @@ import { BrawltomeApiError } from './errors'
 import type { ReplayArt, ReplayData, ReplayMatch, ReplayParse, ReplayTimeline } from './types'
 
 // why a replay can't be played back. patch-not-supported: from before patch 8.03, or too new for the parser yet, then
-// try again after an update. parse-failed: the file couldn't be read. expired: the data was deleted, and its patch is
-// gone or the daily limit used up. no-timeline: none was recorded, as in a custom room read by an older parser. no-art:
+// try again after an update. parse-failed: the file couldn't be read. expired: the data was deleted, so upload the
+// file again unless its patch is gone or the daily limit used up. no-timeline: none was recorded, as in a custom room read by an older parser. no-art:
 // it isn't drawn, as in a custom room read before those had art. art-failed: drawing the match failed
 export type ReplayFailureReason =
   | 'patch-not-supported'

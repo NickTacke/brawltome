@@ -327,6 +327,7 @@ try {
   `getParse`, `waitForParse`, `getReplay` and `waitForReplay` have the file parsed again, which counts as an upload.
   `getData`, `getTimeline` and `getArt` throw `NOT_DONE` until it is. Once BrawlTome no longer runs their patch, or while
   your daily limit is used up, the parse is `expired`.
+- A custom room read before those had art is `expired` 7 days after its last upload. Upload the file again then.
 
 \* Higher limits are possible, ask on [Discord](https://discord.gg/ft5CJyjkkS).
 
