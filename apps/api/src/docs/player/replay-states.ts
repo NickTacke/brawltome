@@ -30,7 +30,7 @@ export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
     note: 'From before patch 8.03, or too new for the parser yet. Try a new one again after an update.',
   },
   { name: 'no-art', note: 'Only ranked games are drawn.' },
-  { name: 'no-timeline', note: 'A custom room records no timeline.' },
+  { name: 'no-timeline', note: 'No timeline was recorded, as in a custom room read by an older parser.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },
   { name: 'expired', note: 'The data was deleted, a week after the upload or, if ranked, once its patch is gone.' },
 ]

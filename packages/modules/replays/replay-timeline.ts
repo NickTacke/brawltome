@@ -104,7 +104,7 @@ type LineObject = z.infer<typeof objectSchema>
 export type ReadReplayTimeline =
   | { status: 'done'; gzipped: Uint8Array }
   | { status: 'not-done' }
-  // a custom room, which bh-native records no timeline for
+  // a custom room read by a build of bh-native that recorded no timeline for one
   | { status: 'no-timeline' }
 
 export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches' | 'casts' | 'shakes' | 'sidekicks'
@@ -118,7 +118,7 @@ export type Dropped =
   // out with none
   | { kind: 'entries'; field: EntryField; count: number; isEmptied: boolean }
 
-// null for a custom room; throws for a line of a replay that didn't play. onDropped hears of what the line has that
+// null for a line without a timeline; throws for a line of a replay that didn't play. onDropped hears of what the line has that
 // doesn't fit the contract and is left out
 export function trimReplayTimeline(
   raw: unknown,
@@ -433,7 +433,7 @@ export async function readTrimmedTimeline(
     return kept
   }
 
-  // a custom room's line is small, so reading it again on each request costs little
+  // a line without a timeline is small, so reading it again on each request costs little
   const logDropped = droppedLogger(deps.logger, { digest: line.digest, build: line.build })
   const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, line.lineKey), line.build, logDropped)
 

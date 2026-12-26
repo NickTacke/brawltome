@@ -373,11 +373,21 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     expect(JSON.parse(await plain.text())).toEqual(timeline)
   })
 
-  test('a custom room has no timeline, and another client can not fetch one', async () => {
+  test("a custom room's timeline goes to its sender alone", async () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
     await finishNext({ line: customRoomLine() })
+
+    expect((await read(key, `${parse.id}/timeline`)).status).toBe(200)
+    expect((await read(await clientWithKey(), `${parse.id}/timeline`)).status).toBe(404)
+  })
+
+  test('a custom room read without a timeline has none, and another client can not fetch one', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: customRoomLine({ hasTimeline: false }) })
 
     const response = await read(key, `${parse.id}/timeline`)
 
@@ -731,12 +741,15 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
   })
 })
 
-// the same duel as a custom room, which the game marks custom and records no timeline for
-function customRoomLine(): string {
+// the same duel as a custom room
+function customRoomLine({ hasTimeline = true } = {}): string {
   const line = JSON.parse(realLine()) as { match: { rules: Record<string, unknown> }; timeline?: unknown }
 
   line.match.rules = { ...line.match.rules, queue: 'custom', isRanked: false, isCustom: true }
-  delete line.timeline
+
+  if (!hasTimeline) {
+    delete line.timeline
+  }
 
   return JSON.stringify(line)
 }
