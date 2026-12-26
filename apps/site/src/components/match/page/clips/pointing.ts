@@ -2,7 +2,7 @@ import type { Clip } from './clip'
 
 // where a mark stands, which says what plays its clips when it is pointed at: the screen beside it, or on the rest of
 // the page nothing
-export type MarkPlace = 'screen' | 'page'
+export type MarkPlace = 'screen' | 'float' | 'page'
 
 // the mark that is pointed at, with the clips it stands for
 export type Pointed = {

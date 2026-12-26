@@ -1,0 +1,67 @@
+import type { MatchPlayer } from '../../match-players'
+import { isTimed } from '../../places'
+import type { MatchStory, StoryMoment } from '../match-story'
+import { damageOf, hardestFirst, momentsLostBy } from '../player/own-moments'
+import type { Lesson } from './lessons'
+import { readLessons } from './lessons'
+import { readLives } from './lives'
+
+export type StopGroup = {
+  key: string
+  // a group without one is a stock, named by its number
+  lesson: Lesson | null
+  title: string
+  note: string
+  stops: StoryMoment[]
+}
+
+const timesShown = 5
+const hardestShown = 2
+
+// what the review goes through: the habits with their hardest times, then every stock lost. a moment is only in it once
+export function readReview(story: MatchStory, { slot, player }: MatchPlayer): StopGroup[] {
+  const lives = readLives(story, slot)
+  const ends = lives.flatMap(({ end }) => end ?? [])
+  const lessons = readLessons(story, player).filter(({ key }) => key !== 'early' && key !== 'enemy-move')
+  const seen = new Set<StoryMoment>(ends)
+
+  const habits = lessons.map((lesson) => {
+    const stops = lesson.moments.filter((moment) => !seen.has(moment)).slice(0, timesShown)
+
+    for (const stop of stops) {
+      seen.add(stop)
+    }
+
+    return {
+      key: lesson.key,
+      lesson,
+      title: lesson.title,
+      note: `${lesson.times}×, ${lesson.detail.toLowerCase()}`,
+      stops,
+    }
+  })
+
+  const hardest = hardestFirst(momentsLostBy(story, slot).filter((moment) => !seen.has(moment))).slice(0, hardestShown)
+
+  const strings: StopGroup = {
+    key: 'hardest',
+    lesson: null,
+    title: 'Hit hardest by',
+    note: `${Math.round(damageOf(hardest))} damage`,
+    stops: hardest,
+  }
+
+  const stocks = lives.flatMap(({ number, end, won, stock }) =>
+    end
+      ? {
+          key: `stock-${number}`,
+          lesson: null,
+          title: `${isTimed(story) ? 'Life' : 'Stock'} ${number}`,
+          note: `${Math.round(damageOf(won))} dealt, ${Math.round(end.ko?.damage ?? stock.damageTaken)} taken`,
+          stops: [end],
+        }
+      : [],
+  )
+
+  return [...habits, ...(habits.length === 0 ? [strings] : []), ...stocks].filter(({ stops }) => stops.length > 0)
+}

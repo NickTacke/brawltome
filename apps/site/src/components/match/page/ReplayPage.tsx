@@ -13,6 +13,12 @@ import { useClipPlayback } from './clips/use-clip-playback'
 import { PointedContext } from './clips/use-pointing'
 import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
+import { PanelTabs } from './improve/PanelTabs'
+import { ReviewControls } from './improve/ReviewControls'
+import { ReviewPanel } from './improve/ReviewPanel'
+import { useReview } from './improve/use-review'
+import { WaySwitch } from './improve/WaySwitch'
+import { useWay } from './improve/ways'
 import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
@@ -106,14 +112,26 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   const searchRef = useRef<(() => void) | null>(null)
 
+  const [way, setWay] = useWay()
+  const [tab, setTab] = useState<'openings' | 'review'>('review')
+  const review = useReview({ insights, story, goTo: drive.goTo })
+  const hasReview = way === '1' || way === '4'
+  const isReview = hasReview && tab === 'review' && wayBack.title === null
+
+  const pickTab = (next: 'openings' | 'review') => {
+    setTab(next)
+    wayBack.forget()
+  }
+
   const isFromMark = wayBack.title !== null
-  const stepOfMark = isFromMark && wayBack.count > 1 ? wayBack.step : null
+  const stepOfSet = isFromMark && wayBack.count > 1 ? wayBack.step : null
+  const stepOfMark = isReview && !isFromMark ? review.step : stepOfSet
   const skip = useSkip(time, story.moments, drive, stepOfMark)
 
   // the keys go through the clips of the mark that was pressed, or else through the list
   const keys = {
     step: stepOfMark ?? drive.step,
-    replay: isFromMark ? wayBack.replay : drive.replay,
+    replay: isFromMark ? wayBack.replay : isReview ? review.again : drive.replay,
     togglePlay: drive.togglePlay,
     search: () => searchRef.current?.(),
   }
@@ -179,21 +197,53 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       onLooksChange={onLooksChange}
                       timeline={timeline}
                     />
-                    {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
+                    {wayBack.title === null || way !== 'now' ? null : <WayBack {...wayBack} title={wayBack.title} />}
                   </div>
                 </div>
                 {/* the list is as tall as the replay beside it, however many openings it holds */}
                 <aside className="relative min-w-0 border-line/50 lg:border-x">
                   <div className="flex flex-col lg:absolute lg:inset-0">
-                    <MomentsPanel
-                      story={story}
-                      replay={replay}
-                      drive={drive}
-                      time={time}
-                      isStrip={!isWide}
-                      play={play}
-                      searchRef={searchRef}
-                    />
+                    {hasReview ? <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={pickTab} /> : null}
+                    {isReview && review.picked ? (
+                      <ReviewPanel
+                        story={story}
+                        replay={replay}
+                        players={review.players}
+                        picked={review.picked}
+                        onPick={review.pick}
+                        groups={review.groups}
+                        current={review.current}
+                        onPlay={canPlay ? review.play : null}
+                      />
+                    ) : (
+                      <MomentsPanel
+                        story={story}
+                        replay={replay}
+                        drive={drive}
+                        time={time}
+                        isStrip={!isWide}
+                        play={play}
+                        searchRef={searchRef}
+                      />
+                    )}
+                    {way !== 'now' && wayBack.title !== null ? (
+                      <ReviewControls
+                        index={wayBack.index}
+                        count={wayBack.count}
+                        step={wayBack.step}
+                        again={wayBack.replay}
+                        back={{ title: wayBack.title, go: wayBack.goBack }}
+                      />
+                    ) : null}
+                    {isReview && wayBack.title === null && canPlay && review.count > 0 ? (
+                      <ReviewControls
+                        index={review.index}
+                        count={review.count}
+                        step={review.step}
+                        again={review.again}
+                        back={null}
+                      />
+                    ) : null}
                   </div>
                 </aside>
               </div>
@@ -201,7 +251,17 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
             <div className={`pb-3 empty:hidden ${pageSides}`}>
               <ReliabilityNote match={match} insights={insights} />
             </div>
-            <MatchStats insights={insights} story={story} replay={replay} />
+            {review.picked ? (
+              <MatchStats
+                players={review.players}
+                picked={review.picked}
+                onPick={review.pick}
+                story={story}
+                replay={replay}
+                way={way}
+              />
+            ) : null}
+            <WaySwitch way={way} onPick={setWay} />
           </div>
         </PointedContext>
       </ClipMarksContext>

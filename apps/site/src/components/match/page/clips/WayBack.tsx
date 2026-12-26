@@ -5,6 +5,7 @@ import { useFocusRelease } from '../moments/use-focus-release'
 type WayBackProps = {
   title: string
   goBack: () => void
+  forget?: () => void
   // which of the pressed mark's clips is on, and to the one before or after it
   index: number
   count: number

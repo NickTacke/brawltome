@@ -68,5 +68,9 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
   const replay = () => playAt(clips, index)
   const step = (direction: -1 | 1) => playAt(clips, (index + direction + clips.length) % clips.length)
 
-  return { isSeen, wayBack: { title: wayBack.title, goBack, index, count: clips.length, step, replay }, pointing }
+  return {
+    isSeen,
+    wayBack: { title: wayBack.title, goBack, forget: wayBack.forget, index, count: clips.length, step, replay },
+    pointing,
+  }
 }

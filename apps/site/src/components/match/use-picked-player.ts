@@ -8,7 +8,8 @@ type Picked = { players: MatchPlayer[]; picked: MatchPlayer | undefined; pick: (
 export function usePickedPlayer(insights: MatchInsights): Picked {
   const players = useMemo(() => matchPlayersOf(insights), [insights])
   const [pickedSlot, setPickedSlot] = useState<number | null>(null)
-  const picked = players.find((entry) => entry.slot === pickedSlot) ?? players[0]
+  const picked =
+    players.find((entry) => entry.slot === pickedSlot) ?? players.find(({ player }) => !player.isWinner) ?? players[0]
 
   return { players, picked, pick: setPickedSlot }
 }
