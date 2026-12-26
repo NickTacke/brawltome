@@ -11,9 +11,9 @@ import { decodeRankedEvidence } from '../source'
 import type { SeasonPicksPayload } from './season-picks-contract'
 import { seasonPicksContract } from './season-picks-contract'
 
-// 11,520 players a day, about 2% of the calls V1 allows. on 2026-12-24 about 5,800 of the 14,000 players from 1800 up
-// had played within a day. last season ended with 42,000 of them, and with so many a player would wait for days
-export const seasonPicksPlayersPerRun = 40
+// the most a run reads, which takes about three of its four minutes. in December 2026, with 16,000 players from 1800 up,
+// about 50 a run were due: 14,300 a day, 3% of the calls V1 allows. last season ended with 42,000 players
+export const seasonPicksPlayersPerRun = 120
 export const seasonPicksIntervalMs = 5 * 60 * 1000
 
 const playerDelayMs = 500

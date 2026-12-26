@@ -315,16 +315,17 @@ describe('season picks job', () => {
     expect((await collect(undefined, after(7))).readIds).toEqual([1])
   })
 
-  test('reads a player again a day later when they have played, and not when they have not', async () => {
+  test('reads a player again an hour later when they have played, and not when they have not', async () => {
     await insertStandings([1, 2])
     await collect()
 
     await database.sql`
-      UPDATE players.leaderboard_ranked_observations SET games = 11, observed_at = ${after(0.5)} WHERE brawlhalla_id = 1
+      UPDATE players.leaderboard_ranked_observations SET games = 11, observed_at = ${after(0.5 / 24)} WHERE brawlhalla_id = 1
     `
 
-    expect((await collect(undefined, after(0.9))).readIds).toEqual([])
-    expect((await collect(undefined, after(1))).readIds).toEqual([1])
+    expect((await collect(undefined, after(0.9 / 24))).readIds).toEqual([])
+    expect((await collect(undefined, after(1 / 24))).readIds).toEqual([1])
+    expect((await collect(undefined, after(2 / 24))).readIds).toEqual([])
   })
 
   test('reads a player again who has dropped below 1800', async () => {
