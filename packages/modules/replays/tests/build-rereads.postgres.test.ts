@@ -162,9 +162,12 @@ describe.skipIf(!connectionString)('the matches a new build reads again', () => 
 
     const registered = registerBuildReread(database.sql, 'dev-2', 'none').catch((error: unknown) => error)
 
-    await untilLockWait(database)
-    mayCommit.resolve()
-    await report
+    try {
+      await untilLockWait(database)
+    } finally {
+      mayCommit.resolve()
+      await report
+    }
 
     expect(await registered).toBeInstanceOf(BuildAlreadySeenError)
     expect(await database.sql`SELECT 1 FROM replays.build_rereads`).toHaveLength(0)
