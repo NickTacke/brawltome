@@ -36,11 +36,11 @@ function reviewAt(index: number | null): Review {
     { name: 'Stock 1', stops: [moments[2]] },
   ]
 
-  const current = index === null ? null : moments[index]
+  const current = index === null ? null : (moments[index] ?? null)
 
   return {
     current,
-    group: groups.find((group) => current !== undefined && group.stops.includes(current)) ?? null,
+    group: groups.find((group) => current !== null && group.stops.includes(current)) ?? null,
     index,
     count: moments.length,
     step: () => {},
