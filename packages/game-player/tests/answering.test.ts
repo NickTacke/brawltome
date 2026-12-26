@@ -1,9 +1,10 @@
-import { expect, mock, test } from 'bun:test'
+import { describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Button, Game, GameEvent } from '@brawltome/game-core'
 import { GameStopped } from '@brawltome/game-core'
+import type { ExerciseSetup } from '../src/exercise/exercise'
 import { createAnswering } from '../src/game/answering'
 import type { Answer, Setup } from '../src/game/messages'
-import { attack, momentAt } from './support/look'
+import { attack, knockedOut, momentAt } from './support/look'
 
 const setup: Setup = { weapon: 'Hammer', damage: 60, opponent: 'stands' }
 
@@ -202,6 +203,44 @@ test('a crash is told of and the game starts over, and a finished match only sta
 
   expect(game.restart).toHaveBeenCalledTimes(1)
   expect(said.slice(4)).toMatchObject([{ kind: 'stepped', at: null }])
+})
+
+describe('an exercise', () => {
+  const exercise: ExerciseSetup = {
+    start: { presses: [], steps: 4 },
+    opponent: 'stands',
+    rule: 'back on the stage',
+    withinSteps: 50,
+  }
+
+  test('is judged, and says so with the step it is decided on', async () => {
+    const { answer, game, picture, said } = await opened()
+    const fallen = {
+      ...momentAt(6),
+      players: { 1: { ...momentAt(6).players[1], ...knockedOut }, 2: momentAt(6).players[2] },
+    }
+
+    await answer({ kind: 'setup', setup: { ...setup, exercise }, turn: 1 })
+    expect(said.at(-1)).toMatchObject({ kind: 'stepped', at: null, moment: { step: 5 } })
+
+    spyOn(game, 'step').mockReturnValueOnce(fallen)
+    await picture(1000)
+    expect(said.at(-1)).toMatchObject({ verdict: { text: 'Fell with a jump left' } })
+  })
+
+  test('begins again when the game crashes on the way to its start', async () => {
+    const { answer, game, said } = await opened()
+    const crash = new GameStopped('crashed', 'the game crashed: unreachable')
+
+    spyOn(game, 'step').mockImplementationOnce(() => {
+      throw crash
+    })
+
+    await answer({ kind: 'setup', setup: { ...setup, exercise }, turn: 1 })
+
+    // at its start, which free play has none of
+    expect(said.slice(2)).toMatchObject([{ kind: 'crashed' }, { kind: 'stepped', at: null, moment: { step: 5 } }])
+  })
 })
 
 test('a game that keeps crashing stops, and one that plays on in between does not', async () => {

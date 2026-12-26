@@ -32,6 +32,8 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
   const pace = createPace()
   const presses = createPresses()
   let opened: Promise<Opened> | undefined
+  // what the page asked for last, to begin again with after a crash
+  let wanted: Setup | undefined
   // what is played instead of the practice
   let run: ExerciseRun | undefined
   let answered: Promise<void> = Promise.resolve()
@@ -102,7 +104,10 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     played.reset()
   }
 
-  const begin = ({ game, practice }: Opened, { exercise, ...setup }: Setup) => {
+  const begin = ({ game, practice }: Opened, asked: Setup) => {
+    const { exercise, ...setup } = asked
+
+    wanted = asked
     run = exercise && createExerciseRun(game, { ...setup, exercise })
 
     if (!run) {
@@ -142,7 +147,12 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
     }
 
     presses.clear()
-    resetPlayed(practice)
+
+    // the crash may have come before what was asked for had begun
+    if (wanted) {
+      begin({ game, practice }, wanted)
+    }
+
     sayStepped(practice, turn, null, nothingYet)
   }
 
@@ -157,6 +167,7 @@ export function createAnswering({ open, say }: AnsweringOptions): (ask: Ask) => 
       if (ask.kind === 'picture') {
         playPicture(practice, ask)
       } else if (ask.kind === 'change') {
+        wanted = ask.setup
         practice.change(ask.setup)
       } else {
         startOver({ game, practice }, ask)
