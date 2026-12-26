@@ -5,7 +5,9 @@ import type { Recorded } from '../combo/combo'
 import { fetchJson } from '../fetch-json'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'
 import type { ExerciseOpponent } from './opponents'
+import { isExerciseOpponent } from './opponents'
 import type { RuleName } from './rules'
+import { isRule } from './rules'
 
 // what the game's thread needs of it
 export type ExerciseSetup = {
@@ -25,8 +27,35 @@ export type Exercise = Recorded &
     stillMs: number
   }
 
+type Unchecked<Checked> = { [Key in keyof Checked]?: unknown }
+
+const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null
+
+function isStart(value: unknown): value is Exercise['start'] {
+  if (!isObject(value)) {
+    return false
+  }
+
+  const { presses, steps }: Unchecked<Exercise['start']> = value
+
+  return Array.isArray(presses) && typeof steps === 'number'
+}
+
 function isExercise(value: unknown): value is Exercise {
-  return typeof value === 'object' && value !== null && 'rule' in value && 'start' in value && 'looks' in value
+  if (!isObject(value)) {
+    return false
+  }
+
+  const exercise: Unchecked<Exercise> = value
+  const { inputs, buttons, presses, looks, weapon, damage, stillMs, withinSteps } = exercise
+  const hasRule = isRule(exercise.rule) && isExerciseOpponent(exercise.opponent) && isStart(exercise.start)
+
+  return (
+    hasRule &&
+    typeof weapon === 'string' &&
+    [inputs, buttons, presses, looks].every(Array.isArray) &&
+    [damage, stillMs, withinSteps].every(Number.isFinite)
+  )
 }
 
 export async function loadExercise(gameUrl: string, id: string): Promise<Exercise> {

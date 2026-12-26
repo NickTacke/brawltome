@@ -13,4 +13,6 @@ const judges: Record<RuleName, () => Judge> = {
   'hit after their dodge': judgeCaught,
 }
 
+export const isRule = (name: unknown): name is RuleName => typeof name === 'string' && Object.hasOwn(judges, name)
+
 export const createJudge = (rule: RuleName): Judge => judges[rule]()

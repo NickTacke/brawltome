@@ -72,5 +72,8 @@ const opponents: Record<ExerciseOpponent, (random: () => number) => Opponent> = 
   'dodges any way': (random) => dodgesOut(oneOf(random)),
 }
 
+export const isExerciseOpponent = (name: unknown): name is ExerciseOpponent =>
+  typeof name === 'string' && Object.hasOwn(opponents, name)
+
 export const createExerciseOpponent = (name: ExerciseOpponent, random: () => number = Math.random): Opponent =>
   opponents[name](random)
