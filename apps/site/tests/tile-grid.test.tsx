@@ -110,7 +110,7 @@ describe('tile grid', () => {
   })
 
   test('legend tiles still show the card hint', async () => {
-    await mount(<LegendRoster legends={[legend]} rankedLegends={[]} />)
+    await mount(<LegendRoster playerId={7} legends={[legend]} rankedLegends={[]} places={[]} />)
 
     await hover(tile('bodvar'))
 

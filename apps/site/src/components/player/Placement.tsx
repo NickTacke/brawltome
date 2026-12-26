@@ -7,7 +7,9 @@ import { LadderCard, ladderShareOf } from './LadderPlace'
 import { formatGrouped } from './player-format'
 import type { Placed } from './side-summary'
 
-function Place({ children, where, whereClass }: { children: string; where: string; whereClass?: string }) {
+type PlaceProps = { children: string; where: string; whereClass?: string }
+
+export function Place({ children, where, whereClass }: PlaceProps) {
   return (
     <span>
       <span className="font-bold text-strong">{children}</span> <span className={whereClass}>{where}</span>

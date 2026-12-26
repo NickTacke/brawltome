@@ -4,6 +4,7 @@ import type {
   PlayerContract,
   PlayerEsportsContract,
   PlayerHistoryContract,
+  PlayerLegendPlacesContract,
   PlayerRankedProfileContract,
   SeasonStartContract,
 } from '@brawltome/contracts'
@@ -14,16 +15,19 @@ import {
   playerClanMembershipSchema,
   playerEsportsSchema,
   playerHistorySchema,
+  playerLegendPlacesSchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'
 import type { MatchList } from '../components/matches/matches-model'
 import { drawnPart } from '../components/player/history/chart-lines'
+import type { RankedLegend } from '../components/player/weapon-stats'
 import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import type { HomeLadders } from './home-ladders'
 import { createLaddersByModeLoader, homeLaddersOf } from './home-ladders'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
+import { placesStillHeld, rankedLegendsWith } from './ranked-legends'
 import { readPlayer } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import { logFailure } from './telemetry'
@@ -47,9 +51,13 @@ export type PlayerData = {
 export type PlayerPage = {
   player: PlayerData
   homeLadders: HomeLadders
+  // by our newest look at each legend
+  rankedLegends: RankedLegend[]
   seasonStarts: SeasonStartContract[]
   // their 2v2 teams and solo queue, a season each
   ladderSeasons: PlayerHistoryContract[]
+  // where they stand among the best players of each of their legends
+  legendPlaces: PlayerLegendPlacesContract['places']
   // the first page of the ones whose replay somebody uploaded
   matches: MatchList<MatchSummaryContract>
   // one clock for anything that depends on the time, so the server render and hydration can't disagree
@@ -95,6 +103,11 @@ async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   return esports?.profile ?? null
 }
 
+// the public reads answer 404 for a player we never saw
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiAnswerError && error.status === 404
+}
+
 // the first season we have 2v2 and solo queue standings of
 const firstLadderSeason = 42
 
@@ -110,7 +123,7 @@ async function readLadderSeason(
   try {
     return drawnPart(await readApi(path, playerHistorySchema, description, { timeoutMs }))
   } catch (error) {
-    if (error instanceof ApiAnswerError && error.status === 404) {
+    if (isNotFound(error)) {
       return null
     }
 
@@ -137,20 +150,43 @@ function readMatches(playerId: number): Promise<MatchList<MatchSummaryContract>>
   return readOptional(() => loadPlayerMatches(playerId, optionalRead), { matches: [], nextCursor: null })
 }
 
+async function readLegendPlaces(playerId: number): Promise<PlayerPage['legendPlaces']> {
+  const description = `load legend places of player ${playerId}`
+
+  try {
+    const { places } = await readApi(
+      `/players/${playerId}/legend-places`,
+      playerLegendPlacesSchema,
+      description,
+      optionalRead,
+    )
+
+    return places
+  } catch (error) {
+    if (isNotFound(error)) {
+      return []
+    }
+
+    throw error
+  }
+}
+
 const loadLadders = createLaddersByModeLoader()
 
 export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadders): Promise<PlayerPage | null> {
   const startsRead = readSeasonStarts()
 
-  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, matches, ladders] = await Promise.all([
-    readRequiredParts(playerId),
-    readClan(playerId),
-    startsRead,
-    readEsports(playerId),
-    readLadderSeasons(playerId, startsRead),
-    readMatches(playerId),
-    loadCurrentLadders(),
-  ])
+  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, legendPlaces, matches, ladders] =
+    await Promise.all([
+      readRequiredParts(playerId),
+      readClan(playerId),
+      startsRead,
+      readEsports(playerId),
+      readLadderSeasons(playerId, startsRead),
+      readOptional(() => readLegendPlaces(playerId), []),
+      readMatches(playerId),
+      loadCurrentLadders(),
+    ])
 
   // some players we only know by id, from a leaderboard or a teammate
   if (!known?.name) {
@@ -169,6 +205,16 @@ export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadd
   }
 
   const homeLadders = homeLaddersOf(known, ranked, ladders)
+  const rankedLegends = rankedLegendsWith(ranked, legendPlaces)
 
-  return { player, homeLadders, seasonStarts, ladderSeasons, matches, loadedAt: new Date().toISOString() }
+  return {
+    player,
+    homeLadders,
+    rankedLegends,
+    seasonStarts,
+    ladderSeasons,
+    legendPlaces: placesStillHeld(legendPlaces, rankedLegends),
+    matches,
+    loadedAt: new Date().toISOString(),
+  }
 }

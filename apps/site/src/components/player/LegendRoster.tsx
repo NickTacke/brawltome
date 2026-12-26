@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { LegendExpanded } from './LegendExpanded'
+import type { LegendPlace } from './LegendPlace'
+import { LegendPlaces, PlaceBadge, placeOnTile } from './LegendPlace'
 import {
   formatCompact,
   formatGrouped,
@@ -25,7 +27,9 @@ const legendCollapsedRows = 3
 const frameStrengthPercent = 50
 const maximumLevel = 100
 
-function LegendCard({ legend, ranked }: { legend: CareerLegend; ranked: RankedLegend | undefined }) {
+type SeenLegend = { legend: CareerLegend; ranked: RankedLegend | undefined; place: LegendPlace | undefined }
+
+function LegendCard({ legend, ranked, place }: SeenLegend) {
   const percent = winPercent(legend.wins, legend.games)
 
   return (
@@ -53,22 +57,28 @@ function LegendCard({ legend, ranked }: { legend: CareerLegend; ranked: RankedLe
       {ranked && (
         <div className="mt-2.5 flex items-center gap-2.5 border-t border-line/50 pt-2.5">
           <img src={rankBanner(ranked.tier)} alt="" className="h-9 w-6 shrink-0 object-contain" />
-          <div className="min-w-0 flex-1 truncate text-sm font-semibold text-text">{tierName(ranked.tier)}</div>
-          <div className="numeric text-sm font-bold text-strong">{formatGrouped(ranked.rating)}</div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2.5">
+              <div className="min-w-0 truncate text-sm font-semibold text-text">{tierName(ranked.tier)}</div>
+              <div className="numeric text-sm font-bold text-strong">{formatGrouped(ranked.rating)}</div>
+            </div>
+            {place && <LegendPlaces place={place} />}
+          </div>
         </div>
       )}
     </>
   )
 }
 
-type LegendTileProps = { legend: CareerLegend; ranked: RankedLegend | undefined; value: string; isSelected: boolean }
+type LegendTileProps = SeenLegend & { value: string; isSelected: boolean }
 
-function LegendTile({ legend, ranked, value, isSelected }: LegendTileProps) {
+function LegendTile({ legend, ranked, place, value, isSelected }: LegendTileProps) {
+  const shownPlace = placeOnTile(place)
   const frameColour = `color-mix(in srgb, ${tierColour(ranked?.tier)} ${frameStrengthPercent}%, var(--color-ink))`
 
   return (
     <span
-      className={`block overflow-hidden rounded-lg p-[0.125rem] pb-0 transition-transform duration-150 group-hover:scale-105 motion-reduce:group-hover:scale-100 ${isSelected ? 'ring-2 ring-primary' : ''}`}
+      className={`relative block overflow-hidden rounded-lg p-[0.125rem] pb-0 transition-transform duration-150 group-hover:scale-105 motion-reduce:group-hover:scale-100 ${isSelected ? 'ring-2 ring-primary' : ''}`}
       style={{ backgroundColor: frameColour }}
     >
       <img
@@ -77,6 +87,7 @@ function LegendTile({ legend, ranked, value, isSelected }: LegendTileProps) {
         loading="lazy"
         className="block aspect-square w-full rounded-md bg-raised object-cover object-top"
       />
+      {shownPlace && <PlaceBadge>{shownPlace}</PlaceBadge>}
       <span className="block truncate py-0.5 text-center text-[0.8125rem] leading-tight font-bold tracking-tight text-strong tabular-nums">
         {value}
       </span>
@@ -84,9 +95,22 @@ function LegendTile({ legend, ranked, value, isSelected }: LegendTileProps) {
   )
 }
 
-type LegendRosterProps = { legends: CareerLegend[]; rankedLegends: RankedLegend[] }
+// a tile's label stands in for all that is in it
+function tileLabel({ legendNameKey }: CareerLegend, place: LegendPlace | undefined): string {
+  const name = legendName(legendNameKey)
+  const shownPlace = placeOnTile(place)
 
-export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
+  return shownPlace ? `${name}, ${shownPlace} Global` : name
+}
+
+type LegendRosterProps = {
+  playerId: number
+  legends: CareerLegend[]
+  rankedLegends: RankedLegend[]
+  places: LegendPlace[]
+}
+
+export function LegendRoster({ playerId, legends, rankedLegends, places }: LegendRosterProps) {
   const [sort, setSort] = useState<LegendSortKey>(defaultLegendSort)
 
   if (legends.length === 0) {
@@ -94,7 +118,10 @@ export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
   }
 
   const rankedById = new Map(rankedLegends.map((ranked) => [ranked.legendId, ranked]))
+  const placeById = new Map(places.map((place) => [place.legend.id, place]))
   const rankedOf = (legend: CareerLegend) => rankedById.get(legend.legendId)
+  const placeOf = (legend: CareerLegend) => placeById.get(legend.legendId)
+  const seenOf = (legend: CareerLegend) => ({ legend, ranked: rankedOf(legend), place: placeOf(legend) })
   const tileValue = (legend: CareerLegend) => legendSorts[sort].value(legend, rankedOf(legend))
   const sorted = sortLegends(legends, rankedById, sort)
   const maxedCount = legends.filter((legend) => legend.level >= maximumLevel).length
@@ -118,14 +145,14 @@ export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
         <TileGrid
           items={sorted}
           keyOf={(legend) => String(legend.legendId)}
-          labelOf={(legend) => legendName(legend.legendNameKey)}
+          labelOf={(legend) => tileLabel(legend, placeOf(legend))}
           minimumTileRem={legendTileRem}
           collapsedRows={legendCollapsedRows}
           renderTile={(legend, isSelected) => (
-            <LegendTile legend={legend} ranked={rankedOf(legend)} value={tileValue(legend)} isSelected={isSelected} />
+            <LegendTile {...seenOf(legend)} value={tileValue(legend)} isSelected={isSelected} />
           )}
-          renderCard={(legend) => <LegendCard legend={legend} ranked={rankedOf(legend)} />}
-          renderDetail={(legend, close) => <LegendExpanded legend={legend} ranked={rankedOf(legend)} onClose={close} />}
+          renderCard={(legend) => <LegendCard {...seenOf(legend)} />}
+          renderDetail={(legend, close) => <LegendExpanded {...seenOf(legend)} playerId={playerId} onClose={close} />}
         />
       </div>
     </section>

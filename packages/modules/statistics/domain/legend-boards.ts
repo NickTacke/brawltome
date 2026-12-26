@@ -46,6 +46,28 @@ export function boardPage(board: readonly BoardStanding[], { region, page, pageS
   }
 }
 
+export type PlayerPlace = BoardStanding & { rank: { region: number; global: number } }
+
+function placeOnBoard(board: readonly BoardStanding[], brawlhallaId: number): PlayerPlace | null {
+  const index = board.findIndex(({ look }) => look.brawlhallaId === brawlhallaId)
+  const standing = board[index]
+
+  if (!standing) {
+    return null
+  }
+
+  const betterInRegion = board.slice(0, index).filter(({ look }) => look.region === standing.look.region)
+
+  return { ...standing, rank: { region: betterInRegion.length + 1, global: index + 1 } }
+}
+
+// where a player stands on the board of each of their legends, best place first
+export function placesOfPlayer(boards: LegendBoards, brawlhallaId: number): PlayerPlace[] {
+  const places = [...boards.values()].flatMap((board) => placeOnBoard(board, brawlhallaId) ?? [])
+
+  return places.toSorted((left, right) => left.rank.global - right.rank.global || right.rating - left.rating)
+}
+
 type FindInput = { region: string; find: RankedBoardFind; namedIds: ReadonlySet<number>; limit: number }
 
 // the row at the asked place or rating first, then names from the top of the board down. a rating nobody has gives the

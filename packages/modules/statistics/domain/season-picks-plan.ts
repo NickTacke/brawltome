@@ -1,3 +1,4 @@
+import { legendBoardRatingFloor } from '@brawltome/contracts'
 import type { LadderPlayer, LadderStanding } from '@brawltome/player'
 
 // checkedAt is the last read, observedAt the last one that worked, and rating what that one said
@@ -17,7 +18,7 @@ const readAgainAfterMs = dayMs
 
 // a legend's Elo is almost never above the player's own, so with everybody from here a legend's best players are complete down
 // to this Elo
-export const legendRatingFloor = 1800
+export const legendRatingFloor = legendBoardRatingFloor
 
 // of the 1,800 calls we may make to V1 in five minutes. everything together stayed below this in December 2026, so
 // above it something else needs them more

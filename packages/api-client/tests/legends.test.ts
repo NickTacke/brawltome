@@ -14,6 +14,13 @@ async function sentUrl(...input: Parameters<BrawltomeClient['getLegendPlayers']>
   return mock.requests[0]?.url
 }
 
+test('getLegendPlaces asks for a player by id', async () => {
+  const mock = createFetchMock([jsonResponse({ places: [] })])
+
+  expect(await createClient({ key, fetch: mock.fetch }).getLegendPlaces(7)).toEqual({ places: [] } as never)
+  expect(mock.requests[0]?.url).toBe(`${baseUrl}/players/7/legend-places`)
+})
+
 describe('getLegendPlayers', () => {
   test('asks for a legend by name or id', async () => {
     expect(await sentUrl('ada')).toBe(`${baseUrl}/legends/ada/players`)

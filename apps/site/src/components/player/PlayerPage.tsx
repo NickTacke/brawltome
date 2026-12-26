@@ -34,11 +34,22 @@ const stackedSections =
   'divide-y divide-line/50 [&>*]:py-6 max-xl:[&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
 
 export function PlayerPage(props: PlayerPageProps) {
-  const { player, homeLadders, seasonStarts, ladderSeasons, matches, loadedAt, isUnarmedExcluded, refresh } = props
+  const {
+    player,
+    homeLadders,
+    rankedLegends,
+    seasonStarts,
+    ladderSeasons,
+    legendPlaces,
+    matches,
+    loadedAt,
+    isUnarmedExcluded,
+    refresh,
+  } = props
+
   const standing = rankedStanding(player.currentSeason) ?? undefined
   const snapshot = player.currentSeason?.snapshot
   const legends = player.career?.snapshot?.legends ?? []
-  const rankedLegends = snapshot?.rankedLegends ?? []
 
   return (
     <div className={`${columns} ${widePage}`}>
@@ -60,7 +71,7 @@ export function PlayerPage(props: PlayerPageProps) {
           {...{ seasonStarts, ladderSeasons, matches, loadedAt }}
         />
         {player.esports && <EsportsSection esports={player.esports} />}
-        <LegendRoster legends={legends} rankedLegends={rankedLegends} />
+        <LegendRoster playerId={player.brawlhallaId} places={legendPlaces} {...{ legends, rankedLegends }} />
         <WeaponStrip legends={legends} rankedLegends={rankedLegends} isUnarmedExcludedAtStart={isUnarmedExcluded} />
         <Teammates teams={snapshot?.fixedTeams ?? []} playerId={player.brawlhallaId} />
       </div>

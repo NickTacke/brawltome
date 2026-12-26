@@ -152,4 +152,15 @@ describe('seasonTotals', () => {
 
     expect(seasonTotals({ points })).toMatchObject({ peak: 1990, tier: 'Platinum 5' })
   })
+
+  test('is Valhallan once any reading was, also below the peak', () => {
+    const [peak] = season.points
+
+    const points = [
+      { ...peak, tier: 'Diamond', rating: 2853, peakRating: 2853 },
+      { ...peak, tier: 'Valhallan', rating: 2829, peakRating: 2853 },
+    ]
+
+    expect(seasonTotals({ points })).toMatchObject({ peak: 2853, tier: 'Valhallan' })
+  })
 })

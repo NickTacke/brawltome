@@ -1,3 +1,4 @@
+import { refreshedTier } from '../../domain/player-standing'
 import type { RankedObservation, RankedValues } from '../../domain/ranked-observation'
 import { isRepeatedV0Answer, withNewerObservation, withNewerOneVsOneObservation } from '../../domain/ranked-observation'
 import type { MainLegend, RankedSnapshot, RatingHistoryPoint } from '../../domain/ranked-profile'
@@ -91,11 +92,18 @@ function mapSoloQueue(row: SoloQueueRow, refreshedAt: Date): RankedSnapshot['sol
   }
 }
 
+// fewer games than on the ladder are from a new season, where the rank has to be earned again
+function historyTier({ tier, games, ladder_tier, ladder_games }: HistoryRow): string | null {
+  const isSameSeason = ladder_games !== null && games >= ladder_games
+
+  return isSameSeason ? refreshedTier(tier, ladder_tier) : tier
+}
+
 function mapHistoryPoint(row: HistoryRow): RatingHistoryPoint {
   return {
     rating: row.rating,
     peakRating: row.peak_rating,
-    tier: row.tier,
+    tier: historyTier(row),
     wins: row.wins,
     games: row.games,
     // installed overlays reject a source they don't know, so ladder points go out as the kind they already know

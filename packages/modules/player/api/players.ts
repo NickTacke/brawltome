@@ -27,7 +27,7 @@ import type { PlayerBoardPlaces, PlayerRuntime } from './runtime'
 
 const tags = ['players']
 
-const playerNotFound = { status: 404, message: 'We never saw a player with this id' }
+export const playerNotFound = { status: 404, message: 'We never saw a player with this id' }
 
 const nowhere: PlayerBoardPlaces = { globalRank: null, regionRank: null, valhallan: null }
 

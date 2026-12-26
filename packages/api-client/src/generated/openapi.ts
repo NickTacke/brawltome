@@ -161,6 +161,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{id}/legend-places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a player's legend places
+         * @description Their place among each legend's best players this season, like #3 on Ada.
+         */
+        get: operations["statistics.playerLegendPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/replays": {
         parameters: {
             query?: never;
@@ -1817,6 +1837,184 @@ export interface operations {
                         /** @constant */
                         status: 404;
                         /** @default No legend has this name or id */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    "statistics.playerLegendPlaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The season running now */
+                        season: number;
+                        /**
+                         * Format: date-time
+                         * @description When that season started
+                         */
+                        seasonStartedAt: string;
+                        /** @description Best global place first. Empty for somebody who is on no board */
+                        places: {
+                            legend: {
+                                id: number;
+                                /** @description Like `Wu Shang` */
+                                name: string;
+                            };
+                            /** @description Their place among the legend's best players */
+                            rank: {
+                                /** @description On the legend's board of their region */
+                                region: number;
+                                /** @description Over all regions */
+                                global: number;
+                            };
+                            /** @description Where they play 1v1, like `EU` or `US-E` */
+                            region: string;
+                            /** @description On this legend. It is almost never above their own */
+                            rating: number;
+                            /** @description Their highest rating on this legend this season */
+                            peakRating: number;
+                            /** @description On this legend, like `Diamond` or `Platinum 3` */
+                            tier: string;
+                            /** @description On this legend this season */
+                            wins: number;
+                            /** @description On this legend this season */
+                            games: number;
+                            /**
+                             * Format: date-time
+                             * @description When we saw the rating
+                             */
+                            seenAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_REQUEST";
+                        /** @constant */
+                        status: 400;
+                        /** @default The message names the field and what it takes */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description PLAYER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "PLAYER_NOT_FOUND";
+                        /** @constant */
+                        status: 404;
+                        /** @default We never saw a player with this id */
                         message: string;
                         data?: unknown;
                     } | {

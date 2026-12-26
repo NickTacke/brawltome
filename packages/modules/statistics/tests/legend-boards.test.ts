@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LegendLook } from '@brawltome/player'
 import { findLegend } from '../api/find-legend'
-import { boardPage, findOnBoard, legendBoards } from '../domain/legend-boards'
+import { boardPage, findOnBoard, legendBoards, placesOfPlayer } from '../domain/legend-boards'
 import { newestLooks } from '../domain/newest-looks'
 
 const ada = 14
@@ -78,6 +78,26 @@ describe('a legend board', () => {
       ],
     })
   })
+})
+
+test("a player's places are in their region and over all, best first", () => {
+  const sentinel = 15
+  const own = lookAt(1, 1900)
+
+  const looks = [
+    { ...own, legends: [...own.legends, { ...own.legends[0], legendId: sentinel, rating: 1850 }] },
+    lookAt(2, 2000, { region: 'US-E' }),
+    lookAt(3, 1950),
+  ]
+
+  const places = placesOfPlayer(legendBoards(looks), 1).map(({ legendId, rank }) => ({ legendId, rank }))
+
+  expect(places).toEqual([
+    { legendId: sentinel, rank: { region: 1, global: 1 } },
+    { legendId: ada, rank: { region: 2, global: 3 } },
+  ])
+
+  expect(placesOfPlayer(legendBoards(looks), 4)).toEqual([])
 })
 
 describe('a search on a legend board', () => {
