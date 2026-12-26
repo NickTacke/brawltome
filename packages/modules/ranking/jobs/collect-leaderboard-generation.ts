@@ -115,7 +115,7 @@ async function fetchRegionPages(run: CollectionRun, region: RegionalLeaderboardS
   for (let page = 1; page <= run.depth; page += 1) {
     pages.push(await run.source.fetchPage({ mode: run.mode, region, page }))
 
-    if (collectionCanPublish(run.mode, pages, run.depth)) {
+    if (collectionCanPublish(pages, run.depth)) {
       break
     }
   }

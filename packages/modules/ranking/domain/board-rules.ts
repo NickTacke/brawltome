@@ -15,22 +15,10 @@ import type {
 import { leaderboardSourcePageSize, regionalLeaderboardScopes } from './leaderboard-source'
 import { resolveTier } from './resolve-tier'
 
-export function collectionCanPublish(
-  mode: LeaderboardMode,
-  pages: readonly SourceLeaderboardPage[],
-  depth: number,
-): boolean {
+export function collectionCanPublish(pages: readonly SourceLeaderboardPage[], depth: number): boolean {
   const lastPage = pages.at(-1)
 
-  if (!lastPage) {
-    return false
-  }
-
-  if (pages.length >= Math.min(lastPage.totalPages, depth)) {
-    return true
-  }
-
-  return mode === '3v3' && lastPage.rankings.every(({ tier }) => tier !== null && !tier.startsWith('Valhallan'))
+  return lastPage !== undefined && pages.length >= Math.min(lastPage.totalPages, depth)
 }
 
 function publishedIdentity(identity: SourceLeaderboardIdentity): PublishedLeaderboardIdentity {
@@ -100,7 +88,7 @@ export function validateRegionRows(
 ) {
   const board = `${mode}/${region}`
 
-  if (pages.length === 0 || pages.length > depth || !collectionCanPublish(mode, pages, depth)) {
+  if (pages.length === 0 || pages.length > depth || !collectionCanPublish(pages, depth)) {
     throw new LeaderboardCandidateError(`${board} candidate is incomplete`)
   }
 
