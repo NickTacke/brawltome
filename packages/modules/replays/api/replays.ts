@@ -244,8 +244,8 @@ export function createPublicProcedures(runtime: ReplaysRuntime) {
       operationId: 'replays.setVisibility',
       summary: 'Hide or show a replay',
       description:
-        '`private` takes the match off BrawlTome, `public` puts it back. Works for any replay you ever ' +
-        "sent, and doesn't count as an upload.",
+        '`private` takes the match off BrawlTome, `public` puts it back. A custom room is never there. Works for any ' +
+        "replay you ever sent, and doesn't count as an upload.",
       tags,
       spec: (operation) => ({ ...operation, security: keySecurity, requestBody: visibilityBody }),
     })
