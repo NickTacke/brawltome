@@ -16,7 +16,7 @@ type MomentRowProps = {
   players: SummaryPlayer[]
   replay: MatchReplay | null
   isCurrent: boolean
-  // how many of its hits have landed, while it is being played
+  // how many of its hits have landed, while it is the current one
   landed: number | null
   // one that took a stock always has its picture
   hasPicture: boolean
@@ -73,7 +73,6 @@ function Beginning({ moment, players }: Pick<MomentRowProps, 'moment' | 'players
 // an opening as its moves and its damage; one that took a stock has its picture over it
 export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
   const { moment, players, isCurrent, landed, onPlay } = props
-  const isLit = isCurrent || landed !== null
   const isPictured = props.hasPicture || moment.ko !== null
   const actor = players.find((player) => player.slot === (moment.attacker ?? moment.victim))
   const room = `block w-full rounded-md px-2 text-left ${isPictured ? 'py-2 not-first:lg:mt-2' : 'py-1.5'}`
@@ -83,7 +82,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
       {isPictured ? <MomentPicture moment={moment} replay={props.replay} /> : null}
       <span className="flex items-start gap-2.5">
         <span
-          className={`w-8 shrink-0 text-xs leading-6 tabular-nums ${isLit ? 'font-semibold text-strong' : 'text-soft'}`}
+          className={`w-8 shrink-0 text-xs leading-6 tabular-nums ${isCurrent ? 'font-semibold text-strong' : 'text-soft'}`}
         >
           {momentClock(moment.startMs)}
         </span>
@@ -126,7 +125,7 @@ export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
       title={isCurrent ? 'Watch it again (R)' : undefined}
       aria-label={momentLabel(moment, players)}
       onClick={() => onPlay(moment)}
-      className={`cursor-pointer transition-colors ${room} ${isLit ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
+      className={`cursor-pointer transition-colors ${room} ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
     >
       {said}
     </button>
