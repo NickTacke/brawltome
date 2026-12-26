@@ -1,7 +1,9 @@
 import { Colors, EmbedBuilder } from 'discord.js'
 import type { CanonicalPlayerResponse, ClanRefreshResponse, ClanResponse, PlayerRefreshResponse } from '../lib/types'
 import { getBannerEmoji } from './emojis'
-import { escapeDiscordText } from './text'
+import { escapeDiscordText, truncate } from './text'
+
+export const MEMBERS_PER_PAGE = 5
 
 // player and clan refreshes answer with the same refresh shape
 type RefreshResult = PlayerRefreshResponse['refresh']
@@ -192,12 +194,10 @@ export function buildClanEmbed(
   refresh?: ClanRefreshResponse['refresh'],
   now = Date.now(),
 ): EmbedBuilder {
-  const ITEMS_PER_PAGE = 5
-
   const embed = new EmbedBuilder()
     .setTitle(escapeDiscordText(clan.clanName))
     .setColor(0x35228a)
-    .setURL(`https://brawltome.com/clan/${clan.clanId}`)
+    .setURL(`https://brawltome.app/guild/${clan.clanId}`)
     .setThumbnail('https://brawltome.app/images/logo.png')
 
   if (refresh) {
@@ -210,7 +210,7 @@ export function buildClanEmbed(
 
   const active = refresh ? refreshActive(refresh) : false
   const rosterAvailable = (clan.roster?.lastSuccessAt ?? null) !== null
-  const totalPages = rosterAvailable ? Math.ceil(clan.members.length / ITEMS_PER_PAGE) : 0
+  const totalPages = rosterAvailable ? Math.ceil(clan.members.length / MEMBERS_PER_PAGE) : 0
 
   embed.addFields({
     name: '📋 Clan Info',
@@ -232,8 +232,8 @@ export function buildClanEmbed(
       return left === right ? 0 : left > right ? -1 : 1
     })
 
-    const start = page * ITEMS_PER_PAGE
-    const pageMembers = sortedMembers.slice(start, start + ITEMS_PER_PAGE)
+    const start = page * MEMBERS_PER_PAGE
+    const pageMembers = sortedMembers.slice(start, start + MEMBERS_PER_PAGE)
 
     const membersText = pageMembers
       .map((member, i) => {
@@ -257,20 +257,12 @@ export function buildClanEmbed(
 
   embed.setFooter({
     text: 'brawltome.app',
-    iconURL: 'https://brawltome.com/images/logo.png',
+    iconURL: 'https://brawltome.app/images/logo.png',
   })
 
   embed.setTimestamp()
 
   return embed
-}
-
-function truncate(str: string, maxLength: number): string {
-  if (str.length <= maxLength) {
-    return str
-  }
-
-  return `${str.slice(0, maxLength - 3)}...`
 }
 
 export function buildErrorEmbed(title: string, description: string): EmbedBuilder {
@@ -280,7 +272,7 @@ export function buildErrorEmbed(title: string, description: string): EmbedBuilde
     .setColor(Colors.Red)
     .setFooter({
       text: 'BrawlTome',
-      iconURL: 'https://brawltome.com/images/logo.png',
+      iconURL: 'https://brawltome.app/images/logo.png',
     })
     .setTimestamp()
 }

@@ -1,0 +1,49 @@
+{
+  "name": "@brawltome/game-player",
+  "private": true,
+  "version": "0.0.0",
+  "description": "React component that shows Brawlhalla combos and lets people play them in the real game, in the browser",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NickTacke/brawltome.git",
+    "directory": "packages/game-player"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsdown",
+    "demo": "bun --bun vite demo --port 3310 --host 127.0.0.1",
+    "test": "bun test",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@brawltome/game-core": "workspace:^",
+    "@brawltome/replay-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@brawltome/match-drawing": "workspace:*",
+    "@happy-dom/global-registrator": "21.0.4",
+    "@types/bun": "1.4.4",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsdown": "0.23.11",
+    "typescript": "^5.7.0",
+    "vite": "8.3.6"
+  }
+}

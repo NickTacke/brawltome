@@ -2,14 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import {
-  createPostgresRefreshOperations,
-  interactiveRefreshMaxAttempts,
-  queueModule,
-  reserveForAdmission,
-} from '@brawltome/queue'
-import { proofTestContract } from '@brawltome/queue/testing'
-import { clanModule } from '../../index'
+import { createPostgresRefreshOperations, interactiveRefreshMaxAttempts } from '@brawltome/queue'
+import { proofTestContract, reserveProofOperation } from '@brawltome/queue/testing'
 import { clanRefreshContract } from '../../jobs/clan-refresh-contract'
 import {
   activateClanRefresh,
@@ -17,6 +11,7 @@ import {
   rejectClanRefresh,
   reserveClanRefresh,
 } from '../../jobs/clan-refresh-reservation'
+import { clanTestModules } from '../test-modules'
 
 let database: TestDatabase
 let queue: ReturnType<typeof createPostgresRefreshOperations>
@@ -24,7 +19,7 @@ let queue: ReturnType<typeof createPostgresRefreshOperations>
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'clan_refresh_reservation',
-    modules: [queueModule, clanModule],
+    modules: clanTestModules,
   })
 
   queue = createPostgresRefreshOperations(
@@ -53,27 +48,6 @@ async function reserveClan(key?: string) {
 
   if (reserved.outcome !== 'reserved') {
     throw new Error('expected a clan reservation')
-  }
-
-  return reserved
-}
-
-async function reserveOtherKind() {
-  const key = randomUUID()
-
-  const reserved = await reserveForAdmission(database, {
-    job: proofTestContract,
-    dedupeKey: `proof:${key}`,
-    operationKey: `proof:${key}`,
-    workClass: 'interactive',
-    payload: { value: 'proof' },
-    provenance: { source: 'integration-test' },
-    maxAttempts: 3,
-    reservationTtlSeconds: 30,
-  })
-
-  if (reserved.outcome !== 'reserved') {
-    throw new Error('expected a proof reservation')
   }
 
   return reserved
@@ -132,7 +106,7 @@ describe('clan refresh reservations', () => {
   })
 
   test('leaves operations of other kinds alone', async () => {
-    const other = await reserveOtherKind()
+    const other = await reserveProofOperation(database)
 
     expect(await activateClanRefresh(database, other.operationId, other.reservationToken)).toBe('lease-lost')
 

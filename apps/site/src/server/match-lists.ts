@@ -14,6 +14,7 @@ import {
 } from '@brawltome/contracts'
 import type { ListFilter } from '../components/matches/matches-model'
 import { readApi } from './api'
+import { sessionHeaders } from './session-headers'
 
 export type MatchListOptions = ListFilter & { cursor?: string | undefined }
 
@@ -36,10 +37,6 @@ function pagePath(path: string, { cursor, queue, q }: MatchListOptions): string 
   return `${path}?${query}`
 }
 
-function visitorHeaders(sessionToken: string | undefined) {
-  return sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
-}
-
 // the visitor's session decides whether they may see replays yet
 export function loadRecentMatches(
   sessionToken: string | undefined,
@@ -47,19 +44,19 @@ export function loadRecentMatches(
 ): Promise<RecentMatchesContract> {
   const path = pagePath('/matches', options)
 
-  return readApi(path, recentMatchesSchema, 'load recent matches', visitorHeaders(sessionToken))
+  return readApi(path, recentMatchesSchema, 'load recent matches', sessionHeaders(sessionToken))
 }
 
 export function loadMyMatches(sessionToken: string, options: MatchListOptions = {}): Promise<MyMatchesContract> {
   const path = pagePath('/me/matches', options)
 
-  return readApi(path, myMatchesSchema, 'load your matches', visitorHeaders(sessionToken))
+  return readApi(path, myMatchesSchema, 'load your matches', sessionHeaders(sessionToken))
 }
 
 export function loadOlderMatches(sessionToken: string, options: MatchListOptions = {}): Promise<OlderMatchesContract> {
   const path = pagePath('/me/replays/older', options)
 
-  return readApi(path, olderMatchesSchema, 'load your older replays', visitorHeaders(sessionToken))
+  return readApi(path, olderMatchesSchema, 'load your older replays', sessionHeaders(sessionToken))
 }
 
 // everyone may see these, so no visitor goes with it

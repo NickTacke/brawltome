@@ -1,9 +1,9 @@
 import type { Sql } from '@brawltome/foundation'
-import { readArtGroupSheets } from './art-group-sheets'
 import { findLiveArtJob } from './art-lease'
-import { readMapFileSheets } from './art-map-file'
-import { parseArtPath, verifyArtFile } from './art-paths'
 import { unstoredArtPaths } from './art-stored'
+import { readArtGroupSheets } from './domain/art/art-group-sheets'
+import { readMapFileSheets } from './domain/art/art-map-file'
+import { parseArtPath, verifyArtFile } from './domain/art/art-paths'
 import type { ReplaysDeps } from './model'
 
 // the worker sends the art files the bucket lacks, several at once. an upload first claims its path in art_files, so

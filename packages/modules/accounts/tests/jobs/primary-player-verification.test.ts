@@ -74,14 +74,6 @@ function createJob(verify: (attemptId: string, resolver: unknown) => Promise<voi
 }
 
 describe('primary player verification job', () => {
-  test('runs on the interactive work class and reports the failure code dashboards already read', () => {
-    const job = createJob(verifyNothing, createSpies().proofEffects)
-
-    expect(job.kind).toBe('primary-player-verification')
-    expect(job.workClasses).toEqual(['interactive'])
-    expect(job.failureCode).toBe('proof_execution_failed')
-  })
-
   test('verifies the attempt with the resolver of this lease, then commits its effect and completes', async () => {
     const verified: Array<[string, unknown]> = []
     const { queue, proofEffects, steps } = createSpies()

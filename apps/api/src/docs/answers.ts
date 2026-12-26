@@ -1,3 +1,4 @@
+import guildsAnswers from './content/answers/guilds.json'
 import legendsAnswers from './content/answers/legends.json'
 import playersAnswers from './content/answers/players.json'
 import replaysAnswers from './content/answers/replays.json'
@@ -7,6 +8,7 @@ import replaysAnswers from './content/answers/replays.json'
 export const answerExamples: Record<string, unknown> = {
   ...playersAnswers,
   ...legendsAnswers,
+  ...guildsAnswers,
   ...replaysAnswers,
 }
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -10,14 +10,11 @@ import { queueArtJob, queuePredrawJob, queueWarmJob } from '../art-queue'
 import { switchSetIndex } from '../art-set-switch'
 import { storeArtFile } from '../art-upload'
 import type { WorkerReport } from '../jobs'
-import { claimJob, completeJob } from '../jobs'
-import { noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
-import { uploadReplays } from '../upload'
+import { noteWorkerReport } from '../worker-report'
 import { fakeArtExport, fakeSetsExport } from './fixtures/art'
 import { makeLine } from './fixtures/lines'
-import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 // a worker whose export draws no sets, as every worker did before them, and one whose export does
@@ -66,26 +63,8 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   })
 
   // an operator's upload, parsed by the worker into a stored match whose art job is queued
-  async function parsedMatch(): Promise<string> {
-    const accountId = randomUUID()
-
-    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-
-    const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
-    const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
-    const claimed = await claimJob(deps, report)
-
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
-
-    const [match] = await database.sql<Array<{ id: string }>>`
-      SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
-    `
-
-    return match?.id
+  function parsedMatch(): Promise<string> {
+    return storeParsedMatch(deps, report, makeLine())
   }
 
   async function claimedPredrawJob(patch = '11.00'): Promise<ClaimedArtJob> {
@@ -319,10 +298,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
 
     expect(older).toMatchObject({ kind: 'match', setIndex: null })
 
-    await database.sql`
-      UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL
-      WHERE id = ${older.jobId}
-    `
+    await giveBackJob(older.jobId)
 
     expect(await claimArtJob(deps, setsReport)).toMatchObject({
       kind: 'match',
@@ -341,10 +317,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
 
       expect(claimed).toMatchObject({ kind: 'match', setIndex: null })
 
-      await database.sql`
-        UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL
-        WHERE id = ${claimed.jobId}
-      `
+      await giveBackJob(claimed.jobId)
     }
 
     expect(await claimArtJob(deps, setsReport)).toMatchObject({ kind: 'match', setIndex: fakeSetsExport().indexPath })
@@ -424,11 +397,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     await switchSetIndex(deps, '11.00', true)
     await predraw(await claimedPredrawJob(), fakeSetsExport('11.00', 'two'))
 
-    const [index] = await database.sql<Array<{ isUsed: boolean }>>`
-      SELECT is_used AS "isUsed" FROM replays.set_indexes WHERE patch = '11.00'
-    `
-
-    expect(index?.isUsed).toBe(true)
+    expect(await isSwitchedOn('11.00')).toBe(true)
     expect(await switchSetIndex(deps, '11.01', true)).toBe(false)
     expect(await database.sql`SELECT 1 FROM replays.set_indexes WHERE patch = '11.01'`).toHaveLength(0)
   })

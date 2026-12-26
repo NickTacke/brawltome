@@ -1,17 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { call } from '@orpc/server'
 import { createRankingProcedures } from '../api/procedures'
 import { rankingModule } from '../index'
+import type { Listed } from './day-board-fixtures'
+import { publishBoard } from './day-board-fixtures'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
 
 const observedAt = new Date('2026-11-09T12:00:00.000Z')
-const nextPublicationAt = new Date('2026-11-09T12:15:00.000Z')
 const boardSize = 100
 const namedPlayerId = 101
 
@@ -23,50 +23,13 @@ const winsByRank: Record<number, number> = { 92: 60 }
 
 let database: TestDatabase
 
-function boardRow(snapshotId: string, rank: number) {
+function boardRow(rank: number): Listed {
   return {
-    snapshot_id: snapshotId,
-    mode: '1v1',
-    ordinal: rank,
-    standing: rank,
-    source_rank: rank,
-    identity_kind: 'one-vs-one-player',
-    player_one_id: 100 + rank,
-    player_one_name: `Captured ${rank}`,
-    player_two_id: null,
-    player_two_name: null,
-    region: 'EU',
+    id: 100 + rank,
     rating: ratingOutOfOrder[rank] ?? 2_500 - rank,
-    peak_rating: 2_950,
+    peakRating: 2_950,
     wins: winsByRank[rank] ?? 40,
-    losses: 10,
-    tier: 'Diamond',
   }
-}
-
-async function publishEuropeBoard() {
-  const generationId = randomUUID()
-  const snapshotId = randomUUID()
-  const provenance = { source: 'brawlhalla-v1-ranked-leaderboard', contractVersion: 2, pageDepth: 1 }
-  const sql = database.sql
-
-  await sql`
-    INSERT INTO rankings.generations
-      (id, operation_id, operation_key, mode, observed_at, schedule_window_at,
-       expected_next_publication_at, page_depth, source, source_contract_version, finalized, provenance)
-    VALUES (${generationId}, ${randomUUID()}, 'leaderboard-page-test', '1v1', ${observedAt}, ${observedAt},
-      ${nextPublicationAt}, 1, 'brawlhalla-v1-ranked-leaderboard', 2, false, ${sql.json(provenance)})
-  `
-
-  await sql`
-    INSERT INTO rankings.snapshots (id, generation_id, mode, scope, row_count)
-    VALUES (${snapshotId}, ${generationId}, '1v1', 'EU', ${boardSize})
-  `
-
-  const rows = Array.from({ length: boardSize }, (_, index) => boardRow(snapshotId, index + 1))
-
-  await sql`INSERT INTO rankings.snapshot_rows ${sql(rows)}`
-  await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
 }
 
 async function insertNamedPlayer() {
@@ -87,7 +50,12 @@ beforeAll(async () => {
     modules: [...playerTestModules, rankingModule],
   })
 
-  await publishEuropeBoard()
+  await publishBoard(database, {
+    scope: 'EU',
+    windowAt: observedAt,
+    listed: Array.from({ length: boardSize }, (_, index) => boardRow(index + 1)),
+  })
+
   await insertNamedPlayer()
 }, 30_000)
 
@@ -149,7 +117,7 @@ describe('leaderboardPage', () => {
 
     expect(page.entries[2].identity).toEqual({
       type: 'one-vs-one-player',
-      player: { brawlhallaId: 102, name: 'Captured 2', bestLegendNameKey: null, guild: null },
+      player: { brawlhallaId: 102, name: 'Player 102', bestLegendNameKey: null, guild: null },
     })
   })
 

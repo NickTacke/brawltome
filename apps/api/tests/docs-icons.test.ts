@@ -3,13 +3,14 @@ import { areaIconOf, renderIcon } from '../src/docs/icons'
 
 describe('docs icons', () => {
   test('gives every area its own icon', () => {
-    expect(areaIconOf('replays')).toBe('filePlay')
-    expect(areaIconOf('players')).toBe('users')
-    expect(areaIconOf('legends')).toBe('crown')
+    expect(areaIconOf('replays')).toBe('play')
+    expect(areaIconOf('players')).toBe('user')
+    expect(areaIconOf('legends')).toBe('portrait')
+    expect(areaIconOf('guilds')).toBe('flag')
   })
 
   test('refuses an area without an icon, so a new area cannot ship without one', () => {
-    expect(() => areaIconOf('guilds')).toThrow('the area "guilds" has no icon')
+    expect(() => areaIconOf('tournaments')).toThrow('the area "tournaments" has no icon')
   })
 
   test('draws an icon hidden from screen readers, in the text colour', () => {

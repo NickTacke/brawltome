@@ -17,6 +17,7 @@ export type ClanBoardRow = {
   guildPoints: string | null
   lifetimeXp: string
   averageRating: number | null
+  ratedMembers: number
   valhallan: number
   diamond: number
   platinum: number
@@ -26,21 +27,29 @@ export type ClanBoardRow = {
   topPlayerName: string | null
   topRating: number | null
   topLegend: string | null
+  seenAt: Date | null
+  membersSeenAt: Date | null
 }
 
 type Fragment = ReturnType<Queryable>
 
 // a guild with fewer players on the ladder would lead the board with one good player
-const averageEloMinimumMembers = 20
+const averageEloMinimumMembers = 10
 
-// a snapshot over 7 days older than the newest board counted an earlier week than the one the board ranks, which happens
-// once a weekly snapshot was missed. nobody has points then, since they would contradict the ranks beside them
+// points have to be of the week the board ranks, or they would contradict the ranks beside them. the board ranks a new
+// week from Wednesday, and the count of that week is filed under the Thursday after. so nobody has points while that
+// count is running, nor once it was missed, when the newest one is over 6 days older than the board
 function rankedWeekPoints(sql: Queryable): Fragment {
   return sql`
     SELECT clan_id, points FROM (${lastWeekPoints(sql)}) AS last_week
     WHERE COALESCE(
-      (SELECT max(week_starting) FROM clans.weekly_snapshot_runs WHERE completed_at IS NOT NULL)
-        >= (SELECT max(collected_on) FROM clans.leaderboard_ranks) - 7,
+      (
+        SELECT completed_at IS NOT NULL
+          AND week_starting >= (SELECT max(collected_on) FROM clans.leaderboard_ranks) - 6
+        FROM clans.weekly_snapshot_runs
+        ORDER BY week_starting DESC
+        LIMIT 1
+      ),
       true
     )
   `
@@ -99,6 +108,7 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
       clan.guild_points::text AS "guildPoints",
       clan.clan_lifetime_xp::text AS "lifetimeXp",
       rated.average_rating AS "averageRating",
+      COALESCE(rated.rated_members, 0) AS "ratedMembers",
       COALESCE(rated.valhallan, 0) AS valhallan,
       COALESCE(rated.diamond, 0) AS diamond,
       COALESCE(rated.platinum, 0) AS platinum,
@@ -107,9 +117,13 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
       top_player.brawlhalla_id AS "topPlayerId",
       top_player.name AS "topPlayerName",
       rated.top_rating AS "topRating",
-      rated.top_legend AS "topLegend"
+      rated.top_legend AS "topLegend",
+      state.last_success_at AS "seenAt",
+      roster.last_success_at AS "membersSeenAt"
     FROM picked
     JOIN clans.profiles AS clan USING (clan_id)
+    LEFT JOIN clans.profile_state AS state USING (clan_id)
+    LEFT JOIN clans.roster_state AS roster USING (clan_id)
     LEFT JOIN week USING (clan_id)
     LEFT JOIN last_week USING (clan_id)
     LEFT JOIN clans.ratings AS rated USING (clan_id)
@@ -121,15 +135,11 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
 
 type PageInput = { order: ClanBoardOrder; page: number; pageSize: number }
 
-type BoardTotals = { totalRows: number; mostRatedMembers: number }
-
-// the totals and the page come from one snapshot
+// the total and the page come from one snapshot
 export async function readClanBoardPage(database: Database, { order, page, pageSize }: PageInput) {
   return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
-    const [totals = { totalRows: 0, mostRatedMembers: 0 }] = await transaction<BoardTotals[]>`
-      SELECT count(*)::integer AS "totalRows",
-             (SELECT COALESCE(max(rated_members), 0) FROM clans.ratings) AS "mostRatedMembers"
-      FROM (${placedClans(transaction, order)}) AS placed
+    const [total] = await transaction<Array<{ totalRows: number }>>`
+      SELECT count(*)::integer AS "totalRows" FROM (${placedClans(transaction, order)}) AS placed
     `
 
     const rows = await readRows(
@@ -140,7 +150,37 @@ export async function readClanBoardPage(database: Database, { order, page, pageS
       `,
     )
 
-    return { ...totals, rows: [...rows] }
+    return { totalRows: total?.totalRows ?? 0, rows: [...rows] }
+  })
+}
+
+export type ClanPlaces = { allTime: number | null; xp: number | null; averageElo: number | null }
+
+// one guild as its row on a board shows it, with its place in the orders of our own. null when its profile was never
+// fetched
+export async function readClanOnBoards(
+  database: Database,
+  clanId: number,
+): Promise<{ row: ClanBoardRow; places: ClanPlaces } | null> {
+  return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
+    const [row] = await readRows(
+      transaction,
+      transaction`SELECT ${clanId}::integer AS clan_id, 0 AS place, 0 AS position, 0 AS listing`,
+    )
+
+    if (!row) {
+      return null
+    }
+
+    const placeIn = (order: ClanBoardOrder) => transaction`
+      (SELECT place::integer FROM (${rankedClans(transaction, order)}) AS ranked WHERE clan_id = ${clanId})
+    `
+
+    const [places = { allTime: null, xp: null, averageElo: null }] = await transaction<ClanPlaces[]>`
+      SELECT ${placeIn('allTime')} AS "allTime", ${placeIn('xp')} AS xp, ${placeIn('averageElo')} AS "averageElo"
+    `
+
+    return { row, places }
   })
 }
 

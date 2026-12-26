@@ -114,7 +114,8 @@ async function inTimeZone(timeZone: string, run: () => Promise<void>): Promise<v
   try {
     await run()
   } finally {
-    process.env.TZ = previousTimeZone
+    // bun runs tests in UTC when TZ is not set, and an assigned undefined would become the text 'undefined'
+    process.env.TZ = previousTimeZone ?? 'UTC'
   }
 }
 

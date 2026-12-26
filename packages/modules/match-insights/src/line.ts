@@ -74,11 +74,21 @@ const dodgeEventSchema = z.object({
 
 const movementEventSchema = z.object({
   step,
-  type: z.enum(['jump', 'dash', 'pickup', 'throw', 'drop', 'respawn']),
+  type: z.enum(['jump', 'dash', 'pickup', 'drop', 'respawn']),
   player: slot,
 })
 
-const eventSchema = z.union([attackEventSchema, hitEventSchema, koEventSchema, dodgeEventSchema, movementEventSchema])
+// a weapon or an item leaving the hand
+const throwEventSchema = z.object({ step, type: z.literal('throw'), player: slot, weapon: z.string().default('') })
+
+const eventSchema = z.union([
+  attackEventSchema,
+  hitEventSchema,
+  koEventSchema,
+  dodgeEventSchema,
+  movementEventSchema,
+  throwEventSchema,
+])
 
 const knownEventTypes = new Set(['attack', 'hit', 'ko', 'dodge', 'jump', 'dash', 'pickup', 'throw', 'drop', 'respawn'])
 
@@ -133,7 +143,10 @@ export const lineSchema = z.object({
   format: z.literal(1),
   stats: z.object({ GameDuration: z.number().int().nonnegative() }).catchall(z.unknown()),
   match: matchSchema,
-  reliability: z.object({ isReliable: z.boolean() }),
+  reliability: z.object({
+    isReliable: z.boolean(),
+    checks: z.array(z.object({ name: z.string(), passed: z.boolean() })).default([]),
+  }),
   timeline: timelineSchema,
 })
 
@@ -152,6 +165,7 @@ export type AttackEvent = z.infer<typeof attackEventSchema>
 export type HitEvent = z.infer<typeof hitEventSchema>
 export type KoEvent = z.infer<typeof koEventSchema>
 export type DodgeEvent = z.infer<typeof dodgeEventSchema>
+export type ThrowEvent = z.infer<typeof throwEventSchema>
 export type PlayerState = z.infer<typeof playerStateSchema>
 export type Track = z.infer<typeof trackSchema>
 export type Series<Value> = Array<[number, Value]>

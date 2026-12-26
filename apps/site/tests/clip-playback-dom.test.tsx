@@ -11,7 +11,7 @@ import { useClipPlayback } from '../src/components/match/page/clips/use-clip-pla
 
 const calls: string[] = []
 const viewer = { pause: () => calls.push('pause') } as unknown as ReplayViewerHandle
-const clips = ['nair', 'sair', 'rec'].map((key) => ({ key }) as Clip)
+const clips = ['nAir', 'sAir', 'rec'].map((key) => ({ key }) as Clip)
 
 let root: Root
 let box: HTMLElement
@@ -123,7 +123,7 @@ describe('a pressed mark', () => {
     expect(calls).toEqual(['scroll to 0'])
 
     show(1)
-    expect(calls).toEqual(['scroll to 0', 'play nair'])
+    expect(calls).toEqual(['scroll to 0', 'play nAir'])
     expect(box.querySelector('#back')?.textContent).toBe('Stocks')
   })
 
@@ -149,7 +149,7 @@ describe('a pressed mark', () => {
     press('#next')
     press('#previous')
 
-    expect(calls).toEqual(['play sair', 'play rec', 'play nair', 'play rec'])
+    expect(calls).toEqual(['play sAir', 'play rec', 'play nAir', 'play rec'])
     expect(box.querySelector('#next')?.textContent).toBe('3 of 3')
   })
 
@@ -170,7 +170,7 @@ describe('a pressed mark', () => {
     expect(calls).toEqual(['scroll to 0'])
 
     show(1)
-    expect(calls).toEqual(['scroll to 0', 'play nair'])
+    expect(calls).toEqual(['scroll to 0', 'play nAir'])
     expect(box.querySelector('#back')).not.toBeNull()
   })
 
@@ -181,7 +181,7 @@ describe('a pressed mark', () => {
     calls.length = 0
 
     press('#again')
-    expect(calls).toEqual(['play sair'])
+    expect(calls).toEqual(['play sAir'])
   })
 
   test('is over with the way back, also when the replay was never reached', () => {

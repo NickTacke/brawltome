@@ -1,8 +1,8 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
-import type { ArtHosts } from './art-addresses'
-import { artAddressesOf } from './art-addresses'
 import { queueMatchArt, queuePublicArt, raiseWaitingArt } from './art-queue'
+import type { ArtHosts } from './domain/art/art-addresses'
+import { artAddressesOf } from './domain/art/art-addresses'
 import { openMatch } from './match-expiry'
 import type { ArtState, StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
@@ -155,6 +155,5 @@ async function matchOfFile(
     return null
   }
 
-  // the file's own match may since have been merged into another, and that one holds the art
   return find(sql, match.id)
 }

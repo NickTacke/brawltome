@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { PostMatchCard } from '../ui/overlay/PostMatchCard'
 import type { PostMatchView } from '../ui/overlay/post-match'
 import { signedChange } from '../ui/overlay/post-match'
+import { textOf } from './markup'
 
 const won: PostMatchView = {
   isWin: true,
@@ -17,10 +18,6 @@ const won: PostMatchView = {
 
 function render(match: PostMatchView): string {
   return renderToStaticMarkup(<PostMatchCard match={match} onOpenMatchPage={() => {}} />)
-}
-
-function textOf(html: string): string {
-  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 describe('post-match card', () => {

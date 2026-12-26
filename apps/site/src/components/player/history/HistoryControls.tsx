@@ -18,7 +18,7 @@ export function HistoryControls({ modes, mode, team, onChange }: HistoryControls
     <div className="flex min-w-0 items-center gap-4">
       {team && <span className="truncate text-sm text-soft max-sm:hidden">With {partnerName(team)}</span>}
       {isOnlyMode && <span className={`text-sm text-soft ${team ? 'sm:hidden' : ''}`}>{modeNames[mode]}</span>}
-      <ModeChoices modes={modes} current={mode} onChange={onChange} />
+      <ModeChoices label="Ranked mode" modes={modes} current={mode} onChange={onChange} />
     </div>
   )
 }

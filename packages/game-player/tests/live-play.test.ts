@@ -1,0 +1,216 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import type { StringSoFar } from '@brawltome/game-core'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { Stepped } from '../src/game/messages'
+import { createSharedGame } from '../src/game/shared-game'
+import { DEFAULT_KEYS } from '../src/input/buttons'
+import { createLookReader } from '../src/picture/match-of-look'
+import type { LivePlay } from '../src/player/live-play'
+import { startLivePlay } from '../src/player/live-play'
+import { FakeWorker } from './support/fake-worker'
+import { attack, knockedOut, momentAt } from './support/look'
+
+const names = {
+  cameraBounds: { x: 0, y: 0, width: 9, height: 9 },
+  animations: [],
+  objectAnimations: [],
+  objectLooks: [],
+  bytes: {},
+}
+
+const reader = createLookReader(names, [
+  { slot: 1, name: 'One' },
+  { slot: 2, name: 'Two' },
+])
+
+const dlight = { at: 9, lastAt: 9, move: 'dlight', isTrue: true, freeSteps: 0 }
+const landed: StringSoFar = { hits: [dlight], damage: 9, totalDamage: 9 }
+let worker: FakeWorker
+let live: LivePlay
+
+const events = {
+  onReady: mock(),
+  onString: mock(),
+  onDone: mock(),
+  onVerdict: mock(),
+  onStartOver: mock(),
+  onLeft: mock(),
+}
+
+const errors = { onCrashed: mock(), onFailed: mock() }
+
+beforeAll(() => {
+  GlobalRegistrator.register({ url: 'http://site.test/' })
+  Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true })
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+})
+
+const answerWith = (at: number | null, strings: StringSoFar[] = [], moment = momentAt(9)): Stepped => ({
+  kind: 'stepped',
+  moment,
+  strings,
+  events: [],
+  turn: worker.turn(),
+  at,
+  owed: 0,
+})
+
+function begin(moves: string[]): LivePlay {
+  const begun = startLivePlay({
+    game: createSharedGame('http://game.test/', () => worker),
+    reader,
+    setup: { weapon: 'Sword', damage: 0, opponent: 'stands' },
+    moves,
+    inputs: moves,
+    input: () => ({ keys: DEFAULT_KEYS, isNeutralFirst: true }),
+    ...events,
+    ...errors,
+  })
+
+  worker.answer({ kind: 'ready' })
+  worker.answer(answerWith(null))
+
+  return begun
+}
+
+beforeEach(() => {
+  for (const event of Object.values({ ...events, ...errors })) {
+    event.mockClear()
+  }
+
+  worker = new FakeWorker()
+
+  live = begin(['dlight'])
+})
+
+afterEach(() => live.leave())
+
+const tap = (code: string) => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+  window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+}
+
+test('a game that is slow gets one picture at a time, with everything pressed meanwhile', () => {
+  live.picture(100, 1)
+  tap('KeyJ')
+  live.picture(116, 1)
+  tap('Space')
+  live.picture(132, 1)
+  expect(worker.kinds().filter((kind) => kind === 'picture')).toHaveLength(1)
+
+  worker.answer(answerWith(100))
+  live.picture(148, 1)
+  expect(worker.asked.at(-1)).toMatchObject({ at: 148, held: { buttons: [], tapped: ['light', 'jump'] } })
+})
+
+test('what was hit before a start over is no part of the next try', () => {
+  live.picture(100, 1)
+
+  const late = answerWith(100, [landed])
+
+  live.startOver()
+  worker.answer(late)
+  expect(events.onVerdict).not.toHaveBeenCalled()
+
+  worker.answer(answerWith(null))
+  live.picture(116, 1)
+  worker.answer(answerWith(116, [landed]))
+  expect(events.onVerdict).toHaveBeenCalledWith({ kind: 'landed', text: 'Landed' })
+})
+
+test('what they did of the combo counts from every start over', () => {
+  live.picture(100, 1)
+  worker.answer({ ...answerWith(100), events: [attack(9, 'SwordDown')] })
+  expect(events.onDone).toHaveBeenLastCalledWith(1)
+
+  live.startOver()
+  worker.answer(answerWith(null))
+  expect(events.onDone).toHaveBeenLastCalledWith(0)
+})
+
+test('a knockout ends a try at a combo, but not free play', () => {
+  const knockOut = (play: LivePlay) => {
+    const now = performance.now()
+
+    play.picture(now, 1)
+    worker.answer(answerWith(now, [], momentAt(10, knockedOut)))
+    play.picture(now + 5000, 1)
+  }
+
+  knockOut(live)
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  expect(worker.kinds().at(-1)).toBe('reset')
+
+  live.leave()
+  worker = new FakeWorker()
+  live = begin([])
+  events.onStartOver.mockClear()
+
+  knockOut(live)
+  expect(events.onStartOver).not.toHaveBeenCalled()
+  expect(worker.kinds().at(-1)).toBe('picture')
+})
+
+test('weapons on the ground show in free play, not in a try at a combo', () => {
+  const matchOf = spyOn(reader, 'matchOf')
+
+  live.picture(100, 1)
+  worker.answer(answerWith(100))
+  expect(matchOf.mock.lastCall?.[1]).toMatchObject({ hasCrates: false })
+
+  live.leave()
+  worker = new FakeWorker()
+  live = begin([])
+  expect(matchOf.mock.lastCall?.[1]).toMatchObject({ hasCrates: true })
+  matchOf.mockRestore()
+})
+
+test('another weapon starts over, and another damage or opponent does not', () => {
+  live.change({ weapon: 'Sword', damage: 50, opponent: 'dodges out' })
+  expect(worker.asked.at(-1)).toMatchObject({ kind: 'change', setup: { damage: 50, opponent: 'dodges out' } })
+  expect(events.onStartOver).not.toHaveBeenCalled()
+
+  live.picture(100, 1)
+  expect(worker.kinds().at(-1)).toBe('picture')
+  worker.answer(answerWith(100, [landed]))
+  expect(events.onString).toHaveBeenCalledTimes(1)
+
+  live.change({ weapon: 'Hammer', damage: 50, opponent: 'dodges out' })
+  expect(worker.asked.at(-1)).toMatchObject({ kind: 'setup', setup: { weapon: 'Hammer' } })
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+})
+
+test('a move that has hold of someone is no knockout', () => {
+  const now = performance.now()
+
+  live.picture(now, 1)
+  worker.answer(answerWith(now, [], momentAt(10, { status: 'held' })))
+  live.picture(now + 5000, 1)
+
+  expect(events.onStartOver).not.toHaveBeenCalled()
+})
+
+test('a crash is told of, and the try starts over', () => {
+  live.picture(100, 1)
+  worker.answer({ kind: 'crashed', error: 'unreachable', turn: worker.turn() })
+
+  expect(errors.onCrashed).toHaveBeenCalledTimes(1)
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  expect(events.onLeft).not.toHaveBeenCalled()
+})
+
+test('a player who left hears nothing more and gives the keys back', () => {
+  live.leave()
+  worker.answer(answerWith(100, [landed]))
+
+  const event = new KeyboardEvent('keydown', { code: 'KeyJ', cancelable: true })
+
+  window.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(events.onLeft).toHaveBeenCalledTimes(1)
+  expect(events.onString).not.toHaveBeenCalled()
+})

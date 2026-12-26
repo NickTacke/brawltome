@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
 import type { AcceptOperationResult, OperationProvenance, WorkClass } from '../model'
 import { readActiveOperation } from './find-operations'
 import { operations } from './tables'
-import type { Transaction } from './transaction'
 import { notifyWakeup } from './wakeup'
 
 const defaultMaxAttempts = 3

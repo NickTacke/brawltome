@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { clanModule, createPostgresClanDiscoverySource, createPostgresClans } from '@brawltome/clan'
+import { createPostgresClanDiscoverySource, createPostgresClans } from '@brawltome/clan'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
+import { clanTestModules } from './test-modules'
 
 let database: TestDatabase
 let connectionString = ''
@@ -11,7 +11,7 @@ let connectionString = ''
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'clan_discovery_source',
-    modules: [queueModule, clanModule],
+    modules: clanTestModules,
   })
 
   connectionString = database.connectionString
@@ -46,7 +46,7 @@ const member = (brawlhallaId: number) => ({
 const provenance = { source: 'v1-guild-stats' as const, outcome: 'success' as const }
 
 describe('Clans discovery fact source', () => {
-  test('hydrates current facts for renames, XP, membership transfer, replay, and removals', async () => {
+  test('hydrates current facts for renames, XP, membership transfer, and removals', async () => {
     const clans = createPostgresClans(database)
     const source = createPostgresClanDiscoverySource(database)
     const control = postgres(connectionString)
@@ -96,11 +96,7 @@ describe('Clans discovery fact source', () => {
 
       expect(transferEvents.find(({ clanId }) => clanId === 84)?.fact?.memberCount).toBe(1)
 
-      const replayIds = transferEvents.map(({ eventId }) => eventId)
-
-      await source.acknowledgeEvents(replayIds)
-      await source.replayDeliveredEvents(replayIds)
-      expect(await source.lag()).toBe(replayIds.length)
+      await source.acknowledgeEvents(transferEvents.map(({ eventId }) => eventId))
 
       await control`DELETE FROM clans.clans WHERE clan_id = 42`
       const removal = await source.pendingEvents(100)

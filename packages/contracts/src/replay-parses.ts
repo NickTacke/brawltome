@@ -26,7 +26,7 @@ const replayPlayerSchema = z.object({
   legendDisplayName: z.string().describe('Like `Wu Shang`'),
 })
 
-export const replayEndings = ['stocks', 'time', 'cut-short'] as const
+const replayEndings = ['stocks', 'time', 'cut-short'] as const
 
 const replayResultSchema = z.object({
   winningSide: z.number().int().nullable().describe('A `side`. Null on a draw'),
@@ -35,7 +35,7 @@ const replayResultSchema = z.object({
     .enum(replayEndings)
     .describe(
       '`stocks`: only one side has stocks left. `time`: a timed match, won on score. `cut-short`: a stock match ended early (a player left or time ran ' +
-        "out); the side that lost the fewest stocks wins, which can differ from the game's result when a player left",
+        "out); the side with the most stocks left wins, which can differ from the game's result when a player left",
     ),
 })
 
@@ -213,11 +213,10 @@ export const replayDataSchema = z
 
 export type ReplayDataContract = z.infer<typeof replayDataSchema>
 export type ReplayEventContract = z.infer<typeof replayEventSchema>
-export type ReplayStateContract = z.infer<typeof replayStateSchema>
 export type ReplayEnding = (typeof replayEndings)[number]
 
 // patch-not-supported: bh-native doesn't play this patch yet. parse-failed: anything else went wrong
-export const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
+const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
 
 // where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
 // every ranked game is. its export starts when somebody first asks for it
@@ -284,6 +283,5 @@ export const replayVisibilityAnswerSchema = z
 
 export type ReplayParseContract = z.infer<typeof replayParseSchema>
 export type ReplayVisibility = (typeof replayVisibilities)[number]
-export type ReplayParseFailure = (typeof replayParseFailures)[number]
 
 export type ReplayArtContract = z.infer<typeof replayArtSchema>

@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { FilterSelect } from '../components/FilterSelect'
 import { bracketOptions } from '../components/home/home-filters'
 import { Pager } from '../components/Pager'
+import { LoadError } from '../components/page-message/LoadError'
 import { QueueBody } from '../components/queue/QueueBody'
 import { QueueMovers, QueueMoversSkeleton } from '../components/queue/QueueMovers'
 import { hasPager, rowNoun, spanLabel } from '../components/queue/queue-format'
@@ -126,15 +127,6 @@ function QueuePager({ view, onPage }: { view: AvailableView; onPage: (page: numb
   )
 }
 
-// a fixed message, the error itself is for the server log
 function QueueLoadError() {
-  return (
-    <div className="py-16">
-      <h1 className="text-heading font-semibold">The queue couldn't be loaded</h1>
-      <p className="mt-2 text-soft">Something went wrong on our side. It's usually back in a moment.</p>
-      <a href="/queue" className="mt-4 inline-block text-primary underline underline-offset-4">
-        Try again
-      </a>
-    </div>
-  )
+  return <LoadError title="The queue couldn't be loaded" />
 }

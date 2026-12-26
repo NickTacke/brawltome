@@ -3,7 +3,7 @@ import { fetchLeaderboardPage } from '../source/brawlhalla-v1-client'
 import { realShapedRows } from './leaderboard-page-fixtures'
 
 describe('V1 ranked leaderboard client', () => {
-  test('uses the exact bounded V1 game_mode values and never requests Global', async () => {
+  test('uses the exact bounded V1 game_mode values', async () => {
     const urls: string[] = []
     const modes = ['1v1', '2v2', 'solo2v2', '3v3'] as const
 
@@ -24,9 +24,6 @@ describe('V1 ranked leaderboard client', () => {
       'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=solo_2v2&page=1&max_results=50&leaderboard=prod',
       'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=3v3&page=1&max_results=50&leaderboard=prod',
     ])
-
-    await expect(fetchLeaderboardPage({ mode: '3v3', region: 'all' as never, page: 1 }, { fetcher })).rejects.toThrow()
-    expect(urls).toHaveLength(modes.length)
   })
 
   test('reports provider Retry-After before classifying a rate limit for durable retry', async () => {

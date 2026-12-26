@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { prefersReducedMotion } from '../../prefers-reduced-motion'
 import type { ChartShape } from './chart-shape'
 import { shapeBetween } from './chart-shape'
 
@@ -8,10 +9,6 @@ type Glide = { from: ChartShape; to: ChartShape; progress: number }
 
 function ease(t: number): number {
   return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
-}
-
-function isStill(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function shapeNow({ from, to, progress }: Glide): ChartShape {
@@ -33,7 +30,7 @@ export function useShapeGlide(target: ChartShape): Glide & { shape: ChartShape }
     let frame = 0
 
     function move(now: number) {
-      const t = isStill() ? 1 : Math.min((now - startedAt) / glideMs, 1)
+      const t = prefersReducedMotion() ? 1 : Math.min((now - startedAt) / glideMs, 1)
 
       setGlide((latest) => (latest.to === target && latest.progress < 1 ? { ...latest, progress: ease(t) } : latest))
 

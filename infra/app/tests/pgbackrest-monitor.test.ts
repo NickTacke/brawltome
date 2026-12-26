@@ -58,6 +58,10 @@ printf '%s\\n' "$*" >>"$FAKE_DIR/calls.log"
 case "$1" in
   ps)
     if [[ $FAKE_POSTGRES_RUNNING == 1 ]]; then printf '%s\\n' postgres-container; fi
+    # docker run on the postgres image copies its project and service labels, but not the one compose sets
+    if [[ $FAKE_COPY_RUNNING == 1 && $* != *'label=com.docker.compose.oneoff=False'* ]]; then
+      printf '%s\\n' restored-copy
+    fi
     ;;
   exec)
     [[ $2 == postgres-container ]] || exit 1
@@ -78,6 +82,7 @@ esac
     ...process.env,
     COMPOSE_PROJECT: 'fixture-project',
     FAKE_CHECK_STATUS: '0',
+    FAKE_COPY_RUNNING: '0',
     FAKE_DIR: root,
     FAKE_INFO_STATUS: '0',
     FAKE_POSTGRES_RUNNING: '1',
@@ -174,6 +179,18 @@ describe('pgBackRest monitor', () => {
 
     expect(run(env).exitCode).toBe(0)
     expect(metric(metrics, 'brawltome_pgbackrest_full_backup_last_stop_timestamp_seconds')).toBe(0)
+  })
+
+  test('checks production while a restored copy runs on the same image', () => {
+    const { env, metrics, calls, repository } = fixture()
+
+    repository([{ type: 'full', stop: nowSeconds() - hour, size: 1_000, repositorySize: 100 }])
+
+    const result = run({ ...env, FAKE_COPY_RUNNING: '1' })
+
+    expect(result.exitCode, result.stderr.toString()).toBe(0)
+    expect(metric(metrics, 'brawltome_pgbackrest_check_ok')).toBe(1)
+    expect(calls()).toContain('exec postgres-container pgbackrest --stanza=brawltome check')
   })
 
   test('fails without running pgbackrest when PostgreSQL is not running', () => {

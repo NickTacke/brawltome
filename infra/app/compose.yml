@@ -224,6 +224,8 @@ services:
   site:
     image: ghcr.io/nicktacke/brawltome-site:${BRAWLTOME_IMAGE_TAG:?Set the release commit}
     environment:
+      # the Learn page's game. a patch has its own address, and its files never change
+      GAME_FILES_URL: https://game.brawltome.app/11.00.5
       INTERNAL_API_URL: http://api:3000
       NODE_ENV: production
       PORT: "3000"

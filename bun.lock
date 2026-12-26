@@ -40,7 +40,6 @@
         "@orpc/openapi": "1.16.2",
         "@orpc/server": "1.16.2",
         "@orpc/zod": "1.16.2",
-        "drizzle-orm": "0.45.4",
         "hono": "^4.13.17",
         "marked": "18.4.2",
         "postgres": "^3.4.0",
@@ -99,6 +98,7 @@
       "name": "@brawltome/site",
       "dependencies": {
         "@brawltome/contracts": "workspace:*",
+        "@brawltome/game-player": "workspace:*",
         "@brawltome/replay-art": "workspace:*",
         "@brawltome/replay-core": "workspace:*",
         "@brawltome/replay-viewer": "workspace:*",
@@ -116,6 +116,7 @@
       "devDependencies": {
         "@happy-dom/global-registrator": "21.0.4",
         "@tailwindcss/vite": "4.3.5",
+        "@tanstack/start-storage-context": "1.167.41",
         "@types/bun": "^1.4.4",
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",
@@ -138,6 +139,7 @@
     "packages/bhapi": {
       "name": "@brawltome/bhapi",
       "dependencies": {
+        "@brawltome/foundation": "workspace:*",
         "@brawltome/telemetry": "workspace:*",
       },
       "devDependencies": {
@@ -167,9 +169,57 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/game-core": {
+      "name": "@brawltome/game-core",
+      "version": "0.0.0",
+      "dependencies": {
+        "@brawltome/replay-core": "workspace:^",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "tsdown": "0.23.11",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/game-data": {
       "name": "@brawltome/game-data",
       "devDependencies": {
+        "typescript": "^5.7.0",
+      },
+    },
+    "packages/game-player": {
+      "name": "@brawltome/game-player",
+      "version": "0.0.0",
+      "dependencies": {
+        "@brawltome/game-core": "workspace:^",
+        "@brawltome/replay-core": "workspace:^",
+      },
+      "devDependencies": {
+        "@brawltome/match-drawing": "workspace:*",
+        "@happy-dom/global-registrator": "21.0.4",
+        "@types/bun": "1.4.4",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@vitejs/plugin-react": "6.2.1",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "tsdown": "0.23.11",
+        "typescript": "^5.7.0",
+        "vite": "8.3.6",
+      },
+      "peerDependencies": {
+        "react": "^18.2.0 || ^19.0.0",
+      },
+    },
+    "packages/match-drawing": {
+      "name": "@brawltome/match-drawing",
+      "dependencies": {
+        "@brawltome/replay-art": "workspace:*",
+        "@brawltome/replay-core": "workspace:*",
+      },
+      "devDependencies": {
+        "@brawltome/api-client": "workspace:*",
+        "@types/bun": "1.4.4",
         "typescript": "^5.7.0",
       },
     },
@@ -208,7 +258,6 @@
         "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
         "@orpc/server": "1.16.2",
-        "drizzle-orm": "0.45.4",
         "zod": "4.6.7",
       },
       "devDependencies": {
@@ -218,8 +267,10 @@
     "packages/modules/clan": {
       "name": "@brawltome/clan",
       "dependencies": {
+        "@brawltome/api-keys": "workspace:*",
         "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
+        "@brawltome/game-data": "workspace:*",
         "@brawltome/queue": "workspace:*",
         "@brawltome/telemetry": "workspace:*",
         "drizzle-orm": "0.45.4",
@@ -329,7 +380,6 @@
         "@orpc/openapi": "1.16.2",
         "@orpc/server": "1.16.2",
         "@orpc/zod": "1.16.2",
-        "drizzle-orm": "0.45.4",
         "postgres": "3.4.9",
         "zod": "4.6.7",
       },
@@ -391,7 +441,7 @@
       },
       "devDependencies": {
         "@brawltome/api-client": "workspace:*",
-        "@brawltome/replay-art": "workspace:*",
+        "@brawltome/match-drawing": "workspace:*",
         "@happy-dom/global-registrator": "21.0.4",
         "@types/bun": "1.4.4",
         "@types/react": "^19.0.0",
@@ -585,7 +635,13 @@
 
     "@brawltome/foundation": ["@brawltome/foundation@workspace:packages/foundation"],
 
+    "@brawltome/game-core": ["@brawltome/game-core@workspace:packages/game-core"],
+
     "@brawltome/game-data": ["@brawltome/game-data@workspace:packages/game-data"],
+
+    "@brawltome/game-player": ["@brawltome/game-player@workspace:packages/game-player"],
+
+    "@brawltome/match-drawing": ["@brawltome/match-drawing@workspace:packages/match-drawing"],
 
     "@brawltome/match-insights": ["@brawltome/match-insights@workspace:packages/modules/match-insights"],
 

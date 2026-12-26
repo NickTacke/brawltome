@@ -3,14 +3,14 @@ import { resolveTier } from '../domain/resolve-tier'
 
 describe('resolveTier', () => {
   it('returns api tier verbatim when present', () => {
-    expect(resolveTier({ apiTier: 'Diamond', bestRating: 1500 })).toEqual({ tier: 'Diamond', fallback: 'none' })
-    expect(resolveTier({ apiTier: 'Valhallan', bestRating: 2400 })).toEqual({ tier: 'Valhallan', fallback: 'none' })
-    expect(resolveTier({ apiTier: 'Tin 1', bestRating: 100 })).toEqual({ tier: 'Tin 1', fallback: 'none' })
+    expect(resolveTier({ apiTier: 'Diamond', bestRating: 1500 })).toBe('Diamond')
+    expect(resolveTier({ apiTier: 'Valhallan', bestRating: 2400 })).toBe('Valhallan')
+    expect(resolveTier({ apiTier: 'Tin 1', bestRating: 100 })).toBe('Tin 1')
   })
 
   it('returns Diamond when api tier missing AND best_rating >= 2000 ("ex-Valhallan")', () => {
-    expect(resolveTier({ apiTier: undefined, bestRating: 2000 })).toEqual({ tier: 'Diamond', fallback: 'diamond' })
-    expect(resolveTier({ apiTier: undefined, bestRating: 2400 })).toEqual({ tier: 'Diamond', fallback: 'diamond' })
+    expect(resolveTier({ apiTier: null, bestRating: 2000 })).toBe('Diamond')
+    expect(resolveTier({ apiTier: null, bestRating: 2400 })).toBe('Diamond')
   })
 
   it('returns rating-bucket when api tier missing AND best_rating < 2000 (defensive, unobserved)', () => {
@@ -28,10 +28,7 @@ describe('resolveTier', () => {
     ]
 
     for (const [bestRating, expectedTier] of cases) {
-      const r = resolveTier({ apiTier: undefined, bestRating })
-
-      expect(r.tier).toBe(expectedTier)
-      expect(r.fallback).toBe('unexpected_null')
+      expect(resolveTier({ apiTier: null, bestRating })).toBe(expectedTier)
     }
   })
 })

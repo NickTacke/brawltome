@@ -34,7 +34,6 @@ export function DayMove({ entry }: { entry: LeaderboardEntry }) {
       <Link
         to="/player/$id"
         params={{ id: String(player.brawlhallaId) }}
-        preload={false}
         tabIndex={-1}
         aria-hidden="true"
         className={aboveRowLinkStyle}

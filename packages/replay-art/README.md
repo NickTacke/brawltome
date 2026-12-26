@@ -50,7 +50,7 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
   redirect to another host), not against the manifest's URL;
   `replay.assetUrl(path)` resolves one the same way (the map's `layout`, the `background`). In the background it
   fetches the other packs, then every sheet in `sheetOrder`, four at a time. `replay.loaded` settles when everything
-  is in. It reads manifests and art groups of format 3 and 4 (`FORMATS`), and rejects any other format, or a format 4
+  is in. It reads manifests and art groups of format 3 and 4, and rejects any other format, or a format 4
   file of the wrong shape, saying what's wrong. Abort `signal` when the page leaves the match or opens another: every
   download stops, `loadReplay` rejects if it hasn't resolved yet, and `replay.loaded` rejects with the signal's reason
   (an `AbortError`), so catch it or ignore that error.
@@ -84,7 +84,7 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
   rectangle at a step, eased in time between the frames the game drew, and `viewToCanvas(rect, width, height)` the
   matrix that shows it on a canvas. A track is for one frame rate and one playback speed: pass `fps` and `speed` as
   the core's [camera notes](../replay-core/README.md#the-camera) say.
-  `backgroundToCanvas(image, width, height)` places the level's background, which the camera never moves.
+  The core's `backgroundToCanvas(image, width, height)` places the level's background, which the camera never moves.
 - `mapArtUrl(replay, mapFile, file)` is where a platform art piece's image is, by the `file` of a `layout.art` piece
   and the map file's `artAssets`; it's null for a file the export left out, so skip that piece.
 - A `layout.art` piece with a `movement` is on a platform that moves, and stands where the match starts it. The number
@@ -94,11 +94,11 @@ for (const { slot, object } of drawOrderAt(line.timeline, step, objects)) {
 - A map file with a `backdrop` animates art over its background, under the level, where the camera never moves it.
   This package doesn't draw it; `replay-viewer` does, in `src/brawltome-art/backdrop*.ts`, and brawlhalla-anims'
   README describes the field. Without it the background is the still picture.
-- `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the off-screen bubbles for a view.
+- The core's `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the off-screen bubbles for a view.
 
 The parts that need no art (`poseAt`, `objectsAt`, `drawOrderAt`, `positionAt`, `tintAt`, the camera and the off-screen
-bubbles) live in [`@brawltome/replay-core`](../replay-core), which partner sites use too. This package re-exports them,
-and its README describes their rules: tints, the camera and the bubbles.
+bubbles) live in [`@brawltome/replay-core`](../replay-core), which partner sites use too. This package re-exports the
+ones the viewer and the site draw with, and the core's README describes their rules: tints, the camera and the bubbles.
 
 ## Files
 
@@ -123,7 +123,7 @@ Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep
 name in a view) and in `load.ts`: a player whose file with the rest of their movements is lost is marked missing, and
 everyone else's art still loads. It also passes over the players' heads, which `portraits.ts` reads, draws small
 pieces from the sheets themselves, and draws a player whose two sides differ as if they were the same.
-`tests/published-reader.test.ts` fails when a file of either changes; it says what to do then.
+`tests/published-reader.test.ts` fails when a file of that old reader changes.
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package

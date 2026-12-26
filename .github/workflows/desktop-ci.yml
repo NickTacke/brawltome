@@ -5,7 +5,8 @@ on:
     branches: [master]
     paths:
       - "apps/desktop/**"
-      - "packages/contracts/**"
+      - "packages/contracts/rust/**"
+      - "packages/contracts/tests/fixtures/desktop-v1-lobby-*.json"
       - "bun.lock"
       - "package.json"
       - "tsconfig.json"
@@ -14,7 +15,8 @@ on:
   pull_request:
     paths:
       - "apps/desktop/**"
-      - "packages/contracts/**"
+      - "packages/contracts/rust/**"
+      - "packages/contracts/tests/fixtures/desktop-v1-lobby-*.json"
       - "bun.lock"
       - "package.json"
       - "tsconfig.json"

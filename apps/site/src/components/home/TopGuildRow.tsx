@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { fixEncoding, formatWhole } from '../../lib'
-import type { GuildEntry } from '../../server/guild-board'
+import { formatWhole } from '../../lib'
+import type { GuildStanding } from '../../server/guild-board'
 import { guildNameColour, rankInWreath } from '../guilds/guild-styles'
 import { LastWeekRank } from '../guilds/WeeklyRank'
 import { PlaceCell } from '../leaderboard/row/PlaceCell'
@@ -33,24 +33,23 @@ export function TopGuildsHead() {
   )
 }
 
-export function TopGuildRow({ guild }: { guild: GuildEntry }) {
-  const weekRank = rankInWreath(guild)
+export function TopGuildRow({ standing }: { standing: GuildStanding }) {
+  const { place, guild } = standing
+  const weekRank = rankInWreath({ tier: guild.tier, weekRank: guild.lastWeek.rank })
   const guildPoints = guild.guildPoints === null ? '—' : formatWhole(guild.guildPoints)
 
   return (
     <tr className={`relative h-14 rounded-md even:bg-black/[0.08] hover:bg-white/[0.05] md:h-12 ${topGuildsGridStyle}`}>
       <td className="[--place-number:auto]">
-        <PlaceCell place={guild.place} isFound={false} />
+        <PlaceCell place={place} isFound={false} />
       </td>
       <td className="min-w-0">
-        {/* each preloaded guild page is several internal reads */}
         <Link
           to="/guild/$id"
-          params={{ id: String(guild.clanId) }}
-          preload={false}
+          params={{ id: String(guild.id) }}
           className={`flex items-center gap-2 text-base font-semibold transition-colors hover:text-primary ${rowLinkStyle} ${guildNameColour(guild.tier)}`}
         >
-          <span className="truncate">{fixEncoding(guild.clanName)}</span>
+          <span className="truncate">{guild.name}</span>
           {weekRank !== null && (
             // over the row's link that it is part of, so its note shows
             <span className={`shrink-0 max-md:hidden ${aboveRowLinkStyle}`}>
@@ -61,7 +60,9 @@ export function TopGuildRow({ guild }: { guild: GuildEntry }) {
       </td>
       <td className="text-right numeric text-lg font-bold text-strong">{guildPoints}</td>
       <td className={`${statStyle} ${lifetimeXpColumnStyle}`}>{formatWhole(guild.lifetimeXp)}</td>
-      <td className={`${statStyle} max-md:hidden`}>{formatWhole(guild.memberCount)}</td>
+      <td className={`${statStyle} max-md:hidden`}>
+        {guild.memberCount === null ? '—' : formatWhole(guild.memberCount)}
+      </td>
     </tr>
   )
 }

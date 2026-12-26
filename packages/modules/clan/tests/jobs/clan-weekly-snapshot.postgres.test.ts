@@ -2,11 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { PostgresRefreshOperations } from '@brawltome/queue'
-import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import { createPostgresDeadLetterOperations, createPostgresRefreshOperations } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createPostgresWeeklySnapshots } from '../../db/postgres-weekly-snapshots'
-import { clanModule } from '../../index'
+import { guildWeekStarting } from '../../domain/guild-week'
 import {
   clanWeeklySnapshotOutageGuilds,
   clanWeeklySnapshotSliceLimitMs,
@@ -14,6 +14,7 @@ import {
 } from '../../jobs/clan-weekly-snapshot-job'
 import type { CreateClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
 import { reconcileClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
+import { clanTestModules } from '../test-modules'
 
 const weekMs = 7 * 24 * 60 * 60 * 1000
 
@@ -172,7 +173,7 @@ function createHarness(answers: Map<number, SourceAnswer>, sliceGuilds = 100): H
   return { job, queue, sourceCalls, waits, retryWaits, pauses, hooks, clock, sourceAdmission }
 }
 
-// a window that came due a minute ago is the only one the schedule owes, so the run's week is the day it is due
+// a window that came due a minute ago is the only one the schedule owes, so the run's week is the one it opens
 async function scheduleWeek(queue: PostgresRefreshOperations, name: string, firstDueAt?: string): Promise<string> {
   const dueAt = firstDueAt ?? new Date(Date.now() - 60_000).toISOString()
 
@@ -190,7 +191,7 @@ async function scheduleWeek(queue: PostgresRefreshOperations, name: string, firs
   await reconcileClanWeeklySnapshotSchedule(database, schedule)
   await queue.materializeDueSchedules()
 
-  return dueAt.slice(0, 10)
+  return guildWeekStarting(new Date(dueAt))
 }
 
 async function readSnapshots(weekStarting: string) {
@@ -285,7 +286,7 @@ async function makeOperationDue(): Promise<void> {
 }
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_weekly_snapshot', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_weekly_snapshot', modules: clanTestModules })
 }, 20_000)
 
 afterAll(async () => {
@@ -330,7 +331,7 @@ describe('clan weekly snapshot job', () => {
     expect(await isWeekCompleted(week)).toBe(true)
   })
 
-  test('saves the points of each guild under the day its window came due and refreshes the profile', async () => {
+  test('saves the points of each guild under the week its window opens and refreshes the profile', async () => {
     await storeGuild(101)
     await storeGuild(102)
 
@@ -824,12 +825,12 @@ describe('clan weekly snapshot job', () => {
   test('files a run that missed windows under the latest window, the week it actually covers', async () => {
     const { job, queue, sourceAdmission } = createHarness(new Map())
     const firstDueAt = new Date(Date.now() - 2 * weekMs - 60_000).toISOString()
-    const latestWindow = new Date(Date.parse(firstDueAt) + 2 * weekMs).toISOString().slice(0, 10)
+    const latestWeek = guildWeekStarting(new Date(Date.parse(firstDueAt) + 2 * weekMs))
 
     await scheduleWeek(queue, 'late', firstDueAt)
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
-    expect(await isWeekCompleted(latestWindow)).toBe(true)
+    expect(await isWeekCompleted(latestWeek)).toBe(true)
   })
 
   test('writes nothing for a guild it fetched after another worker took the lease over', async () => {

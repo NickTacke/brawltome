@@ -16,7 +16,7 @@ describe('coming soon pages', () => {
     const soonPaths = railItems.filter(({ stage }) => stage === 'soon').map(({ to }) => to)
     const comingSoonPaths = Object.keys(comingSoonFeatures).map((slug) => `/${slug}`)
 
-    expect(soonPaths).toEqual(['/learn', '/tournaments'])
+    expect(soonPaths).toEqual(['/tournaments'])
     expect(comingSoonPaths).toEqual(expect.arrayContaining(soonPaths))
   })
 
@@ -26,11 +26,5 @@ describe('coming soon pages', () => {
     [TournamentsRoute, 'Tournaments | BrawlTome'],
   ])('%#: titles the page', (route, title) => {
     expect(titleOf(route.options.head)).toBe(title)
-  })
-
-  test('keeps the old site wording', () => {
-    expect(comingSoonFeatures.tournaments.description).toBe(
-      'Live brackets, results, and streams from Challengermode-hosted events. Players linked to their BrawlTome profiles. Approved organizers can host tournaments directly on BrawlTome',
-    )
   })
 })

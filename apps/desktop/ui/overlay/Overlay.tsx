@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import '../shared/tokens.css'
+import '../shared/banner.css'
 import './overlay.css'
 import { cardScale } from './card-format'
 import type { Card, OverlayView } from './overlay-view'

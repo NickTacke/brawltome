@@ -110,6 +110,7 @@ const match = {
 | --- | --- |
 | `players[].tilePictureUrl` | the legend's picture in the player's tile, whose top is cut square. The corner and the KO line show it cut round for a player whose head the art doesn't have. With neither they are the player's colour |
 | `players[].portraitUrl` | a picture for the corner and the KO line instead of the player's head, cut round. The tile shows it too, unless it has a `tilePictureUrl` |
+| `players[].score` | the points the player ended a timed match with. The corner counts up to them during the match by the rules since patch 9.08, where the stocks stand in any other. A match that went by other rules shows them at its end only |
 | `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
 | `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
 
@@ -129,7 +130,7 @@ that matches share. Without them in `img-src` the corner falls back as above.
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
 | `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer without a `timeline` then shows Try again, which calls this |
-| `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+| `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, a video that can't be saved, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 
 ### Playback
@@ -172,8 +173,12 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
-| `track` | `boolean` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children` |
+| `skip` | `ReplaySkip \| false` | KOs, or `markers` | what the two buttons after play and N and P go to, for a page with stops of its own: `{ previousLabel, nextLabel, hasPrevious, hasNext, onSkip }`. `onSkip(-1)` goes back and `onSkip(1)` on. `false` leaves the buttons out |
+| `track` | `boolean \| ReactElement` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children`, or an element to stand in its place. On a stage of 560 px or less that element is the stage's bottom edge |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
+| `onClipChange` | `(clip: ReplayClip \| null) => void` | | the [clip](#saving-a-video) being picked, `{ fromStep, toStep }`, each time it moves. `null` once it is saved or cancelled |
+| `replayFile` | `{ href: string; fileName: string }` | | the match's own `.replay` file, one more row in the [Save menu](#saving-a-video) |
+| `momentLink` | `(timeMs: number) => string` | | the address that opens the match at a time, in whole ms from its first step: a row in the [Save menu](#saving-a-video) copies the one to the moment shown |
 | `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |
 | `style` | `CSSProperties` | | on the outer element |
@@ -193,6 +198,8 @@ given `null`, so a page can keep it in state.
 | `getStep()` | the step shown |
 | `getCanvas()` | the canvas the match is drawn on, without the `hud`, `knockouts` and `inputs` that lie over it |
 | `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
+| `setClip(clip)` | move the [clip](#saving-a-video) being picked, kept inside the match and at least a second long. Returns the clip as it is then, or `null` while none is picked |
+| `makeVideo(options?)` | an mp4 of the match or a clip as a `Blob`, see [saving a video](#saving-a-video) |
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -241,6 +248,74 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 | `drawOverlay` | as on the viewer, for this picture |
 | `isMoving: true` | a frame of a clip you play yourself: a slow map or portrait no longer returns `false`, only the match's art does |
 
+## Saving a video
+
+The Save menu in the bar makes an mp4, of the whole match or of a clip, each with a picture of what it saves. The clip
+is the KO that is being watched or was just seen, and else the last ten seconds. Once it is picked it plays over and
+over, and the seek line shows only the part of the match round it. It is dragged there by either end or as a whole, or
+moved with a press beside it. Escape lets go of it, and the replay goes back to where it was. The video is made in the
+visitor's browser and downloaded there, so it costs you nothing and is never uploaded.
+
+It is 1280 × 720 at 60 frames a second and shows what the viewer shows: the camera, the overlays and your
+`drawOverlay`. It has no sound. A clip of ten seconds is about 5 MB. One of up to 57 seconds is made to fit in 20 MB,
+which Discord takes without Nitro. A longer one gets the best picture again and is kept under 100 MB, the most Discord
+plays. A video that reaches the end of the match stays there for two seconds.
+
+The menu isn't there in a browser that can't make H.264 video, or before the match's art has loaded. To leave it out,
+hide `.btv-save`.
+
+A page that has the match's own `.replay` file can offer it in the same menu. That row is there while the match loads
+and in every browser, but not for a replay that failed:
+
+```tsx
+<ReplayViewer src={src} replayFile={{ href: '/files/123.replay', fileName: '123.replay' }} />
+```
+
+With `momentLink` the menu also copies a link to the moment shown. Your page reads the time from its address and starts
+there, with `defaultStep` or the handle's `seekTime`:
+
+```tsx
+<ReplayViewer src={src} momentLink={(timeMs) => `https://example.com/replays/123?t=${timeMs / 1000}`} />
+```
+
+`makeVideo` on the [handle](#handle) gives your page the video itself, for a button of your own or to send it somewhere.
+Nothing is downloaded, and it works with `controls={false}`:
+
+```tsx
+import { canMakeVideo } from '@brawltome/replay-viewer'
+
+if (await canMakeVideo()) {
+  const video = await viewer.current?.makeVideo({
+    clip: { fromStep: 3000, toStep: 3625 },
+    onProgress: (percent) => setPercent(percent),
+    signal: controller.signal,
+  })
+}
+```
+
+| Option | |
+| --- | --- |
+| `clip` | the steps to save, kept inside the match and at least a second long. The whole match without it |
+| `maxBytes` | the most the file may be, such as `20_000_000`. A long video in a small file gets blocky, and one that can't be made this small rejects |
+| `onProgress` | the percent that is done, each time it goes up. It starts over when the video came out too big and is made again |
+| `signal` | stops it, and the promise rejects with the signal's reason |
+
+It rejects before the match's art has loaded, when that art is loaded again, when the viewer goes or gets another replay,
+and where `canMakeVideo` is `false`. How long it takes depends on the visitor's graphics chip and browser.
+
+A `track` of your page's own gets the same frame over it, and is made wider while a clip is picked, so place what lies on
+it in percent. A page without one (`track={false}`) shows the clip on a timeline of its own: `onClipChange` tells it the
+clip while one is picked, and `setClip` on the [handle](#handle) moves it.
+
+```tsx
+const viewer = useRef<ReplayViewerHandle>(null)
+const [clip, setClip] = useState<ReplayClip | null>(null)
+
+<ReplayViewer ref={viewer} src={src} track={false} onClipChange={setClip}>
+  <Timeline clip={clip} onClipMove={(moved) => viewer.current?.setClip(moved)} />
+</ReplayViewer>
+```
+
 ## Overlays
 
 Only `hud` is on at first. A page picks its own with `defaultOverlays`, such as
@@ -250,7 +325,7 @@ in the game shows.
 | `hud` | `names` | `knockouts` |
 | --- | --- | --- |
 | ![Volkov and Teros in the corner, with their damage and stocks](https://api.brawltome.app/docs/stills/hud.webp) | ![ALP and BRA over the two players](https://api.brawltome.app/docs/stills/names.webp) | ![Alpha knocked out Bravo, over the stage](https://api.brawltome.app/docs/stills/knockouts.webp) |
-| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters after the clan tag, as the game picks them: only A to Z and 0 to 9. The whole name shows while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
+| each player's [head](#pictures-of-your-own), damage and stocks, a row for each team. On a stage of 560 px or less everyone is in one row, with the damage as the arc's colour alone. A player who is out of the match has the face of a KO, as in the game. It lies over the canvas | the first three letters after the clan tag, as the game picks them: only A to Z and 0 to 9. The whole name shows while [Tab is held](#keyboard). They grow and shrink with the camera | who knocked out whom, for three seconds, with the same short names. A player who falls out alone gets no line |
 
 `shake` moves the level on a hard hit and on a KO, as the game's screen does, while the backdrop stays. Only the game
 camera shakes, and never for a visitor who asked their system for less motion.
@@ -285,9 +360,9 @@ keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
 Tab only shows names after a click in the viewer, and only while the `names` overlay is on. For anyone who gets to
 the viewer by Tab it keeps moving the focus. After a click, Escape or Shift + Tab gives it back, and so does a click
-on a form control inside `children` or a switch to another window.
+on a form control inside `children` or a `track` of the page's own, or a switch to another window.
 
-Inside `children`, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
+Inside those two, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
 the page blocks on the document or the window still reaches the viewer, unless React renders into the document
 itself.
 
@@ -298,7 +373,7 @@ itself.
 | Shift + ← → | one second |
 | J, L | five seconds |
 | Home, End | start, end |
-| N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back |
+| N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back. The two buttons after play do the same |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | Tab, held | the whole `names`, as in the game |
@@ -328,6 +403,11 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
+
+## Updating from 0.12
+
+- The bar has a Save menu that makes an mp4 of the match or a clip, where the visitor's browser can. It shows by
+  itself; hide `.btv-save` to leave it out.
 
 ## Updating from 0.11
 

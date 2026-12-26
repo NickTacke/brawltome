@@ -97,6 +97,7 @@ describe('docs pages', () => {
     const { html } = await fetchPage('/docs')
 
     expect(html).toContain('Authentication')
+    expect(html).toContain('id="terms"')
 
     for (const path of await listPagePaths()) {
       expect(html).toContain(`href="${path}"`)
@@ -249,9 +250,10 @@ describe('docs pages', () => {
     expect(icon).toEqual({
       '/docs': renderIcon('compass'),
       '/docs/guides/replays': renderIcon('book'),
-      [playersPath]: renderIcon('users'),
-      '/docs/reference/legends': renderIcon('crown'),
-      [replaysPath]: renderIcon('filePlay'),
+      [playersPath]: renderIcon('user'),
+      '/docs/reference/legends': renderIcon('portrait'),
+      '/docs/reference/guilds': renderIcon('flag'),
+      [replaysPath]: renderIcon('play'),
       '/docs/api-client': renderIcon('box'),
       '/docs/replay-viewer': renderIcon('box'),
       '/docs/replay-core': renderIcon('box'),
@@ -273,7 +275,7 @@ describe('docs pages', () => {
       search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
 
     expect(markOf('/docs')).toBe(renderIcon('compass'))
-    expect(markOf(replaysPath)).toBe(renderIcon('filePlay'))
+    expect(markOf(replaysPath)).toBe(renderIcon('play'))
     expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
     expect(markOf(`${replaysPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
   })
@@ -359,6 +361,16 @@ describe('docs pages', () => {
     expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome API"')
     expect(logo.status).toBe(200)
     expect(logo.headers.get('content-type')).toBe('image/png')
+  })
+
+  test("shows the site's own tab icon, served from here", async () => {
+    const { html } = await fetchPage('/docs')
+    const icon = await app.fetch(new Request('http://api.test/docs/favicon.ico'))
+    const siteIcon = Bun.file(new URL('../../site/public/favicon.ico', import.meta.url))
+
+    expect(html).toContain('<link rel="icon" href="/docs/favicon.ico" sizes="16x16 32x32 48x48">')
+    expect(icon.headers.get('content-type')).toBe('image/x-icon')
+    expect(Bun.hash(await icon.arrayBuffer())).toBe(Bun.hash(await siteIcon.arrayBuffer()))
   })
 
   test('answers an unknown page with 404', async () => {

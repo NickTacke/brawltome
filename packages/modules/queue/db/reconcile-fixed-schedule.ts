@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
+import type { Database, Transaction } from '@brawltome/foundation'
 import { eq, sql } from 'drizzle-orm'
 import { validateScheduleIdentity } from '../domain/schedule-definition'
 import type { JobContract } from '../jobs/job-definition'
@@ -9,7 +9,6 @@ import type { ScheduleDefinition } from './schedule-definition-matches'
 import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { lockScheduleKey } from './schedule-lock'
 import { schedules } from './tables'
-import type { Transaction } from './transaction'
 
 // the schedule's kind is its job's kind, so the owner's contract is the only place that names it
 export type FixedSchedule<Payload> = {

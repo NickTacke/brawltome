@@ -1,28 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { compile } from 'tailwindcss'
+import { compileClasses, sourceRoot } from './compile-classes'
 
-const sourceRoot = join(import.meta.dir, '../src')
-const tailwindStylesheet = Bun.resolveSync('tailwindcss/index.css', import.meta.dir)
 // a magnified design is never narrower than 1696, however many real px the screen has
 const widestDesignPx = 1696
 const browserFontSizePx = 16
-
-async function compileClasses(classNames: string[]): Promise<string> {
-  const stylesheet = readFileSync(join(sourceRoot, 'styles.css'), 'utf8')
-
-  const compiler = await compile(stylesheet, {
-    base: sourceRoot,
-    loadStylesheet: async (_id, base) => ({
-      path: tailwindStylesheet,
-      base,
-      content: readFileSync(tailwindStylesheet, 'utf8'),
-    }),
-  })
-
-  return compiler.build(classNames)
-}
 
 function sourceFiles(): string[] {
   const entries = readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' })

@@ -1,18 +1,10 @@
 import type { MatchInsights, Stock, SummaryPlayer } from '@brawltome/contracts'
+import { playersInOrder } from '../places'
 
 export type LanePlayer = { player: SummaryPlayer; stocks: Stock[] }
 
-// by side, so teammates stand next to each other
-export function comparePlayers(left: SummaryPlayer, right: SummaryPlayer): number {
-  const byWinner = Number(right.isWinner) - Number(left.isWinner)
-
-  return byWinner || left.side - right.side || left.slot - right.slot
-}
-
 export function lanePlayersOf(insights: MatchInsights): LanePlayer[] {
-  const players = [...insights.summary.players].sort(comparePlayers)
-
-  return players.map((player) => ({
+  return playersInOrder(insights.summary).map((player) => ({
     player,
     stocks: insights.insights.players.find((entry) => entry.slot === player.slot)?.stocks ?? [],
   }))

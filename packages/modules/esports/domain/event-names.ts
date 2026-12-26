@@ -1,9 +1,9 @@
-// short event names for result tiles: a title ("Autumn Champs", "Frostbyte #19") and a line under it with the region
+// short event names for a player's results: a title ("Autumn Champs", "Frostbyte #19") and the region
 // and year ("NA 2026"); brawltools only sends the organiser's full name, which can be 60 characters long
 
 export type EventName = { title: string; region: string | null; year: number }
 
-// a title wraps over two lines of a tile, longer ones lose their edition name
+// a longer title has no room in a row on a phone, and loses its edition name
 const maximumTitleLength = 22
 
 // a region word counts on its own only, "SEA-food Saturdays" keeps its name
@@ -111,7 +111,7 @@ const noise = [
 // words that carry no identity, dropped first when a title is too long
 const fillerWords = /\b(?:Championships?|Series|Invitational|Online|e[Ss]ports|Games|League|Tournament|Edition)\b/g
 
-// an all-caps word reads as shouting on a small tile, three letters or fewer are acronyms (PXL, IBC) and stay
+// an all-caps word reads as shouting in a list, three letters or fewer are acronyms (PXL, IBC) and stay
 function softenCapitals(word: string): string {
   if (word.length <= 3 || word !== word.toUpperCase() || !/[A-Z]/.test(word)) {
     return word
@@ -214,14 +214,14 @@ export function eventName(fullName: string, isOfficial: boolean, startTime: numb
   return { title, region: regionOf(fullName), year }
 }
 
-// the second choice when two tiles would read the same: the edition on its own, as in "Ignite" for a Galaxy Cup
+// the second choice when two results would read the same: the edition on its own, as in "Ignite" for a Galaxy Cup
 export function editionTitle(fullName: string): string | null {
   const [, edition] = cleanSegments(fullName)
 
   return edition ? fitTitle(edition) : null
 }
 
-// the open panel has room, so it keeps the edition a tile would drop
+// the heading has room, so it keeps the edition a title would drop
 function fullCommunityTitle(fullName: string): string {
   const segments = cleanSegments(fullName)
   const [series = fullName] = segments

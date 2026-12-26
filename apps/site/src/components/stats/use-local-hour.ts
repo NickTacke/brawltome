@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { readIsTwelveHourClock } from '../twelve-hour-clock'
 import { localHour, offsetHoursOf } from './busiest-hours'
 import type { RankedRegion } from './stats-regions'
 import { likelyRegion } from './visitor-region'
@@ -24,10 +25,6 @@ function readOffsetHours(): number {
 
 function readCurrentHour(): number | null {
   return localHour(new Date().getUTCHours(), readOffsetHours())
-}
-
-function readIsTwelveHourClock(): boolean {
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 ?? false
 }
 
 function readRegion(): RankedRegion {

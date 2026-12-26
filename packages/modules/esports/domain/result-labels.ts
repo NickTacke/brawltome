@@ -32,7 +32,7 @@ function groupBy<Item>(items: Item[], key: (item: Item) => string): Map<string, 
   return groups
 }
 
-// tiles that read the same say their mode ("2026 · 2v2"), then their edition ("Ignite"), and failing both their day
+// results that read the same say their mode ("2026 · 2v2"), then their edition ("Ignite"), and failing both their day
 function candidates(group: Labelled[]): [ResultLabel[], ResultLabel[], ResultLabel[]] {
   const byMode = group.map(({ result, label }) => ({ ...label, meta: `${label.meta} · ${result.mode}` }))
 
@@ -46,7 +46,7 @@ function candidates(group: Labelled[]): [ResultLabel[], ResultLabel[], ResultLab
   return [byMode, byEdition, byDay]
 }
 
-// a new label must also stay clear of every other tile, not only of the ones it was told apart from
+// a new label must also stay clear of every other result, not only of the ones it was told apart from
 function separate(group: Labelled[], takenKeys: Set<string>): ResultLabel[] {
   const isFree = (labels: ResultLabel[]) => isUnique(labels) && labels.every((label) => !takenKeys.has(keyOf(label)))
   const options = candidates(group)

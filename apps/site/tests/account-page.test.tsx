@@ -18,7 +18,6 @@ function row(brawlhallaId: number, name: string): PinnedPlayerRow {
     tier: 'Diamond',
     rating: 2010,
     peakRating: 2100,
-    wins: 12,
     games: 20,
     topLegends: [{ key: 'orion', tier: 'Platinum', rating: 1850, games: 31 }],
     seasonRatings: [
@@ -44,7 +43,7 @@ function signedInPage(verification: Verification, parts: PageParts): SignedIn {
 
   return {
     kind: 'signedIn',
-    account: { displayName: 'Ada', avatarUrl: null, createdAt: '2025-03-12T10:00:00.000Z' },
+    account: { displayName: 'Ada', avatarUrl: null },
     verification,
     pins,
     pinOrder,

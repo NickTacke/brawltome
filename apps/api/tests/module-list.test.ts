@@ -7,11 +7,7 @@ import { checkModuleList } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { replaysModule } from '@brawltome/replays'
-import { createTelemetry } from '@brawltome/telemetry'
-import { Hono } from 'hono'
-import type { ApiRuntime } from '../src/modules'
 import { apiModules } from '../src/modules'
-import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
 import { createOrpcRouter } from '../src/orpc/router'
 import type { VisitorRefreshDependencies } from '../src/orpc/visitor-refresh'
@@ -19,22 +15,14 @@ import { createVisitorRefreshProcedures } from '../src/orpc/visitor-refresh'
 import type { VisitorViewDependencies } from '../src/orpc/visitor-views'
 import { createVisitorViewProcedures } from '../src/orpc/visitor-views'
 import { workerModules } from '../src/worker-modules'
+import { idleApiRuntime } from './fixtures/public-api-app'
+import { createRouterApp } from './fixtures/router-app'
 
 function without<TModule extends BrawltomeModule>(modules: readonly TModule[], left: BrawltomeModule): TModule[] {
   return modules.filter((module) => module !== left)
 }
 
-// building the procedures only hands the database to them; nothing here calls a handler that would read it
-const runtime: ApiRuntime = {
-  database: {} as Database,
-  logger: silentLogger,
-  discovery: { metrics: null },
-  player: { readBoardPlaces: async () => new Map(), searchPlayers: async () => [] },
-  replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
-  apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
-}
-
-// the same goes for the api's own procedures and what they are handed
+// building the procedures only hands these over; nothing here calls a handler that would read them
 const refresh = createVisitorRefreshProcedures({} as VisitorRefreshDependencies)
 const views = createVisitorViewProcedures({} as VisitorViewDependencies)
 
@@ -68,7 +56,7 @@ describe('module lists', () => {
 
 describe('oRPC router built from a module list', () => {
   test('puts the procedures of each module under its name', () => {
-    const router = createOrpcRouter(apiModules, runtime, {})
+    const router = createOrpcRouter(apiModules, idleApiRuntime, {})
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
@@ -82,88 +70,11 @@ describe('oRPC router built from a module list', () => {
       'statistics',
       'status',
     ])
-
-    expect(Object.keys(router.accounts)).toEqual([
-      'current',
-      'pinnedPlayers',
-      'primaryPlayer',
-      'pinPlayer',
-      'unpinPlayer',
-      'reorderPinnedPlayers',
-      'signOut',
-      'themes',
-      'saveTheme',
-      'deleteTheme',
-      'selectTheme',
-    ])
-
-    expect(Object.keys(router['api-keys'])).toEqual(['account', 'createKey', 'deleteKey'])
-
-    expect(Object.keys(router.clan).sort()).toEqual([
-      'board',
-      'byId',
-      'findOnBoard',
-      'membershipByPlayerId',
-      'rankedList',
-      'standingById',
-    ])
-
-    expect(Object.keys(router.discovery)).toEqual(['search'])
-    expect(Object.keys(router.esports)).toEqual(['byPlayerId'])
-
-    expect(Object.keys(router.replays)).toEqual([
-      'access',
-      'upload',
-      'match',
-      'playerMatches',
-      'recentMatches',
-      'myMatches',
-      'replayFile',
-      'playback',
-      'matchTimeline',
-      'mine',
-      'myOlderMatches',
-      'submit',
-      'byId',
-      'setVisibility',
-      'data',
-      'timeline',
-      'art',
-    ])
-
-    expect(Object.keys(router.player)).toEqual([
-      'byId',
-      'byIds',
-      'search',
-      'history',
-      'ladder',
-      'careerById',
-      'seasonStarts',
-      'mostPlayedLegends',
-      'metaLegends',
-    ])
-
-    expect(Object.keys(router.ranking)).toEqual([
-      'rankedById',
-      'leaderboardPage',
-      'leaderboardFind',
-      'recentActivityPage',
-      'recentActivityMovers',
-      'dayClimbers',
-      'busiestHours',
-    ])
-
-    expect(Object.keys(router.statistics)).toEqual([
-      'legendPicks',
-      'legendPlayers',
-      'legendPlayersFind',
-      'playerLegendPlaces',
-    ])
   })
 
   test("puts the api's own procedures beside the modules", () => {
-    const moduleKeys = Object.keys(createOrpcRouter(apiModules, runtime, {}))
-    const router = createOrpcRouter(apiModules, runtime, { refresh, views })
+    const moduleKeys = Object.keys(createOrpcRouter(apiModules, idleApiRuntime, {}))
+    const router = createOrpcRouter(apiModules, idleApiRuntime, { refresh, views })
 
     expect(Object.keys(router).sort()).toEqual([...moduleKeys, 'refresh', 'views'].sort())
     expect(Object.keys(router.refresh)).toEqual(['player', 'clan'])
@@ -173,7 +84,7 @@ describe('oRPC router built from a module list', () => {
   test("refuses a module named like one of the api's own groups", () => {
     const refreshModule = { name: 'refresh', dependsOn: [], migrations: [] } satisfies BrawltomeModule
 
-    expect(() => createOrpcRouter([...apiModules, refreshModule], runtime, { refresh })).toThrow(
+    expect(() => createOrpcRouter([...apiModules, refreshModule], idleApiRuntime, { refresh })).toThrow(
       "module refresh has the name of one of the api's own procedure groups",
     )
   })
@@ -189,24 +100,22 @@ describe('oRPC router built from a module list', () => {
 
   test('needs the runtime part each listed module asks for', () => {
     const sharedRuntime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
+    const { apiKeys, discovery, replays } = idleApiRuntime
 
     // @ts-expect-error the keyed procedures need runtime.apiKeys
-    createOrpcRouter(apiModules, { ...sharedRuntime, discovery: runtime.discovery, replays: runtime.replays }, {})
+    createOrpcRouter(apiModules, { ...sharedRuntime, discovery, replays }, {})
 
     // @ts-expect-error replays' procedures need runtime.replays
     expect(() => createOrpcRouter([replaysModule], sharedRuntime, {})).toThrow()
 
-    const router = createOrpcRouter([clanModule], sharedRuntime, {})
+    const router = createOrpcRouter([clanModule], { ...sharedRuntime, apiKeys }, {})
 
     expect(Object.keys(router).sort()).toEqual(['clan', 'status'])
   })
 
   test('has no clan key without the clan module, and still answers /v1/status', async () => {
-    const router = createOrpcRouter(without(apiModules, clanModule), runtime, {})
-    const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-    const app = new Hono()
-
-    app.route('/', createOrpcRoutes({ telemetry, internalSecret: undefined, router }))
+    const router = createOrpcRouter(without(apiModules, clanModule), idleApiRuntime, {})
+    const app = createRouterApp({ internalSecret: undefined, router })
 
     const response = await app.fetch(new Request('http://api.test/v1/status'))
 

@@ -1,0 +1,13 @@
+# @brawltome/match-drawing
+
+Draws one moment of a match on a 2D canvas: the level, the players, the objects and what the game or a page shows over
+them. It has no React and keeps no time, so a replay and a game that is being played can both use it.
+
+Not published. `@brawltome/replay-viewer` and `@brawltome/game-player` bundle it into their builds.
+
+- **Owns** the frame (`drawFrame`, `drawStill`), the art it draws with (`brawltomeArt`, and `standInArt` for a match
+  whose art isn't there yet), what it works out once per match (`prepareMatch`), the overlays, and the players' colours
+  and names.
+- **Exposes** `src/index.ts`, and for tests `./testing`: a canvas that remembers what was drawn and a short match.
+- **Depends on** `@brawltome/replay-core` for where everything is at a step, and `@brawltome/replay-art` for the art
+  files.

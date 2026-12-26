@@ -1,6 +1,6 @@
+import type { ArtAdapter, ViewerArt } from '@brawltome/match-drawing'
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { useEffect, useState } from 'react'
-import type { ArtAdapter, ViewerArt } from '../art-adapter'
 import type { PreloadState } from './use-preload'
 import { usePreload } from './use-preload'
 

@@ -13,6 +13,8 @@ export const movedPages = [{ from: '/docs/reference/replay-api', to: '/docs/refe
 
 export const logoPath = '/docs/logo.png'
 
+export const tabIconPath = '/docs/favicon.ico'
+
 // the site's own typeface; the cyrillic file is left out, the docs have no cyrillic text
 export const fontPaths = {
   latin: '/docs/fonts/golos-text-latin.woff2',

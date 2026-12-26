@@ -6,6 +6,7 @@ import { ShowMore } from '../list/ShowMore'
 import { useMatchPages } from '../list/use-match-pages'
 import type { ListFilter, MatchList, OlderMatch } from '../matches-model'
 import { queueNames } from '../matches-model'
+import { Remembered } from '../memory/Remembered'
 import { OlderLine } from './OlderLine'
 
 // a patch is shown on the first line of its run, as a time is in the other lists
@@ -20,7 +21,13 @@ type OlderMatchesProps = { first: MatchList<OlderMatch>; filter: ListFilter }
 
 // the visitor's replays from before patch 10.09. another queue or search starts from its own first page
 export function OlderMatches(props: OlderMatchesProps) {
-  return <Pages key={`${props.filter.queue}-${props.filter.q}`} {...props} />
+  const listKey = `older-${props.filter.queue}-${props.filter.q}`
+
+  return (
+    <Remembered key={listKey} part={listKey}>
+      <Pages {...props} />
+    </Remembered>
+  )
 }
 
 function emptyText({ queue, q }: ListFilter): string {

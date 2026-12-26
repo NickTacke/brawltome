@@ -22,21 +22,5 @@ export function publishedIdentity(row: StoredIdentityRow): PublishedLeaderboardI
     }
   }
 
-  if (row.player_two_id !== null || row.player_two_name !== null) {
-    throw new Error('stored player identity has a teammate')
-  }
-
-  if (row.identity_kind === 'one-vs-one-player') {
-    return { type: row.identity_kind, player: first }
-  }
-
-  if (row.identity_kind === 'solo-two-vs-two-player') {
-    return { type: row.identity_kind, player: first }
-  }
-
-  if (row.identity_kind === 'three-vs-three-player') {
-    return { type: row.identity_kind, player: first }
-  }
-
-  throw new Error('stored leaderboard identity is unsupported')
+  return { type: row.identity_kind, player: first }
 }

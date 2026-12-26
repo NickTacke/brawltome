@@ -6,14 +6,14 @@ describe('sitemap', () => {
     expect(sitemapXml()).toContain('<url><loc>https://brawltome.app/</loc></url>')
   })
 
-  test.each(['/stats', '/matches'])('lists %s', (path) => {
+  test.each(['/stats', '/matches', '/learn'])('lists %s', (path) => {
     expect(sitemapXml()).toContain(`<loc>https://brawltome.app${path}</loc>`)
   })
 
   test('leaves out pages that are only placeholders or need a sign-in', () => {
     const xml = sitemapXml()
 
-    for (const path of ['/learn', '/tournaments', '/account']) {
+    for (const path of ['/tournaments', '/account']) {
       expect(xml).not.toContain(`https://brawltome.app${path}<`)
     }
   })

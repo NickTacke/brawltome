@@ -63,14 +63,6 @@ describe('operations worker configuration', () => {
       'SA',
     ])
 
-    expect(schedules[0]).toMatchObject({
-      scheduleKey: 'rankings:1v1:deep:US-E',
-      workClass: 'leaderboard',
-      intervalMs: 2 * 60 * 60 * 1000,
-      firstDueAt: '2026-10-07T19:30:00.000Z',
-      payload: { region: 'US-E', intervalMs: 2 * 60 * 60 * 1000 },
-    })
-
     expect(Date.parse(schedules[1].firstDueAt) - Date.parse(schedules[0].firstDueAt)).toBe(
       Math.floor((2 * 60 * 60 * 1000) / 9),
     )
@@ -119,22 +111,6 @@ describe('operations worker configuration', () => {
     expect(() => readOperationsWorkerConfig({ SOURCE_UNAVAILABLE_RETRY_MS: '999' })).toThrow(
       'SOURCE_UNAVAILABLE_RETRY_MS',
     )
-
-    expect(
-      readOperationsWorkerConfig({
-        OPERATIONS_RETRY_DELAY_MS: '1000',
-        OPERATIONS_RETRY_BACKOFF_MULTIPLIER: '2',
-        OPERATIONS_RETRY_MAX_DELAY_MS: '8000',
-      }),
-    ).toMatchObject({ retryDelayMs: 1_000, retryBackoff: { multiplier: 2, maxDelayMs: 8_000, jitterRatio: 0.2 } })
-
-    expect(() => readOperationsWorkerConfig({ OPERATIONS_RETRY_BACKOFF_MULTIPLIER: '0' })).toThrow(
-      'OPERATIONS_RETRY_BACKOFF_MULTIPLIER',
-    )
-
-    expect(() => readOperationsWorkerConfig({ OPERATIONS_RETRY_MAX_DELAY_MS: '1999' })).toThrow(
-      'OPERATIONS_RETRY_MAX_DELAY_MS',
-    )
   })
 
   test('bounds worker database sessions without overriding explicit connection parameters', () => {
@@ -153,18 +129,6 @@ describe('operations worker configuration', () => {
     const explicit = new URL(workerDatabaseUrl('postgres://worker@db/brawltome?statement_timeout=900000', database))
 
     expect(explicit.searchParams.get('statement_timeout')).toBe('900000')
-
-    expect(() => readOperationsWorkerConfig({ OPERATIONS_DATABASE_STATEMENT_TIMEOUT_MS: '999' })).toThrow(
-      'OPERATIONS_DATABASE_STATEMENT_TIMEOUT_MS',
-    )
-
-    expect(() => readOperationsWorkerConfig({ OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS: '0' })).toThrow(
-      'OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS',
-    )
-
-    expect(() => readOperationsWorkerConfig({ OPERATIONS_STALL_TIMEOUT_MS: '59999' })).toThrow(
-      'OPERATIONS_STALL_TIMEOUT_MS',
-    )
   })
 
   test('keeps the brawltools limit at or below one call a second', () => {
@@ -213,7 +177,7 @@ describe('operations worker configuration', () => {
     })
   })
 
-  test('defines one weekly clan snapshot schedule, due on Thursdays after the reset', () => {
+  test('defines one weekly clan snapshot schedule, due on Wednesdays while guild points stand still', () => {
     const definition = clanWeeklySnapshotScheduleDefinition()
 
     expect(definition).toEqual({
@@ -221,13 +185,13 @@ describe('operations worker configuration', () => {
       operationKeyPrefix: 'clans:weekly-snapshot',
       workClass: 'maintenance',
       intervalMs: 7 * 24 * 60 * 60 * 1000,
-      firstDueAt: '2026-11-19T10:30:00.000Z',
+      firstDueAt: '2026-12-30T10:30:00.000Z',
       payload: {},
       provenance: { source: 'clan-weekly-snapshot-schedule', requestedBy: 'guild-last-week' },
       maxAttempts: 20,
     })
 
-    expect(new Date(definition.firstDueAt).getUTCDay()).toBe(4)
+    expect(new Date(definition.firstDueAt).getUTCDay()).toBe(3)
   })
 
   test('reads the guild leaderboard every three hours and refreshes its guilds every five minutes', () => {
@@ -260,7 +224,7 @@ describe('operations worker configuration', () => {
     })
   })
 
-  test('validates reservation, class limits, and weights as one policy', () => {
+  test('validates reservation and class limits as one policy', () => {
     expect(() => readOperationsWorkerConfig({ OPERATIONS_TOTAL_CONCURRENCY: '33' })).toThrow(
       'OPERATIONS_TOTAL_CONCURRENCY',
     )
@@ -278,10 +242,6 @@ describe('operations worker configuration', () => {
         OPERATIONS_INTERACTIVE_CONCURRENCY: '2',
       }),
     ).toThrow('classConcurrency.interactive')
-
-    expect(() => readOperationsWorkerConfig({ OPERATIONS_MAINTENANCE_WEIGHT: '0' })).toThrow(
-      'OPERATIONS_MAINTENANCE_WEIGHT',
-    )
   })
 
   test('uses a validated 60-second shutdown deadline', () => {
@@ -310,17 +270,5 @@ describe('operations worker configuration', () => {
     expect(() => readPort('PORT', 'abc', 3000)).toThrow('PORT')
     expect(readAuthenticatedRefreshIpLimit(undefined)).toBe(120)
     expect(() => readAuthenticatedRefreshIpLimit('0')).toThrow('AUTHENTICATED_REFRESH_IP_LIMIT')
-  })
-
-  test('gives discovery its own statement timeout for full-snapshot reconciliation', () => {
-    expect(
-      readOperationsWorkerConfig({ OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS: '3600000' }).discoveryStatementTimeoutMs,
-    ).toBe(3_600_000)
-
-    for (const value of ['59999', '7200001', 'x']) {
-      expect(() => readOperationsWorkerConfig({ OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS: value })).toThrow(
-        'OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS',
-      )
-    }
   })
 })

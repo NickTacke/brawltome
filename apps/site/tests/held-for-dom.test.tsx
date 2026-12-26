@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, jest, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, jest, test } from 'bun:test'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { useHeldFor } from '../src/components/match/stage/use-held-for'
+import { installDom } from './dom'
 
 const delayMs = 100
 
@@ -30,14 +30,7 @@ function wait(durationMs: number): void {
   })
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 describe('a held condition', () => {
   test('holds after the delay, stops at once, and waits the whole delay again', () => {

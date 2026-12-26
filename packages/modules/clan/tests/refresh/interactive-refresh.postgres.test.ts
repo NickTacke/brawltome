@@ -1,18 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { queueModule } from '@brawltome/queue'
-import { clanModule } from '../../index'
 import { createClanRefreshReservations } from '../../jobs/clan-refresh-reservation'
 import type { ClanRequesterAdmission, InteractiveClanRefreshRequest } from '../../refresh/interactive-refresh'
 import { requestInteractiveClanRefresh } from '../../refresh/interactive-refresh'
+import { clanTestModules } from '../test-modules'
 
 const verificationRequired = { outcome: 'verificationRequired', retry: { kind: 'verify' } } as const
 
 let database: TestDatabase
 
 beforeAll(async () => {
-  database = await createTestDatabase({ label: 'clan_interactive_refresh', modules: [queueModule, clanModule] })
+  database = await createTestDatabase({ label: 'clan_interactive_refresh', modules: clanTestModules })
 }, 30_000)
 
 afterAll(async () => {

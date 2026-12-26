@@ -9,9 +9,11 @@ import {
 import { z } from 'zod'
 import type { ThemeWriteAnswer } from '../components/theme/theme-account'
 import type { AccountWriteRequest } from './account-writes'
-import { failedWrite, refusesRequest } from './account-writes'
+import { writeForVisitor } from './account-writes'
 import { ApiAnswerError, readApi, writeApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
+import type { SessionHeaders } from './session-headers'
+import { sessionHeaders } from './session-headers'
 
 export const themeWriteSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('save'), theme: saveThemeInputSchema }),
@@ -22,7 +24,7 @@ export const themeWriteSchema = z.discriminatedUnion('kind', [
 type AccountThemeWrite = z.infer<typeof themeWriteSchema>
 
 async function readThemes(sessionToken: string): Promise<AccountThemesContract | null> {
-  const options = { ...optionalRead, headers: { 'x-visitor-session': sessionToken } }
+  const options = { ...optionalRead, ...sessionHeaders(sessionToken) }
 
   try {
     return await readApi('/account/themes', accountThemesSchema, 'load account themes', options)
@@ -45,9 +47,7 @@ export function loadAccountThemes(sessionToken: string | undefined): Promise<Acc
   return readOptional(() => readThemes(sessionToken), null)
 }
 
-function sendThemeWrite(write: AccountThemeWrite, sessionToken: string): Promise<AccountThemesContract> {
-  const options = { headers: { 'x-visitor-session': sessionToken } }
-
+function sendThemeWrite(write: AccountThemeWrite, options: SessionHeaders): Promise<AccountThemesContract> {
   switch (write.kind) {
     case 'save': {
       const { id, ...theme } = write.theme
@@ -69,23 +69,15 @@ function sendThemeWrite(write: AccountThemeWrite, sessionToken: string): Promise
   }
 }
 
-export async function writeThemeForVisitor(
+export function writeThemeForVisitor(
   write: AccountThemeWrite,
   request: AccountWriteRequest,
 ): Promise<ThemeWriteAnswer> {
-  if (refusesRequest(request, `${write.kind} theme`)) {
-    return { kind: 'failed' }
-  }
+  const description = `${write.kind} theme`
 
-  if (!request.session.token) {
-    return { kind: 'signedOut' }
-  }
-
-  try {
-    await sendThemeWrite(write, request.session.token)
+  return writeForVisitor({ request, description, failureEvent: 'site.account.theme_write_failed' }, async (options) => {
+    await sendThemeWrite(write, options)
 
     return { kind: 'saved' }
-  } catch (error) {
-    return failedWrite('site.account.theme_write_failed', error)
-  }
+  })
 }

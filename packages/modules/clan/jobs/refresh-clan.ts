@@ -118,18 +118,3 @@ export async function processRefreshClanSection(
     return recordFailedCheck(refresh, error)
   }
 }
-
-// profile and roster refresh independently, so one failing leaves the other published
-export async function processRefreshClan(
-  dependencies: { clans: PostgresClans; source: ClanSource },
-  clanId: number,
-  caller: 'on-demand' | 'background' = 'background',
-): Promise<ClanRefreshResult[]> {
-  const sections: ClanRefreshSection[] = ['profile', 'roster']
-
-  return Promise.all(
-    sections.map((section) =>
-      processRefreshClanSection(dependencies.clans, dependencies.source, clanId, section, caller),
-    ),
-  )
-}

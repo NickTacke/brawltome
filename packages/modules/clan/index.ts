@@ -1,5 +1,7 @@
+import type { ApiKeysRuntime } from '@brawltome/api-keys'
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createClanProcedures } from './api/procedures'
+import { guildsSection } from './api/reference'
 import { initializeClans } from './migrations/0001-initialize-clans'
 import { addClanDiscoveryFacts } from './migrations/0002-add-discovery-facts'
 import { addV2ClanImportEvidence } from './migrations/0003-add-v2-import-evidence'
@@ -36,7 +38,7 @@ export {
   reconcileClanWeeklySnapshotSchedule,
 } from './jobs/clan-weekly-snapshot-schedule'
 export type { ClanSource } from './jobs/refresh-clan'
-export { type ClanRequesterResolution, requestInteractiveClanRefresh } from './refresh/interactive-refresh'
+export { requestInteractiveClanRefresh } from './refresh/interactive-refresh'
 export { planClanRefresh } from './refresh/refresh-plan'
 
 const migrations = [
@@ -53,7 +55,8 @@ const migrations = [
 export const clanModule = {
   // a literal, so the API router can serve the procedures under this name with their types
   name: 'clan' as const,
-  dependsOn: ['queue'],
+  dependsOn: ['api-keys', 'queue'],
   migrations,
   routes: createClanProcedures,
-} satisfies BrawltomeModule
+  publicApi: guildsSection,
+} satisfies BrawltomeModule<ApiKeysRuntime>

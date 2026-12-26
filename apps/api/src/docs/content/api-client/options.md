@@ -26,6 +26,15 @@ getLegendPlayers('ada', { region: 'EU', page: 2 }) // of one region, 50 players 
 getLegendPlaces(id) // a player's place among the best of each of their legends
 ```
 
+## Guilds
+
+```ts
+getGuilds() // the best guilds of last week, 100 to a page
+getGuilds({ order: 'allTime' }) // by all guild points, or `xp` or `averageElo`
+getGuilds({ page: 2, perPage: 50 }) // the next ones, or fewer at a time
+getGuild(id) // one guild with all its members
+```
+
 ## Upload
 
 ```ts
@@ -99,8 +108,10 @@ error.data // what else the API said
 'UNAUTHORIZED' // 401, the key is missing or wrong
 'KEY_REVOKED' // 401, the key was revoked
 'RATE_LIMITED' // 429, too many requests; a `waitFor` call sits it out
-'INVALID_REQUEST' // 400, a player call got a value it doesn't take
+'INVALID_REQUEST' // 400, a call got a value it doesn't take
 'PLAYER_NOT_FOUND' // 404, we never saw a player with this id
+'LEGEND_NOT_FOUND' // 404, no legend has this name or id
+'GUILD_NOT_FOUND' // 404, we never saw a guild with this id
 'DAILY_LIMIT' // 429, no uploads left today
 'TOO_MANY_PENDING' // 429, 50 of your replays are still being read
 'FILE_TOO_LARGE' // 413, the file is over 2 MiB

@@ -5,6 +5,7 @@ import postgres from 'postgres'
 import { recordTeammateNameSignals } from '../db/names/teammate-name-signals'
 import type { TeammateName } from '../domain/teammate-names'
 import { createPostgresLeaderboardPlayerNames } from '../index'
+import { insertCareer, insertRanked } from './fixtures/profiles'
 import { playerTestModules } from './test-modules'
 
 let database: TestDatabase
@@ -33,25 +34,10 @@ beforeEach(async () => {
   `
 })
 
-async function ranked(brawlhallaId: number, name: string) {
-  await control`
-    INSERT INTO players.ranked_profiles
-      (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
-    VALUES (${brawlhallaId}, ${name}, ${lastRefresh}, ${lastRefresh}, 'EU', 2000, 2100, 'Diamond', 1, 2)
-  `
-}
+const ranked = (brawlhallaId: number, name: string) => insertRanked(control, brawlhallaId, name, lastRefresh)
 
-async function career(brawlhallaId: number, name: string, source: 'v0-player-snapshot' | 'legacy-v2') {
-  await control`
-    INSERT INTO players.career_profiles
-      (brawlhalla_id, player_name, checked_at, last_success_at, snapshot_source, xp, level, xp_percentage, games,
-       wins, match_time, damage_bomb, damage_mine, damage_spikeball, damage_sidekick, snowball_hits, bomb_kos,
-       mine_kos, spikeball_kos, sidekick_kos, snowball_kos)
-    VALUES
-      (${brawlhallaId}, ${name}, ${lastRefresh}, ${lastRefresh}, ${source}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-       0, 0, 0)
-  `
-}
+const career = (brawlhallaId: number, name: string, source: 'v0-player-snapshot' | 'legacy-v2') =>
+  insertCareer(control, brawlhallaId, name, lastRefresh, source)
 
 async function formerName(brawlhallaId: number, name: string) {
   await control`

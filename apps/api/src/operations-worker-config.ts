@@ -95,17 +95,12 @@ function readClassConcurrency(env: NodeJS.ProcessEnv): Record<WorkClass, number>
   }
 }
 
-function readBackgroundWeights(env: NodeJS.ProcessEnv): Record<BackgroundWorkClass, number> {
-  const read = (name: string, fallback: number) =>
-    parsePositiveInteger(env[name], { name, fallback, maximum: defaultClassSettingMaximum })
-
-  return {
-    'primary-monitoring': read('OPERATIONS_PRIMARY_MONITORING_WEIGHT', 8),
-    leaderboard: read('OPERATIONS_LEADERBOARD_WEIGHT', 4),
-    'global-statistics': read('OPERATIONS_GLOBAL_STATISTICS_WEIGHT', 2),
-    projection: read('OPERATIONS_PROJECTION_WEIGHT', 4),
-    maintenance: read('OPERATIONS_MAINTENANCE_WEIGHT', 1),
-  }
+const backgroundWeights: Record<BackgroundWorkClass, number> = {
+  'primary-monitoring': 8,
+  leaderboard: 4,
+  'global-statistics': 2,
+  projection: 4,
+  maintenance: 1,
 }
 
 const leaderboardModes = [
@@ -117,11 +112,6 @@ const leaderboardModes = [
 
 export function leaderboardScheduleDefinitions(config: LeaderboardConfig) {
   const baseDueAt = new Date(config.firstDueAt).getTime()
-
-  if (!Number.isFinite(baseDueAt)) {
-    throw new Error('leaderboard firstDueAt must be a valid timestamp')
-  }
-
   const staggerMs = Math.floor(config.intervalMs / leaderboardModes.length)
 
   return leaderboardModes.map((definition, index) => ({
@@ -149,18 +139,17 @@ export function rankingRetentionScheduleDefinition(config: RankingRetentionConfi
   }
 }
 
-// half an hour after 10:00 UTC on Thursday. the in-game week turns over on Thursday with the daily reset, 5am Eastern:
-// 09:00 UTC in summer and 10:00 UTC in winter. a fixed UTC time can't follow daylight saving, so it sits after the
-// later of the two. the first run is a week after the release that adds it, so the old worker, which doesn't know the
-// kind, is gone by then. a failing guild or a V1 outage spends no attempt, so the 20 are for database errors and
-// for deploys that cut a slice off
+// guild points stand still from Wednesday 09:00 to Thursday 09:00 UTC, when the game's guild week starts. measured in
+// winter, so half past ten also holds if the game's clock moves an hour in summer. a run takes about nine hours, so it
+// reads every guild while nobody can earn points. a failing guild or a V1 outage spends no attempt, so the 20 are for
+// database errors and for deploys that cut a slice off
 export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshotSchedule {
   return {
     scheduleKey: 'clans:weekly-snapshot:v1',
     operationKeyPrefix: 'clans:weekly-snapshot',
     workClass: 'maintenance',
     intervalMs: clanWeeklySnapshotIntervalMs,
-    firstDueAt: '2026-11-19T10:30:00.000Z',
+    firstDueAt: '2026-12-30T10:30:00.000Z',
     payload: {},
     provenance: { source: 'clan-weekly-snapshot-schedule', requestedBy: 'guild-last-week' },
     maxAttempts: 20,
@@ -255,32 +244,7 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       maximum: 10_000,
     }),
     classConcurrency: readClassConcurrency(env),
-    backgroundWeights: readBackgroundWeights(env),
-  }
-
-  // retryable failures back off exponentially (2s, 6s, then capped at 15s by default) with +/-20% jitter so a brief
-  // upstream hiccup is ridden out across four interactive attempts while the whole retry window stays inside the ~30s
-  // the profile page waits for a refresh. rate-limited work keeps its Retry-After delay
-  const retryDelayMs = parsePositiveInteger(env.OPERATIONS_RETRY_DELAY_MS, {
-    name: 'OPERATIONS_RETRY_DELAY_MS',
-    fallback: 2_000,
-    maximum: 300_000,
-  })
-
-  const retryBackoff = {
-    multiplier: parseBoundedInteger(env.OPERATIONS_RETRY_BACKOFF_MULTIPLIER, {
-      name: 'OPERATIONS_RETRY_BACKOFF_MULTIPLIER',
-      fallback: 3,
-      minimum: 1,
-      maximum: 10,
-    }),
-    maxDelayMs: parseBoundedInteger(env.OPERATIONS_RETRY_MAX_DELAY_MS, {
-      name: 'OPERATIONS_RETRY_MAX_DELAY_MS',
-      fallback: Math.max(15_000, retryDelayMs),
-      minimum: retryDelayMs,
-      maximum: 900_000,
-    }),
-    jitterRatio: 0.2,
+    backgroundWeights,
   }
 
   return {
@@ -294,56 +258,30 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       fallback: 1_000,
       maximum: 60_000,
     }),
-    retryDelayMs,
-    retryBackoff,
+    // retryable failures back off exponentially (2s, 6s, then capped at 15s) with +/-20% jitter so a brief upstream
+    // hiccup is ridden out across four interactive attempts while the whole retry window stays inside the ~30s the
+    // profile page waits for a refresh. rate-limited work keeps its Retry-After delay
+    retryDelayMs: 2_000,
+    retryBackoff: { multiplier: 3, maxDelayMs: 15_000, jitterRatio: 0.2 },
     sourceUnavailableRetryMs: parseBoundedInteger(env.SOURCE_UNAVAILABLE_RETRY_MS, {
       name: 'SOURCE_UNAVAILABLE_RETRY_MS',
       fallback: 60_000,
       minimum: 1_000,
       maximum: 900_000,
     }),
-    scheduleBatchSize: parsePositiveInteger(env.OPERATIONS_SCHEDULE_BATCH_SIZE, {
-      name: 'OPERATIONS_SCHEDULE_BATCH_SIZE',
-      fallback: 100,
-      maximum: 1_000,
-    }),
+    scheduleBatchSize: 100,
     // exit (and let Docker restart the worker) when no loop has iterated for 10 minutes: every call is hung
-    stallTimeoutMs: parseBoundedInteger(env.OPERATIONS_STALL_TIMEOUT_MS, {
-      name: 'OPERATIONS_STALL_TIMEOUT_MS',
-      fallback: 10 * 60 * 1000,
-      minimum: 60_000,
-      maximum: 60 * 60 * 1000,
-    }),
+    stallTimeoutMs: 10 * 60 * 1000,
     // worker statements are batched (discovery reconciliation streams ~188s as many short statements), so a 5-minute
     // per-statement and idle-in-transaction ceiling only ends sessions that are really stuck
     database: {
-      connectTimeoutSeconds: parseBoundedInteger(env.OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS, {
-        name: 'OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS',
-        fallback: 10,
-        minimum: 1,
-        maximum: 120,
-      }),
-      statementTimeoutMs: parseBoundedInteger(env.OPERATIONS_DATABASE_STATEMENT_TIMEOUT_MS, {
-        name: 'OPERATIONS_DATABASE_STATEMENT_TIMEOUT_MS',
-        fallback: 5 * 60 * 1000,
-        minimum: 1_000,
-        maximum: 60 * 60 * 1000,
-      }),
-      idleInTransactionSessionTimeoutMs: parseBoundedInteger(env.OPERATIONS_DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS, {
-        name: 'OPERATIONS_DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS',
-        fallback: 5 * 60 * 1000,
-        minimum: 1_000,
-        maximum: 60 * 60 * 1000,
-      }),
+      connectTimeoutSeconds: 10,
+      statementTimeoutMs: 5 * 60 * 1000,
+      idleInTransactionSessionTimeoutMs: 5 * 60 * 1000,
     } satisfies WorkerDatabaseSessionConfig,
     // full-snapshot reconciliation reads every player in long single statements; the worker-wide 5 min limit
     // cancelled it (SQLSTATE 57014) and turned it into a retry loop, so discovery sessions get their own ceiling
-    discoveryStatementTimeoutMs: parseBoundedInteger(env.OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS, {
-      name: 'OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS',
-      fallback: 30 * 60 * 1000,
-      minimum: 60_000,
-      maximum: 2 * 60 * 60 * 1000,
-    }),
+    discoveryStatementTimeoutMs: 30 * 60 * 1000,
     admission: validateAdmissionConfig(admission),
   }
 }

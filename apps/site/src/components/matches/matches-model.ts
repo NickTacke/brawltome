@@ -45,6 +45,9 @@ export type MatchesPage =
       loadedAt: string
     }
 
+// what asking for a queue or a search brought: the page, or nothing
+export type LoadedPage = MatchesPage | { kind: 'failed'; error: unknown }
+
 // the lists there is something in for the visitor, the one the page opens with first. everyone's is always there
 export function viewsOf({ mine, older }: Extract<MatchesPage, { kind: 'signedIn' }>): ViewName[] {
   const hasOwn = (mine.record?.games ?? 0) > 0 && mine.player !== null
@@ -123,15 +126,6 @@ export function replayStatusText(replay: MyReplayContract): string {
   }
 
   return rejectionText(replay.rejection)
-}
-
-// 187000 → "3:07"
-export function formatDuration(durationMs: number): string {
-  const totalSeconds = Math.round(durationMs / 1000)
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
 export function isUnfinished(replay: MyReplayContract): boolean {

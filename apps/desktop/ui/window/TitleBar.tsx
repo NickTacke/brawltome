@@ -4,7 +4,7 @@ type TitleBarProps = { onMinimize: () => void; onClose: () => void }
 export function TitleBar({ onMinimize, onClose }: TitleBarProps) {
   return (
     <header className="title-bar" data-tauri-drag-region>
-      <img className="title-icon" src="/icon.png" alt="" />
+      <span className="title-icon" aria-hidden="true" />
       <span className="title">BrawlTome</span>
       <button type="button" className="window-control" aria-label="Minimise" onClick={onMinimize}>
         <svg viewBox="0 0 10 10" aria-hidden="true">

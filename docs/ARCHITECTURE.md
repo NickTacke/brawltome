@@ -4,10 +4,8 @@ BrawlTome is one Postgres database, one API process, one operations worker and t
 how the backend code is split into modules and how those modules are loaded and migrated. For setup see
 [`README.md`](../README.md); for working rules see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="architecture/overview-dark.png">
-  <img src="architecture/overview.png" alt="Players and the desktop overlay reach Traefik through Cloudflare. Traefik routes the site to Next.js and the API. The API and the operations worker share PostgreSQL, and the worker calls the Brawlhalla API. The Discord bot calls the API. Backups go to Cloudflare R2. The replay bridge on a separate host claims jobs through Cloudflare.">
-</picture>
+The [diagram in the README](../README.md#architecture) shows how the parts connect. In production, Cloudflare and Traefik
+sit in front of the site and the API. The replay worker runs on a machine of its own and only talks to the API.
 
 ## Modules
 
@@ -20,7 +18,7 @@ second one, `replay_api`, with only views on tables that moved out of it; a late
 | `accounts` | `accounts` | Discord sign-in, pinned players, themes, primary player verification |
 | `analytics` | `analytics` | Counting site visits and events, and the daily secret behind the visitor keys |
 | `api-keys` | `api_keys` | Keys to the public API, and the accounts and invited sites they belong to |
-| `clan` | `clans` | Clan profiles and refreshes |
+| `clan` | `clans` | Clan profiles and refreshes, and the guilds in the public API ([reference](https://api.brawltome.app/docs/reference/guilds)) |
 | `discovery` | `discovery` | The index behind the player and clan search |
 | `esports` | `esports` | Esports results for a player, from Brawltools |
 | `player` | `players` | Profiles, career and ranked stats, standings and rating history, freshness, name verification, and the players in the public API ([reference](https://api.brawltome.app/docs/reference/players)) |
@@ -52,9 +50,11 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 `@brawltome/foundation` (`packages/foundation`) is what every module builds on:
 
 - `createDatabase` and the `Database` and `Sql` types, a thin wrapper over postgres.js
+- the `Transaction` type and `readOnlySnapshot`, the options for reads that have to agree with each other
 - `jsonb()` and `json()`, the column builders for json in drizzle tables
 - `parsePositiveInteger`, `parseBoundedInteger` and `requirePositiveInteger` for reading config
 - `createReadCache`, which shares one slow read between callers and keeps its last answer when a refresh fails
+- `readRetryAfterSeconds`, for the clients of outside APIs
 - the `Migration` type
 - `BrawltomeModule`, `ModuleRuntime` and `checkModuleList`
 - `publicProcedure` and `internalProcedure`, the oRPC bases for a module's procedures
@@ -134,8 +134,7 @@ Migrations still have to be backward compatible with the release that serves dur
 
 - A module's `package.json` exports `.`, which is its `index.ts`, and only the subpaths the policy lists for it
   (`allowedExports`). Other packages can't import deeper paths.
-- `@brawltome/foundation/testing` and the `./testing` exports the policy lists in `testOnlyExports`, such as
-  `@brawltome/replays/testing`, are test-only.
+- Every package's `./testing` export, such as `@brawltome/replays/testing`, is test-only.
 - `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
   module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in
@@ -206,9 +205,9 @@ in, exports a runtime type of its own: `ModuleRuntime` plus one field named afte
 and whether replays are open. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
 searches, null where nothing reads the counts. api-keys' `ApiKeysRuntime` adds `apiKeys`: `admitClient`, which counts a
-request against its client's limit, and a reader for each part of the API that counts what is used. replays, player
-and statistics have public procedures that take a key, so `ReplaysRuntime` and `PlayerRuntime` are `ApiKeysRuntime` plus
-a field of their own. player's holds the places on the boards, which are ranking's, and the search, which is
+request against its client's limit, and a reader for each part of the API that counts what is used. replays, player,
+clan and statistics have public procedures that take a key, so `ReplaysRuntime` and `PlayerRuntime` are `ApiKeysRuntime`
+plus a field of their own, and clan takes `ApiKeysRuntime` as it is. player's holds the places on the boards, which are ranking's, and the search, which is
 discovery's. ranking depends on player, so player can't import it and gets both from the API process. statistics names
 players and their tier through player, so it takes `PlayerRuntime` as it is.
 `createOrpcRouter` takes the runtime type that its modules ask for,
@@ -239,7 +238,7 @@ may call, or `internalProcedure` for what only the site and the bot may call. Th
 API works out `isInternalCaller` once per request from the `x-internal-secret` header, compared in constant time
 against `INTERNAL_API_SECRET`, so modules never see the secret. An internal procedure answers anyone else with
 `FORBIDDEN` (403 over `/v1`), and `/openapi.json` marks it with the `internalSecret` header scheme. Opening an internal
-read to the public is a separate decision. `status` is public, and the clan reads are internal.
+read to the public is a separate decision. `status` is public, and the clan reads are internal, except the two in the public docs.
 
 The endpoints in the public docs take a key, on one of two bases from `@brawltome/api-keys`.
 `createKeyedOrInternalProcedure` is for data our own site and bot read too: the internal secret gets in without a key and

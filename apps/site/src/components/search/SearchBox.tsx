@@ -92,7 +92,7 @@ export function SearchBox() {
   return (
     // focus leaving any part of the search, field or result, closes it
     // blur bubbles up from the field and the result links
-    <div ref={rootRef} onBlur={closeWhenFocusLeaves} className="relative z-50 mt-5 w-full max-w-xl">
+    <div ref={rootRef} onBlur={closeWhenFocusLeaves} className="relative z-50 w-full max-w-xl">
       <SearchField
         label="Search players or guilds"
         placeholder="Search players or guilds..."

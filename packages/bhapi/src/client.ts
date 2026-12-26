@@ -1,3 +1,4 @@
+import { readRetryAfterSeconds } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { Caller, RequestQueue } from './request-queue'
 import { createBhApiRequestQueue, createBhApiV1RequestQueue } from './request-queue'
@@ -41,7 +42,6 @@ export type BhApiSourceDomain = 'brawlhalla-v0' | 'brawlhalla-v1'
 
 export interface BhApiClientOptions {
   apiKey: string
-  onDemandHeadroom?: number
   baseUrl?: string
   fetchTimeoutMs?: number
   telemetry?: Telemetry
@@ -76,8 +76,8 @@ export class BhApiClient {
     this.telemetry = opts.telemetry
     this.beforeRequest = opts.beforeRequest
     this.onRateLimited = opts.onRateLimited
-    this.v0Queue = opts.v0Queue ?? createBhApiRequestQueue(opts.onDemandHeadroom)
-    this.v1Queue = opts.v1Queue ?? createBhApiV1RequestQueue(undefined, opts.onDemandHeadroom)
+    this.v0Queue = opts.v0Queue ?? createBhApiRequestQueue()
+    this.v1Queue = opts.v1Queue ?? createBhApiV1RequestQueue()
   }
 
   // every method hands back the body as the api sent it; the module that asked decodes the fields it reads
@@ -129,7 +129,7 @@ export class BhApiClient {
       path: logPath(path),
       caller,
       waitMs,
-      remainingTokens: caller === 'on-demand' ? queue.remainingOnDemand : queue.remainingBackground,
+      remainingCalls: caller === 'on-demand' ? queue.remainingOnDemand : queue.remainingBackground,
     })
   }
 
@@ -220,17 +220,7 @@ export class BhApiClient {
     }
 
     if (res.status === 429) {
-      const retryAfterHeader = res.headers.get('retry-after') ?? ''
-      const parsed = Number.parseInt(retryAfterHeader, 10)
-      const parsedDateMs = Date.parse(retryAfterHeader)
-
-      const retryAfter =
-        Number.isFinite(parsed) && parsed > 0
-          ? parsed
-          : Number.isFinite(parsedDateMs) && parsedDateMs > Date.now()
-            ? Math.ceil((parsedDateMs - Date.now()) / 1000)
-            : 5
-
+      const retryAfter = readRetryAfterSeconds(res.headers, 5)
       const pauseMs = (retryAfter + 1) * 1000
 
       // the queue should have prevented this, the pause protects the shared upstream quota

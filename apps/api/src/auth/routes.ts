@@ -1,10 +1,11 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import type { Accounts, PrimaryPlayerVerificationAttempt } from '@brawltome/accounts'
 import { primaryPlayerVerificationContract } from '@brawltome/accounts'
 import type { AcceptOperationInput, AcceptOperationResult } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
+import { readClientIp } from '../client-ip'
 import {
   buildStateCookie,
   buildSteamStateCookie,
@@ -20,6 +21,7 @@ import {
   sessionCookieDomain,
 } from './cookies'
 import { buildAuthorizeUrl, exchangeCode, fetchDiscordUser } from './discord'
+import { secretsMatch } from './secrets-match'
 import { buildSteamLoginUrl, verifySteamLogin } from './steam'
 
 export interface AuthConfig {
@@ -44,17 +46,6 @@ export interface CreateAuthRoutesDeps {
 
 function normalizeOrigin(value: string | undefined): string {
   return (value ?? '').trim().replace(/\/+$/, '').toLowerCase()
-}
-
-function stateMatches(expected: string | undefined, provided: string | undefined): boolean {
-  if (!expected || !provided) {
-    return false
-  }
-
-  const expectedBytes = Buffer.from(expected)
-  const providedBytes = Buffer.from(provided)
-
-  return expectedBytes.length === providedBytes.length && timingSafeEqual(expectedBytes, providedBytes)
 }
 
 export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
@@ -119,7 +110,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     const provided = c.req.query('state')
     const code = c.req.query('code')
 
-    const stateValid = stateMatches(expected, provided)
+    const stateValid = secretsMatch(provided, expected)
 
     if (!stateValid || !code) {
       c.header('Set-Cookie', clearStateCookie())
@@ -237,7 +228,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
 
     const expectedState = cookies[STEAM_STATE_COOKIE]
     const providedState = c.req.query('state')
-    const stateValid = stateMatches(expectedState, providedState)
+    const stateValid = secretsMatch(providedState, expectedState)
 
     c.header('Set-Cookie', clearSteamStateCookie())
 
@@ -282,7 +273,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     }
 
     const idempotencyKey = createHash('sha256').update(responseNonce).digest('hex')
-    const clientIp = c.req.header('x-client-ip') ?? 'unknown'
+    const clientIp = readClientIp(c.req.raw.headers)
 
     const admissionKey = createHash('sha256')
       .update(`${authentication.account.id}:${clientIp}:${idempotencyKey}`)
@@ -312,7 +303,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     }
 
     if (attempt.status === 'pending') {
-      const operation = await verificationOperations.accept({
+      await verificationOperations.accept({
         job: primaryPlayerVerificationContract,
         dedupeKey: `primary-player:${attempt.id}`,
         operationKey: `primary-player:${attempt.id}`,
@@ -321,10 +312,6 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         provenance: { source: 'steam-openid', requestedBy: authentication.account.id },
         maxAttempts: 3,
       })
-
-      if (operation.outcome === 'already-active') {
-        return c.redirect(`${config.webOrigin}/account`)
-      }
     }
 
     return c.redirect(`${config.webOrigin}/account`)

@@ -508,8 +508,9 @@ last archived WAL.
 (`brawltome-pgbackrest-monitor.timer`, every 15 minutes) runs the check inside the PostgreSQL container: it switches to
 a new WAL file and waits until R2 has it.
 
-**Likely causes:** R2 is unreachable or the key was revoked (pgBackRest logs the HTTP error); PostgreSQL is not
-running; the timer is not running, or node-exporter cannot read its textfile directory. While archiving fails, WAL
+**Likely causes:** R2 is unreachable or the key was revoked (pgBackRest logs the HTTP error); PostgreSQL is not running;
+the timer is not running, or node-exporter cannot read its textfile directory. If the PostgreSQL log still shows WAL
+files being pushed, WAL reaches R2 and only the check fails; the monitor's journal says why. While archiving fails, WAL
 waits in `pg_wal` on the PostgreSQL filesystem. Past 32 GiB pgBackRest drops it so the disk does not fill up, and
 point-in-time recovery then has a gap until the next full backup.
 

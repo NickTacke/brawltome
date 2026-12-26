@@ -72,8 +72,13 @@ export const privacySections: LegalSection[] = [
     body: (
       <ul>
         <li>a login cookie, only when you're signed in</li>
+        <li>a cookie for up to 10 minutes while you sign in or verify through Steam</li>
+        <li>a cookie for a day once you pass a bot check, so you don't have to pass it again</li>
+        <li>the region you last picked for the rankings</li>
         <li>your choice to include or exclude unarmed in weapon stats</li>
         <li>your theme, and any themes you make, in your browser's storage</li>
+        <li>whether you folded the timeline under a replay, and which code example you last picked in the docs</li>
+        <li>until you close the tab: how far you scrolled on each page, and when it last reloaded after an update</li>
       </ul>
     ),
   },

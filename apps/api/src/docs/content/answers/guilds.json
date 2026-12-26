@@ -1,0 +1,154 @@
+{
+  "clan.guilds": {
+    "order": "allTime",
+    "guilds": 6279,
+    "page": 1,
+    "pages": 63,
+    "standings": [
+      {
+        "place": 1,
+        "guild": {
+          "id": 396943,
+          "name": "Team TGG",
+          "tier": 5,
+          "memberCount": 168,
+          "memberLimit": 200,
+          "guildPoints": 17633338,
+          "lifetimeXp": 51908762,
+          "lastWeek": {
+            "rank": 28,
+            "previousRank": 23,
+            "guildPoints": 163895
+          },
+          "oneVsOne": {
+            "averageRating": 1705,
+            "ratedMembers": 47,
+            "tiers": {
+              "valhallan": 0,
+              "diamond": 5,
+              "platinum": 27,
+              "gold": 10,
+              "silverOrLower": 5
+            },
+            "bestPlayer": {
+              "brawlhallaId": 36446413,
+              "name": "Klaux",
+              "mainLegend": {
+                "id": 60,
+                "name": "Ezio"
+              },
+              "rating": 2092
+            }
+          },
+          "seenAt": "2026-12-24T20:58:56.596Z",
+          "membersSeenAt": "2026-12-24T20:58:56.931Z"
+        }
+      },
+      {
+        "place": 2,
+        "guild": {
+          "id": 387803,
+          "name": "Cute",
+          "tier": 5,
+          "memberCount": 197,
+          "memberLimit": 200,
+          "guildPoints": 14027774,
+          "lifetimeXp": 98719833,
+          "lastWeek": {
+            "rank": 12,
+            "previousRank": 12,
+            "guildPoints": 218620
+          },
+          "oneVsOne": {
+            "averageRating": 1999,
+            "ratedMembers": 69,
+            "tiers": {
+              "valhallan": 0,
+              "diamond": 45,
+              "platinum": 24,
+              "gold": 0,
+              "silverOrLower": 0
+            },
+            "bestPlayer": {
+              "brawlhallaId": 200122,
+              "name": "Machèèèèté",
+              "mainLegend": {
+                "id": 16,
+                "name": "Teros"
+              },
+              "rating": 2433
+            }
+          },
+          "seenAt": "2026-12-24T19:04:56.097Z",
+          "membersSeenAt": "2026-12-24T19:04:30.452Z"
+        }
+      }
+    ]
+  },
+  "clan.guild": {
+    "guild": {
+      "id": 1083041,
+      "name": "Horns",
+      "tier": 5,
+      "memberCount": 180,
+      "memberLimit": 200,
+      "guildPoints": 5098070,
+      "lifetimeXp": 21954352,
+      "lastWeek": {
+        "rank": 1,
+        "previousRank": 1,
+        "guildPoints": 392696
+      },
+      "oneVsOne": {
+        "averageRating": 1959,
+        "ratedMembers": 88,
+        "tiers": {
+          "valhallan": 0,
+          "diamond": 53,
+          "platinum": 25,
+          "gold": 9,
+          "silverOrLower": 1
+        },
+        "bestPlayer": {
+          "brawlhallaId": 4200650,
+          "name": "p2 | KeithThePooPoo",
+          "mainLegend": {
+            "id": 19,
+            "name": "Brynn"
+          },
+          "rating": 2440
+        }
+      },
+      "seenAt": "2026-12-24T10:41:05.036Z",
+      "membersSeenAt": "2026-12-24T03:46:52.745Z",
+      "createdAt": "2020-06-06T07:49:27.000Z",
+      "message": "INCREASE THE COMP",
+      "tags": ["2v2", "Valhallan"],
+      "discordInvite": "https://discord.gg/horns",
+      "isRecruiting": true,
+      "places": {
+        "allTime": 57,
+        "xp": 66,
+        "averageElo": 22
+      },
+      "members": [
+        {
+          "brawlhallaId": 42610613,
+          "name": "sho",
+          "role": "Officer",
+          "joinedAt": "2020-07-29T13:20:50.000Z",
+          "xp": 432397,
+          "guildPoints": 40751
+        },
+        {
+          "brawlhallaId": 109846189,
+          "name": "soihib_rpz",
+          "role": "Officer",
+          "joinedAt": "2026-10-04T12:07:18.000Z",
+          "xp": 208888,
+          "guildPoints": 478626
+        }
+      ]
+    }
+  }
+}

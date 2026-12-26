@@ -1,24 +1,8 @@
-import { playerStateAt } from '@brawltome/replay-core'
-import type { Match } from '../match'
-import { moveNotation } from '../move-notation'
-
-// the buttons in a fixed order, so held keys always read in the same order
-const keys: Array<{ button: string; label: string }> = [
-  { button: 'left', label: '←' },
-  { button: 'up', label: '↑' },
-  { button: 'down', label: '↓' },
-  { button: 'right', label: '→' },
-  { button: 'jump', label: 'Jump' },
-  { button: 'lightAttack', label: 'Light' },
-  { button: 'heavyAttack', label: 'Heavy' },
-  { button: 'dodge', label: 'Dodge' },
-  { button: 'throw', label: 'Throw' },
-]
+import type { Match } from '@brawltome/match-drawing'
+import { heldButtonsAt } from '../held-buttons'
 
 function PlayerInputs({ match, slot, step }: { match: Match; slot: number; step: number }) {
-  const state = playerStateAt(match.timeline, slot, step)
-  const held = new Set(state?.input)
-  const heldKeys = keys.filter(({ button }) => held.has(button))
+  const { move, labels } = heldButtonsAt(match, slot, step)
 
   return (
     <div className="btv-input-player">
@@ -26,11 +10,11 @@ function PlayerInputs({ match, slot, step }: { match: Match; slot: number; step:
         <span className="btv-input-name" style={{ color: match.colors.get(slot) }}>
           {match.names.get(slot)}
         </span>
-        <span className="btv-input-move">{moveNotation(state?.move ?? '')}</span>
+        <span className="btv-input-move">{move}</span>
       </div>
       <div className="btv-keys">
-        {heldKeys.map(({ button, label }) => (
-          <span key={button} className="btv-key">
+        {labels.map((label) => (
+          <span key={label} className="btv-key">
             {label}
           </span>
         ))}

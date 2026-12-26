@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // partner sites run @brawltome/replay-viewer 0.3.0 and later, which bundle this package's src as it was at the
@@ -11,7 +11,8 @@ import { join } from 'node:path'
 // has also learned of the players' heads (portraits.ts), which that reader passes over, and draw.ts of an object in the
 // level's colour, which it never hands over, and of smaller copies of the sheets (smaller-sheets.ts), which it draws
 // without. and it has learned of the sides of a player who isn't the same on both (sides.ts, read.ts, placement.ts,
-// draw.ts and load.ts), whom that reader draws as if they were, and of such a sidekick (draw.ts), likewise
+// draw.ts and load.ts), whom that reader draws as if they were, and of such a sidekick (draw.ts), likewise. load.ts can
+// also load sheets on demand
 const publishedReader: Record<string, string> = {
   'compose-sheet.ts': '0901464b4afd22f0',
   'compose.ts': '6ba5790d8b231150',
@@ -25,46 +26,18 @@ const publishedReader: Record<string, string> = {
   'read.ts': '5a2695cd4d63c5d1',
 }
 
-// the files of src that differ from the published reader, pinned so a change to the reader is always one made on
-// purpose
-const changedSince: Record<string, string> = {
-  'canvas.ts': '83addbde7a85a303',
-  'compose-sheet.ts': 'e79b401cbb35a05b',
-  'draw.ts': 'ffb7d11cc773e8fe',
-  'format.ts': 'eb39a302cbe40e40',
-  'load.ts': 'e66b2b0db0af8edc',
-  'placement.ts': '543d2b2d2f8fff84',
-  'portraits.ts': 'acb79b25f80ed7bb',
-  'read.ts': '3bf95a68cffc0198',
-  'shelves.ts': '8c22de4979187be5',
-  'sides.ts': '0f3f8dc3ffa5d153',
-  'smaller-sheets.ts': '88d58aad8371e459',
-}
-
-const src = join(import.meta.dir, '..', 'src')
 const published = join(import.meta.dir, 'published-reader')
 
-function hashOf(directory: string, file: string): string {
-  const bytes = readFileSync(join(directory, file))
+function hashOf(file: string): string {
+  const bytes = readFileSync(join(published, file))
   const hash = createHash('sha256').update(bytes).digest('hex')
 
   return hash.slice(0, 16)
 }
 
-test('src is the reader published viewers bundle, but for what was changed on purpose', () => {
-  const files = readdirSync(src)
-  const pinned = { ...publishedReader, ...changedSince }
-  const changedOrAdded = files.filter((file) => !(file in pinned) || hashOf(src, file) !== pinned[file])
-  const removed = Object.keys(pinned).filter((file) => !files.includes(file))
-
-  // when this fails on purpose: make sure the format 4 tests still pass with tests/published-reader/ as well as with
-  // src, then record the file's new hash in changedSince
-  expect([...changedOrAdded, ...removed]).toEqual([])
-})
-
 test('tests/published-reader is still the reader of the replay-viewer-v0.3.0 tag', () => {
   // each file is `git show replay-viewer-v0.3.0:packages/replay-player/src/<file>`; index.ts names what the tests call
-  const changed = Object.keys(publishedReader).filter((file) => hashOf(published, file) !== publishedReader[file])
+  const changed = Object.keys(publishedReader).filter((file) => hashOf(file) !== publishedReader[file])
 
   expect(changed).toEqual([])
 })

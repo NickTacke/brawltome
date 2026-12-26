@@ -1,8 +1,8 @@
+import type { PageColors } from '@brawltome/match-drawing'
 import type { CSSProperties } from 'react'
-import type { PageColors } from '../slot-colors'
 import type { FrameMessage } from '../source/frame-message'
 import { Lineup } from './Lineup'
-import { retryKeepingFocus } from './StageNote'
+import { pressKeepingFocus } from './StageNote'
 
 // a replay that can't play yet, in the same frame the match plays in: its map with who plays standing on it
 type FrameStateProps = {
@@ -38,7 +38,7 @@ export function FrameState({ message, playerColors, onRetry, hasBar, onFocusLost
             <button
               type="button"
               className="btv-button btv-raised"
-              onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry, onFocusLost)}
+              onClick={(event) => pressKeepingFocus(event.currentTarget, onRetry, onFocusLost)}
             >
               Try again
             </button>

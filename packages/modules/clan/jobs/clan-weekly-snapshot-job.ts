@@ -1,17 +1,16 @@
 import type { AttemptOutcome, JobDefinition, JobTools, Lease, RetryTimings, SourceAdmitter } from '@brawltome/queue'
-import { defineJob, JobLeaseLostError } from '@brawltome/queue'
+import { defineJob, JobLeaseLostError, markAdmissionFailures } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { PostgresWeeklySnapshots } from '../db/postgres-weekly-snapshots'
 import type { WeeklySnapshotWriteResult } from '../db/weekly-snapshot-lease'
 import type { ClanProfileWrite } from '../domain/guild-stats'
 import { parseGuildRank, parseGuildStats } from '../domain/guild-stats'
+import { guildWeekStarting } from '../domain/guild-week'
 import { failedCheckProvenance, successProvenance, weeklySnapshotProvenance } from '../domain/provenance'
 import { classifySourceFailure } from '../domain/source-failure'
-import { withoutNulCharacters } from '../domain/source-values'
 import type { ClanWeeklySnapshotPayload } from './clan-weekly-snapshot-contract'
 import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanSource } from './refresh-clan'
-import { markAdmissionFailures } from './source-admission'
 import { ClanWeeklySnapshotSourceDown, ClanWeeklySnapshotYield, decideSnapshotFailure } from './weekly-snapshot-failure'
 import type { GuildStatsFetcher } from './weekly-snapshot-fetch'
 import { fetchGuildStats, fetchGuildStatsOnce } from './weekly-snapshot-fetch'
@@ -73,10 +72,6 @@ function windowOf(lease: WeeklySnapshotLease): Date {
   return new Date(lease.scheduleWindowAt ?? lease.effectCreatedAt)
 }
 
-function weekStartingOf(windowAt: Date): string {
-  return windowAt.toISOString().slice(0, 10)
-}
-
 function isNextWindowDue(windowAt: Date, now: Date): boolean {
   return now.getTime() >= windowAt.getTime() + clanWeeklySnapshotIntervalMs
 }
@@ -93,7 +88,7 @@ function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result
 // a payload that doesn't parse won't parse on a retry, so the guild misses this week instead of holding up the others
 function readProfile(payload: unknown, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
   try {
-    return { profile: parseGuildStats(withoutNulCharacters(payload), clanId) }
+    return { profile: parseGuildStats(payload, clanId) }
   } catch (error) {
     return { error }
   }
@@ -276,15 +271,11 @@ async function snapshotGuilds(slice: SnapshotSlice, clanIds: number[], isSourceD
 }
 
 function logSlice(slice: SnapshotSlice, progress: SliceProgress): void {
-  try {
-    slice.dependencies.telemetry.logger.info('clan.weekly_snapshot.slice', {
-      weekStarting: slice.weekStarting,
-      storedGuilds: progress.storedGuilds,
-      skippedGuilds: progress.skippedGuilds,
-    })
-  } catch {
-    // telemetry never decides the outcome of committed work
-  }
+  slice.dependencies.telemetry.logger.info('clan.weekly_snapshot.slice', {
+    weekStarting: slice.weekStarting,
+    storedGuilds: progress.storedGuilds,
+    skippedGuilds: progress.skippedGuilds,
+  })
 }
 
 async function completeOperation(lease: WeeklySnapshotLease, tools: JobTools): Promise<AttemptOutcome> {
@@ -301,11 +292,7 @@ async function abandonWeek(
   tools: JobTools,
   weekStarting: string,
 ): Promise<AttemptOutcome> {
-  try {
-    dependencies.telemetry.logger.warn('clan.weekly_snapshot.abandoned', { weekStarting })
-  } catch {
-    // telemetry never decides the outcome of the operation
-  }
+  dependencies.telemetry.logger.warn('clan.weekly_snapshot.abandoned', { weekStarting })
 
   return completeOperation(lease, tools)
 }
@@ -336,7 +323,7 @@ async function runWeeklySnapshot(
   tools: JobTools,
 ): Promise<AttemptOutcome> {
   const windowAt = windowOf(lease)
-  const weekStarting = weekStartingOf(windowAt)
+  const weekStarting = guildWeekStarting(windowAt)
 
   if (isNextWindowDue(windowAt, dependencies.now())) {
     return abandonWeek(dependencies, lease, tools, weekStarting)

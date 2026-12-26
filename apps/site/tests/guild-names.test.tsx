@@ -1,14 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { ClanProfileContract, ClanStandingContract } from '@brawltome/contracts'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterContextProvider,
-  RouterProvider,
-} from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import type { GuildDetailContract } from '@brawltome/contracts'
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GuildHeader } from '../src/components/guild/GuildHeader'
 import { guildNameColour, rankInWreath } from '../src/components/guilds/guild-styles'
@@ -16,10 +8,10 @@ import { TopGuildRow } from '../src/components/home/TopGuildRow'
 import { TopGuilds } from '../src/components/home/TopGuilds'
 import { Identity } from '../src/components/player/Identity'
 import { Route as GuildRoute } from '../src/routes/guild.$id'
-import { routeTree } from '../src/routeTree.gen'
 import type { GuildPage } from '../src/server/load-guild'
 import type { PlayerData } from '../src/server/load-player'
-import { guildBoardBody } from './ranking-fixtures'
+import { guildBoardPage, guildDetail, guildStanding } from './guild-fixtures'
+import { renderWithRoutes } from './render-in-router'
 import { rowLinks } from './row-links'
 
 const purple = 'text-[#b98aff]'
@@ -28,30 +20,12 @@ const wreath = 'viewBox="-11 -6.7 143.2 76.1"'
 const refresh = { status: 'idle', onRetry: () => {} } as const
 const updatedAt = '2026-12-22T09:00:00.000Z'
 
-function render(element: ReactNode): string {
-  const router = createRouter({ routeTree, history: createMemoryHistory() })
-
-  return renderToStaticMarkup(<RouterContextProvider router={router}>{element}</RouterContextProvider>)
+function guildWith({ tier, weekRank }: { tier: number; weekRank: number | null }): GuildDetailContract {
+  return guildDetail({ tier, lastWeek: { rank: weekRank, previousRank: null, guildPoints: null } })
 }
 
-const clan = {
-  clanId: 77,
-  clanName: 'Valhalla',
-  clanCreateDate: '2020-01-01T00:00:00.000Z',
-  clanXp: '5',
-  clanLifetimeXp: '5',
-  guildPoints: '5',
-  notice: null,
-  discordInviteCode: null,
-  isRecruiting: false,
-  profile: { lastSuccessAt: updatedAt },
-  members: [],
-} as unknown as ClanProfileContract
-
-const ranks = { guildPointsRank: 1, lifetimeXpRank: 1, lastWeekPoints: null, lastWeekRank: null }
-
-function renderGuild(standing: ClanStandingContract | null): string {
-  return render(<GuildHeader clan={clan} standing={standing} refresh={refresh} />)
+function renderGuild(guild: GuildDetailContract): string {
+  return renderWithRoutes(<GuildHeader guild={guild} refresh={refresh} />)
 }
 
 function renderPlayer(guild: PlayerData['clan']): string {
@@ -66,7 +40,7 @@ function renderPlayer(guild: PlayerData['clan']): string {
     esports: null,
   }
 
-  return render(<Identity player={player} loadedAt={updatedAt} refresh={refresh} />)
+  return renderWithRoutes(<Identity player={player} loadedAt={updatedAt} refresh={refresh} />)
 }
 
 // the real page of the route, with a loader that answers at once
@@ -74,7 +48,7 @@ async function renderGuildRoute(page: GuildPage): Promise<string> {
   const rootRoute = createRootRoute()
   const { component } = GuildRoute.options
   const guildRoute = createRoute({ getParentRoute: () => rootRoute, path: '/guild/$id', loader: () => page, component })
-  const history = createMemoryHistory({ initialEntries: [`/guild/${page.clan.clanId}`] })
+  const history = createMemoryHistory({ initialEntries: [`/guild/${page.guild.id}`] })
   const router = createRouter({ routeTree: rootRoute.addChildren([guildRoute]), history })
 
   await router.load()
@@ -103,8 +77,8 @@ describe('guild names', () => {
   })
 
   test('a guild page shows the tier colour, and the rank of a purple guild', () => {
-    const top = renderGuild({ ...ranks, tier: 5, weekRank: 4 })
-    const small = renderGuild({ ...ranks, tier: 1, weekRank: 329 })
+    const top = renderGuild(guildWith({ tier: 5, weekRank: 4 }))
+    const small = renderGuild(guildWith({ tier: 1, weekRank: 329 }))
 
     expect(top).toContain(purple)
     expect(top).toMatch(/Rank last week<\/span>.*>4</)
@@ -112,10 +86,9 @@ describe('guild names', () => {
     expect(small).not.toContain(wreath)
   })
 
-  test('the guild route hands the standing to its header', async () => {
+  test('the guild route hands the guild to its header', async () => {
     const html = await renderGuildRoute({
-      clan,
-      standing: { ...ranks, tier: 5, weekRank: 4 },
+      guild: guildWith({ tier: 5, weekRank: 4 }),
       summaries: [],
       hasAllSummaries: true,
       loadedAt: updatedAt,
@@ -125,11 +98,16 @@ describe('guild names', () => {
     expect(html).toContain(wreath)
   })
 
-  test('a guild page without a standing keeps its name', () => {
-    const html = renderGuild(null)
+  test('a guild page counts its members, and says nothing for a guild whose members we never saw', () => {
+    expect(renderGuild(guildDetail({ memberCount: 1 }))).toContain('1 member<')
+    expect(renderGuild(guildDetail({ memberCount: null }))).not.toMatch(/\d members?</)
+  })
 
-    expect(html).toContain('Valhalla')
-    expect(html).not.toContain(wreath)
+  test('a guild page links to the Discord server of the guild', () => {
+    const link = 'href="https://discord.gg/valhalla"'
+
+    expect(renderGuild(guildDetail({ discordInvite: 'https://discord.gg/valhalla' }))).toContain(link)
+    expect(renderGuild(guildDetail())).not.toContain('Guild Discord')
   })
 
   test("a player's guild shows the tier colour, and the rank of a purple guild", () => {
@@ -143,14 +121,8 @@ describe('guild names', () => {
   })
 
   test("a guild on Home shows its tier's colour, and the rank of a purple guild", () => {
-    const [guild] = guildBoardBody({ page: 1, entryCount: 1, totalRows: 1 }).entries
-
-    if (!guild) {
-      throw new Error('the board has no guild')
-    }
-
-    const top = render(<TopGuildRow guild={{ ...guild, tier: 5, weekRank: 12 }} />)
-    const small = render(<TopGuildRow guild={{ ...guild, tier: 1, weekRank: 12 }} />)
+    const top = renderWithRoutes(<TopGuildRow standing={guildStanding(12, { tier: 5 })} />)
+    const small = renderWithRoutes(<TopGuildRow standing={guildStanding(12, { tier: 1 })} />)
 
     expect(top).toContain(purple)
     expect(top).toMatch(/Rank last week<\/span>.*>12</)
@@ -159,8 +131,8 @@ describe('guild names', () => {
   })
 
   test('a guild on Home opens from anywhere in its row', () => {
-    const { entries } = guildBoardBody({ page: 1, entryCount: 2, totalRows: 2 })
+    const { standings } = guildBoardPage({ page: 1, rowCount: 2, guilds: 2 })
 
-    expect(rowLinks(render(<TopGuilds guilds={entries} />))).toEqual(['/guild/10', '/guild/20'])
+    expect(rowLinks(renderWithRoutes(<TopGuilds guilds={standings} />))).toEqual(['/guild/10', '/guild/20'])
   })
 })

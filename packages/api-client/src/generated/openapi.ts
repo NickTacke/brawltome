@@ -101,6 +101,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/guilds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a guild
+         * @description One guild with its points, its places and all its members.
+         */
+        get: operations["clan.guild"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guilds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the best guilds
+         * @description Every guild in the order you ask for, up to 100 at a time.
+         */
+        get: operations["clan.guilds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/legends/{legend}/players": {
         parameters: {
             query?: never;
@@ -1232,6 +1272,409 @@ export interface operations {
             };
         };
     };
+    "clan.guild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        guild: {
+                            id: number;
+                            name: string;
+                            /** @description The game's guild tier, up to 5, the purple one */
+                            tier: number;
+                            /** @description Null when we never saw its members */
+                            memberCount: number | null;
+                            /** @description How many its tier has room for */
+                            memberLimit: number;
+                            /** @description Earned in all. Null when we never saw them */
+                            guildPoints: number | null;
+                            /** @description Earned in all, from before the guild rework too */
+                            lifetimeXp: number;
+                            /** @description The game's own weekly ranking of 2,000 guilds, for the last week that ended */
+                            lastWeek: {
+                                /** @description Null for a guild not on it. Tied guilds share one */
+                                rank: number | null;
+                                /** @description The week before */
+                                previousRank: number | null;
+                                /** @description Earned that week. Null on Wednesday until we have counted it, and without a count from before and after */
+                                guildPoints: number | null;
+                            };
+                            /** @description Its members' 1v1 this season */
+                            oneVsOne: {
+                                /** @description Null without rated members */
+                                averageRating: number | null;
+                                /** @description How many of the members we know are on this season's ladder, which takes 10 games */
+                                ratedMembers: number;
+                                /** @description How many of them stand in each tier */
+                                tiers: {
+                                    valhallan: number;
+                                    diamond: number;
+                                    platinum: number;
+                                    gold: number;
+                                    silverOrLower: number;
+                                };
+                                bestPlayer: {
+                                    brawlhallaId: number;
+                                    /** @description Null for a player we only know by id */
+                                    name: string | null;
+                                    /** @description The legend they play most */
+                                    mainLegend: {
+                                        id: number;
+                                        /** @description Like `Wu Shang` */
+                                        name: string;
+                                    } | null;
+                                    rating: number;
+                                } | null;
+                            };
+                            /** @description When we saw its points and XP. Null when that was before we kept the time */
+                            seenAt: string | null;
+                            /** @description When we saw its members. Null when that was before we kept the time, or never */
+                            membersSeenAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @description What the guild wrote about itself */
+                            message: string | null;
+                            /** @description Like `Ranked` or `English` */
+                            tags: string[];
+                            /** @description A link to its Discord server */
+                            discordInvite: string | null;
+                            isRecruiting: boolean | null;
+                            /** @description Its place in the other orders of the guild list */
+                            places: {
+                                allTime: number | null;
+                                xp: number | null;
+                                /** @description Null with fewer than 10 rated members */
+                                averageElo: number | null;
+                            };
+                            /** @description Most XP first. Empty too when we never saw them */
+                            members: {
+                                brawlhallaId: number;
+                                /** @description Null for a player we only know by id */
+                                name: string | null;
+                                /** @description `Leader`, `Officer`, `Member` or `Recruit` */
+                                role: string | null;
+                                joinedAt: string | null;
+                                /** @description Earned for this guild */
+                                xp: number;
+                                /** @description Earned for this guild */
+                                guildPoints: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_REQUEST";
+                        /** @constant */
+                        status: 400;
+                        /** @default The message names the field and what it takes */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description GUILD_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "GUILD_NOT_FOUND";
+                        /** @constant */
+                        status: 404;
+                        /** @default We never saw a guild with this id */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    "clan.guilds": {
+        parameters: {
+            query?: {
+                order?: "lastWeek" | "allTime" | "xp" | "averageElo";
+                page?: number;
+                perPage?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        order: "lastWeek" | "allTime" | "xp" | "averageElo";
+                        /** @description How many are in this order */
+                        guilds: number;
+                        page: number;
+                        /** @description How many pages that makes */
+                        pages: number;
+                        /** @description Best first. Empty past the last page */
+                        standings: {
+                            /** @description Tied guilds share one */
+                            place: number;
+                            guild: {
+                                id: number;
+                                name: string;
+                                /** @description The game's guild tier, up to 5, the purple one */
+                                tier: number;
+                                /** @description Null when we never saw its members */
+                                memberCount: number | null;
+                                /** @description How many its tier has room for */
+                                memberLimit: number;
+                                /** @description Earned in all. Null when we never saw them */
+                                guildPoints: number | null;
+                                /** @description Earned in all, from before the guild rework too */
+                                lifetimeXp: number;
+                                /** @description The game's own weekly ranking of 2,000 guilds, for the last week that ended */
+                                lastWeek: {
+                                    /** @description Null for a guild not on it. Tied guilds share one */
+                                    rank: number | null;
+                                    /** @description The week before */
+                                    previousRank: number | null;
+                                    /** @description Earned that week. Null on Wednesday until we have counted it, and without a count from before and after */
+                                    guildPoints: number | null;
+                                };
+                                /** @description Its members' 1v1 this season */
+                                oneVsOne: {
+                                    /** @description Null without rated members */
+                                    averageRating: number | null;
+                                    /** @description How many of the members we know are on this season's ladder, which takes 10 games */
+                                    ratedMembers: number;
+                                    /** @description How many of them stand in each tier */
+                                    tiers: {
+                                        valhallan: number;
+                                        diamond: number;
+                                        platinum: number;
+                                        gold: number;
+                                        silverOrLower: number;
+                                    };
+                                    bestPlayer: {
+                                        brawlhallaId: number;
+                                        /** @description Null for a player we only know by id */
+                                        name: string | null;
+                                        /** @description The legend they play most */
+                                        mainLegend: {
+                                            id: number;
+                                            /** @description Like `Wu Shang` */
+                                            name: string;
+                                        } | null;
+                                        rating: number;
+                                    } | null;
+                                };
+                                /** @description When we saw its points and XP. Null when that was before we kept the time */
+                                seenAt: string | null;
+                                /** @description When we saw its members. Null when that was before we kept the time, or never */
+                                membersSeenAt: string | null;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_REQUEST";
+                        /** @constant */
+                        status: 400;
+                        /** @default The message names the field and what it takes */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
     "statistics.legendPlayers": {
         parameters: {
             query?: {
@@ -2239,7 +2682,7 @@ export interface operations {
                                 /** @description Empty on a draw */
                                 winningSlots: number[];
                                 /**
-                                 * @description `stocks`: only one side has stocks left. `time`: a timed match, won on score. `cut-short`: a stock match ended early (a player left or time ran out); the side that lost the fewest stocks wins, which can differ from the game's result when a player left
+                                 * @description `stocks`: only one side has stocks left. `time`: a timed match, won on score. `cut-short`: a stock match ended early (a player left or time ran out); the side with the most stocks left wins, which can differ from the game's result when a player left
                                  * @enum {string}
                                  */
                                 endedBy: "stocks" | "time" | "cut-short";

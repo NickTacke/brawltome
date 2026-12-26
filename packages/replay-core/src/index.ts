@@ -17,6 +17,7 @@ export { type Capsule, type Hurtbox, type HurtboxTrack, hurtboxesAt } from './hu
 export type { LaunchTilt } from './launch-tilt.ts'
 export { type LaunchInStun, launchDirection, launchesAt } from './launches.ts'
 export { type MotionTrack, positionAt, velocityAt } from './motion.ts'
+export { moveNotation } from './move-notation.ts'
 export {
   type Bubble,
   bubbleMatrix,

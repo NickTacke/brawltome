@@ -9,10 +9,13 @@ import { readRecord } from './record'
 import { readReviewStops } from './review-stops'
 import { readSummary } from './summary'
 
-// bumped when a figure is worked out differently, so stored insights are worked out again
-export const INSIGHTS_VERSION = 2 satisfies MatchInsights['version']
+// names the stored insights. bumped when a figure is worked out differently or more matches get them, so they are worked
+// out again
+export const INSIGHTS_VERSION = 4
 
-// null when the line isn't a stock 1v1 or 2v2 with a timeline; throws when it is one but its timeline isn't the
+const shapeVersion = 2 satisfies MatchInsights['version']
+
+// null when the line isn't a stock or timed match with a timeline; throws when it is one but its timeline isn't the
 // shape format 1 promises
 export function readMatchInsights(line: unknown, layout: LevelLayout | null): MatchInsights | null {
   if (!isInsightMatch(line)) {
@@ -33,7 +36,7 @@ export function readMatchInsights(line: unknown, layout: LevelLayout | null): Ma
   const standings = summary.players.map((player) => ({ side: player.side, stocks: stocksOf(insights, player.slot) }))
 
   return {
-    version: INSIGHTS_VERSION,
+    version: shapeVersion,
     summary,
     extras: readExtras(record),
     insights,

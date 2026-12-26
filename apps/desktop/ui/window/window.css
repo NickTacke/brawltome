@@ -61,9 +61,20 @@ body {
 }
 
 .window .title-icon {
-  width: 14px;
+  width: 16px;
   height: 16px;
-  object-fit: contain;
+  /* the tray's pictures, so each display scale gets one drawn for its size */
+  background:
+    center / contain no-repeat
+    image-set(
+      url("../../app/icons/tray/16.png") 1x,
+      url("../../app/icons/tray/20.png") 1.25x,
+      url("../../app/icons/tray/24.png") 1.5x,
+      url("../../app/icons/tray/28.png") 1.75x,
+      url("../../app/icons/tray/32.png") 2x,
+      url("../../app/icons/tray/40.png") 2.5x,
+      url("../../app/icons/tray/48.png") 3x
+    );
 }
 
 .window .title {
@@ -117,32 +128,6 @@ body {
   z-index: 1;
   width: 96px;
   pointer-events: none;
-}
-
-.window .banner {
-  display: block;
-  width: 100%;
-  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.55));
-  animation: unroll 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes unroll {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-6px);
-  }
-  to {
-    clip-path: inset(0 0 -20% 0);
-    transform: translateY(0);
-  }
-}
-
-.window .banner-empty {
-  display: block;
-  width: 100%;
-  aspect-ratio: 190 / 326;
-  background: hsl(var(--raised) / 0.8);
-  mask: url("/banners/Diamond.png") top / 100% auto no-repeat;
 }
 
 .window .standing-name {

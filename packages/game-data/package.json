@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./garbled-text": "./src/garbled-text.ts",
     "./legends": "./src/legends.ts",
     "./ranked": "./src/ranked.ts",
     "./reference-data": "./src/reference-data.ts"

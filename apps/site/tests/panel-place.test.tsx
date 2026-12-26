@@ -1,18 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { describe, expect, test } from 'bun:test'
 import { act, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { usePanelPlace } from '../src/components/match/review/use-panel-place'
 import type { Pose } from '../src/components/match/stage/pose'
+import { installDom } from './dom'
 
-beforeAll(() => {
-  GlobalRegistrator.register()
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-})
-
-afterAll(async () => {
-  await GlobalRegistrator.unregister()
-})
+installDom()
 
 // a player standing low on the stage, where the lanes along the bottom would lie on them
 const lowPlayer = { slot: 1, x: 0.5, y: 0.92, isInPlay: true } as Pose

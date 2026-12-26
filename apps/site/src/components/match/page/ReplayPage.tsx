@@ -1,9 +1,11 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { ReplayClip, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { momentAddress } from '../link/moment-address'
 import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
-import { createTimeStore } from '../viewer/time-store'
+import type { Store } from '../viewer/time-store'
+import { createStore, createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
 import { isPlayable } from '../viewer/viewer-answer'
 import { ClipMarksContext } from './clips/clip-marks'
@@ -16,11 +18,13 @@ import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
 import { MomentsPanel } from './moments/MomentsPanel'
 import { useMomentDrive } from './moments/use-moment-drive'
+import { useSkip } from './moments/use-skip'
 import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
 import type { ArtState } from './replay/stills'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
+import { foundIn } from './search/search-option'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
 import { MatchTimeline } from './timeline/MatchTimeline'
@@ -34,10 +38,16 @@ const fullBleed =
 // the stage is as wide as it can be with its controls and timeline still on the first screen, and the openings take
 // the rest, up to what a list can use
 const heroColumns =
-  'mx-auto lg:grid lg:max-w-[calc((100dvh-12.5rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
+  'mx-auto lg:grid lg:max-w-[calc((100dvh-8rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-8rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4 sideways:pt-0'
+
+// on a narrow page the header's parts stand over and under the replay. a phone held sideways is too low for that: the
+// stage is as high as the screen lets it be with its controls, and the header stands in the room beside it. svh, as the
+// stage would grow under the finger when the browser's bars go
+const stageColumn =
+  'min-w-0 max-lg:grid max-lg:grid-cols-[minmax(0,auto)_1fr] sideways:grid-cols-[minmax(0,calc((100svh-48px)*16/9))_minmax(10rem,1fr)] sideways:grid-rows-[auto_auto_1fr_auto]'
 
 // the replay and what goes with it lie on a slightly darker ground than the page, so what the match says begins where it ends
-const theatre = 'border-b border-line bg-[color-mix(in_oklab,var(--color-ink)_92%,black)]'
+const theatre = 'border-b border-line bg-(--ground) [--ground:color-mix(in_oklab,var(--color-ink)_92%,black)]'
 
 function playOf(canPlay: boolean, hasFailed: boolean): ReplayPlay {
   if (canPlay) {
@@ -47,11 +57,20 @@ function playOf(canPlay: boolean, hasFailed: boolean): ReplayPlay {
   return hasFailed ? 'none' : 'coming'
 }
 
-type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
+function replayFileOf({ id, replay }: MatchDetailContract): ReplayViewerProps['replayFile'] {
+  return replay.available ? { href: `/match/${id}/replay`, fileName: replay.fileName } : undefined
+}
 
-// the match page round its replay: the stage first, with who played over it, their stocks as its timeline
-// and every opening beside it. what the match says about each player follows below
-export function ReplayPage({ match, insights }: ReplayPageProps) {
+type ReplayPageProps = {
+  match: MatchDetailContract
+  insights: MatchInsights
+  // the moment the replay waits at when the page opens, null for the start of the match
+  openAtMs?: number | null
+}
+
+// the match page round its replay: the stage first, with who played over it, the KOs on its seek line and
+// every opening beside it. what the match says about each player follows below
+export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors, retryTimeline } = useReplayAnswer(match, insights, art)
   const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
@@ -71,20 +90,28 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const mayCome = answer.state !== 'failed' || retryTimeline !== undefined
   const canDraw = canPlay || mayCome
   const play = playOf(canPlay, !mayCome)
+  const replayFile = useMemo(() => replayFileOf(match), [match])
   const stills = useMemo(() => ({ viewer, canDraw, artState }), [viewer, canDraw, artState])
   const [time] = useState(createTimeStore)
+  const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
-  const drive = useMomentDrive({ viewer, clock, moments: story.moments })
+  const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip, openAtMs })
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
+  const momentLink = useCallback((timeMs: number) => momentAddress(location.origin, match.id, timeMs), [match.id])
+
+  const searchRef = useRef<(() => void) | null>(null)
 
   const isFromMark = wayBack.title !== null
+  const stepOfMark = isFromMark && wayBack.count > 1 ? wayBack.step : null
+  const skip = useSkip(time, story.moments, drive, stepOfMark)
 
   // the keys go through the clips of the mark that was pressed, or else through the list
   const keys = {
-    step: isFromMark && wayBack.count > 1 ? wayBack.step : drive.step,
+    step: stepOfMark ?? drive.step,
     replay: isFromMark ? wayBack.replay : drive.replay,
     togglePlay: drive.togglePlay,
+    search: () => searchRef.current?.(),
   }
 
   useStepKeys(keys, isSeen)
@@ -93,9 +120,23 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const driveRef = useLatest(drive)
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
 
+  const clipStartMs = useCallback(() => driveRef.current.clipStartMs(), [driveRef])
+
+  const found = useMemo(() => foundIn(story.moments, drive.picks), [story, drive.picks])
+
   const timeline = useMemo(
-    () => <MatchTimeline story={story} replay={replay} time={time} onSeek={canPlay ? seekTo : null} />,
-    [story, replay, time, seekTo, canPlay],
+    () => (
+      <MatchTimeline
+        story={story}
+        replay={replay}
+        time={time}
+        picked={clip}
+        clipStartMs={clipStartMs}
+        found={found}
+        onSeek={canPlay ? seekTo : null}
+      />
+    ),
+    [story, replay, time, clip, clipStartMs, found, seekTo, canPlay],
   )
 
   return (
@@ -104,9 +145,18 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
         <div className={fullBleed}>
           <div className={theatre}>
             <div className={heroColumns}>
-              <div className="min-w-0">
-                <MatchHeader match={match} insights={insights} story={story} />
-                <div ref={stageRef} className="relative">
+              <div className={stageColumn}>
+                <MatchHeader
+                  match={match}
+                  insights={insights}
+                  story={story}
+                  // the viewer has it in its save menu, but only with a match to play
+                  replayFile={answer.state === 'failed' && !canPlay ? replayFile : undefined}
+                />
+                <div
+                  ref={stageRef}
+                  className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
+                >
                   <MatchStage
                     ref={setViewer}
                     answer={answer}
@@ -115,18 +165,29 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     replay={replay}
                     drive={drive}
                     time={time}
+                    clip={clip}
+                    skip={skip}
+                    replayFile={replayFile}
+                    momentLink={momentLink}
                     onArtStateChange={setArtState}
                     onRetry={retryTimeline}
-                  >
-                    {timeline}
-                  </MatchStage>
+                    timeline={timeline}
+                  />
                   {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
                 </div>
               </div>
               {/* the list is as tall as the replay beside it, however many openings it holds */}
               <aside className="relative min-w-0 border-line/50 lg:border-x">
                 <div className="flex flex-col lg:absolute lg:inset-0">
-                  <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} play={play} />
+                  <MomentsPanel
+                    story={story}
+                    replay={replay}
+                    drive={drive}
+                    time={time}
+                    isStrip={!isWide}
+                    play={play}
+                    searchRef={searchRef}
+                  />
                 </div>
               </aside>
             </div>

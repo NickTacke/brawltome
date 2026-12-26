@@ -16,6 +16,7 @@ pub mod session;
 pub mod session_runner;
 pub mod settings;
 pub mod tray;
+mod tray_icon;
 pub mod updater;
 pub mod updater_artifact;
 

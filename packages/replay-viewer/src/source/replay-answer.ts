@@ -22,6 +22,8 @@ export type ReplayPlayerInput = {
   // the picture of the player's tile, before the match and in it without its art. the corner and the KO line show it
   // only while they have neither a portrait nor a head
   tilePictureUrl?: string | null
+  // the points the player ended a timed match with. the corner then counts up to them where the stocks stand
+  score?: number | null
 }
 
 // the map's own file in the art store, which draws the level before the match's art is there
@@ -61,7 +63,7 @@ export function tilePictureOf(player: ReplayPlayerInput): string | null | undefi
   return player.tilePictureUrl ?? player.portraitUrl
 }
 
-const failureReasons: readonly ReplayFailureReason[] = [
+export const failureReasons: readonly ReplayFailureReason[] = [
   'patch-not-supported',
   'parse-failed',
   'expired',

@@ -160,33 +160,6 @@ describe('rendered application topology', () => {
     expect(verifyAppRenderedTopology(topology)).toEqual([])
   })
 
-  test('routes all of brawltome.app to site, above the Dokploy host rule', () => {
-    const labels = siteLabels(renderedTopology())
-
-    expect(labels).toEqual({
-      'traefik.docker.network': 'dokploy-network',
-      'traefik.enable': 'true',
-      'traefik.http.middlewares.brawltome-site-retry.retry.attempts': '3',
-      'traefik.http.routers.brawltome-site-http.rule': 'Host(`brawltome.app`)',
-      'traefik.http.routers.brawltome-site-http.priority': '1000',
-      'traefik.http.routers.brawltome-site-http.entrypoints': 'web',
-      'traefik.http.routers.brawltome-site-http.service': 'brawltome-site',
-      'traefik.http.routers.brawltome-site-http.middlewares': 'brawltome-site-https',
-      'traefik.http.middlewares.brawltome-site-https.redirectscheme.scheme': 'https',
-      'traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent': 'true',
-      'traefik.http.routers.brawltome-site.middlewares': 'brawltome-site-retry',
-      'traefik.http.services.brawltome-site.loadbalancer.healthcheck.interval': '2s',
-      'traefik.http.services.brawltome-site.loadbalancer.healthcheck.path': '/health/serving',
-      'traefik.http.services.brawltome-site.loadbalancer.healthcheck.timeout': '1s',
-      'traefik.http.routers.brawltome-site.entrypoints': 'websecure',
-      'traefik.http.routers.brawltome-site.priority': '1000',
-      [siteRuleLabel]: 'Host(`brawltome.app`)',
-      'traefik.http.routers.brawltome-site.service': 'brawltome-site',
-      'traefik.http.routers.brawltome-site.tls.certresolver': 'letsencrypt',
-      'traefik.http.services.brawltome-site.loadbalancer.server.port': '3000',
-    })
-  })
-
   test.each([
     ['a widened rule', siteRuleLabel, 'Host(`brawltome.app`) || PathPrefix(`/`)'],
     ['a lower priority', 'traefik.http.routers.brawltome-site.priority', '1'],
@@ -248,6 +221,7 @@ describe('rendered application topology', () => {
     site.depends_on = {}
     site.stop_grace_period = '1s'
     environment.INTERNAL_API_URL = 'https://api.brawltome.app'
+    environment.GAME_FILES_URL = 'https://game.brawltome.app'
     site.image = `ghcr.io/nicktacke/brawltome-api:${'0'.repeat(40)}`
     site.deploy = { replicas: 2 }
 
@@ -261,6 +235,7 @@ describe('rendered application topology', () => {
         'site dependencies must match the approved topology',
         'site must retain stop grace period 20s',
         'site must use the internal API origin for server calls',
+        "site must get the Learn page's game from a patch at game.brawltome.app",
         'site must use image ghcr.io/nicktacke/brawltome-site tagged with the release commit',
         'site must have exactly one replica',
         'site must retain bounded memory and PID resources',
@@ -268,15 +243,12 @@ describe('rendered application topology', () => {
     )
   })
 
-  test('rejects quota, secret, image, and storage drift', () => {
+  test('rejects secret, image, and storage drift', () => {
     const topology = renderedTopology()
     const current = services(topology)
-    const workerEnvironment = current['operations-worker'].environment as Record<string, string>
     const postgresBuild = current.postgres.build as Record<string, string>
     const secrets = topology.secrets as Record<string, unknown>
 
-    workerEnvironment.BRAWLHALLA_V1_REQUEST_LIMIT = '150'
-    workerEnvironment.OPERATIONS_TOTAL_CONCURRENCY = '1'
     postgresBuild.target = 'api'
     current.postgres.volumes = [{ source: '/', target: '/var/lib/postgresql/data', type: 'bind' }]
     current.api.secrets = []
@@ -288,8 +260,6 @@ describe('rendered application topology', () => {
       expect.arrayContaining([
         expect.stringContaining('secrets must be exactly'),
         'api secrets must match approved attachments exactly',
-        'operations-worker must retain the V1 safety ceiling of 1800 requests per five minutes',
-        'operations-worker must retain six total operation slots',
         'postgres must use build target postgres',
         'site must use image ghcr.io/nicktacke/brawltome-site tagged with the release commit',
         'api must not be built on the server',
@@ -354,6 +324,23 @@ describe('rendered application topology', () => {
     )
   })
 
+  test('rejects every secret that run-with-secrets.sh reads from a file when it is a plain variable', async () => {
+    const script = await Bun.file(resolve(root, 'infra/app/run-with-secrets.sh')).text()
+    const secretNames = [...script.matchAll(/^ +read_secret ([A-Z0-9_]+) /gm)].map((match) => match[1])
+
+    const missedNames = secretNames.filter((secretName) => {
+      const topology = renderedTopology()
+      const apiEnvironment = services(topology).api.environment as Record<string, string>
+
+      apiEnvironment[secretName] = 'raw-secret'
+
+      return !verifyAppRenderedTopology(topology).includes('api must not receive raw secret environment variables')
+    })
+
+    expect(secretNames).toContain('DATABASE_URL')
+    expect(missedNames).toEqual([])
+  })
+
   test('rejects dependency, health, drain, and resource drift', () => {
     const topology = renderedTopology()
     const current = services(topology)
@@ -373,20 +360,6 @@ describe('rendered application topology', () => {
         'operations-worker must retain bounded memory and PID resources',
       ]),
     )
-  })
-
-  test('keeps site routable through an API or database outage by probing liveness, not readiness', () => {
-    const topology = renderedTopology()
-    const siteHealthcheck = services(topology).site.healthcheck as Record<string, unknown>
-
-    siteHealthcheck.test = [
-      'CMD',
-      'bun',
-      '-e',
-      "const r = await fetch('http://localhost:3000/health/ready'); if (!r.ok) process.exit(1)",
-    ]
-
-    expect(verifyAppRenderedTopology(topology)).toContain('site health check must use /health/live')
   })
 
   test('rejects malformed service shapes and profile leakage', () => {

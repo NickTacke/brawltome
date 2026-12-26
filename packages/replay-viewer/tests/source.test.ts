@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { viewerTimeline } from '@brawltome/match-drawing/testing'
 import { askAgainInMs } from '../src/source/ask-again'
 import { frameMessageOf } from '../src/source/frame-message'
 import { playableOf } from '../src/source/playable'
@@ -8,7 +9,6 @@ import type { Ask, ReplaySource } from '../src/source/use-replay-source'
 import { poll } from '../src/source/use-replay-source'
 import type { Wait } from '../src/source/wait'
 import { waitAfter, waitingIdOf } from '../src/source/wait'
-import { viewerTimeline } from './fixture'
 
 const match = {
   mapName: 'Shadowscar Landing',
