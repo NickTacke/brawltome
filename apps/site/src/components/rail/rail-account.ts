@@ -4,6 +4,8 @@ export type RailPlayer = {
   brawlhallaId: number
   name: string | null
   legendNameKey: string | null
+  // worn last on that legend
+  lastSkinId: number | null
 }
 
 export type RailAccount =
@@ -25,8 +27,8 @@ export const signedOutRail: RailAccount = { kind: 'signedOut' }
 
 type SignedInParts = { account: SignedInAccount; verification: Verification; pins: PinnedPlayerRow[] }
 
-function toRailPlayer({ brawlhallaId, name, legendNameKey }: PinnedPlayerRow): RailPlayer {
-  return { brawlhallaId, name, legendNameKey }
+function toRailPlayer({ brawlhallaId, name, legendNameKey, lastSkinId }: PinnedPlayerRow): RailPlayer {
+  return { brawlhallaId, name, legendNameKey, lastSkinId }
 }
 
 export function toRailAccount({ account, verification, pins }: SignedInParts, pinLimit: number): SignedInRail {

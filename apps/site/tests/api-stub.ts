@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, mock, spyOn } from 'bun:test'
+import type { LastSkinsContract } from '@brawltome/contracts'
 import { siteTelemetry } from '../src/server/telemetry'
 
 export const apiUrl = 'http://api.test'
@@ -21,6 +22,14 @@ export function restoreSetting(name: string, value: string | undefined) {
   }
 }
 
+let lastSkins: LastSkinsContract['skins'] = []
+
+// what the read beside nearly every list of players answers. the stubs below answer it themselves and don't pass it on,
+// so a test only names the reads it is about
+export function stubLastSkins(skins: LastSkinsContract['skins']) {
+  lastSkins = skins
+}
+
 // points the api client at a fake api for each test in the file and restores it afterwards
 export function useApiSettings() {
   beforeEach(() => {
@@ -31,6 +40,7 @@ export function useApiSettings() {
 
   afterEach(() => {
     globalThis.fetch = originalFetch
+    lastSkins = []
     restoreSetting('INTERNAL_API_URL', originalApiUrl)
     restoreSetting('INTERNAL_API_SECRET', originalSecret)
     mock.restore()
@@ -50,6 +60,10 @@ export function stubCalls(answer: (call: StubCall) => StubAnswer): StubCall[] {
       method: init.method ?? 'GET',
       body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
       headers: new Headers(init.headers),
+    }
+
+    if (call.path.startsWith('/last-skins?')) {
+      return Response.json({ skins: lastSkins })
     }
 
     calls.push(call)

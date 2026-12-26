@@ -96,7 +96,7 @@ export function PlayerRow({ row, line, isLifted, onHighlight, isEditing = false,
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="flex w-8 shrink-0">{region !== 'all' && <LargeRegionFlag region={region} />}</span>
         <img
-          src={legendAvatarUrl(row.legendNameKey)}
+          src={legendAvatarUrl(row.legendNameKey, row.lastSkinId)}
           alt=""
           className="size-8 shrink-0 rounded-md bg-raised object-cover object-top"
           style={{

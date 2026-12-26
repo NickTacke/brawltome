@@ -10,6 +10,7 @@ import type { BoardRegion } from '../components/home/home-filters'
 import type { BoardEntry } from '../components/leaderboard/board-row'
 import type { BoardPage } from '../components/leaderboard/leaderboard-search'
 import { readApi } from './api'
+import { withLastSkins } from './last-skins'
 import { readOptional } from './optional-read'
 
 type LegendBoard = { legend: string; region: BoardRegion }
@@ -59,7 +60,7 @@ async function readLegendBoardRows(board: LegendBoard, page: number): Promise<Le
   const description = `load legend board page ${page} for ${board.legend} ${board.region}`
   const { players, standings } = await readApi(path, legendPlayersAnswerSchema, description)
 
-  return { entries: standings.map(boardEntryOf), totalRows: players }
+  return { entries: await withLastSkins(standings.map(boardEntryOf)), totalRows: players }
 }
 
 // the bars of every page are drawn on the scale of the first one, so they can be compared
@@ -83,5 +84,5 @@ export async function readLegendBoardFind(
   const path = `${legendPlayersPath(board)}/find?region=${board.region}&text=${encodeURIComponent(text)}`
   const standings = await readApi(path, legendPlayersFindSchema, 'find on legend board', options)
 
-  return standings.map(boardEntryOf)
+  return withLastSkins(standings.map(boardEntryOf))
 }

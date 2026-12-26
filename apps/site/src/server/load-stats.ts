@@ -1,9 +1,11 @@
-import type { BusiestHoursContract, DayClimbersContract, LegendPicksContract } from '@brawltome/contracts'
+import type { BusiestHoursContract, LegendPicksContract } from '@brawltome/contracts'
 import { busiestHoursSchema, dayClimbersSchema, ladderModes, legendPicksSchema } from '@brawltome/contracts'
+import type { RegionClimbers } from '../components/stats/biggest-climbers'
 import type { Ladders } from '../components/stats/stats-regions'
 import { readApi } from './api'
 import { cachedRead } from './cached-read'
 import { createLaddersLoader, statsCacheTimes } from './ladders'
+import { readLastSkins } from './last-skins'
 import { optionalRead } from './optional-read'
 
 export type StatsPageData = {
@@ -11,7 +13,21 @@ export type StatsPageData = {
   // each of these is one section, which stays away when its read failed
   legends: LegendPicksContract
   hours: BusiestHoursContract
-  climbers: DayClimbersContract | null
+  climbers: RegionClimbers[] | null
+}
+
+async function readClimbers(): Promise<RegionClimbers[]> {
+  const regions = await readApi('/climbers', dayClimbersSchema, 'load the climbers', optionalRead)
+  const climberIds = regions.flatMap(({ climbers }) => climbers.map(({ brawlhallaId }) => brawlhallaId))
+  const lastSkinOf = await readLastSkins(climberIds)
+
+  return regions.map((region) => ({
+    ...region,
+    climbers: region.climbers.map((climber) => ({
+      ...climber,
+      lastSkinId: lastSkinOf(climber.brawlhallaId, climber.bestLegendNameKey),
+    })),
+  }))
 }
 
 export function createStatsLoader(): () => Promise<StatsPageData> {
@@ -27,10 +43,7 @@ export function createStatsLoader(): () => Promise<StatsPageData> {
     statsCacheTimes,
   )
 
-  const loadClimbers = cachedRead(
-    () => readApi('/climbers', dayClimbersSchema, 'load the climbers', optionalRead),
-    statsCacheTimes,
-  )
+  const loadClimbers = cachedRead(readClimbers, statsCacheTimes)
 
   return async () => {
     const [ladders, legends, hours, climbers] = await Promise.all([

@@ -2,9 +2,10 @@ import type { LeaderboardIdentity } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
 import { LegendAvatar } from '../guild/LegendAvatar'
 import { PlayerLink } from '../guild/PlayerLink'
+import type { Dressed } from '../home/entry-players'
 import { entryPlayers } from '../home/entry-players'
 
-type Row = { identity: LeaderboardIdentity }
+type Row = Dressed<{ identity: LeaderboardIdentity }>
 
 export function rowKey(row: Row): string {
   return entryPlayers(row)
@@ -16,7 +17,11 @@ export function Avatars({ row }: { row: Row }) {
   return (
     <div className="flex shrink-0 gap-1">
       {entryPlayers(row).map((player) => (
-        <LegendAvatar key={`${player.brawlhallaId}:${player.name}`} legend={player.bestLegendNameKey ?? null} />
+        <LegendAvatar
+          key={`${player.brawlhallaId}:${player.name}`}
+          legend={player.bestLegendNameKey ?? null}
+          skinId={player.lastSkinId}
+        />
       ))}
     </div>
   )

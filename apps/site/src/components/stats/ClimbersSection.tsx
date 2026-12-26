@@ -1,11 +1,10 @@
-import type { DayClimbersContract } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import { fixEncoding } from '../../lib'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { formatChange } from '../queue/queue-format'
 import { regionOption } from '../regions'
 import { nameLinkStyle } from '../table-styles'
-import type { Climber } from './biggest-climbers'
+import type { Climber, RegionClimbers } from './biggest-climbers'
 import { biggestClimbers } from './biggest-climbers'
 import { StatsSection } from './StatsSection'
 import type { RegionChoice } from './stats-regions'
@@ -18,7 +17,7 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
   return (
     <li className="group relative flex h-12 items-center gap-3 border-b border-line/25 last:border-b-0">
       <img
-        src={legendAvatarUrl(climber.bestLegendNameKey)}
+        src={legendAvatarUrl(climber.bestLegendNameKey, climber.lastSkinId)}
         alt=""
         loading="lazy"
         className="size-9 shrink-0 rounded-md bg-raised object-cover object-top"
@@ -46,7 +45,7 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
   )
 }
 
-type ClimbersSectionProps = { climbers: DayClimbersContract; region: RegionChoice }
+type ClimbersSectionProps = { climbers: RegionClimbers[]; region: RegionChoice }
 
 export function ClimbersSection({ climbers: regions, region }: ClimbersSectionProps) {
   const climbers = biggestClimbers(regions, region, shownClimbers)

@@ -11,7 +11,16 @@ const loadedAt = '2026-12-26T12:00:00.000Z'
 const places = { allTime: 3, xp: 9, averageElo: 1234 }
 
 function summary(brawlhallaId: number, rating: number, overrides: Partial<MemberSummary> = {}): MemberSummary {
-  return { brawlhallaId, rating, wins: 30, games: 50, seenAt: loadedAt, mainLegend: null, ...overrides }
+  return {
+    brawlhallaId,
+    rating,
+    wins: 30,
+    games: 50,
+    seenAt: loadedAt,
+    mainLegend: null,
+    lastSkinId: null,
+    ...overrides,
+  }
 }
 
 function textOf(guild: GuildDetailContract, summaries: MemberSummary[] = []): string {

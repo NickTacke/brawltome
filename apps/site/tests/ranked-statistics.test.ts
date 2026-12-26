@@ -23,7 +23,16 @@ function daysAgo(days: number): string {
 }
 
 function summary(overrides: Partial<MemberSummary> = {}): MemberSummary {
-  return { brawlhallaId: 1, rating: 2000, wins: 6, games: 10, mainLegend: null, seenAt: daysAgo(1), ...overrides }
+  return {
+    brawlhallaId: 1,
+    rating: 2000,
+    wins: 6,
+    games: 10,
+    mainLegend: null,
+    lastSkinId: null,
+    seenAt: daysAgo(1),
+    ...overrides,
+  }
 }
 
 function member(brawlhallaId: number, elo: number | null): RankedMember {
@@ -33,6 +42,7 @@ function member(brawlhallaId: number, elo: number | null): RankedMember {
     displayName: `Player${brawlhallaId}`,
     roleGroup: 'member',
     mainLegend: null,
+    lastSkinId: null,
     elo,
   }
 }

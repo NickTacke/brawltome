@@ -1,3 +1,6 @@
+import { siteArtUrl } from '../site-art'
+import { crossoverPortraits } from './crossover-portraits'
+
 const unknownLegendUrl = '/images/legends/random.svg'
 const avatarDirectory = '/images/legends/avatars'
 
@@ -78,7 +81,14 @@ export const knownLegendKeys: ReadonlySet<string> = new Set([
   'zariel',
 ])
 
-export function legendAvatarUrl(legendKey: string | null): string {
+// with the skin a player wears, a crossover shows its own portrait. every other skin has none
+export function legendAvatarUrl(legendKey: string | null, skinId?: number | null): string {
+  const crossover = crossoverPortraits[skinId ?? 0]
+
+  if (crossover) {
+    return `${siteArtUrl}/crossovers/${crossover}`
+  }
+
   if (legendKey === null || !knownLegendKeys.has(legendKey)) {
     return unknownLegendUrl
   }

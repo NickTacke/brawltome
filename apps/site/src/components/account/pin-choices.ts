@@ -1,4 +1,4 @@
-import type { DiscoveryPlayerHitContract } from '@brawltome/contracts'
+import type { FoundPlayer } from '../../server/load-search'
 import { typedPlayerId } from '../search/search-keys'
 import type { PinnedPlayerRow } from './account-model'
 
@@ -6,7 +6,7 @@ import type { PinnedPlayerRow } from './account-model'
 export type PinChoiceState = 'open' | 'pinned' | 'own'
 
 // hit is null for a typed id the search doesn't know, which can be pinned all the same
-export type PinChoice = { brawlhallaId: number; hit: DiscoveryPlayerHitContract | null; state: PinChoiceState }
+export type PinChoice = { brawlhallaId: number; hit: FoundPlayer | null; state: PinChoiceState }
 
 export type Taken = { pinnedIds: ReadonlySet<number>; ownId: number | null }
 
@@ -21,7 +21,7 @@ function stateOf(brawlhallaId: number, { pinnedIds, ownId }: Taken): PinChoiceSt
 }
 
 // the first found players, and a typed id among them or on its own
-export function pinChoices(players: DiscoveryPlayerHitContract[], query: string, taken: Taken): PinChoice[] {
+export function pinChoices(players: FoundPlayer[], query: string, taken: Taken): PinChoice[] {
   const found = players.slice(0, mostChoices).map((hit): PinChoice => {
     return { brawlhallaId: hit.brawlhallaId, hit, state: stateOf(hit.brawlhallaId, taken) }
   })
@@ -49,6 +49,7 @@ export function arrivingRow({ brawlhallaId, hit }: PinChoice): PinnedPlayerRow {
     brawlhallaId,
     name: hit?.name ?? null,
     legendNameKey: hit?.bestLegendNameKey ?? null,
+    lastSkinId: hit?.lastSkinId ?? null,
     region: hit?.region ?? null,
     tier: null,
     rating: hit?.rating ?? null,

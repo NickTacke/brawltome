@@ -159,7 +159,7 @@ function LeaderboardRow({ member, place }: { member: RatedMember; place: number 
       className={`group relative flex h-[2.625rem] items-center gap-3 border-b border-line/25 text-sm last:border-b-0 ${heightRule}`}
     >
       <span className={`w-3 shrink-0 numeric ${placeColours[place] ?? 'text-soft'}`}>{place}</span>
-      <LegendAvatar legend={member.mainLegend} />
+      <LegendAvatar legend={member.mainLegend} skinId={member.lastSkinId} />
       <PlayerLink
         playerId={member.brawlhallaId}
         className="min-w-0 flex-1 truncate font-semibold text-strong transition-colors group-hover:text-primary after:absolute after:inset-0"

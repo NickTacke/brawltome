@@ -16,6 +16,7 @@ import type { AccountPage, ApiState, PlayerFacts } from '../components/account/a
 import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
+import { readLastSkins } from './last-skins'
 import { optionalRead, readOptional } from './optional-read'
 import { readManyPlayers } from './read-players'
 import { readSeasonStarts } from './season-starts'
@@ -80,9 +81,10 @@ async function readRankedProfiles(brawlhallaIds: number[]): Promise<RankedById> 
 
 // the facts only decorate a row, so a pin whose player can't be read still shows
 async function readFactsById(brawlhallaIds: number[]): Promise<Map<number, PlayerFacts>> {
-  const [{ players }, rankedById] = await Promise.all([
+  const [{ players }, rankedById, lastSkinOf] = await Promise.all([
     readManyPlayers(brawlhallaIds, 'load pinned players'),
     readRankedProfiles(brawlhallaIds),
+    readLastSkins(brawlhallaIds),
   ])
 
   const playerById = new Map(players.map((player) => [player.brawlhallaId, player]))
@@ -94,6 +96,7 @@ async function readFactsById(brawlhallaIds: number[]): Promise<Map<number, Playe
       const facts = {
         name: player?.name ?? null,
         mainLegendKey: player ? mainLegendKey(player) : null,
+        lastSkinOf: (legendKey: string | null) => lastSkinOf(brawlhallaId, legendKey),
         ranked: rankedById.get(brawlhallaId) ?? null,
       }
 

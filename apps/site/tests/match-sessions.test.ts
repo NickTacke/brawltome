@@ -231,17 +231,22 @@ describe('sittings in everyone’s matches', () => {
     expect(sittings[0]?.players.map((player) => player.brawlhallaId)).toEqual([10])
   })
 
-  test('a sitting shows the legend its player was on most, the latest of two played as often', () => {
-    const on = (id: string, minutesIn: number, legendKey: string) =>
+  test('a sitting shows the legend its player was on most, in the skin they wore last on it', () => {
+    const on = (id: string, minutesIn: number, legendKey: string, skinId: number | null = null) =>
       matchOf(id, afterNoon(minutesIn), [
-        playerOf(1, 1, true, { brawlhallaId: 10, legendKey }),
+        playerOf(1, 1, true, { brawlhallaId: 10, legendKey, skinId }),
         playerOf(2, 2, false, { brawlhallaId: minutesIn }),
       ])
 
-    const shown = (matches: ListMatch[]) => sittingsOf(matches, false)[0]?.players.map((player) => player.mostPlayedKey)
+    const shown = (matches: ListMatch[]) => {
+      const mostPlayed = sittingsOf(matches, false)[0]?.players[0]?.mostPlayed
 
-    expect(shown([on('c', 30, 'nix'), on('b', 20, 'kor'), on('a', 10, 'kor')])).toEqual(['kor'])
-    expect(shown([on('b', 20, 'nix'), on('a', 10, 'kor')])).toEqual(['nix'])
+      return [mostPlayed?.legendKey, mostPlayed?.skinId]
+    }
+
+    expect(shown([on('c', 30, 'nix', 9), on('b', 20, 'kor', 351), on('a', 10, 'kor', 352)])).toEqual(['kor', 351])
+    // the latest of two played as often
+    expect(shown([on('b', 20, 'nix'), on('a', 10, 'kor')])).toEqual(['nix', null])
   })
 
   test('a long break ends a sitting', () => {

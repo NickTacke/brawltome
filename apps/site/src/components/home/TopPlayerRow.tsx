@@ -1,6 +1,6 @@
-import type { LeaderboardEntry } from '@brawltome/contracts'
 import { useState } from 'react'
 import { rowHeightStyle } from '../leaderboard/board-columns'
+import type { BoardEntry } from '../leaderboard/board-row'
 import { DayElo } from '../leaderboard/row/DayElo'
 import { DayMove } from '../leaderboard/row/DayMove'
 import { PhoneElo } from '../leaderboard/row/PhoneElo'
@@ -13,7 +13,7 @@ import { recordColumnStyle, topPlayersGridStyle, winRateColumnStyle } from './to
 
 const statStyle = 'text-right numeric text-sm whitespace-nowrap'
 
-export function TopPlayerRow({ entry, isRegionShown }: { entry: LeaderboardEntry; isRegionShown: boolean }) {
+export function TopPlayerRow({ entry, isRegionShown }: { entry: BoardEntry; isRegionShown: boolean }) {
   const [isDayShown, setIsDayShown] = useState(false)
   const heightStyle = rowHeightStyle(entryPlayers(entry).length)
 

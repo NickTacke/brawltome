@@ -1,10 +1,10 @@
-import type { DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
+import type { FoundPlayer } from '../../server/load-search'
 import { keepFieldFocus } from './keep-field-focus'
 import { PlayerHit } from './PlayerHit'
 import { activeResultRowStyle, resultRowStyle } from './search-styles'
 
-type PlayerResultProps = { player: DiscoveryPlayerHitContract; query: string; isActive: boolean; onOpen: () => void }
+type PlayerResultProps = { player: FoundPlayer; query: string; isActive: boolean; onOpen: () => void }
 
 export function PlayerResult({ player, query, isActive, onOpen }: PlayerResultProps) {
   return (

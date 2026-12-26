@@ -35,6 +35,7 @@ function renderPlayer(guild: PlayerData['clan']): string {
     aliases: [],
     clan: guild,
     bestLegendNameKey: null,
+    lastSkinId: null,
     currentSeason: null,
     career: null,
     esports: null,

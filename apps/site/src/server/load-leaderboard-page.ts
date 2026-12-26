@@ -1,7 +1,9 @@
 import { leaderboardOutputSchema } from '@brawltome/contracts'
 import type { BoardMode, BoardRegion } from '../components/home/home-filters'
+import type { BoardEntry } from '../components/leaderboard/board-row'
 import type { BoardPage } from '../components/leaderboard/leaderboard-search'
 import { readApi } from './api'
+import { withLastSkins } from './last-skins'
 import { readOptional } from './optional-read'
 
 export type LeaderboardQuery = { mode: BoardMode; region: BoardRegion; page: number }
@@ -15,9 +17,10 @@ async function readLeaderboardPage({ mode, region, page }: LeaderboardQuery): Pr
     return { entries: [], totalRows: 0, pageSize: board.pageSize, highGames: 0 }
   }
 
-  const { entries, totalRows, pageSize, highGames = 0 } = board
+  const { totalRows, pageSize, highGames = 0 } = board
+  const entries: BoardEntry[] = board.entries
 
-  return { entries, totalRows, pageSize, highGames }
+  return { entries: await withLastSkins(entries), totalRows, pageSize, highGames }
 }
 
 // null on a failed read, so the page still shows its filters

@@ -49,7 +49,7 @@ export function PlayerPanel({ player, mostDamage, size, teamSize }: PlayerPanelP
       className={`relative flex overflow-hidden rounded-xl ${panelGround} ${look.panel}`}
     >
       <img
-        src={legendAvatarUrl(summary.legendKey)}
+        src={legendAvatarUrl(summary.legendKey, summary.skinId)}
         alt=""
         className={`flex-none rounded-lg bg-raised/70 object-cover object-top max-sm:absolute max-sm:top-2.5 max-sm:left-2.5 max-sm:size-13 sm:h-full ${look.face}`}
       />

@@ -19,7 +19,8 @@ export async function readPlayer(brawlhallaId: number, description: string): Pro
   }
 }
 
-function batchesOf(brawlhallaIds: number[]): number[][] {
+// as many as one request may ask for
+export function inBatches(brawlhallaIds: number[]): number[][] {
   const batches: number[][] = []
 
   for (let start = 0; start < brawlhallaIds.length; start += MAX_PLAYERS_PER_REQUEST) {
@@ -40,7 +41,7 @@ export async function readManyPlayers(brawlhallaIds: number[], description: stri
   const readBatch = (ids: number[]) =>
     readOptional(() => readApi(`/players?ids=${ids.join(',')}`, playersAnswerSchema, description, optionalRead), null)
 
-  const answers = await Promise.all(batchesOf(brawlhallaIds).map(readBatch))
+  const answers = await Promise.all(inBatches(brawlhallaIds).map(readBatch))
 
   return {
     players: answers.flatMap((answer) => answer?.players ?? []),

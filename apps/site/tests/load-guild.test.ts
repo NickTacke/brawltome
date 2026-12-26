@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 import { loadGuild } from '../src/server/load-guild'
 import type { StubAnswer, StubCall } from './api-stub'
-import { stubCalls, useApiSettings } from './api-stub'
+import { stubCalls, stubLastSkins, useApiSettings } from './api-stub'
 import { guildDetail, guildMember } from './guild-fixtures'
 import { publicPlayer, rankedWith } from './player-answer'
 
@@ -37,7 +37,7 @@ describe('loadGuild', () => {
     await loadGuild(42)
 
     expect(timeoutSpy.mock.calls.map(([timeoutMs]) => timeoutMs).sort((left, right) => left - right)).toEqual([
-      3_000, 10_000,
+      1_000, 3_000, 10_000,
     ])
   })
 
@@ -80,7 +80,9 @@ describe('loadGuild', () => {
     expect(calls.map(({ path }) => path)).toEqual(['/guilds/42'])
   })
 
-  test('has the 1v1 numbers and the main legend of each member', async () => {
+  test('has the 1v1 numbers and the main legend of each member, with the skin they wore last', async () => {
+    stubLastSkins([{ brawlhallaId: 1, legendKey: 'bodvar', skinId: 351 }])
+
     const newcomer = publicPlayer(2, { name: null, mainLegend: null, ranked: rankedWith(null) })
 
     stubCalls((call) =>
@@ -90,8 +92,16 @@ describe('loadGuild', () => {
     )
 
     expect((await loadGuild(42))?.summaries).toEqual([
-      { brawlhallaId: 1, rating: 2000, wins: 1, games: 2, seenAt: '2026-11-01T12:00:00.000Z', mainLegend: 'bodvar' },
-      { brawlhallaId: 2, rating: null, wins: 0, games: 0, seenAt: null, mainLegend: null },
+      {
+        brawlhallaId: 1,
+        rating: 2000,
+        wins: 1,
+        games: 2,
+        seenAt: '2026-11-01T12:00:00.000Z',
+        mainLegend: 'bodvar',
+        lastSkinId: 351,
+      },
+      { brawlhallaId: 2, rating: null, wins: 0, games: 0, seenAt: null, mainLegend: null, lastSkinId: null },
     ])
   })
 

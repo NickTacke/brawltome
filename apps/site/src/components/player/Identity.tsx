@@ -80,13 +80,6 @@ export function NameDetails({ aliases, region, playerId }: NameDetailsProps) {
   )
 }
 
-function mainLegendKey(player: PlayerData): string | null {
-  const legends = player.career?.snapshot?.legends ?? []
-  const [mostPlayed] = [...legends].sort((left, right) => right.xp - left.xp)
-
-  return mostPlayed?.legendNameKey ?? player.bestLegendNameKey
-}
-
 function PlaytimeAndFreshness({ player, loadedAt, refresh }: IdentityProps) {
   const matchTime = player.career?.snapshot?.combat.matchTime
   const lastUpdate = player.currentSeason?.lastSuccessAt ?? player.career?.lastSuccessAt
@@ -131,7 +124,7 @@ export function Identity({ player, loadedAt, refresh }: IdentityProps) {
   return (
     <div className="flex items-center gap-4">
       <img
-        src={legendAvatarUrl(mainLegendKey(player))}
+        src={legendAvatarUrl(player.bestLegendNameKey, player.lastSkinId)}
         alt=""
         className="size-24 shrink-0 rounded-xl bg-raised object-cover object-top 2xl:size-28"
       />

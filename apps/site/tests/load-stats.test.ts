@@ -2,7 +2,7 @@ import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { ladderModes, leaderboardRegions } from '@brawltome/contracts'
 import { createStatsLoader } from '../src/server/load-stats'
 import type { StubAnswer } from './api-stub'
-import { apiUrl, stubFetch, useApiSettings } from './api-stub'
+import { apiUrl, stubFetch, stubLastSkins, useApiSettings } from './api-stub'
 import {
   climberOf,
   climbersIn,
@@ -26,7 +26,9 @@ const ladders = laddersOf(
 
 const legends = seasonOf([legendOf('teros')])
 const hours = hoursOf(['EU'])
-const climbers = [climbersIn('EU', [climberOf(1, 100)])]
+const climber = climberOf(1, 100)
+const climbers = [climbersIn('EU', [climber])]
+const dressedClimbers = [{ ...climbers[0], climbers: [{ ...climber, lastSkinId: 351 }] }]
 
 const answers: Record<string, unknown> = {
   '/ladders/1v1': ladderAnswerOf('1v1', oneVsOne),
@@ -38,6 +40,8 @@ const answers: Record<string, unknown> = {
 }
 
 function answerWith(changes: Record<string, StubAnswer> = {}) {
+  stubLastSkins([{ brawlhallaId: 1, legendKey: climber.bestLegendNameKey ?? '', skinId: 351 }])
+
   return stubFetch((url) => {
     const path = url.replace(`${apiUrl}/v1`, '')
 
@@ -52,7 +56,7 @@ describe('loadStats', () => {
     const urls = answerWith()
     const load = createStatsLoader()
 
-    expect(await load()).toEqual({ ladders, legends, hours, climbers })
+    expect(await load()).toEqual({ ladders, legends, hours, climbers: dressedClimbers })
 
     await load()
 
@@ -66,7 +70,7 @@ describe('loadStats', () => {
   ])('leaves a section out when %s fails', async (path, section) => {
     answerWith({ [path]: { status: 500, body: {} } })
 
-    expect(await createStatsLoader()()).toEqual({ ladders, legends, hours, climbers, [section]: null })
+    expect(await createStatsLoader()()).toEqual({ ladders, legends, hours, climbers: dressedClimbers, [section]: null })
   })
 
   test('leaves a failing section alone for half a minute', async () => {
@@ -100,9 +104,10 @@ describe('loadStats', () => {
 
     const limits = timeout.mock.calls.map(([timeoutMs]) => timeoutMs).toSorted((a, b) => a - b)
 
-    expect(limits.slice(0, 3)).toEqual([3_000, 3_000, 3_000])
-    expect(limits).toHaveLength(6)
-    expect(limits[3]).toBeGreaterThan(3_000)
+    // the first is for the skins of the climbers
+    expect(limits.slice(0, 4)).toEqual([1_000, 3_000, 3_000, 3_000])
+    expect(limits).toHaveLength(7)
+    expect(limits[4]).toBeGreaterThan(3_000)
   })
 
   test('has no page without the ladders', async () => {

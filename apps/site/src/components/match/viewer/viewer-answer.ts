@@ -36,7 +36,7 @@ export function viewerMatchOf(insights: MatchInsights, kind: MatchKind): ReplayM
       name: player.name,
       legendDisplayName: player.legendName,
       // the corner shows the legends as the rest of the page does, not each player's own head
-      portraitUrl: legendAvatarUrl(player.legendKey),
+      portraitUrl: legendAvatarUrl(player.legendKey, player.skinId),
       score: player.score,
     })),
     map: mapOf(kind.mapFileUrl),

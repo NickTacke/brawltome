@@ -76,7 +76,7 @@ export function SeasonEndMarks({ lines, plotHeightRem, onHighlight }: SeasonEndM
         >
           <PlayerLink playerId={player.brawlhallaId} className="block rounded-sm">
             <img
-              src={legendAvatarUrl(player.legendNameKey)}
+              src={legendAvatarUrl(player.legendNameKey, player.lastSkinId)}
               alt={playerLabel(player)}
               className="rounded-sm bg-raised object-cover object-top"
               style={{

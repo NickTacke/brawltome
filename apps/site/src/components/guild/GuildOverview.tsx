@@ -79,7 +79,11 @@ function PodiumStep({ member, place }: { member: RankedMember; place: number }) 
   return (
     <div className="group relative flex min-w-0 flex-col items-center text-center">
       <div className={`overflow-hidden rounded-lg bg-raised ring-2 ${podiumRings[place]} ${avatarSize}`}>
-        <img src={legendAvatarUrl(member.mainLegend)} alt="" className="size-full object-cover object-top" />
+        <img
+          src={legendAvatarUrl(member.mainLegend, member.lastSkinId)}
+          alt=""
+          className="size-full object-cover object-top"
+        />
       </div>
       <PlayerLink
         playerId={member.brawlhallaId}

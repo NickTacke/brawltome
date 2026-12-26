@@ -82,7 +82,7 @@ function LinkedPlayer({ player, standing, onHighlight }: LinkedPlayerProps) {
       onBlur={() => onHighlight(null)}
     >
       <div className="group relative flex min-w-0 items-center gap-5">
-        <img src={legendAvatarUrl(player.legendNameKey)} alt="" className={portraitStyle} />
+        <img src={legendAvatarUrl(player.legendNameKey, player.lastSkinId)} alt="" className={portraitStyle} />
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-3">
             <PlayerLink

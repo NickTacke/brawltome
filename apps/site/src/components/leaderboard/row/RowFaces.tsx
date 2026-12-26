@@ -6,7 +6,7 @@ import { aboveRowLinkStyle } from '../../table-styles'
 export function RowFaces({ players }: { players: EntryPlayer[] }) {
   return (
     <span className="flex shrink-0 gap-1">
-      {players.map(({ brawlhallaId, name, bestLegendNameKey }, index) => (
+      {players.map(({ brawlhallaId, name, bestLegendNameKey, lastSkinId }, index) => (
         // the name beside it is the same link, once is enough for a keyboard and a screen reader
         <Link
           key={`${brawlhallaId}-${name}`}
@@ -17,7 +17,7 @@ export function RowFaces({ players }: { players: EntryPlayer[] }) {
           className={`flex size-10 overflow-hidden rounded-md bg-raised md:size-9 ${index > 0 ? aboveRowLinkStyle : ''}`}
         >
           <img
-            src={legendAvatarUrl(bestLegendNameKey ?? null)}
+            src={legendAvatarUrl(bestLegendNameKey ?? null, lastSkinId)}
             alt=""
             loading="lazy"
             className="size-full object-cover object-top"

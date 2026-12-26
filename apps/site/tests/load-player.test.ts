@@ -50,6 +50,7 @@ const ranked = {
 
 const esportsPath = '/players/7/esports'
 const historyPath = '/players/7/history?season=43'
+const skinsPath = '/last-skins?ids=7'
 const matchesPath = '/players/7/matches?limit=50'
 const placesPath = '/players/7/legend-places'
 const esportsProfile = { earnings: 1200, rankings: [], results: [] }
@@ -88,6 +89,7 @@ function healthyAnswers(): Answers {
     [historyPath]: { status: 200, body: { season: 43, ladders } },
     [matchesPath]: { status: 200, body: { matches: [], nextCursor: null } },
     [placesPath]: { status: 200, body: { season: 43, seasonStartedAt: observedAt, places: [adaPlace] } },
+    [skinsPath]: { status: 200, body: { skins: [{ brawlhallaId: 7, legendKey: 'nix', skinId: 351 }] } },
   }
 }
 
@@ -106,6 +108,38 @@ function stubApi(answers: Answers): string[] {
   globalThis.fetch = mock(stub) as unknown as typeof fetch
 
   return paths
+}
+
+const damage = { damage: '0', kos: 0 }
+
+function careerLegend(legendNameKey: string, xp: number) {
+  const played = { level: 0, xpPercentage: 0, games: 0, wins: 0, matchTime: 0 }
+  const fights = { kos: 0, falls: 0, suicides: 0, teamKos: 0, damageDealt: '0', damageTaken: '0' }
+  const weapon = { ...damage, heldTime: 0 }
+  const damages = { unarmed: damage, thrownItem: damage, gadgets: damage, weaponOne: weapon, weaponTwo: weapon }
+
+  return { legendId: 3, legendNameKey, xp, ...played, ...fights, ...damages }
+}
+
+function careerOf(xpByLegend: Record<string, number>) {
+  const gadgetDamage = { damageBomb: '0', damageMine: '0', damageSpikeball: '0', damageSidekick: '0' }
+  const gadgetKos = { bombKos: 0, mineKos: 0, spikeballKos: 0, sidekickKos: 0, snowballKos: 0, snowballHits: 0 }
+
+  return {
+    brawlhallaId: 7,
+    checkedAt: observedAt,
+    lastSuccessAt: observedAt,
+    snapshotSource: 'v0-player-snapshot',
+    freshness: 'fresh',
+    freshForSeconds: 43_200,
+    snapshot: {
+      guild: null,
+      account: { xp: 0, level: 0, xpPercentage: 0 },
+      combat: { games: 0, wins: 0, matchTime: 0, ...gadgetDamage, ...gadgetKos },
+      legends: Object.entries(xpByLegend).map(([key, xp]) => careerLegend(key, xp)),
+      weapons: [],
+    },
+  }
 }
 
 // answers every path but silentPath, which hangs until the caller stops waiting
@@ -203,6 +237,12 @@ describe('loadPlayer', () => {
     expect(page?.player).toMatchObject({ brawlhallaId: 7, name: 'Seven', aliases: ['Old Seven'], clan })
     expect(page?.player.bestLegendNameKey).toBe('bodvar')
     expect(page?.seasonStarts).toEqual(seasons)
+  })
+
+  test('shows the legend with the most XP of their career, in the skin they wore last on it', async () => {
+    stubApi({ ...healthyAnswers(), '/players/7/career': { status: 200, body: careerOf({ bodvar: 10, nix: 20 }) } })
+
+    expect((await loadPlayer(7))?.player).toMatchObject({ bestLegendNameKey: 'nix', lastSkinId: 351 })
   })
 
   test('returns null for a player we never saw, which is no error', async () => {

@@ -82,6 +82,10 @@ function healthyAnswers(): Record<string, Answer> {
     'GET /players/7/ranked': { status: 200, body: ranked(7, 2000) },
     'GET /players/8/ranked': { status: 200, body: null },
     'GET /players/9/ranked': { status: 200, body: ranked(9, 1500) },
+    'GET /last-skins?ids=7,9,8': {
+      status: 200,
+      body: { skins: [{ brawlhallaId: 9, legendKey: 'bodvar', skinId: 351 }] },
+    },
   }
 }
 
@@ -187,6 +191,7 @@ describe('loadAccount for a signed in visitor', () => {
       brawlhallaId: 9,
       name: 'Nine',
       legendNameKey: 'bodvar',
+      lastSkinId: 351,
       region: 'EU',
       tier: 'Diamond',
       rating: 1500,
@@ -316,10 +321,10 @@ describe('loadRailAccount', () => {
       kind: 'signedIn',
       displayName: 'Ada',
       avatarUrl: account.avatarUrl,
-      verifiedPlayer: { brawlhallaId: 7, name: 'Seven', legendNameKey: 'bodvar' },
+      verifiedPlayer: { brawlhallaId: 7, name: 'Seven', legendNameKey: 'bodvar', lastSkinId: null },
       pins: [
-        { brawlhallaId: 9, name: 'Nine', legendNameKey: 'bodvar' },
-        { brawlhallaId: 8, name: 'Eight', legendNameKey: null },
+        { brawlhallaId: 9, name: 'Nine', legendNameKey: 'bodvar', lastSkinId: 351 },
+        { brawlhallaId: 8, name: 'Eight', legendNameKey: null, lastSkinId: null },
       ],
       pinLimit: 20,
     })

@@ -17,6 +17,7 @@ const page: PlayerPageData = {
     aliases: [],
     clan: null,
     bestLegendNameKey: null,
+    lastSkinId: null,
     currentSeason: null,
     career: null,
     esports: null,

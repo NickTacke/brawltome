@@ -12,6 +12,7 @@ const player = (brawlhallaId: number, name: string | null): RailPlayer => ({
   brawlhallaId,
   name,
   legendNameKey: 'bodvar',
+  lastSkinId: null,
 })
 
 const signedIn: RailAccount = {

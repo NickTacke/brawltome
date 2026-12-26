@@ -1,7 +1,5 @@
 import type { CSSProperties } from 'react'
-
-// pictures the site shows outside a match are on the art host, named by what is in them
-const siteArt = 'https://art.brawltome.app/site'
+import { siteArtUrl } from '../site-art'
 
 // a pose from one of the game's emotes, drawn from its files. sizes are in em, at the size shown on a wide screen.
 // the shift moves a pose to the right, for one whose weight isn't in the middle of its file
@@ -29,7 +27,7 @@ export function EmotePicture({ name }: { name: EmoteName }) {
   const { file, width, height, shift } = emotes[name]
 
   const box = {
-    backgroundImage: `url(${siteArt}/${file})`,
+    backgroundImage: `url(${siteArtUrl}/${file})`,
     width: `${width}em`,
     height: `${height}em`,
     translate: `${shift}em`,
