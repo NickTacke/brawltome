@@ -34,7 +34,7 @@ function Said({ player, colour, children }: SaidProps) {
     <span className="flex h-full min-w-0 gap-[0.045em] overflow-hidden rounded-[0.15em]">
       {player ? (
         <img
-          src={legendAvatarUrl(player.legendKey)}
+          src={legendAvatarUrl(player.legendKey, player.skinId)}
           alt={player.name}
           className="aspect-square h-full flex-none border-[0.055em] bg-raised object-cover object-top"
           style={{ borderColor: colour }}
