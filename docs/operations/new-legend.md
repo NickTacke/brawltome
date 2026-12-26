@@ -48,13 +48,29 @@ are dropped while the rest of the profile refreshes as usual. How to make a keye
 - Add the key to `knownLegendKeys` in `apps/site/src/components/guild/legend-avatar-url.ts`.
   `apps/site/tests/legend-avatar-url.test.ts` fails when a key has no file or a file has no key.
 
-The portraits are in the game's `UI_Icons.swf`, in two sprites: `a_PortraitIconAnimations` has square tiles and
-`a_PortraitIconAnimationsMTL` has the art cut at an angle. Each frame has a label with the legend's `HeroName` (the
-internal name in `HeroTypes`, not the display name), so find the frame by its label. Frame numbers start at 0 in
-brawlhalla-anims and at 1 in JPEXS. The newest avatar is the square tile rendered at 964 px; the older ones are
-smaller and match neither sprite exactly.
+The portraits are in the game's `UI_Icons.swf`: `a_Roster_Pose_<name>M`, with the legend's `HeroName` (the internal
+name in `HeroTypes`, not the display name). `scripts/crossover-portraits.ts` in brawlhalla-anims draws those of the
+crossovers in the frame our avatars have, see below.
 
-## 4. Check it
+## 4. Add new crossovers
+
+A player who wears a crossover shows its portrait in place of their legend's: in a match the one they played, anywhere
+else the one they wore last on that legend. Until these steps are done, a new crossover shows its legend. Other skins
+have no portrait here, epic ones included, because few of those still show who the legend is.
+
+A patch can bring crossovers without a new legend. In brawlhalla-anims, on the machine with the game files:
+
+```bash
+node scripts/crossover-portraits.ts <game folder> out/portraits
+```
+
+- Upload the pictures in `out/portraits/crossovers` to `site/crossovers/` in the art bucket, as `image/webp` with
+  `cache-control: public, max-age=31536000, immutable`. A name has a hash of its picture, so a file that is there
+  already is the same one: never overwrite or delete any.
+- Then put `out/portraits/crossover-portraits.ts` over
+  `apps/site/src/components/guild/crossover-portraits.ts`. The site only shows what that table names, so upload first.
+
+## 5. Check it
 
 ```bash
 bun run lint && bun run typecheck && bun test packages/game-data apps/site/tests/legend-avatar-url.test.ts
