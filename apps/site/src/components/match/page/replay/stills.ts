@@ -10,9 +10,16 @@ type Stills = {
   canDraw: boolean
   // a picture drawn before the match's own art was there is drawn again once it is
   artState: ArtState
+  // counts the changes of what the viewer draws over the match, as the pictures that follow it are drawn again then
+  looksChanged: number
 }
 
-export const StillsContext = createContext<Stills>({ viewer: null, canDraw: true, artState: 'loading' })
+export const StillsContext = createContext<Stills>({
+  viewer: null,
+  canDraw: true,
+  artState: 'loading',
+  looksChanged: 0,
+})
 
 // art a picture needs is asked for when it is first drawn, and arrives a little later
 export const REDRAW_EVERY_MS = 300

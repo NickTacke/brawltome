@@ -44,6 +44,8 @@ type MatchStageProps = {
   momentLink: ReplayViewerProps['momentLink']
   onArtStateChange: ReplayViewerProps['onArtStateChange']
   onRetry: ReplayViewerProps['onRetry']
+  // what is drawn over the match was switched on or off. keep it the same between renders
+  onLooksChange: () => void
   // the seek line. keep it the same between renders
   timeline: ReactElement
 }
@@ -52,7 +54,7 @@ type MatchStageProps = {
 const gameOverlays = { names: true, knockouts: true, shake: true, sidekicks: true }
 
 // the moves, damage and knockback the page draws over the match. off until someone wants them
-const liveSwitch = { label: 'Moves and knockback' }
+const liveSwitchLabel = 'Moves and knockback'
 
 // the replay with the match's hits and KOs drawn over it
 export function MatchStage({
@@ -69,6 +71,7 @@ export function MatchStage({
   momentLink,
   onArtStateChange,
   onRetry,
+  onLooksChange,
   timeline,
 }: MatchStageProps) {
   // the viewer keeps one set of callbacks, so the page drawing again never draws it again
@@ -92,6 +95,8 @@ export function MatchStage({
     [replay],
   )
 
+  const liveSwitch = useMemo(() => ({ label: liveSwitchLabel, onChange: onLooksChange }), [onLooksChange])
+
   return (
     <Viewer
       ref={ref}
@@ -102,6 +107,7 @@ export function MatchStage({
       defaultOverlays={gameOverlays}
       drawOverlay={drawOverlay}
       overlaySwitch={liveSwitch}
+      onOverlaysChange={onLooksChange}
       onStepChange={followStep}
       onArtStateChange={onArtStateChange}
       onRetry={onRetry}

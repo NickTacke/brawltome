@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { formatDamage } from '../../match-format'
 import { walkMarks } from '../clips/clip-marks'
@@ -7,9 +7,9 @@ import type { MatchReplay } from '../replay/match-replay'
 import { pageSides } from '../stats/page-sides'
 import { useIsWide } from '../use-is-wide'
 import { CountedMoves, FindingCount, FindingHead, GroupTitle, KoAt, spokenFinding } from './FindingHead'
+import { FindingPane } from './FindingPane'
 import type { Finding } from './finding'
 import { holdPlace, isPushedUp, showStart } from './hold-place'
-import { MomentCard } from './MomentCard'
 import { captionOf } from './moment-caption'
 import { useMomentClips } from './use-moment-clips'
 
@@ -29,6 +29,11 @@ type TimesProps = {
 function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesProps) {
   const { shown, clips } = useMomentClips(story, finding.moments)
 
+  const times = useMemo(
+    () => shown.map(({ moment, clip }) => ({ moment, clip, caption: captionOf(finding.caption, story, moment) })),
+    [shown, finding, story],
+  )
+
   return (
     <section
       aria-label={spokenFinding(finding)}
@@ -37,23 +42,13 @@ function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesPr
     >
       <div role="toolbar" tabIndex={-1} aria-label={finding.title} onKeyDown={walkMarks} className="outline-none">
         <FindingHead finding={finding} slot={slot} clips={clips} isTitled={isTitled} />
-        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 max-lg:-mx-4 max-lg:mt-1.5 max-lg:-mb-1.5 max-lg:flex max-lg:snap-x max-lg:scroll-px-4 max-lg:gap-3 max-lg:overflow-x-auto max-lg:px-4 max-lg:py-1.5 xl:grid-cols-3 2xl:grid-cols-4">
-          {shown.map(({ moment }, index) => (
-            <MomentCard
-              key={moment.key}
-              moment={moment}
-              clips={clips}
-              index={index}
-              caption={captionOf(finding.caption, story, moment)}
-              replay={replay}
-              isAlone={shown.length === 1}
-            />
-          ))}
-        </div>
+        <FindingPane times={times} clips={clips} story={story} replay={replay} />
       </div>
     </section>
   )
 }
+
+const columns = 'lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]'
 
 type LineProps = { finding: Finding; slot: number; isPicked: boolean; onPick: (line: HTMLElement) => void }
 
@@ -136,7 +131,7 @@ export function FindingBoard({ groups, slot, story, replay }: FindingBoardProps)
   return (
     <div
       ref={boardRef}
-      className={`grid items-start gap-x-8 pt-8 pb-9 max-lg:pt-6 max-lg:pb-7 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] ${pageSides}`}
+      className={`grid items-start gap-x-8 pt-8 pb-9 max-lg:pt-6 max-lg:pb-7 ${columns} ${pageSides}`}
     >
       <div ref={linesRef} className="grid min-w-0 gap-y-8 lg:sticky lg:top-16">
         {groups.map(({ id, title, summary, findings, empty }) => (

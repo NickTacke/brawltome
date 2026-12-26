@@ -119,7 +119,7 @@ const pickedLines = () =>
     .map(labelOf)
 
 const findingTimes = () => container.querySelector<HTMLElement>('section[aria-label][data-title^="What "]')
-const timeCards = () => [...(findingTimes()?.querySelectorAll<HTMLButtonElement>('button[aria-label]') ?? [])]
+const timeCards = () => [...(findingTimes()?.querySelectorAll<HTMLButtonElement>('button[aria-current]') ?? [])]
 
 const watchAll = () =>
   [...(findingTimes()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.startsWith('Watch all'))
@@ -410,10 +410,12 @@ describe('the match page', () => {
     await open(match)
 
     const shown = () => container.textContent
-    const mark = container.querySelector<HTMLElement>('button[aria-label^="Openings:"]')
+    // a move that landed more than once, so there are others to step through
+    const moves = [...container.querySelectorAll<HTMLElement>('section[data-title="Moves"] button')]
+    const mark = moves.find((move) => /landed ([2-9]|\d\d) of/.test(move.getAttribute('aria-label') ?? ''))
 
     await act(async () => mark?.click())
-    expect(shown()).toMatch(/1 of \d+Back to Damage dealt/)
+    expect(shown()).toMatch(/1 of \d+Back to Moves/)
 
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Next one"]')?.click())
     expect(shown()).toMatch(/2 of \d+Back/)
@@ -422,7 +424,7 @@ describe('the match page', () => {
     await act(async () => container.querySelector<HTMLElement>('[aria-label="Previous one"]')?.click())
     expect(shown()).toMatch(/(\d+) of \1Back/)
 
-    await act(async () => buttonOf('Back to Damage dealt')?.click())
+    await act(async () => buttonOf('Back to Moves')?.click())
     expect(shown()).not.toContain('Back to')
   })
 

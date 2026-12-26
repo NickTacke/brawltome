@@ -6,9 +6,9 @@ before it is still there at `/match/<id>?page=old`.
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
   as it plays, with every attack pressed in it (`replay/`), the search over the openings (`search/`), what followed
-  what in a player's strings (`strings/`), the KOs on the replay's seek line (`timeline/`), the small player that
-  shows what a mark stands for (`clips/`), the sections about everybody (`stats/`), and the part about one player
-  (`player/`).
+  what in a player's strings (`strings/`), the KOs on the replay's seek line (`timeline/`), the clip a mark
+  stands for and what pointing at or pressing a mark does (`clips/`), the film that plays a clip on the page
+  (`film/`), the scoreboard (`overview/`), what the sections share (`stats/`), and the part about one player (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -50,16 +50,51 @@ replay.
 A clip is the stretch of the match a figure stands for: from just before the first hit to the last one, or the KO. A
 figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`, whose props make any button
 
-- open the one small player when it is pointed at or focused, and
+- play the clip on the screen beside it, when it is pointed at or focused, and
 - play the clip in the replay at the top of the page when it is pressed, with a button there that leads back and, for a
   figure with several clips, a step to the next one.
 
-The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
+A screen is one large picture with a place of its own next to its marks (`film/Screen.tsx`), so it covers nothing and
+nothing moves: over the times of a finding, and beside the moves and strings. Under it a thin line is the whole match, with
+a tick for every time (`film/MatchLine.tsx`). It rests on the first hit of what it played last. A mark without a screen
+(`MarkPlace` in `clips/pointing.ts`) opens nothing when it is pointed at. On a phone nothing plays by itself: a tap on a
+mark plays it on its screen, which stays under the bar of players, and a tap on the screen plays it in the replay.
+
+`film/` is the one film for the screens and the scoreboard. Its rules are pure functions with tests: how much of a clip
+plays (`pace.ts`), what the picture shows (`camera.ts`), the pieces of the line under it and whose turn it is
+(`film-pieces.ts`), and who may play (`playing.ts`). `film-loop.ts` does the drawing. The rules that matter when changing it:
+
+- The camera stands still: one picture holds the whole clip. Only where that would make the players small, as for a
+  stock that is taken, does it move, in one slow glide.
+- A film plays at the match's own speed to its end and cuts back to its start. It never fades, slows down or stands on a
+  picture. When the pointer leaves, a screen plays its clip out first.
+- It draws over the match what is switched on in the replay's View menu, nothing of its own, and the stills follow the
+  menu too.
+- One picture moves at a time on the whole page. The film that started last plays and the one before waits, and the
+  replay stops when a film is on or when it is scrolled out of view.
+- A film shows nothing until its first picture is drawn whole, and keeps its last whole picture while art is on its
+  way, so no face tile ever stands in for a fighter.
+- Pointing sends no request and moves nothing on the page. With reduced motion a film is its still at the first hit.
+  A match without a replay has no screens, and its marks can't be pressed. Its scoreboard shows the facts alone.
+
+## The scoreboard
+
+Right under the replay every player has a panel, the winners first (`overview/PlayerPanel.tsx`): the stocks they took,
+their damage by weapon and a row of stats, all read once in `overview/board.ts`. Each part of a panel opens a film with the
+facts behind it under it, such as which weapon hit how often. The facts are cells (`overview/film-cell.ts`), each with the
+clip that shows it, built per part in `stock-cells.ts`, `damage-cells.ts` and `stat-cells.ts`.
+
+The film floats under the board, as wide as the player's side, so it never covers a panel; in a low window it takes the
+best room there is (`overview/film-place.ts`). When it opens, moves on and closes is in `overview/film-control.ts`: a pointer
+on its way into the film crosses other parts without changing it. Where the sides stand under each other, as on a phone,
+a tap opens it under the player's own panel.
 
 The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who took
 each stock, or in grey who fell. `timeline/ko-places.ts` keeps the faces off each other, but gives them two thirds
-of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was at shows in the replay's corner, and over the line for the moment pointed at. A KO opens the
-small player like any other mark, but on a phone, where they stand too close for a finger.
+of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was at shows
+in the replay's corner, and over the line for the moment pointed at. Pointing at a KO says who went out, to what and
+at how much damage in a line of words over it, with no picture: the replay is right above, and a press plays it there.
+On a phone the faces stand too close for a finger, so a press there only seeks.
 
 Moves are written as players write them, such as `dAir` and `nLight` (`replay/cast-code.ts`), and a gadget by what it
 is. A greatsword string is written as the light attacks that were pressed for it.
@@ -67,8 +102,7 @@ is. A greatsword string is written as the light attacks that were pressed for it
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key.
 
-The numbers under the replay give each player a bar made of their openings, the biggest first, and draw what they did
-to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The trees behind "Every follow-up" and the
+The trees behind "Every follow-up" and the
 dropped follow-ups come from the replay's presses; a match without its timeline leaves those out.
 
 ## Watching one hit
@@ -104,9 +138,9 @@ moves that got in, and the stocks taken come last: "What worked" (`player/wins.t
 way that happened once, so the two add up to the player's neutral. Early stocks, missed kill chances and stocks taken
 are openings of those same ways, so their lines have no damage of their own (`isCountedElsewhere`).
 
-Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand large beside
-it, or under its line on a narrow page (`player/FindingBoard.tsx`). A picture plays its time in the replay as one of the
-finding's times, so the replay steps on to the others, and "Watch all" plays them from the hardest. The line that is
+Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand beside it
+under their screen, or under its line on a narrow page (`player/FindingBoard.tsx`). A press on a time plays it in the replay
+as one of the finding's times, so the replay steps on to the others, and "Watch all" plays them from the hardest. The line that is
 pressed stays under the pointer, however tall its times are, and on a wide page the times show from their start
 (`player/hold-place.ts`).
 

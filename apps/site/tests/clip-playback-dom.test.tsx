@@ -6,7 +6,6 @@ import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { Clip } from '../src/components/match/page/clips/clip'
 import { ClipMarksContext, useClipMarks } from '../src/components/match/page/clips/clip-marks'
-import { OPEN_AFTER_MS } from '../src/components/match/page/clips/mini-control'
 import { useClipPlayback } from '../src/components/match/page/clips/use-clip-playback'
 
 const calls: string[] = []
@@ -22,7 +21,7 @@ function playClip({ key }: Clip): void {
 }
 
 function Mark() {
-  const mark = useClipMarks()
+  const mark = useClipMarks('screen')
 
   return (
     <button type="button" id="mark" {...mark(clips)}>
@@ -33,10 +32,10 @@ function Mark() {
 
 function Page() {
   const stageRef = useRef<HTMLDivElement>(null)
-  const { wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip })
+  const { wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip })
 
   return (
-    <ClipMarksContext value={mini.marks}>
+    <ClipMarksContext value={pointing.marks}>
       <div ref={stageRef}>
         <button type="button" className="btv-play">
           play
@@ -56,7 +55,7 @@ function Page() {
       <button type="button" id="previous" onClick={() => wayBack.step(-1)}>
         previous
       </button>
-      <section data-title="Stocks">
+      <section data-title="Stocks" data-film-on={pointing.pointed !== null}>
         <Mark />
       </section>
     </ClipMarksContext>
@@ -203,18 +202,32 @@ describe('a pressed mark', () => {
   })
 })
 
-describe('the mini player', () => {
-  test('stops the replay when it opens, so one of them plays', async () => {
-    show(0.3)
+describe('a film', () => {
+  test('a finger started is over at a press beside the marks, and not at a press on a button', () => {
+    const isOn = () => box.querySelector('section')?.getAttribute('data-film-on')
 
-    await act(async () => {
+    const pressDown = (target: Element | null) =>
+      act(() => {
+        target?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+      })
+
+    act(() => {
       box
         .querySelector('#mark')
-        ?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
-
-      await Bun.sleep(OPEN_AFTER_MS + 40)
+        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
     })
 
-    expect(calls).toEqual(['pause'])
+    // as safari sends the click of a tap
+    press('#mark')
+
+    expect(isOn()).toBe('true')
+
+    pressDown(box.querySelector('#next'))
+
+    expect(isOn()).toBe('true')
+
+    pressDown(box.querySelector('section'))
+
+    expect(isOn()).toBe('false')
   })
 })

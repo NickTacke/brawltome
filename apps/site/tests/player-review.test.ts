@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lead, SummaryPlayer } from '@brawltome/contracts'
-import { landedAt } from '../src/components/match/page/clips/clip'
+import { landedAt } from '../src/components/match/page/film/pace'
 import type { MatchStory, StoryKo, StoryMoment, StoryOpening } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { readFixes } from '../src/components/match/page/player/fixes'

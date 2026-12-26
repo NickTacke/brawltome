@@ -9,7 +9,7 @@ import type { Picture } from './StillPicture'
 const impactSteps = 2
 
 // the players at a moment, close enough to see what they are doing
-export function closeUpAt({ source, timeline }: MatchReplay, timeMs: number, slots: Array<number | null>): Picture {
+function closeUpAt({ source, timeline }: MatchReplay, timeMs: number, slots: Array<number | null>): Picture {
   const step = stepOfTime(source, timeMs) + impactSteps
 
   const players = slots.flatMap((slot) => {

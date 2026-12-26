@@ -1,9 +1,9 @@
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import type { RefObject } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useStageView } from '../replay/use-stage-view'
 import type { Clip } from './clip'
-import { useMiniPlayer } from './use-mini-player'
+import { usePointing } from './use-pointing'
 import { useWayBack } from './use-way-back'
 
 type ClipPlayback = {
@@ -15,7 +15,7 @@ type ClipPlayback = {
 // the clips of the mark that was pressed, and which of them is on
 type Pressed = { clips: Clip[]; index: number }
 
-// what the marks below the replay do: the mini player beside them, and a press that plays the clip in the replay and
+// what the marks below the replay do: what is pointed at, for the screen that plays it, and a press that plays the clip in the replay and
 // offers its other clips and the way back
 export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
   const wayBack = useWayBack()
@@ -23,6 +23,7 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
 
   const leaveStage = () => {
     viewer?.pause()
+
     wayBack.forget()
   }
 
@@ -61,19 +62,11 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
     wayBack.goBack()
   }
 
-  const mini = useMiniPlayer(playAtTop)
-  const isMiniOpen = mini.shown !== null
-
-  // one replay plays at a time
-  useEffect(() => {
-    if (isMiniOpen) {
-      viewer?.pause()
-    }
-  }, [isMiniOpen, viewer])
+  const pointing = usePointing(playAtTop)
 
   const { clips, index } = pressed
   const replay = () => playAt(clips, index)
   const step = (direction: -1 | 1) => playAt(clips, (index + direction + clips.length) % clips.length)
 
-  return { isSeen, wayBack: { title: wayBack.title, goBack, index, count: clips.length, step, replay }, mini }
+  return { isSeen, wayBack: { title: wayBack.title, goBack, index, count: clips.length, step, replay }, pointing }
 }
