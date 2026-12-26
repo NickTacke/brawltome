@@ -1,6 +1,6 @@
-import type { LeaderboardEntry } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import type { BoardEntry } from '../leaderboard/board-row'
 import { rowKey } from '../leaderboard/board-row'
 import { BoardRowSkeleton } from '../leaderboard/row/BoardRowSkeleton'
 import { TableMessage } from '../TableMessage'
@@ -12,7 +12,7 @@ import { topPlayersGridStyle } from './top-columns'
 
 type TopPlayersProps = {
   // null when the board couldn't be read
-  entries: LeaderboardEntry[] | null
+  entries: BoardEntry[] | null
   filters: ReactNode
   isLoading: boolean
   isTeams: boolean

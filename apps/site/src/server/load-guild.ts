@@ -2,6 +2,8 @@ import type { GuildDetailContract, PlayerContract } from '@brawltome/contracts'
 import { guildAnswerSchema, mainLegendKey } from '@brawltome/contracts'
 import type { MemberSummary } from '../components/guild/roster'
 import { ApiAnswerError, readApi } from './api'
+import type { LastSkins } from './last-skins'
+import { readLastSkins } from './last-skins'
 import { readManyPlayers } from './read-players'
 import { logFailure } from './telemetry'
 
@@ -32,8 +34,9 @@ async function readGuild(guildId: number): Promise<GuildDetailContract | null> {
 }
 
 // the page only gets what it shows, an answer also has every 2v2 team of a member
-function toSummary(player: PlayerContract): MemberSummary {
+function toSummary(player: PlayerContract, lastSkinOf: LastSkins): MemberSummary {
   const { oneVsOne } = player.ranked
+  const mainLegend = mainLegendKey(player)
 
   return {
     brawlhallaId: player.brawlhallaId,
@@ -41,7 +44,8 @@ function toSummary(player: PlayerContract): MemberSummary {
     wins: oneVsOne?.wins ?? 0,
     games: oneVsOne?.games ?? 0,
     seenAt: oneVsOne?.seenAt ?? null,
-    mainLegend: mainLegendKey(player),
+    mainLegend,
+    lastSkinId: lastSkinOf(player.brawlhallaId, mainLegend),
   }
 }
 
@@ -53,11 +57,15 @@ export async function loadGuild(guildId: number): Promise<GuildPage | null> {
   }
 
   const memberIds = guild.members.map((member) => member.brawlhallaId)
-  const { players, hasAllPlayers } = await readManyPlayers(memberIds, `load members of guild ${guildId}`)
+
+  const [{ players, hasAllPlayers }, lastSkinOf] = await Promise.all([
+    readManyPlayers(memberIds, `load members of guild ${guildId}`),
+    readLastSkins(memberIds),
+  ])
 
   return {
     guild,
-    summaries: players.map(toSummary),
+    summaries: players.map((player) => toSummary(player, lastSkinOf)),
     hasAllSummaries: hasAllPlayers,
     loadedAt: new Date().toISOString(),
   }

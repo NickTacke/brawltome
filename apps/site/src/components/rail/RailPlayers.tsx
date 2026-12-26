@@ -46,7 +46,7 @@ function PlayerShortcut(props: ShortcutProps & { children: ReactNode }) {
 function LegendPicture({ player }: { player: RailPlayer }) {
   return (
     <img
-      src={legendAvatarUrl(player.legendNameKey)}
+      src={legendAvatarUrl(player.legendNameKey, player.lastSkinId)}
       alt=""
       className="size-8 shrink-0 rounded-md bg-raised object-cover object-top"
     />

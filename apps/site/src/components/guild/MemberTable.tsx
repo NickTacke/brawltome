@@ -59,7 +59,7 @@ function MemberRow({ member }: { member: RankedMember }) {
     <tr className={stripedRowStyle}>
       <td className="max-w-0 pr-3 pl-3">
         <div className="flex items-center gap-3">
-          <LegendAvatar legend={member.mainLegend} />
+          <LegendAvatar legend={member.mainLegend} skinId={member.lastSkinId} />
           <div className="min-w-0">
             <PlayerLink
               playerId={member.brawlhallaId}

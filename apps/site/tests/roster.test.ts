@@ -4,7 +4,7 @@ import { countByRole, filterMembers, rankMembers, sortMembers, topContributors }
 import { guildMember as member } from './guild-fixtures'
 
 function summary(brawlhallaId: number, rating: number | null, mainLegend: string | null): MemberSummary {
-  return { brawlhallaId, rating, wins: 1, games: 2, mainLegend, seenAt: null }
+  return { brawlhallaId, rating, wins: 1, games: 2, mainLegend, lastSkinId: null, seenAt: null }
 }
 
 describe('rankMembers', () => {

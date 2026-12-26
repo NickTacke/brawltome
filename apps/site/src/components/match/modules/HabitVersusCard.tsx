@@ -12,7 +12,7 @@ export function HabitVersusCard({ versus }: { versus: HabitVersus }) {
           <div key={matchPlayer.slot} className="py-1.5">
             <div className="flex items-center gap-2 text-sm">
               <img
-                src={legendAvatarUrl(matchPlayer.player.legendKey)}
+                src={legendAvatarUrl(matchPlayer.player.legendKey, matchPlayer.player.skinId)}
                 alt=""
                 className="size-5 shrink-0 rounded-sm bg-raised object-cover object-top"
               />

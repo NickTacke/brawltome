@@ -1,7 +1,10 @@
 import type { PinnedPlayerRow, SeasonRating } from './account-model'
 import type { LineStyle } from './line-styles'
 
-export type ChartPlayer = Pick<PinnedPlayerRow, 'brawlhallaId' | 'name' | 'legendNameKey' | 'seasonRatings'> & {
+export type ChartPlayer = Pick<
+  PinnedPlayerRow,
+  'brawlhallaId' | 'name' | 'legendNameKey' | 'lastSkinId' | 'seasonRatings'
+> & {
   line: LineStyle
 }
 

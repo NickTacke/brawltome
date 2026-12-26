@@ -6,7 +6,8 @@ import { isInReach } from './sessions'
 type Player = ListMatch['players'][number]
 
 // whose sitting it is, with the legend they played in most of it
-export type SittingPlayer = Player & { mostPlayedKey: string }
+type WornLegend = Pick<Player, 'legendKey' | 'skinId'>
+export type SittingPlayer = Player & { mostPlayed: WornLegend }
 
 // one or two players and the matches they played in a row, the newest first
 export type Sitting = {
@@ -76,7 +77,7 @@ function playersOf({ matches, ids }: Open): Player[] {
 }
 
 // the latest of two played as often
-function mostPlayedKeyOf(matches: ListMatch[], player: Player): string {
+function mostPlayedOf(matches: ListMatch[], player: Player): WornLegend {
   const counts = new Map<string, number>()
 
   for (const match of matches) {
@@ -89,7 +90,10 @@ function mostPlayedKeyOf(matches: ListMatch[], player: Player): string {
 
   const [mostPlayed] = [...counts].toSorted(([, left], [, right]) => right - left)
 
-  return mostPlayed?.[0] ?? player.legendKey
+  const worn = matches.map((match) => entryOf(match, player.brawlhallaId))
+
+  // matches come newest first, so this is the skin they wore last
+  return worn.find((entry) => entry?.legendKey === mostPlayed?.[0]) ?? player
 }
 
 // matches come newest first; each joins the sitting whose players it shares, or starts one
@@ -110,7 +114,7 @@ export function sittingsOf(matches: ListMatch[], isCut: boolean): Sitting[] {
   return open.map((sitting) => ({
     players: playersOf(sitting).map((player) => ({
       ...player,
-      mostPlayedKey: mostPlayedKeyOf(sitting.matches, player),
+      mostPlayed: mostPlayedOf(sitting.matches, player),
     })),
     matches: sitting.matches,
     isWhole: !isCut || !mayGoOn(sitting, matches),

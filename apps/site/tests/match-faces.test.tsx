@@ -26,6 +26,22 @@ describe('the faces of a side', () => {
     expect(facesOf(7).match(/<img/g)).toHaveLength(7)
   })
 
+  test('a crossover shows its own portrait and any other skin its legend', () => {
+    const played = { legendKey: 'sir roland', legendName: 'Sir Roland' }
+
+    const players = [
+      { ...played, slot: 1, skinId: 351 },
+      { ...played, slot: 2, skinId: 1 },
+    ] as RowPlayer[]
+
+    const pictures = [...renderToStaticMarkup(<Faces players={players} />).matchAll(/src="([^"]+)"/g)]
+
+    expect(pictures.map(([, url]) => url)).toEqual([
+      expect.stringContaining('/site/crossovers/king-knight-'),
+      '/images/legends/avatars/sir%20roland.png',
+    ])
+  })
+
   // a count that goes at another width than its face comes would show both, or neither
   test('a count goes exactly where the next face comes', () => {
     const html = facesOf(7)

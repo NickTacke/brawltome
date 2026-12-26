@@ -81,12 +81,15 @@ export function guildsAnswer({ page, rowCount, guilds }: PageShape): GuildsAnswe
 }
 
 export function guildStanding(place: number, overrides: Partial<GuildContract> = {}): GuildStanding {
-  return { place, guild: listedGuild(place, overrides), bestPlayerLegend: 'bodvar' }
+  return { place, guild: listedGuild(place, overrides), bestPlayerLegend: 'bodvar', bestPlayerSkinId: null }
 }
 
 // what the page gets
 export function guildBoardPage(shape: PageShape): GuildBoardPage {
   const { guilds, standings } = guildsAnswer(shape)
 
-  return { guilds, standings: standings.map((standing) => ({ ...standing, bestPlayerLegend: 'bodvar' })) }
+  return {
+    guilds,
+    standings: standings.map((standing) => ({ ...standing, bestPlayerLegend: 'bodvar', bestPlayerSkinId: null })),
+  }
 }

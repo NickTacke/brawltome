@@ -14,6 +14,7 @@ function row(brawlhallaId: number, name: string): PinnedPlayerRow {
     brawlhallaId,
     name,
     legendNameKey: 'bodvar',
+    lastSkinId: null,
     region: 'EU',
     tier: 'Diamond',
     rating: 2010,

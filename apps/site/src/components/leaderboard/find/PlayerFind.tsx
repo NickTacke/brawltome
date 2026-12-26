@@ -12,10 +12,10 @@ import { BoardFind } from './BoardFind'
 function FoundPlayers({ row }: { row: FoundRow }) {
   return (
     <span className="flex shrink-0 gap-0.5">
-      {entryPlayers(row).map(({ brawlhallaId, name, bestLegendNameKey }) => (
+      {entryPlayers(row).map(({ brawlhallaId, name, bestLegendNameKey, lastSkinId }) => (
         <img
           key={`${brawlhallaId}-${name}`}
-          src={legendAvatarUrl(bestLegendNameKey ?? null)}
+          src={legendAvatarUrl(bestLegendNameKey ?? null, lastSkinId)}
           alt=""
           className="size-8 rounded-md bg-raised object-cover object-top"
         />

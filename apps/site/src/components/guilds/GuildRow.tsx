@@ -39,9 +39,13 @@ function GuildName({ guild, order }: { guild: GuildContract; order: GuildOrder }
   )
 }
 
-type TopPlayerProps = { player: NonNullable<GuildContract['oneVsOne']['bestPlayer']>; legend: string | null }
+type TopPlayerProps = {
+  player: NonNullable<GuildContract['oneVsOne']['bestPlayer']>
+  legend: string | null
+  skinId: number | null
+}
 
-function TopPlayer({ player, legend }: TopPlayerProps) {
+function TopPlayer({ player, legend, skinId }: TopPlayerProps) {
   return (
     <Link
       to="/player/$id"
@@ -49,7 +53,12 @@ function TopPlayer({ player, legend }: TopPlayerProps) {
       className={`group/player inline-flex max-w-full items-center gap-3 align-middle ${aboveRowLinkStyle}`}
     >
       <span className="size-9 shrink-0 overflow-hidden rounded-md bg-raised">
-        <img src={legendAvatarUrl(legend)} alt="" loading="lazy" className="size-full object-cover object-top" />
+        <img
+          src={legendAvatarUrl(legend, skinId)}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover object-top"
+        />
       </span>
       <span className="numeric text-sm text-soft">{player.rating}</span>
       <span
@@ -65,7 +74,7 @@ function TopPlayer({ player, legend }: TopPlayerProps) {
 type GuildRowProps = { standing: GuildStanding; order: GuildOrder; isFound: boolean }
 
 export function GuildRow({ standing, order, isFound }: GuildRowProps) {
-  const { guild, bestPlayerLegend } = standing
+  const { guild, bestPlayerLegend, bestPlayerSkinId } = standing
   const { bestPlayer } = guild.oneVsOne
   const backgroundStyle = isFound ? 'bg-white/[0.15]' : 'even:bg-black/[0.08] hover:bg-white/[0.05]'
 
@@ -90,7 +99,7 @@ export function GuildRow({ standing, order, isFound }: GuildRowProps) {
         </span>
       </td>
       <td className={topPlayerColumnStyle}>
-        {bestPlayer && <TopPlayer player={bestPlayer} legend={bestPlayerLegend} />}
+        {bestPlayer && <TopPlayer player={bestPlayer} legend={bestPlayerLegend} skinId={bestPlayerSkinId} />}
       </td>
       <td className="text-right numeric text-sm text-soft max-lg:hidden">
         {guild.memberCount ?? '–'}

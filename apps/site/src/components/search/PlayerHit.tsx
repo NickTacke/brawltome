@@ -1,12 +1,12 @@
-import type { DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { History } from 'lucide-react'
 import { fixEncoding, formatWhole } from '../../lib'
+import type { FoundPlayer } from '../../server/load-search'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { regionOption } from '../regions'
 import { HighlightedText } from './HighlightedText'
 import { typedPlayerId } from './search-keys'
 
-function PlayerName({ player, query }: { player: DiscoveryPlayerHitContract; query: string }) {
+function PlayerName({ player, query }: { player: FoundPlayer; query: string }) {
   const name = fixEncoding(player.name)
 
   if (typedPlayerId(query) === player.brawlhallaId) {
@@ -38,7 +38,7 @@ function PlayerName({ player, query }: { player: DiscoveryPlayerHitContract; que
 }
 
 // what a found player's row shows, whatever picking the row does
-export function PlayerHit({ player, query }: { player: DiscoveryPlayerHitContract; query: string }) {
+export function PlayerHit({ player, query }: { player: FoundPlayer; query: string }) {
   const region = regionOption(player.region)
   const rating = player.rating ? formatWhole(player.rating) : '—'
 
@@ -46,7 +46,7 @@ export function PlayerHit({ player, query }: { player: DiscoveryPlayerHitContrac
     <>
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <img
-          src={legendAvatarUrl(player.bestLegendNameKey)}
+          src={legendAvatarUrl(player.bestLegendNameKey, player.lastSkinId)}
           alt=""
           className="size-8 shrink-0 rounded-md bg-raised object-cover object-top"
         />

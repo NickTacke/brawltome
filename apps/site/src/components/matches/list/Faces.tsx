@@ -19,7 +19,7 @@ const alwaysFit = 2
 function Face({ player }: { player: RowPlayer }) {
   return (
     <img
-      src={legendAvatarUrl(player.legendKey)}
+      src={legendAvatarUrl(player.legendKey, player.skinId)}
       alt={player.legendName}
       className="size-8 rounded-md bg-raised object-cover object-top lg:size-11"
     />

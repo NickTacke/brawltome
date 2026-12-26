@@ -50,7 +50,7 @@ export function SittingTitle({ sitting: { players, matches }, now }: SittingTitl
         {players.map((player) => (
           <img
             key={player.slot}
-            src={legendAvatarUrl(player.mostPlayedKey)}
+            src={legendAvatarUrl(player.mostPlayed.legendKey, player.mostPlayed.skinId)}
             alt=""
             className="size-10 rounded-md bg-raised object-cover object-top"
           />

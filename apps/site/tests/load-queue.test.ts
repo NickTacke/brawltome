@@ -35,7 +35,9 @@ describe('loadQueue', () => {
     const queue = await loadQueue(query)
 
     expect(queue.view).toEqual(activityView(3))
-    expect(queue.movers).toEqual(moversView())
+    const { climbers, drops, mostGames } = moversView()
+
+    expect(queue.movers).toEqual({ climbers, drops, mostGames })
   })
 
   test('an hour that cannot be compared has no movers', async () => {

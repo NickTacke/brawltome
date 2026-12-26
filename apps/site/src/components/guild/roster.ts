@@ -9,6 +9,8 @@ export type MemberSummary = {
   games: number
   seenAt: string | null
   mainLegend: string | null
+  // worn last on that legend
+  lastSkinId: number | null
 }
 export type RoleGroup = 'leader' | 'officer' | 'member' | 'recruit'
 export type RoleFilter = RoleGroup | 'all'
@@ -19,6 +21,7 @@ export type RankedMember = Member & {
   displayName: string
   roleGroup: RoleGroup
   mainLegend: string | null
+  lastSkinId: number | null
   elo: number | null
 }
 
@@ -59,6 +62,7 @@ export function rankMembers(members: Member[], summaries: MemberSummary[]): Rank
       displayName: displayNameOf(member),
       roleGroup: toRoleGroup(member.role),
       mainLegend: summary?.mainLegend ?? null,
+      lastSkinId: summary?.lastSkinId ?? null,
       elo: summary?.rating ?? null,
     }
   })

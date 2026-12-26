@@ -23,6 +23,14 @@ describe('legendAvatarUrl', () => {
     expect(legendAvatarUrl(legendKey)).toBe(randomLegendUrl)
   })
 
+  test('a crossover has its own portrait, and any other skin the one of its legend', () => {
+    const kingKnight = legendAvatarUrl('sir roland', 351)
+
+    expect(kingKnight).toMatch(/^https:\/\/art\.brawltome\.app\/site\/crossovers\/king-knight-[0-9a-f]{16}\.webp$/)
+    expect(legendAvatarUrl('sir roland', 1)).toBe('/images/legends/avatars/sir%20roland.png')
+    expect(legendAvatarUrl('sir roland', null)).toBe('/images/legends/avatars/sir%20roland.png')
+  })
+
   test('the random legend art exists', () => {
     expect(existsSync(fileForUrl(randomLegendUrl))).toBe(true)
   })

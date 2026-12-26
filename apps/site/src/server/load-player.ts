@@ -25,6 +25,7 @@ import { ApiAnswerError, readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import type { HomeLadders } from './home-ladders'
 import { createLaddersByModeLoader, homeLaddersOf } from './home-ladders'
+import { readLastSkins } from './last-skins'
 import { loadPlayerMatches } from './match-lists'
 import { optionalRead, readOptional } from './optional-read'
 import { placesStillHeld, rankedLegendsWith } from './ranked-legends'
@@ -41,7 +42,10 @@ export type PlayerData = {
   name: string
   aliases: string[]
   clan: PlayerClanMembership | null
+  // the one with the most XP, or the one they play most in ranked while we don't know their career
   bestLegendNameKey: string | null
+  // worn last on that legend
+  lastSkinId: number | null
   currentSeason: PlayerRankedProfileContract | null
   career: PlayerCareerProfileContract | null
   // null for nearly everyone: only players with trusted esports results have one
@@ -171,34 +175,54 @@ async function readLegendPlaces(playerId: number): Promise<PlayerPage['legendPla
   }
 }
 
+function mostPlayedLegendKey(career: PlayerCareerProfileContract | null): string | null {
+  const legends = career?.snapshot?.legends ?? []
+  const [mostPlayed] = legends.toSorted((left, right) => right.xp - left.xp)
+
+  return mostPlayed?.legendNameKey ?? null
+}
+
 const loadLadders = createLaddersByModeLoader()
 
 export async function loadPlayer(playerId: number, loadCurrentLadders = loadLadders): Promise<PlayerPage | null> {
   const startsRead = readSeasonStarts()
 
-  const [[known, ranked, career], clan, seasonStarts, esports, ladderSeasons, legendPlaces, matches, ladders] =
-    await Promise.all([
-      readRequiredParts(playerId),
-      readClan(playerId),
-      startsRead,
-      readEsports(playerId),
-      readLadderSeasons(playerId, startsRead),
-      readOptional(() => readLegendPlaces(playerId), []),
-      readMatches(playerId),
-      loadCurrentLadders(),
-    ])
+  const [
+    [known, ranked, career],
+    clan,
+    seasonStarts,
+    esports,
+    ladderSeasons,
+    legendPlaces,
+    matches,
+    ladders,
+    lastSkinOf,
+  ] = await Promise.all([
+    readRequiredParts(playerId),
+    readClan(playerId),
+    startsRead,
+    readEsports(playerId),
+    readLadderSeasons(playerId, startsRead),
+    readOptional(() => readLegendPlaces(playerId), []),
+    readMatches(playerId),
+    loadCurrentLadders(),
+    readLastSkins([playerId]),
+  ])
 
   // some players we only know by id, from a leaderboard or a teammate
   if (!known?.name) {
     return null
   }
 
+  const bestLegendNameKey = mostPlayedLegendKey(career) ?? mainLegendKey(known)
+
   const player: PlayerData = {
     brawlhallaId: known.brawlhallaId,
     name: known.name,
     aliases: known.otherNames,
     clan,
-    bestLegendNameKey: mainLegendKey(known),
+    bestLegendNameKey,
+    lastSkinId: lastSkinOf(playerId, bestLegendNameKey),
     currentSeason: withBoardRanks(ranked, known.ranked.oneVsOne?.rank ?? null),
     career,
     esports,

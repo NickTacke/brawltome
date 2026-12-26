@@ -5,7 +5,7 @@ import { damageColour, slotColour } from '../match-styles'
 import { weaponIconName } from '../weapon-icon'
 import type { Pose } from './pose'
 
-export type StagePlayer = Pick<SummaryPlayer, 'slot' | 'name' | 'legendKey'>
+export type StagePlayer = Pick<SummaryPlayer, 'slot' | 'name' | 'legendKey' | 'skinId'>
 
 export type TokenPosesProps = { poses: Pose[]; players: StagePlayer[]; selectedSlot: number }
 
@@ -55,7 +55,7 @@ function Token({ pose, player, isPicked }: { pose: Pose; player: StagePlayer; is
       <PoseTag pose={pose} />
       <div className="relative">
         <img
-          src={legendAvatarUrl(player.legendKey)}
+          src={legendAvatarUrl(player.legendKey, player.skinId)}
           alt={player.name}
           className={`block size-9 rounded-md bg-raised object-cover object-top ${portraitLook(pose)}`}
           style={{ boxShadow: `0 0 0 2px ${colour}` }}

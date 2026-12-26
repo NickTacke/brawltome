@@ -15,6 +15,8 @@ export type PinnedPlayerRow = {
   brawlhallaId: number
   name: string | null
   legendNameKey: string | null
+  // worn last on that legend
+  lastSkinId: number | null
   region: string | null
   tier: string | null
   rating: number | null
@@ -77,6 +79,7 @@ export type AccountPage =
 export type PlayerFacts = {
   name: string | null
   mainLegendKey: string | null
+  lastSkinOf: (legendKey: string | null) => number | null
   ranked: PlayerRankedProfileContract | null
 }
 
@@ -105,11 +108,13 @@ export function toPinnedPlayerRow(
 ): PinnedPlayerRow {
   const oneVsOne = facts?.ranked?.snapshot?.oneVsOne
   const mainLegend = facts?.ranked?.snapshot?.mainLegend?.legendNameKey
+  const legendNameKey = mainLegend ?? facts?.mainLegendKey ?? null
 
   return {
     brawlhallaId,
     name: facts?.name ?? null,
-    legendNameKey: mainLegend ?? facts?.mainLegendKey ?? null,
+    legendNameKey,
+    lastSkinId: facts?.lastSkinOf(legendNameKey) ?? null,
     region: oneVsOne?.region ?? null,
     tier: oneVsOne?.tier ?? null,
     rating: oneVsOne?.rating ?? null,
