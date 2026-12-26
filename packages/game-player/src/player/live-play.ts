@@ -35,6 +35,8 @@ export type LivePlayOptions = {
   onDone: (count: number) => void
   onVerdict: (verdict: Verdict | null) => void
   onStartOver: () => void
+  // the first moment of a try is in, which is later than the start over: the game plays its way there
+  onStarted: () => void
   // the game crashed, and starts over by itself
   onCrashed: (error: Error) => void
   onLeft: () => void
@@ -59,6 +61,7 @@ export function startLivePlay(options: LivePlayOptions) {
 
     if (at === null) {
       gate?.arrive(performance.now())
+      options.onStarted()
     }
 
     for (const string of strings) {

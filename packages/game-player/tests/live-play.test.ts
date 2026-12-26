@@ -35,6 +35,7 @@ const events = {
   onDone: mock(),
   onVerdict: mock(),
   onStartOver: mock(),
+  onStarted: mock(),
   onLeft: mock(),
 }
 
@@ -60,12 +61,13 @@ const answerWith = (at: number | null, strings: StringSoFar[] = [], moment = mom
   owed: 0,
 })
 
-function begin(tried: Tried): LivePlay {
+function begin(tried: Tried, exercise?: { stillMs: number }): LivePlay {
   const begun = startLivePlay({
     game: createSharedGame('http://game.test/', () => worker),
     reader,
     setup: { weapon: 'Sword', damage: 0, opponent: 'stands' },
     tried,
+    exercise,
     input: () => ({ keys: DEFAULT_KEYS, isNeutralFirst: true }),
     ...events,
     ...errors,
@@ -266,6 +268,53 @@ test('another weapon starts over, and another damage or opponent does not', () =
   live.change({ weapon: 'Hammer', damage: 50, opponent: 'dodges out' })
   expect(worker.asked.at(-1)).toMatchObject({ kind: 'setup', setup: { weapon: 'Hammer' } })
   expect(events.onStartOver).toHaveBeenCalledTimes(1)
+})
+
+test('the next try has started once its first moment is in, not when it is asked for', () => {
+  const now = performance.now()
+
+  live.picture(now, 1)
+  worker.answer(answerWith(now, [], momentAt(10, knockedOut)))
+  events.onStarted.mockClear()
+
+  live.picture(now + 5000, 1)
+  expect(events.onStartOver).toHaveBeenCalledTimes(1)
+  expect(events.onStarted).not.toHaveBeenCalled()
+
+  worker.answer(answerWith(null))
+  expect(events.onStarted).toHaveBeenCalledTimes(1)
+})
+
+describe('at an exercise', () => {
+  const back = { kind: 'landed', text: 'Back' } as const
+
+  const beginExercise = (stillMs: number) => {
+    live.leave()
+    worker = new FakeWorker()
+    live = begin({ inputs: ['jump'], moves: [] }, { stillMs })
+  }
+
+  test('says how a try went, but not one that nobody touched', () => {
+    beginExercise(0)
+    live.picture(100, 1)
+    worker.answer({ ...answerWith(100), verdict: back })
+    expect(events.onVerdict).not.toHaveBeenCalled()
+
+    tap('Space')
+    live.picture(116, 1)
+    worker.answer({ ...answerWith(116), verdict: back })
+    expect(events.onVerdict).toHaveBeenCalledWith(back)
+  })
+
+  test('a start in mid-air asks for nothing until a press', () => {
+    beginExercise(60_000)
+    live.picture(performance.now(), 1)
+    expect(worker.kinds()).not.toContain('picture')
+
+    tap('Space')
+    live.picture(performance.now(), 1)
+    expect(worker.asked.at(-1)).toMatchObject({ kind: 'picture', held: { tapped: ['jump'] } })
+  })
 })
 
 test('a move that has hold of someone is no knockout', () => {

@@ -377,10 +377,8 @@ export class Player {
       onString: events.onString,
       onDone: (count) => events.onLit(recorded.inputs.slice(0, count).map((_, index) => index)),
       onVerdict: events.onVerdict,
-      onStartOver: () => {
-        this.screen.cut()
-        events.onNextTry()
-      },
+      onStartOver: events.onNextTry,
+      onStarted: () => this.screen.cut(),
       onLeft: () => this.watchAgain('watching'),
       onCrashed: events.onError,
       onFailed: (error) => {
