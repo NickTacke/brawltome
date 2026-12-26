@@ -7,6 +7,7 @@ import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { Clip } from '../src/components/match/page/clips/clip'
 import type { StoryKo, StoryMoment } from '../src/components/match/page/match-story'
+import { progressAt } from '../src/components/match/page/moments/moment-progress'
 import type { MomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useMomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useStepKeys } from '../src/components/match/page/moments/use-step-keys'
@@ -234,6 +235,31 @@ describe('playing the match moment by moment', () => {
     act(() => drive.seekTo(5000))
     open({ ...viewer }, moments, 20_060)
     expect(calls).toEqual(['seek 2006', 'seek 500'])
+  })
+
+  test('a link has the moment that begins on the frame it opens on, though its time is rounded to just before', () => {
+    const next = { ...moments[1], startMs: 20_010 }
+
+    open(viewer, [moments[0], next], 20_006)
+
+    expect(calls).toEqual(['seek 2001'])
+    expect(drive).toMatchObject({ opened: 1, placed: 1 })
+  })
+
+  test('a review that was closed goes on from the opening it halted on, until the clock is moved', () => {
+    const close = [moments[0], moments[1], { ...moments[2], startMs: 20_030, ko: null }]
+
+    open(viewer, close)
+    act(() => drive.goTo(close[2], 'review'))
+    haltAt(2003)
+    act(() => drive.leave('review'))
+    act(() => drive.onPlaying(true))
+
+    expect(drive).toMatchObject({ stop: null, opened: null })
+    expect(progressAt(close, 20_030, drive).index).toBe(2)
+
+    act(() => drive.seekTo(5000))
+    expect(drive.placed).toBeNull()
   })
 
   test('a pause on the way to a hit keeps the halt, and a seek gives it up', () => {

@@ -2,13 +2,13 @@ import type { Clip } from '../clips/clip'
 import { haltOf } from '../clips/clip'
 import type { StoryMoment } from '../match-story'
 
-// what was asked of the replay: the moment it is on its way to, the one it halts on, and the last one that was opened
-export type Place = { target: number | null; stop: number | null; opened: number | null }
+// what was asked of the replay: the moment it is on its way to, the one it halts on, and the last one it was put on
+export type Place = { target: number | null; stop: number | null; placed: number | null }
 
 // where the replay is in the match's moments: the current one, and how many of its hits have landed
 export type MomentProgress = { index: number; landed: number }
 
-const nowhere: Place = { target: null, stop: null, opened: null }
+const nowhere: Place = { target: null, stop: null, placed: null }
 
 // one hit can begin two openings, and the next can begin a frame later. each has its turn, so none of them only blinks
 const leastShownMs = 250
@@ -21,37 +21,36 @@ export function lastBegunAt(moments: StoryMoment[], timeMs: number): number {
   return moments.findLastIndex((moment) => moment.startMs <= timeMs)
 }
 
-// the last one begun, once the one before it has had its turn
-function lastShownAt(moments: StoryMoment[], timeMs: number): number {
-  let shownMs = -Infinity
+// the last one begun, once the one before it has had its turn. the one the replay was put on has its turn for as long
+// as it is played, also once another has begun
+function lastShownAt(moments: StoryMoment[], timeMs: number, placed: number | null): number {
+  const asked = placed === null ? undefined : moments[placed]
+  const isPlayedFrom = asked !== undefined && timeMs >= asked.startMs
+  let index = isPlayedFrom ? asked.index : -1
+  let freeMs = isPlayedFrom ? Math.max(asked.endMs, asked.startMs + leastShownMs) : -Infinity
 
-  const waiting = moments.findIndex(({ startMs }) => {
-    shownMs = Math.max(startMs, shownMs + leastShownMs)
+  for (const { startMs } of moments.slice(index + 1)) {
+    const shownMs = Math.max(startMs, freeMs)
 
-    return shownMs > timeMs
-  })
+    if (shownMs > timeMs) {
+      break
+    }
 
-  return waiting === -1 ? moments.length - 1 : waiting - 1
+    index += 1
+    freeMs = shownMs + leastShownMs
+  }
+
+  return index
 }
 
-function isPlayedAt({ startMs, endMs }: StoryMoment, timeMs: number): boolean {
-  return timeMs >= startMs && timeMs < Math.max(endMs, startMs + leastShownMs)
-}
-
-// the one asked for from the start of its run-up, and for as long as it is played also once another has begun. one that
-// begins before the replay has halted on another waits its turn behind it
-function currentAt(moments: StoryMoment[], timeMs: number, { target, stop, opened }: Place): number {
+// the one asked for from the start of its run-up. one that begins before the replay has halted on another waits its
+// turn behind it
+function currentAt(moments: StoryMoment[], timeMs: number, { target, stop, placed }: Place): number {
   if (target !== null) {
     return target
   }
 
-  const openedMoment = opened === null ? undefined : moments[opened]
-
-  if (openedMoment && isPlayedAt(openedMoment, timeMs)) {
-    return openedMoment.index
-  }
-
-  return stop === null ? lastShownAt(moments, timeMs) : Math.min(lastBegunAt(moments, timeMs), stop)
+  return stop === null ? lastShownAt(moments, timeMs, placed) : Math.min(lastBegunAt(moments, timeMs), stop)
 }
 
 // only ever one at a time, also where a fight begins while another goes on: with more lit, the list flickers

@@ -115,7 +115,9 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
   // the moment the replay halts on, on the way there and once it has
   const [stop, setStop, stopRef] = useNowState<number | null>(null)
   // the moment that was last asked for, to say more of it than of one that is only passed
-  const [opened, setOpened, openedRef] = useNowState<number | null>(null)
+  const [opened, setOpened] = useState<number | null>(null)
+  // the moment the replay was last put on, where the list goes on from until the clock is moved
+  const [placed, setPlaced, placedRef] = useNowState<number | null>(null)
   // what the page says is being watched: only ever the last thing that was asked for
   const [watched, setWatched, watchedRef] = useNowState<Watched | null>(null)
   const askedRef = useRef<Asked | null>(null)
@@ -137,6 +139,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   const leaveClip = () => {
     setTarget(null)
+    setPlaced(null)
     close()
   }
 
@@ -167,6 +170,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     setHasStarted(true)
     run.playFrom(startOf(asked))
     setOpened(asked.moment?.index ?? null)
+    setPlaced(asked.moment?.index ?? null)
     setTarget(asked.moment)
   }
 
@@ -188,6 +192,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
     askedRef.current = asked
     setOpened(asked.moment?.index ?? null)
+    setPlaced(asked.moment?.index ?? null)
     setWatched(asked.watched)
     setTarget(asked.moment)
 
@@ -248,6 +253,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
   const leaveStop = () => {
     setTarget(null)
     setStop(null)
+    setPlaced(null)
     close()
     run.forgetStop()
   }
@@ -272,14 +278,19 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   // halted there, with the list on its moment as if that had been pressed
   useOnceThere(viewer !== null && clock !== null && openAtMs !== null, () => {
-    const moment = openAtMs === null ? undefined : moments[lastBegunAt(moments, openAtMs)]
-
-    if (openAtMs !== null) {
-      seekTo(openAtMs)
+    if (openAtMs === null || !clock) {
+      return
     }
+
+    // a link's time is rounded, so the frame it opens on says which moment has begun
+    const openedMs = timeOfStep(clock, stepOfTime(clock, openAtMs))
+    const moment = moments[lastBegunAt(moments, openedMs)]
+
+    seekTo(openAtMs)
 
     if (moment) {
       setOpened(moment.index)
+      setPlaced(moment.index)
     }
   })
 
@@ -306,7 +317,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
   }
 
   const currentIndex = () =>
-    progressAt(moments, nowMs(), { target, stop: stopRef.current, opened: openedRef.current }).index
+    progressAt(moments, nowMs(), { target, stop: stopRef.current, placed: placedRef.current }).index
 
   // the one being watched begins again when it is well on its way, or when nothing comes before it
   const previousOf = (index: number) => {
@@ -359,6 +370,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     watched,
     target,
     stop,
+    placed,
     hasStarted,
     isRunning,
     goTo,

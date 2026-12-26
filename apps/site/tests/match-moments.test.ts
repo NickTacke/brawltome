@@ -13,7 +13,7 @@ import { readInsights, readTeamKoMatch } from './match-fixtures'
 const story = readMatchStory(readInsights('duel-a'))
 const { moments } = story
 
-const nowhere = { target: null, stop: null, opened: null }
+const nowhere = { target: null, stop: null, placed: null }
 
 function momentOf(index: number, startMs: number, offsets: number[]): StoryMoment {
   return {
@@ -124,13 +124,25 @@ describe('the moments of a match', () => {
     expect([1000, 1299, 1300, 2400, 2600].map((timeMs) => progressAt(own, timeMs).index)).toEqual([0, 0, 1, 1, 1])
   })
 
-  test('stay on the one that was opened while it is played', () => {
+  test('stay on the one the replay was put on while it is played', () => {
     const own = [momentOf(0, 1000, [0, 1500]), momentOf(1, 1300, [0])]
-    const currentAt = (timeMs: number, opened: number | null) => progressAt(own, timeMs, { ...nowhere, opened }).index
+    const currentAt = (timeMs: number, placed: number | null) => progressAt(own, timeMs, { ...nowhere, placed }).index
 
     expect(currentAt(1400, null)).toBe(1)
     expect(currentAt(1400, 0)).toBe(0)
     expect(currentAt(2600, 0)).toBe(1)
+  })
+
+  test('never go back up from the one the replay was put on, and the next has its whole turn', () => {
+    const own = [0, 1, 2]
+      .map((index) => momentOf(index, 1000, [0]))
+      .concat(momentOf(3, 1190, [0]), momentOf(4, 1300, [0]))
+
+    const indexAt = (timeMs: number) => progressAt(own, timeMs, { ...nowhere, placed: 2 }).index
+
+    expect([1000, 1249, 1250, 1499, 1500].map(indexAt)).toEqual([2, 2, 3, 3, 4])
+    // before it, as when the match begins again, they are followed as ever
+    expect(indexAt(500)).toBe(-1)
   })
 
   test('are on the one asked for from its run-up on', () => {
