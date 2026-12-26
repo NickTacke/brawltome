@@ -192,10 +192,10 @@ describe('playing the match moment by moment', () => {
     haltAt(2100)
     expect(drive.opened).toBe(1)
 
-    // from there nothing stops the match any more, and the moment is no longer the one being watched
+    // from there nothing stops the match any more
     act(() => drive.onPlaying(true))
     expect(calls).toHaveLength(2)
-    expect(drive).toMatchObject({ stop: null, opened: null })
+    expect(drive).toMatchObject({ stop: null, opened: 1 })
   })
 
   test('a moment of one hit has nothing left to play, so the match goes on after it', () => {
@@ -208,7 +208,7 @@ describe('playing the match moment by moment', () => {
     act(() => drive.onPlaying(true))
 
     expect(calls).toHaveLength(1)
-    expect(drive).toMatchObject({ stop: null, opened: null })
+    expect(drive).toMatchObject({ stop: null, opened: 1 })
   })
 
   test('a single hit that took the stock still plays on to the KO first', () => {
@@ -365,6 +365,31 @@ describe('playing the match moment by moment', () => {
 
     press('n')
     expect(drive.target).toBe(1)
+  })
+
+  test('a review halts on the first hit, whatever the list is narrowed to', () => {
+    const [nAir] = moments[1].hits
+    const string = { ...moments[1], hits: [nAir, { ...nAir, code: 'dAir', offsetMs: 300 }] }
+    const isHit = ({ code }: typeof nAir) => code === 'dAir'
+
+    open(viewer, [moments[0], string])
+    act(() => drive.setPicks([{ group: 'move', key: 'dAir', label: 'dAir', words: [], isMatch: () => true, isHit }]))
+    act(() => drive.goTo(string, 'review'))
+
+    expect(calls.at(-1)).toBe('play to 2006 from 1850')
+  })
+
+  test('R plays the opening that was asked for again after a pause, though another began meanwhile', () => {
+    const [asked, second] = [momentOf(1, 1), momentOf(2, 2)]
+
+    open(viewer, [moments[0], asked, { ...second, startMs: asked.startMs + 40, endMs: asked.endMs + 100 }])
+    act(() => drive.goTo(asked))
+    playOnTo(2010)
+    act(() => drive.onPlaying(false))
+    act(() => drive.onPlaying(true))
+    press('r')
+
+    expect(drive).toMatchObject({ target: 1, opened: 1 })
   })
 
   test('N and P step from the opening that was asked for while it plays, though another began meanwhile', () => {

@@ -93,10 +93,11 @@ on its way into the film crosses other parts without changing it. Where the side
 a tap opens it under the player's own panel.
 
 The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who lost
-each stock, in grey when they fell by themselves. `timeline/ko-places.ts` keeps the faces off each other, but gives them two thirds
-of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was at shows
-in the replay's corner, and over the line for the moment pointed at. Pointing at a KO says who took it, with what and
-at how much damage in a line of words over it, with no picture: the replay is right above, and a press plays it there.
+each stock, in grey when they fell by themselves. `timeline/ko-places.ts` keeps the faces off each other, but gives them
+two thirds of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was
+at shows in the replay's corner, and over the line for the moment pointed at. Pointing at a KO says who took it, with
+what and at how much damage in a line of words over it, with no picture: the replay is right above, and a press plays it
+there.
 On a phone the faces stand too close for a finger, so a press there only seeks.
 
 Moves are written as players write them, such as `dAir` and `nLight` (`replay/cast-code.ts`), and a gadget by what it
@@ -137,8 +138,8 @@ leaves. A pick replaces the one of its own group, and picks of different groups 
 (`search/search-option.ts`). The faces and the KOs button under the field are such picks too.
 
 What is found is marked on the timeline, which then shows only the KOs among it, and the replay's previous and next
-buttons go through it, halting on the move that was searched for. Under a finger the menu is a sheet from the bottom, so
-the keyboard only comes when its field is pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
+buttons go through it. Under a finger the menu is a sheet from the bottom, so the keyboard only comes when its field is
+pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
 
 ## The review
 

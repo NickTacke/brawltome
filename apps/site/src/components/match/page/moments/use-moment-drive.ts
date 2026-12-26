@@ -8,9 +8,9 @@ import { clipFrom, savedClipOf } from '../clips/saved-clip'
 import type { StoryMoment } from '../match-story'
 import { saidHitsOf } from '../match-story'
 import type { SearchOption } from '../search/search-option'
-import { foundAtMs, isShown } from '../search/search-option'
+import { isShown } from '../search/search-option'
 import { useLatest } from '../use-latest'
-import { indexAt, momentOf, neighbourOf, progressAt } from './moment-progress'
+import { momentOf, neighbourOf, progressAt } from './moment-progress'
 import { restOf } from './rest'
 import type { ReplayAccess } from './use-replay-run'
 import { useReplayRun } from './use-replay-run'
@@ -18,7 +18,7 @@ import { useReplayRun } from './use-replay-run'
 // so what led up to a moment is seen
 const leadInMs = 1500
 
-// going back begins the opening again once it is this far past its halt, and goes to the one before it until then
+// going back begins the opening again once it is this far past its first hit, and goes to the one before it until then
 const watchingMs = 1000
 
 const noPicks: SearchOption[] = []
@@ -206,7 +206,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     endMs: moment.endMs,
     hits: saidHitsOf(moment),
     ko: moment.ko,
-    haltMs: foundAtMs(moment, picks),
+    haltMs: moment.startMs,
     moment,
     watched: from,
   })
@@ -242,7 +242,6 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
     askedRef.current = null
     setStop(null)
-    setOpened(null)
   }
 
   // the clock was moved: whatever was asked for before is over
@@ -273,7 +272,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   // halted there, with the list on its moment as if that had been pressed
   useOnceThere(viewer !== null && clock !== null && openAtMs !== null, () => {
-    const moment = openAtMs === null ? undefined : moments[indexAt(moments, openAtMs)]
+    const moment = openAtMs === null ? undefined : moments[progressAt(moments, openAtMs).index]
 
     if (openAtMs !== null) {
       seekTo(openAtMs)
@@ -306,19 +305,14 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     }
   }
 
-  // the one that was asked for stays the current one while it is played, also once another has begun meanwhile
-  const currentIndex = () => {
-    const { index, landed } = progressAt(moments, nowMs(), stopRef.current)
-    const { current: asked } = openedRef
-
-    return target ?? (asked !== null && landed.has(asked) ? asked : index)
-  }
+  const currentIndex = () =>
+    progressAt(moments, nowMs(), { target, stop: stopRef.current, opened: openedRef.current }).index
 
   // the one being watched begins again when it is well on its way, or when nothing comes before it
   const previousOf = (index: number) => {
     const before = neighbourOf(shown, index, -1)
     const current = shown.find((moment) => moment.index === index)
-    const isWatched = current && target === null && nowMs() > foundAtMs(current, picks) + watchingMs
+    const isWatched = current && target === null && nowMs() > current.startMs + watchingMs
 
     return current && (isWatched || !before) ? current : before
   }
@@ -372,7 +366,6 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     step,
     replay,
     togglePlay,
-    close,
     leave,
     playClip,
     seekTo,

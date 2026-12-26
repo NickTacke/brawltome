@@ -3,7 +3,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import type { TimeStore } from '../../viewer/time-store'
 import type { StoryMoment } from '../match-story'
 import { useLatest } from '../use-latest'
-import { indexAt } from './moment-progress'
+import { progressAt } from './moment-progress'
 import type { MomentDrive } from './use-moment-drive'
 
 // the steps of a set that is being watched, and whether it has one on each side
@@ -22,9 +22,9 @@ export function useSkip(
   drive: MomentDrive,
   ofSet: SetSteps | null,
 ): ReplaySkip {
-  const { shown, target, stop } = drive
+  const { shown } = drive
   const stepRef = useLatest(ofSet?.step ?? drive.step)
-  const readIndex = () => target ?? indexAt(moments, time.get(), stop)
+  const readIndex = () => progressAt(moments, time.get(), drive).index
   const first = shown[0]?.index ?? Infinity
   const last = shown.at(-1)?.index ?? -Infinity
 
