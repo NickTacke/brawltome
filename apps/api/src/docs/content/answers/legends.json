@@ -59,5 +59,28 @@
         "seenAt": "2026-12-24T12:45:27.476Z"
       }
     ]
+  },
+  "statistics.playerLegendPlaces": {
+    "season": 43,
+    "seasonStartedAt": "2026-12-16T14:00:00.000Z",
+    "places": [
+      {
+        "legend": {
+          "id": 68,
+          "name": "Ransom"
+        },
+        "rank": {
+          "region": 1,
+          "global": 1
+        },
+        "region": "US-E",
+        "rating": 2419,
+        "peakRating": 2433,
+        "tier": "Diamond",
+        "wins": 88,
+        "games": 105,
+        "seenAt": "2026-12-25T15:25:44.815Z"
+      }
+    ]
   }
 }

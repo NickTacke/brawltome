@@ -1,7 +1,7 @@
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import { boardFindTextSchema } from './board-find'
 import { everyRegion } from './ladder'
-import { legendReferenceSchema, namedPlayerSchema } from './players'
+import { legendReferenceSchema, namedPlayerSchema, playerInputSchema } from './players'
 import { z } from './zod'
 
 // what the public api says about the best players of a legend. like in players.ts a field is only ever added, so
@@ -9,6 +9,8 @@ import { z } from './zod'
 
 export const legendPlayersPageSize = 50
 export const lastLegendPlayersPage = 500
+// a legend's board starts at this Elo on the legend
+export const legendBoardRatingFloor = 1800
 
 const countSchema = z.int().nonnegative()
 const timeSchema = z.iso.datetime()
@@ -70,6 +72,31 @@ export const legendPlayersInputSchema = z.object({
   page: z.int().min(1).max(lastLegendPlayersPage).optional().describe('From 1, which it is when left out'),
 })
 
+export const playerLegendPlacesInputSchema = playerInputSchema
+
+const legendPlaceSchema = z
+  .object({
+    legend: legendReferenceSchema,
+    rank: z
+      .object({
+        region: z.int().positive().describe("On the legend's board of their region"),
+        global: z.int().positive().describe('Over all regions'),
+      })
+      .describe("Their place among the legend's best players"),
+  })
+  .extend(legendPlayerSchema.pick({ region: true, rating: true, peakRating: true }).shape)
+  .extend({ tier: z.string().describe('On this legend, like `Diamond` or `Platinum 3`') })
+  .extend(legendPlayerSchema.pick({ wins: true, games: true }).shape)
+  .extend({ seenAt: timeSchema.describe('When we saw the rating') })
+
+export const playerLegendPlacesSchema = z
+  .object({
+    season: z.int().positive().describe('The season running now'),
+    seasonStartedAt: timeSchema.describe('When that season started'),
+    places: z.array(legendPlaceSchema).describe('Best global place first. Empty for somebody who is on no board'),
+  })
+  .meta({ id: 'PlayerLegendPlaces' })
+
 export const legendPlayersFindCount = 7
 
 // the search on our own page, so it is not part of the public api
@@ -80,4 +107,5 @@ export const legendPlayersFindInputSchema = legendPlayersInputSchema
 export const legendPlayersFindSchema = z.array(legendPlayerSchema).max(legendPlayersFindCount)
 
 export type LegendPlayersContract = z.infer<typeof legendPlayersAnswerSchema>
+export type PlayerLegendPlacesContract = z.infer<typeof playerLegendPlacesSchema>
 export type LegendPlayerContract = LegendPlayersContract['standings'][number]

@@ -14,6 +14,7 @@ const boardsLifetimeMs = 5 * 60 * 1000
 export type LegendBoardReader = {
   cachedBoards: () => Promise<SeasonLegendBoards>
   describeStandings: (standings: readonly PlacedStanding[]) => Promise<LegendPlayerContract[]>
+  isKnownPlayer: (brawlhallaId: number) => Promise<boolean>
 }
 
 function mapStanding(standing: PlacedStanding, { player, tier }: PlayerDetails): LegendPlayerContract {
@@ -62,5 +63,11 @@ export function createLegendBoardReader(
     })
   }
 
-  return { cachedBoards, describeStandings }
+  async function isKnownPlayer(brawlhallaId: number): Promise<boolean> {
+    const { players } = await standingsReader.standingsOf([brawlhallaId])
+
+    return players.length > 0
+  }
+
+  return { cachedBoards, describeStandings, isKnownPlayer }
 }

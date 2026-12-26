@@ -120,12 +120,16 @@ export {
   type LegendPlayerContract,
   type LegendPlayersContract,
   lastLegendPlayersPage,
+  legendBoardRatingFloor,
   legendPlayersAnswerSchema,
   legendPlayersFindCount,
   legendPlayersFindInputSchema,
   legendPlayersFindSchema,
   legendPlayersInputSchema,
   legendPlayersPageSize,
+  type PlayerLegendPlacesContract,
+  playerLegendPlacesInputSchema,
+  playerLegendPlacesSchema,
 } from './legend-players'
 export {
   type LevelLayout,

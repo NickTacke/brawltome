@@ -34,6 +34,9 @@ export type LegendPlayersRegion = NonNullable<
   NonNullable<operations['statistics.legendPlayers']['parameters']['query']>['region']
 >
 
+export type PlayerLegendPlaces = JsonContent<Responses<'statistics.playerLegendPlaces'>[200]>
+export type LegendPlace = PlayerLegendPlaces['places'][number]
+
 export type GuildAnswer = JsonContent<Responses<'clan.guild'>[200]>
 export type GuildsAnswer = JsonContent<Responses<'clan.guilds'>[200]>
 export type GuildOrder = GuildsAnswer['order']

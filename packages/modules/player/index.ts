@@ -32,6 +32,7 @@ import { dropForeignLegacyReading } from './migrations/0027-drop-foreign-legacy-
 
 export { mapMainLegend } from './api/map-player'
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
+export { playerNotFound } from './api/players'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
 export type { PlayerRuntime } from './api/runtime'
 export { readPlayerConfig } from './config'

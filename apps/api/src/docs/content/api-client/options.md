@@ -23,6 +23,7 @@ getLadder('1v1', { region: 'EU' }) // one region, or `all` of them together
 ```ts
 getLegendPlayers('ada') // the best players of a legend this season, by its name or id
 getLegendPlayers('ada', { region: 'EU', page: 2 }) // of one region, 50 players to a page
+getLegendPlaces(id) // a player's place among the best of each of their legends
 ```
 
 ## Guilds
