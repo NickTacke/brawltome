@@ -62,8 +62,8 @@ one becomes a match, but it is in no player's list and not in the recent matches
 profile. Besides its own page, only the account that uploaded it finds it, in its list of older replays
 (`older-matches.ts`). An account without any isn't told of that list.
 
-A bot has no id either, in a replay of any patch. A match with one is in its players' lists, where the bot is only a name,
-and not in the recent matches.
+A bot has no id either, in a replay of any patch. A match with one is in its other players' lists, but not in the recent
+matches.
 
 A visitor's own matches, the recent ones and their older replays can be searched: each word has to be in a player's
 name, a legend's or the map's, as the list shows them (`match-search.ts`). For their own matches the first page also

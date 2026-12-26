@@ -105,7 +105,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     return pages
   }
 
-  test('a player’s list has their matches against bots, who have no id', async () => {
+  test('a player’s list has their matches against bots, who have no id, and everyone’s doesn’t', async () => {
     const withBot = await stored({ botSlots: [2] })
     const withPlayer = await stored({ parsedAt: day(0) })
 
@@ -113,6 +113,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
 
     expect(page.matches.map((match) => match.id)).toEqual([withBot, withPlayer])
     expect(page.matches[0]?.players.map((player) => player.brawlhallaId)).toEqual([you, null])
+    expect(idsOf(await everyones())).toEqual([withPlayer])
   })
 
   test('a queue holds the matches with that many players, custom rooms too, whatever the game called it', async () => {

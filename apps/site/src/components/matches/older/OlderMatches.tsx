@@ -17,7 +17,7 @@ function patchMarksOf(matches: ListMatch[]): AgoMark[] {
   }))
 }
 
-type OlderMatchesProps = { first: MatchList<ListMatch>; filter: ListFilter }
+type OlderMatchesProps = { first: MatchList; filter: ListFilter }
 
 // the visitor's replays from before patch 10.09. another queue or search starts from its own first page
 export function OlderMatches(props: OlderMatchesProps) {

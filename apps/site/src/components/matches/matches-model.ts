@@ -32,7 +32,7 @@ export type MatchesPage =
       mine: MyMatchesContract
       recent: MatchList
       // null for a visitor who has none, and with an older api
-      older: MatchList<ListMatch> | null
+      older: MatchList | null
       loadedAt: string
     }
 
