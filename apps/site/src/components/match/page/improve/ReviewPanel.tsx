@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { MatchPlayer } from '../../match-players'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { MomentRow } from '../moments/MomentRow'
+import { useFocusRelease } from '../moments/use-focus-release'
 import type { MatchReplay } from '../replay/match-replay'
 import { ownScroll } from '../replay/use-near-view'
 import { PlayerSwitch } from '../stats/PlayerSwitch'
@@ -68,7 +69,10 @@ export function ReviewPanel({
   advance,
   onPlay,
 }: ReviewPanelProps) {
+  const panelRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+
+  useFocusRelease(panelRef)
 
   useEffect(() => {
     const list = listRef.current
@@ -80,7 +84,7 @@ export function ReviewPanel({
   }, [current])
 
   return (
-    <section aria-label="Review" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label="Review" ref={panelRef} className="flex min-h-0 flex-1 flex-col">
       <div className="px-2 pt-2 pb-1 max-lg:px-4">
         <PlayerSwitch players={players} picked={picked} onPick={onPick} />
         {groups.length > 0 ? <Advance advance={advance} isOff={onPlay === null} /> : null}

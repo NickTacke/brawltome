@@ -16,7 +16,7 @@ import { MatchHeader } from './header/MatchHeader'
 import { PanelTabs } from './improve/PanelTabs'
 import { RejectedBar } from './improve/RejectedBar'
 import { ReviewPanel } from './improve/ReviewPanel'
-import { panelStepOf, rejectedPanelStepOf, runOfReview, runOfSet } from './improve/read-step-run'
+import { panelStepOf, rejectedPanelStepOf, runOfOpening, runOfReview, runOfSet } from './improve/read-step-run'
 import { StageCall } from './improve/StageCall'
 import { StepBar } from './improve/StepBar'
 import { useIsPointerResting } from './improve/use-is-pointer-resting'
@@ -118,7 +118,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   const way = useWay()
   const [place, setPlace] = useControlsPlace()
-  const [tab, setTab] = useState<'openings' | 'review'>('review')
+  const [tab, setTab] = useState<'openings' | 'review'>('openings')
   const review = useReview({ insights, story, goTo: drive.goTo })
   const isPointerResting = useIsPointerResting(stageRef)
   const hasReview = way === '1' || way === '4'
@@ -130,10 +130,17 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
     wayBack.forget()
   }
 
+  // back at the mark, nothing is watched any more
+  const goBackToMark = () => {
+    wayBack.goBack()
+    drive.close()
+  }
+
   // the clips of a mark that was pressed come before the review, which waits where it was
-  const set = wayBack.title === null ? null : { ...wayBack, title: wayBack.title }
+  const set = wayBack.title === null ? null : { ...wayBack, title: wayBack.title, goBack: goBackToMark }
   const reviewRun = isReview ? runOfReview(review) : null
-  const run = set ? runOfSet(set, story.moments) : reviewRun
+  const listRun = isReview ? reviewRun : runOfOpening(story.moments, drive)
+  const run = set ? runOfSet(set, story.moments) : listRun
   const stepsOfSet = set && set.count > 1 ? { step: set.step, hasPrevious: true, hasNext: true } : null
 
   const stepsOfReview = isReview
@@ -220,6 +227,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         time={time}
                         isOnTheWay={drive.target !== null}
                         isHalted={!drive.isRunning}
+                        onPlay={drive.togglePlay}
                       />
                     ) : null}
                     {hasSteps && place !== 'call' ? (
@@ -269,6 +277,8 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         players={story.players}
                         time={time}
                         isOnTheWay={drive.target !== null}
+                        isHalted={!drive.isRunning}
+                        onPlay={drive.togglePlay}
                       />
                     ) : null}
                   </div>

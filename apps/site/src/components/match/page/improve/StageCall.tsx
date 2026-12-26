@@ -5,6 +5,7 @@ import { useFocusRelease } from '../moments/use-focus-release'
 import { CallLine, lettering } from './CallLine'
 import { StepKeys } from './StepKeys'
 import type { StepRun } from './step-run'
+import { useRest } from './use-landed'
 
 type StageCallProps = {
   run: StepRun
@@ -13,14 +14,16 @@ type StageCallProps = {
   // the replay hasn't got to the moment yet, so none of it has happened
   isOnTheWay: boolean
   isHalted: boolean
+  onPlay: () => void
 }
 
 // in the picture's top left, across from the game's own corner and laid out as that is: one em is a face there, with the
 // same room to the edges. it says what is being watched, the string as it lands, and the way on, and stays where it is
 // for as long as the set is open, so nothing comes and goes over the fight
-export function StageCall({ run, players, time, isOnTheWay, isHalted }: StageCallProps) {
+export function StageCall({ run, players, time, isOnTheWay, isHalted, onPlay }: StageCallProps) {
   const callRef = useRef<HTMLDivElement>(null)
   const { title, place } = run
+  const rest = useRest(time, run.called)
 
   useFocusRelease(callRef)
 
@@ -38,7 +41,7 @@ export function StageCall({ run, players, time, isOnTheWay, isHalted }: StageCal
           <CallLine called={run.called} players={players} time={time} isOnTheWay={isOnTheWay} />
         </span>
         <span className="mt-[0.17em] flex">
-          <StepKeys {...run} isHalted={isHalted} />
+          <StepKeys {...run} isHalted={isHalted} rest={isOnTheWay ? null : rest} onPlay={onPlay} />
         </span>
       </div>
     </div>

@@ -6,6 +6,8 @@ import { saidHitsOf } from '../match-story'
 // the moment the replay is on, as the picture says it: whose string, what it answered, and what it came to
 export type Called = {
   startMs: number
+  // the last hit, or the KO it led to
+  endMs: number
   attacker: number | null
   // null for a clip that is none of the match's moments, where nobody knows what led to it
   victim: number | null
@@ -31,17 +33,17 @@ export type StepRun = {
 }
 
 export function calledOfMoment(moment: StoryMoment): Called {
-  const { startMs, attacker, victim, lead, damage, ko } = moment
+  const { startMs, endMs, attacker, victim, lead, damage, ko } = moment
 
-  return { startMs, attacker, victim, lead, hits: saidHitsOf(moment), damage, ko }
+  return { startMs, endMs, attacker, victim, lead, hits: saidHitsOf(moment), damage, ko }
 }
 
 // a clip made of a moment begins a little before it, with what led to it
 export function calledOfClip(clip: Clip, moments: StoryMoment[]): Called {
-  const { startMs, attacker, hits, damage, ko } = clip
+  const { startMs, endMs, attacker, hits, damage, ko } = clip
   const moment = moments.find(({ key }) => `moment-${key}` === clip.key)
 
-  return { startMs, attacker, victim: moment?.victim ?? null, lead: moment?.lead ?? null, hits, damage, ko }
+  return { startMs, endMs, attacker, victim: moment?.victim ?? null, lead: moment?.lead ?? null, hits, damage, ko }
 }
 
 // who the picture shows beside the string: who landed it, or who fell where nobody did

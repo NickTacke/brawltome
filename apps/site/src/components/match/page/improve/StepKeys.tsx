@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 import type { StepRun } from './step-run'
+import type { Rest } from './use-landed'
+
+export const restLabels: Record<NonNullable<Rest>, string> = { string: 'Play string', ko: 'Play KO' }
 
 type KeyProps = {
   keyName: string | null
@@ -8,6 +11,8 @@ type KeyProps = {
   isOn?: boolean
   // the main one gets more room to hit
   isWide?: boolean
+  // room for the longest word it can say, so the ones after it stay where they are
+  room?: string
   onPress: () => void
   children: ReactNode
 }
@@ -25,14 +30,14 @@ function lookOf(isLit: boolean, isOn: boolean): string {
 }
 
 // a word to press, with the key that does the same. not disabled where it has nowhere to go, so it keeps the focus
-function Key({ keyName, isLit = false, isOn = true, isWide = false, onPress, children }: KeyProps) {
+function Key({ keyName, isLit = false, isOn = true, isWide = false, room = '', onPress, children }: KeyProps) {
   return (
     <button
       type="button"
       aria-disabled={!isOn}
       aria-keyshortcuts={keyName ?? undefined}
       onClick={isOn ? onPress : undefined}
-      className={`flex h-full items-center gap-[0.55em] leading-none font-bold whitespace-nowrap transition-colors duration-100 -outline-offset-2 ${isWide ? 'px-[1.6em]' : 'px-[1em]'} ${lookOf(isLit, isOn)}`}
+      className={`flex h-full items-center justify-center gap-[0.55em] leading-none font-bold whitespace-nowrap transition-colors duration-100 -outline-offset-2 ${isWide ? 'px-[1.6em]' : 'px-[1em]'} ${room} ${lookOf(isLit, isOn)}`}
     >
       {children}
       {keyName ? (
@@ -49,19 +54,23 @@ function Key({ keyName, isLit = false, isOn = true, isWide = false, onPress, chi
 type StepKeysProps = Pick<StepRun, 'onward' | 'again' | 'previous' | 'leave'> & {
   // the replay stands still, so going on is what is left to do
   isHalted: boolean
+  rest: Rest
+  onPlay: () => void
 }
 
 // what can be done from the moment the replay is on: one joined row, the way on first, so it stays under the pointer
-// from one moment to the next
-export function StepKeys({ onward, again, previous, leave, isHalted }: StepKeysProps) {
+// from one moment to the next. while the replay stands on a hit with more to come, playing that comes first
+export function StepKeys({ onward, again, previous, leave, isHalted, rest, onPlay }: StepKeysProps) {
+  const hasRest = isHalted && rest !== null
+
   return (
     <span className="pointer-events-auto flex h-[max(2rem,0.78em)] items-stretch gap-[0.6em] text-[max(0.875rem,0.33em)] pointer-coarse:h-11">
       <span className="flex gap-[0.15em] overflow-hidden rounded-[0.45em]">
-        <Key keyName={onward.keyName} isLit={isHalted} isWide onPress={onward.go}>
+        <Key keyName={onward.keyName} isLit={isHalted && !hasRest} isWide onPress={onward.go}>
           {onward.label}
         </Key>
-        <Key keyName="R" onPress={again}>
-          Again
+        <Key keyName={hasRest ? 'Space' : 'R'} isLit={hasRest} room="min-w-[10.5em]" onPress={hasRest ? onPlay : again}>
+          {hasRest ? restLabels[rest] : 'Again'}
         </Key>
         {previous ? (
           <Key keyName="P" isOn={previous.isOn} onPress={previous.go}>

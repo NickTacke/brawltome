@@ -172,12 +172,30 @@ describe('playing the match moment by moment', () => {
     playOnTo(2000)
     expect(drive.target).toBeNull()
 
-    // the reader plays on from there, and nothing stops the match any more
+    // playing on from its hit plays the rest of the string and halts after it
     haltAt(2006)
     expect(drive.stop).toBe(1)
     act(() => drive.onPlaying(true))
+    expect(calls.at(-1)).toBe('play to 2100 from here')
+    haltAt(2100)
+    expect(drive.opened).toBe(1)
+
+    // from there nothing stops the match any more, and the moment is no longer the one being watched
+    act(() => drive.onPlaying(true))
+    expect(calls).toHaveLength(2)
+    expect(drive).toMatchObject({ stop: null, opened: null })
+  })
+
+  test('a moment of one hit has nothing left to play, so the match goes on after it', () => {
+    const single = { ...moments[1], endMs: moments[1].startMs }
+
+    open(viewer, [moments[0], single])
+    act(() => drive.goTo(single))
+    haltAt(2006)
+    act(() => drive.onPlaying(true))
+
     expect(calls).toHaveLength(1)
-    expect(drive.stop).toBeNull()
+    expect(drive).toMatchObject({ stop: null, opened: null })
   })
 
   test('a link to a moment opens the replay there once, halted, with the list on it', () => {

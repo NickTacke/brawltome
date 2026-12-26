@@ -7,6 +7,8 @@ import { stepOfTime } from '../../viewer/use-viewer-review'
 const holdMs = 60
 // the last stretch before it plays slowed, so the eye is there when it lands
 const easeMs = 450
+// the end of a string is left a moment, so its last hit is seen to send them off
+const settleMs = 500
 
 export type ReplayAccess = { viewer: ReplayViewerHandle | null; clock: ViewerClock | null }
 
@@ -23,8 +25,8 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
 
   const stepNow = () => (movedRef.current?.viewer === viewer ? movedRef.current.step : (viewer?.getStep() ?? 0))
 
-  // plays until the hit at hitMs lands, from where the replay is when no start is given
-  const headFor = (hitMs: number, fromMs?: number) => {
+  // plays up to a stop, from where the replay is when no start is given
+  const playUpTo = (stopMs: number, slowMs: number, fromMs?: number) => {
     if (!viewer || !clock) {
       return
     }
@@ -33,15 +35,27 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
 
     isHeadingRef.current = true
 
-    void viewer.playTo(stepOfTime(clock, hitMs + holdMs), { from, slowMs: easeMs }).then((result) => {
+    void viewer.playTo(stepOfTime(clock, stopMs), { from, slowMs }).then((result) => {
       if (result === 'arrived') {
         isHeadingRef.current = false
       }
     })
   }
 
-  // whether the stop on hitMs is still to come. by step, as a stop lies between two of them
-  const isAhead = (hitMs: number) => clock !== null && stepOfTime(clock, hitMs + holdMs) > stepNow()
+  // until the hit at hitMs lands
+  const headFor = (hitMs: number, fromMs?: number) => playUpTo(hitMs + holdMs, easeMs, fromMs)
+
+  // on until what ends at endMs is over, and what it did can be seen
+  const playOut = (endMs: number) => playUpTo(endMs + settleMs, 0)
+
+  // by step, as a stop lies between two of them
+  const isBefore = (timeMs: number) => clock !== null && stepOfTime(clock, timeMs) > stepNow()
+
+  // whether the stop on hitMs is still to come
+  const isAhead = (hitMs: number) => isBefore(hitMs + holdMs)
+
+  // whether what ends at endMs is still going on
+  const isGoingOn = (endMs: number) => isBefore(endMs)
 
   // the replay was moved by hand, so no stop is waiting any more
   const forgetStop = () => {
@@ -56,7 +70,9 @@ export function useReplayRun({ viewer, clock }: ReplayAccess) {
 
   return {
     headFor,
+    playOut,
     isAhead,
+    isGoingOn,
     forgetStop,
     onPlaying,
     onStep,

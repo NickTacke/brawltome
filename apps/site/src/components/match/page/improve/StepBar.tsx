@@ -4,7 +4,9 @@ import { useRef } from 'react'
 import type { TimeStore } from '../../viewer/time-store'
 import { useFocusRelease } from '../moments/use-focus-release'
 import { CallLine } from './CallLine'
+import { restLabels } from './StepKeys'
 import type { StepRun } from './step-run'
+import { useRest } from './use-landed'
 
 const bar = 'bg-raised px-3 lg:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30'
 const part = 'flex h-12 cursor-pointer items-center justify-center text-base font-bold whitespace-nowrap'
@@ -27,42 +29,29 @@ function Part({ look, isOn = true, onPress, children }: PartProps) {
   )
 }
 
-type StepBarProps = {
+type RunProps = {
+  run: StepRun
+  players: SummaryPlayer[]
+  time: TimeStore
+  isOnTheWay: boolean
+  isHalted: boolean
+  onPlay: () => void
+}
+
+type StepBarProps = Omit<RunProps, 'run'> & {
   // null before the first moment was played
   run: StepRun | null
   // what there is to go through, where it can be started from here
   start: { count: number; go: () => void } | null
-  players: SummaryPlayer[]
-  time: TimeStore
-  isOnTheWay: boolean
 }
 
-// steps the replay through a set of moments at the foot of a narrow window, where the picture is too small to carry
-// it: what is on and the way out, the string as it lands, and under it the three things a thumb does
-export function StepBar({ run, start, players, time, isOnTheWay }: StepBarProps) {
-  const barRef = useRef<HTMLDivElement>(null)
-
-  useFocusRelease(barRef)
-
-  if (!run && !start) {
-    return null
-  }
-
-  if (!run) {
-    return (
-      <div ref={barRef} className={`flex h-16 items-center justify-between gap-3 ${bar}`}>
-        <span className="numeric text-[0.9375rem] font-semibold text-soft">{start?.count} moments</span>
-        <button type="button" onClick={start?.go} className={`rounded-lg px-6 ${part} ${lit}`}>
-          Start review
-        </button>
-      </div>
-    )
-  }
-
+function RunParts({ run, players, time, isOnTheWay, isHalted, onPlay }: RunProps) {
   const { title, place, onward, again, previous, leave } = run
+  const rest = useRest(time, run.called)
+  const hasRest = isHalted && !isOnTheWay && rest !== null
 
   return (
-    <div ref={barRef} className={`pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${bar}`}>
+    <>
       <div className="flex h-9 items-center justify-between gap-3">
         <p className="min-w-0 truncate text-[0.9375rem] font-bold text-strong">
           {title}
@@ -89,13 +78,42 @@ export function StepBar({ run, start, players, time, isOnTheWay }: StepBarProps)
             Previous
           </Part>
         ) : null}
-        <Part look={dark} onPress={again}>
-          Again
+        <Part look={hasRest ? lit : dark} onPress={hasRest ? onPlay : again}>
+          {hasRest ? restLabels[rest] : 'Again'}
         </Part>
-        <Part look={lit} onPress={onward.go}>
+        <Part look={hasRest ? dark : lit} onPress={onward.go}>
           {onward.label}
         </Part>
       </div>
+    </>
+  )
+}
+
+// steps the replay through a set of moments at the foot of a narrow window, where the picture is too small to carry
+// it: what is on and the way out, the string as it lands, and under it the three things a thumb does
+export function StepBar({ run, start, ...playing }: StepBarProps) {
+  const barRef = useRef<HTMLDivElement>(null)
+
+  useFocusRelease(barRef)
+
+  if (!run && !start) {
+    return null
+  }
+
+  if (!run) {
+    return (
+      <div ref={barRef} className={`flex h-16 items-center justify-between gap-3 ${bar}`}>
+        <span className="numeric text-[0.9375rem] font-semibold text-soft">{start?.count} moments</span>
+        <button type="button" onClick={start?.go} className={`rounded-lg px-6 ${part} ${lit}`}>
+          Start review
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div ref={barRef} className={`pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${bar}`}>
+      <RunParts run={run} {...playing} />
     </div>
   )
 }

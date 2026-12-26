@@ -1,8 +1,8 @@
 type Tab = 'openings' | 'review'
 
 const tabs: Array<{ id: Tab; name: string }> = [
-  { id: 'review', name: 'Review' },
   { id: 'openings', name: 'Openings' },
+  { id: 'review', name: 'Review' },
 ]
 
 export function PanelTabs({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {

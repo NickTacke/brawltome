@@ -3,7 +3,7 @@ import type { Lead } from '@brawltome/contracts'
 import type { Clip } from '../src/components/match/page/clips/clip'
 import { leadMove } from '../src/components/match/page/improve/lead-move'
 import type { MarkSet } from '../src/components/match/page/improve/read-step-run'
-import { panelStepOf, runOfReview, runOfSet } from '../src/components/match/page/improve/read-step-run'
+import { panelStepOf, runOfOpening, runOfReview, runOfSet } from '../src/components/match/page/improve/read-step-run'
 import type { Review } from '../src/components/match/page/improve/use-review'
 import type { StoryMoment } from '../src/components/match/page/match-story'
 import { weaponOfMove } from '../src/components/match/weapon-icon'
@@ -123,6 +123,29 @@ describe('stepping through a review', () => {
 
     expect(panelStepOf(before, runOfReview(before))).toMatchObject({ label: 'Start review', isLit: true })
     expect(panelStepOf(during, runOfReview(during))).toMatchObject({ label: 'Next', keyName: 'N', isLit: false })
+  })
+})
+
+describe('stepping through the openings', () => {
+  const drive = { shown: moments, step: () => {}, replay: () => {}, close: () => {} }
+
+  test('nothing is said before one was pressed', () => {
+    expect(runOfOpening(moments, { ...drive, opened: null })).toBeNull()
+  })
+
+  test('a pressed one is counted within what the list shows', () => {
+    const run = runOfOpening(moments, { ...drive, opened: 2, shown: [moments[1], moments[2]] })
+
+    expect(run?.place).toEqual({ index: 1, count: 2 })
+    expect(run?.onward.label).toBe('Done')
+    expect(run?.previous?.isOn).toBe(true)
+  })
+
+  test('one the list was narrowed away from can still go on', () => {
+    const run = runOfOpening(moments, { ...drive, opened: 0, shown: [moments[2]] })
+
+    expect(run?.place).toBeNull()
+    expect(run?.onward.label).toBe('Next')
   })
 })
 
