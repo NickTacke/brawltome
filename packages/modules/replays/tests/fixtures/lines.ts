@@ -11,8 +11,8 @@ export type FakeLineOptions = {
   seconds?: number
   firstKoStep?: number
   isReliable?: boolean
-  // matchmaking records a timeline, a custom room doesn't
-  queue?: 'ranked' | 'unranked' | 'custom'
+  // matchmaking records a timeline, a custom room doesn't. other is a queue such as brawl of the week
+  queue?: 'ranked' | 'unranked' | 'other' | 'custom'
   // a timed match, whose stats dump scores each player; stock dumps have no score
   timed?: boolean
 }

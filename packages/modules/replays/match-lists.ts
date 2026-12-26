@@ -1,4 +1,4 @@
-import type { MatchListInput, MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
+import type { MatchListInput, MatchSummaryContract, MyMatchesContract, RecentMatchesInput } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import { sideOf, winningSlots } from './domain/match-result'
@@ -38,8 +38,12 @@ export function listPlayerMatches(
   return listMatches(deps, playedBy(deps.sql, brawlhallaId), input)
 }
 
-export function listRecentMatches(deps: MatchListDeps, input: MatchListInput): Promise<MatchPage> {
-  return listMatches(deps, namesEveryPlayer(deps.sql), input)
+export function listRecentMatches(deps: MatchListDeps, { unranked, ...input }: RecentMatchesInput): Promise<MatchPage> {
+  const { sql } = deps
+  const named = namesEveryPlayer(sql)
+  const isListed = unranked ? named : sql`${named} AND match.queue IS DISTINCT FROM 'unranked'`
+
+  return listMatches(deps, isListed, input)
 }
 
 // isListed is a condition on `match`. no match is ever merged into another, but the lists' indexes only cover those with

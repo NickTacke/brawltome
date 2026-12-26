@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import type { MatchListQueue, MatchPageInput } from '@brawltome/contracts'
+import type { MatchListQueue, MatchPageInput, RecentMatchesInput } from '@brawltome/contracts'
 import { matchSummarySchema, playerMatchesSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
@@ -87,7 +87,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
 
   const lists = () => ({ sql: database.sql, mapPictures: async () => new Map<string, string>() })
   const yours = (input: Partial<MatchPageInput> = {}) => listPlayerMatches(lists(), you, { limit: 20, ...input })
-  const everyones = (input: Partial<MatchPageInput> = {}) => listRecentMatches(lists(), { limit: 20, ...input })
+  const everyones = (input: Partial<RecentMatchesInput> = {}) => listRecentMatches(lists(), { limit: 20, ...input })
   const idsOf = (page: MatchPage) => page.matches.map((match) => match.id)
 
   // every page of a list, one after the other
@@ -133,6 +133,17 @@ describe.skipIf(!connectionString)('pages of matches', () => {
       expect(await inQueue(list, 'ffa')).toEqual([four, threeTeams].sort())
       expect(await inQueue(list)).toEqual([custom, ranked, teams, four, threeTeams, threes, threeOnOne].sort())
     }
+  })
+
+  test('everyone’s list has unranked matches only when asked for, a player’s own always', async () => {
+    const ranked = await stored({ gameQueue: 'ranked' })
+    const unranked = await stored({ gameQueue: 'unranked' })
+    const custom = await stored({ gameQueue: 'custom' })
+    const sorted = (page: MatchPage) => idsOf(page).sort()
+
+    expect(sorted(await everyones())).toEqual([ranked, custom].sort())
+    expect(sorted(await everyones({ unranked: 'shown' }))).toEqual([ranked, unranked, custom].sort())
+    expect(sorted(await yours())).toEqual([ranked, unranked, custom].sort())
   })
 
   test('the pages of a queue go on where the last one ended', async () => {

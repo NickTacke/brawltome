@@ -124,6 +124,12 @@ export type LineMatch = {
   firstKoStep: number | null
 }
 
+// a game two sides were matched for, which the replay api's matches on BrawlTome are. a custom room isn't, nor are the
+// game's other queues, such as brawl of the week
+export function isMatchmade(match: Pick<LineMatch, 'isRanked' | 'queue'>): boolean {
+  return match.isRanked || match.queue === 'unranked'
+}
+
 export type FailedLine = { played: false; exit: number }
 
 export type PlayedLine = {

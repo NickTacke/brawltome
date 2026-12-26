@@ -12,6 +12,7 @@ import {
   olderMatchesSchema,
   playerMatchesInputSchema,
   playerMatchesSchema,
+  recentMatchesInputSchema,
   recentMatchesSchema,
   replayAccessSchema,
   replayUploadInputSchema,
@@ -179,7 +180,7 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
 
   const recentMatches = internalProcedure
     .route({ method: 'GET', path: '/matches', operationId: 'replays.recentMatches', summary: 'Recent matches', tags })
-    .input(matchListInputSchema)
+    .input(recentMatchesInputSchema)
     .output(recentMatchesSchema)
     .handler(async ({ context, input }) => {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
