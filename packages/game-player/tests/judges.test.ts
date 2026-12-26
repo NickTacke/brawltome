@@ -125,6 +125,13 @@ describe('hit after their dodge', () => {
     expect(say({ 5: first, 30: dodge, 45: free, 60: landed })).toBe('Too late. They could move again')
   })
 
+  test('a thrown weapon is another way to hit them', () => {
+    const thrown = { ...free, events: [{ type: 'throw', player: 1 }] }
+    const hit = { ...free, events: [{ ...hitOf(1), move: 'SwordThrown' }] }
+
+    expect(say({ 5: first, 30: dodge, 45: free, 48: thrown, 55: hit })).toBe('Caught, 25 frames after the dodge')
+  })
+
   test('landing is no way out of it at once', () => {
     const steps = { 5: first, 30: dodge, 45: free, 60: landed }
 

@@ -142,6 +142,11 @@ const catchTheDodge: WantedExercise = {
       presses: [sLight, hold(30, 38, 'right'), tap(40, 'light')],
       says: 'Hit into the dodge',
     },
+    {
+      name: 'runs after them, throws the sword',
+      presses: [sLight, hold(30, 55, 'right'), tap(52, 'throw')],
+      says: 'Caught, 26 frames after the dodge',
+    },
     { name: 'nothing after the sLight', presses: [sLight], says: 'Too late. They could move again' },
     { name: 'sLight the other way', presses: [tap(0, 'left', 'light')], says: 'sLight missed' },
   ],

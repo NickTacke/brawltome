@@ -9,7 +9,7 @@ const mostStepsLanded = 12
 
 export function judgeCaught(): Judge {
   let hasHit = false
-  // a dLight hits more than once, so only a hit of the next attack counts
+  // a dLight hits more than once, so only a hit of the next attack or throw counts
   let hasAttackedAgain = false
   let dodgedAt: number | undefined
   let landedAt: number | undefined
@@ -42,7 +42,9 @@ export function judgeCaught(): Judge {
       return missed('No hit')
     }
 
-    hasAttackedAgain ||= attack !== undefined
+    const isAttacking = attack !== undefined || eventOf(moment, 'throw', 1) !== undefined
+
+    hasAttackedAgain ||= isAttacking
 
     if (hasHitNow && hasAttackedAgain) {
       return dodgedAt === undefined
@@ -56,7 +58,7 @@ export function judgeCaught(): Judge {
 
     const isDodgeOver = dodgedAt !== undefined && !them.isDodging && step > dodgedAt
 
-    if (attack) {
+    if (isAttacking) {
       wasEarly ||= !isDodgeOver
       wasLate ||= isDodgeOver
     }
