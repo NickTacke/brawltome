@@ -61,25 +61,25 @@ type StepKeysProps = Pick<StepRun, 'onward' | 'again' | 'previous' | 'leave'> & 
   onPlay: () => void
 }
 
-// what can be done from the moment the replay is on: one joined row, the way on first, so it stays under the pointer
-// from one moment to the next. while the replay stands on a hit with more to come, playing that comes first
+// what can be done from the moment the replay is on: one joined row, back on the left and on on the right. each keeps its
+// place from one moment to the next. while the replay stands on a hit with more to come, playing that comes first
 export function StepKeys({ onward, again, previous, leave, isHalted, rest, onPlay }: StepKeysProps) {
   const hasRest = isHalted && rest !== null
 
   return (
     <span className="pointer-events-auto flex h-[max(2rem,0.78em)] items-stretch gap-[0.6em] text-[max(0.875rem,0.33em)] pointer-coarse:h-11">
       <span className="flex gap-[0.15em] overflow-hidden rounded-[0.45em]">
-        <Key keyName={onward.keyName} isLit={isHalted && !hasRest} isWide onPress={onward.go}>
-          {onward.label}
-        </Key>
-        <Key keyName={hasRest ? 'Space' : 'R'} isLit={hasRest} room="min-w-[10.5em]" onPress={hasRest ? onPlay : again}>
-          {hasRest ? restLabels[rest] : 'Again'}
-        </Key>
         {previous ? (
           <Key keyName="P" isOn={previous.isOn} onPress={previous.go}>
             Previous
           </Key>
         ) : null}
+        <Key keyName={hasRest ? 'Space' : 'R'} isLit={hasRest} room="min-w-[10.5em]" onPress={hasRest ? onPlay : again}>
+          {hasRest ? restLabels[rest] : 'Again'}
+        </Key>
+        <Key keyName={onward.keyName} isLit={isHalted && !hasRest} isWide onPress={onward.go}>
+          {onward.label}
+        </Key>
       </span>
       {leave ? (
         <span className="flex overflow-hidden rounded-[0.45em]">
