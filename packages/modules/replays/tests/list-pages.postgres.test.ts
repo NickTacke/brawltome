@@ -12,6 +12,7 @@ import { replaysTestModules } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 const you = 7
+const uploader = randomUUID()
 const start = Date.parse('2026-12-01T00:00:00.000Z')
 const day = (days: number) => new Date(start + days * 24 * 60 * 60 * 1000)
 
@@ -36,6 +37,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
 
   beforeAll(async () => {
     database = await createTestDatabase({ label: 'replays_pages', modules: replaysTestModules })
+    await database.sql`INSERT INTO accounts.users (id) VALUES (${uploader})`
   }, 20_000)
 
   afterAll(async () => {
@@ -81,6 +83,14 @@ describe.skipIf(!connectionString)('pages of matches', () => {
           0, 0, 0, 0, 0, 0, 0, 0, '{}')
       `
     }
+
+    await database.sql`
+      WITH upload AS (
+        INSERT INTO replays.uploads (account_id, digest, byte_size, status) VALUES (${uploader}, ${digest}, 64, 'done')
+        RETURNING id
+      )
+      INSERT INTO replays.match_uploads (match_id, upload_id) SELECT ${id}, id FROM upload
+    `
 
     await noteListQueues(database.sql, [id])
 
@@ -194,7 +204,24 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     expect((await readMatchRecord(database.sql, you)).games).toBe(4)
   })
 
+  test('a custom room nobody uploaded is on no page and in no record, though its site made it public', async () => {
+    const shown = await stored({ gameQueue: 'custom', parsedAt: day(0) })
+    const unclaimed = await stored({ gameQueue: 'custom', parsedAt: day(1) })
+
+    await dropUploads(unclaimed)
+
+    expect(await pagesOf(yours, { limit: 1 })).toEqual([[shown]])
+    expect(await pagesOf(everyones, { limit: 1 })).toEqual([[shown]])
+    expect((await readMatchRecord(database.sql, you)).games).toBe(1)
+  })
+
+  async function dropUploads(id: string): Promise<void> {
+    await database.sql`DELETE FROM replays.match_uploads WHERE match_id = ${id}`
+  }
+
   async function hide(id: string): Promise<void> {
+    await dropUploads(id)
+
     await database.sql`
       UPDATE replays.replay_files SET is_private = true
       WHERE digest = (SELECT digest FROM replays.matches WHERE id = ${id})
