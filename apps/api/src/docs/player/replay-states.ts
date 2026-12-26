@@ -49,7 +49,6 @@ function matchFor(reason: ReplayFailureReason, match: ExampleMatch): ExampleMatc
     case 'art-failed':
       return match
     case 'no-art':
-      return { ...match, queue: 'other', isRanked: false }
     case 'no-timeline':
       return { ...match, queue: 'custom', isRanked: false, isCustom: true }
     case 'parse-failed':
