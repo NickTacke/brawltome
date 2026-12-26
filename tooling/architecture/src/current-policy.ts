@@ -15,6 +15,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/game-data': 'foundation',
     '@brawltome/replay-art': 'browser',
     '@brawltome/match-drawing': 'browser',
+    '@brawltome/match-sound': 'browser',
     '@brawltome/api-client': 'published',
     '@brawltome/game-core': 'published',
     '@brawltome/game-player': 'published',
@@ -67,6 +68,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/game-data': ['.', './garbled-text', './legends', './ranked', './reference-data'],
     '@brawltome/replay-art': ['.'],
     '@brawltome/match-drawing': ['.', './testing'],
+    '@brawltome/match-sound': ['.'],
     '@brawltome/api-client': ['.'],
     '@brawltome/game-core': ['.', './internal', './node'],
     '@brawltome/game-player': ['.'],
@@ -141,7 +143,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     // both draw with the shared drawing, which tsdown bundles into their dist: a build dependency of a published
     // package, never one its readers have to install
     '@brawltome/game-player': ['@brawltome/match-drawing'],
-    '@brawltome/replay-viewer': ['@brawltome/match-drawing'],
+    '@brawltome/replay-viewer': ['@brawltome/match-drawing', '@brawltome/match-sound'],
   },
   deployedMigrations: deployedOrder,
 }

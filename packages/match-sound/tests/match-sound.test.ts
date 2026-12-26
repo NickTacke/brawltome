@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import type { SoundIndex } from '../src/library'
+import { soundEventId } from '../src/library'
+import type { MatchSound, Moment, SoundSettings } from '../src/match-sound'
+import { createMatchSound } from '../src/match-sound'
+import type { FakeAudio } from './fake-audio'
+import { installFakeAudio } from './fake-audio'
+
+const file = (name: string) => ({ play: { file: name, bus: 1, volumeDb: 0 } })
+
+const library: SoundIndex = {
+  version: 1,
+  events: {
+    [soundEventId('Music')]: {
+      music: {
+        parts: [
+          { file: 'intro', volumeDb: 0, entryMs: 0, exitMs: 2000, loops: 1 },
+          { file: 'loop', volumeDb: -20, entryMs: 500, exitMs: 10_500, loops: 0 },
+        ],
+        bus: 2,
+      },
+    },
+    [soundEventId('Jump')]: { plays: [file('jump')] },
+    [soundEventId('Shield')]: { plays: [file('shield')] },
+    [soundEventId('Swing')]: { plays: [file('swing'), file('voice')] },
+    [soundEventId('Swing_Hit')]: { stops: [{ event: soundEventId('Swing'), files: ['swing'] }] },
+    [soundEventId('Shield_Off')]: { stops: [{ event: soundEventId('Shield'), fadeMs: 500 }] },
+    [soundEventId('Knockout')]: { plays: [file('knockout')] },
+  },
+  buses: { 1: { volumeDb: 0 }, 2: { volumeDb: 0 } },
+}
+
+const sounds = {
+  names: ['Music', 'Jump', 'Shield', 'Shield_Off', 'Knockout', 'Swing', 'Swing_Hit'],
+  played: [
+    [0, 0],
+    [100, 1],
+    [110, 2, null, 130],
+    [200, 2],
+    [220, 3],
+    [300, 5],
+    [310, 6],
+    [1010, 4],
+  ] as Array<[number, number, (number | null)?, (number | null)?]>,
+}
+
+const on: SoundSettings = { isOn: true, hasMusic: false, volume: 1 }
+
+let audio: FakeAudio
+let errors: Error[]
+let sound: MatchSound
+
+const settle = () => Bun.sleep(0)
+
+const at = (step: number, more: Partial<Moment> = {}) =>
+  sound.update({ step, endStep: 1000, stepMs: 16, isPlaying: true, speed: 1, ...more })
+
+// plays from a step to another in frames of one step
+const playThrough = (from: number, to: number, more: Partial<Moment> = {}) => {
+  for (let step = from; step <= to; step++) {
+    at(step, more)
+  }
+}
+
+async function open(settings: SoundSettings, step: number): Promise<void> {
+  sound = createMatchSound({ sounds, libraryUrl: '/sounds', settings, onError: (error) => errors.push(error) })
+  sound.set(settings)
+  at(step)
+  await settle()
+  at(step)
+  await settle()
+}
+
+const heard = () => audio.started.map((started) => started.file)
+
+beforeEach(() => {
+  audio = installFakeAudio(library)
+  errors = []
+})
+
+afterEach(() => {
+  sound.close()
+  audio.restore()
+})
+
+describe('createMatchSound', () => {
+  test('opens and loads nothing while it is off', async () => {
+    await open({ ...on, isOn: false }, 90)
+    playThrough(90, 120)
+
+    expect(audio.contexts).toHaveLength(0)
+  })
+
+  test('asks for a library that fails once, and again when the sound is turned on again', async () => {
+    audio.restore()
+    audio = installFakeAudio({ version: 0 })
+    await open(on, 90)
+
+    for (let step = 91; step < 95; step++) {
+      at(step)
+      await settle()
+    }
+
+    expect(errors).toHaveLength(1)
+
+    sound.set({ ...on, isOn: false })
+    sound.set(on)
+    at(95)
+    await settle()
+    expect(errors).toHaveLength(2)
+  })
+
+  test('plays each sound once, when the match reaches its step', async () => {
+    await open(on, 90)
+    playThrough(91, 99)
+    expect(heard()).toEqual([])
+
+    playThrough(100, 105)
+    expect(heard()).toEqual(['jump'])
+  })
+
+  test('plays at its own pitch at twice the speed, and nothing above that', async () => {
+    await open(on, 90)
+    playThrough(91, 105, { speed: 2 })
+    expect(audio.started.map(({ file: name, rate }) => [name, rate])).toEqual([['jump', 1]])
+
+    playThrough(106, 115, { speed: 4 })
+    expect(heard()).toEqual(['jump'])
+  })
+
+  test('leaves out what a jump of the clock passes', async () => {
+    await open(on, 90)
+    at(195)
+    expect(heard()).toEqual([])
+
+    playThrough(196, 201)
+    await settle()
+    expect(errors).toEqual([])
+  })
+
+  test('stands still with the match and goes on with it', async () => {
+    await open(on, 90)
+    playThrough(91, 100)
+    at(100, { isPlaying: false })
+    expect(audio.contexts[0]?.state).toBe('suspended')
+    expect(audio.started[0]?.stoppedAtSec).toBeUndefined()
+
+    at(101)
+    expect(audio.contexts[0]?.state).toBe('running')
+    expect(heard()).toEqual(['jump'])
+  })
+
+  test('ends a sound at the step the game ended it', async () => {
+    await open(on, 105)
+    playThrough(106, 129)
+    expect(audio.started[0]).toEqual({ file: 'shield', atSec: 0, rate: 1, gain: 1 })
+
+    at(130)
+    expect(audio.started[0]?.stoppedAtSec).toBe(0.25)
+  })
+
+  test('ends the sounds of an event another one stops', async () => {
+    await open(on, 195)
+    playThrough(196, 220)
+
+    expect(audio.started).toEqual([{ file: 'shield', atSec: 0, rate: 1, gain: 1, stoppedAtSec: 0.5 }])
+  })
+
+  test('ends only the files a stop names', async () => {
+    await open(on, 295)
+    playThrough(296, 310)
+
+    expect(audio.started.map(({ file: name, stoppedAtSec }) => [name, stoppedAtSec])).toEqual([
+      ['swing', 0.01],
+      ['voice', undefined],
+    ])
+  })
+
+  test('plays the last knock-out after the match has ended', async () => {
+    await open(on, 990)
+    playThrough(991, 1000)
+    at(1000, { isPlaying: false })
+
+    expect(audio.started).toEqual([{ file: 'knockout', atSec: 0.16, rate: 1, gain: 1 }])
+    expect(audio.contexts[0]?.state).toBe('running')
+  })
+
+  test('plays the music in a row and repeats its last part', async () => {
+    await open({ ...on, hasMusic: true }, 1)
+    at(2)
+    await settle()
+    at(3)
+    audio.pass(1.5)
+    at(4)
+    audio.pass(10)
+    at(5)
+
+    expect(audio.started.map(({ file: name, atSec, gain }) => [name, atSec, gain])).toEqual([
+      ['intro', 0, 1],
+      // its entry, half a second in, comes at the intro's exit
+      ['loop', 1.5, 0.1],
+      ['loop', 11.5, 0.1],
+    ])
+  })
+})
