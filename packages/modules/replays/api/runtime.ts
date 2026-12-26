@@ -10,7 +10,7 @@ export type ReplaysRuntime = ApiKeysRuntime & {
     // the public art bucket, with the addresses its files and matches' art packs are served at; null without one, and
     // then no art is exported
     art: { store: ObjectStore; hosts: ArtHosts } | null
-    // accounts allowed to upload any replay, for testing (REPLAY_OPERATOR_ACCOUNTS)
+    // accounts allowed to upload any replay, and any number a day (REPLAY_OPERATOR_ACCOUNTS)
     operatorAccountIds: readonly string[]
     // whether everyone sees replays and match pages; until then only the operators do (REPLAYS_OPEN)
     isOpen: boolean

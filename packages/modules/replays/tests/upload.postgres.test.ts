@@ -35,17 +35,18 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     return accountId
   }
 
-  function upload(accountId: string, files: Array<{ name: string; bytes: Uint8Array }>) {
+  function upload(accountId: string, files: Array<{ name: string; bytes: Uint8Array }>, isOperator = false) {
     return uploadFiles(
       accountId,
       files.map((file) => new File([new Uint8Array(file.bytes)], file.name)),
+      isOperator,
     )
   }
 
-  function uploadFiles(accountId: string, files: UploadFile[]) {
+  function uploadFiles(accountId: string, files: UploadFile[], isOperator = false) {
     return uploadReplays(
       { database, objectStore, artStore: null, accounts: {} as Accounts, logger: silentLogger },
-      { accountId, isOperator: false, files },
+      { accountId, isOperator, files },
     )
   }
 
@@ -138,6 +139,10 @@ describe.skipIf(!connectionString)('uploading replays', () => {
 
     expect(outcomes.slice(0, 20).every((outcome) => outcome.status === 'queued')).toBe(true)
     expect(outcomes[20]).toMatchObject({ status: 'rejected', rejection: 'too-many-pending' })
+
+    const [fromOperator] = await upload(accountId, [{ name: 'operator.replay', bytes: fakeReplay().bytes }], true)
+
+    expect(fromOperator).toMatchObject({ status: 'rejected', rejection: 'too-many-pending' })
   })
 
   test('sending a refused file again counts toward the day’s uploads', async () => {
@@ -166,7 +171,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     expect(other).toMatchObject({ status: 'rejected', rejection: 'daily-limit' })
   })
 
-  test('the 201st upload of the day is refused', async () => {
+  test('the 201st upload of the day is refused, unless an operator sends it', async () => {
     const accountId = await newAccount()
 
     // 200 finished uploads today, so the pending limit isn't what stops the next one
@@ -181,9 +186,10 @@ describe.skipIf(!connectionString)('uploading replays', () => {
       `
     }
 
-    const [outcome] = await upload(accountId, [{ name: 'one-more.replay', bytes: fakeReplay().bytes }])
+    const oneMore = [{ name: 'one-more.replay', bytes: fakeReplay().bytes }]
 
-    expect(outcome).toMatchObject({ status: 'rejected', rejection: 'daily-limit' })
+    expect((await upload(accountId, oneMore))[0]).toMatchObject({ status: 'rejected', rejection: 'daily-limit' })
+    expect((await upload(accountId, oneMore, true))[0]).toMatchObject({ status: 'queued' })
   })
 
   test('re-parse jobs and finished uploads do not count against the pending limit', async () => {

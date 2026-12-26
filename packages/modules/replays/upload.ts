@@ -70,7 +70,7 @@ async function uploadOne(
   }
 
   // checked here too, so a refused file never reaches the bucket; recordUpload checks again under the lock
-  const limit = await checkLimits(deps.database.sql, input.accountId)
+  const limit = await checkLimits(deps.database.sql, input)
 
   if (limit) {
     return rejected(file.name, limit)
@@ -185,8 +185,12 @@ async function findUpload(
   }
 }
 
-// a file sent again after a refusal keeps its upload, so today's are counted by the parses they started
-async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promise<UploadRejectionCode | null> {
+// a file sent again after a refusal keeps its upload, so today's are counted by the parses they started. an operator
+// may send any number a day, but like everyone only so many at once, so other players' files don't wait behind them
+async function checkLimits(
+  sql: Sql | TransactionSql,
+  { accountId, isOperator }: Pick<UploadInput, 'accountId' | 'isOperator'>,
+): Promise<UploadRejectionCode | null> {
   const [counts] = await sql<Array<{ pending: number; today: number }>>`
     SELECT
       (SELECT count(*)::int FROM replays.uploads AS upload
@@ -202,7 +206,7 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
     return 'too-many-pending'
   }
 
-  if ((counts?.today ?? 0) >= MAX_UPLOADS_PER_DAY) {
+  if (!isOperator && (counts?.today ?? 0) >= MAX_UPLOADS_PER_DAY) {
     return 'daily-limit'
   }
 
@@ -227,7 +231,7 @@ async function recordUpload(
       return null
     }
 
-    const limit = await checkLimits(transaction, input.accountId)
+    const limit = await checkLimits(transaction, input)
 
     if (limit) {
       return limit
