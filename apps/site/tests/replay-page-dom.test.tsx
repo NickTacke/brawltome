@@ -249,6 +249,10 @@ describe('the match page', () => {
     await press(buttonOf('Start review'))
     expect(current()).toBe(0)
 
+    const keys = [...(container.querySelector('.\\@container.pointer-events-none')?.querySelectorAll('button') ?? [])]
+
+    expect(keys.map((key) => key.firstChild?.textContent)).toEqual(['Previous', 'Again', 'Next', 'Close'])
+
     for (let stop = 1; stop < count; stop += 1) {
       await press(buttonOf('Next'))
       expect(current()).toBe(stop)
@@ -267,14 +271,14 @@ describe('the match page', () => {
     expect(watched()).toMatch(/^Stock 1/)
 
     await press(opening())
-    expect(watched()).toMatch(/^Opening1\//)
+    expect(watched()).toBeNull()
 
     await press(tab('Review'))
     await press(buttonOf('Start review'))
     expect(watched()).toMatch(/^Hardest hits/)
 
     await press(koMarks()[0])
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
 
     // the review goes on from where it was
     await press(reviewPanel()?.querySelector<HTMLElement>('button.w-full'))
@@ -285,7 +289,7 @@ describe('the match page', () => {
     expect(watched()).toBeNull()
 
     await pressKey('r')
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
   })
 
   test('has nothing left to say of a review that was closed', async () => {
@@ -298,10 +302,10 @@ describe('the match page', () => {
     expect(buttonOf('Close')).toBeUndefined()
 
     await pressKey('r')
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
 
     await pressKey('n')
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
   })
 
   test('leaves the review with its player, and nothing else that is watched', async () => {
@@ -313,7 +317,7 @@ describe('the match page', () => {
 
     await press(tab('Openings'))
     await pressKey('n')
-    expect(watched()).toMatch(/^Opening/)
+    expect(watched()).toBeNull()
 
     await press(openingsOf(stocksSection())[0])
     await press(container.querySelector<HTMLElement>('.sticky button[aria-pressed="false"]'))

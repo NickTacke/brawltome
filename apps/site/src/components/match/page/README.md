@@ -92,10 +92,10 @@ best room there is (`overview/film-place.ts`). When it opens, moves on and close
 on its way into the film crosses other parts without changing it. Where the sides stand under each other, as on a phone,
 a tap opens it under the player's own panel.
 
-The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who took
-each stock, or in grey who fell. `timeline/ko-places.ts` keeps the faces off each other, but gives them two thirds
+The timeline is the line in the viewer's control bar, or the replay's bottom edge on a phone, with the face of who lost
+each stock, in grey when they fell by themselves. `timeline/ko-places.ts` keeps the faces off each other, but gives them two thirds
 of the line at most: with more KOs than that they overlap, so each stays near its moment. What everyone was at shows
-in the replay's corner, and over the line for the moment pointed at. Pointing at a KO says who went out, to what and
+in the replay's corner, and over the line for the moment pointed at. Pointing at a KO says who took it, with what and
 at how much damage in a line of words over it, with no picture: the replay is right above, and a press plays it there.
 On a phone the faces stand too close for a finger, so a press there only seeks.
 
@@ -106,19 +106,20 @@ Below the replay a colour is always the player who did it, so no section needs a
 
 ## Watching one hit
 
-A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
-hit of an opening, or the one that was searched for (`foundAtMs` in `search/search-option.ts`), and for a KO the one
-that took the stock (`haltOf` in `clips/clip.ts`). A fall halts just before the KO, while the player is still drawn.
-Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the others.
+An opening in the list, or a KO on the timeline, plays the match on from a little before it. Everything else that stands
+for a part of the match, a stop of the review or a mark further down the page, plays and halts on its hit, slowed just
+before it: the first hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`). A fall
+halts just before the KO, while the player is still drawn. Play goes on from there. A mark that is one of a set
+(`ClipSet`) lets the replay step through the others.
 
 What is being watched stands on the picture (`steps/StageCall.tsx`): its set and place in it, what the hit player did,
-the string that fills in as it lands, and the buttons to go on, watch again, go back and leave. The way on is first, so
-it stays under the pointer from one moment to the next. While the replay stands on a hit with more to come, the button
+the string that fills in as it lands, and the buttons to go back, watch again, go on and leave, each in the same
+place from one moment to the next. While the replay stands on a hit with more to come, the button
 to watch again plays the rest instead: "Play string", then "Play KO" (`moments/rest.ts`). A string that is played on
 ends at its last hit, and the next press lets the match go on. After a single hit the first press does. On a narrow page
-the same stands in a bar at the foot of the window (`steps/StepBar.tsx`), while any of the replay is on the screen. An
-opening, a stop of the review and the clip of a mark are all told as one `StepRun` (`steps/read-step-run.ts`), so they
-look and work the same.
+the same stands in a bar at the foot of the window (`steps/StepBar.tsx`), while any of the replay is on the screen. A
+stop of the review and the clip of a mark are both told as one `StepRun` (`steps/read-step-run.ts`), so they look and
+work the same.
 
 It only ever says what was asked for last (`watched` in `moments/use-moment-drive.ts`, read in `steps/read-watched.ts`),
 and nothing once the replay was moved by hand or while a clip is picked. The keys go through the same set. Whatever is
