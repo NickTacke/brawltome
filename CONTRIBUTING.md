@@ -24,8 +24,8 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/replay-art` | Loads and draws BrawlTome's converted game art, for the match page and `packages/match-drawing`. Not published |
 | `packages/match-drawing` | Draws one moment of a match on a canvas, for every package that shows one. Not published: the viewer's and the game player's builds bundle it in, so it stays a dev dependency there |
 | `packages/replay-viewer` | `@brawltome/replay-viewer`, published to npm: the React replay viewer partner sites use, in BrawlTome's art |
-| `packages/game-core` | `@brawltome/game-core`, not published yet: runs the real game a step at a time without a picture, in a worker, Node or Bun. The game's files come from an address or a folder and are never in this repo |
-| `packages/game-player` | `@brawltome/game-player`, not published yet: shows a combo or an exercise and lets people try it in the real game, on `packages/game-core` |
+| `packages/game-core` | `@brawltome/game-core`, published to npm: runs the real game a step at a time without a picture, in a worker, Node or Bun. The game's files come from an address or a folder and are never in this repo |
+| `packages/game-player` | `@brawltome/game-player`, published to npm: shows a combo or an exercise and lets people try it in the real game, on `packages/game-core` |
 | `packages/game-data`, `packages/telemetry` | Static game data; OpenTelemetry + metrics helpers |
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command, the list of modules it migrates and the check that no deployed migration went missing |
@@ -80,13 +80,14 @@ the generated files are out of date. To publish, bump `version` in its `package.
 `api-client-v<version>` on that commit: `.github/workflows/api-client-publish.yml` stages it on npm with provenance.
 It goes live once a maintainer approves it under Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA.
 
-### The published replay packages
+### The published replay and game packages
 
-`packages/replay-core` and `packages/replay-viewer` publish the same way, with the tags `replay-core-v<version>` and
-`replay-viewer-v<version>`. Their workflows stage the version on npm; it goes live once a maintainer approves it under
-Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA. Publish the core first when the viewer needs a
-new version of it. Inside the repo both resolve to their source through the root `tsconfig.json` paths, so the site
-and the viewer's demo never need a build.
+`packages/replay-core`, `packages/replay-viewer`, `packages/game-core` and `packages/game-player` publish the same
+way, each with the tag `<package>-v<version>`. Their workflows stage the version on npm; it goes live once a
+maintainer approves it under Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA. Publish a core
+first when another one needs a new version of it: `game-player` needs both cores, `replay-viewer` and `game-core` need
+`replay-core`. Inside the repo they all resolve to their source through the root `tsconfig.json` paths, so the site
+and the demos never need a build.
 
 ## Production
 
