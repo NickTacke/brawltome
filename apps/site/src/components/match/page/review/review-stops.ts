@@ -21,8 +21,11 @@ const timesShown = 5
 const hardestShown = 2
 
 // says so when the list leaves some out, as those that took a stock stand with their stock
-function timesOf({ times }: Lesson, stops: StoryMoment[]): string {
-  return stops.length < times ? `${stops.length} of ${times}` : `${times}×`
+function noteOf({ key, times, detail }: Lesson, stops: StoryMoment[]): string {
+  const said = stops.length < times ? `${stops.length} of ${times}` : `${times}×`
+
+  // how many chances there were is a third count, and what they could have dealt nobody knows
+  return key === 'kills' ? said : `${said}, ${detail.toLowerCase()}`
 }
 
 // what the review goes through: the habits with their hardest times, then every stock lost. a moment is only in it once
@@ -44,7 +47,7 @@ export function readReview(story: MatchStory, { slot, player }: MatchPlayer): St
       lesson,
       title: lesson.title,
       name: lessonName(lesson),
-      note: `${timesOf(lesson, stops)}, ${lesson.detail.toLowerCase()}`,
+      note: noteOf(lesson, stops),
       stops,
     }
   })
