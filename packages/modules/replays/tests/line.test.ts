@@ -67,6 +67,14 @@ describe('reading a bh-native line', () => {
     expect(unrecorded.players.map((player) => player.startingStocks)).toEqual([null, null])
   })
 
+  test('reads a line whose timeline has no readable state, without the stocks', () => {
+    const line = JSON.parse(makeLine())
+
+    line.timeline.state = null
+
+    expect(played(JSON.stringify(line)).players.map((player) => player.startingStocks)).toEqual([null, null])
+  })
+
   test('keeps the score of a timed match', () => {
     const line = played(makeLine({ timed: true }))
 

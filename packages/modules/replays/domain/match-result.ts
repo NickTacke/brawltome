@@ -52,7 +52,8 @@ export function endingOf(lines: ResultLine[], hasTeams: boolean, stocks: number 
     return 'time'
   }
 
-  // counted per side, since a player who is out can take a stock from a teammate and fall more often than they had stocks
+  // counted per side, since a player who is out can take a stock from a teammate and fall more often than they had
+  // stocks
   const stocksLeftBySide = new Map<number, number>()
 
   for (const line of lines) {

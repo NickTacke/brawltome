@@ -44,7 +44,7 @@ const okLineSchema = z.object({
   timeline: z
     .object({
       events: z.array(z.object({ step: z.number(), type: z.string() }).loose()),
-      state: z.record(z.string(), z.unknown()).optional(),
+      state: z.unknown().optional(),
     })
     .loose()
     .optional(),
@@ -85,6 +85,8 @@ const loadoutSchema = z.object({ Loadout: z.object({ SkinID: z.number().int() })
 
 // a player's stocks over the match, by the game's own count
 const stocksSchema = z.object({ stocks: seriesOf(z.number().int()) })
+
+const stateSchema = z.record(z.string(), z.unknown())
 
 // keys in a player's dump that are not weapons
 const notWeapons = new Set(['Loadout', 'Sequence'])
@@ -207,7 +209,8 @@ function toMatch(line: OkLine): LineMatch {
 }
 
 function startingStocksOf(line: OkLine, slot: number): number | null {
-  const stocks = stocksSchema.safeParse(line.timeline?.state?.[slot]).data?.stocks ?? []
+  const state = stateSchema.safeParse(line.timeline?.state).data?.[slot]
+  const stocks = stocksSchema.safeParse(state).data?.stocks ?? []
 
   return stocks[0]?.[1] ?? null
 }

@@ -15,7 +15,10 @@ function duelWithOwnStocks(): { line: RawLine; loser: number; winner: number } {
   const winner = slots.find((slot) => winners.has(slot)) as number
   const state = line.timeline.state[loser]
 
-  state.stocks = [[line.timeline.startStep, ownStocks]]
+  state.stocks = [
+    [line.timeline.startStep, ownStocks],
+    [line.timeline.endStep, 1],
+  ]
 
   return { line, loser, winner }
 }

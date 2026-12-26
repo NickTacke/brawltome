@@ -73,7 +73,13 @@ const standingState = {
 }
 
 function stateOf({ startingStocks = 3 }: FakePlayer) {
-  return { ...standingState, stocks: [[375, startingStocks]] }
+  return {
+    ...standingState,
+    stocks: [
+      [375, startingStocks],
+      [1328, startingStocks - 1],
+    ],
+  }
 }
 
 // an exit other than 0 gives an error line
