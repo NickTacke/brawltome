@@ -10,14 +10,15 @@ import { createReplayJobs, REPLAY_TIMELINE_TRIM } from '@brawltome/replays'
 import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
-import { realLine, replayBytes } from './fixtures/replay-files'
+import { customRoomLine, realLine, replayBytes } from './fixtures/replay-files'
 import { createRouterApp } from './fixtures/router-app'
 
 const connectionString = process.env.DATABASE_URL
 const secret = 'orpc-replay-privacy-test-secret'
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 const modules = replaysTestModules
-const line = realLine()
+const rankedLine = realLine()
+const customLine = customRoomLine()
 
 type Parse = { id: string; status: string; visibility: string }
 
@@ -145,7 +146,7 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     return app.fetch(new Request(`http://api.test/v1${path}`, { ...init, headers }))
   }
 
-  async function parseNext(build = report.build): Promise<void> {
+  async function parseNext({ build = report.build, line = rankedLine } = {}): Promise<void> {
     const claimed = await jobs.claim({ ...report, build })
 
     expect(claimed).not.toBeNull()
@@ -159,9 +160,9 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     expect(outcome).toBe('completed')
   }
 
-  async function storedMatch(): Promise<{ id: string; build: string; playerId: number }> {
-    const [match] = await database.sql<Array<{ id: string; build: string; playerId: string }>>`
-      SELECT match.id, match.build, player.brawlhalla_id AS "playerId" FROM replays.matches AS match
+  async function storedMatch(): Promise<{ id: string; build: string; playerId: number; playerName: string }> {
+    const [match] = await database.sql<Array<{ id: string; build: string; playerId: string; playerName: string }>>`
+      SELECT match.id, match.build, player.brawlhalla_id AS "playerId", player.name AS "playerName" FROM replays.matches AS match
       JOIN replays.match_players AS player ON player.match_id = match.id LIMIT 1
     `
 
@@ -174,13 +175,15 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
 
   // which of BrawlTome's own pages have the only match stored
   async function whereShown(): Promise<Record<string, boolean>> {
-    const { id, build, playerId } = await storedMatch()
+    const { id, build, playerId, playerName } = await storedMatch()
 
     const isListed = async (path: string) => {
       const page = (await (await site(path)).json()) as { matches: Array<{ id: string }> }
 
       return page.matches.some((match) => match.id === id)
     }
+
+    const { skins } = (await (await site(`/last-skins?ids=${playerId}`)).json()) as { skins: unknown[] }
 
     const isServed = async (path: string) => {
       const { status } = await site(path)
@@ -193,6 +196,8 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     return {
       recent: await isListed('/matches'),
       player: await isListed(`/players/${playerId}/matches`),
+      found: await isListed(`/matches?q=${playerName}`),
+      skin: skins.length > 0,
       page: await isServed(`/matches/${id}`),
       file: await isServed(`/matches/${id}/replay`),
       playback: await isServed(`/matches/${id}/playback/${build}/1`),
@@ -200,8 +205,27 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     }
   }
 
-  const everywhere = { recent: true, player: true, page: true, file: true, playback: true, timeline: true }
-  const nowhere = { recent: false, player: false, page: false, file: false, playback: false, timeline: false }
+  const everywhere = {
+    recent: true,
+    player: true,
+    found: true,
+    skin: true,
+    page: true,
+    file: true,
+    playback: true,
+    timeline: true,
+  }
+
+  const nowhere = {
+    recent: false,
+    player: false,
+    found: false,
+    skin: false,
+    page: false,
+    file: false,
+    playback: false,
+    timeline: false,
+  }
 
   test('a private ranked replay is on none of our pages, and its sender reads all of it', async () => {
     const key = await clientKey()
@@ -435,9 +459,73 @@ describe.skipIf(!connectionString)('private replays over /v1', () => {
     await parseNext()
 
     await database.sql`INSERT INTO replays.jobs (digest, kind) SELECT digest, 'reparse' FROM replays.matches`
-    await parseNext('dev-2')
+    await parseNext({ build: 'dev-2' })
 
     expect((await storedMatch()).build).toBe('dev-2')
     expect(await whereShown()).toEqual(nowhere)
   })
+
+  test('a custom room sent as public is on none of our pages, and its sender reads all of it', async () => {
+    const key = await clientKey()
+    const parse = await send(key, replayBytes(), 'public')
+
+    await parseNext({ line: customLine })
+
+    const read = (await (await partner(key, `/${parse.id}`)).json()) as Parse
+    const art = await partner(key, `/${parse.id}/art`)
+
+    expect(await whereShown()).toEqual(nowhere)
+    expect(read).toMatchObject({ status: 'done', visibility: 'public' })
+    expect((await partner(key, `/${parse.id}/data`)).status).toBe(200)
+    expect((await partner(key, `/${parse.id}/timeline`)).status).toBe(200)
+    expect(await art.json()).toMatchObject({ state: 'queued' })
+  })
+
+  test('no site can show a custom room, however often it is made public or sent', async () => {
+    const [firstKey, secondKey] = [await clientKey(), await clientKey()]
+    const bytes = replayBytes()
+    const { id } = await send(firstKey, bytes, 'private')
+
+    await parseNext({ line: customLine })
+    expect((await setVisibility(firstKey, id, 'public')).status).toBe(200)
+    expect(await whereShown()).toEqual(nowhere)
+
+    const second = await send(secondKey, bytes, 'public')
+
+    expect(await whereShown()).toEqual(nowhere)
+    expect(await (await partner(secondKey, `/${second.id}/art`)).json()).toMatchObject({ state: 'queued' })
+  })
+
+  test('a custom room stays hidden once it is parsed again', async () => {
+    const key = await clientKey()
+    const { id } = await send(key, replayBytes())
+
+    await parseNext({ line: customLine })
+    await giveUpData()
+    expect(await (await partner(key, `/${id}`)).json()).toMatchObject({ status: 'queued' })
+    await parseNext({ build: 'dev-2', line: customLine })
+
+    expect((await storedMatch()).build).toBe('dev-2')
+    expect(await whereShown()).toEqual(nowhere)
+  })
+
+  test.each(['before', 'after'])(
+    'a player uploading a custom room on BrawlTome %s its parse shows it',
+    async (when) => {
+      const bytes = replayBytes()
+
+      await send(await clientKey(), bytes)
+
+      if (when === 'before') {
+        await uploadOnSite(bytes)
+        await parseNext({ line: customLine })
+      } else {
+        await parseNext({ line: customLine })
+        expect(await whereShown()).toEqual(nowhere)
+        await uploadOnSite(bytes)
+      }
+
+      expect(await whereShown()).toEqual(everywhere)
+    },
+  )
 })

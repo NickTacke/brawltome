@@ -26,8 +26,8 @@ stands beside it. A timed match's points count up in the replay's corner, where 
 
 A match opens with its art. Until then the viewer shows who plays on the map's picture, with the start button between
 them: its rim fills while the art loads, and turns while the replay worker still draws it. Play can be pressed at once,
-and the match starts when it can. A match that never gets art, such as a custom room, plays with the players'
-portraits, and so does one whose art fails or takes more than two minutes to be drawn. The page asks for art that is
+and the match starts when it can. A match that never gets art plays with the players' portraits, and
+so does one whose art fails or takes more than two minutes to be drawn. The page asks for art that is
 being drawn every 4 seconds for two minutes, then every 24, and only while its tab is shown (`stage/use-match-art.ts`).
 
 The page's head asks for the map's picture, the timeline and the art's manifest (`../replay-preloads.ts`), so they load

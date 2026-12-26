@@ -220,13 +220,12 @@ export type ReplayEnding = (typeof replayEndings)[number]
 // patch-not-supported: bh-native doesn't play this patch yet. parse-failed: anything else went wrong
 const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
 
-// where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
-// every ranked and unranked game is. its export starts when somebody first asks for it
+// where the art BrawlTome drew for a parse is served. its export starts when somebody first asks for it
 export const replayArtSchema = z
   .object({
     state: z
       .enum(replayArtStates)
-      .describe('Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export'),
+      .describe('Poll while `queued`. `none`: the replay isn’t drawn. Re-uploading never starts a new export'),
     manifestUrl: z
       .string()
       .url()

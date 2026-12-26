@@ -1,5 +1,4 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import type { PlayedLine } from './domain/line'
 import type { ObjectStore } from './domain/object-store'
 import type { Priority } from './job-priority'
 import { raiseWaitingJob } from './job-priority'
@@ -7,9 +6,9 @@ import type { JobFailureCode } from './jobs'
 import type { ReplayFile } from './replay-files'
 import { trackReplayFile } from './replay-files'
 
-// a replay api client's parse. the file is stored like an upload and played by the same worker. a ranked or
-// unranked game becomes a BrawlTome match, and so does any game a player uploads too; the rest is kept as an extract, which
-// nobody but a holder of the file can ask for, for 7 days after the last request
+// a replay api client's parse. the file is stored like an upload, played by the same worker and becomes a match. an
+// extract is a request still waiting on that. a custom room read before those became matches too has its line here, for 7
+// days after the last request, and nobody but a holder of the file can ask for it
 
 export type ExtractState =
   | { status: 'queued' }
@@ -134,21 +133,6 @@ export async function isExtractPending(transaction: TransactionSql, digest: stri
   `
 
   return extract !== undefined
-}
-
-// a line no player owns, kept inside the completing job's transaction
-export async function storeExtract(
-  transaction: TransactionSql,
-  stored: { digest: string; build: string; lineKey: string },
-  line: PlayedLine,
-): Promise<void> {
-  await transaction`
-    INSERT INTO replays.extracts (digest, build, patch, line_key, is_reliable, completed_at)
-    VALUES (${stored.digest}, ${stored.build}, ${line.patch}, ${stored.lineKey}, ${line.reliability.isReliable},
-      clock_timestamp())
-    ON CONFLICT (digest) DO UPDATE SET build = excluded.build, patch = excluded.patch, line_key = excluded.line_key,
-      is_reliable = excluded.is_reliable, completed_at = excluded.completed_at
-  `
 }
 
 // a file that became a match answers its replay api parses from the match
