@@ -29,12 +29,12 @@ export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
     name: 'patch-not-supported',
     note: 'From before patch 8.03, or too new for the parser yet. Try a new one again after an update.',
   },
-  { name: 'no-art', note: 'Only ranked and unranked games are drawn.' },
+  { name: 'no-art', note: 'It isn’t drawn, as in a custom room read before those had art.' },
   { name: 'no-timeline', note: 'No timeline was recorded, as in a custom room read by an older parser.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },
   {
     name: 'expired',
-    note: 'The data was deleted, once its patch is gone or, for a custom room, a week after the upload.',
+    note: 'The data was deleted. Upload the file again, unless its patch is gone or your daily limit is used up.',
   },
 ]
 
@@ -43,7 +43,7 @@ export const noteOf = (state: StateName): string | undefined =>
 
 const id = '6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13'
 
-// the match as far as the answer has it: a file that wasn't read has none, and only a ranked or unranked game is drawn
+// the match as far as the answer has it: a file that wasn't read has none, and a custom room may have no art
 function matchFor(reason: ReplayFailureReason, match: ExampleMatch): ExampleMatch | null {
   switch (reason) {
     case 'art-failed':

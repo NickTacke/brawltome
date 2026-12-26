@@ -109,6 +109,24 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     })
   }
 
+  // a custom room read before those became matches, whose line an extract keeps
+  async function storedExtract(line = makeLine({ queue: 'custom' })) {
+    const replay = await requested()
+    const lineKey = `lines/${replay.hex}/dev-1-${randomUUID()}.json.gz`
+
+    await deps.objectStore.put(lineKey, Bun.gzipSync(new TextEncoder().encode(line)), 'application/gzip')
+
+    await database.sql`
+      UPDATE replays.extracts SET build = 'dev-1', patch = '11.00', line_key = ${lineKey}, is_reliable = true,
+        completed_at = clock_timestamp()
+      WHERE digest = ${replay.digest}
+    `
+
+    await database.sql`UPDATE replays.jobs SET status = 'completed' WHERE digest = ${replay.digest}`
+
+    return replay
+  }
+
   async function jobsOf(digest: string): Promise<Array<{ kind: string; status: string }>> {
     const jobs = await database.sql<Array<{ kind: string; status: string }>>`
       SELECT kind, status FROM replays.jobs WHERE digest = ${digest} ORDER BY created_at
@@ -197,12 +215,12 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect((await claimJob(deps, report))?.digest).toBe(waiting.digest)
   })
 
-  test('an extract nobody uploaded ends completed, keeps its line and file, and becomes no match', async () => {
+  test('a custom room sent to the replay api becomes a match with no uploader, and keeps its line and file', async () => {
     const replay = await requested()
 
     expect(await completeNext(makeLine({ queue: 'custom', isReliable: false }))).toBe('completed')
     expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'completed' }])
-    expect(await matchCount()).toBe(0)
+    expect((await database.sql`SELECT 1 FROM replays.match_uploads`).length).toBe(0)
 
     expect(await readExtract(database.sql, replay.digest)).toEqual({
       status: 'done',
@@ -211,12 +229,14 @@ describe.skipIf(!connectionString)('replay extracts', () => {
       isReliable: false,
     })
 
-    const [extract] = await database.sql<Array<{ lineKey: string }>>`
-      SELECT line_key AS "lineKey" FROM replays.extracts WHERE digest = ${replay.digest}
+    const matches = await database.sql<Array<{ lineKey: string }>>`
+      SELECT timeline_key AS "lineKey" FROM replays.matches WHERE digest = ${replay.digest} AND is_custom
     `
 
-    expect(extract?.lineKey).toStartWith(`lines/${replay.hex}/dev-1-`)
-    expect(deps.objectStore.keys().sort()).toEqual([extract?.lineKey, `replays/${replay.hex}.replay`].sort())
+    expect(matches).toHaveLength(1)
+    expect(matches[0]?.lineKey).toStartWith(`lines/${replay.hex}/dev-1-`)
+    expect(deps.objectStore.keys()).toContain(matches[0]?.lineKey)
+    expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
   })
 
   test('a ranked game sent to the replay api becomes a match with no uploader', async () => {
@@ -257,14 +277,6 @@ describe.skipIf(!connectionString)('replay extracts', () => {
       expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
     },
   )
-
-  test('a custom room sent to the replay api becomes no match', async () => {
-    const replay = await requested()
-
-    expect(await completeNext(makeLine({ queue: 'custom' }))).toBe('completed')
-    expect(await matchCount()).toBe(0)
-    expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
-  })
 
   test('a stranger waiting on a ranked game the replay api asked for is still turned away', async () => {
     const replay = fakeReplay()
@@ -318,7 +330,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(extracts.length).toBe(0)
   })
 
-  test('a request joining a site parse nobody owns keeps the line as an extract instead of failing it', async () => {
+  test('a request joining a site parse nobody owns makes it a match instead of failing it', async () => {
     const replay = fakeReplay()
     const stranger = await uploadAs(7777, replay.bytes)
 
@@ -327,7 +339,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await jobsOf(replay.digest)).toEqual([{ kind: 'parse', status: 'pending' }])
     expect(await completeNext(makeLine({ queue: 'custom' }))).toBe('completed')
     expect(await jobsOf(replay.digest)).toEqual([{ kind: 'parse', status: 'completed' }])
-    expect(await matchCount()).toBe(0)
+    expect(await matchCount()).toBe(1)
     expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
     expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
 
@@ -350,9 +362,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('a request for a file already extracted queues nothing and keeps it longer', async () => {
-    const replay = await requested()
+    const replay = await storedExtract()
 
-    await completeNext(makeLine({ queue: 'custom' }))
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '3 days'`
     await requested(replay)
 
@@ -429,15 +440,13 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('only files with a parse to wait on are pending, not done, failed or re-parsed matches', async () => {
-    // the worker takes these oldest first: the first is extracted, the second fails, the third still waits
-    const extracted = await requested()
+    // the worker takes the oldest first: the second fails, the third still waits
+    const extracted = await storedExtract()
     const failed = await requested()
     const queued = await requested()
     const match = fakeReplay()
 
     expect(await listPendingExtracts(database.sql, [])).toEqual([])
-
-    await completeNext(makeLine({ queue: 'custom' }))
 
     const claimed = await claimJob(deps, report)
 
@@ -535,8 +544,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('a new build re-parses matches only, never extracts', async () => {
-    await requested()
-    await completeNext(makeLine({ queue: 'custom' }))
+    await storedExtract()
     await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
 
     const [jobs] = await database.sql<Array<{ count: number }>>`
@@ -558,9 +566,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('the cleanup keeps an extract and its file for 7 days after the last request, then deletes both', async () => {
-    const replay = await requested()
+    const replay = await storedExtract()
 
-    await completeNext(makeLine({ queue: 'custom' }))
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '6 days'`
 
@@ -579,9 +586,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('the data of an extract is trimmed from its line and no copy of it is kept', async () => {
-    const replay = await requested()
-
-    await completeNext(makeLine({ queue: 'custom' }))
+    const replay = await storedExtract()
 
     const first = await readReplayData(deps, replay.digest)
 
@@ -603,9 +608,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('an expired extract has no data', async () => {
-    const replay = await requested()
+    const replay = await storedExtract()
 
-    await completeNext(makeLine({ queue: 'custom' }))
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
     await cleanupReplayFiles(deps, new Date())
@@ -625,9 +629,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('the timeline of an extract is trimmed from its line once and kept', async () => {
-    const replay = await requested()
-
-    await completeNext(makeLine({ queue: 'custom', hasTimeline: true }))
+    const replay = await storedExtract(makeLine({ queue: 'custom', hasTimeline: true }))
 
     const first = await readReplayTimeline(deps, replay.digest)
     const gzipped = first.status === 'done' ? first.gzipped : new Uint8Array()
@@ -693,9 +695,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('an expired extract takes its kept timeline with it', async () => {
-    const replay = await requested()
+    const replay = await storedExtract(makeLine({ queue: 'custom', hasTimeline: true }))
 
-    await completeNext(makeLine({ queue: 'custom', hasTimeline: true }))
     await readReplayTimeline(deps, replay.digest)
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
@@ -706,9 +707,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   })
 
   test('an expired extract also takes the data kept before and the timeline kept by an older trim', async () => {
-    const replay = await requested()
-
-    await completeNext(makeLine({ queue: 'custom', hasTimeline: true }))
+    const replay = await storedExtract(makeLine({ queue: 'custom', hasTimeline: true }))
 
     const [stored] = await database.sql<Array<{ build: string }>>`SELECT build FROM replays.extracts`
     const hex = replay.digest.replace(/^sha256:/, '')

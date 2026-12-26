@@ -7,8 +7,8 @@ import { tryBestStrings } from './best-strings'
 import { lineKey, replayKey } from './domain/keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './domain/limits'
 import type { PlayedLine } from './domain/line'
-import { candidateKey, isMatchmade, parseReplayLine, UnknownFormatError } from './domain/line'
-import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
+import { candidateKey, parseReplayLine, UnknownFormatError } from './domain/line'
+import { dropPendingExtract, isExtractPending } from './extracts'
 import { cleanupIfDue } from './file-cleanup'
 import { deleteLineAndCopies } from './line-copies'
 import { noteListQueues } from './list-queue'
@@ -52,9 +52,9 @@ export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found
 
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
 
-// what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for a
-// ranked or unranked game. an extract: a replay api parse waits on a custom room. nothing: neither
-type Kept = 'match' | 'extract' | 'nothing' | 'lease-lost'
+// what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for it.
+// nothing: neither
+type Kept = 'match' | 'nothing' | 'lease-lost'
 
 // bh-native's exit codes for a replay it couldn't play
 const exitFailures: Record<number, JobFailureCode> = {
@@ -194,7 +194,7 @@ async function storeLine(
 
   const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, randomUUID()) }
 
-  // written first, so a stored match or extract always has its line; dropped again below if nothing keeps it
+  // written first, so a stored match always has its line; dropped again below if nothing keeps it
   await deps.objectStore.put(stored.lineKey, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')
 
   const kept = await deps.database.sql.begin((transaction) =>
@@ -211,10 +211,6 @@ async function storeLine(
     await deps.objectStore.delete(stored.lineKey)
 
     return 'failed'
-  }
-
-  if (kept === 'extract') {
-    return 'completed'
   }
 
   if (existing?.timelineKey) {
@@ -250,7 +246,7 @@ async function keepLine(
   }
 
   // an upload or a replay api parse of the same file takes this row too, so one arriving now is either read here
-  // or, once this commits, finds the match or the extract itself
+  // or, once this commits, finds the match itself
   await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${job.digest} FOR UPDATE`
 
   const playerIds = line.players.map((player) => player.brawlhallaId)
@@ -258,23 +254,14 @@ async function keepLine(
   const owners = await owningUploads(deps, uploads, playerIds)
   const isRequested = job.kind === 'extract' || (await isExtractPending(transaction, job.digest))
 
-  // a ranked or unranked game the replay api sent becomes a match with nobody as its uploader, a private one too: its art hangs on
-  // the match, and `isHidden` keeps it off every page. settling the uploads turns away anyone who didn't play in it,
-  // as the extract below would
-  if (stored.isMatch || owners.size > 0 || (isRequested && isMatchmade(line.match))) {
+  // any game the replay api sent becomes a match with nobody as its uploader, a private one and a custom room too: its
+  // art hangs on the match, and `isHidden` keeps it off every page. settling the uploads turns away anyone who didn't
+  // play in it
+  if (stored.isMatch || owners.size > 0 || isRequested) {
     await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
     await markCompleted(transaction, job.id)
 
     return 'match'
-  }
-
-  // an extract job keeps its line whatever became of its request, so it never ends as not-your-match
-  if (isRequested) {
-    await rejectWaitingUploads(transaction, job.digest, 'not-your-match')
-    await storeExtract(transaction, { digest: job.digest, build: job.build, lineKey: stored.lineKey }, line)
-    await markCompleted(transaction, job.id)
-
-    return 'extract'
   }
 
   await endWithFailure(

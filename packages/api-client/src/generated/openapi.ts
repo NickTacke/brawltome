@@ -220,7 +220,7 @@ export interface paths {
         head?: never;
         /**
          * Hide or show a replay
-         * @description `private` takes the match off BrawlTome, `public` puts it back. A custom room is never there. Works for any replay you ever sent, and doesn't count as an upload.
+         * @description `private` takes the match off BrawlTome, `public` puts it back. A custom room is only there once one of its players uploads it, whatever you set. Works for any replay you ever sent, and doesn't count as an upload.
          */
         patch: operations["replays.setVisibility"];
         trace?: never;
@@ -2108,7 +2108,7 @@ export interface operations {
                         /** @description Set when `done`, once `/art` was called for this match */
                         art: {
                             /**
-                             * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
+                             * @description Poll while `queued`. `none`: the replay isn’t drawn. Re-uploading never starts a new export
                              * @enum {string}
                              */
                             state: "none" | "queued" | "ready" | "failed";
@@ -2324,7 +2324,7 @@ export interface operations {
                         /** @description Set when `done`, once `/art` was called for this match */
                         art: {
                             /**
-                             * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
+                             * @description Poll while `queued`. `none`: the replay isn’t drawn. Re-uploading never starts a new export
                              * @enum {string}
                              */
                             state: "none" | "queued" | "ready" | "failed";
@@ -3681,7 +3681,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /**
-                         * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
+                         * @description Poll while `queued`. `none`: the replay isn’t drawn. Re-uploading never starts a new export
                          * @enum {string}
                          */
                         state: "none" | "queued" | "ready" | "failed";

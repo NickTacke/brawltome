@@ -95,8 +95,9 @@ longer, often a minute in all.
 ## Keep a replay private
 
 A ranked or unranked replay you upload becomes a public match on BrawlTome, from patch 10.09 on also on its players'
-profiles. Custom rooms don't. When a player doesn't want that, send theirs as `private` and it shows on your site only.
-`setVisibility` changes it later, also for replays you sent before.
+profiles. A custom room doesn't, until one of its players uploads it on BrawlTome. When a player doesn't want theirs
+there, send it as `private` and it shows on your site only. `setVisibility` changes it later, also for replays you sent
+before.
 
 Please use `private` only when a player asks for it. It is about what BrawlTome shows, it doesn't protect the data.
 

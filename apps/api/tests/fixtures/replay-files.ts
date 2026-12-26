@@ -17,3 +17,16 @@ export function realLine(): string {
 
   return new TextDecoder().decode(Bun.gunzipSync(readFileSync(path)))
 }
+
+// the same duel as a custom room
+export function customRoomLine({ hasTimeline = true } = {}): string {
+  const line = JSON.parse(realLine()) as { match: { rules: Record<string, unknown> }; timeline?: unknown }
+
+  line.match.rules = { ...line.match.rules, queue: 'custom', isRanked: false, isCustom: true }
+
+  if (!hasTimeline) {
+    delete line.timeline
+  }
+
+  return JSON.stringify(line)
+}

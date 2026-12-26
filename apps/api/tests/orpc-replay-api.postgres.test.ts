@@ -11,7 +11,7 @@ import { createReplayJobs } from '@brawltome/replays'
 import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import type { Hono } from 'hono'
 import { createOrpcRouter } from '../src/orpc/router'
-import { realLine, replayBytes } from './fixtures/replay-files'
+import { customRoomLine, realLine, replayBytes } from './fixtures/replay-files'
 import { createRouterApp } from './fixtures/router-app'
 
 const connectionString = process.env.DATABASE_URL
@@ -263,19 +263,6 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     expect(await hidden.json()).toEqual({ id, visibility: 'private' })
   })
 
-  test('a sent custom room is kept private and becomes no match', async () => {
-    const key = await clientWithKey()
-    const parse = await sent(key)
-
-    await finishNext({ line: customRoomLine() })
-
-    const done = (await (await read(key, parse.id)).json()) as Parse
-    const [matches] = await database.sql<Array<{ count: number }>>`SELECT count(*)::int AS count FROM replays.matches`
-
-    expect(done).toMatchObject({ id: parse.id, status: 'done', patch: '11.00' })
-    expect(matches?.count).toBe(0)
-  })
-
   test('a file sent again is the same parse', async () => {
     const key = await clientWithKey()
     const bytes = replayBytes()
@@ -444,11 +431,11 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     expect(((await (await read(key, parse.id)).json()) as Parse).art).toEqual(ready)
   })
 
-  test('a parse that stayed private has no art and no addresses', async () => {
+  test('a replay read without a timeline has no art and no addresses', async () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
-    await finishNext({ line: customRoomLine() })
+    await finishNext({ line: customRoomLine({ hasTimeline: false }) })
 
     const none = { state: 'none', manifestUrl: null, baseUrl: null }
 
@@ -631,25 +618,11 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     expect(await (await read(key, broken.id)).json()).toMatchObject({ status: 'failed', failure: 'parse-failed' })
   })
 
-  test('a parse whose data was kept past its 7 days reads as expired', async () => {
-    const key = await clientWithKey()
+  // a parse whose match nobody opened for long enough to give up its data
+  async function expiredParse(key: string, line = realLine()): Promise<Parse> {
     const parse = await sent(key)
 
-    await finishNext({ line: customRoomLine() })
-    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
-    await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`
-    // a claim runs the daily cleanup
-    await jobs.claim(report)
-
-    expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'expired' })
-    expect((await read(key, `${parse.id}/data`)).status).toBe(409)
-  })
-
-  // a ranked parse whose match nobody opened for long enough to give up its data
-  async function expiredParse(key: string): Promise<Parse> {
-    const parse = await sent(key)
-
-    await finishNext({ line: realLine() })
+    await finishNext({ line })
     await database.sql`UPDATE replays.matches SET kept_until = clock_timestamp()`
     await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch' WHERE name = 'match-expiry'`
     await jobs.claim(report)
@@ -668,14 +641,17 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     return lines.length > 0
   }
 
-  test('a ranked parse nobody read for a while is parsed again when it is read', async () => {
+  test.each([
+    ['ranked game', realLine()],
+    ['custom room', customRoomLine()],
+  ])('a %s nobody read for a while is parsed again when it is read', async (_kind, line) => {
     const key = await clientWithKey()
-    const parse = await expiredParse(key)
+    const parse = await expiredParse(key, line)
 
     expect((await read(key, `${parse.id}/data`)).status).toBe(409)
     expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'queued' })
 
-    await finishNext({ line: realLine() })
+    await finishNext({ line })
 
     expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'done', art: null })
     expect((await read(key, `${parse.id}/data`)).status).toBe(200)
@@ -740,16 +716,3 @@ describe.skipIf(!connectionString)('public replays over /v1', () => {
     )
   })
 })
-
-// the same duel as a custom room
-function customRoomLine({ hasTimeline = true } = {}): string {
-  const line = JSON.parse(realLine()) as { match: { rules: Record<string, unknown> }; timeline?: unknown }
-
-  line.match.rules = { ...line.match.rules, queue: 'custom', isRanked: false, isCustom: true }
-
-  if (!hasTimeline) {
-    delete line.timeline
-  }
-
-  return JSON.stringify(line)
-}

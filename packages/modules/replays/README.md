@@ -21,8 +21,8 @@ The `replays` schema, made by `migrations/`. The main tables:
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match
   on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
   waiting for.
-- `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
-  a ranked or unranked game the replay API sent, which has no upload.
+- `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players or by an operator, or one
+  the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
   played and the time it is listed by. `match_players.skin_id` is the skin a player wore, by the game's id, and
@@ -38,8 +38,9 @@ The `replays` schema, made by `migrations/`. The main tables:
 - `builds`, `build_rereads`: the bh-native builds the worker reported, and which matches an operator wants a new one to
   read again (`build-rereads.ts`).
 - `patch_releases`: when each patch came out.
-- `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
-  A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
+- `extracts`: a file the replay API waits on, until it is parsed, or for 7 days when that failed. A custom room parsed
+  before those became matches too has its line here, for 7 days after the replay API last asked for it. Sent again
+  meanwhile, it is not parsed again, so it has no art until that row is gone.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
   pre-drawn sets, and its match jobs are drawn from them only while it is switched on. The newest patch the worker
   plays is drawn ahead by itself, once (`queueNewestPredraw`), and its index starts on if every other patch's index in
@@ -58,8 +59,7 @@ the pack, or the manifest of art drawn before packs. `createMatchArt` (`match-ar
 api's `/match-art` route, and `artAddressesOf` gives the addresses for both kinds.
 
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
-(or an operator) waits on it, or if the replay API waits on a ranked or unranked game; else an extract if the replay API waits
-on it, else the job fails with `not-your-match`.
+(or an operator) or the replay API waits on it, else the job fails with `not-your-match`.
 
 A replay from before patch 10.09 names its players without their ids, so nothing tells who played in it. Any upload of
 one becomes a match, but it is in no player's list and not in the recent matches, and its players have no link to a
@@ -114,8 +114,8 @@ minutes can't use them all up. A line the bucket doesn't give counts as one. Any
 ## The replay API
 
 Takes a replay from whoever has an API key and gives back the parsed match. A ranked or unranked game sent here
-becomes a public BrawlTome match with no uploader, unless its sender keeps it private; a custom room is never published
-(`isMatchmade` in `domain/line.ts`). Unranked is every game that is neither ranked nor custom, so free for all too. Everyone's match list leaves unranked out unless it is
+becomes a public BrawlTome match with no uploader, unless its sender keeps it private. A custom room becomes a match too,
+so it has art, but it shows only once one of its players uploads it on BrawlTome. Unranked is every game that is neither ranked nor custom, so free for all too. Everyone's match list leaves unranked out unless it is
 asked for. The sites read
 the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
@@ -148,8 +148,8 @@ after the key is checked.
   sent per UTC day, by this client and, for a public one, by all of them) and the pending cap (50 files waiting on
   their parse). The limits are checked again under api-keys' lock on the client, in the transaction that records the
   parse and queues the file with `queueExtract`.
-- `GET /v1/replays/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a ranked or unranked parse
-  whose match gave up its data has the file parsed again, so it is `queued`. That counts as a file sent today, and past
+- `GET /v1/replays/{id}`: `queued`, `done`, `failed` or `expired`, from `readExtract`. Reading a parse whose match
+  gave up its data has the file parsed again, so it is `queued`. That counts as a file sent today, and past
   the client's limits it stays `expired`. A done parse carries its `art` too, from `peekParseArt`: null while nobody has
   asked for the art of a match that can have some. `getReplay` in `@brawltome/api-client` answers a null by reading the
   art, which queues it, so the parse must never say `none` there: the client takes that for a match without art.
@@ -161,13 +161,13 @@ after the key is checked.
 - `GET /v1/replays/{id}/timeline`: the full timeline (`replayTimelineSchema`) from `readReplayTimeline`,
   served like the data. A custom room read by an older parser has none (`NO_TIMELINE`).
 - `GET /v1/replays/{id}/art`: where the match's art is served (`replayArtSchema`), from `readParseArt`, which
-  is the read the match page does. A parse has art once its file is a BrawlTome match, which every ranked and unranked game is; a
-  file that is no match answers `none` with no addresses. The first read of a match's art queues its export. Sending a
+  is the read the match page does. A parse has art once its file is a match; a custom room still in `extracts` answers
+  `none` with no addresses. The first read of a match's art queues its export. Sending a
   file again queues no new export.
 
 The result is trimmed on each read. The timeline has every player's and game object's state, animations and looks. It
-takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with its
-extract. Its trim (`REPLAY_TIMELINE_TRIM` in `domain/keys.ts`) goes up one whenever it keeps something new.
+takes longer and few are read, so it is trimmed once per build and trim, kept in the object store and deleted with the
+line it came from. Its trim (`REPLAY_TIMELINE_TRIM` in `domain/keys.ts`) goes up one whenever it keeps something new.
 
 For a public key, `readPublicParseArt` puts new art last in the queue, and queues none past the shared daily total. Art
 counts for the day it was asked for, also once a visitor moved it up.
