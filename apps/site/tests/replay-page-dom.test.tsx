@@ -271,14 +271,14 @@ describe('the match page', () => {
 
     await press(tab('Review'))
     await press(buttonOf('Start review'))
-    expect(watched()).toMatch(/^Kill chances missed/)
+    expect(watched()).toMatch(/^Hardest hits/)
 
     await press(koMarks()[0])
     expect(watched()).toMatch(/^Opening/)
 
     // the review goes on from where it was
     await press(reviewPanel()?.querySelector<HTMLElement>('button.w-full'))
-    expect(watched()).toMatch(/^Kill chances missed2\//)
+    expect(watched()).toMatch(/^Hardest hits2\//)
 
     await press(openingsOf(stocksSection())[0])
     await press(buttonOf('Back to stocks'))

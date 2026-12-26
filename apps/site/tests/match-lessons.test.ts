@@ -3,6 +3,7 @@ import type { MatchPlayer } from '../src/components/match/match-players'
 import { matchPlayersOf } from '../src/components/match/match-players'
 import type { MatchStory } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
+import { killChancesOf } from '../src/components/match/page/player/kill-chances'
 import { isTelling } from '../src/components/match/page/player/lead-words'
 import { lessonName, readLessons } from '../src/components/match/page/player/lessons'
 import { readLives } from '../src/components/match/page/player/lives'
@@ -51,9 +52,9 @@ describe('what a match shows about a player', () => {
   })
 
   test('ends with the enemy move that did the most, after the habits of the player', () => {
-    const lessons = lessonsAt(seatOf('duel-a', 1))
+    const lessons = lessonsAt(seatOf('duel-b', 1))
 
-    expect(lessons.map(lessonName)).toEqual(['Kill chances missed', 'Hit by sLight'])
+    expect(lessons.map(lessonName)).toEqual(['Kill chances missed', 'Hit by sAir'])
   })
 
   test('is a few things at most, the costliest first, and nothing for a match without a habit', () => {
@@ -68,8 +69,16 @@ describe('what a match shows about a player', () => {
     expect(lessonsAt(seatOf('doubles-a', 1))).toEqual([])
   })
 
+  test('counts no kill chance for a throw that does next to nothing', () => {
+    const { all, missed } = killChancesOf(seatOf('duel-a', 1).story, 1)
+
+    // three throws and a graze of the match were on an enemy in the red too
+    expect(all.map(({ damage }) => Math.round(damage))).toEqual([10, 14, 16])
+    expect(missed).toHaveLength(2)
+  })
+
   test('counts no missed kill chances in a timed match', () => {
-    const keys = lessonsAt(timed(seatOf('duel-a', 1))).map(({ key }) => key)
+    const keys = lessonsAt(timed(seatOf('duel-b', 2))).map(({ key }) => key)
 
     expect(keys).not.toContain('kills')
   })
@@ -103,13 +112,13 @@ describe('the review of a player', () => {
       expect(new Set(stops).size).toBe(stops.length)
     }
 
-    expect(namesOf(seatOf('duel-a', 1))).toEqual(['Kill chances missed', 'Stock 1', 'Stock 2', 'Stock 3'])
+    expect(namesOf(seatOf('duel-b', 1))).toEqual(['Kill chances missed', 'Stock 1', 'Stock 2', 'Stock 3'])
   })
 
   test('says how many of the times it shows', () => {
-    const [kills] = readReview(seatOf('duel-a', 1).story, seatOf('duel-a', 1).picked)
+    const [kills] = readReview(seatOf('duel-b', 2).story, seatOf('duel-b', 2).picked)
 
-    expect(kills).toMatchObject({ note: '5 of 6' })
+    expect(kills).toMatchObject({ note: '5 of 8' })
     expect(kills?.stops).toHaveLength(5)
   })
 
