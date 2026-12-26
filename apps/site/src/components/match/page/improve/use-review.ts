@@ -8,7 +8,7 @@ type ReviewArgs = { insights: MatchInsights; story: MatchStory; goTo: (moment: S
 
 // one player's review and where in it the replay is
 export function useReview({ insights, story, goTo }: ReviewArgs) {
-  const { players, picked, pick } = usePickedPlayer(insights)
+  const { players, picked, pick } = usePickedPlayer(insights, 'loser')
   const [index, setIndex] = useState<number | null>(null)
   const groups = useMemo(() => (picked ? readReview(story, picked) : []), [story, picked])
   const stops = useMemo(() => groups.flatMap((group) => group.stops), [groups])
