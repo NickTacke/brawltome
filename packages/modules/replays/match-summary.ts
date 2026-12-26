@@ -28,6 +28,7 @@ export type SummaryPlayer = {
   team: number
   legendId: number
   legendName: string
+  skinId: number | null
   kos: number
   deaths: number
   damageDealt: number
@@ -45,7 +46,7 @@ export async function listedPlayersOf(sql: Sql, matchIds: string[]): Promise<Lis
 
   const rows = await sql<ListedPlayer[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",
-      legend_name AS "legendName", kos, deaths, damage_dealt AS "damageDealt", score,
+      legend_name AS "legendName", skin_id AS "skinId", kos, deaths, damage_dealt AS "damageDealt", score,
       best_string AS "bestString"
     FROM replays.match_players WHERE match_id IN ${sql(matchIds)}
     ORDER BY match_id, slot
@@ -82,6 +83,7 @@ export function summaryOf(
       team: player.team,
       legendId: player.legendId,
       ...legendNamesOf({ id: player.legendId, name: player.legendName }),
+      skinId: player.skinId,
       kos: player.kos,
       deaths: player.deaths,
       damageDealt: player.damageDealt,

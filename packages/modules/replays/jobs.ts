@@ -380,13 +380,14 @@ async function writeMatch(
   for (const player of line.players) {
     await transaction`
       INSERT INTO replays.match_players (match_id, slot, brawlhalla_id, name, team, legend_id, legend_name,
-        damage_dealt, damage_taken, kos, deaths, suicides, team_kos, clashes, dodges, air_dodges, jumps, air_jumps,
-        dashes, dash_jumps, time_in_air_ms, time_on_ground_ms, time_on_wall_ms, score, weapons, best_string)
+        skin_id, damage_dealt, damage_taken, kos, deaths, suicides, team_kos, clashes, dodges, air_dodges, jumps,
+        air_jumps, dashes, dash_jumps, time_in_air_ms, time_on_ground_ms, time_on_wall_ms, score, weapons, best_string)
       VALUES (${matchId}, ${player.slot}, ${player.brawlhallaId}, ${player.name.slice(0, 64)}, ${player.team},
-        ${player.legendId}, ${player.legendName.slice(0, 64)}, ${player.damageDealt}, ${player.damageTaken},
-        ${player.kos}, ${player.deaths}, ${player.suicides}, ${player.teamKos}, ${player.clashes}, ${player.dodges},
-        ${player.airDodges}, ${player.jumps}, ${player.airJumps}, ${player.dashes}, ${player.dashJumps},
-        ${player.timeInAirMs}, ${player.timeOnGroundMs}, ${player.timeOnWallMs}, ${player.score},
+        ${player.legendId}, ${player.legendName.slice(0, 64)}, ${player.skinId}, ${player.damageDealt},
+        ${player.damageTaken}, ${player.kos}, ${player.deaths}, ${player.suicides}, ${player.teamKos},
+        ${player.clashes}, ${player.dodges}, ${player.airDodges}, ${player.jumps}, ${player.airJumps},
+        ${player.dashes}, ${player.dashJumps}, ${player.timeInAirMs}, ${player.timeOnGroundMs},
+        ${player.timeOnWallMs}, ${player.score},
         ${JSON.stringify(player.weapons)}::text::jsonb, ${bestStrings.get(player.slot) ?? null}::text::jsonb)
     `
   }

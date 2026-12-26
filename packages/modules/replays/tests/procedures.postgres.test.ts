@@ -89,7 +89,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   }
 
   // each match a minute after the one before, while its patch was out
-  async function parsedMatch(opponentId = 1002): Promise<string> {
+  async function parsedMatch(opponentId = 1002, opponentSkinId?: number): Promise<string> {
     const { account, sessionToken } = await signIn()
     const brawlhallaId = ++brawlhallaIds
 
@@ -106,7 +106,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       line: makeLine({
         players: [
           { slot: 1, brawlhallaId, name: 'Alpha' },
-          { slot: 2, brawlhallaId: opponentId, name: 'Bravo' },
+          { slot: 2, brawlhallaId: opponentId, name: 'Bravo', skinId: opponentSkinId },
         ],
       }),
     })
@@ -386,6 +386,48 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(await call(procedures.mine, undefined, visitor(other.sessionToken))).toEqual({ replays: [] })
     expect((await call(procedures.myOlderMatches, {}, visitor(other.sessionToken))).matches).toEqual([])
     expect(await errorCode(call(procedures.myOlderMatches, {}, visitor()))).toBe('UNAUTHORIZED')
+  })
+
+  test('last skins are those of the newest match, a hidden one left out', async () => {
+    const lastSkins = async (ids: string) => (await call(procedures.lastSkins, { ids }, visitor())).skins
+
+    await parsedMatch(7001, 351)
+    expect(await lastSkins('7001,7002')).toEqual([{ brawlhallaId: 7001, legendKey: 'imugi', skinId: 351 }])
+
+    const plainMatchId = await parsedMatch(7001, 65)
+
+    expect(await lastSkins('7001')).toEqual([{ brawlhallaId: 7001, legendKey: 'imugi', skinId: 65 }])
+
+    // a match without a skin says nothing about the last one
+    await parsedMatch(7001)
+    expect(await lastSkins('7001')).toEqual([{ brawlhallaId: 7001, legendKey: 'imugi', skinId: 65 }])
+
+    await database.sql`DELETE FROM replays.match_uploads WHERE match_id = ${plainMatchId}`
+
+    await database.sql`
+      UPDATE replays.replay_files SET is_private = true
+      WHERE digest = (SELECT digest FROM replays.matches WHERE id = ${plainMatchId})
+    `
+
+    expect(await lastSkins('7001')).toEqual([{ brawlhallaId: 7001, legendKey: 'imugi', skinId: 351 }])
+  })
+
+  test('a match and the lists say which skin each player wore', async () => {
+    const matchId = await parsedMatch(7003, 351)
+    const { matches } = await call(procedures.playerMatches, { brawlhallaId: 7003 }, visitor())
+    const match = await call(procedures.match, { id: matchId }, visitor())
+
+    expect(matches[0]?.players.map((player) => player.skinId)).toEqual([null, 351])
+    expect(match.players.map((player) => player.skinId)).toEqual([null, 351])
+  })
+
+  test('the insights of a match page have the skins too', async () => {
+    const matchId = await insightMatch()
+    const { players, insights } = await call(procedures.match, { id: matchId }, visitor())
+    const skins = players.map((player) => player.skinId)
+
+    expect(skins).toEqual([expect.any(Number), expect.any(Number)])
+    expect(insights?.summary.players.map((player) => player.skinId)).toEqual(skins)
   })
 
   test('a malformed cursor starts from the first page instead of failing', async () => {

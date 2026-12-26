@@ -75,6 +75,8 @@ const playerStatsSchema = z
   })
   .loose()
 
+const loadoutSchema = z.object({ Loadout: z.object({ SkinID: z.number().int() }) })
+
 // keys in a player's dump that are not weapons
 const notWeapons = new Set(['Loadout', 'Sequence'])
 
@@ -85,6 +87,8 @@ export type LinePlayer = {
   team: number
   legendId: number
   legendName: string
+  // null when the dump doesn't say
+  skinId: number | null
   damageDealt: number
   damageTaken: number
   kos: number
@@ -201,6 +205,7 @@ function toPlayer(player: z.infer<typeof okLineSchema>['match']['players'][numbe
     team: player.team,
     legendId: player.legend.id,
     legendName: player.legend.name,
+    skinId: loadoutSchema.safeParse(dump).data?.Loadout.SkinID ?? null,
     damageDealt: stats.DamageDealt,
     damageTaken: stats.DamageTaken,
     kos: stats.KOs,

@@ -41,6 +41,19 @@ describe('reading a bh-native line', () => {
     }
   })
 
+  test('reads the skin of each player, and none from a dump without one', () => {
+    const line = played(
+      makeLine({
+        players: [
+          { slot: 1, brawlhallaId: 1001, name: 'Alpha', skinId: 351 },
+          { slot: 2, brawlhallaId: 1002, name: 'Bravo' },
+        ],
+      }),
+    )
+
+    expect(line.players.map((player) => player.skinId)).toEqual([351, null])
+  })
+
   test('keeps the score of a timed match', () => {
     const line = played(makeLine({ timed: true }))
 

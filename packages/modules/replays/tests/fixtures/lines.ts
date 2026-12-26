@@ -1,7 +1,7 @@
 // a made-up line in bh-native's format 1 (see the service interface), with the game's stats dump keys as they appear
 // on VM 106; names and ids are invented, the repo is public
 
-export type FakePlayer = { slot: number; brawlhallaId: number; name: string; team?: number }
+export type FakePlayer = { slot: number; brawlhallaId: number; name: string; team?: number; skinId?: number }
 
 export type FakeLineOptions = {
   players?: FakePlayer[]
@@ -42,7 +42,7 @@ function playerStats(player: FakePlayer, isTimed: boolean) {
     Suicides: 0,
     Clashes: 1,
     ...(isTimed ? { Score: 38 } : {}),
-    Loadout: { LegendName: 'IMUGI', LegendID: 65 },
+    Loadout: { LegendName: 'IMUGI', LegendID: 65, ...(player.skinId ? { SkinID: player.skinId } : {}) },
     Axe: { Uses: 12, Hits: 5 },
     Unarmed: { Uses: 3, Hits: 1 },
     Sequence: [1, 2, 3],
