@@ -3,8 +3,7 @@ import type { Clip } from '../clips/clip'
 import type { FilmCell } from './film-cell'
 
 type CellTurn = {
-  // which cell's moment is on; null when none has one
-  active: number | null
+  // the moment that is on; null when no cell has one
   clip: Clip | null
   // the cell the pointer is on has its moment played, and none lets them take turns again
   point: (index: number | null) => void
@@ -25,10 +24,14 @@ export function useCellTurn(cells: FilmCell[], asked: number | null): CellTurn {
     setPointed(null)
   }
 
-  const playable = cells.flatMap(({ clip }, index) => (clip ? index : []))
+  // cells that share a clip take one turn, or it would play again right after itself
+  const playable = cells.flatMap(({ clip }, index) =>
+    clip && cells.findIndex((cell) => cell.clip === clip) === index ? index : [],
+  )
+
   const inTurn = playable[turn % Math.max(playable.length, 1)] ?? null
   const wanted = [pointed, asked].find((index) => index !== null && cells[index]?.clip)
   const active = wanted ?? inTurn
 
-  return { active, clip: active === null ? null : (cells[active]?.clip ?? null), point: setPointed, goOn }
+  return { clip: active === null ? null : (cells[active]?.clip ?? null), point: setPointed, goOn }
 }

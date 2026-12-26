@@ -304,6 +304,31 @@ describe('the moves a player pressed', () => {
     }
   })
 
+  test('show the stocks they took first, then what they started', () => {
+    for (const name of fixtures) {
+      const story = readMatchStory(readInsights(name))
+
+      for (const player of story.players) {
+        const moves = readUsedWeapons(story, player).flatMap((weapon) => (weapon.isWeapon ? weapon.moves : []))
+
+        for (const { hit, moments } of moves) {
+          const isMove = (other: { code: string | null; weapon: string | null } | null | undefined) =>
+            other?.code === hit.code && other.weapon === hit.weapon
+
+          const ranks = moments.map(({ ko, hits }) => {
+            if (isMove(ko)) {
+              return 0
+            }
+
+            return isMove(hits[0]) ? 1 : 2
+          })
+
+          expect(ranks).toEqual(ranks.toSorted((left, right) => left - right))
+        }
+      }
+    }
+  })
+
   test('leave no opening out', () => {
     for (const name of fixtures) {
       const story = readMatchStory(readInsights(name))

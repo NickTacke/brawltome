@@ -1,3 +1,4 @@
+import type { Clip } from '../clips/clip'
 import type { MatchStory } from '../match-story'
 import type { Board, BoardPlayer, StatKind, Topic } from './board'
 import { damageCellsOf } from './damage-cells'
@@ -17,14 +18,19 @@ export type PlayerFilms = {
 // for the damage, where it is the piece
 export type FilmPart = { topic: Topic; at: number }
 
-// which cell is lit while the film plays: the one whose moment is on, and in a string, which is one moment, the hit that
-// landed last. null before the first has
-export function litCellOf(topic: Topic, active: number | null, landed: number, count: number): number | null {
-  if (topic !== 'string') {
-    return active
+// whether a cell is lit while the film plays: every cell whose moment is on, and in a string, which is one moment, the
+// hit that landed last
+export function isCellLit(
+  topic: Topic,
+  cells: FilmCell[],
+  index: number,
+  { clip, landed }: { clip: Clip | null; landed: number },
+): boolean {
+  if (topic === 'string') {
+    return index === Math.min(landed, cells.length) - 1
   }
 
-  return landed > 0 ? Math.min(landed, count) - 1 : null
+  return clip !== null && cells[index]?.clip === clip
 }
 
 function filmsOf(player: BoardPlayer, story: MatchStory): PlayerFilms {

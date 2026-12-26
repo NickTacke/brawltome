@@ -82,7 +82,9 @@ plays (`pace.ts`), what the picture shows (`camera.ts`), the pieces of the line 
 Right under the replay every player has a panel, the winners first (`overview/PlayerPanel.tsx`): the stocks they took,
 their damage by weapon and a row of stats, all read once in `overview/board.ts`. Each part of a panel opens a film with the
 facts behind it under it, such as which weapon hit how often. The facts are cells (`overview/film-cell.ts`), each with the
-clip that shows it, built per part in `stock-cells.ts`, `damage-cells.ts` and `stat-cells.ts`.
+clip that shows it, built per part in `stock-cells.ts`, `damage-cells.ts` and `stat-cells.ts`. A move
+is best shown by a stock it took, then by a string it started, and no two moves of a weapon show the same moment while
+there is another (`clips-of-each.ts`). Moves that only landed together share one, which plays once with all of them lit.
 
 The film floats under the board, as wide as the player's side, so it never covers a panel; in a low window it takes the
 best room there is (`overview/film-place.ts`). When it opens, moves on and closes is in `overview/film-control.ts`: a pointer

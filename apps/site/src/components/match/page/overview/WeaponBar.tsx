@@ -7,10 +7,6 @@ import { Mark } from './Mark'
 import type { PanelSize } from './panel-look'
 import { panelLooks } from './panel-look'
 
-// the bar draws itself once the board comes into the window. where it was there from the start it stands full
-const grow =
-  'group-data-[seen=waiting]/board:[clip-path:inset(0_100%_0_0)] group-data-[seen=seen]/board:transition-[clip-path] group-data-[seen=seen]/board:duration-500 group-data-[seen=seen]/board:ease-out motion-reduce:group-data-[seen=waiting]/board:[clip-path:none] motion-reduce:group-data-[seen=seen]/board:transition-none [clip-path:inset(0_0_0_0)]'
-
 const pieceLook =
   '@container flex min-w-[3px] basis-0 overflow-hidden transition-[filter] duration-100 hover:brightness-115 data-[open=true]:brightness-125'
 
@@ -65,7 +61,7 @@ export function WeaponBar({ player, mostDamage, size }: WeaponBarProps) {
     <div className={`flex h-8 items-center gap-3 [--total-room:8rem] ${look.bar}`}>
       {pieces.length > 0 ? (
         <div
-          className={`flex h-full flex-none gap-[3px] overflow-hidden rounded-[5px] ${grow}`}
+          className="flex h-full flex-none gap-[3px] overflow-hidden rounded-[5px]"
           style={{ width: `calc((100% - var(--total-room)) * ${share})` }}
         >
           {pieces.map((piece) => (
