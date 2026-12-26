@@ -113,7 +113,27 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
   const [watched, setWatched, watchedRef] = useNowState<Watched | null>(null)
   const askedRef = useRef<Asked | null>(null)
   const run = useReplayRun({ viewer, clock })
-  const ownClipRef = useOwnClip(picked, () => setTarget(null))
+
+  // what was asked for is over, wherever the replay is
+  const close = () => {
+    askedRef.current = null
+    setOpened(null)
+    setWatched(null)
+  }
+
+  // the same, when it is this that is watched and not something asked for since
+  const leave = (from: Watched) => {
+    if (watchedRef.current === from) {
+      close()
+    }
+  }
+
+  const leaveClip = () => {
+    setTarget(null)
+    close()
+  }
+
+  const ownClipRef = useOwnClip(picked, leaveClip)
   const shown = moments.filter((moment) => isShown(moment, picks))
 
   // makes something else the clip that is being picked, and plays that
@@ -136,27 +156,25 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
       return
     }
 
-    setOpened(asked.moment?.index ?? null)
-    setWatched(asked.watched)
+    const isPicking = picked.get() !== null
 
-    // the list stays on the moment the clip was made of, wherever in it the replay is
-    if (picked.get()) {
+    if (isPicking) {
       pickClip(savedClipOf(clock, asked), true)
-
-      return setTarget(asked.moment)
     }
 
     askedRef.current = asked
+    setOpened(asked.moment?.index ?? null)
+    setWatched(asked.watched)
     setTarget(asked.moment)
+
+    // the list stays on the moment the clip was made of, wherever in it the replay is
+    if (isPicking) {
+      return
+    }
+
     setStop(asked.moment?.index ?? null)
     setHasStarted(true)
     run.headFor(asked.haltMs, Math.max(asked.startMs - leadInMs, 0))
-  }
-
-  // what is said of the moment that was asked for is put away, wherever the replay is
-  const close = () => {
-    setOpened(null)
-    setWatched(null)
   }
 
   const askedOf = (moment: StoryMoment, from: Watched): Asked => ({
@@ -205,7 +223,6 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   // the clock was moved: whatever was asked for before is over
   const leaveStop = () => {
-    askedRef.current = null
     setTarget(null)
     setStop(null)
     close()
@@ -222,7 +239,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     if (clip) {
       pickClip(clipFrom(clock, clip, timeMs), false)
 
-      return setTarget(null)
+      return leaveClip()
     }
 
     setHasStarted(true)
@@ -322,6 +339,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     replay,
     togglePlay,
     close,
+    leave,
     playClip,
     seekTo,
     clipStartMs,

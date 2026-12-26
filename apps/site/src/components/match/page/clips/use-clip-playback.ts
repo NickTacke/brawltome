@@ -11,6 +11,8 @@ type ClipPlayback = {
   stageRef: RefObject<HTMLElement | null>
   viewer: ReplayViewerHandle | null
   playClip: (clip: Clip, watched: Watched) => void
+  // the replay left the screen, and with it the mark whose clips were watched
+  onLeave: () => void
 }
 
 // the clips of the mark that was pressed, and which of them is on
@@ -18,7 +20,7 @@ type Pressed = { clips: Clip[]; index: number }
 
 // what the marks below the replay do: what is pointed at, for the film that plays it, and a press that plays the clip in
 // the replay and offers its other clips and the way back
-export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
+export function useClipPlayback({ stageRef, viewer, playClip, onLeave }: ClipPlayback) {
   const wayBack = useWayBack()
   const [pressed, setPressed] = useState<Pressed>({ clips: [], index: 0 })
 
@@ -26,6 +28,7 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
     viewer?.pause()
 
     wayBack.forget()
+    onLeave()
   }
 
   const { isSeen, isInView, isHidden, whenSeen, forgetWaiting } = useStageView({ stageRef, onLeave: leaveStage })

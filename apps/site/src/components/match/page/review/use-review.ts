@@ -2,20 +2,22 @@ import type { MatchInsights } from '@brawltome/contracts'
 import { useCallback, useMemo, useState } from 'react'
 import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory, StoryMoment } from '../match-story'
+import { useLatest } from '../use-latest'
 import { readReview } from './review-stops'
 
 type ReviewArgs = {
   insights: MatchInsights
   story: MatchStory
   goTo: (moment: StoryMoment) => void
-  // nothing is watched any more
-  close: () => void
+  // the review is no longer what is watched
+  onLeave: () => void
 }
 
 // one player's review and where in it the replay is
-export function useReview({ insights, story, goTo, close }: ReviewArgs) {
+export function useReview({ insights, story, goTo, onLeave }: ReviewArgs) {
   const { players, picked, pick } = usePickedPlayer(insights, 'loser')
   const [index, setIndex] = useState<number | null>(null)
+  const onLeaveRef = useLatest(onLeave)
   const groups = useMemo(() => (picked ? readReview(story, picked) : []), [story, picked])
   const stops = useMemo(() => groups.flatMap((group) => group.stops), [groups])
   const current = index === null ? null : (stops[index] ?? null)
@@ -30,19 +32,19 @@ export function useReview({ insights, story, goTo, close }: ReviewArgs) {
     }
   }
 
+  const leave = useCallback(() => {
+    setIndex(null)
+    onLeaveRef.current()
+  }, [onLeaveRef])
+
   // the same between renders, so the sections below aren't drawn again with the page
   const pickPlayer = useCallback(
     (slot: number) => {
       pick(slot)
-      setIndex(null)
+      leave()
     },
-    [pick],
+    [pick, leave],
   )
-
-  const leave = () => {
-    setIndex(null)
-    close()
-  }
 
   return {
     players,

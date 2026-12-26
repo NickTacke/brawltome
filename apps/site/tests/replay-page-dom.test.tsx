@@ -122,6 +122,12 @@ const tab = (name: string) =>
 const reviewPanel = () => container.querySelector('section[aria-label="Review"]')
 const press = (button: HTMLElement | null | undefined) => act(async () => button?.click())
 
+const pressKey = (key: string) =>
+  act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
+
+// the title of the bar at the foot of a phone, which says the same as the picture
+const watched = () => container.querySelector('aside p.truncate')?.textContent ?? null
+
 describe('the match page', () => {
   test('plays the replay with the damage and KOs as its only seek line', async () => {
     await open(match)
@@ -255,8 +261,6 @@ describe('the match page', () => {
   test('says what was asked for last, whichever part of the page that was', async () => {
     await open(match)
 
-    // the title of the bar at the foot of a phone, which says the same as the picture
-    const watched = () => container.querySelector('aside p.truncate')?.textContent ?? null
     const opening = () => container.querySelector<HTMLButtonElement>('section[aria-label="Openings"] [data-moment]')
 
     await press(openingsOf(stocksSection())[0])
@@ -289,6 +293,57 @@ describe('the match page', () => {
     await press(tab('Openings'))
 
     expect(buttonOf('Close')).toBeUndefined()
+
+    await pressKey('r')
+    expect(watched()).toMatch(/^Opening/)
+
+    await pressKey('n')
+    expect(watched()).toMatch(/^Opening/)
+  })
+
+  test('leaves the review with its player, and nothing else that is watched', async () => {
+    await open(match)
+    await press(tab('Review'))
+    await press(buttonOf('Start review'))
+    await press(reviewPanel()?.querySelector<HTMLElement>('button[aria-pressed="false"]'))
+    expect(watched()).toBeNull()
+
+    await press(tab('Openings'))
+    await pressKey('n')
+    expect(watched()).toMatch(/^Opening/)
+
+    await press(openingsOf(stocksSection())[0])
+    await press(container.querySelector<HTMLElement>('.sticky button[aria-pressed="false"]'))
+    expect(watched()).toMatch(/^Stock 1/)
+  })
+
+  test('brings the replay back into view before it plays an opening, a stop or the next one', async () => {
+    const scroll = spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+    await open(match)
+    await press(tab('Review'))
+
+    const stage = container.querySelector('.btv')?.closest('.relative.min-w-0') as HTMLElement
+
+    // a third of it is on the screen
+    const place = spyOn(stage, 'getBoundingClientRect')
+
+    place.mockReturnValue({ top: -400, bottom: 200, height: 600 } as DOMRect)
+
+    await press(buttonOf('Start review'))
+    expect(scroll).toHaveBeenCalledTimes(1)
+
+    await press(tab('Openings'))
+    await press(container.querySelector<HTMLElement>('section[aria-label="Openings"] [data-moment]'))
+    expect(scroll).toHaveBeenCalledTimes(2)
+
+    await pressKey('n')
+    expect(scroll).toHaveBeenCalledTimes(3)
+
+    place.mockReturnValue({ top: 0, bottom: 600, height: 600 } as DOMRect)
+    await pressKey('n')
+    expect(scroll).toHaveBeenCalledTimes(3)
+    scroll.mockRestore()
   })
 
   test('keeps the times of a pinned habit lit when the replay arrives', async () => {

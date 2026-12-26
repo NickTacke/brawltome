@@ -32,7 +32,7 @@ function Mark() {
 
 function Page() {
   const stageRef = useRef<HTMLDivElement>(null)
-  const { wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip })
+  const { wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip, onLeave: () => calls.push('leave') })
 
   return (
     <ClipMarksContext value={pointing.marks}>
@@ -197,7 +197,7 @@ describe('a pressed mark', () => {
     show(1)
     show(0)
 
-    expect(calls.at(-1)).toBe('pause')
+    expect(calls.slice(-2)).toEqual(['pause', 'leave'])
     expect(box.querySelector('#back')).toBeNull()
   })
 })

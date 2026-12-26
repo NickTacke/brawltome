@@ -16,6 +16,7 @@ import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
 import type { ReplayPlay } from './moments/MomentsPanel'
 import { MomentsPanel } from './moments/MomentsPanel'
+import type { MomentDrive } from './moments/use-moment-drive'
 import { useMomentDrive } from './moments/use-moment-drive'
 import { useSkip } from './moments/use-skip'
 import { useStepKeys } from './moments/use-step-keys'
@@ -111,7 +112,16 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
     stageRef,
     viewer,
     playClip: drive.playClip,
+    onLeave: () => drive.leave('set'),
   })
+
+  // the list and the keys work with the replay out of view, which comes back first
+  const inView: MomentDrive = {
+    ...drive,
+    goTo: (moment, from) => bringUp(() => drive.goTo(moment, from)),
+    step: (direction) => bringUp(() => drive.step(direction)),
+    replay: () => bringUp(drive.replay),
+  }
 
   const isWide = useIsWide()
   const momentLink = useCallback((timeMs: number) => momentAddress(location.origin, match.id, timeMs), [match.id])
@@ -124,23 +134,19 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const review = useReview({
     insights,
     story,
-    goTo: (moment) => bringUp(() => drive.goTo(moment, 'review')),
-    close: drive.close,
+    goTo: (moment) => inView.goTo(moment, 'review'),
+    onLeave: () => drive.leave('review'),
   })
 
   // back at the mark, nothing is watched any more
   const goBackToMark = () => {
     wayBack.goBack()
-    drive.close()
+    drive.leave('set')
   }
 
   const { run, steps, advance, reviewRun } = readWatched({
     moments: story.moments,
-    drive: {
-      ...drive,
-      step: (direction) => bringUp(() => drive.step(direction)),
-      replay: () => bringUp(drive.replay),
-    },
+    drive: inView,
     review,
     set: wayBack.title === null ? null : { ...wayBack, title: wayBack.title, goBack: goBackToMark },
     isReview,
@@ -160,8 +166,8 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   // the keys go through what is watched, as the buttons on the picture do
   const keys = {
-    step: steps?.step ?? drive.step,
-    replay: run?.again ?? drive.replay,
+    step: steps?.step ?? inView.step,
+    replay: run?.again ?? inView.replay,
     togglePlay: drive.togglePlay,
     search: () => searchRef.current?.(),
   }
@@ -259,7 +265,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       <MomentsPanel
                         story={story}
                         replay={replay}
-                        drive={drive}
+                        drive={inView}
                         time={time}
                         isStrip={!isWide}
                         play={play}

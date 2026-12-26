@@ -306,8 +306,20 @@ describe('playing the match moment by moment', () => {
     expect(drive.watched).toBeNull()
 
     act(() => drive.goTo(moments[0]))
+    act(() => drive.leave('review'))
+    expect(drive.watched).toBe('opening')
     act(() => drive.close())
     expect(drive.watched).toBeNull()
+  })
+
+  test('R after a close plays the opening the replay is at, and no longer what was closed', () => {
+    open()
+    act(() => drive.goTo(moments[1], 'review'))
+    haltAt(2006)
+    act(() => drive.leave('review'))
+    press('r')
+
+    expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
   })
 
   test('N, P and R step through it, and Space plays, while the replay can be seen', () => {
@@ -351,6 +363,20 @@ describe('playing the match moment by moment', () => {
 
     press('n')
     expect(drive.target).toBe(1)
+  })
+
+  test('R after a clip was picked plays what was asked for meanwhile, unless the clip was moved', async () => {
+    open()
+    act(() => drive.goTo(moments[0]))
+    picked.set({ fromStep: 100, toStep: 600 })
+    act(() => drive.goTo(moments[1]))
+    await act(async () => {})
+    press('r')
+    expect(drive).toMatchObject({ watched: 'opening', opened: 1 })
+
+    act(() => drive.seekTo(5_000))
+    await act(async () => {})
+    expect(drive).toMatchObject({ watched: null, opened: null })
   })
 
   test('a moment or a time picked while a clip is being saved becomes the clip', async () => {
