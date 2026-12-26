@@ -1,6 +1,7 @@
 import { decibelsOf, gainOf, valueAt } from './curve'
 import type { SoundBus } from './library'
 import type { Voice } from './voices'
+import { lengthSecOf } from './voices'
 
 type Bus = {
   id: number
@@ -130,6 +131,10 @@ export function createMixer(context: BaseAudioContext, settings: Record<string, 
 
     source.start(startAt)
 
+    if (voice.loops > 1) {
+      source.stop(startAt + lengthSecOf(voice, buffer.duration))
+    }
+
     return {
       stop: (fadeSec) => {
         const now = context.currentTime
@@ -208,7 +213,7 @@ function sourceOf(context: BaseAudioContext, voice: Voice, buffer: AudioBuffer):
   return new AudioBufferSourceNode(context, {
     buffer,
     playbackRate: voice.rate,
-    loop: voice.isLooping,
+    loop: voice.loops !== 1,
     ...(voice.loop && { loopStart: voice.loop.start, loopEnd: voice.loop.end }),
   })
 }

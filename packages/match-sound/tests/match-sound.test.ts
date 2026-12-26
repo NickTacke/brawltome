@@ -22,6 +22,7 @@ const library: SoundIndex = {
     },
     [soundEventId('Jump')]: { plays: [file('jump')] },
     [soundEventId('Shield')]: { plays: [file('shield')] },
+    [soundEventId('Pound')]: { plays: [{ play: { file: 'pound', bus: 1, volumeDb: 0, loops: 3 } }] },
     [soundEventId('Swing')]: { plays: [file('swing'), file('voice')] },
     [soundEventId('Swing_Hit')]: { stops: [{ event: soundEventId('Swing'), files: ['swing'] }] },
     [soundEventId('Shield_Off')]: { stops: [{ event: soundEventId('Shield'), fadeMs: 500 }] },
@@ -31,7 +32,7 @@ const library: SoundIndex = {
 }
 
 const sounds = {
-  names: ['Music', 'Jump', 'Shield', 'Shield_Off', 'Knockout', 'Swing', 'Swing_Hit'],
+  names: ['Music', 'Jump', 'Shield', 'Shield_Off', 'Knockout', 'Swing', 'Swing_Hit', 'Pound'],
   played: [
     [0, 0],
     [100, 1],
@@ -40,6 +41,7 @@ const sounds = {
     [220, 3],
     [300, 5],
     [310, 6],
+    [400, 7],
     [1010, 4],
   ] as Array<[number, number, (number | null)?, (number | null)?]>,
 }
@@ -174,6 +176,13 @@ describe('createMatchSound', () => {
       ['swing', 0.01],
       ['voice', undefined],
     ])
+  })
+
+  test('repeats a sound as often as the game does', async () => {
+    await open(on, 395)
+    playThrough(396, 400)
+
+    expect(audio.started.map(({ file: name, stoppedAtSec }) => [name, stoppedAtSec])).toEqual([['pound', 3]])
   })
 
   test('plays the last knock-out after the match has ended', async () => {

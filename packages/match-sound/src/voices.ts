@@ -12,7 +12,8 @@ export type Voice = {
   highPass: number
   delaySec: number
   fadeInSec: number
-  isLooping: boolean
+  // how often it plays, 0 until it is stopped
+  loops: number
   // the part that repeats, in seconds; the whole file when left out
   loop?: { start: number; end: number }
 }
@@ -69,7 +70,7 @@ export function createChooser({ random = Math.random, durationSecOf }: ChooserOp
       highPass: play.highPass ?? 0,
       delaySec: ((play.delayMs ?? 0) + within(play.delayRangeMs)) / 1000,
       fadeInSec: 0,
-      isLooping: play.loops === 0,
+      loops: play.loops ?? 1,
       ...(play.loopMs && { loop: { start: play.loopMs[0] / 1000, end: play.loopMs[1] / 1000 } }),
     }
   }
@@ -84,7 +85,12 @@ export function createChooser({ random = Math.random, durationSecOf }: ChooserOp
 
       for (const part of play.isRandom ? shuffled(play.series, random) : play.series) {
         const own = voicesOf(part, strength)
-        const lengthSec = Math.max(0, ...own.map((voice) => voice.delaySec + durationSecOf(voice.file) / voice.rate))
+
+        const lengthSec = Math.max(
+          0,
+          ...own.map((voice) => voice.delaySec + lengthSecOf(voice, durationSecOf(voice.file))),
+        )
+
         const untilNextMs = play.everyMs ?? lengthSec * 1000 + (play.gapMs ?? 0) - (play.crossfadeMs ?? 0)
 
         voices.push(...own.map((voice) => ({ ...voice, delaySec: voice.delaySec + startSec })))
@@ -139,6 +145,13 @@ export function createChooser({ random = Math.random, durationSecOf }: ChooserOp
       return (event.plays ?? []).flatMap((play) => eventVoices(play, strength))
     },
   }
+}
+
+// lengthSecOf is how long a voice plays. one that repeats until it is stopped counts once
+export function lengthSecOf({ loops, loop, rate }: Voice, fileSec: number): number {
+  const repeatedSec = loop ? loop.end - loop.start : fileSec
+
+  return (fileSec + repeatedSec * Math.max(loops - 1, 0)) / rate
 }
 
 function shuffled<Item>(items: Item[], random: () => number): Item[] {

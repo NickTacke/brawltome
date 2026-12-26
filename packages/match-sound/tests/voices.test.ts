@@ -144,6 +144,14 @@ describe('createChooser', () => {
     expect(delays({ gapMs: 500 })).toEqual([0, 1.5, 2.5, 4])
   })
 
+  test('waits in a list for a file that repeats', () => {
+    const { choose } = createChooser({ durationSecOf: oneSecond })
+    const series = [file('a', { loops: 3 }), file('b', { loops: 2, loopMs: [250, 750] }), file('c')]
+    const voices = choose({ plays: [{ play: { series, isRandom: false, loops: 1 } }] })
+
+    expect(voices.map((voice) => voice.delaySec)).toEqual([0, 3, 4.5])
+  })
+
   test('ends a list that repeats for ever, also one whose files take no time', () => {
     const play = { series: [file('a')], isRandom: false, loops: 0 }
 
