@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { nextOptionIndex, panelVerticalShiftPx, viewportShiftPx } from '../src/components/filter-select-logic'
+import { nextOptionIndex, verticalPanelPosition, viewportShiftPx } from '../src/components/filter-select-logic'
 
 describe('viewportShiftPx', () => {
   test('leaves a panel that already fits', () => {
@@ -80,26 +80,42 @@ describe('nextOptionIndex in a part-filled grid', () => {
   })
 })
 
-describe('panelVerticalShiftPx', () => {
+describe('verticalPanelPosition', () => {
   const trigger = { triggerTopPx: 352, rootFontSizePx: 16 }
 
   test('leaves a panel that fits below', () => {
     const placement = { panelTopPx: 100, panelBottomPx: 300, triggerTopPx: 60, viewportHeightPx: 800 }
 
-    expect(panelVerticalShiftPx({ ...placement, rootFontSizePx: 16 })).toBe(0)
+    expect(verticalPanelPosition({ ...placement, rootFontSizePx: 16 })).toEqual({ shiftPx: 0 })
   })
 
   test('flips above the trigger when it only fits there', () => {
-    expect(panelVerticalShiftPx({ panelTopPx: 392, panelBottomPx: 650, viewportHeightPx: 600, ...trigger })).toBe(-302)
-  })
+    const placement = { panelTopPx: 392, panelBottomPx: 650, viewportHeightPx: 600 }
 
-  test('falls back to shifting when it fits neither way', () => {
-    expect(panelVerticalShiftPx({ panelTopPx: 392, panelBottomPx: 792, viewportHeightPx: 600, ...trigger })).toBe(-200)
+    expect(verticalPanelPosition({ ...placement, ...trigger })).toEqual({ shiftPx: -302 })
   })
 
   test('keeps the gap to the trigger in step with the root font size when it flips', () => {
     const placement = { panelTopPx: 394, panelBottomPx: 652, viewportHeightPx: 600, triggerTopPx: 352 }
 
-    expect(panelVerticalShiftPx({ ...placement, rootFontSizePx: 24 })).toBe(-306)
+    expect(verticalPanelPosition({ ...placement, rootFontSizePx: 24 })).toEqual({ shiftPx: -306 })
+  })
+
+  test('scrolls below the trigger when it fits neither way and there is more room there', () => {
+    const phone = { panelTopPx: 245, panelBottomPx: 801, triggerTopPx: 197, viewportHeightPx: 740 }
+
+    expect(verticalPanelPosition({ ...phone, rootFontSizePx: 16 })).toEqual({ shiftPx: 0, maxHeightPx: 487 })
+  })
+
+  test('scrolls above the trigger when there is more room there', () => {
+    const placement = { panelTopPx: 392, panelBottomPx: 792, viewportHeightPx: 600 }
+
+    expect(verticalPanelPosition({ ...placement, ...trigger })).toEqual({ shiftPx: -384, maxHeightPx: 340 })
+  })
+
+  test('shifts over the trigger when a scrolling panel would be too low', () => {
+    const sidewaysPhone = { panelTopPx: 200, panelBottomPx: 500, triggerTopPx: 152, viewportHeightPx: 340 }
+
+    expect(verticalPanelPosition({ ...sidewaysPhone, rootFontSizePx: 16 })).toEqual({ shiftPx: -168 })
   })
 })
