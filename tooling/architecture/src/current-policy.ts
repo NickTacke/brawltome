@@ -68,7 +68,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/replay-art': ['.'],
     '@brawltome/match-drawing': ['.', './testing'],
     '@brawltome/api-client': ['.'],
-    '@brawltome/game-core': ['.', './node'],
+    '@brawltome/game-core': ['.', './internal', './node'],
     '@brawltome/game-player': ['.'],
     '@brawltome/replay-core': ['.'],
     '@brawltome/replay-viewer': ['.'],

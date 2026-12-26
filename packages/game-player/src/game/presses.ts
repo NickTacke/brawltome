@@ -1,7 +1,7 @@
 // what the player holds at each step of the game. pictures and steps don't come at the same times, so a press shorter than
 // a step still counts for one, and a button let go and pressed again between two steps is up for one first
 import type { Button } from '@brawltome/game-core'
-import { isDirection } from '@brawltome/game-core'
+import { isDirection } from '@brawltome/game-core/internal'
 import type { Held } from './messages'
 
 export function createPresses() {

@@ -2,7 +2,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AboutGame, Look } from '../../src'
-import { readAbout } from '../../src'
+import { readAbout } from '../../src/internal'
 import type { WrittenPress } from './pressing'
 import type { Wanted } from './wanted'
 import type { Windows } from './windows'

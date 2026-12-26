@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { GameEvent } from '../src'
-import { buttonsOf, cameOut, inOrder, isInput, mainButtonOf } from '../src'
+import { buttonsOf, cameOut, isInput, mainButtonOf } from '../src'
+import { inOrder } from '../src/internal'
 import { attack } from './support/look'
 
 test('a gravity cancel is dodge alone, and a recovery goes toward them', () => {

@@ -2,8 +2,9 @@
 // a direction pressed with it until the next press, and the last one until the end. the opener's own direction goes with
 // its button
 import type { Input, Press } from '../../src'
-import { buttonsOf, isDirection, mainButtonOf } from '../../src'
+import { buttonsOf, mainButtonOf } from '../../src'
 import { bitsOf } from '../../src/buttons'
+import { isDirection } from '../../src/internal'
 
 // time enough to see the two of them stand there
 export const OPENER_AT = 24

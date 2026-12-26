@@ -1,5 +1,6 @@
 import type { GameEvent } from '@brawltome/game-core'
-import { cameOut, inOrder } from '@brawltome/game-core'
+import { cameOut } from '@brawltome/game-core'
+import { inOrder } from '@brawltome/game-core/internal'
 
 // how far into a combo's inputs the player is, by what the game says they did
 export function createProgress(inputs: string[]) {

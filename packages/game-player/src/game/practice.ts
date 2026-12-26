@@ -1,6 +1,7 @@
 // two players in the game: the page's own player, and one that does as asked
 import type { Button, Game, Moment, PlayerStart, Slot, StringSoFar } from '@brawltome/game-core'
-import { createStringCounter, STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core'
+import { createStringCounter } from '@brawltome/game-core'
+import { STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core/internal'
 import { isAnyoneOut } from './is-anyone-out'
 import type { Hold, Setup } from './messages'
 import { createOpponent } from './opponent'

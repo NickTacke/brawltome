@@ -1,6 +1,6 @@
 // the game of an address and its art, shared by the players of a page. both take a lot of memory, so they go a while
 // after the last player did
-import { countLoaded } from '@brawltome/game-core'
+import { countLoaded } from '@brawltome/game-core/internal'
 import { coreFileUrls, saveFileUrl } from '../game/game-files'
 import type { SharedGame } from '../game/shared-game'
 import { createSharedGame } from '../game/shared-game'

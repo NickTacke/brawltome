@@ -70,15 +70,16 @@ try goes there unseen, is over on the step it is decided, and stands at the star
 stands still for half a second first, or waits for a press when nobody did anything the last time. A try nobody touched
 says nothing.
 
-| Rule | A try at it |
-| --- | --- |
-| `back on the stage` | lands on it again. `Fell with a jump left` when it doesn't, or `Fell without using Rec` |
-| `hit during their signature` | starts to hit from the step the signature can hit until they can move again, and does 20 damage or more before they could dodge, without being hit |
-| `hit after their dodge` | hits, lets them dodge out of it, and hits again before they have been on the ground for 0.2 s |
+| `exercise` | Rule | A try at it |
+| --- | --- | --- |
+| `recover` | `back on the stage` | lands on it again. `Fell with a jump left` when it doesn't, or `Fell without using Rec` |
+| `punish` | `hit during their signature` | starts to hit from the step the signature can hit until they can move again, and does 20 damage or more before they could dodge, without being hit |
+| `dodge-read`, `dodge-read-any` | `hit after their dodge` | hits, lets them dodge out of it, and hits again before they have been on the ground for 0.2 s |
 
 A rule looks at what happened in the game, never at which buttons were pressed, so another way to the same result
-counts. `bun scripts/record-exercises.ts <folder>` plays every exercise in `scripts/exercises/wanted.ts` in the game,
-the right tries and the wrong ones, and writes the files. With `--check` it only plays them.
+counts. In a clone of [the repo](https://github.com/NickTacke/brawltome), `bun scripts/record-exercises.ts <folder>`
+plays every exercise in `scripts/exercises/wanted.ts` in the game, the right tries and the wrong ones, and writes the
+files. With `--check` it only plays them.
 
 ## Props
 
@@ -93,9 +94,10 @@ the right tries and the wrong ones, and writes the files. With `--check` it only
 | `keys` | a `KeyboardEvent.code` for each button, `DEFAULT_KEYS` if left out. The arrows with Z, X, C and V, and a controller, always work too |
 | `isNeutralFirst` | the game's "Prioritize neutral over side", on by default |
 | `speed` | 1 is the game's own speed. The recording and its lit keys follow it too, from where they are |
-| `weapon`, `damage`, `opponent` | for free play: what the player holds, the opponent's damage in percent, and one of `OPPONENTS` |
+| `weapon`, `damage`, `opponent` | for free play: what the player holds, `Sword` or `Hammer` in BrawlTome's files, the opponent's damage in percent, and one of `OPPONENTS` |
 | `onString`, `onVerdict`, `onError` | every hit with the string it is part of, how a try went, and what failed |
 | `aside` | what goes at the end of the line of its keys, in place of `3 of 5 landed` |
+| `className`, `style` | for the element around all of it |
 | `children` | a page's own controls for the player. A click on them keeps the game going, and what is typed in a text field isn't for the game. A list is for the mouse, as the game has the keys |
 
 `onError` also tells of what the player gets over by itself, such as a game that crashed and started again.
@@ -145,10 +147,10 @@ kilobytes. A player that is scrolled out of view does nothing. The game goes ten
 The package holds no part of the game. Everything of it comes from `gameUrl`. BrawlTome serves
 `https://game.brawltome.app/11.00.7/` for any site, and what is there never changes. An address of your own needs:
 
-- the files of [`@brawltome/game-core`](../game-core#where-the-files-come-from)
+- the files of [`@brawltome/game-core`](https://github.com/NickTacke/brawltome/tree/master/packages/game-core#where-the-files-come-from)
 - `art/`, the art of both players and the map, with its `manifest.json`
 - `combos/list.json` and `combos/<id>.json`, with `combos/standing.json` for free play before it starts. The game's core
-  [records and checks them](../game-core#recording-combos)
+  [records and checks them](https://github.com/NickTacke/brawltome/tree/master/packages/game-core#recording-combos)
 - `exercises/<id>.json`, for the exercises a page shows
 
 The files need `Access-Control-Allow-Origin` for the site. A site with a content security policy allows
@@ -168,5 +170,9 @@ The files need `Access-Control-Allow-Origin` for the site. A site with a content
 - **Depends on** `@brawltome/game-core` for the game, `@brawltome/replay-core`, and `@brawltome/match-drawing`, which
   the build bundles in with the worker's code.
 
-`bun run demo` shows every combo at <http://127.0.0.1:3310>, and free play at `/?free`. It takes the files from
+In a clone of the repo `bun run demo` shows every combo at <http://127.0.0.1:3310>, and free play at `/?free`. It takes the files from
 `bun demo/scripts/serve-files.ts <folder>`.
+
+## License
+
+MIT, for the package. The game's files aren't part of it: they are Blue Mammoth Games' own.
