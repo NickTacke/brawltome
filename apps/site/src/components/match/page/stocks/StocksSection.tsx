@@ -9,7 +9,7 @@ import { damageOf } from '../player/own-moments'
 import type { MatchReplay } from '../replay/match-replay'
 import { StatSection } from '../stats/StatSection'
 import { LessonMark } from './LessonMark'
-import { LifeRow } from './LifeRow'
+import { LifeRow, takenBy } from './LifeRow'
 import { readMomentClips } from './moment-clips'
 
 type StocksSectionProps = { story: MatchStory; replay: MatchReplay | null; picked: MatchPlayer }
@@ -24,7 +24,8 @@ export function StocksSection({ story, replay, picked }: StocksSectionProps) {
   const [pinned, setPinned] = useState<string | null>(null)
   const [pointed, setPointed] = useState<string | null>(null)
   const lit = lessons.find(({ key }) => key === (pointed ?? pinned)) ?? null
-  const mostDamage = Math.max(1, ...lives.flatMap(({ stock, won }) => [stock.damageTaken, damageOf(won)]))
+  const mostTaken = Math.max(1, ...lives.map(takenBy))
+  const mostDamage = Math.max(mostTaken, ...lives.map(({ won }) => damageOf(won)))
 
   return (
     <StatSection id="stocks" title={isTimed(story) ? 'Lives' : 'Stocks'}>
@@ -49,6 +50,7 @@ export function StocksSection({ story, replay, picked }: StocksSectionProps) {
             life={life}
             players={story.players}
             mostDamage={mostDamage}
+            mostTaken={mostTaken}
             lit={lit}
             clips={clips}
             slot={slot}

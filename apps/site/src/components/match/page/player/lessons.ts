@@ -142,7 +142,7 @@ function killLessons(story: MatchStory, slot: number): Lesson[] {
       hit: null,
       title: 'Kill chances missed',
       times: missed.length,
-      detail: `Of ${all.length} on an enemy in the red`,
+      detail: `Out of ${all.length} in the red`,
       cost: damageOf(missed),
       moments: hardestFirst(missed),
       practice: null,

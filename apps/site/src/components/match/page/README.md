@@ -156,4 +156,6 @@ Under the scoreboard and the player switch every stock of the picked player is a
 into the openings that did it, with what the player dealt meanwhile under it (`stocks/StocksSection.tsx`, read in
 `player/lives.ts`). Damage no enemy's opening did, as a teammate's, is a grey piece at the end. Over the bars stand the
 same habits as in the review, and the enemy move that did the most: pointing at one lights its times up in the bars, a
-press keeps them lit, and "Watch" plays them in the replay. In a timed match they are lives.
+press keeps them lit, and "Watch" plays them in the replay. In a timed match they are lives. A habit about one enemy
+move lights only that move's hits, each with its own damage. On a phone the bars take the whole width beside the most a
+stock took, and what the player dealt is only a figure.
