@@ -215,6 +215,7 @@ describe('an exercise', () => {
 
   test('is judged, and says so with the step it is decided on', async () => {
     const { answer, game, picture, said } = await opened()
+
     const fallen = {
       ...momentAt(6),
       players: { 1: { ...momentAt(6).players[1], ...knockedOut }, 2: momentAt(6).players[2] },
