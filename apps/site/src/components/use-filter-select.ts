@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { nextOptionIndex, panelVerticalShiftPx, viewportShiftPx } from './filter-select-logic'
+import { nextOptionIndex, verticalPanelPosition, viewportShiftPx } from './filter-select-logic'
 import { readRootFontSizePx } from './root-font-size'
 
 function useDismiss(
@@ -59,12 +59,13 @@ function useKeepPanelOnScreen(
       }
 
       panel.style.transform = ''
+      panel.style.maxHeight = ''
       const { left, right, top, bottom } = panel.getBoundingClientRect()
       const triggerTopPx = triggerRef.current?.getBoundingClientRect().top ?? top
       const rootFontSizePx = readRootFontSizePx()
       const shiftXPx = viewportShiftPx(left, right, window.innerWidth, rootFontSizePx)
 
-      const shiftYPx = panelVerticalShiftPx({
+      const { shiftPx: shiftYPx, maxHeightPx } = verticalPanelPosition({
         panelTopPx: top,
         panelBottomPx: bottom,
         triggerTopPx,
@@ -73,6 +74,7 @@ function useKeepPanelOnScreen(
       })
 
       panel.style.transform = `translate(${shiftXPx}px, ${shiftYPx}px)`
+      panel.style.maxHeight = maxHeightPx === undefined ? '' : `${maxHeightPx}px`
     }
 
     placePanel()

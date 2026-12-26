@@ -12,6 +12,8 @@ function lettersOf(name: string): string {
     .replaceAll(/[^a-z0-9]/g, '')
 }
 
+export const legendNotFound = { status: 404, message: 'No legend has this name or id' }
+
 type LegendReference = { id: number; name: string }
 
 const legendReferences: LegendReference[] = playableLegends.map(({ heroId, displayName }) => ({

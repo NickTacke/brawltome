@@ -1,3 +1,4 @@
+import { boardFindTextSchema } from './board-find'
 import { clanIdSchema } from './clan'
 import { legendReferenceSchema, namedPlayerSchema } from './players'
 import { z } from './zod'
@@ -115,13 +116,7 @@ export const guildsInputSchema = z.object({
 export const guildFindInputSchema = z
   .object({
     order: clanBoardOrderSchema,
-    text: z
-      .string()
-      .trim()
-      .min(1)
-      .max(100)
-      // postgres refuses the character in any text
-      .refine((text) => !text.includes('\0'), 'Must not contain a NUL character'),
+    text: boardFindTextSchema,
   })
   .strict()
 

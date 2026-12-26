@@ -1,17 +1,18 @@
 import { Hono } from 'hono'
 import { isOpenApiDocument } from './openapi'
 import { renderDocsPages } from './pages'
-import { fontPaths, logoPath, movedPages, referenceIndexPath } from './paths'
+import { fontPaths, logoPath, movedPages, referenceIndexPath, tabIconPath } from './paths'
 import { loadPlayerScript } from './player/bundle'
 import { exampleReplayPath } from './player/element'
 import type { ReadArt } from './player/example-replay'
 import { createExampleReplayLoader } from './player/example-replay'
 import { stills } from './stills'
 
-// the site's own logo, scaled down, its typeface and the viewer's stills, served here so the pages load nothing from
-// another host
+// the site's own logo, scaled down, its tab icon and typeface and the viewer's stills, served here so the pages load
+// nothing from another host
 const assets = [
   { path: logoPath, file: 'logo.png', type: 'image/png' },
+  { path: tabIconPath, file: 'favicon.ico', type: 'image/x-icon' },
   { path: fontPaths.latin, file: 'golos-text-latin.woff2', type: 'font/woff2' },
   { path: fontPaths.latinExtended, file: 'golos-text-latin-ext.woff2', type: 'font/woff2' },
   ...stills.map(({ name, path }) => ({ path, file: `stills/${name}.webp`, type: 'image/webp' })),

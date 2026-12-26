@@ -3,6 +3,9 @@ import { fixEncoding } from '../../lib'
 import type { EntryPlayer } from '../home/entry-players'
 import { entryPlayers } from '../home/entry-players'
 
+// on a legend's board the ratings are the player's on that legend, and ownRating is their 1v1 Elo
+export type BoardEntry = LeaderboardEntry & { ownRating?: number }
+
 type Identified = Pick<LeaderboardEntry, 'identity'>
 
 // names a row in the address, so it stays marked when the player moves a place. a number for one player, because the

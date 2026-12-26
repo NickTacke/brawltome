@@ -3,7 +3,7 @@ import { iconCredit, renderIcon } from './icons'
 import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
 import type { PageSection } from './page'
-import { fontPaths, logoPath, pathOf } from './paths'
+import { fontPaths, logoPath, pathOf, tabIconPath } from './paths'
 import script from './script.js' with { type: 'text' }
 import type { SearchEntry } from './search'
 import { renderSearch } from './search'
@@ -64,7 +64,7 @@ function renderNavigation(input: LayoutInput): string {
 function renderTopBar(): string {
   return `<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
 <header class="top-bar">
-<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome API" width="35" height="40"></a>
+<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome API" width="34" height="40"></a>
 <div class="top-bar-tools">
 <button class="search-open" type="button" hidden>${renderIcon('magnifier')}<span>Search</span><kbd>/</kbd></button>
 <label class="menu-label" for="menu-toggle">Menu</label>
@@ -105,7 +105,7 @@ export function renderLayout(input: LayoutInput): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<link rel="icon" href="${logoPath}">
+<link rel="icon" href="${tabIconPath}" sizes="16x16 32x32 48x48">
 <link rel="preload" href="${fontPaths.latin}" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="The BrawlTome API: Brawlhalla data for your own site, as JSON over HTTPS.">
 <style>${styles}${content.styles ?? ''}</style>

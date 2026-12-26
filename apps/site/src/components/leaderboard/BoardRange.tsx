@@ -25,7 +25,10 @@ export function BoardRange({ page, pageSize, totalRows, lastPage, onPage }: Boar
   }
 
   return (
-    <nav aria-label="Leaderboard pages, top" className="flex h-11 items-center rounded-control border border-line">
+    <nav
+      aria-label="Leaderboard pages, top"
+      className="flex h-11 items-center justify-between rounded-control border border-line"
+    >
       <PagerArrow
         label="Previous page"
         sizeStyle={arrowSize}

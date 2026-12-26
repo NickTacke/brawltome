@@ -363,6 +363,16 @@ describe('docs pages', () => {
     expect(logo.headers.get('content-type')).toBe('image/png')
   })
 
+  test("shows the site's own tab icon, served from here", async () => {
+    const { html } = await fetchPage('/docs')
+    const icon = await app.fetch(new Request('http://api.test/docs/favicon.ico'))
+    const siteIcon = Bun.file(new URL('../../site/public/favicon.ico', import.meta.url))
+
+    expect(html).toContain('<link rel="icon" href="/docs/favicon.ico" sizes="16x16 32x32 48x48">')
+    expect(icon.headers.get('content-type')).toBe('image/x-icon')
+    expect(Bun.hash(await icon.arrayBuffer())).toBe(Bun.hash(await siteIcon.arrayBuffer()))
+  })
+
   test('answers an unknown page with 404', async () => {
     const page = await fetchPage('/docs/scalar')
 
