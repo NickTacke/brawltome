@@ -25,7 +25,11 @@ export function useCellTurn(cells: FilmCell[], asked: number | null): CellTurn {
     setPointed(null)
   }
 
-  const playable = cells.flatMap(({ clip }, index) => (clip ? index : []))
+  // cells that share a clip take one turn, or it would play again right after itself
+  const playable = cells.flatMap(({ clip }, index) =>
+    clip && cells.findIndex((cell) => cell.clip === clip) === index ? index : [],
+  )
+
   const inTurn = playable[turn % Math.max(playable.length, 1)] ?? null
   const wanted = [pointed, asked].find((index) => index !== null && cells[index]?.clip)
   const active = wanted ?? inTurn

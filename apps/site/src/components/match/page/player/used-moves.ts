@@ -1,7 +1,7 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
 import { moveCode } from '../../review/move-notation'
 import { isGadget } from '../../weapon-icon'
-import type { MatchStory, StoryHit, StoryMoment } from '../match-story'
+import type { MatchStory, StoryHit, StoryKo, StoryMoment } from '../match-story'
 import { hardestFirst, momentsWonBy } from './own-moments'
 
 // a move with how often it was pressed and what came of it
@@ -11,7 +11,7 @@ export type UsedMove = {
   landed: number
   damage: number
   kos: number
-  // the openings it was part of, the hardest first
+  // the openings it was part of: the stocks it took, then what it started, then the rest, each the hardest first
   moments: StoryMoment[]
 }
 
@@ -25,9 +25,14 @@ export type UsedWeapon = {
 
 // a gadget is only ever thrown, so all of its hits are that one move
 function momentsWith(won: StoryMoment[], weapon: string, code: string): StoryMoment[] {
-  return hardestFirst(
-    won.filter(({ hits }) => hits.some((hit) => hit.weapon === weapon && (isGadget(weapon) || hit.code === code))),
-  )
+  const isMove = (hit: Pick<StoryKo, 'weapon' | 'code'>) =>
+    hit.weapon === weapon && (isGadget(weapon) || hit.code === code)
+
+  const moments = hardestFirst(won.filter(({ hits }) => hits.some(isMove)))
+  const took = moments.filter(({ ko }) => ko !== null && isMove(ko))
+  const started = moments.filter(({ hits }) => hits[0] !== undefined && isMove(hits[0]))
+
+  return [...new Set([...took, ...started, ...moments])]
 }
 
 // everything a player pressed, by the weapon it was done with: the weapon that did the most damage first, and of its

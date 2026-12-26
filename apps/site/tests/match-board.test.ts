@@ -3,10 +3,13 @@ import { matchPlayersOf } from '../src/components/match/match-players'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import type { Board, BoardPlayer } from '../src/components/match/page/overview/board'
 import { readBoard, stockKinds } from '../src/components/match/page/overview/board'
+import { clipsOfEach } from '../src/components/match/page/overview/clips-of-each'
 import type { FilmCell } from '../src/components/match/page/overview/film-cell'
 import { clipsOf, mostCells } from '../src/components/match/page/overview/film-cell'
 import type { PlayerFilms } from '../src/components/match/page/overview/films'
 import { cellsOf, litCellOf, readFilms } from '../src/components/match/page/overview/films'
+import { momentsWonBy } from '../src/components/match/page/player/own-moments'
+import { readUsedWeapons } from '../src/components/match/page/player/used-moves'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
 import type { InsightsFixture } from './match-fixtures'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
@@ -137,6 +140,43 @@ describe('what a part of the scoreboard shows', () => {
         expect(Math.abs(total - piece.damage)).toBeLessThanOrEqual(mostCells / 2 + 1)
       }
     }
+  })
+
+  test('shows every move of a weapon in a moment of its own', () => {
+    const { story, board, films } = matchOf('duel-a')
+
+    for (const { matchPlayer, pieces } of everyone(board)) {
+      const used = readUsedWeapons(story, matchPlayer.player)
+
+      for (const [index, { weapon }] of pieces.entries()) {
+        // what is left over is told by weapon, not by move
+        if (weapon === null) {
+          continue
+        }
+
+        const cells = (films.get(matchPlayer.slot)?.damage[index] ?? []).filter(({ clip }) => clip !== null)
+        const moves = used.find((entry) => entry.weapon === weapon)?.moves ?? []
+        const most = new Set(moves.slice(0, cells.length).flatMap(({ moments }) => moments)).size
+
+        expect(clipsOf(cells)).toHaveLength(Math.min(cells.length, most))
+      }
+    }
+  })
+
+  test('lets the move with the fewest moments pick first, and shares one only when it has to', () => {
+    const { story } = matchOf('duel-a')
+    const [first, second] = momentsWonBy(story, 1)
+
+    if (!first || !second) {
+      throw new Error('the fixture has too few openings')
+    }
+
+    const [often, once, again, never] = clipsOfEach(story, [[first, second], [first], [first], []])
+
+    expect(once?.key).toBe(`moment-${first.key}`)
+    expect(again).toBe(once ?? null)
+    expect(often?.key).toBe(`moment-${second.key}`)
+    expect(never).toBeNull()
   })
 
   test('plays the hits of one string as one clip', () => {
