@@ -2,7 +2,7 @@ import type { PostgresRefreshOperations } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 
 // settles player and clan refreshes whose request died before it finished admitting them. an admitted one still runs.
-// the rest are rejected, because a reservation nobody settles blocks every later refresh of that player or clan
+// the rest are rejected, because one nobody settles keeps that player's background refreshes out until somebody visits
 export async function reconcileInteractiveAdmissions(
   operations: Pick<
     PostgresRefreshOperations,

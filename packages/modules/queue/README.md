@@ -95,8 +95,8 @@ If the job saves results of its own, those tables go in the owner's migrations.
    `parsePayload`. The payload type and its parse function belong to the owner too, never to the queue. If a request
    reserves the job with `reserveForAdmission` before it is admitted, also set `reservesAdmission: true`. The worker
    then activates a reservation whose request died after admission and rejects one whose request died before it, and the
-   kind's admission dead-letter series are always reported. If the payload's `cohort` field names background groups that alerts must tell apart, list them in
-   `cohorts` and in `operationCohort` in `packages/telemetry`.
+   kind's admission dead-letter series are always reported. If the payload's `cohort` field names background groups that
+   alerts must tell apart, list them in `cohorts` and in `operationCohort` in `packages/telemetry`.
 2. Add the job in `jobs/<kind>-job.ts`, as `create<Name>Job(dependencies)` returning `defineJob({ ...contract,
 failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job
