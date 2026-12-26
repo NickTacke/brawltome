@@ -7,7 +7,6 @@ const isAttack = (event: GameEvent) => event.type === 'attack'
 // two dodges apart
 const eventByInput: Record<string, string> = {
   jump: 'jump',
-  dash: 'dash',
   'chase dodge': 'dodge',
   'gravity cancel': 'dodge',
 }
