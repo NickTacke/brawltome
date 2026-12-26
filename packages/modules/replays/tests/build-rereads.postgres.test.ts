@@ -7,7 +7,7 @@ import { BuildCommandError, runBuildCommand } from '../build-rereads-cli'
 import type { ReplaysDeps } from '../model'
 import { noteWorkerReport } from '../worker-report'
 import { fakeReplay } from './fixtures/replays'
-import { createMemoryObjectStore, replaysTestModules } from './testing'
+import { createMemoryObjectStore, replaysTestModules, untilLockWait } from './testing'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -146,6 +146,41 @@ describe.skipIf(!connectionString)('the matches a new build reads again', () => 
 
     await expect(registerBuildReread(database.sql, 'dev-2', 'none')).rejects.toThrow(BuildAlreadySeenError)
     expect(await database.sql`SELECT 1 FROM replays.build_rereads`).toHaveLength(0)
+  })
+
+  test('refuses a build whose first report is queueing its matches at that moment', async () => {
+    const reported = Promise.withResolvers<void>()
+    const mayCommit = Promise.withResolvers<void>()
+
+    const report = database.sql.begin(async (transaction) => {
+      await transaction`INSERT INTO replays.builds (build) VALUES ('dev-2')`
+      reported.resolve()
+      await mayCommit.promise
+    })
+
+    await reported.promise
+
+    const registered = registerBuildReread(database.sql, 'dev-2', 'none').catch((error: unknown) => error)
+
+    await untilLockWait(database)
+    mayCommit.resolve()
+    await report
+
+    expect(await registered).toBeInstanceOf(BuildAlreadySeenError)
+    expect(await database.sql`SELECT 1 FROM replays.build_rereads`).toHaveLength(0)
+  })
+
+  test('says what it registered beside the newest build the worker reported', async () => {
+    const printed: string[] = []
+
+    await noteWorkerReport(deps, { ...newBuild, build: 'dev-1-pgo' })
+
+    await runBuildCommand(['--build', 'dev-2', '--reread', 'none'], {
+      sql: database.sql,
+      print: (line) => printed.push(line),
+    })
+
+    expect(printed).toEqual(['dev-2 will read again: none', 'the newest build the worker reported: dev-1-pgo'])
   })
 
   test.each([

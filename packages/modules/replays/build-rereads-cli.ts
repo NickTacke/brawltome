@@ -1,6 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
 import type { RereadScope } from './build-rereads'
-import { REREAD_SCOPES, registerBuildReread } from './build-rereads'
+import { newestBuild, REREAD_SCOPES, registerBuildReread } from './build-rereads'
 
 // bun run replay-build --build <build> --reread <all|incomplete|none>
 
@@ -18,6 +18,9 @@ export async function runBuildCommand(args: string[], deps: BuildCommandDeps): P
 
   await registerBuildReread(deps.sql, build, scope)
   deps.print(`${build} will read again: ${scope}`)
+
+  // a name the worker never reports would leave its build to read every match, so the two are shown together
+  deps.print(`the newest build the worker reported: ${(await newestBuild(deps.sql)) ?? '(none)'}`)
 }
 
 // every argument is accounted for: a mistyped flag that went unnoticed would read every match again

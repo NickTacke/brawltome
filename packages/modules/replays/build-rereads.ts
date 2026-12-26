@@ -10,10 +10,13 @@ export class BuildAlreadySeenError extends Error {}
 // a build's re-parses are queued once, when the worker first reports it, so this has to come before
 export async function registerBuildReread(sql: Sql, build: string, scope: RereadScope): Promise<void> {
   await sql.begin(async (transaction) => {
+    // waits out a first report of this build that is queueing its matches right now, and holds back a later one
+    await transaction`LOCK TABLE replays.builds IN SHARE MODE`
+
     const [seen] = await transaction`SELECT 1 FROM replays.builds WHERE build = ${build}`
 
     if (seen) {
-      throw new BuildAlreadySeenError(`the worker reported ${build} before, so its matches are queued already`)
+      throw new BuildAlreadySeenError(`the worker reported ${build} before, so what it reads again is settled`)
     }
 
     await transaction`
@@ -37,6 +40,15 @@ export async function queueReparses(transaction: TransactionSql, build: string):
     ORDER BY file.patch, file.digest
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
+}
+
+// null before the worker reported any
+export async function newestBuild(sql: Sql): Promise<string | null> {
+  const [newest] = await sql<Array<{ build: string }>>`
+    SELECT build FROM replays.builds ORDER BY first_seen_at DESC LIMIT 1
+  `
+
+  return newest?.build ?? null
 }
 
 async function rereadScopeOf(transaction: TransactionSql, build: string): Promise<RereadScope> {

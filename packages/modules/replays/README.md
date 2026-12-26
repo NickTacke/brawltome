@@ -198,8 +198,11 @@ DATABASE_URL=... bun run replay-build --build <build> --reread incomplete
 
 The build is the name of its folder on the replay VM, such as `main-ac171e9-pgo`. `incomplete` reads the matches without
 a timeline and those that failed a check, `none` reads nothing, and `all` is what a build does that nobody registered.
-Skipped matches keep the line of their old build until a later build reads every match. A build the worker has reported
-is refused, as its matches are queued already.
+Skipped matches keep the line of their old build until a later build reads every match.
+
+Registering a build again changes its scope until the worker first reports it. After that it is refused, also when the
+worker went back to an older build in between: what a build reads again is settled once. A misspelt build registers too,
+so compare it with the newest build the command prints.
 
 In production the command runs in an api container:
 
