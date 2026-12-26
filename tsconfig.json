@@ -27,6 +27,7 @@
       // published packages export their built dist/; inside the repo they resolve to their source instead
       "@brawltome/api-client": ["./packages/api-client/src/index.ts"],
       "@brawltome/game-core": ["./packages/game-core/src/index.ts"],
+      "@brawltome/game-core/internal": ["./packages/game-core/src/internal.ts"],
       "@brawltome/game-core/node": ["./packages/game-core/src/node/index.ts"],
       "@brawltome/game-player": ["./packages/game-player/src/index.ts"],
       "@brawltome/replay-core": ["./packages/replay-core/src/index.ts"],

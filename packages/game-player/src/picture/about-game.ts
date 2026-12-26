@@ -1,5 +1,5 @@
 import type { AboutGame, Look } from '@brawltome/game-core'
-import { readAbout } from '@brawltome/game-core'
+import { readAbout } from '@brawltome/game-core/internal'
 import type { Rect } from '@brawltome/replay-core'
 import { fetchJson } from '../fetch-json'
 import { GAME_FILES, gameFileUrl } from '../game/game-files'

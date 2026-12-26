@@ -1,7 +1,8 @@
 // how a try at a combo went, from what the game's thread reports. the game says what hit and whether it was true. the
 // combo's windows say which press was off, also where the game's count calls a hit true that somebody could get out of
 import type { GameEvent, Hit, Moment, StringSoFar } from '@brawltome/game-core'
-import { isInput, STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core'
+import { isInput } from '@brawltome/game-core'
+import { STRING_ENDS_AFTER_STEPS } from '@brawltome/game-core/internal'
 import { moveNotation } from '@brawltome/replay-core'
 import type { Pressed } from '../game/messages'
 import type { Combo } from './combo'

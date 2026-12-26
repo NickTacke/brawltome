@@ -1,4 +1,4 @@
-import { GAME_FILES as CORE_FILES } from '@brawltome/game-core'
+import { GAME_FILES as CORE_FILES } from '@brawltome/game-core/internal'
 
 // what a game's address holds next to the game itself, which is for game-core
 export const GAME_FILES = {

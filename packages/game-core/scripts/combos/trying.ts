@@ -1,6 +1,7 @@
 // plays one timing of a combo in the game, against one opponent or all of them. steps count from the start of the play
 import type { Game, GameEvent, Hit, Input, Press } from '../../src'
-import { cameOut, createStringCounter, inOrder, play } from '../../src'
+import { cameOut, createStringCounter, play } from '../../src'
+import { inOrder } from '../../src/internal'
 import type { Opponent } from './opponents'
 import { REACTING, reactionsOf, STANDING } from './opponents'
 import { pressesOf } from './pressing'

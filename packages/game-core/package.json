@@ -1,7 +1,6 @@
 {
   "name": "@brawltome/game-core",
-  "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Runs the real Brawlhalla one step at a time in a browser's worker, Node or Bun: hold buttons, read what happened",
   "license": "MIT",
   "repository": {
@@ -9,12 +8,23 @@
     "url": "git+https://github.com/NickTacke/brawltome.git",
     "directory": "packages/game-core"
   },
+  "homepage": "https://github.com/NickTacke/brawltome/tree/master/packages/game-core#readme",
+  "keywords": [
+    "brawlhalla",
+    "game",
+    "wasm",
+    "brawltome"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "default": "./dist/internal.js"
     },
     "./node": {
       "types": "./dist/node/index.d.ts",
@@ -36,5 +46,8 @@
     "@types/bun": "1.4.4",
     "tsdown": "0.23.11",
     "typescript": "^5.7.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
