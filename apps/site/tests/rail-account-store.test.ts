@@ -2,7 +2,12 @@ import { describe, expect, mock, test } from 'bun:test'
 import type { RailAccount, RailPlayer } from '../src/components/rail/rail-account'
 import { createRailAccountStore } from '../src/components/rail/rail-account-store'
 
-const player = (brawlhallaId: number): RailPlayer => ({ brawlhallaId, name: `P${brawlhallaId}`, legendNameKey: null })
+const player = (brawlhallaId: number): RailPlayer => ({
+  brawlhallaId,
+  name: `P${brawlhallaId}`,
+  legendNameKey: null,
+  lastSkinId: null,
+})
 
 function signedIn(pinIds: number[], verifiedId: number | null = null): RailAccount {
   return {

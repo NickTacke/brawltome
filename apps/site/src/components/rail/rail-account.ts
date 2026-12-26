@@ -4,8 +4,8 @@ export type RailPlayer = {
   brawlhallaId: number
   name: string | null
   legendNameKey: string | null
-  // worn last on that legend. a rail the browser kept from before has none
-  lastSkinId?: number | null
+  // worn last on that legend
+  lastSkinId: number | null
 }
 
 export type RailAccount =

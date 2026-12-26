@@ -106,6 +106,16 @@ describe('signed in', () => {
     expect(buttonFor(html, 'Unpin Eight')).not.toBe('')
   })
 
+  test('shows the crossover each player wore last', async () => {
+    const kingKnight = { lastSkinId: 351 }
+    const verification = { ...verifiedSeven, player: { ...row(7, 'Seven'), ...kingKnight } }
+    const pins = [{ ...row(8, 'Eight'), ...kingKnight }]
+    const html = await renderSignedIn(verification, { pins })
+
+    expect(html).toContain('/crossovers/king-knight-')
+    expect(html).not.toContain('bodvar')
+  })
+
   test('lets a pin move only where it can go', async () => {
     const html = await renderSignedIn(verifiedSeven)
 

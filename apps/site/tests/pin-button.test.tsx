@@ -8,7 +8,12 @@ import type { RailAccount, RailPlayer } from '../src/components/rail/rail-accoun
 import { createRailAccountStore } from '../src/components/rail/rail-account-store'
 import { renderAtAddress } from './render-in-router'
 
-const player = (brawlhallaId: number): RailPlayer => ({ brawlhallaId, name: `P${brawlhallaId}`, legendNameKey: null })
+const player = (brawlhallaId: number): RailPlayer => ({
+  brawlhallaId,
+  name: `P${brawlhallaId}`,
+  legendNameKey: null,
+  lastSkinId: null,
+})
 
 function signedIn(pinIds: number[], pinLimit = 20): RailAccount {
   return {

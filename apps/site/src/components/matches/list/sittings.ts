@@ -5,8 +5,9 @@ import { isInReach } from './sessions'
 
 type Player = ListMatch['players'][number]
 
-// whose sitting it is, with the legend they played in most of it
 type WornLegend = Pick<Player, 'legendKey' | 'skinId'>
+
+// whose sitting it is, with the legend they played in most of it
 export type SittingPlayer = Player & { mostPlayed: WornLegend }
 
 // one or two players and the matches they played in a row, the newest first
