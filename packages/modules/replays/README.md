@@ -24,7 +24,8 @@ The `replays` schema, made by `migrations/`. The main tables:
   a ranked game the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
-  played and the time it is listed by.
+  played and the time it is listed by. `match_players.skin_id` is the skin a player wore, by the game's id. The match
+  answers have it, and `readLastSkins` says which one each player wore last on a legend, for the site's pictures.
   A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
   was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
   stay, the insights (`insights_key`) until their shape changes. Whoever opens it again has its file parsed again

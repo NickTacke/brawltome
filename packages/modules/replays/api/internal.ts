@@ -2,6 +2,8 @@ import type { Accounts } from '@brawltome/accounts'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import type { MyMatchesContract } from '@brawltome/contracts'
 import {
+  lastSkinsInputSchema,
+  lastSkinsSchema,
   matchDetailSchema,
   matchIdSchema,
   matchListInputSchema,
@@ -19,6 +21,7 @@ import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
 import type { ObjectStore } from '../domain/object-store'
+import { readLastSkins } from '../last-skins'
 import { createMapPictures } from '../map-picture'
 import type { MatchRecord } from '../match-lists'
 import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
@@ -162,6 +165,16 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
 
       return listPlayerMatches(lists, input.brawlhallaId, input)
+    })
+
+  const lastSkins = internalProcedure
+    .route({ method: 'GET', path: '/last-skins', operationId: 'replays.lastSkins', summary: 'Skins worn last', tags })
+    .input(lastSkinsInputSchema)
+    .output(lastSkinsSchema)
+    .handler(async ({ context, input }) => {
+      await requireSight(context.visitorSessionToken, 'NOT_FOUND')
+
+      return { skins: await readLastSkins(runtime.database.sql, input.ids) }
     })
 
   const recentMatches = internalProcedure
@@ -344,6 +357,7 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
     upload,
     match,
     playerMatches,
+    lastSkins,
     recentMatches,
     myMatches,
     replayFile,

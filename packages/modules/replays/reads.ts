@@ -25,6 +25,7 @@ type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'lege
   matchId: string
   // 0 for a player whose replay has none
   brawlhallaId: number
+  skinId: number | null
 }
 
 // the game's own replay file names: [11.00] BigCrystalTemple.replay
@@ -39,8 +40,9 @@ async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
 
   const rows = await sql<PlayerRow[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",
-      legend_name AS "legendName", damage_dealt AS "damageDealt", damage_taken AS "damageTaken", kos, deaths,
-      suicides, team_kos AS "teamKos", clashes, dodges, air_dodges AS "airDodges", jumps, air_jumps AS "airJumps",
+      legend_name AS "legendName", skin_id AS "skinId", damage_dealt AS "damageDealt",
+      damage_taken AS "damageTaken", kos, deaths, suicides, team_kos AS "teamKos", clashes, dodges,
+      air_dodges AS "airDodges", jumps, air_jumps AS "airJumps",
       dashes, dash_jumps AS "dashJumps", time_in_air_ms AS "timeInAirMs", time_on_ground_ms AS "timeOnGroundMs",
       time_on_wall_ms AS "timeOnWallMs", score, weapons
     FROM replays.match_players WHERE match_id IN ${sql(matchIds)}
@@ -65,6 +67,18 @@ async function insightsOrNull(deps: MatchReadDeps, row: StoredMatchRow): Promise
 
     return null
   }
+}
+
+function withSkins(insights: MatchDetailContract['insights'], players: PlayerRow[]): MatchDetailContract['insights'] {
+  if (!insights) {
+    return null
+  }
+
+  const skinBySlot = new Map(players.map(({ slot, skinId }) => [slot, skinId]))
+  const { summary } = insights
+  const dressed = summary.players.map((player) => ({ ...player, skinId: skinBySlot.get(player.slot) ?? null }))
+
+  return { ...insights, summary: { ...summary, players: dressed } }
 }
 
 // a hidden match is never opened, so asking for one neither keeps its data longer nor has its file played again
@@ -108,7 +122,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
       isWinner: winners.has(player.slot),
     })),
     replay: { available: !row.fileDeleted, patch: row.patch, fileName: replayFileName(row.patch, row.mapName) },
-    insights,
+    insights: withSkins(insights, players),
     art: isBeingRead ? artWaitingOnRead(row, deps.artHosts) : await artFor(deps, row),
     mapFileUrl: await mapFileUrlOf(deps, row),
     playbackPath,
