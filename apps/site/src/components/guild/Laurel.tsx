@@ -36,7 +36,11 @@ const stem = `M${stemStart.x} ${stemStart.y}A${radius} ${radius} 0 0 1 ${stemEnd
 
 export function Laurel({ colour, flip }: { colour: string; flip?: boolean }) {
   return (
-    <svg viewBox="0 0 32 64" className={`h-16 w-8 shrink-0 ${colour} ${flip ? '-scale-x-100' : ''}`} aria-hidden="true">
+    <svg
+      viewBox="0 0 32 64"
+      className={`h-12 w-6 shrink-0 sm:h-16 sm:w-8 lg:h-12 lg:w-6 xl:h-16 xl:w-8 ${colour} ${flip ? '-scale-x-100' : ''}`}
+      aria-hidden="true"
+    >
       <path d={stem} fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
       {leaves.map(({ x, y, rotation }) => (
         <path

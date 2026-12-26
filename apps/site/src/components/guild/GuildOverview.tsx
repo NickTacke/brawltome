@@ -14,13 +14,19 @@ const lastLaurelRank = 10
 
 type RankEntry = { label: string; rank: number | null; value: string | null }
 
-function rankEntries({ guildPoints, lifetimeXp, places }: GuildDetailContract): RankEntry[] {
+function rankEntries({ guildPoints, lifetimeXp, oneVsOne, places }: GuildDetailContract): RankEntry[] {
   const pointsText = guildPoints === null ? null : formatWhole(guildPoints)
 
-  return [
+  const entries: RankEntry[] = [
     { label: 'Guild points', rank: places.allTime, value: pointsText },
     { label: 'Lifetime XP', rank: places.xp, value: formatWhole(lifetimeXp) },
   ]
+
+  if (oneVsOne.averageRating === null) {
+    return entries
+  }
+
+  return [...entries, { label: 'Average Elo', rank: places.averageElo, value: formatWhole(oneVsOne.averageRating) }]
 }
 
 function rankText(rank: number | null): string {
@@ -39,7 +45,9 @@ function RankRow({ label, rank, value }: RankEntry) {
     <div className="min-w-0 text-center xl:flex xl:h-[4.5rem] xl:items-center xl:gap-3 xl:text-left">
       <div className="flex h-16 items-center justify-center gap-1 xl:w-36 xl:shrink-0 xl:justify-start">
         {hasLaurels && <Laurel colour={laurelColour} />}
-        <span className={`text-3xl font-bold tracking-tight sm:text-4xl ${placeColour(rank, 'text-strong')}`}>
+        <span
+          className={`text-2xl font-bold tracking-tight sm:text-4xl lg:text-3xl xl:text-4xl ${placeColour(rank, 'text-strong')}`}
+        >
           {rankText(rank)}
         </span>
         {hasLaurels && <Laurel colour={laurelColour} flip />}
@@ -56,7 +64,7 @@ function Ranking({ guild }: { guild: GuildDetailContract }) {
   return (
     <section className="min-w-0">
       <h2 className={sectionTitleStyle}>Ranking</h2>
-      <div className="mt-4 grid grid-cols-2 gap-2 lg:mt-8 lg:mb-6 xl:mt-1.5 xl:-mb-3 xl:grid-cols-1 xl:gap-0">
+      <div className="mt-4 grid auto-cols-fr grid-flow-col gap-2 lg:mt-8 lg:mb-6 xl:mt-1.5 xl:-mb-3 xl:grid-flow-row xl:gap-0">
         {rankEntries(guild).map((entry) => (
           <RankRow key={entry.label} {...entry} />
         ))}

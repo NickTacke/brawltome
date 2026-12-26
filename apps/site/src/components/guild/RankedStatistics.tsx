@@ -68,12 +68,17 @@ function bandText(band: Band | null): string {
   return band ? bandSummary(band) : ''
 }
 
-function Summary({ average, record }: { average: number; record: RankedRecord }) {
+function Summary({ record }: { record: RankedRecord }) {
   const winRate = winRatePercent(record)
+
+  // only recently seen members count here, so a quiet guild can have rated members and no games
+  if (record.games === 0) {
+    return null
+  }
 
   return (
     <>
-      {formatWhole(average)} average elo
+      {formatWhole(record.games)} {record.games === 1 ? 'game' : 'games'}
       {winRate !== null && (
         <>
           {' · '}
@@ -183,7 +188,7 @@ export function RankedStatistics({ members, record }: { members: RankedMember[];
       <h2 className={sectionTitleStyle}>Ranked statistics</h2>
       <p className="relative mt-1 h-5 text-sm text-soft tabular-nums">
         <FadingLine isVisible={readout.activeSlot === null}>
-          <Summary average={average} record={record} />
+          <Summary record={record} />
         </FadingLine>
         <FadingLine isVisible={readout.activeSlot === 0}>{bandText(readout.slots[0])}</FadingLine>
         <FadingLine isVisible={readout.activeSlot === 1}>{bandText(readout.slots[1])}</FadingLine>
