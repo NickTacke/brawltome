@@ -54,14 +54,14 @@ test('the weapons on the ground show in free play only, and a thrown one always'
   expect(classesIn()).toEqual([thrown])
 })
 
-test("a combo's recording leaves them out too, and the two standing there have them", () => {
+test('a recording leaves them out, of a combo and of the two standing there', () => {
   const combo = { id: 'one', weapon: 'Sword', damage: 0, inputs: [], trueAt: [], presses: [], looks: [look] }
 
   const shownIn = (moves: string[]) =>
     createRecording({ ...combo, moves }, reader).matches[0].source.objects?.map((object) => object.class)
 
   expect(shownIn(['dlight'])).toEqual([thrown])
-  expect(shownIn([])).toEqual([thrown, crate])
+  expect(shownIn([])).toEqual([thrown])
 })
 
 test('a thrown weapon has its own art, whatever else lies about', () => {

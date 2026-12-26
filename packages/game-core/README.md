@@ -29,7 +29,8 @@ for (const moment of play(game, script)) {
 }
 ```
 
-[`scripts/find-combos.ts`](scripts/find-combos.ts) uses it to find what is true after a dlight.
+[`scripts/find-combos.ts`](scripts/find-combos.ts) uses it to find what is true after a dlight, and
+[`scripts/record-combos.ts`](#recording-combos) to record combos for a page.
 
 ## The game
 
@@ -62,7 +63,8 @@ replay, which takes a third of a second or more.
 | --- | --- |
 | `play(game, { start, presses, steps })` | resets and plays a list of presses, a moment at a time. Stop whenever you like |
 | `createStringCounter()` | give it every moment, and it says what string the first player is on, how much it did, and whether each hit was true. It starts anew with the next play |
-| `buttonsOf(input)` | the buttons for `dlight`, `sair`, `jump` and so on, toward an opponent on the right. `isInput(text)` says whether it is one of them |
+| `buttonsOf(input)` | the buttons for `dlight`, `sair`, `jump`, `gravity cancel` and so on, toward an opponent on the right. `mainButtonOf(input)` is the one that isn't a direction, and `isInput(text)` says whether it is an input at all |
+| `cameOut(event, input)` | whether an event is the first player doing that input |
 
 A hit is true when the other player had no step to dodge in: they were in hitstun, or out of it for at most two steps,
 as a dodge only protects from its second.
@@ -82,6 +84,39 @@ The package holds no part of the game. It takes the files from `urlFiles(address
 
 They are about 21 MB together, compressed. In memory the game takes 512 MB, and what it starts over from another 210 MB.
 Opening and stepping keep a thread busy, so in a browser give the game a worker.
+
+## Recording combos
+
+```
+bun scripts/record-combos.ts <game folder> <wanted.json> <out folder>
+bun scripts/record-combos.ts --check <folder> [combo ...]
+```
+
+The first makes the `combos/` a player shows. `wanted.json` is a list of what to record, each with an `id`, the
+`weapon`, the opponent's `damage`, the `inputs` to press and the `moves` that have to hit. The out folder gets a copy of
+the game with the new combos in it, and combos already there stay, so a combo can be added later or a list be split over
+a few processes. A game that is out never changes, so give new combos a new folder.
+
+Every combo is pressed the same way: the opener on step 24, each button for three steps, a direction until the next
+press and the last one until the end. A timing holds when every hit is true against someone who stands and against 16
+who react: they steer in 4 ways, mash dodge on the spot and in 8 ways, or mash jump in 3. The recording is the timing
+with the most others around it that hold.
+
+| In `combos/<id>.json` | |
+| --- | --- |
+| `id`, `weapon`, `damage`, `inputs`, `moves` | as they were wanted |
+| `presses` | a press for each input: the steps its button is held `at` and `until`, and its buttons as the game's bits |
+| `windows` | for each press after the opener, the `first` and `last` step it may fall on `after` the steps of the presses before it. They count from the opener's last hit. A press can have two: the game keeps an early dodge with a direction for ten steps, where it keeps others for three |
+| `openerHitAt` | the step of that hit in the recording |
+| `trueAt`, `provenAt` | the damages from 0 to 150, in tens, where some timing holds, and that timing |
+| `looks` | the recording: the start, and then every step |
+
+`list.json` has the `id`, `weapon`, `inputs` and `trueAt` of all of them: weapons in the game's order, and in each
+what is true at the lowest damage and then what is easiest first.
+
+`--check` plays all of it again, also the step before and after every window, and names the combo, damage and opponent
+that broke. It takes up to twenty minutes a combo. Recording one takes minutes with two or three presses, and hours with
+four.
 
 ## Inside
 

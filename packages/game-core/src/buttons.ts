@@ -27,6 +27,11 @@ export function bitsOf(buttons: Iterable<Button>, isNeutralFirst: boolean): numb
   return bits
 }
 
+const directions = new Set<Button>(['up', 'down', 'left', 'right'])
+
+// held to steer or to choose a move, where the others do something each time they are pressed
+export const isDirection = (button: Button): boolean => directions.has(button)
+
 // how an input is pressed, toward an opponent on the right
 const buttonsByInput = {
   nlight: ['light'],
@@ -35,13 +40,15 @@ const buttonsByInput = {
   nair: ['light'],
   sair: ['right', 'light'],
   dair: ['down', 'light'],
-  rec: ['heavy'],
+  // in the air it is right that makes it go toward them
+  rec: ['right', 'heavy'],
   gp: ['down', 'heavy'],
   nsig: ['heavy'],
   ssig: ['right', 'heavy'],
   dsig: ['down', 'heavy'],
   jump: ['right', 'jump'],
   'chase dodge': ['right', 'dodge'],
+  'gravity cancel': ['dodge'],
 } as const satisfies Record<string, readonly Button[]>
 
 export type Input = keyof typeof buttonsByInput
@@ -50,4 +57,15 @@ export const isInput = (name: string): name is Input => Object.hasOwn(buttonsByI
 
 export function buttonsOf(input: Input): readonly Button[] {
   return buttonsByInput[input]
+}
+
+// the one button of it that isn't a direction
+export function mainButtonOf(input: Input): Button {
+  const main = buttonsOf(input).find((button) => !isDirection(button))
+
+  if (!main) {
+    throw new Error(`${input} has no button of its own`)
+  }
+
+  return main
 }

@@ -1,6 +1,7 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import type { ArtAdapter, OnDemandArt } from '@brawltome/match-drawing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { Stepped } from '../src/game/messages'
 import { createSharedGame } from '../src/game/shared-game'
 import { DEFAULT_KEYS } from '../src/input/buttons'
 import type { GameArt } from '../src/picture/game-art'
@@ -23,6 +24,7 @@ let worker: FakeWorker
 let settings: PlayerSettings
 let events: { [Name in keyof PlayerEvents]: ReturnType<typeof mock> }
 let loadWeapon: ReturnType<typeof mock<GameArt['loadWeapon']>>
+let loadMatches: ReturnType<typeof mock<GameArt['loadMatches']>>
 let loadRest: ReturnType<typeof mock<GameArt['loadRest']>>
 let players: Player[]
 let comeIntoView: () => void
@@ -68,14 +70,16 @@ beforeEach(() => {
   players = []
   loadWeapon = mock(async () => {})
   loadRest = mock(async () => {})
+  loadMatches = mock(async () => {})
   settings = { keys: DEFAULT_KEYS, isNeutralFirst: true, speed: 1, weapon: 'Sword', damage: 0, opponent: 'stands' }
 
   events = {
     onState: mock(),
     onLoaded: mock(),
-    onCombo: mock(),
+    onShown: mock(),
     onLit: mock(),
     onVerdict: mock(),
+    onNextTry: mock(),
     onString: mock(),
     onError: mock(),
   }
@@ -89,10 +93,10 @@ afterEach(() => {
   }
 })
 
-function open(comboId?: string, preloading?: Promise<void>) {
+function open(comboId?: string, preloading?: Promise<void>, isAfterAnother = false) {
   const noArt: ArtAdapter & OnDemandArt = { drawPlayer: () => true, loadAnimations: async () => {} }
   const reader = createLookReader(names, [])
-  const art: GameArt = { art: noArt, reader, loadMatches: async () => {}, loadWeapon, loadRest }
+  const art: GameArt = { art: noArt, reader, loadMatches, loadWeapon, loadRest }
   const leave = mock()
   const preload = mock()
   const game = createSharedGame('http://game.test/', () => worker)
@@ -110,6 +114,7 @@ function open(comboId?: string, preloading?: Promise<void>) {
   const player = new Player(document.createElement('canvas'), {
     page,
     comboId,
+    isAfterAnother,
     isPreloaded: () => preloading !== undefined,
     settings: () => settings,
     events,
@@ -178,6 +183,64 @@ test('the combo stands still while the game loads, and goes on when they leave',
   expect(lit()).toEqual([0])
 })
 
+test('the recording and its lit keys follow the speed, also when it changes', async () => {
+  const lit = () => events.onLit.mock.lastCall?.[0]
+  const stepMs = 16
+  // the next picture is drawn when the test says so
+  let draw: FrameRequestCallback = () => {}
+
+  const nextPicture = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+    draw = callback
+
+    return 0
+  })
+
+  const looks = Array.from({ length: 60 }, (_, step) => lookAt({ step }))
+
+  serve(async (id) => Response.json({ ...comboOf(id), looks, presses: [{ at: 10, until: 13, buttons: 1 }] }))
+  settings = { ...settings, speed: 0.5 }
+  open('pressed')
+  comeIntoView()
+  await Bun.sleep(1)
+
+  draw(0)
+  draw(18 * stepMs)
+  expect(lit()).toEqual([])
+
+  draw(21 * stepMs)
+  expect(lit()).toEqual([0])
+
+  settings = { ...settings, speed: 1 }
+  draw(31 * stepMs)
+  expect(lit()).toEqual([])
+  nextPicture.mockRestore()
+})
+
+test('the combo after another is only shown once its art is in, and the first one at once', async () => {
+  const art = Promise.withResolvers<void>()
+
+  loadMatches.mockReturnValue(art.promise)
+  open('first')
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(events.onShown).toHaveBeenCalledTimes(1)
+
+  open('next', undefined, true)
+  comeIntoView()
+  const { player: skipped } = open('skipped', undefined, true)
+
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(events.onShown).toHaveBeenCalledTimes(1)
+
+  skipped.stop()
+  players = players.filter((player) => player !== skipped)
+  art.resolve()
+  await Bun.sleep(1)
+  expect(events.onShown).toHaveBeenCalledTimes(2)
+  expect(events.onShown.mock.lastCall?.[0]).toMatchObject({ id: 'next' })
+})
+
 test('what they did of the combo is lit, until they leave', async () => {
   const { player } = open('inputs')
 
@@ -191,6 +254,7 @@ test('what they did of the combo is lit, until they leave', async () => {
     moment: momentAt(1),
     strings: [],
     events: [attack(1, 'SwordDown'), { step: 2, type: 'jump', player: 1 }],
+    presses: [],
     turn: worker.turn(),
     at: null,
     owed: 0,
@@ -200,6 +264,40 @@ test('what they did of the combo is lit, until they leave', async () => {
 
   player.leave()
   expect(events.onLit).toHaveBeenLastCalledWith([])
+})
+
+test("a miss is judged by the windows of the combo's file", async () => {
+  const { player } = open('measured')
+
+  serve(async (id) =>
+    Response.json({
+      ...comboOf(id),
+      inputs: ['dlight', 'jump', 'sair'],
+      moves: ['dlight', 'sair'],
+      windows: [[{ after: [], first: 4, last: 6 }], [{ after: [4], first: 4, last: 8 }]],
+    }),
+  )
+
+  player.play()
+  await Bun.sleep(1)
+  worker.answer({ kind: 'ready' })
+
+  const dlight = { at: 9, lastAt: 9, move: 'dlight', isTrue: true, freeSteps: 0 }
+
+  const stepped: Stepped = {
+    kind: 'stepped',
+    moment: momentAt(9),
+    strings: [{ hits: [dlight], damage: 9, totalDamage: 9 }],
+    events: [attack(2, 'SwordDown')],
+    presses: [{ step: 8, buttons: ['jump'], held: ['jump'] }],
+    turn: worker.turn(),
+    at: null,
+    owed: 0,
+  }
+
+  worker.answer(stepped)
+  worker.answer({ ...stepped, moment: momentAt(40), strings: [], events: [], presses: [] })
+  expect(events.onVerdict).toHaveBeenLastCalledWith({ kind: 'dropped', text: 'Jump 5 frames early' })
 })
 
 test('says how much of the game is in from the click on, also what came in before it', async () => {
@@ -306,6 +404,36 @@ test('a combo that does not load is told of once, and the next click tries again
   expect(lastState()).toBe('playing')
 })
 
+test('a watched combo that does not load says so, and shows once it did', async () => {
+  const { player } = open('gone', undefined, true)
+
+  serve(async () => new Response(null, { status: 503 }))
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(events.onError).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('failed')
+
+  // without a click to play, as on a phone
+  serve(async (id) => Response.json(comboOf(id)))
+  player.lookAgain()
+  await Bun.sleep(1)
+  expect(events.onShown).toHaveBeenCalledTimes(1)
+  expect(lastState()).toBe('watching')
+  expect(worker.asked).toEqual([])
+})
+
+test('a watched combo that did not load is tried again when it comes back into view', async () => {
+  open('gone')
+  serve(async () => new Response(null, { status: 503 }))
+  comeIntoView()
+  await Bun.sleep(1)
+
+  serve(async (id) => Response.json(comboOf(id)))
+  comeIntoView()
+  await Bun.sleep(1)
+  expect(lastState()).toBe('watching')
+})
+
 test('a player that stopped leaves the page and says nothing of what comes in late', async () => {
   const late = Promise.withResolvers<Response>()
   const { player, leave } = open('slow')
@@ -318,7 +446,7 @@ test('a player that stopped leaves the page and says nothing of what comes in la
   await Bun.sleep(1)
 
   expect(leave).toHaveBeenCalledTimes(1)
-  expect(events.onCombo).not.toHaveBeenCalled()
+  expect(events.onShown).not.toHaveBeenCalled()
   expect(events.onError).not.toHaveBeenCalled()
   expect(lastState()).toBe('watching')
 })

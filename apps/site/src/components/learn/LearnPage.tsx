@@ -1,52 +1,48 @@
 import { useState } from 'react'
 import type { LearnPageData } from '../../server/load-learn'
-import { WipBadge } from '../page-stage'
-import { Choices, StatsSection } from '../stats/StatsSection'
-import { ComboPlayer } from './ComboPlayer'
-import { TrainingRoom } from './TrainingRoom'
-import { weaponsOf } from './weapons-of'
+import type { CodexSearch } from './codex/codex-choice'
+import { ComboPage } from './entry/ComboPage'
+import { MomentPage } from './entry/MomentPage'
+import { LearnFront } from './front/LearnFront'
+import type { LearnSearch } from './learn-search'
+import { ExercisePage } from './practice/ExercisePage'
+import { exerciseOf } from './practice/exercises'
 
-const upOptions = [
-  { value: 'neutral', label: 'Neutral' },
-  { value: 'side', label: 'Side' },
-] as const
+type LearnPageProps = LearnPageData & { search: LearnSearch; onFilter: (search: CodexSearch) => void }
 
-type UpChoice = (typeof upOptions)[number]['value']
+// one of its four screens. an address that asks for something that isn't there gets the front
+export function LearnPage({ gameUrl, codex, search, onFilter }: LearnPageProps) {
+  // the exercise whose picture was clicked, which starts with that same click
+  const [clicked, setClicked] = useState<string | null>(null)
+  const exercise = exerciseOf(search.do)
+  const isAtExercise = exercise !== undefined
+  const [wasAtExercise, setWasAtExercise] = useState(isAtExercise)
 
-export function LearnPage({ gameUrl, combos }: LearnPageData) {
-  const weapons = weaponsOf(combos)
-  const [upWith, setUpWith] = useState<UpChoice>('neutral')
-  const isNeutralFirst = upWith === 'neutral'
+  // coming back to it later only shows it
+  if (wasAtExercise !== isAtExercise) {
+    setWasAtExercise(isAtExercise)
 
-  return (
-    <>
-      <div className="flex items-center gap-2.5 pr-11 sm:gap-4 md:pr-0">
-        <h1 className="text-3xl font-bold tracking-tight text-strong sm:text-5xl">Learn</h1>
-        <WipBadge />
-      </div>
-      <div className="mt-3 mb-3 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-        <p className="text-soft">
-          True combos.
-          <span className="pointer-coarse:hidden"> Click one and try it yourself, in the real game.</span>
-          <span className="hidden pointer-coarse:inline"> On a computer you can try them yourself.</span>
-        </p>
-        <div className="flex items-center gap-4 pointer-coarse:hidden">
-          <span className="text-sm text-soft">Holding up and a side:</span>
-          <Choices label="Holding up and a side" value={upWith} options={upOptions} onChange={setUpWith} />
-        </div>
-      </div>
-      {weapons.map((weapon) => (
-        <StatsSection key={weapon} id={`combos-${weapon}`} title={weapon}>
-          <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
-            {combos
-              .filter((combo) => combo.weapon === weapon)
-              .map(({ id }) => (
-                <ComboPlayer key={id} gameUrl={gameUrl} combo={id} isNeutralFirst={isNeutralFirst} />
-              ))}
-          </div>
-        </StatsSection>
-      ))}
-      <TrainingRoom gameUrl={gameUrl} weapons={weapons} isNeutralFirst={isNeutralFirst} />
-    </>
-  )
+    if (!isAtExercise) {
+      setClicked(null)
+    }
+  }
+
+  if (exercise) {
+    return <ExercisePage gameUrl={gameUrl} exercise={exercise} startsPlaying={clicked === exercise.id} />
+  }
+
+  const combo = codex.entries.find(({ id, isPlayable }) => isPlayable && id === search.combo)
+
+  if (combo) {
+    return <ComboPage gameUrl={gameUrl} entry={combo} matches={codex.matches} />
+  }
+
+  const watched = codex.entries.find(({ id, isPlayable }) => !isPlayable && id === search.entry)
+
+  if (watched) {
+    // another one starts from nothing
+    return <MomentPage key={watched.id} gameUrl={gameUrl} entry={watched} matches={codex.matches} />
+  }
+
+  return <LearnFront gameUrl={gameUrl} codex={codex} search={search} onFilter={onFilter} onPlay={setClicked} />
 }

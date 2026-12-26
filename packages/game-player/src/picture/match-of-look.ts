@@ -16,7 +16,7 @@ import type { ArtNames } from './about-game'
 type AnimationRun = ReplayPlayerState['animation'][number]
 type Name = [string, string]
 
-// a weapon lies about from the match's start, which a combo has no use for
+// a weapon lies about from the match's start, which only free play has a use for
 const crateClass = 'a__AnimationWeaponCrate'
 
 const keyOf = ([animationClass, name]: Name) => `${animationClass} ${name}`

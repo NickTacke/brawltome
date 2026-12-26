@@ -1,5 +1,5 @@
-// the game takes a step every 16 ms, which no screen refreshes at. so a picture is drawn between the last two steps, as
-// far along as the time says: smooth on any screen, for one step's delay
+// the game takes a step every 16 ms, which no screen refreshes at. so everybody is drawn between where the last two steps
+// have them, as far along as the time says: smooth on any screen, for one step's delay. how they look has no delay
 
 import type { Match } from '@brawltome/match-drawing'
 import type { ReplayObject, ReplayPlayerState, ReplayTimelineInput } from '@brawltome/replay-core'
@@ -32,57 +32,63 @@ function trackBetween(before: PositionTrack | undefined, after: PositionTrack, s
   return { slot: after.slot, from: after.from - steps, x: placesFrom(fromX, toX), y: placesFrom(fromY, toY) }
 }
 
-function follow<Value>(before: Value[] | undefined, after: Value[] | undefined): Value[] | undefined {
-  return before && after ? [...before.slice(-1), ...after] : after
+type Animation = ReplayPlayerState['animation']
+type Transform = ReplayObject['transform']
+
+// what a step says, for the whole way to it
+function heldFrom<Value>(list: Array<[number, Value]> | undefined, startStep: number) {
+  return list?.slice(-1).map(([, value]): [number, Value] => [startStep, value])
 }
 
-function stateBetween(before: ReplayPlayerState | undefined, after: ReplayPlayerState): ReplayPlayerState {
-  if (!before) {
+function animationFrom(animation: Animation, startStep: number): Animation {
+  return animation.slice(-1).map(([, index, frame]) => [startStep, index, frame, 0])
+}
+
+// a look can't be between two steps, so it is the newer one's from the start. waiting for the end of the way there would
+// show every press a step later
+function stateFrom(state: ReplayPlayerState, startStep: number): ReplayPlayerState {
+  return {
+    ...state,
+    animation: animationFrom(state.animation, startStep),
+    status: heldFrom(state.status, startStep),
+    damage: heldFrom(state.damage, startStep),
+    weapon: heldFrom(state.weapon, startStep),
+    facingRight: heldFrom(state.facingRight, startStep),
+    hitstun: heldFrom(state.hitstun, startStep),
+    airJumpsUsed: heldFrom(state.airJumpsUsed, startStep),
+    invulnerable: heldFrom(state.invulnerable, startStep),
+    afterRespawn: heldFrom(state.afterRespawn, startStep),
+    lastHit: heldFrom(state.lastHit, startStep),
+    look: heldFrom(state.look, startStep),
+    order: heldFrom(state.order, startStep),
+  }
+}
+
+// how it is turned is the newer step's too: halfway to its mirror image an object would be flat
+function transformBetween(before: Transform, after: Transform, startStep: number): Transform {
+  const last = before.at(-1)
+
+  if (!last) {
     return after
   }
 
-  return {
-    ...after,
-    animation: [...before.animation.slice(-1), ...after.animation],
-    status: follow(before.status, after.status),
-    damage: follow(before.damage, after.damage),
-    weapon: follow(before.weapon, after.weapon),
-    facingRight: follow(before.facingRight, after.facingRight),
-    hitstun: follow(before.hitstun, after.hitstun),
-    airJumpsUsed: follow(before.airJumpsUsed, after.airJumpsUsed),
-    invulnerable: follow(before.invulnerable, after.invulnerable),
-    afterRespawn: follow(before.afterRespawn, after.afterRespawn),
-    lastHit: follow(before.lastHit, after.lastHit),
-    look: follow(before.look, after.look),
-    order: follow(before.order, after.order),
-  }
+  const start = after.slice(0, 1).map(([, a, b, c, d]): Transform[number] => [startStep, a, b, c, d, last[5], last[6]])
+
+  return [...start, ...after]
 }
 
-function objectsBetween(before: ReplayObject[], after: ReplayObject[], endStep: number): ReplayObject[] {
-  const left = new Map(before.map((object) => [keyOf(object), object]))
+// the same goes for objects, and only where they are is in between
+function objectsBetween(before: ReplayObject[], after: ReplayObject[], startStep: number): ReplayObject[] {
+  const transforms = new Map(before.map((object) => [keyOf(object), object.transform]))
 
-  const there = after.map((object): ReplayObject => {
-    const last = left.get(keyOf(object))
-
-    left.delete(keyOf(object))
-
-    // it is new at this step
-    if (!last) {
-      return { ...object, from: Math.max(object.from, endStep) }
-    }
-
-    return {
-      ...object,
-      animation: [...last.animation.slice(-1), ...object.animation],
-      transform: [...last.transform.slice(-1), ...object.transform],
-      alpha: follow(last.alpha, object.alpha),
-      order: follow(last.order, object.order),
-    }
-  })
-
-  const gone = [...left.values()].map((object) => ({ ...object, to: Math.min(object.to, endStep) }))
-
-  return [...gone, ...there].sort((one, other) => one.from - other.from)
+  return after.map((object) => ({
+    ...object,
+    from: startStep,
+    animation: animationFrom(object.animation, startStep),
+    transform: transformBetween(transforms.get(keyOf(object)) ?? [], object.transform, startStep),
+    alpha: heldFrom(object.alpha, startStep),
+    order: heldFrom(object.order, startStep),
+  }))
 }
 
 // two steps as one match, which can be drawn at any point between them. undefined for steps too far apart
@@ -105,14 +111,9 @@ export function joinSteps(before: Match, after: Match, matchFrom: MatchFrom): Ma
   return matchFrom({
     ...now,
     startStep: old.endStep,
-    state: now.state.map((own) =>
-      stateBetween(
-        old.state.find(({ slot }) => slot === own.slot),
-        own,
-      ),
-    ),
+    state: now.state.map((own) => stateFrom(own, old.endStep)),
     positions: { ...now.positions, slots },
-    objects: objectsBetween(old.objects ?? [], now.objects ?? [], now.endStep),
+    objects: objectsBetween(old.objects ?? [], now.objects ?? [], old.endStep),
   })
 }
 

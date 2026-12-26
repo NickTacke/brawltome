@@ -22,7 +22,8 @@ export function StatsSection({ id, title, note, controls, children }: StatsSecti
 type ChoicesProps<Value extends string> = {
   label: string
   value: Value
-  options: ReadonlyArray<{ value: Value; label: string }>
+  // one that is disabled stays in its place, for a row that is the same everywhere
+  options: ReadonlyArray<{ value: Value; label: string; isDisabled?: boolean }>
   onChange: (value: Value) => void
 }
 
@@ -35,8 +36,9 @@ export function Choices<Value extends string>({ label, value, options, onChange 
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
+          disabled={option.isDisabled}
           onClick={() => onChange(option.value)}
-          className={`-mx-2 h-9 px-2 text-sm font-semibold whitespace-nowrap transition-colors ${option.value === value ? 'text-strong' : 'text-soft hover:text-text'}`}
+          className={`-mx-2 h-9 px-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40 ${option.value === value ? 'text-strong' : 'text-soft hover:text-text'}`}
         >
           {option.label}
         </button>

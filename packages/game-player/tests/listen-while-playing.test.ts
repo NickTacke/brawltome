@@ -21,7 +21,7 @@ beforeEach(() => {
   player.startOver.mockClear()
   keys = DEFAULT_KEYS
   document.body.innerHTML = '<input id="field" />'
-  stop = listenWhilePlaying({ player, keys: () => keys, isOwn: () => true })
+  stop = listenWhilePlaying({ player: () => player, keys: () => keys, isOwn: () => true })
 })
 
 afterEach(() => stop())

@@ -20,12 +20,14 @@ const spareKeys: Partial<Record<string, Button>> = {
   ShiftRight: 'dodge',
 }
 
-// the standard gamepad's numbers
+// the standard gamepad's numbers, with what each does in brawlhalla
 const padButtons: Array<[number, Button]> = [
   [0, 'jump'],
-  [1, 'throw'],
+  [1, 'heavy'],
   [2, 'light'],
   [3, 'heavy'],
+  [4, 'throw'],
+  [5, 'throw'],
   [6, 'dodge'],
   [7, 'dodge'],
   [12, 'up'],
@@ -51,6 +53,35 @@ function pressedOn(pad: Gamepad): Button[] {
   return pressed
 }
 
+// asking throws in an older browser without controllers, and in a frame that may not use them. that stays so while the
+// page is open, and safari logs each time, so it is asked once
+function askForPads(): () => Gamepad[] {
+  let mayAsk = true
+
+  return () => {
+    if (!mayAsk) {
+      return []
+    }
+
+    try {
+      return navigator.getGamepads().filter((pad): pad is Gamepad => pad?.connected === true)
+    } catch {
+      mayAsk = false
+
+      return []
+    }
+  }
+}
+
+// every controller plays, as a headset or an adapter can be listed as one too. a layout the browser doesn't know has its
+// buttons in another order, so it only counts when there is nothing better
+function pressedOnPads(pads: Gamepad[]): Button[] {
+  const standardPads = pads.filter((pad) => pad.mapping === 'standard')
+  const played = standardPads.length > 0 ? standardPads : pads
+
+  return played.flatMap(pressedOn)
+}
+
 const metaKey = /^(Meta|OS)/
 
 const modifiers = [
@@ -70,6 +101,7 @@ export function listenToButtons(settings: () => InputSettings) {
   // the button a key was pressed for, so changing the keys never leaves one held
   const heldKeys = new Map<string, Button>()
   const tapped = new Set<Button>()
+  const connectedPads = askForPads()
 
   const buttonOf = (code: string) =>
     heldKeys.get(code) ?? BUTTONS.find((button) => settings().keys[button] === code) ?? spareKeys[code]
@@ -109,8 +141,7 @@ export function listenToButtons(settings: () => InputSettings) {
   return {
     // called for each picture the game is asked for
     take: (): Held => {
-      const pad = navigator.getGamepads().find((one) => one?.connected)
-      const buttons = new Set([...heldKeys.values(), ...(pad ? pressedOn(pad) : [])])
+      const buttons = new Set([...heldKeys.values(), ...pressedOnPads(connectedPads())])
       const held = { buttons: [...buttons], tapped: [...tapped], isNeutralFirst: settings().isNeutralFirst }
 
       tapped.clear()

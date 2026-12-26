@@ -35,3 +35,10 @@ test('a chase dodge is any dodge', () => {
 
   expect(progress.read([attack(1, 'SwordDown'), dodge(28), attack(30, 'SwordAir')])).toBe(3)
 })
+
+test('a dodge in the air is a gravity cancel where the combo has one', () => {
+  const progress = createProgress(['dlight', 'jump', 'gravity cancel', 'nlight'])
+
+  expect(progress.read([attack(1, 'SwordDown'), jump(28), dodge(34)])).toBe(3)
+  expect(progress.read([attack(36, 'SwordNeutral')])).toBe(4)
+})

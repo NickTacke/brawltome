@@ -7,7 +7,10 @@ import { Player } from '../player/player'
 import type { GamePlayerProps } from './props'
 import { afterVerdict, nothingYet } from './shown'
 import { useLatest } from './use-latest'
-import { mayPreload } from './visitor'
+import { canPlay, mayPreload } from './visitor'
+
+// the player its combo was changed on. somebody who played it goes on with the next combo
+type PlayerBefore = { gameUrl: string; isWanted: boolean }
 
 function settingsOf(props: GamePlayerProps): PlayerSettings {
   return {
@@ -28,12 +31,13 @@ function lightInputs(inputs: HTMLElement | null, lit: readonly number[]): void {
 
 // the player of a canvas, and what it says
 export function usePlayer(props: GamePlayerProps) {
-  const { gameUrl, combo: comboId } = props
+  const { gameUrl, combo: comboId, exercise: exerciseId } = props
   const settings = settingsOf(props)
   const { weapon, damage, opponent } = settings
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const inputsRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<Player | null>(null)
+  const beforeRef = useRef<PlayerBefore | null>(null)
   const [shown, setShown] = useState(nothingYet)
   const latest = useLatest(props)
   const latestSettings = useLatest(settings)
@@ -57,19 +61,23 @@ export function usePlayer(props: GamePlayerProps) {
     const events: PlayerEvents = {
       onState: (state) => setShown((before) => ({ ...before, state })),
       onLoaded: (loadedPercent) => setShown((before) => ({ ...before, loadedPercent })),
-      onCombo: (combo) => setShown((before) => ({ ...before, combo })),
+      onShown: (recorded) => setShown((before) => ({ ...before, recorded })),
       // without a render of the page each frame
       onLit: (lit) => lightInputs(inputsRef.current, lit),
       onString: (string) => latest.current.onString?.(string),
       onError: (error) => latest.current.onError?.(error),
       onVerdict,
+      onNextTry: () => setShown((before) => ({ ...before, isVerdictOld: true })),
     }
 
     const page = gamesOnPage.join(gameUrl)
+    const before = beforeRef.current
 
     const player = new Player(canvasRef.current, {
       page,
       comboId,
+      exerciseId,
+      isAfterAnother: before !== null,
       isPreloaded: () => latest.current.isPreloaded === true && mayPreload(),
       settings: () => latestSettings.current,
       events,
@@ -77,12 +85,21 @@ export function usePlayer(props: GamePlayerProps) {
 
     playerRef.current = player
 
+    const goesOn = before?.isWanted === true && before.gameUrl === gameUrl
+    const startsNow = latest.current.startsPlaying === true && canPlay()
+
+    if (goesOn || startsNow) {
+      player.play()
+    }
+
     return () => {
+      beforeRef.current = { gameUrl, isWanted: !player.isWatching() }
       player.stop()
       playerRef.current = null
-      setShown(nothingYet)
+      // the canvas keeps its picture until the next player has one, and the keys under it stay with it
+      setShown(({ recorded }) => ({ ...nothingYet, recorded }))
     }
-  }, [gameUrl, comboId, latest, latestSettings, onVerdict])
+  }, [gameUrl, comboId, exerciseId, latest, latestSettings, onVerdict])
 
   useEffect(() => {
     playerRef.current?.applySettings()

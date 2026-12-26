@@ -1,9 +1,10 @@
-import { expect, mock, test } from 'bun:test'
+import { describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Button, Game, GameEvent } from '@brawltome/game-core'
 import { GameStopped } from '@brawltome/game-core'
+import type { ExerciseSetup } from '../src/exercise/exercise'
 import { createAnswering } from '../src/game/answering'
 import type { Answer, Setup } from '../src/game/messages'
-import { attack, momentAt } from './support/look'
+import { attack, knockedOut, momentAt } from './support/look'
 
 const setup: Setup = { weapon: 'Hammer', damage: 60, opponent: 'stands' }
 
@@ -126,6 +127,40 @@ test('a picture of several steps has the events of each', async () => {
   expect(said.at(-1)).toMatchObject({ moment: { step: 5, events: [] }, events: [{ step: 3, type: 'attack' }] })
 })
 
+test('a picture has the presses of its steps, each with the step it went in on', async () => {
+  const { picture, said } = await opened()
+
+  await picture(1000, 'right')
+  expect(said.at(-1)).toMatchObject({ presses: [] })
+
+  // the second of the two steps has nothing new
+  await picture(1032, 'right', 'light')
+  expect(said.at(-1)).toMatchObject({ presses: [{ step: 3, buttons: ['light'], held: ['right', 'light'] }] })
+
+  await picture(1048, 'jump', 'right', 'light')
+  expect(said.at(-1)).toMatchObject({ presses: [{ step: 5, buttons: ['jump'] }] })
+})
+
+test('a press that goes in on a later step of a picture has that step', async () => {
+  const { answer, picture, said } = await opened()
+
+  await picture(1000, 'light')
+
+  // let go and pressed again since, so it is up for the first step
+  await answer({
+    kind: 'picture',
+    at: 1032,
+    held: { buttons: ['light'], tapped: ['light'], isNeutralFirst: true },
+    speed: 1,
+    turn: 1,
+  })
+
+  expect(said.at(-1)).toMatchObject({
+    moment: { step: 4 },
+    presses: [{ step: 4, buttons: ['light'], held: ['light'] }],
+  })
+})
+
 test('another damage goes on where they are, without an answer', async () => {
   const { answer, game, picture, said } = await opened()
 
@@ -168,6 +203,45 @@ test('a crash is told of and the game starts over, and a finished match only sta
 
   expect(game.restart).toHaveBeenCalledTimes(1)
   expect(said.slice(4)).toMatchObject([{ kind: 'stepped', at: null }])
+})
+
+describe('an exercise', () => {
+  const exercise: ExerciseSetup = {
+    start: { presses: [], steps: 4 },
+    opponent: 'stands',
+    rule: 'back on the stage',
+    withinSteps: 50,
+  }
+
+  test('is judged, and says so with the step it is decided on', async () => {
+    const { answer, game, picture, said } = await opened()
+
+    const fallen = {
+      ...momentAt(6),
+      players: { 1: { ...momentAt(6).players[1], ...knockedOut }, 2: momentAt(6).players[2] },
+    }
+
+    await answer({ kind: 'setup', setup: { ...setup, exercise }, turn: 1 })
+    expect(said.at(-1)).toMatchObject({ kind: 'stepped', at: null, moment: { step: 5 } })
+
+    spyOn(game, 'step').mockReturnValueOnce(fallen)
+    await picture(1000)
+    expect(said.at(-1)).toMatchObject({ verdict: { text: 'Fell with a jump left' } })
+  })
+
+  test('begins again when the game crashes on the way to its start', async () => {
+    const { answer, game, said } = await opened()
+    const crash = new GameStopped('crashed', 'the game crashed: unreachable')
+
+    spyOn(game, 'step').mockImplementationOnce(() => {
+      throw crash
+    })
+
+    await answer({ kind: 'setup', setup: { ...setup, exercise }, turn: 1 })
+
+    // at its start, which free play has none of
+    expect(said.slice(2)).toMatchObject([{ kind: 'crashed' }, { kind: 'stepped', at: null, moment: { step: 5 } }])
+  })
 })
 
 test('a game that keeps crashing stops, and one that plays on in between does not', async () => {

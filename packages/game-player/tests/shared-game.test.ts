@@ -30,6 +30,7 @@ const stepped = (turn: number, at: number | null = 0): Answer => ({
   moment: momentAt(1),
   strings: [],
   events: [],
+  presses: [],
   turn,
   at,
   owed: 0,
@@ -65,20 +66,41 @@ test('two players take turns with one game', () => {
   expect(second.onStep).toHaveBeenCalledTimes(1)
 })
 
-test('a game is free again once it answered, also when no step was due', () => {
+test('a game takes one more picture while it is busy, and no third', () => {
   const { game, workers } = open()
   const session = game.take(holder())
   const [worker] = workers
 
   expect(session.isFree()).toBe(false)
   worker.answer({ kind: 'ready' })
-  expect(session.isFree()).toBe(false)
   worker.answer(stepped(worker.turn(), null))
-  expect(session.isFree()).toBe(true)
 
   session.picture(0, nothingHeld, 1)
+  expect(session.isFree()).toBe(true)
+  session.picture(16, nothingHeld, 1)
   expect(session.isFree()).toBe(false)
+
+  // also when no step was due
   worker.answer({ kind: 'waited', turn: worker.turn() })
+  expect(session.isFree()).toBe(true)
+
+  // an answer makes room for one
+  session.picture(32, nothingHeld, 1)
+  expect(session.isFree()).toBe(false)
+})
+
+test('another damage gets no answer, so the game stays free after any number of them', () => {
+  const { game, workers } = open()
+  const session = game.take(holder())
+  const [worker] = workers
+
+  worker.answer({ kind: 'ready' })
+  worker.answer(stepped(worker.turn(), null))
+
+  for (const damage of [50, 100, 150]) {
+    session.change({ ...setup, damage })
+  }
+
   expect(session.isFree()).toBe(true)
 })
 
@@ -95,8 +117,10 @@ test('what comes in from before a start over is dropped', () => {
   const before = worker.turn()
 
   session.reset()
+  session.picture(21, nothingHeld, 1)
   worker.answer(stepped(before, 5))
   expect(player.onStep).toHaveBeenCalledTimes(1)
+  // nor does it make room for another picture
   expect(session.isFree()).toBe(false)
 
   worker.answer(stepped(worker.turn(), null))
@@ -168,6 +192,7 @@ test('a crash is told of when the player started over meanwhile', () => {
   const before = workers[0].turn()
 
   session.reset()
+  session.picture(16, nothingHeld, 1)
   workers[0].answer({ kind: 'crashed', error: 'the game crashed: unreachable', turn: before })
 
   expect(player.onCrashed).toHaveBeenCalledTimes(1)
