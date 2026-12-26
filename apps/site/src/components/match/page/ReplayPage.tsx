@@ -17,6 +17,7 @@ import { PanelTabs } from './improve/PanelTabs'
 import { ReviewBar } from './improve/ReviewBar'
 import { ReviewControls } from './improve/ReviewControls'
 import { ReviewPanel } from './improve/ReviewPanel'
+import { useIsPointerResting } from './improve/use-is-pointer-resting'
 import { useReview } from './improve/use-review'
 import { WaySwitch } from './improve/WaySwitch'
 import { useControlsPlace, useWay } from './improve/ways'
@@ -117,6 +118,8 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const [place, setPlace] = useControlsPlace()
   const [tab, setTab] = useState<'openings' | 'review'>('review')
   const review = useReview({ insights, story, goTo: drive.goTo })
+  const isPointerResting = useIsPointerResting(stageRef)
+  const isAway = drive.isRunning && isPointerResting
   const hasReview = way === '1' || way === '4'
   const isReview = hasReview && tab === 'review' && wayBack.title === null
 
@@ -180,7 +183,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                   />
                   <div
                     ref={stageRef}
-                    className="relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
+                    className="group/stage relative min-w-0 max-lg:col-span-2 max-lg:row-start-2 sideways:col-span-1 sideways:row-span-4 sideways:row-start-1"
                   >
                     <MatchStage
                       ref={setViewer}
@@ -203,6 +206,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                     {way !== 'now' && wayBack.title !== null ? (
                       <ReviewBar
                         place={place}
+                        isAway={isAway}
                         name={wayBack.name}
                         index={wayBack.index}
                         count={wayBack.count}
@@ -215,6 +219,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                     {isReview && review.index !== null ? (
                       <ReviewBar
                         place={place}
+                        isAway={isAway}
                         name={review.name}
                         index={review.index}
                         count={review.count}

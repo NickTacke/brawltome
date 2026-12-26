@@ -100,6 +100,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
   // what the list is narrowed to
   const [picks, setPicks] = useState<SearchOption[]>(noPicks)
   const [hasStarted, setHasStarted] = useState(false)
+  const [isRunning, setIsRunning] = useState(false)
   const { target, setTarget, reachTarget } = useTarget()
   // the moment the replay halts on, on the way there and once it has
   const [stop, setStop, stopRef] = useNowState<number | null>(null)
@@ -216,6 +217,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   const onPlaying = (isPlaying: boolean) => {
     run.onPlaying(isPlaying)
+    setIsRunning(isPlaying)
 
     if (!isPlaying) {
       return
@@ -276,6 +278,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     target,
     stop,
     hasStarted,
+    isRunning,
     goTo,
     step,
     replay,

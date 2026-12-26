@@ -18,8 +18,8 @@ type WaySwitchProps = {
 }
 
 const places: Array<{ id: ControlsPlace; name: string }> = [
-  { id: 'above', name: 'A Bar above' },
-  { id: 'picture', name: 'B On the picture' },
+  { id: 'edges', name: 'B1 Edges' },
+  { id: 'dock', name: 'B2 Bar' },
 ]
 
 export function WaySwitch({ way, onPick, place, onPlace }: WaySwitchProps) {
