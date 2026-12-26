@@ -53,9 +53,7 @@ function isRankedBetween(sideSize: number, match: PlayerMatch): boolean {
 
 // unranked has no graph of its own, so its matches stand with the ranked ones of as many players
 function isInMode(match: PlayerMatch, mode: ChartMode): boolean {
-  const { isRanked, queue } = match.line.match
-
-  return (isRanked || queue === 'unranked') && hasSidesOf(mode === '1v1' ? 1 : 2, match)
+  return !match.line.match.isCustom && hasSidesOf(mode === '1v1' ? 1 : 2, match)
 }
 
 // later pages don't change this, or a list would get shorter while it loads more

@@ -213,6 +213,11 @@ describe('the matches page', () => {
 
     expect(await switchIn(<MatchesView page={page} list="everyone" />, everyones)).toBe('false')
     expect(await switchIn(shown, `${everyones}&unranked=shown`)).toBe('true')
+
+    // none of these is ranked, so the list has the unranked ones anyway
+    const freeForAll = <MatchesView page={page} list="everyone" filter={{ queue: 'ffa' }} />
+
+    expect(await switchIn(freeForAll, `${everyones}&queue=ffa`)).toBeUndefined()
     expect(await switchIn(<MatchesView page={page} list="yours" />, '/matches?list=yours')).toBeUndefined()
   })
 

@@ -1,4 +1,5 @@
 import type { ListMatch } from '../matches-model'
+import { isUnranked } from './match-row-model'
 import { isLoss, isWin, outcomeFor } from './outcome'
 import { playedAtOf } from './played-at'
 
@@ -73,7 +74,7 @@ export type SessionRecord = { wins: number; losses: number; unranked?: number }
 // a match without a winner is in neither count, and neither is an unranked one. null when fewer than two count, as
 // one match has its result on its own line
 export function recordOf(matches: ListMatch[], playerId: number): SessionRecord | null {
-  const counted = matches.filter((match) => match.queue !== 'unranked')
+  const counted = matches.filter((match) => !isUnranked(match))
 
   if (counted.length < 2) {
     return null

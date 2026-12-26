@@ -98,6 +98,9 @@ type MatchesHeadProps = {
 // a phone has its menu button in that corner, and the narrowest of them a line for each choice. below a desktop
 // the search takes a row of its own above the choices
 export function MatchesHead({ action, views, current, filter }: MatchesHeadProps) {
+  // free for all is never ranked, so its list has the unranked ones anyway
+  const hasSwitch = current === 'everyone' && filter.queue !== 'ffa'
+
   return (
     <header>
       <div className="flex items-center justify-between gap-x-3 max-md:pr-12">
@@ -110,7 +113,7 @@ export function MatchesHead({ action, views, current, filter }: MatchesHeadProps
         </div>
         {views.length > 1 ? <WhoseChoices views={views} current={current} /> : null}
         <QueueChoices queue={filter.queue} />
-        {current === 'everyone' ? <UnrankedSwitch unranked={filter.unranked} /> : null}
+        {hasSwitch ? <UnrankedSwitch unranked={filter.unranked} /> : null}
       </div>
     </header>
   )

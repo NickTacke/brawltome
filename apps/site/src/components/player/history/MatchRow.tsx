@@ -3,7 +3,7 @@ import type { PointerEvent, ReactNode } from 'react'
 import { useState } from 'react'
 import { formatClock } from '../../match/match-format'
 import type { RowMatch, RowPlayer } from '../../matches/list/match-row-model'
-import { queueLabel, shortAgo } from '../../matches/list/match-row-model'
+import { isUnranked, queueLabel, shortAgo } from '../../matches/list/match-row-model'
 import { legendsOf, namesOf } from '../../matches/list/names'
 import { ResultFigure } from '../../matches/list/ResultFigure'
 import { resultGround } from '../../matches/list/result-ground'
@@ -83,7 +83,7 @@ function OtherSide({ line, ago }: { line: PlayerMatch['line']; ago: string }) {
   // the map with the queue under it is only there on a wider page
   const note = (
     <>
-      {match.queue === 'unranked' && <span className="@min-[36rem]:hidden">Unranked · </span>}
+      {isUnranked(match) && <span className="@min-[36rem]:hidden">Unranked · </span>}
       {legendsOf(others)}
     </>
   )

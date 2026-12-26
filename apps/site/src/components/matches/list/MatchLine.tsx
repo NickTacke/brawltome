@@ -5,7 +5,7 @@ import { BestString } from './BestString'
 import { LeadSide, OtherSide } from './LineSides'
 import { lineGrid } from './line-grid'
 import type { Line } from './line-of'
-import { queueLabel } from './match-row-model'
+import { isUnranked, queueLabel } from './match-row-model'
 import { legendsOf, namesOf } from './names'
 import { ResultFigure } from './ResultFigure'
 import { resultGround } from './result-ground'
@@ -94,8 +94,8 @@ export function MatchLine({ line, playerId, mark }: MatchLineProps) {
   const best = line.followed?.bestString
   const isAlone = lead.length === 1
   // a phone has no room for the queue, and only an unranked match has to say so
-  const mapName = match.queue === 'unranked' ? `Unranked · ${match.mapName}` : match.mapName
-  const place = { mapName, length: formatClock(match.durationMs) }
+  const queue = isUnranked(match) ? 'Unranked' : null
+  const place = { queue, mapName: match.mapName, length: formatClock(match.durationMs) }
   const otherNames = view.kind === 'versus' ? namesOf(others) : others.map((player) => player.name).join(', ')
 
   return (

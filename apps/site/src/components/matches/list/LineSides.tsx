@@ -2,8 +2,20 @@ import { Faces } from './Faces'
 import { aloneWidth, leadWidth } from './line-grid'
 import type { RowPlayer } from './match-row-model'
 
+type Place = { queue: string | null; mapName: string; length: string }
+
+// the queue stays whole where the map's name has to give way
+function QueueAndMap({ queue, mapName }: Omit<Place, 'length'>) {
+  return (
+    <span className="flex min-w-0 max-w-full">
+      {queue ? <span className="shrink-0 whitespace-pre">{queue} · </span> : null}
+      <span className="truncate">{mapName}</span>
+    </span>
+  )
+}
+
 // two names don't fit beside two faces on a phone, so there they stand under each other instead of over the legends
-function StackedNames({ players, place }: { players: RowPlayer[]; place: string | undefined }) {
+function StackedNames({ players, place }: { players: RowPlayer[]; place: Place | undefined }) {
   return (
     <span className="min-w-0 text-sm leading-tight font-semibold text-strong lg:hidden">
       {players.map((player) => (
@@ -11,21 +23,23 @@ function StackedNames({ players, place }: { players: RowPlayer[]; place: string 
           {player.name}
         </span>
       ))}
-      {place ? <span className="mt-0.5 block truncate text-xs font-normal text-soft md:hidden">{place}</span> : null}
+      {place ? (
+        <span className="mt-0.5 block text-xs font-normal text-soft md:hidden">
+          <QueueAndMap {...place} />
+        </span>
+      ) : null}
     </span>
   )
 }
 
 type Words = { title: string; note: string | null }
 
-type Place = { mapName: string; length: string }
-
 // a legend is on its face already, so where a phone has one line for both, it says where the match was. how long it
 // took wraps out of sight beside a long name
-function PlaceLine({ mapName, length }: Place) {
+function PlaceLine({ length, ...place }: Place) {
   return (
     <span className="numeric mt-0.5 flex h-4 flex-wrap gap-x-1 overflow-hidden text-xs text-soft md:hidden">
-      <span className="max-w-full truncate">{mapName}</span>
+      <QueueAndMap {...place} />
       <span>· {length}</span>
     </span>
   )
@@ -72,9 +86,10 @@ type OtherSideProps = SideProps & {
 }
 
 // beside three faces a phone has room for where it was, if the line says no more
-function CrowdPlace({ mapName }: Place) {
+function CrowdPlace({ queue, mapName }: Place) {
   return (
     <span className="line-clamp-2 hidden min-w-0 flex-1 text-xs leading-tight text-soft @min-[11rem]:max-md:[display:-webkit-box]">
+      {queue ? <span className="block">{queue}</span> : null}
       {mapName}
     </span>
   )
@@ -89,7 +104,7 @@ export function OtherSide({ players, title, note, place }: OtherSideProps) {
   return (
     <span className="@container flex min-w-0 flex-1 items-center gap-2.5 lg:gap-3">
       <Faces players={players} />
-      {isPair ? <StackedNames players={players} place={place?.mapName} /> : null}
+      {isPair ? <StackedNames players={players} place={place} /> : null}
       {place && players.length === 3 ? <CrowdPlace {...place} /> : null}
       <WordLines title={title} note={note} place={place} className={wordsFrom} />
     </span>
