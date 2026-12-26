@@ -16,6 +16,9 @@ type ExercisePageProps = { gameUrl: string; exercise: Exercise; startsPlaying: b
 
 export function ExercisePage({ gameUrl, exercise, startsPlaying }: ExercisePageProps) {
   const [speed, setSpeed] = useState<SpeedChoice>('1')
+  const [picked, setPicked] = useState<string>()
+  // the next exercise has its own
+  const they = exercise.they.find(({ value }) => value === picked)?.value ?? exercise.they[0].value
   const tries = useTries()
   const next = exerciseAfter(exercise)
 
@@ -23,7 +26,7 @@ export function ExercisePage({ gameUrl, exercise, startsPlaying }: ExercisePageP
     <PicturePage crumb={<span>Practice</span>} title={exercise.name} line={exercise.line}>
       <SitePlayer
         gameUrl={gameUrl}
-        exercise={exercise.id}
+        exercise={they}
         poster={startUrl(gameUrl, exercise.id)}
         startsPlaying={startsPlaying}
         speed={Number(speed)}
@@ -32,10 +35,9 @@ export function ExercisePage({ gameUrl, exercise, startsPlaying }: ExercisePageP
       >
         {/* inside the player, where a click keeps the game going */}
         <div className="mt-2 flex flex-wrap items-center gap-x-10 gap-y-1 border-t border-line/60 pt-2 text-sm">
-          <p className="flex h-9 items-center gap-3 pointer-coarse:hidden">
-            <span className="text-soft">They:</span>
-            <span className="font-semibold text-strong">{exercise.theyDo}</span>
-          </p>
+          <div className="pointer-coarse:hidden">
+            <LabelledChoices label="They" value={they} options={exercise.they} onChange={setPicked} />
+          </div>
           <div className="pointer-coarse:hidden">
             <LabelledChoices label="Speed" value={speed} options={speedOptions} onChange={setSpeed} />
           </div>
