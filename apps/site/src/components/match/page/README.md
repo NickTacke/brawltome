@@ -119,6 +119,10 @@ played on ends at its last hit, and the next press lets the match go on. On a na
 the foot of the window (`steps/StepBar.tsx`), while any of the replay is on the screen. An opening, a stop of the review
 and the clip of a mark are all told as one `StepRun` (`steps/read-step-run.ts`), so they look and work the same.
 
+It only ever says what was asked for last (`watched` in `moments/use-moment-drive.ts`, read in `steps/read-watched.ts`),
+and nothing once the replay was moved by hand or while a clip is picked. The keys go through the same set. Whatever is
+played from further down takes the page back to the replay first. A phone held sideways has it on the picture too.
+
 A KO belongs to the opening whose last hit sent the player out, also when the insights credit none because the way to the
 blast line took a while. So every hit is in the list once, and only falls and KOs by a teammate stand there without an
 opening.

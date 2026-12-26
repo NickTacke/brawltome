@@ -122,8 +122,10 @@ describe('stepping through a review', () => {
     const before = reviewAt(null)
     const during = reviewAt(0)
 
-    expect(panelStepOf(before, runOfReview(before))).toMatchObject({ label: 'Start review', isLit: true })
-    expect(panelStepOf(during, runOfReview(during))).toMatchObject({ label: 'Next', keyName: 'N', isLit: false })
+    expect(panelStepOf(before, runOfReview(before), true)).toMatchObject({ label: 'Start review', keyName: null })
+    expect(panelStepOf(during, runOfReview(during), true)).toMatchObject({ label: 'Next', keyName: 'N' })
+    // the key goes through what is watched instead
+    expect(panelStepOf(during, runOfReview(during), false).keyName).toBeNull()
   })
 })
 

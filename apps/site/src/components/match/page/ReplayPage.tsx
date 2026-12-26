@@ -1,6 +1,6 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
 import type { ReplayClip, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { momentAddress } from '../link/moment-address'
 import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
@@ -29,9 +29,10 @@ import { useReview } from './review/use-review'
 import { foundIn } from './search/search-option'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
-import { panelStepOf, runOfOpening, runOfReview, runOfSet } from './steps/read-step-run'
+import { readWatched } from './steps/read-watched'
 import { StageCall } from './steps/StageCall'
 import { StepBar } from './steps/StepBar'
+import { saidOf } from './steps/step-run'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -105,20 +106,27 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const [clip] = useState((): Store<ReplayClip | null> => createStore<ReplayClip | null>(null))
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments, picked: clip, openAtMs })
-  const { isSeen, isInView, wayBack, pointing } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
+
+  const { isSeen, isInView, bringUp, wayBack, pointing } = useClipPlayback({
+    stageRef,
+    viewer,
+    playClip: drive.playClip,
+  })
+
   const isWide = useIsWide()
   const momentLink = useCallback((timeMs: number) => momentAddress(location.origin, match.id, timeMs), [match.id])
 
   const searchRef = useRef<(() => void) | null>(null)
 
   const [tab, setTab] = useState<'openings' | 'review'>('openings')
-  const review = useReview({ insights, story, goTo: drive.goTo })
-  const isReview = tab === 'review' && wayBack.title === null
+  const isReview = tab === 'review'
 
-  const pickTab = (next: 'openings' | 'review') => {
-    setTab(next)
-    wayBack.forget()
-  }
+  const review = useReview({
+    insights,
+    story,
+    goTo: (moment) => bringUp(() => drive.goTo(moment, 'review')),
+    close: drive.close,
+  })
 
   // back at the mark, nothing is watched any more
   const goBackToMark = () => {
@@ -126,21 +134,31 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
     drive.close()
   }
 
-  // the clips of a mark that was pressed come before the review, which waits where it was
-  const set = wayBack.title === null ? null : { ...wayBack, title: wayBack.title, goBack: goBackToMark }
-  const reviewRun = isReview ? runOfReview(review) : null
-  const listRun = isReview ? reviewRun : runOfOpening(story.moments, drive)
-  const run = set ? runOfSet(set, story.moments) : listRun
-  const stepsOfSet = set && set.count > 1 ? { step: set.step, hasPrevious: true, hasNext: true } : null
+  const { run, steps, advance, reviewRun } = readWatched({
+    moments: story.moments,
+    drive: {
+      ...drive,
+      step: (direction) => bringUp(() => drive.step(direction)),
+      replay: () => bringUp(drive.replay),
+    },
+    review,
+    set: wayBack.title === null ? null : { ...wayBack, title: wayBack.title, goBack: goBackToMark },
+    isReview,
+  })
 
-  const stepsOfReview = isReview
-    ? { step: review.step, hasPrevious: (review.index ?? 0) > 0, hasNext: (review.index ?? -1) < review.count - 1 }
-    : null
+  // where the review is, once the replay was moved away from its stop
+  const reviewSaid = reviewRun ? saidOf(reviewRun) : `${review.count} moments`
 
-  const steps = stepsOfSet ?? stepsOfReview
+  // a clip that is being picked plays over and over, so there is no moment to say anything of
+  const isPicking = useSyncExternalStore(
+    clip.subscribe,
+    () => clip.get() !== null,
+    () => false,
+  )
+
   const skip = useSkip(time, story.moments, drive, steps)
 
-  // the keys go through the clips of the mark that was pressed, or through the review, or else through the list
+  // the keys go through what is watched, as the buttons on the picture do
   const keys = {
     step: steps?.step ?? drive.step,
     replay: run?.again ?? drive.replay,
@@ -209,7 +227,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       onLooksChange={onLooksChange}
                       timeline={timeline}
                     />
-                    {run ? (
+                    {run && !isPicking ? (
                       <StageCall
                         run={run}
                         players={story.players}
@@ -224,7 +242,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                 {/* the list is as tall as the replay beside it, however many openings it holds */}
                 <aside className="relative min-w-0 border-line/50 lg:border-x">
                   <div className="flex flex-col lg:absolute lg:inset-0">
-                    <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={pickTab} />
+                    <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={setTab} />
                     {isReview && review.picked ? (
                       <ReviewPanel
                         story={story}
@@ -234,7 +252,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         onPick={review.pick}
                         groups={review.groups}
                         current={review.current}
-                        advance={panelStepOf(review, reviewRun)}
+                        advance={advance}
                         onPlay={canPlay ? review.play : null}
                       />
                     ) : (
@@ -248,12 +266,10 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                         searchRef={searchRef}
                       />
                     )}
-                    {isInView ? (
+                    {isInView && !isPicking ? (
                       <StepBar
                         run={run}
-                        start={
-                          isReview && canPlay && review.count > 0 ? { count: review.count, go: review.start } : null
-                        }
+                        start={isReview && canPlay && review.count > 0 ? { said: reviewSaid, advance } : null}
                         players={story.players}
                         time={time}
                         isOnTheWay={drive.target !== null}

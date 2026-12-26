@@ -83,9 +83,12 @@ function useOnceThere(isThere: boolean, onThere: () => void) {
   }, [isThere, onThereRef])
 }
 
+// what the replay was last asked to play: an opening, a stop of the review, or one of a mark's clips
+export type Watched = 'opening' | 'review' | 'set'
+
 // what was clicked: where it begins, the hit it halts on, and its moment when the list holds it. it is over once the
 // replay is moved or plays on past it
-type Asked = { startMs: number; endMs: number; haltMs: number; moment: StoryMoment | null }
+type Asked = { startMs: number; endMs: number; haltMs: number; moment: StoryMoment | null; watched: Watched }
 
 type Drive = ReplayAccess & {
   moments: StoryMoment[]
@@ -106,6 +109,8 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
   const [stop, setStop, stopRef] = useNowState<number | null>(null)
   // the moment that was last asked for, to say more of it than of one that is only passed
   const [opened, setOpened] = useState<number | null>(null)
+  // what the page says is being watched: only ever the last thing that was asked for
+  const [watched, setWatched, watchedRef] = useNowState<Watched | null>(null)
   const askedRef = useRef<Asked | null>(null)
   const run = useReplayRun({ viewer, clock })
   const ownClipRef = useOwnClip(picked, () => setTarget(null))
@@ -132,6 +137,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     }
 
     setOpened(asked.moment?.index ?? null)
+    setWatched(asked.watched)
 
     // the list stays on the moment the clip was made of, wherever in it the replay is
     if (picked.get()) {
@@ -147,24 +153,31 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     run.headFor(asked.haltMs, Math.max(asked.startMs - leadInMs, 0))
   }
 
-  const askedOf = (moment: StoryMoment): Asked => ({
+  // what is said of the moment that was asked for is put away, wherever the replay is
+  const close = () => {
+    setOpened(null)
+    setWatched(null)
+  }
+
+  const askedOf = (moment: StoryMoment, from: Watched): Asked => ({
     startMs: moment.startMs,
     endMs: moment.endMs,
     haltMs: foundAtMs(moment, picks),
     moment,
+    watched: from,
   })
 
-  const goTo = (moment: StoryMoment) => play(askedOf(moment))
+  const goTo = (moment: StoryMoment, from: Watched = 'opening') => play(askedOf(moment, from))
 
   // the list goes along when the clip is one of its moments
-  const playClip = (clip: Clip) => {
+  const playClip = (clip: Clip, from: Watched) => {
     const own = momentOf(moments, clip)
 
     if (own && !isShown(own, picks)) {
       setPicks(noPicks)
     }
 
-    play({ startMs: clip.startMs, endMs: clip.endMs, haltMs: haltOf(clip), moment: own })
+    play({ startMs: clip.startMs, endMs: clip.endMs, haltMs: haltOf(clip), moment: own, watched: from })
   }
 
   // on from a pause: to the hit that was asked for when that is still to come, then to the end of its string, and from
@@ -183,6 +196,11 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     askedRef.current = null
     setStop(null)
     setOpened(null)
+
+    // a review and a mark's set are still gone through while the match plays on
+    if (watchedRef.current === 'opening') {
+      setWatched(null)
+    }
   }
 
   // the clock was moved: whatever was asked for before is over
@@ -190,7 +208,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     askedRef.current = null
     setTarget(null)
     setStop(null)
-    setOpened(null)
+    close()
     run.forgetStop()
   }
 
@@ -212,9 +230,6 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     leaveStop()
   }
 
-  // what is said of the moment that was asked for is put away, wherever the replay is
-  const close = () => setOpened(null)
-
   // halted there, with the list on its moment as if that had been pressed
   useOnceThere(viewer !== null && clock !== null && openAtMs !== null, () => {
     const moment = openAtMs === null ? undefined : moments[progressAt(moments, openAtMs).index]
@@ -224,8 +239,9 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     }
 
     if (moment) {
-      askedRef.current = askedOf(moment)
+      askedRef.current = askedOf(moment, 'opening')
       setOpened(moment.index)
+      setWatched('opening')
     }
   })
 
@@ -296,6 +312,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
     setPicks,
     shown,
     opened,
+    watched,
     target,
     stop,
     hasStarted,

@@ -55,7 +55,8 @@ type Shown = { isHalted?: boolean; isOnTheWay?: boolean }
 
 function showBar({ isHalted = true, isOnTheWay = false }: Shown = {}, of: StepRun | null = run): Promise<void> {
   const playing = { players: [], time, isOnTheWay, isHalted, onPlay: say('play') }
-  const start = { count: 7, go: say('start') }
+  const advance = { label: 'Start review', keyName: null, go: say('start') }
+  const start = { said: '7 moments', advance }
 
   return act(async () => page.root.render(<StepBar run={of} start={start} {...playing} />))
 }

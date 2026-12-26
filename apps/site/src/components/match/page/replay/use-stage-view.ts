@@ -22,6 +22,14 @@ function isAtTop(share: number): boolean {
   return share > 0 && window.scrollY <= 0
 }
 
+// the same, asked of the page itself
+function shareOnScreen(stage: HTMLElement): number {
+  const { top, bottom, height } = stage.getBoundingClientRect()
+  const seenHeight = Math.min(bottom, window.innerHeight) - Math.max(top, 0)
+
+  return height > 0 ? Math.max(seenHeight, 0) / Math.min(height, window.innerHeight) : 1
+}
+
 function isOffScreen(stage: HTMLElement): boolean {
   const { top, bottom, height } = stage.getBoundingClientRect()
 
@@ -96,6 +104,12 @@ export function useStageView({ stageRef, onLeave }: StageView) {
 
   const isSeen = useCallback(() => isFullscreen() || isSeenRef.current, [isFullscreen])
 
+  // too little of it shows to follow the match on
+  const isHidden = useCallback(
+    () => !isFullscreen() && stageRef.current !== null && shareOnScreen(stageRef.current) < seenShare,
+    [isFullscreen, stageRef],
+  )
+
   const whenSeen = useCallback(
     (run: () => void) => {
       // the observer tells of a scroll a frame late, and a press within it would count as one with the stage in view
@@ -119,5 +133,5 @@ export function useStageView({ stageRef, onLeave }: StageView) {
     waitingRef.current = null
   }, [])
 
-  return { isSeen, isInView, whenSeen, forgetWaiting }
+  return { isSeen, isInView, isHidden, whenSeen, forgetWaiting }
 }

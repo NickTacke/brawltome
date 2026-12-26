@@ -1,15 +1,16 @@
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import type { RefObject } from 'react'
 import { useState } from 'react'
+import type { Watched } from '../moments/use-moment-drive'
 import { useStageView } from '../replay/use-stage-view'
 import type { Clip } from './clip'
 import { usePointing } from './use-pointing'
-import { useWayBack } from './use-way-back'
+import { scrollPage, useWayBack } from './use-way-back'
 
 type ClipPlayback = {
   stageRef: RefObject<HTMLElement | null>
   viewer: ReplayViewerHandle | null
-  playClip: (clip: Clip) => void
+  playClip: (clip: Clip, watched: Watched) => void
 }
 
 // the clips of the mark that was pressed, and which of them is on
@@ -27,26 +28,41 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
     wayBack.forget()
   }
 
-  const { isSeen, isInView, whenSeen, forgetWaiting } = useStageView({ stageRef, onLeave: leaveStage })
+  const { isSeen, isInView, isHidden, whenSeen, forgetWaiting } = useStageView({ stageRef, onLeave: leaveStage })
 
-  const playAt = (clips: Clip[], index: number) => {
-    const clip = clips[index]
+  // plays something in the replay, and first takes the page back to it
+  const bringUp = (playIt: () => void) => {
+    if (isHidden()) {
+      scrollPage(0)
+    }
+
+    whenSeen(playIt)
+  }
+
+  const playAt = (index: number) => {
+    const clip = pressed.clips[index]
 
     if (clip) {
-      setPressed({ clips, index })
-      whenSeen(() => playClip(clip))
+      setPressed({ ...pressed, index })
+      bringUp(() => playClip(clip, 'set'))
     }
   }
 
   const playAtTop = (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => {
+    const clip = clips[index]
     // a mark on the timeline is at the replay already, so there is no way back from it
-    if (stageRef.current?.contains(mark)) {
+    const isAtReplay = stageRef.current?.contains(mark) ?? false
+
+    if (isAtReplay) {
       wayBack.forget()
     } else {
       wayBack.goUp(mark, isByKey)
     }
 
-    playAt(clips, index)
+    if (clip) {
+      setPressed({ clips, index })
+      whenSeen(() => playClip(clip, isAtReplay ? 'opening' : 'set'))
+    }
 
     if (isByKey) {
       stageRef.current?.querySelector<HTMLElement>('.btv-play')?.focus({ preventScroll: true })
@@ -65,18 +81,18 @@ export function useClipPlayback({ stageRef, viewer, playClip }: ClipPlayback) {
   const pointing = usePointing(playAtTop)
 
   const { clips, index } = pressed
-  const replay = () => playAt(clips, index)
-  const step = (direction: -1 | 1) => playAt(clips, (index + direction + clips.length) % clips.length)
+  const replay = () => playAt(index)
+  const step = (direction: -1 | 1) => playAt((index + direction + clips.length) % clips.length)
 
   return {
     isSeen,
     // any of the replay is on the screen
     isInView,
+    bringUp,
     wayBack: {
       title: wayBack.title,
       name: wayBack.name,
       goBack,
-      forget: wayBack.forget,
       // the one that is on, for what the picture says of it
       clip: clips[index] ?? null,
       index,

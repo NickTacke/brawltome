@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../../../prefers-reduced-motion'
 // where the reader was when a mark took them to the replay
 type Place = { scrollY: number; mark: HTMLElement; isByKey: boolean }
 
-function scrollPage(top: number): void {
+export function scrollPage(top: number): void {
   window.scrollTo({ top, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
 }
 

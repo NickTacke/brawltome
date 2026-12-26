@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { MatchPlayer } from '../../match-players'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { MomentRow } from '../moments/MomentRow'
 import { useFocusRelease } from '../moments/use-focus-release'
+import { useListFollow } from '../moments/use-list-follow'
 import { LessonTitle } from '../player/LessonTitle'
 import type { MatchReplay } from '../replay/match-replay'
 import { ownScroll } from '../replay/use-near-view'
@@ -24,21 +25,18 @@ type ReviewPanelProps = {
   onPlay: ((moment: StoryMoment) => void) | null
 }
 
-export type PanelStep = { label: string; keyName: string | null; isLit: boolean; go: () => void }
-
-const lit = 'bg-strong text-ink hover:bg-white'
-const quiet = 'bg-white/10 text-strong hover:bg-white/[0.16]'
+export type PanelStep = { label: string; keyName: string | null; go: () => void }
 
 // one button for the whole way through, so the pointer that started it can stay where it is
 function Advance({ advance, isOff }: { advance: PanelStep; isOff: boolean }) {
-  const { label, keyName, isLit, go } = advance
+  const { label, keyName, go } = advance
 
   return (
     <button
       type="button"
       disabled={isOff}
       onClick={go}
-      className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg text-base font-bold transition-colors disabled:cursor-default disabled:opacity-40 max-lg:hidden ${isLit ? lit : quiet}`}
+      className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-raised text-base font-bold text-strong transition-colors enabled:hover:bg-line disabled:cursor-default disabled:opacity-40 max-lg:hidden sideways:flex"
     >
       {label}
       {keyName ? <kbd className="font-sans text-[0.8em] font-bold opacity-40">{keyName}</kbd> : null}
@@ -74,14 +72,7 @@ export function ReviewPanel({
 
   useFocusRelease(panelRef)
 
-  useEffect(() => {
-    const list = listRef.current
-    const row = list?.querySelector<HTMLElement>('[aria-current="true"]')
-
-    if (list && row) {
-      list.scrollTo({ top: row.offsetTop - list.clientHeight * 0.3, behavior: 'smooth' })
-    }
-  }, [current])
+  useListFollow(listRef, current?.index ?? -1)
 
   return (
     <section aria-label="Review" ref={panelRef} className="flex min-h-0 flex-1 flex-col">

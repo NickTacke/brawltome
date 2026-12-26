@@ -90,11 +90,14 @@ export function runOfSet(set: MarkSet, moments: StoryMoment[]): StepRun | null {
   }
 }
 
-// the panel's one button: it starts the review and then goes on from the stop it is on
-export function panelStepOf(review: Review, run: StepRun | null): PanelStep {
+// the panel's one button: it starts the review and then goes on from the stop it is on. the key is another's while
+// something else is watched
+export function panelStepOf(review: Review, run: StepRun | null, hasKeys: boolean): PanelStep {
   if (!run) {
-    return { label: 'Start review', keyName: null, isLit: true, go: review.start }
+    return { label: 'Start review', keyName: null, go: review.start }
   }
 
-  return { ...run.onward, isLit: false }
+  const { label, keyName, go } = run.onward
+
+  return { label, keyName: hasKeys ? keyName : null, go }
 }

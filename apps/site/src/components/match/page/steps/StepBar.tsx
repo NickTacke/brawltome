@@ -3,16 +3,20 @@ import type { ReactNode } from 'react'
 import { useRef } from 'react'
 import type { TimeStore } from '../../viewer/time-store'
 import { useFocusRelease } from '../moments/use-focus-release'
+import type { PanelStep } from '../review/ReviewPanel'
 import { CallLine } from './CallLine'
 import { restLabels } from './StepKeys'
 import type { StepRun } from './step-run'
 import { useRest } from './use-landed'
 
-const bar = 'bg-raised px-3 lg:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30'
+// beside the site's rail, where that stands. a phone held sideways has no room for it, and says it on the picture
+const bar =
+  'bg-raised px-3 lg:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 md:max-lg:left-[3.5625rem] sideways:hidden'
+
 const part = 'flex h-12 cursor-pointer items-center justify-center text-base font-bold whitespace-nowrap'
-const dark = 'bg-white/[0.08] text-strong active:bg-white/[0.14]'
-const lit = 'bg-strong text-ink active:bg-white'
-const off = 'bg-white/[0.08] text-soft/50'
+const dark = 'bg-white/[0.06] text-text active:bg-white/[0.12]'
+const lit = 'bg-white/[0.2] text-white active:bg-white/[0.28]'
+const off = 'bg-white/[0.06] text-soft/50'
 
 type PartProps = { look: string; isOn?: boolean; onPress: () => void; children: ReactNode }
 
@@ -39,10 +43,10 @@ type RunProps = {
 }
 
 type StepBarProps = Omit<RunProps, 'run'> & {
-  // null before the first moment was played
+  // null while no moment is watched
   run: StepRun | null
-  // what there is to go through, where it can be started from here
-  start: { count: number; go: () => void } | null
+  // the review, where it can be started or gone on with from here
+  start: { said: string; advance: PanelStep } | null
 }
 
 function RunParts({ run, players, time, isOnTheWay, isHalted, onPlay }: RunProps) {
@@ -103,9 +107,9 @@ export function StepBar({ run, start, ...playing }: StepBarProps) {
   if (!run) {
     return (
       <div ref={barRef} className={`flex h-16 items-center justify-between gap-3 ${bar}`}>
-        <span className="numeric text-[0.9375rem] font-semibold text-soft">{start?.count} moments</span>
-        <button type="button" onClick={start?.go} className={`rounded-lg px-6 ${part} ${lit}`}>
-          Start review
+        <span className="numeric text-[0.9375rem] font-semibold text-soft">{start?.said}</span>
+        <button type="button" onClick={start?.advance.go} className={`rounded-lg px-6 ${part} ${lit}`}>
+          {start?.advance.label}
         </button>
       </div>
     )

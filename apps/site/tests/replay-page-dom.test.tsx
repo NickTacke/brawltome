@@ -252,6 +252,75 @@ describe('the match page', () => {
     expect(current()).toBe(-1)
   })
 
+  test('says what was asked for last, whichever part of the page that was', async () => {
+    await open(match)
+
+    // the title of the bar at the foot of a phone, which says the same as the picture
+    const watched = () => container.querySelector('aside p.truncate')?.textContent ?? null
+    const opening = () => container.querySelector<HTMLButtonElement>('section[aria-label="Openings"] [data-moment]')
+
+    await press(openingsOf(stocksSection())[0])
+    expect(watched()).toMatch(/^Stock 1/)
+
+    await press(opening())
+    expect(watched()).toMatch(/^Opening1\//)
+
+    await press(tab('Review'))
+    await press(buttonOf('Start review'))
+    expect(watched()).toMatch(/^Kill chances missed/)
+
+    await press(koMarks()[0])
+    expect(watched()).toMatch(/^Opening/)
+
+    // the review goes on from where it was
+    await press(reviewPanel()?.querySelector<HTMLElement>('button.w-full'))
+    expect(watched()).toMatch(/^Kill chances missed2\//)
+
+    await press(openingsOf(stocksSection())[0])
+    await press(buttonOf('Back to stocks'))
+    expect(watched()).toBeNull()
+  })
+
+  test('has nothing left to say of a review that was closed', async () => {
+    await open(match)
+    await press(tab('Review'))
+    await press(buttonOf('Start review'))
+    await press(buttonOf('Close'))
+    await press(tab('Openings'))
+
+    expect(buttonOf('Close')).toBeUndefined()
+  })
+
+  test('keeps the times of a pinned habit lit when the replay arrives', async () => {
+    let arrive: (response: Response) => void = () => {}
+
+    await open(
+      match,
+      {},
+      () =>
+        new Promise<Response>((resolve) => {
+          arrive = resolve
+        }),
+    )
+
+    const lit = () => openingsOf(stocksSection()).filter(({ className }) => !className.includes('opacity-20')).length
+
+    await press(stocksSection()?.querySelector<HTMLElement>('button[aria-pressed]'))
+
+    const litBefore = lit()
+
+    expect(litBefore).toBeGreaterThan(0)
+    expect(litBefore).toBeLessThan(openingsOf(stocksSection()).length)
+
+    await act(async () => {
+      arrive(Response.json(demo.timeline))
+      await Bun.sleep(20)
+    })
+
+    expect(openingsOf(stocksSection()).some((mark) => mark.disabled)).toBe(false)
+    expect(lit()).toBe(litBefore)
+  })
+
   test('draws every stock of the picked player as the openings that took it', async () => {
     await open(match)
 

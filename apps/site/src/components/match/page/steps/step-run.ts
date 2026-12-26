@@ -32,6 +32,11 @@ export type StepRun = {
   leave: { label: string; go: () => void } | null
 }
 
+// the title with the place in it, in words
+export function saidOf({ title, place }: StepRun): string {
+  return place ? `${title} ${place.index + 1}/${place.count}` : title
+}
+
 export function calledOfMoment(moment: StoryMoment): Called {
   const { startMs, endMs, attacker, victim, lead, damage, ko } = moment
 

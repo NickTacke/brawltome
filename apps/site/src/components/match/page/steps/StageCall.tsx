@@ -30,7 +30,7 @@ export function StageCall({ run, players, time, isOnTheWay, isHalted, onPlay }: 
   return (
     <div
       ref={callRef}
-      className="@container pointer-events-none absolute inset-x-0 top-0 z-10 aspect-video max-lg:hidden"
+      className="@container pointer-events-none absolute inset-x-0 top-0 z-10 aspect-video max-lg:hidden sideways:block"
     >
       <div className="absolute top-[0.2em] left-[0.4em] flex flex-col items-start text-[max(1.5rem,3.67cqw)]">
         <p className={`text-[max(0.875rem,0.35em)] leading-none font-bold ${lettering}`}>

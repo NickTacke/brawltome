@@ -1,13 +1,19 @@
 import type { MatchInsights } from '@brawltome/contracts'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { readReview } from './review-stops'
 
-type ReviewArgs = { insights: MatchInsights; story: MatchStory; goTo: (moment: StoryMoment) => void }
+type ReviewArgs = {
+  insights: MatchInsights
+  story: MatchStory
+  goTo: (moment: StoryMoment) => void
+  // nothing is watched any more
+  close: () => void
+}
 
 // one player's review and where in it the replay is
-export function useReview({ insights, story, goTo }: ReviewArgs) {
+export function useReview({ insights, story, goTo, close }: ReviewArgs) {
   const { players, picked, pick } = usePickedPlayer(insights, 'loser')
   const [index, setIndex] = useState<number | null>(null)
   const groups = useMemo(() => (picked ? readReview(story, picked) : []), [story, picked])
@@ -24,13 +30,24 @@ export function useReview({ insights, story, goTo }: ReviewArgs) {
     }
   }
 
-  return {
-    players,
-    picked,
-    pick: (slot: number) => {
+  // the same between renders, so the sections below aren't drawn again with the page
+  const pickPlayer = useCallback(
+    (slot: number) => {
       pick(slot)
       setIndex(null)
     },
+    [pick],
+  )
+
+  const leave = () => {
+    setIndex(null)
+    close()
+  }
+
+  return {
+    players,
+    picked,
+    pick: pickPlayer,
     groups,
     current,
     group: groups.find((group) => current !== null && group.stops.includes(current)) ?? null,
@@ -40,7 +57,7 @@ export function useReview({ insights, story, goTo }: ReviewArgs) {
     start: () => playAt(0),
     again: () => playAt(index ?? 0),
     play: (moment: StoryMoment) => playAt(stops.indexOf(moment)),
-    leave: () => setIndex(null),
+    leave,
   }
 }
 

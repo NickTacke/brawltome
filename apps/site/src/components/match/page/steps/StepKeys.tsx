@@ -17,8 +17,11 @@ type KeyProps = {
   children: ReactNode
 }
 
-const dark = 'cursor-pointer bg-ink text-strong hover:bg-raised'
-const lit = 'cursor-pointer bg-strong text-ink hover:bg-white'
+const dark = 'cursor-pointer bg-ink text-text hover:bg-raised hover:text-strong'
+
+const lit =
+  'cursor-pointer bg-[color-mix(in_oklab,var(--color-ink),white_28%)] text-white hover:bg-[color-mix(in_oklab,var(--color-ink),white_36%)]'
+
 const off = 'bg-ink text-soft/45'
 
 function lookOf(isLit: boolean, isOn: boolean): string {
@@ -42,7 +45,7 @@ function Key({ keyName, isLit = false, isOn = true, isWide = false, room = '', o
       {children}
       {keyName ? (
         <kbd
-          className={`font-sans text-[0.8em] font-bold pointer-coarse:hidden ${isLit && isOn ? 'opacity-45' : 'opacity-40'}`}
+          className={`font-sans text-[0.8em] font-bold pointer-coarse:hidden ${isLit && isOn ? 'opacity-65' : 'opacity-40'}`}
         >
           {keyName}
         </kbd>

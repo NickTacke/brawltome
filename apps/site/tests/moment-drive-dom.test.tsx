@@ -273,13 +273,13 @@ describe('playing the match moment by moment', () => {
   test("a mark's clip plays from its own start, and the list goes along when it holds it", () => {
     open()
     act(() => drive.setPicks([byPlayer(first)]))
-    act(() => drive.playClip(clipFrom(2, 20_030)))
+    act(() => drive.playClip(clipFrom(2, 20_030), 'set'))
 
     expect(calls.at(-1)).toBe('play to 2009 from 1853')
     expect(drive.target).toBe(1)
     expect(drive.shown).toHaveLength(3)
 
-    act(() => drive.playClip(clipFrom(2, 24_000)))
+    act(() => drive.playClip(clipFrom(2, 24_000), 'set'))
     expect(calls.at(-1)).toBe('play to 2406 from 2250')
     expect(drive.target).toBeNull()
 
@@ -287,6 +287,27 @@ describe('playing the match moment by moment', () => {
     haltAt(2406)
     press('r')
     expect(calls.at(-1)).toBe('play to 2406 from 2250')
+  })
+
+  test('what is watched is the last thing asked for, until the clock is moved by hand', () => {
+    open()
+    expect(drive.watched).toBeNull()
+
+    act(() => drive.goTo(moments[0]))
+    expect(drive.watched).toBe('opening')
+
+    act(() => drive.goTo(moments[1], 'review'))
+    expect(drive.watched).toBe('review')
+
+    act(() => drive.playClip(clipFrom(1, 10_000), 'set'))
+    expect(drive.watched).toBe('set')
+
+    act(() => drive.seekTo(2_000))
+    expect(drive.watched).toBeNull()
+
+    act(() => drive.goTo(moments[0]))
+    act(() => drive.close())
+    expect(drive.watched).toBeNull()
   })
 
   test('N, P and R step through it, and Space plays, while the replay can be seen', () => {
