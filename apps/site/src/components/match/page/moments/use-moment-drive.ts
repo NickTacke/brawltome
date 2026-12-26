@@ -10,7 +10,7 @@ import { saidHitsOf } from '../match-story'
 import type { SearchOption } from '../search/search-option'
 import { isShown } from '../search/search-option'
 import { useLatest } from '../use-latest'
-import { momentOf, neighbourOf, progressAt } from './moment-progress'
+import { lastBegunAt, momentOf, neighbourOf, progressAt } from './moment-progress'
 import { restOf } from './rest'
 import type { ReplayAccess } from './use-replay-run'
 import { useReplayRun } from './use-replay-run'
@@ -272,7 +272,7 @@ export function useMomentDrive({ viewer, clock, moments, picked, openAtMs }: Dri
 
   // halted there, with the list on its moment as if that had been pressed
   useOnceThere(viewer !== null && clock !== null && openAtMs !== null, () => {
-    const moment = openAtMs === null ? undefined : moments[progressAt(moments, openAtMs).index]
+    const moment = openAtMs === null ? undefined : moments[lastBegunAt(moments, openAtMs)]
 
     if (openAtMs !== null) {
       seekTo(openAtMs)

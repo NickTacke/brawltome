@@ -98,29 +98,30 @@ describe('the moments of a match', () => {
   test('are followed by the clock: the last one begun, and the hits of it that have landed', () => {
     const own = [momentOf(0, 1000, [0, 400]), momentOf(1, 5000, [0])]
 
-    expect(progressAt(own, 500)).toEqual({ index: -1, landed: new Map() })
-    expect(progressAt(own, 1100)).toEqual({ index: 0, landed: new Map([[0, 1]]) })
-    expect(progressAt(own, 3000)).toEqual({ index: 0, landed: new Map([[0, 2]]) })
-    expect(progressAt(own, 5000)).toEqual({ index: 1, landed: new Map([[1, 1]]) })
+    expect(progressAt(own, 500)).toEqual({ index: -1, landed: 0 })
+    expect(progressAt(own, 1100)).toEqual({ index: 0, landed: 1 })
+    expect(progressAt(own, 3000)).toEqual({ index: 0, landed: 2 })
+    expect(progressAt(own, 5000)).toEqual({ index: 1, landed: 1 })
   })
 
   test('stay on the one the replay halts after, though another has begun', () => {
     const own = [momentOf(0, 1000, [0, 400]), momentOf(1, 1300, [0])]
 
-    expect(progressAt(own, 1900)).toEqual({ index: 1, landed: new Map([[1, 1]]) })
-    expect(progressAt(own, 1900, { ...nowhere, stop: 0 })).toEqual({ index: 0, landed: new Map([[0, 2]]) })
-    expect(progressAt(own, 500, { ...nowhere, stop: 1 })).toEqual({ index: -1, landed: new Map() })
+    expect(progressAt(own, 1900)).toEqual({ index: 1, landed: 1 })
+    expect(progressAt(own, 1900, { ...nowhere, stop: 0 })).toEqual({ index: 0, landed: 2 })
+    expect(progressAt(own, 500, { ...nowhere, stop: 1 })).toEqual({ index: -1, landed: 0 })
   })
 
-  test('go on being played while another fight begins', () => {
+  test('halt on a hit at once, also right after another', () => {
+    const own = [momentOf(0, 1000, [0]), momentOf(1, 1033, [0])]
+
+    expect(progressAt(own, 1033, { ...nowhere, stop: 1 }).index).toBe(1)
+  })
+
+  test('go down the list one by one, and stay on the later of two fights at once', () => {
     const own = [momentOf(0, 1000, [0, 1500]), momentOf(1, 1300, [0])]
-    const playedAt = (timeMs: number) => [...progressAt(own, timeMs).landed]
 
-    const both = [0, 1].map((index): [number, number] => [index, 1])
-
-    expect(playedAt(1400)).toEqual(both)
-    expect(playedAt(2400)).toEqual(both)
-    expect(playedAt(2600)).toEqual([[1, 1]])
+    expect([1000, 1299, 1300, 2400, 2600].map((timeMs) => progressAt(own, timeMs).index)).toEqual([0, 0, 1, 1, 1])
   })
 
   test('stay on the one that was opened while it is played', () => {
@@ -132,25 +133,27 @@ describe('the moments of a match', () => {
     expect(currentAt(2600, 0)).toBe(1)
   })
 
-  test('keep one that is played lit on the way to another', () => {
+  test('are on the one asked for from its run-up on', () => {
     const own = [momentOf(0, 1000, [0, 1500]), momentOf(1, 1300, [0]), momentOf(2, 9000, [0])]
 
-    // the last one begun is over, so only the one asked for is lit
-    expect(progressAt(own, 5000, { ...nowhere, target: 2 })).toEqual({ index: 2, landed: new Map([[2, 0]]) })
-
-    const { landed } = progressAt(own, 1200, { ...nowhere, target: 1 })
-
-    expect(landed.get(0)).toBe(1)
-    expect(landed.get(1)).toBe(0)
+    expect(progressAt(own, 1200, { ...nowhere, target: 2 })).toEqual({ index: 2, landed: 0 })
   })
 
-  test('are seen when the next begins a frame later or on the same hit', () => {
+  test('each have their turn when the next begins a frame later or on the same hit', () => {
     const own = [momentOf(0, 1000, [0]), momentOf(1, 1000, [0]), momentOf(2, 1033, [0])]
-    const playedAt = (timeMs: number) => [...progressAt(own, timeMs).landed.keys()]
 
-    expect(playedAt(1000)).toEqual([0, 1])
-    expect(playedAt(1500)).toEqual([0, 1, 2])
-    expect(playedAt(1700)).toEqual([2])
+    expect([1000, 1249, 1250, 1499, 1500].map((timeMs) => progressAt(own, timeMs).index)).toEqual([0, 0, 1, 1, 2])
+  })
+
+  test('of a real 2v2 only ever go down the list, and none of them blinks', () => {
+    const { moments: own } = readMatchStory(readInsights('doubles-a'))
+    const frames = Array.from({ length: Math.ceil((own.at(-1)?.startMs ?? 0) / 16) }, (_, frame) => frame * 16)
+    const indexes = frames.map((timeMs) => progressAt(own, timeMs).index)
+    const starts = indexes.flatMap((index, frame) => (index === indexes[frame - 1] ? [] : [frame]))
+    const lengths = starts.slice(1).map((start, turn) => (start - (starts[turn] ?? 0)) * 16)
+
+    expect(indexes).toEqual(indexes.toSorted((left, right) => left - right))
+    expect(Math.min(...lengths)).toBeGreaterThan(200)
   })
 
   test('are kept by player and by KO', () => {
