@@ -3060,7 +3060,7 @@ describe('the public viewer', () => {
     await show({ replay, onArtStateChange: (state) => states.push(state) })
     await act(() => Bun.sleep(5))
 
-    expect(statusText()).toBe('Unranked, portraits only')
+    expect(statusText()).toBe('Portraits only')
     expect(button('Play').disabled).toBe(false)
     expect(states).toEqual(['failed'])
   })

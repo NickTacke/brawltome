@@ -192,7 +192,7 @@ describe('a replay that plays before its art', () => {
     const unranked = answered({ state: 'failed', id: 'a', reason: 'no-art', match, timeline })
 
     expect(playableOf(failed, 'short')).toMatchObject({ isArtComing: false, note: "Legends couldn't be drawn" })
-    expect(playableOf(unranked, 'short')?.note).toBe('Unranked, portraits only')
+    expect(playableOf(unranked, 'short')?.note).toBe('Portraits only')
   })
 
   test('a failure that leaves no match to play stays a line in the frame', () => {
