@@ -2093,7 +2093,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "queued" | "done" | "failed" | "expired";
                         /**
-                         * @description `private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same
+                         * @description `private`: BrawlTome shows the match on none of its own pages, for when a player asks. Your own calls answer the same
                          * @enum {string}
                          */
                         visibility: "public" | "private";
@@ -2309,7 +2309,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "queued" | "done" | "failed" | "expired";
                         /**
-                         * @description `private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same
+                         * @description `private`: BrawlTome shows the match on none of its own pages, for when a player asks. Your own calls answer the same
                          * @enum {string}
                          */
                         visibility: "public" | "private";
@@ -2487,7 +2487,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /**
-                         * @description `private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same
+                         * @description `private`: BrawlTome shows the match on none of its own pages, for when a player asks. Your own calls answer the same
                          * @enum {string}
                          */
                         visibility: "public" | "private";

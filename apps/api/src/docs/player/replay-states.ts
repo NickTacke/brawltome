@@ -29,10 +29,13 @@ export const failures: ReadonlyArray<NamedState<ReplayFailureReason>> = [
     name: 'patch-not-supported',
     note: 'From before patch 8.03, or too new for the parser yet. Try a new one again after an update.',
   },
-  { name: 'no-art', note: 'Only ranked games are drawn.' },
+  { name: 'no-art', note: 'Only ranked and unranked games are drawn.' },
   { name: 'no-timeline', note: 'A custom room records no timeline.' },
   { name: 'art-failed', note: 'Drawing the match failed.' },
-  { name: 'expired', note: 'The data was deleted, a week after the upload or, if ranked, once its patch is gone.' },
+  {
+    name: 'expired',
+    note: 'The data was deleted, once its patch is gone or, for a custom room, a week after the upload.',
+  },
 ]
 
 export const noteOf = (state: StateName): string | undefined =>
@@ -40,13 +43,13 @@ export const noteOf = (state: StateName): string | undefined =>
 
 const id = '6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13'
 
-// the match as far as the answer has it: a file that wasn't read has none, and only a ranked game is drawn
+// the match as far as the answer has it: a file that wasn't read has none, and only a ranked or unranked game is drawn
 function matchFor(reason: ReplayFailureReason, match: ExampleMatch): ExampleMatch | null {
   switch (reason) {
     case 'art-failed':
       return match
     case 'no-art':
-      return { ...match, queue: 'unranked', isRanked: false }
+      return { ...match, queue: 'other', isRanked: false }
     case 'no-timeline':
       return { ...match, queue: 'custom', isRanked: false, isCustom: true }
     case 'parse-failed':

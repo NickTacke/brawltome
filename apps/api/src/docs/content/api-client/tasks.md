@@ -39,8 +39,8 @@ patch-not-supported
 
 ## Keep a replay private
 
-A ranked replay becomes a public match on BrawlTome, unless you send it as `private`. `getReplay` still answers
-everything, so your own page shows it as before.
+A ranked or unranked replay becomes a public match on BrawlTome, unless you send it as `private`. Use that when a player
+asks for it. `getReplay` still answers everything, so your own page shows it as before.
 
 ```ts private.ts
 const { id } = await brawltome.uploadReplay(file, {

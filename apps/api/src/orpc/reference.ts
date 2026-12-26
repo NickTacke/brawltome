@@ -59,6 +59,7 @@ const introduction = [
   "- Don't resell the data or offer it as your own API",
   `- Your project makes money? Ask first on [Discord](${DISCORD_URL}). The data comes from Brawlhalla, so we can't`,
   "  promise it's allowed",
+  '- Send a replay as `private` only when a player asks for it',
   '- Keep your key on your own server, not inside an app people download',
   '- Limits and access can change or stop, and there are no guarantees',
 ].join('\n')
