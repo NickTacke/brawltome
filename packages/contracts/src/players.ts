@@ -126,7 +126,7 @@ const askedIdSchema = brawlhallaIdSchema.describe('Brawlhalla id').meta({ exampl
 export const playerInputSchema = z.object({ id: askedIdSchema })
 
 // a repeated id counts once, so it doesn't use up a place either
-const askedIdsSchema = z
+export const askedIdsSchema = z
   .string()
   .regex(/^ *\d+ *(, *\d+ *)*$/)
   .transform((ids) => [...new Set(ids.split(',').map(Number))])

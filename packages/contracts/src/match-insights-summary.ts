@@ -32,6 +32,8 @@ const summaryPlayerSchema = z
     name: z.string(),
     legendKey: z.string(),
     legendName: z.string(),
+    // added from the stored match as it is read, so kept insights don't have it
+    skinId: z.number().int().nullable().optional(),
     // the team in a team match, the player's own slot otherwise
     side: z.number().int(),
     // the side with the most stocks left won, or the one that scored most in a timed match
