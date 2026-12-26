@@ -66,37 +66,20 @@
     "places": [
       {
         "legend": {
-          "id": 42,
-          "name": "Kaya"
+          "id": 68,
+          "name": "Ransom"
         },
         "rank": {
-          "region": 3,
-          "global": 7
+          "region": 1,
+          "global": 1
         },
-        "region": "EU",
-        "rating": 1979,
-        "peakRating": 2002,
+        "region": "US-E",
+        "rating": 2419,
+        "peakRating": 2433,
         "tier": "Diamond",
-        "wins": 92,
-        "games": 171,
-        "seenAt": "2026-12-23T21:45:03.700Z"
-      },
-      {
-        "legend": {
-          "id": 72,
-          "name": "Qinghua & Baobao"
-        },
-        "rank": {
-          "region": 6,
-          "global": 23
-        },
-        "region": "EU",
-        "rating": 1863,
-        "peakRating": 1899,
-        "tier": "Platinum 3",
-        "wins": 23,
-        "games": 43,
-        "seenAt": "2026-12-23T21:45:03.700Z"
+        "wins": 88,
+        "games": 105,
+        "seenAt": "2026-12-25T15:25:44.815Z"
       }
     ]
   }
