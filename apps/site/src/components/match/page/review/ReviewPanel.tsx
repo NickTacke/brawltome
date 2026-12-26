@@ -49,7 +49,10 @@ function GroupHead({ group }: { group: StopGroup }) {
   const { lesson, title, note } = group
 
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-(--ground) px-2 pt-3 pb-1">
+    <div
+      data-list-head
+      className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-(--ground) px-2 pt-3 pb-1"
+    >
       <h3 className="text-lg font-bold text-strong">{lesson ? <LessonTitle lesson={lesson} /> : title}</h3>
       <span className="text-sm whitespace-nowrap text-soft tabular-nums">{note}</span>
     </div>

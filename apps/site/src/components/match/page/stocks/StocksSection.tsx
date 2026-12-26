@@ -24,6 +24,8 @@ export function StocksSection({ story, replay, picked }: StocksSectionProps) {
   const [pinned, setPinned] = useState<string | null>(null)
   const [pointed, setPointed] = useState<string | null>(null)
   const lit = lessons.find(({ key }) => key === (pointed ?? pinned)) ?? null
+  const side = story.sides.find(({ players }) => players.some((own) => own.slot === slot))
+  const teammates = side?.players.filter((own) => own.slot !== slot) ?? []
   const mostTaken = Math.max(1, ...lives.map(takenBy))
   const mostDamage = Math.max(mostTaken, ...lives.map(({ won }) => damageOf(won)))
 
@@ -55,7 +57,7 @@ export function StocksSection({ story, replay, picked }: StocksSectionProps) {
             clips={clips}
             slot={slot}
             word={isTimed(story) ? 'Life' : 'Stock'}
-            hasTeams={story.sides.some(({ players }) => players.length > 1)}
+            teammates={teammates}
           />
         ))}
       </div>

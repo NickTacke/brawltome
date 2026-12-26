@@ -31,15 +31,17 @@ export const figure =
 
 // as much of it as fits: a damage of two digits first, then the move
 function PieceWords({ damage, move }: { damage: number; move: Move | undefined }) {
-  // a gadget goes by its name, which its icon says too where it doesn't fit
+  // a gadget goes by its name, which needs more room
   const isLongName = (move?.code.length ?? 0) > longestMove
 
   return (
     <span className="flex size-full min-w-0 flex-col justify-center gap-1.5 px-2.5 text-left text-white @max-[2.4rem]:items-center @max-[2.4rem]:px-0">
       <span className={figure}>{formatDamage(damage)}</span>
-      <span className="hidden items-center gap-1 text-[0.8125rem] leading-none font-semibold whitespace-nowrap @[5.1rem]:flex">
+      <span
+        className={`hidden items-center gap-1 text-[0.8125rem] leading-none font-semibold whitespace-nowrap ${isLongName ? '@[7.5rem]:flex' : '@[5.1rem]:flex'}`}
+      >
         <WeaponIcon weapon={move?.weapon ?? ''} className="size-3.5" isDecorative />
-        <span className={isLongName ? 'hidden @[7.5rem]:inline' : ''}>{move?.code}</span>
+        {move?.code}
       </span>
     </span>
   )

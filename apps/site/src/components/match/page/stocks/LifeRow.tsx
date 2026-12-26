@@ -1,4 +1,5 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
+import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour, slotColour } from '../../match-styles'
 import { WeaponIcon } from '../../WeaponIcon'
@@ -32,8 +33,12 @@ export function takenBy({ stock, lost }: Life): number {
   return Math.max(stock.damageTaken, damageOf(lost))
 }
 
-// the damage no enemy's opening did
-function RestPiece({ damage, isLit, hasTeams }: { damage: number; isLit: boolean; hasTeams: boolean }) {
+type RestPieceProps = { damage: number; isLit: boolean; teammates: SummaryPlayer[] }
+
+// the damage no enemy's opening did. where the word doesn't fit, the face of the only teammate says whose it is
+function RestPiece({ damage, isLit, teammates }: RestPieceProps) {
+  const [only] = teammates.length === 1 ? teammates : []
+
   return (
     <span
       className={`@container flex min-w-0 basis-0 items-center bg-white/15 transition-opacity duration-100 ${isLit ? '' : 'opacity-20'}`}
@@ -42,8 +47,13 @@ function RestPiece({ damage, isLit, hasTeams }: { damage: number; isLit: boolean
       <span className="flex min-w-0 flex-1 flex-col gap-1.5 px-2.5 text-strong @max-[2.4rem]:items-center @max-[2.4rem]:px-0">
         <span className={figure}>{formatDamage(damage)}</span>
         <span className="hidden text-[0.8125rem] leading-none font-semibold whitespace-nowrap @[5.6rem]:block">
-          {hasTeams ? 'Teammate' : 'Other'}
+          {teammates.length > 0 ? 'Teammate' : 'Other'}
         </span>
+        {only ? (
+          <span className="hidden @[1.25rem]:block @[5.6rem]:hidden">
+            <LegendMark player={only} slot={only.slot} className="size-4 rounded-sm" />
+          </span>
+        ) : null}
       </span>
     </span>
   )
@@ -91,10 +101,10 @@ type TakenBarProps = BarProps & {
   // the most a stock took, which fills the width of a phone
   mostTaken: number
   lit: Lesson | null
-  hasTeams: boolean
+  teammates: SummaryPlayer[]
 }
 
-function TakenBar({ life, players, clips, mostDamage, mostTaken, isLit, lit, hasTeams }: TakenBarProps) {
+function TakenBar({ life, players, clips, mostDamage, mostTaken, isLit, lit, teammates }: TakenBarProps) {
   const { lost, stock } = life
   const fromEnemies = damageOf(lost)
   const rest = stock.damageTaken - fromEnemies
@@ -119,7 +129,7 @@ function TakenBar({ life, players, clips, mostDamage, mostTaken, isLit, lit, has
             litMove={litMove}
           />
         ))}
-        {rest >= smallestRest ? <RestPiece damage={rest} isLit={!lit} hasTeams={hasTeams} /> : null}
+        {rest >= smallestRest ? <RestPiece damage={rest} isLit={!lit} teammates={teammates} /> : null}
       </div>
       <span className="max-sm:hidden">
         <TakenFigure life={life} />
@@ -167,12 +177,12 @@ type LifeRowProps = {
   lit: Lesson | null
   clips: MomentClips
   slot: number
-  hasTeams: boolean
+  teammates: SummaryPlayer[]
   word: string
 }
 
 // one stock: what took it, and under it what the player dealt meanwhile
-export function LifeRow({ life, players, mostDamage, mostTaken, lit, clips, slot, hasTeams, word }: LifeRowProps) {
+export function LifeRow({ life, players, mostDamage, mostTaken, lit, clips, slot, teammates, word }: LifeRowProps) {
   const { number, end } = life
   // a stock that went early is all of it
   const isWholeLit = lit?.key === 'early' && end !== null && lit.moments.includes(end)
@@ -205,7 +215,7 @@ export function LifeRow({ life, players, mostDamage, mostTaken, lit, clips, slot
         </span>
       </div>
       <div className="grid gap-1.5">
-        <TakenBar {...bar} mostTaken={mostTaken} lit={lit} hasTeams={hasTeams} />
+        <TakenBar {...bar} mostTaken={mostTaken} lit={lit} teammates={teammates} />
         <DealtBar {...bar} slot={slot} />
       </div>
     </div>

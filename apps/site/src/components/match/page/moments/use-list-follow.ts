@@ -7,9 +7,17 @@ const handsOffMs = 4000
 // how far down the list the moment being played sits
 const restShare = 0.3
 
+// so the list begins with a whole row, under the heading that stays at its top
+function wholeRowAt(list: HTMLElement, top: number): number {
+  const headHeight = list.querySelector<HTMLElement>('[data-list-head]')?.offsetHeight ?? 0
+  const tops = [...list.querySelectorAll<HTMLElement>('[data-moment]')].map((row) => row.offsetTop - headHeight)
+
+  return tops.findLast((each) => each <= top) ?? 0
+}
+
 function targetOf(list: HTMLElement, row: HTMLElement) {
   return {
-    top: row.offsetTop - (list.clientHeight - row.offsetHeight) * restShare,
+    top: wholeRowAt(list, row.offsetTop - (list.clientHeight - row.offsetHeight) * restShare),
     left: row.offsetLeft - (list.clientWidth - row.offsetWidth) / 2,
   }
 }
