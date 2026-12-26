@@ -24,7 +24,7 @@ function textOf(guild: GuildDetailContract, summaries: MemberSummary[] = []): st
     />,
   )
 
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  return html.replaceAll(/<[^>]+>/g, ' ').replaceAll(/\s+/g, ' ')
 }
 
 describe('guild ranking', () => {
