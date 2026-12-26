@@ -105,6 +105,8 @@ function dodgeLessons(story: MatchStory, player: SummaryPlayer): Lesson[] {
 }
 
 function earlyLessons(story: MatchStory, slot: number): Lesson[] {
+  const [one, many] = isTimed(story) ? ['Life', 'Lives'] : ['Stock', 'Stocks']
+
   const early = story.moments.filter(
     ({ victim, ko }) => victim === slot && ko !== null && ko.damage < earlyDamage && !ko.isByTeammate,
   )
@@ -117,7 +119,7 @@ function earlyLessons(story: MatchStory, slot: number): Lesson[] {
     {
       key: 'early',
       hit: null,
-      title: early.length > 1 ? 'Stocks lost early' : 'Stock lost early',
+      title: `${early.length > 1 ? many : one} lost early`,
       times: early.length,
       detail: `At ${listed.format(early.map(({ ko }) => formatDamage(ko?.damage ?? 0)))} damage`,
       cost: early.reduce((total, { ko }) => total + usualKoDamage - (ko?.damage ?? usualKoDamage), 0),

@@ -58,7 +58,7 @@ export function MarkFilm({ replay, captionOf }: MarkFilmProps) {
       ref={filmRef}
       aria-hidden="true"
       data-open={shown !== null && film.isWhole}
-      className="pointer-events-none invisible fixed top-0 left-0 z-40 w-[36rem] overflow-hidden rounded-xl bg-raised shadow-[0_0_0_10px_var(--color-ink)] data-[open=true]:visible"
+      className="pointer-events-none invisible fixed top-0 left-0 z-40 w-[min(36rem,calc(100vw-1rem))] overflow-hidden rounded-xl bg-raised shadow-[0_0_0_10px_var(--color-ink)] data-[open=true]:visible"
     >
       <FilmCanvases shownRef={film.shownRef} draftRef={film.draftRef} className="aspect-[2/1] w-full" />
       <Pieces count={shown?.clips.length ?? 1} active={film.index} pieceRef={film.pieceRef} />

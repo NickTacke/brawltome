@@ -13,7 +13,8 @@ export type Pointed = {
   isByKey: boolean
 }
 
-// long enough that a pointer on its way somewhere else starts nothing. it waits as long from one mark to the next, or a pointer crossing a row of them would cut the picture for each
+// long enough that a pointer on its way somewhere else starts nothing. it waits as long from one mark to the next, or a
+// pointer crossing a row of them would cut the picture for each
 export const OPEN_AFTER_MS = 70
 // the gap between two marks is crossed within this
 export const CLOSE_AFTER_MS = 150
