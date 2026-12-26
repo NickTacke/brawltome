@@ -91,8 +91,8 @@ export type CountActiveInput = {
   payloadEquals: Record<string, string>
 }
 
-// a reservation whose admission window has passed is only rejected when someone next asks for that resource, so
-// until then it sits in awaiting_admission without being work anyone is waiting on
+// a reservation whose admission window has passed stays in awaiting_admission until the worker or the next visitor
+// rejects it, without being work anyone is waiting on
 const isLiveReservation = sql`(${operations.status} <> 'awaiting_admission'
   OR ${operations.reservationExpiresAt} > clock_timestamp())`
 

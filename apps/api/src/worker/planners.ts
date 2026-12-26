@@ -30,7 +30,10 @@ export type ScheduleStore = {
 }
 
 export type PlannerDependencies = {
-  operations: Pick<PostgresRefreshOperations, 'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh'>
+  operations: Pick<
+    PostgresRefreshOperations,
+    'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh' | 'rejectExpiredInteractiveRefresh'
+  >
   actorAdmission: Pick<ActorAdmission, 'hasActorReservation'>
   primaryMonitoring: {
     readSnapshot(): Promise<PrimaryMonitoringSnapshot>

@@ -5,7 +5,7 @@ import type { JobContract, Lease } from '../jobs/job-definition'
 import type { AdmissionConfig, OperationFailure, TransitionResult } from '../model'
 import type { AcceptOperationInput } from './accept-operation'
 import { acceptOperation } from './accept-operation'
-import { activateAdmitted } from './activate-operation'
+import { activateAdmitted, rejectExpired } from './activate-operation'
 import type { ClaimJob } from './claim-jobs'
 import { createClaimJobs } from './claim-jobs'
 import type { InvalidRow } from './claim-operation'
@@ -53,6 +53,10 @@ export function createPostgresRefreshOperations(
 
     activateAdmittedInteractiveRefresh(operationId: string): Promise<TransitionResult> {
       return activateAdmitted(database, { operationId, kinds: admissionKinds })
+    },
+
+    rejectExpiredInteractiveRefresh(operationId: string): Promise<TransitionResult> {
+      return rejectExpired(database, { operationId, kinds: admissionKinds })
     },
 
     accept: <Payload>(input: AcceptOperationInput<Payload>) => acceptOperation(database, input),
