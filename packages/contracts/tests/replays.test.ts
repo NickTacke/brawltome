@@ -10,6 +10,7 @@ import {
   myReplaysSchema,
   olderMatchesSchema,
   playerMatchesInputSchema,
+  playerMatchesSchema,
   recentMatchesSchema,
   replayUploadInputSchema,
 } from '../src/replays'
@@ -243,9 +244,9 @@ describe('older matches', () => {
   const players = summary.players.map((listedPlayer) => ({ ...listedPlayer, brawlhallaId: null }))
   const page = { matches: [{ ...summary, players }], nextCursor: null }
 
-  test('read with players nobody knows the id of, which the other lists refuse', () => {
+  test('read with players nobody knows the id of, like a player’s matches against bots', () => {
     expect(olderMatchesSchema.parse(page)).toEqual(page)
-    expect(recentMatchesSchema.safeParse(page).success).toBe(false)
+    expect(playerMatchesSchema.parse(page)).toEqual(page)
   })
 
   test('are said to be there by a newer api only', () => {

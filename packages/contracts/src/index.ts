@@ -291,7 +291,6 @@ export {
   matchSummarySchema,
   myMatchesSchema,
   myReplaysSchema,
-  type OlderMatchContract,
   type OlderMatchesContract,
   olderMatchesSchema,
   type PlayerMatchesContract,

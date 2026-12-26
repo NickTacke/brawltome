@@ -249,6 +249,19 @@ describe('sittings in everyone’s matches', () => {
     expect(shown([on('b', 20, 'nix'), on('a', 10, 'kor')])).toEqual(['nix', null])
   })
 
+  test('a bot in two matches doesn’t make them one sitting', () => {
+    const againstBot = (id: string, minutesIn: number, brawlhallaId: number) =>
+      matchOf(id, afterNoon(minutesIn), [
+        playerOf(1, 1, true, { brawlhallaId: null }),
+        playerOf(2, 2, false, { brawlhallaId }),
+      ])
+
+    const sittings = sittingsOf([againstBot('b', 20, 10), againstBot('a', 10, 20)], false)
+
+    expect(idsOf(sittings)).toEqual(['b', 'a'])
+    expect(sittings[0]?.players.map((player) => player.brawlhallaId)).toEqual([10])
+  })
+
   test('a long break ends a sitting', () => {
     expect(idsOf(sittingsOf([versus('b', 200, 10, 21), versus('a', 5, 10, 22)], false))).toEqual(['b', 'a'])
   })
