@@ -2,29 +2,50 @@ import type { Clip } from '../clips/clip'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { clipOfMoment } from '../player/moment-clip'
 
-// a clip for each cell of a strip out of the moments it could show, the best first, so that no two show the same one
-// while there is another. who has the fewest to pick from picks first. cells that have to share get the very same clip
-export function clipsOfEach(story: MatchStory, choices: StoryMoment[][]): Array<Clip | null> {
-  const clips = new Map<StoryMoment, Clip | null>()
-  const picked = new Map<StoryMoment[], StoryMoment>()
+// which cell each moment is shown by, as many cells as possible with one of their own. a cell takes its best moment
+// that is free. where none is, a cell that holds one of its moments moves on to another it could show
+function seatsOf(choices: StoryMoment[][]): Map<StoryMoment, number> {
+  const seats = new Map<StoryMoment, number>()
 
-  for (const moments of choices.toSorted((left, right) => left.length - right.length)) {
-    const moment = moments.find((each) => !clips.has(each)) ?? moments[0]
+  const seat = (cell: number, asked: Set<StoryMoment>): boolean => {
+    const moments = choices[cell] ?? []
+    const free = moments.find((moment) => !seats.has(moment))
 
-    if (!moment) {
-      continue
+    if (free) {
+      seats.set(free, cell)
+
+      return true
     }
 
-    if (!clips.has(moment)) {
-      clips.set(moment, clipOfMoment(story, moment))
-    }
+    return moments.some((moment) => {
+      const holder = seats.get(moment)
 
-    picked.set(moments, moment)
+      if (holder === undefined || asked.has(moment) || !seat(holder, asked.add(moment))) {
+        return false
+      }
+
+      seats.set(moment, cell)
+
+      return true
+    })
   }
 
-  return choices.map((moments) => {
-    const moment = picked.get(moments)
+  for (const cell of choices.keys()) {
+    seat(cell, new Set())
+  }
 
-    return moment ? (clips.get(moment) ?? null) : null
+  return seats
+}
+
+// a clip for each cell of a strip out of the moments it could show, the best first, and no two the same while there is
+// another. cells that have to share a moment get the very same clip
+export function clipsOfEach(story: MatchStory, choices: StoryMoment[][]): Array<Clip | null> {
+  const seats = seatsOf(choices)
+  const clips = new Map([...seats.keys()].map((moment) => [moment, clipOfMoment(story, moment)]))
+
+  return choices.map((moments, cell) => {
+    const own = moments.find((moment) => seats.get(moment) === cell) ?? moments[0]
+
+    return own ? (clips.get(own) ?? null) : null
   })
 }

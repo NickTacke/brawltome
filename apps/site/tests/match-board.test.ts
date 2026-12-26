@@ -7,7 +7,7 @@ import { clipsOfEach } from '../src/components/match/page/overview/clips-of-each
 import type { FilmCell } from '../src/components/match/page/overview/film-cell'
 import { clipsOf, mostCells } from '../src/components/match/page/overview/film-cell'
 import type { PlayerFilms } from '../src/components/match/page/overview/films'
-import { cellsOf, litCellOf, readFilms } from '../src/components/match/page/overview/films'
+import { cellsOf, isCellLit, readFilms } from '../src/components/match/page/overview/films'
 import { momentsWonBy } from '../src/components/match/page/player/own-moments'
 import { readUsedWeapons } from '../src/components/match/page/player/used-moves'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
@@ -163,20 +163,27 @@ describe('what a part of the scoreboard shows', () => {
     }
   })
 
-  test('lets the move with the fewest moments pick first, and shares one only when it has to', () => {
+  test('gives every move its best moment that is free, and shares one only when it has to', () => {
     const { story } = matchOf('duel-a')
-    const [first, second] = momentsWonBy(story, 1)
+    const [ko, second, third] = momentsWonBy(story, 1)
 
-    if (!first || !second) {
+    if (!ko || !second || !third) {
       throw new Error('the fixture has too few openings')
     }
 
-    const [often, once, again, never] = clipsOfEach(story, [[first, second], [first], [first], []])
+    const keysOf = (...choices: Array<Array<typeof ko>>) => clipsOfEach(story, choices).map((clip) => clip?.key)
+    const [a, b, c] = [ko, second, third].map(({ key }) => `moment-${key}`)
 
-    expect(once?.key).toBe(`moment-${first.key}`)
+    // the first keeps the stock it took while the next has another to show
+    expect(keysOf([ko, second], [ko, third])).toEqual([a, c])
+    // and leaves it to one that has nothing else
+    expect(keysOf([ko, second], [ko])).toEqual([b, a])
+    expect(keysOf([ko, second], [third, second], [ko, third])).toEqual([b, c, a])
+    expect(keysOf([ko], [ko], [])).toEqual([a, a, undefined])
+
+    const [once, again] = clipsOfEach(story, [[ko], [ko]])
+
     expect(again).toBe(once ?? null)
-    expect(often?.key).toBe(`moment-${second.key}`)
-    expect(never).toBeNull()
   })
 
   test('plays the hits of one string as one clip', () => {
@@ -223,11 +230,23 @@ describe('what a part of the scoreboard shows', () => {
     expect(new Set(keys).size).toBe(2)
   })
 
-  test('lights the cell whose moment is on, and in a string the hit that landed last', () => {
-    expect(litCellOf('accuracy', 1, 0, 2)).toBe(1)
-    expect(litCellOf('string', 0, 0, 3)).toBeNull()
-    expect(litCellOf('string', 0, 2, 3)).toBe(1)
-    expect(litCellOf('string', 0, 9, 3)).toBe(2)
+  test('lights every cell whose moment is on, and in a string the hit that landed last', () => {
+    const { films } = matchOf('duel-a')
+    const [first, other] = films.get(1)?.damage[0]?.filter(({ clip }) => clip !== null) ?? []
+
+    if (!first || !other) {
+      throw new Error('the fixture has too few moves')
+    }
+
+    const cells = [first, other, { ...other, clip: first.clip }]
+
+    const litOf = (topic: 'damage' | 'string', landed: number) =>
+      [...cells.keys()].filter((index) => isCellLit(topic, cells, index, { clip: first.clip, landed }))
+
+    expect(litOf('damage', 0)).toEqual([0, 2])
+    expect(litOf('string', 0)).toEqual([])
+    expect(litOf('string', 2)).toEqual([1])
+    expect(litOf('string', 9)).toEqual([2])
   })
 
   test('is nothing for a player or a piece that is not there', () => {

@@ -21,7 +21,8 @@ export type FilmCell = {
 // more facts than this are a table
 export const mostCells = 6
 
-// the moments of a strip to play in the replay. the hits of one string share theirs
+// the moments of a strip to play in the replay. the hits of one string share theirs, and so do moves
+// that only landed together
 export function clipsOf(cells: FilmCell[]): Clip[] {
   return [...new Set(cells.flatMap(({ clip }) => clip ?? []))]
 }

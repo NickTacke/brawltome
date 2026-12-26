@@ -3,9 +3,9 @@ import { slotColour } from '../../match-styles'
 import { WeaponIcon } from '../../WeaponIcon'
 import type { CellDetail, FilmCell } from './film-cell'
 
-// which of the strip's cells has its moment on, and what pointing at one and pressing it do
+// which of the strip's cells have their moment on, and what pointing at one and pressing it do
 export type StripTurn = {
-  active: number | null
+  isLit: (index: number) => boolean
   point: (index: number | null) => void
   press: (index: number) => void
   // false for a cell with nothing to play, and for all of them before the replay is there
@@ -105,7 +105,7 @@ export function FilmStrip({ cells, slot, turn, look }: FilmStripProps) {
           type="button"
           tabIndex={-1}
           disabled={!turn.canPlay(index)}
-          data-active={turn.active === index}
+          data-active={turn.isLit(index)}
           className={`${cellLook} ${isTight ? 'px-1 py-2.5' : 'px-3.5 py-3'}`}
           onPointerEnter={(event) => {
             if (event.pointerType === 'mouse') {

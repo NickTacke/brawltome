@@ -10,7 +10,7 @@ import { FilmStrip } from './FilmStrip'
 import type { FilmCell } from './film-cell'
 import { clipsOf } from './film-cell'
 import type { FilmPart } from './films'
-import { litCellOf } from './films'
+import { isCellLit } from './films'
 import { useCellTurn } from './use-cell-turn'
 
 // whether the film has a picture: the replay is there, can be drawn, and a cell has a moment
@@ -45,7 +45,7 @@ export type FilmBodyProps = {
 // there it is the facts alone
 export function FilmBody({ slot, part, cells, replay, isShown, look, onPress, onWhole }: FilmBodyProps) {
   const hasPicture = useHasPicture(cells, replay)
-  const { active, clip, point, goOn } = useCellTurn(cells, part.topic === 'stocks' ? part.at : null)
+  const { clip, point, goOn } = useCellTurn(cells, part.topic === 'stocks' ? part.at : null)
   const film = useFilm({ clip: isShown && hasPicture ? clip : null, replay, onEnd: goOn })
   const { landed } = film
   const isWhole = film.wholeOf !== null
@@ -58,7 +58,7 @@ export function FilmBody({ slot, part, cells, replay, isShown, look, onPress, on
   }, [isWhole, onWhole])
 
   const turn: StripTurn = {
-    active: hasPicture ? litCellOf(part.topic, active, landed, cells.length) : null,
+    isLit: (index) => hasPicture && isCellLit(part.topic, cells, index, { clip, landed }),
     point,
     press: (index) => onPress(clips, Math.max(clips.indexOf(cells[index]?.clip ?? clips[0]), 0)),
     canPlay: (index) => replay !== null && (cells[index]?.clip ?? null) !== null,
