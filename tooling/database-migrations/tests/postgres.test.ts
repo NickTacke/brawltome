@@ -188,6 +188,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         await client`CREATE TABLE clans.clans (clan_id integer PRIMARY KEY)`
         await client`CREATE TABLE accounts.users (id uuid PRIMARY KEY)`
         await client`CREATE TABLE accounts.preferences (account_id uuid PRIMARY KEY)`
+        await client`CREATE TABLE players.ranked_profiles (brawlhalla_id integer PRIMARY KEY, region text)`
         await client`CREATE TABLE players.ranked_v1_pulse_state (brawlhalla_id integer PRIMARY KEY)`
         await client`CREATE TABLE players.ranked_v1_fixed_team_pulses (brawlhalla_id integer PRIMARY KEY)`
 
@@ -206,7 +207,8 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
 
         await client`
           CREATE TABLE players.ranked_rating_history (
-            brawlhalla_id integer, rating integer, games integer, history_source text, legacy_source_key text
+            id bigint, brawlhalla_id integer, rating integer, tier text, wins integer, games integer,
+            recorded_at timestamptz, history_source text, legacy_source_key text
           )
         `
 

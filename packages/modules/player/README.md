@@ -71,7 +71,9 @@ disagree. The last row of a season is a player's final standing in it. Nothing i
 and there were 240,000 changes a day in the first week of season 43, so about 13 GB a year.
 
 The profile's rating history joins these rows with `players.ranked_rating_history`, which gets a point when a profile is
-refreshed. That one also has players with fewer than 10 games, who aren't on the ladder.
+refreshed. That one also has players with fewer than 10 games, who aren't on the ladder. A refresh never says Valhallan,
+so its point keeps the one the ladder gave that season. Seasons 40 to 42 came before that: migration `players/0028` marked
+who ended them as Valhallan.
 
 ## Standings and history of a player
 
