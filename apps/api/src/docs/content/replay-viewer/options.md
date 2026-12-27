@@ -7,6 +7,7 @@
   onRetry={getAgain} // with `replay`: Try again on a failed answer
   onError={report} // something failed to load or draw
   onArtStateChange={(state) => {}} // 'loading', 'ready' or 'failed'
+  soundLibraryUrl="/sounds" // your folder with the game's sounds, for a sound button in the bar
 />
 ```
 
