@@ -220,14 +220,23 @@ const matchRecordSchema = z
   })
   .strict()
 
-// the visitor's verified player and every uploaded match they played in, whoever uploaded it
+const othersSchema = z.number().int().positive().optional()
+
+// the visitor's linked player, every uploaded match they are in, whoever uploaded it, and every match the visitor
+// uploaded, whoever played in it
 export const myMatchesSchema = z
   .object({
     player: z.object({ brawlhallaId: brawlhallaIdSchema, name: z.string().nullable() }).strict().nullable(),
     // only on the first page: it covers every match, not just the page
     record: matchRecordSchema.nullable(),
+    // only on the first page: how many matches the visitor uploaded that their player isn't in, which the record leaves
+    // out. missing when there are none, and from an older api
+    others: othersSchema,
     // only on the first page of a search: what everything it found adds up to, not just the page
-    found: matchRecordSchema.pick({ games: true, wins: true, draws: true, unranked: true }).optional(),
+    found: matchRecordSchema
+      .pick({ games: true, wins: true, draws: true, unranked: true })
+      .extend({ others: othersSchema })
+      .optional(),
     matches: z.array(matchSummarySchema),
     nextCursor: z.string().nullable(),
   })
@@ -293,7 +302,7 @@ export const replayUploadInputSchema = z.object({
 })
 
 // whether the visitor may see replays and match pages (everyone once they're open, operators before that), and
-// whether they may upload: a player verified with Steam, or an operator
+// whether they may upload: everyone who is signed in, which a site from before that asks here
 export const replayAccessSchema = z
   .object({ isOpen: z.boolean(), canSee: z.boolean(), canUpload: z.boolean() })
   .strict()
