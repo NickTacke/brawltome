@@ -100,7 +100,7 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
     const events = cues.between(step - 1, step + aheadSteps).map((cue) => eventOf(cue.name))
     const known = events.filter((event) => event !== undefined).filter((event) => !event.music)
 
-    current.files.prepare(known.flatMap(filesOf))
+    current.files.prepare('sounds', known.flatMap(filesOf))
   }
 
   // some browsers only let audio start when it is opened in the press that asked for it

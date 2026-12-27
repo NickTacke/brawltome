@@ -1,11 +1,13 @@
-// how much decoded sound is kept: a match's own sounds come to a few times this, its files as they were sent to 2 MB
+// how much decoded sound is kept, more only when what is needed next takes more, which the level's music can
 const KEPT_BYTES = 64 * 1024 * 1024
+
+export type FilesUser = 'sounds' | 'music'
 
 export type Files = {
   // the file ready to play, or nothing while it is on its way or when it failed
   ready: (file: string) => AudioBuffer | undefined
-  // gets the files, and has them decoded
-  prepare: (files: string[]) => void
+  // gets the files and has them decoded, in place of those the same user asked for before. they stay until then
+  prepare: (user: FilesUser, files: string[]) => void
   // gets the files without decoding them
   fetch: (files: string[]) => void
 }
@@ -36,6 +38,9 @@ export function createFiles({ context, urlOf, onError, fetchBytes = fetchFile }:
   const decoded = new Map<string, AudioBuffer>()
   const decoding = new Set<string>()
   const failed = new Set<string>()
+  const needed = new Map<FilesUser, Set<string>>()
+
+  const isNeeded = (file: string) => [...needed.values()].some((files) => files.has(file))
 
   const load = (file: string): Promise<ArrayBuffer> => {
     const known = fetched.get(file)
@@ -60,12 +65,14 @@ export function createFiles({ context, urlOf, onError, fetchBytes = fetchFile }:
     let total = [...decoded.values()].reduce((sum, buffer) => sum + bytesOf(buffer), 0)
 
     for (const [file, buffer] of decoded) {
-      if (total <= KEPT_BYTES || decoded.size === 1) {
+      if (total <= KEPT_BYTES) {
         return
       }
 
-      decoded.delete(file)
-      total -= bytesOf(buffer)
+      if (!isNeeded(file)) {
+        decoded.delete(file)
+        total -= bytesOf(buffer)
+      }
     }
   }
 
@@ -99,7 +106,9 @@ export function createFiles({ context, urlOf, onError, fetchBytes = fetchFile }:
 
   return {
     ready,
-    prepare: (files) => {
+    prepare: (user, files) => {
+      needed.set(user, new Set(files))
+
       for (const file of files) {
         if (!ready(file) && !decoding.has(file) && !failed.has(file)) {
           void decode(file)

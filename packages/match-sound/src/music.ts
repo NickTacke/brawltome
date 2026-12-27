@@ -51,7 +51,10 @@ export function createMusic({ context, mixer, files, play }: MusicOptions): Musi
   }
 
   const update = () => {
-    files.prepare(play.parts.map((part) => part.file))
+    files.prepare(
+      'music',
+      play.parts.map((part) => part.file),
+    )
 
     while (next && (!hasStarted || next.atSec < context.currentTime + AHEAD_SEC)) {
       const part = play.parts[next.part]
@@ -85,6 +88,7 @@ export function createMusic({ context, mixer, files, play }: MusicOptions): Musi
     const now = context.currentTime
 
     next = undefined
+    files.prepare('music', [])
     output.gain.setValueAtTime(output.gain.value, now)
     output.gain.linearRampToValueAtTime(0, now + fadeSec)
 
