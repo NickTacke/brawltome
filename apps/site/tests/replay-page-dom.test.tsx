@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -295,6 +295,26 @@ describe('the match page', () => {
 
     await pressKey('r')
     expect(watched()).toBeNull()
+  })
+
+  test('says it inside the viewer in fullscreen, and leaves that on the way back to the mark', async () => {
+    await open(match)
+    await press(openingsOf(stocksSection())[0])
+
+    const viewer = container.querySelector('.btv')
+    const leave = mock(async () => {})
+
+    Object.defineProperty(document, 'fullscreenElement', { value: viewer, configurable: true })
+    document.exitFullscreen = leave
+    await act(async () => document.dispatchEvent(new Event('fullscreenchange')))
+
+    const back = [...(viewer?.querySelectorAll('button') ?? [])].find(
+      ({ textContent }) => textContent === 'Back to stocks',
+    )
+
+    await press(back)
+    Reflect.deleteProperty(document, 'fullscreenElement')
+    expect(leave).toHaveBeenCalledTimes(1)
   })
 
   test('has nothing left to say of a review that was closed', async () => {

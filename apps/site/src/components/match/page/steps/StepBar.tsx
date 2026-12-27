@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { useRef } from 'react'
 import type { TimeStore } from '../../viewer/time-store'
 import { useFocusRelease } from '../moments/use-focus-release'
-import type { PanelStep } from '../review/ReviewPanel'
 import { CallLine } from './CallLine'
+import type { StepStart } from './StageSteps'
 import { restLabels } from './StepKeys'
 import type { StepRun } from './step-run'
 import { useRest } from './use-landed'
@@ -46,7 +46,7 @@ type StepBarProps = Omit<RunProps, 'run'> & {
   // null while no moment is watched
   run: StepRun | null
   // the review, where it can be started or gone on with from here
-  start: { said: string; advance: PanelStep } | null
+  start: StepStart | null
 }
 
 function RunParts({ run, players, time, isOnTheWay, isHalted, onPlay }: RunProps) {

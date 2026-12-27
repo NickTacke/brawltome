@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { act } from 'react'
 import { StageCall } from '../src/components/match/page/steps/StageCall'
+import { StageSteps } from '../src/components/match/page/steps/StageSteps'
 import { StepBar } from '../src/components/match/page/steps/StepBar'
 import type { StepRun } from '../src/components/match/page/steps/step-run'
+import { leaveFullscreen } from '../src/components/match/page/steps/use-fullscreen-stage'
 import type { TimeStore } from '../src/components/match/viewer/time-store'
 import { createTimeStore } from '../src/components/match/viewer/time-store'
 import { installDomRoot } from './dom'
@@ -50,6 +52,13 @@ const press = (label: string) =>
   })
 
 const playTo = (timeMs: number) => act(async () => time.set(timeMs))
+
+// the test's browser has no fullscreen of its own
+const fillScreenWith = (element: Element | null) =>
+  act(async () => {
+    Object.defineProperty(document, 'fullscreenElement', { value: element, configurable: true })
+    document.dispatchEvent(new Event('fullscreenchange'))
+  })
 
 type Shown = { isHalted?: boolean; isOnTheWay?: boolean }
 
@@ -107,10 +116,59 @@ describe('the way through a set of moments', () => {
   test('says the same over the picture, with the key that does it', async () => {
     const playing = { players: [], time, isOnTheWay: false, isHalted: true, onPlay: say('play') }
 
-    await act(async () => page.root.render(<StageCall run={run} {...playing} />))
+    await act(async () => page.root.render(<StageCall run={run} isFullscreen={false} {...playing} />))
     await playTo(1000)
 
     expect(page.container.textContent).toContain('Stock 21/3')
     expect(labels()).toEqual(['PreviousP', 'Play stringSpace', 'NextN', 'CloseEsc'])
+  })
+
+  test('moves into the viewer in fullscreen, where the review can be started too', async () => {
+    const advance = { label: 'Start review', keyName: null, go: say('start') }
+    const start = { said: '7 moments', advance }
+    const playing = { players: [], time, isOnTheWay: false, isHalted: true, onPlay: say('play') }
+    const stage = document.createElement('div')
+    const viewer = document.createElement('div')
+
+    const show = (of: StepRun | null) =>
+      act(async () =>
+        page.root.render(<StageSteps stageRef={{ current: stage }} run={of} start={start} {...playing} />),
+      )
+
+    stage.append(viewer)
+
+    await show(null)
+    expect(page.container.textContent).toBe('')
+
+    await fillScreenWith(viewer)
+    expect(viewer.textContent).toBe('7 momentsStart review')
+    viewer.querySelector('button')?.click()
+    expect(pressed).toEqual(['start'])
+
+    // the browser has Escape for itself there
+    await show(run)
+    expect(viewer.textContent).toContain('Close')
+    expect(viewer.textContent).not.toContain('Esc')
+
+    await fillScreenWith(null)
+    expect(viewer.textContent).toBe('')
+    expect(labels()).toContain('CloseEsc')
+  })
+
+  test('leaves fullscreen before going back to the page', async () => {
+    const happened: string[] = []
+
+    leaveFullscreen(() => happened.push('back'))
+    expect(happened).toEqual(['back'])
+
+    await fillScreenWith(page.container)
+
+    document.exitFullscreen = async () => {
+      happened.push('out')
+    }
+
+    leaveFullscreen(() => happened.push('back'))
+    await fillScreenWith(null)
+    expect(happened).toEqual(['back', 'out', 'back'])
   })
 })

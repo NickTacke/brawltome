@@ -113,7 +113,7 @@ before it: the first hit of an opening, and for a KO the one that took the stock
 halts just before the KO, while the player is still drawn. Play goes on from there. A mark that is one of a set
 (`ClipSet`) lets the replay step through the others.
 
-What is being watched stands on the picture (`steps/StageCall.tsx`): its set and place in it, what the hit player did,
+What is being watched stands on the picture (`steps/StageSteps.tsx`): its set and place in it, what the hit player did,
 the string that fills in as it lands, and the buttons to go back, watch again, go on and leave, each in the same
 place from one moment to the next. While the replay stands on a hit with more to come, the button
 to watch again plays the rest instead: "Play string", then "Play KO" (`moments/rest.ts`). A string that is played on
@@ -125,6 +125,10 @@ work the same.
 It only ever says what was asked for last (`watched` in `moments/use-moment-drive.ts`, read in `steps/read-watched.ts`),
 and nothing once the replay was moved by hand or while a clip is picked. The keys go through the same set. Whatever is
 played from further down takes the page back to the replay first. A phone held sideways has it on the picture too.
+
+Fullscreen shows nothing of the page but the viewer, so what stands on the picture moves into it there, on any screen
+(`steps/use-fullscreen-stage.ts`), with the button that starts the review, which the page has beside the replay or at
+its foot. The way back to a mark leaves fullscreen first.
 
 A KO belongs to the opening whose last hit sent the player out, also when the insights credit none because the way to the
 blast line took a while. So every hit is in the list once, and only falls and KOs by a teammate stand there without an
