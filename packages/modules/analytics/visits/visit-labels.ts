@@ -5,27 +5,37 @@ type AnalyticsRoute = (typeof analyticsRoutes)[number]
 type AnalyticsDevice = (typeof analyticsDevices)[number]
 type ViewportBucket = '<640' | '640-1024' | '1024-1440' | '>1440'
 
-const routesWithId: ReadonlyArray<[RegExp, AnalyticsRoute]> = [
-  [/^\/player\/\d+$/, '/player/[id]'],
-  [/^\/guild\/\d+$/, '/guild/[id]'],
-  [/^\/clan\/\d+$/, '/clan/[id]'],
-]
+type RouteWithId = Extract<AnalyticsRoute, `${string}[id]`>
+
+// a record, so a label without its pattern doesn't build
+const routesWithId: Record<RouteWithId, RegExp> = {
+  '/player/[id]': /^\/player\/\d+$/,
+  '/guild/[id]': /^\/guild\/\d+$/,
+  '/clan/[id]': /^\/clan\/\d+$/,
+  '/match/[id]': /^\/match\/[\da-f-]{36}$/i,
+}
+
+function hasId(route: AnalyticsRoute): route is RouteWithId {
+  return route.endsWith('[id]')
+}
+
+function routeWithIdOf(path: string): RouteWithId | undefined {
+  return analyticsRoutes.filter(hasId).find((route) => routesWithId[route].test(path))
+}
 
 function isAnalyticsRoute(path: string): path is AnalyticsRoute {
   return analyticsRoutes.some((route) => route === path)
 }
 
-// so player ids never become metric labels
+// so ids never become metric labels
 export function routeOf(path: string): AnalyticsRoute {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path
 
-  if (isAnalyticsRoute(trimmed) && !trimmed.includes('[')) {
+  if (isAnalyticsRoute(trimmed) && !hasId(trimmed)) {
     return trimmed
   }
 
-  const match = routesWithId.find(([pattern]) => pattern.test(trimmed))
-
-  return match ? match[1] : 'other'
+  return routeWithIdOf(trimmed) ?? 'other'
 }
 
 export function deviceOf(viewportWidth: number): AnalyticsDevice {

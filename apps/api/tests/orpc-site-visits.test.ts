@@ -115,6 +115,20 @@ describe('site visit procedure', () => {
     expect(routes).toEqual(['/guild/[id]', '/leaderboard', '/leaderboard/guilds', '/terms'])
   })
 
+  test('counts every match page as one route, without its id', async () => {
+    const harness = createHarness()
+    const matchId = '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f'
+
+    for (const path of [`/match/${matchId}`, `/match/${matchId}/`, '/matches', '/match/made-up']) {
+      await harness.send(siteHeaders, { ...visit, path })
+    }
+
+    const logs = await harness.pageviewLogs()
+
+    expect(logs.map((log) => log.attributes?.route)).toEqual(['/match/[id]', '/match/[id]', '/matches', 'other'])
+    expect(JSON.stringify(logs)).not.toContain(matchId)
+  })
+
   test('the same visitor gets the same key on every page', async () => {
     const harness = createHarness()
 
