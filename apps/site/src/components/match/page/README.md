@@ -98,8 +98,8 @@ at shows in the replay's corner, and over the line for the moment pointed at. Po
 what and at how much damage in a line of words over it, with no picture: the replay is right above, and a press plays it
 there.
 A finger's tap on or near a face plays that KO too (`timeline/ko-tap.ts`), as a face that moved on for its neighbour
-stands seconds after its moment. A tap further off goes to its spot on the line, and a drag always moves through the
-match.
+stands seconds after its moment. A tap further off goes to its spot on the line, and a drag on the line moves through the
+match. On a phone that drag can start on a face too, where a wider line has faces large enough to be pressed themselves.
 
 Moves are written as players write them, such as `dAir` and `nLight` (`replay/cast-code.ts`), and a gadget by what it
 is. A greatsword string is written as the light attacks that were pressed for it.

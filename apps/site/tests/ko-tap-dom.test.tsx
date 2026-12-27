@@ -70,9 +70,9 @@ function line(): Element {
   return slider
 }
 
-function touch(type: string, clientX: number, pointerType = 'touch'): void {
+function touch(type: string, clientX: number, pointerType = 'touch', pointerId = 1): void {
   act(() => {
-    line().dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, pointerType, clientX }))
+    line().dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, button: 0, pointerType, clientX }))
   })
 }
 
@@ -126,6 +126,30 @@ describe('a finger on the seek line', () => {
     touch('pointerup', 100)
 
     expect(calls).toEqual([])
+  })
+
+  test('is the only one that counts while it is down', () => {
+    mount()
+    touch('pointerdown', 300)
+    touch('pointerdown', 100, 'touch', 2)
+    touch('pointermove', 105, 'touch', 2)
+    touch('pointerup', 105, 'touch', 2)
+    touch('pointermove', 250)
+    touch('pointerup', 250)
+
+    expect(calls).toEqual(['seek 300', 'seek 250'])
+  })
+
+  test('still taps its face after a second finger touched the line', () => {
+    mount()
+    touch('pointerdown', 100)
+    touch('pointerdown', 300, 'touch', 2)
+    touch('pointerup', 300, 'touch', 2)
+    touch('pointermove', 102)
+    touch('pointerup', 102)
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toStartWith('play face 0')
   })
 
   test('goes to the spot while no KO can be played yet', () => {
