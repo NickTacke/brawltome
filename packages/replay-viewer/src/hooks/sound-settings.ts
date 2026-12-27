@@ -4,10 +4,10 @@ import { useSyncExternalStore } from 'react'
 // kept for the next visit, for every match on the page's site
 const STORAGE_KEY = 'btv-sound'
 
-export const defaultSound: SoundSettings = { isOn: true, volume: 0.7, hasMusic: true, musicVolume: 1 }
+export const defaultSound: SoundSettings = { isOn: true, volume: 0.5, hasMusic: true, musicVolume: 0.3 }
 
 // dragging the volume to nothing mutes it at almost nothing, and unmuting has to be heard
-const LOWEST_UNMUTED = 0.2
+const LOWEST_UNMUTED = 0.3
 
 // where the volume's slider stands, at nothing while it is muted
 export function percentOf({ isOn, volume }: SoundSettings): number {

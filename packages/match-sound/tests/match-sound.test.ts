@@ -328,6 +328,24 @@ describe('createMatchSound', () => {
     expect(sound.levels()).toEqual({ sound: 1, music: 1 })
   })
 
+  test("leaves the game's mix quieter than it is, also at full volume", async () => {
+    await open(on, 90)
+    playThrough(91, 100)
+
+    const [context] = audio.contexts
+
+    expect(context?.destination.height()).toBe(0.5)
+
+    sound.set({ ...on, volume: 0.5 })
+    expect(context?.destination.height()).toBe(0.125)
+  })
+
+  test('opens at the volume it was given', async () => {
+    await open({ ...on, volume: 0.5 }, 90)
+    playThrough(91, 100)
+    expect(audio.contexts[0]?.destination.height()).toBe(0.125)
+  })
+
   test('tells of a sound without music', async () => {
     await open(on, 90)
     expect(sound.levels()).toEqual({ sound: 0, music: 0 })

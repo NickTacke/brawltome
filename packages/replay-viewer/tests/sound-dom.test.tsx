@@ -208,8 +208,8 @@ const soundBar = () => container.querySelector('.btv-sound .btv-sound-bar')
 test('goes to where a mouse presses and along with it', () => {
   render()
   press('.btv-sound .btv-menu-button')
-  pointer(soundBar(), 'pointerdown', { pointerType: 'mouse', clientX: 320 })
-  expect(kept()).toMatchObject({ volume: 0.5 })
+  pointer(soundBar(), 'pointerdown', { pointerType: 'mouse', clientX: 480 })
+  expect(kept()).toMatchObject({ volume: 0.75 })
 
   pointer(soundBar(), 'pointermove', { pointerType: 'mouse', clientX: 160 })
   expect(kept()).toMatchObject({ volume: 0.25 })
@@ -294,10 +294,10 @@ test('shows in its bars how loud it is', async () => {
 test('takes a tap of a finger', () => {
   render()
   press('.btv-sound .btv-menu-button')
-  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 320 })
-  pointer(soundBar(), 'pointerup', { pointerType: 'touch', clientX: 320 })
+  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 160 })
+  pointer(soundBar(), 'pointerup', { pointerType: 'touch', clientX: 160 })
 
-  expect(kept()).toMatchObject({ volume: 0.5 })
+  expect(kept()).toMatchObject({ volume: 0.25 })
 })
 
 test('has its bars in the view menu too, for a bar without room', () => {
@@ -354,6 +354,11 @@ test('asks for nothing on a server-rendered page whose visitor muted it', async 
   expect(asked).toEqual([])
 })
 
+test('starts with the music below the sound', () => {
+  expect(percentOf(defaultSound)).toBe(50)
+  expect(musicPercentOf(defaultSound)).toBe(30)
+})
+
 test('has a volume of its own for the music, none of it at nothing', () => {
   const quieter = musicAtPercent(defaultSound, 40)
 
@@ -363,7 +368,7 @@ test('has a volume of its own for the music, none of it at nothing', () => {
 
   const dragged = musicAtPercent(musicAtPercent(quieter, 1), 0)
 
-  expect(musicToggled(dragged)).toMatchObject({ hasMusic: true, musicVolume: 0.2 })
+  expect(musicToggled(dragged)).toMatchObject({ hasMusic: true, musicVolume: 0.3 })
 })
 
 test('mutes at no volume, and is heard again when it is unmuted', () => {
@@ -371,7 +376,7 @@ test('mutes at no volume, and is heard again when it is unmuted', () => {
 
   expect(muted.isOn).toBe(false)
   expect(percentOf(muted)).toBe(0)
-  expect(muteToggled(muted)).toMatchObject({ isOn: true, volume: 0.2 })
+  expect(muteToggled(muted)).toMatchObject({ isOn: true, volume: 0.3 })
   expect(muteToggled(muteToggled(defaultSound))).toEqual(defaultSound)
   expect(atPercent({ ...defaultSound, isOn: false }, 60)).toMatchObject({ isOn: true, volume: 0.6 })
 })

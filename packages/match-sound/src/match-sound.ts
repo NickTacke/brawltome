@@ -62,6 +62,8 @@ const REST_AFTER_END_MS = 8000
 const PRESSES = ['click', 'keydown'] as const
 // people hear loudness by its power, so half the slider is a quarter of the height
 const loudnessOf = (volume: number) => volume ** 2
+// 6 dB down, as the hits stand far out of the game's mix. every volume is quieter by it, the full one too
+const MIX_HEIGHT = 0.5
 
 // closing the audio fails what it was still asked for, which nobody needs to hear of
 const ignoreClosed = () => undefined
@@ -190,7 +192,7 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
       }
 
       const opened = openContext()
-      const output = new GainNode(opened, { gain: loudnessOf(settings.volume) })
+      const output = new GainNode(opened, { gain: MIX_HEIGHT * loudnessOf(settings.volume) })
       const urlOf = (file: string) => `${options.libraryUrl}/files/${file}`
 
       const mixed = new GainNode(opened)
@@ -461,7 +463,7 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
     }
 
     if (library && context) {
-      library.output.gain.setTargetAtTime(loudnessOf(next.volume), context.currentTime, 0.02)
+      library.output.gain.setTargetAtTime(MIX_HEIGHT * loudnessOf(next.volume), context.currentTime, 0.02)
       library.music.output.gain.setTargetAtTime(loudnessOf(next.musicVolume), context.currentTime, 0.02)
     }
 
