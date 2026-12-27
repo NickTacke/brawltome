@@ -272,7 +272,7 @@ async function keepLine(
   // art hangs on the match, and `isHidden` keeps it off every page. settling the uploads turns away anyone who didn't
   // play in a private one
   if (stored.isMatch || owners.size > 0 || isRequested) {
-    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
+    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners, isRequested })
     await markCompleted(transaction, job.id)
 
     return 'match'
@@ -302,12 +302,15 @@ async function keepAsMatch(
     stored: StoredLine
     uploads: WaitingUpload[]
     owners: Set<string>
+    isRequested: boolean
   },
 ): Promise<void> {
   const { job, line, stored } = kept
   const isUploaded = kept.owners.size > 0
+  // a new build reading every match again isn't somebody sending the file, unless somebody waits on this parse
+  const isKeptLonger = job.kind !== 'reparse' || kept.isRequested || isUploaded
 
-  await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey }, job, line)
+  await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey, isKeptLonger }, job, line)
   await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
 
   if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
@@ -349,15 +352,13 @@ async function markCompleted(transaction: TransactionSql, jobId: string): Promis
 
 async function writeMatch(
   transaction: TransactionSql,
-  stored: { matchId: string; timelineKey: string },
+  stored: { matchId: string; timelineKey: string; isKeptLonger: boolean },
   job: LiveJob,
   line: PlayedLine,
 ): Promise<void> {
-  const { matchId, timelineKey: key } = stored
+  const { matchId, timelineKey: key, isKeptLonger } = stored
   const match = line.match
   const reliability = line.reliability
-  // a new build reading every match again isn't somebody sending the file, so it keeps the match no longer
-  const isReread = job.kind === 'reparse'
 
   await transaction`
     INSERT INTO replays.matches (id, digest, candidate_key, patch, format, build, map_id, map_name, mode_name, queue,
@@ -375,8 +376,8 @@ async function writeMatch(
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
       has_timeline = excluded.has_timeline, insights_key = NULL, best_string_tried_at = NULL,
-      kept_until = CASE WHEN ${isReread}::boolean THEN replays.matches.kept_until
-        ELSE greatest(replays.matches.kept_until, excluded.kept_until) END
+      kept_until = CASE WHEN ${isKeptLonger}::boolean THEN greatest(replays.matches.kept_until, excluded.kept_until)
+        ELSE replays.matches.kept_until END
   `
 
   const bestStrings = await takeOutPlayers(transaction, matchId)
