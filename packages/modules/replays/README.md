@@ -216,13 +216,27 @@ DATABASE_URL=... bun run replay-build --build <build> --reread incomplete
 
 The build is the name of its folder on the replay VM, such as `main-ac171e9-pgo`. `incomplete` reads the matches without
 a timeline and those that failed a check, `none` reads nothing, and `all` is what a build does that nobody registered.
-Skipped matches keep the line of their old build until a later build reads every match.
+Skipped matches keep the line of their old build until a later build reads every match, or until they are queued by
+hand.
 
 Registering a build again changes its scope until the worker first reports it. After that it is refused, also when the
 worker went back to an older build in between: what a build reads again is settled once. A misspelt build registers too,
 so compare it with the newest build the command prints.
 
-In production the command runs in an api container:
+To have the build the worker runs read the skipped matches after all, such as for a build registered `incomplete` or
+`none` that turned out to change more than expected, queue every match the newest build the worker reported didn't read:
+
+```bash
+DATABASE_URL=... bun run replay-build --reread-behind --dry-run
+DATABASE_URL=... bun run replay-build --reread-behind
+```
+
+It takes each match whose file and line are kept, as a build registered `all` does, and leaves alone one a job already
+waits for. It prints that build and how many it queued, and `--dry-run` only how many it would. Run again, it queues
+nothing new. Before the worker reported any build it refuses. The newest build is the one the worker first reported
+last, also when it has gone back to an older one since.
+
+In production the command runs in an api container, `--reread-behind` too:
 
 ```bash
 docker exec <api container> sh -c \
