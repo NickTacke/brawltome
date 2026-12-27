@@ -46,7 +46,8 @@ export function BarPlayer({ player: { slot, player }, isPicked, isOwn, hasNameOn
       />
       <span className={`min-w-0 items-baseline gap-1.5 ${hasNameOnPhone ? 'flex' : 'hidden sm:flex'}`}>
         <span className={`truncate ${look.name}`}>{player.name}</span>
-        {isOwn ? <span className="text-xs font-semibold text-soft">you</span> : null}
+        {/* a phone needs the room for the name */}
+        {isOwn ? <span className="text-xs font-semibold text-soft max-sm:hidden">you</span> : null}
       </span>
     </button>
   )

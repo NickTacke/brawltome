@@ -166,7 +166,7 @@ being opened, stays, and what they pick themselves always stays.
 The bar over the sections (`stats/PlayerBar.tsx`) picks the player and stays at the top of the window while they
 pass. It is one line, 3.75rem high in every match and at every width, as what sticks under it counts on that; what
 doesn't fit is cut, never wrapped. Every player is a button with their picture in its frame and their name, the
-visitor's own with a quiet "you". On a phone with more than two players the others only have their picture, 44px to
+visitor's own with a quiet "you" where there is room. On a phone with more than two players the others only have their picture, 44px to
 touch, and with more than four the picked one too. The picked player leads as the title of all below, larger, followed
 by "with" their side and "vs" the others, and the keyboard goes with a player who is pressed to the front
 (`stats/bar/BarLead.tsx`). The review keeps its own small switch for the same pick.
