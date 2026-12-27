@@ -203,6 +203,49 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(await claimedDigests(2)).toEqual([older, newest])
   })
 
+  test('claims at the same moment each take another re-parse, until none is left', async () => {
+    const claimsAtOnce = 4
+    const roundCount = 10
+    const queued = []
+
+    // two short, so the last round's four claims find two jobs
+    for (let hour = 0; hour < roundCount * claimsAtOnce - 2; hour++) {
+      queued.push(await queueReparse({ listedAt: new Date(Date.UTC(2026, 11, 1, hour)).toISOString() }))
+    }
+
+    const rounds = []
+
+    // each round is another chance for two claims to meet on one job
+    for (let round = 0; round < roundCount; round++) {
+      const claims = await Promise.all(Array.from({ length: claimsAtOnce }, () => claimJob(deps, report)))
+
+      rounds.push(claims.map((job) => job?.digest))
+    }
+
+    const lastRound = rounds.at(-1) ?? []
+    const taken = rounds.flat().filter((digest) => digest !== undefined)
+
+    expect(rounds.slice(0, -1).flat()).not.toContain(undefined)
+    expect(lastRound.filter((digest) => digest === undefined)).toHaveLength(2)
+    expect(taken.toSorted()).toEqual(queued.toSorted())
+  })
+
+  test('a claim passes over a re-parse another claim is taking', async () => {
+    const taking = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
+    const next = await queueReparse({ listedAt: '2026-12-10T12:00:00Z' })
+
+    const claimed = await database.sql.begin(async (transaction) => {
+      await transaction`SELECT 1 FROM replays.jobs WHERE digest = ${taking} FOR UPDATE`
+
+      // a claim that waits for this lock goes on only once the transaction ends
+      const waited = Bun.sleep(2000).then(() => null)
+
+      return Promise.race([claimJob(deps, report), waited])
+    })
+
+    expect(claimed?.digest).toBe(next)
+  })
+
   test('a busy patch’s re-parse stays queued, also when its match was uploaded', async () => {
     const busy = { ...report, busyPatches: ['10.09'] }
     const uploader = await playerAccount(1001)
