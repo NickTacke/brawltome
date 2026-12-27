@@ -220,7 +220,7 @@ export interface paths {
         head?: never;
         /**
          * Hide or show a replay
-         * @description `private` takes the match off BrawlTome, `public` puts it back. A custom room is only there once one of its players uploads it, whatever you set. Works for any replay you ever sent, and doesn't count as an upload.
+         * @description `private` takes the match off BrawlTome, `public` puts it back. A custom room is only there once somebody uploads it, whatever you set. Works for any replay you ever sent, and doesn't count as an upload.
          */
         patch: operations["replays.setVisibility"];
         trace?: never;
