@@ -20,11 +20,11 @@ function playClip({ key }: Clip): void {
   calls.push(`play ${key}`)
 }
 
-function Mark() {
+function Mark({ id = 'mark' }: { id?: string }) {
   const mark = useClipMarks('float')
 
   return (
-    <button type="button" id="mark" {...mark(clips)}>
+    <button type="button" id={id} {...mark(clips)}>
       mark
     </button>
   )
@@ -40,6 +40,7 @@ function Page() {
         <button type="button" className="btv-play">
           play
         </button>
+        <Mark id="ko" />
       </div>
       {wayBack.title === null ? null : (
         <button type="button" id="back" onClick={wayBack.goBack}>
@@ -171,6 +172,24 @@ describe('a pressed mark', () => {
     show(1)
     expect(calls).toEqual(['scroll to 0', 'play nAir'])
     expect(box.querySelector('#back')).not.toBeNull()
+  })
+
+  test('at the replay itself brings up a replay that is mostly off the screen', () => {
+    const stage = box.querySelector('.btv-play')?.parentElement
+
+    spyOn(stage as HTMLElement, 'getBoundingClientRect').mockReturnValue({
+      top: -300,
+      bottom: 200,
+      height: 500,
+    } as DOMRect)
+
+    show(0.4)
+    press('#ko')
+    expect(calls).toEqual(['scroll to 0'])
+
+    show(1)
+    expect(calls).toEqual(['scroll to 0', 'play nAir'])
+    expect(box.querySelector('#back')).toBeNull()
   })
 
   test('is watched again as itself, wherever the replay has got to', () => {

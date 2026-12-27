@@ -53,7 +53,8 @@ export function useClipPlayback({ stageRef, viewer, playClip, onLeave }: ClipPla
 
   const playAtTop = (clips: Clip[], index: number, mark: HTMLElement, isByKey: boolean) => {
     const clip = clips[index]
-    // a mark on the timeline is at the replay already, so there is no way back from it
+    // a mark on the timeline is at the replay already, so there is no way back from it. most of the replay can still be
+    // off the screen there
     const isAtReplay = stageRef.current?.contains(mark) ?? false
 
     if (isAtReplay) {
@@ -64,7 +65,12 @@ export function useClipPlayback({ stageRef, viewer, playClip, onLeave }: ClipPla
 
     if (clip) {
       setPressed({ clips, index })
-      whenSeen(() => playClip(clip, isAtReplay ? null : 'set'))
+
+      if (isAtReplay) {
+        bringUp(() => playClip(clip, null))
+      } else {
+        whenSeen(() => playClip(clip, 'set'))
+      }
     }
 
     if (isByKey) {
