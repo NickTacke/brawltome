@@ -183,7 +183,9 @@ test('on a narrow stage the upper edge of every button in the bar is left to the
     expect(clipped).toContain(button)
   }
 
+  // the groups let a press through to the line, and the buttons in them still take theirs
   expect(VIEWER_CSS).toContain('is(.btv-skips, .btv-bar-end, .btv-menu) { pointer-events: none; }')
+  expect(VIEWER_CSS).toContain('is(.btv-skips, .btv-bar-end, .btv-menu) > :not(.btv-menu) { pointer-events: auto; }')
 })
 
 describe('late errors', () => {
