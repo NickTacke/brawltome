@@ -23,7 +23,7 @@ import { BarNote } from './StageNote'
 import type { TrackMarkers } from './Track'
 import { Track } from './Track'
 import { TrackStretch } from './TrackStretch'
-import type { PageOverlay } from './ViewMenu'
+import type { DrawCamera, DrawSample, PageOverlay } from './ViewMenu'
 import { ViewMenu } from './ViewMenu'
 
 // game: the game's own camera, as a player saw the match. stage: the whole level at once
@@ -75,6 +75,8 @@ type ControlsProps = {
   // the match's strings and KOs, for a clip to start from
   moments: FightMoment[]
   drawMoment: DrawMoment
+  drawSample: DrawSample
+  drawCamera: DrawCamera
   replayFile?: ReplayFile
   momentLink?: MomentLink
   // what isn't there yet, said beside the time
@@ -165,6 +167,11 @@ export function Controls(props: ControlsProps) {
         {props.sound ? <SoundMenu sound={props.sound} /> : null}
         <SpeedMenu playback={playback} />
         <ViewMenu
+          match={props.match}
+          knockouts={props.knockouts}
+          moments={moments}
+          drawSample={props.drawSample}
+          drawCamera={props.drawCamera}
           overlayNames={availableOverlays(props.match, props.art)}
           playback={playback}
           camera={props.camera}
@@ -172,6 +179,7 @@ export function Controls(props: ControlsProps) {
           overlays={props.overlays}
           onOverlaysChange={props.onOverlaysChange}
           pageOverlay={props.pageOverlay}
+          sound={props.sound}
         />
         {saving ? null : <SaveMenu videos={videos} file={props.replayFile} link={link} />}
         <FullscreenButton fullscreen={props.fullscreen} />

@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { useLatest } from '../hooks/use-latest'
 
-// art that is still on its way is asked for again this often, and given up on after this many times
+// art that is still on its way is asked for again this often, and less often once it took this many times
 const againMs = 200
-const mostTries = 50
+const quickTries = 50
+const laterMs = 1000
 
 // as large as it shows on a sharp screen
-const widthPx = 400
-const heightPx = 225
+const largeSize = { width: 400, height: 225 }
 
-// a still of the match in the save menu, drawn once its art is there
-export function MomentPicture({ draw }: { draw: (canvas: HTMLCanvasElement) => boolean }) {
+type MomentPictureProps = { draw: (canvas: HTMLCanvasElement) => boolean; size?: { width: number; height: number } }
+
+// a still of the match in a menu, drawn once its art is there
+export function MomentPicture({ draw, size = largeSize }: MomentPictureProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawRef = useLatest(draw)
 
@@ -20,15 +22,16 @@ export function MomentPicture({ draw }: { draw: (canvas: HTMLCanvasElement) => b
     const attempt = (tries: number) => {
       const canvas = canvasRef.current
 
-      if (canvas && !drawRef.current(canvas) && tries < mostTries) {
-        timer = setTimeout(() => attempt(tries + 1), againMs)
+      if (canvas && !drawRef.current(canvas)) {
+        timer = setTimeout(() => attempt(tries + 1), tries < quickTries ? againMs : laterMs)
       }
     }
 
-    attempt(1)
+    // after the menu itself, as many pictures take longer than a frame
+    timer = setTimeout(() => attempt(1))
 
     return () => clearTimeout(timer)
   }, [drawRef])
 
-  return <canvas ref={canvasRef} className="btv-save-picture" width={widthPx} height={heightPx} aria-hidden="true" />
+  return <canvas ref={canvasRef} className="btv-save-picture" {...size} aria-hidden="true" />
 }

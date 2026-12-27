@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 // kept for the next visit, for every match on the page's site
 const STORAGE_KEY = 'btv-sound'
 
-export const defaultSound: SoundSettings = { isOn: true, hasMusic: true, volume: 0.7 }
+export const defaultSound: SoundSettings = { isOn: true, volume: 0.7, hasMusic: true, musicVolume: 1 }
 
 // dragging the volume to nothing mutes it at almost nothing, and unmuting has to be heard
 const LOWEST_UNMUTED = 0.2
@@ -16,6 +16,20 @@ export function percentOf({ isOn, volume }: SoundSettings): number {
 
 export function atPercent(settings: SoundSettings, percent: number): SoundSettings {
   return percent === 0 ? { ...settings, isOn: false } : { ...settings, isOn: true, volume: percent / 100 }
+}
+
+export function musicPercentOf({ hasMusic, musicVolume }: SoundSettings): number {
+  return hasMusic ? Math.round(musicVolume * 100) : 0
+}
+
+export function musicAtPercent(settings: SoundSettings, percent: number): SoundSettings {
+  return percent === 0 ? { ...settings, hasMusic: false } : { ...settings, hasMusic: true, musicVolume: percent / 100 }
+}
+
+export function musicToggled(settings: SoundSettings): SoundSettings {
+  return settings.hasMusic
+    ? { ...settings, hasMusic: false }
+    : { ...settings, hasMusic: true, musicVolume: Math.max(settings.musicVolume, LOWEST_UNMUTED) }
 }
 
 export function muteToggled(settings: SoundSettings): SoundSettings {
@@ -33,7 +47,9 @@ function isSettings(value: unknown): value is SoundSettings {
     'hasMusic' in value &&
     typeof value.hasMusic === 'boolean' &&
     'volume' in value &&
-    typeof value.volume === 'number'
+    typeof value.volume === 'number' &&
+    'musicVolume' in value &&
+    typeof value.musicVolume === 'number'
   )
 }
 
@@ -50,7 +66,8 @@ function readKept(): SoundSettings {
 let current: SoundSettings | undefined
 const listeners = new Set<() => void>()
 
-function currentSettings(): SoundSettings {
+// currentSettings is what the visitor chose, which only a browser knows
+export function currentSettings(): SoundSettings {
   current ??= readKept()
 
   return current

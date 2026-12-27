@@ -16,6 +16,7 @@ import {
   reportError,
   sidekicksFor,
   stockPaths,
+  wholeStageView,
   withPlayers,
 } from '@brawltome/match-drawing'
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
@@ -27,6 +28,7 @@ import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import type { Skip } from '../hooks/skips'
 import { ownSkip } from '../hooks/skips'
+import { muteToggled } from '../hooks/sound-settings'
 import { useCanvasSize } from '../hooks/use-canvas-size'
 import { useClipEscape } from '../hooks/use-clip-escape'
 import { useClipPlayback } from '../hooks/use-clip-playback'
@@ -64,7 +66,7 @@ import type { StageNoteContent } from '../ui/StageNote'
 import { StageNote } from '../ui/StageNote'
 import { StartButton } from '../ui/StartButton'
 import { ViewerShell } from '../ui/ViewerShell'
-import type { PageOverlay } from '../ui/ViewMenu'
+import type { DrawCamera, DrawSample, PageOverlay } from '../ui/ViewMenu'
 import { closeUpOf } from '../video/close-up'
 import { fightMomentsOf } from '../video/moments'
 import type { Stretch } from '../video/stretch'
@@ -205,6 +207,8 @@ type KeyContext = {
   skip: Skip
   toggleCamera: () => void
   toggleFullscreen: () => void
+  // none for a match without sound
+  toggleMute: (() => void) | undefined
 }
 
 function runKeyAction(action: KeyAction, context: KeyContext): void {
@@ -259,6 +263,12 @@ function runKeyAction(action: KeyAction, context: KeyContext): void {
       return
     }
 
+    case 'mute': {
+      context.toggleMute?.()
+
+      return
+    }
+
     case 'knockout': {
       context.skip.onSkip(action.direction)
     }
@@ -292,6 +302,36 @@ function useViewState(props: ViewOptions) {
   )
 
   return { camera, setCamera, overlays, setOverlays }
+}
+
+// what a menu's picture shows in place of what is switched on
+type SampledOverlays = Pick<ShownOverlays, 'overlays' | 'paths' | 'drawOverlay'>
+
+// a still can't shake, so it shows the picture twice, as a shake looks to the eye
+function drawShaken(canvas: HTMLCanvasElement): void {
+  const ctx = canvas.getContext('2d')
+
+  if (ctx) {
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.globalAlpha = 0.5
+    ctx.drawImage(canvas, canvas.width * 0.045, canvas.height * -0.04)
+    ctx.restore()
+  }
+}
+
+// what a page draws is sized by how large its canvas shows, too large for a tile. off the page all of its pixels count
+function drawnOffPage(canvas: HTMLCanvasElement, draw: (canvas: HTMLCanvasElement) => boolean): boolean {
+  const copy = document.createElement('canvas')
+
+  copy.width = canvas.width
+  copy.height = canvas.height
+
+  const isWhole = draw(copy)
+
+  canvas.getContext('2d')?.drawImage(copy, 0, 0)
+
+  return isWhole
 }
 
 function usePageOverlay({ drawOverlay, overlaySwitch }: ViewOptions): PageOverlay | undefined {
@@ -526,7 +566,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     return stageFontRef.current ?? undefined
   }
 
-  const stillRef = useLatest((canvas: HTMLCanvasElement, options: StillOptions) => {
+  const stillRef = useLatest((canvas: HTMLCanvasElement, options: StillOptions, sampled?: SampledOverlays) => {
     const cameraView = cameraTrack.at(options.step) ?? match.bounds
     const onError = (error: Error) => reportError(props.onError, error)
 
@@ -542,9 +582,13 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       paths,
       trailSteps,
       drawOverlay,
-      sidekicks: overlays.sidekicks ? sidekicksFor(match, cameraTrack, overlays.stage) : undefined,
+      sidekicks:
+        overlays.sidekicks || sampled?.overlays.sidekicks
+          ? sidekicksFor(match, cameraTrack, overlays.stage)
+          : undefined,
       isShaking: overlays.shake && options.isMoving === true && !prefersStill(),
       fontFamily: stageFont(),
+      ...sampled,
     }
 
     const isWhole = drawStill(canvas, { match, art, cameraView, onError, shown: over }, options)
@@ -612,6 +656,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       skip,
       toggleCamera: () => setCamera(camera === 'game' ? 'stage' : 'game'),
       toggleFullscreen: fullscreen.toggle,
+      toggleMute: sound && (() => sound.onChange(muteToggled(sound.settings))),
     })
   })
 
@@ -639,6 +684,44 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const drawMoment = (canvas: HTMLCanvasElement, step: number, slots: number[] = []) =>
     stillRef.current(canvas, { step, view: closeUpOf(match, slots, step, canvas.width / canvas.height) })
 
+  // what stands in for the art is drawn over once the art is there
+  const isFinalArt = !shown.isStandIn || artState !== 'loading'
+
+  // a picture of the match with nothing but one overlay on it, for the menu that switches it
+  const drawSample: DrawSample = (canvas, name, { step, slots, room }) => {
+    const isPages = name === 'page'
+
+    const sampled: SampledOverlays = {
+      overlays: overlaysWith({ hud: false, ...(isPages ? {} : { [name]: true }) }),
+      paths: name === 'path' ? stockPaths(match) : undefined,
+      drawOverlay: isPages ? props.drawOverlay : undefined,
+    }
+
+    const shape = canvas.width / canvas.height
+    const view = closeUpOf(match, slots, step, shape, room) ?? wholeStageView(match, name === 'stage')
+
+    const drawOn = (target: HTMLCanvasElement) =>
+      stillRef.current(target, { step, view, showOverlays: true, showBubbles: false }, sampled) && isFinalArt
+
+    if (isPages) {
+      return drawnOffPage(canvas, drawOn)
+    }
+
+    const isWhole = drawOn(canvas)
+
+    if (name === 'shake') {
+      drawShaken(canvas)
+    }
+
+    return isWhole
+  }
+
+  const drawCamera: DrawCamera = (canvas, mode) =>
+    stillRef.current(canvas, {
+      step: playback.step,
+      view: mode === 'stage' ? wholeStageView(match, false) : undefined,
+    })
+
   const bar = controls ? (
     <Controls
       match={match}
@@ -659,6 +742,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       video={canSaveVideo && videoArt ? video : undefined}
       moments={moments}
       drawMoment={drawMoment}
+      drawSample={drawSample}
+      drawCamera={drawCamera}
       replayFile={props.replayFile}
       momentLink={props.momentLink}
     />

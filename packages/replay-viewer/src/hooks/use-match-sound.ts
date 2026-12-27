@@ -1,13 +1,17 @@
-import type { SoundSettings } from '@brawltome/match-sound'
+import type { SoundLevels, SoundSettings } from '@brawltome/match-sound'
 import { createMatchSound } from '@brawltome/match-sound'
 import type { ReplaySounds, Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import { useEffect, useMemo, useState } from 'react'
 import { lateErrors } from '../late-errors'
-import { defaultSound, keepSoundSettings, useSoundSettings } from './sound-settings'
+import { currentSettings, defaultSound, keepSoundSettings, useSoundSettings } from './sound-settings'
 import type { Playback } from './use-playback'
 
-export type SoundControl = { settings: SoundSettings; onChange: (settings: SoundSettings) => void }
+export type SoundControl = {
+  settings: SoundSettings
+  onChange: (settings: SoundSettings) => void
+  levels: () => SoundLevels
+}
 
 type MatchSoundOptions = {
   sounds: ReplaySounds | null | undefined
@@ -39,7 +43,8 @@ export function useMatchSound(options: MatchSoundOptions): SoundControl | undefi
   const stepMs = stepMsOf(timeline)
 
   useEffect(() => () => sound?.close(), [sound])
-  useEffect(() => sound?.set(settings), [sound, settings])
+  // a server-rendered page still holds the default here, which would load the sound of a visitor who muted it
+  useEffect(() => sound?.set(currentSettings()), [sound, settings])
 
   useEffect(
     () => sound?.update({ step, endStep, stepMs, isPlaying, speed }),
@@ -50,5 +55,5 @@ export function useMatchSound(options: MatchSoundOptions): SoundControl | undefi
     return undefined
   }
 
-  return { settings, onChange: keepSoundSettings }
+  return { settings, onChange: keepSoundSettings, levels: sound.levels }
 }

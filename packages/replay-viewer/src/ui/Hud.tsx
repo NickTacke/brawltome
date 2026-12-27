@@ -62,7 +62,7 @@ function PlayerHud({ player }: { player: HudPlayer }) {
 type HudProps = { match: Match; knockouts: Knockout[]; step: number }
 
 // the players in the stage's top right corner, as the game stands them
-function Corner({ match, knockouts, step }: HudProps) {
+export function Corner({ match, knockouts, step }: HudProps) {
   return (
     <div
       className="btv-hud-rows"

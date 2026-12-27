@@ -834,11 +834,6 @@ test('the inputs sit on the stage, so turning them on never grows the page', () 
 // the switches of the View menu, which has to be open
 // a failed expect on an element itself prints the whole page, which takes many seconds
 const hasSwitch = (name: string) => switchOf(name) !== undefined
-// the menu's height goes by the number of its switches
-const shownSwitches = () => String(container.querySelectorAll('.btv-toggle').length)
-
-const countedSwitches = () =>
-  container.querySelector<HTMLElement>('.btv-view')?.style.getPropertyValue('--btv-switches')
 
 const switchOf = (name: string) => [...container.querySelectorAll('label')].find((label) => label.textContent === name)
 
@@ -865,7 +860,7 @@ test("the stage's corner shows the players, until damage and stocks is turned of
   )
 
   act(() => button('View').click())
-  act(() => switchOf('Damage and stocks')?.click())
+  act(() => switchOf('Damage')?.click())
 
   expect(container.querySelector('.btv-hud')).toBeNull()
 })
@@ -897,12 +892,76 @@ test('names over players and the KO line wait to be turned on', () => {
   expect(container.querySelector('.btv-ko')).toBeNull()
 
   act(() => button('View').click())
-  expect(switchOf('Names over players')?.querySelector('input')?.checked).toBe(false)
+  expect(switchOf('Names')?.querySelector('input')?.checked).toBe(false)
   act(() => switchOf('KOs')?.click())
-  act(() => switchOf('Damage and stocks')?.click())
+  act(() => switchOf('Damage')?.click())
 
-  expect(container.querySelector('.btv-ko')).not.toBeNull()
-  expect(container.querySelector('.btv-hud-rows')).toBeNull()
+  act(() => button('View').click())
+
+  expect(container.querySelector('.btv-ko') !== null).toBe(true)
+  expect(container.querySelector('.btv-hud-rows') === null).toBe(true)
+})
+
+test('a group of overlays is shown or hidden at once, and the other group stays as it was', () => {
+  const changes: unknown[] = []
+
+  render({ onOverlaysChange: (overlays) => changes.push(overlays) })
+  act(() => button('View').click())
+
+  act(() => button('In the game: show all').click())
+  expect(changes.at(-1)).toMatchObject({ hud: true, names: true, inputs: false, trail: false })
+
+  act(() => button('In the game: hide all').click())
+  expect(changes.at(-1)).toMatchObject({ hud: false, names: false })
+})
+
+test('each picture shows what its overlay draws, whatever is on over the stage', async () => {
+  render({ defaultOverlays: { hud: false, names: true } })
+  act(() => button('View').click())
+  await act(() => Bun.sleep(20))
+
+  const tileOf = (name: string) => switchOf(name)?.closest('.btv-tile')
+
+  expect(tileOf('Damage')?.querySelectorAll('.btv-hud-rows')).toHaveLength(1)
+  expect(tileOf('Inputs')?.querySelectorAll('.btv-inputs')).toHaveLength(1)
+  expect(tileOf('Trail')?.querySelectorAll('.btv-hud-rows, .btv-inputs')).toHaveLength(0)
+})
+
+test('a picture is drawn again until the art is there', async () => {
+  const drawn = { isThere: false, count: 0 }
+
+  const art = {
+    drawPlayer: () => {
+      drawn.count += 1
+
+      return drawn.isThere
+    },
+  }
+
+  render({ art })
+  act(() => button('View').click())
+  await act(() => Bun.sleep(20))
+
+  const { count } = drawn
+
+  drawn.isThere = true
+  await act(() => Bun.sleep(250))
+  expect(drawn.count).toBeGreaterThan(count)
+
+  const { count: countThere } = drawn
+
+  await act(() => Bun.sleep(250))
+  expect(drawn.count).toBe(countThere)
+})
+
+test('the menu marks the camera in use', () => {
+  render()
+  act(() => button('View').click())
+  expect(button('Game').getAttribute('aria-pressed')).toBe('true')
+
+  act(() => button('Whole stage').click())
+  expect(button('Whole stage').getAttribute('aria-pressed')).toBe('true')
+  expect(button('Game').getAttribute('aria-pressed')).toBe('false')
 })
 
 test('a KO is told in a line over the stage, with a -1 on the stock it cost', () => {
@@ -1109,8 +1168,6 @@ describe('an overlay of the page', () => {
     expect(drawn.count).toBe(0)
 
     act(() => button('View').click())
-    expect(countedSwitches()).toBe(shownSwitches())
-
     act(() => switchOf('Moves and knockback')?.click())
     expect(drawn.count).toBeGreaterThan(0)
   })
@@ -1572,7 +1629,7 @@ describe('the screen shake', () => {
     levelAt({ camera: 'game', overlays: {} })
     act(() => button('View').click())
 
-    return container.querySelector('.btv-toggles')?.textContent
+    return container.querySelector('.btv-view .btv-menu-panel')?.textContent
   }
 
   test('has a switch in the View menu', () => {
@@ -1581,11 +1638,6 @@ describe('the screen shake', () => {
 
   test('has no switch for someone who asked for less motion', () => {
     withLessMotion(() => expect(switchesInMenu()).not.toContain('Screen shake'))
-  })
-
-  test('leaves the count of switches with it', () => {
-    withLessMotion(() => switchesInMenu())
-    expect(countedSwitches()).toBe(shownSwitches())
   })
 })
 
@@ -1598,7 +1650,7 @@ test('the sidekicks have a switch only in a match that records them, and are off
   expect(switchOf('Sidekicks')?.querySelector('input')?.checked).toBe(false)
 
   rerender({ timeline, art })
-  expect(hasSwitch('Damage and stocks')).toBe(true)
+  expect(hasSwitch('Damage')).toBe(true)
   expect(hasSwitch('Sidekicks')).toBe(false)
 })
 
@@ -1616,7 +1668,7 @@ test('the sidekicks have no switch once the art failed and portraits stand in', 
   await act(async () => {})
   act(() => button('View').click())
 
-  expect(hasSwitch('Damage and stocks')).toBe(true)
+  expect(hasSwitch('Damage')).toBe(true)
   expect(hasSwitch('Sidekicks')).toBe(false)
 })
 
@@ -1957,7 +2009,7 @@ describe('the control bar', () => {
     expect(cameras).toEqual(['stage'])
     expect(button('View').getAttribute('aria-expanded')).toBe('true')
 
-    const toggle = container.querySelector<HTMLInputElement>('.btv-toggle input')
+    const toggle = container.querySelector<HTMLInputElement>('.btv-tile input')
 
     toggle?.focus()
 

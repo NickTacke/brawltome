@@ -21,17 +21,7 @@ function isThemeName(name: string): name is ThemeName {
 }
 
 // set by the viewer itself on its own elements, so they need no default
-const ownProperties = new Set([
-  'reserved',
-  'player',
-  'switches',
-  'menu-room',
-  'menu-rows',
-  'menu-whole',
-  'menu-cut',
-  'menu-height',
-  'lineup-names',
-])
+const ownProperties = new Set(['reserved', 'shape', 'player', 'fill', 'level', 'lineup-names'])
 
 function withFallbacks(css: string): string {
   return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
@@ -284,7 +274,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-button:hover, .btv-button[aria-expanded='true'] { background: var(--btv-control-hover); color: var(--btv-text); }
 .btv-button:is(:disabled, [aria-disabled='true']) { cursor: default; color: var(--btv-muted); opacity: 0.5; }
 .btv-button:is(:disabled, [aria-disabled='true']):hover { background: transparent; }
-.btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-toggle:has(:focus-visible) {
+.btv-button:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible, .btv-view-all:focus-visible {
   outline: 2px solid var(--btv-focus); outline-offset: 1px;
 }
 .btv-icon-button, .btv-menu-button { padding: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -389,70 +379,104 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-controls:has(.btv-save-line[data-part='clip']) .btv-bar-end { display: none; }
 .btv-menu { position: relative; }
 .btv-menu-panel {
-  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 1; padding: 4px; display: flex;
-  flex-direction: column; background: var(--btv-control); border: 1px solid var(--btv-line);
-  border-radius: 6px; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 1; padding: 8px; display: flex;
+  flex-direction: column; box-sizing: border-box; background: var(--btv-control); border: 1px solid var(--btv-line);
+  border-radius: 8px; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
 }
-.btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + var(--btv-switches)); min-width: 17em; }
-/* where a menu has only so much room it scrolls. one that doesn't fit ends halfway a row, so what is left to scroll to
-   shows. a row is 2.3em, unless its label wraps */
-.btv-menu-panel { --btv-menu-height: var(--btv-menu-room); }
-@supports (height: round(down, 1px, 1px)) {
-  .btv-view .btv-menu-panel {
-    --btv-menu-whole: calc(var(--btv-menu-rows) * 2.3em + 19px);
-    --btv-menu-cut: calc(round(down, var(--btv-menu-room) - 1.15em - 15px, 2.3em) + 1.15em + 15px);
-    --btv-menu-height: max(
-      var(--btv-menu-cut),
-      var(--btv-menu-room) - 1000 * max(0px, var(--btv-menu-whole) - var(--btv-menu-room))
-    );
-  }
+.btv-speed .btv-menu-panel { padding: 4px; }
+/* no taller than the stage, or the screen, so nothing of it lies outside the viewer. it scrolls where it has more */
+.btv-view .btv-menu-panel {
+  width: min(44em, 100cqw - 16px); max-height: max(200px, min(100cqw / var(--btv-shape) - 12px, 85vh)); overflow-y: auto; gap: 14px;
+  padding: 14px; scrollbar-width: thin; overscroll-behavior: contain;
 }
-/* up to the top of the screen, from the bar's top edge */
-.btv:fullscreen .btv-menu-panel {
-  --btv-menu-room: calc(100vh - var(--btv-reserved) + 40px);
-  max-height: var(--btv-menu-height); overflow-y: auto; box-sizing: border-box;
+.btv:fullscreen .btv-menu-panel { max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; }
+.btv-view-section { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); column-gap: 10px; }
+.btv-view-title {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 2px; font-weight: 600;
 }
-.btv-menu-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 8px;
-  color: var(--btv-muted);
+.btv-view-all {
+  appearance: none; padding: 2px 8px; margin-left: -8px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--btv-muted); font: inherit; font-weight: 500; cursor: pointer;
 }
-.btv-view-speed { display: none; }
-.btv-sound .btv-menu-panel { min-width: 15em; }
-.btv-sound .btv-menu-row { min-height: 2.3em; padding-right: 8px; font-weight: 500; }
-.btv-volume { flex: 1; min-width: 0; max-width: 8em; margin: 0; accent-color: var(--btv-accent); cursor: pointer; }
+.btv-view-all:hover { background: var(--btv-control-hover); color: var(--btv-text); }
+.btv-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
+.btv-tile { position: relative; min-width: 0; }
+.btv-tile-picture {
+  position: relative; display: block; overflow: hidden; border-radius: 5px; background: var(--btv-line);
+  outline: 2px solid transparent; outline-offset: 1px;
+  transition: outline-color 120ms ease-out, transform 120ms ease-out;
+}
+.btv-tile-picture > .btv-save-picture { opacity: 0.8; transition: opacity 120ms; }
+.btv-tile-picture > :not(.btv-save-picture) { opacity: 0.7; transition: opacity 120ms; }
+.btv-tile:hover .btv-tile-picture > * { opacity: 1; }
+.btv-tile:has(input:checked, [aria-pressed='true']) .btv-tile-picture { outline-color: var(--btv-accent); }
+.btv-tile:has(input:checked, [aria-pressed='true']) .btv-tile-picture > * { opacity: 1; }
+.btv-tile:active .btv-tile-picture { transform: scale(0.97); }
+.btv-tile-name {
+  appearance: none; display: block; width: 100%; box-sizing: border-box; padding: 5px 0 0; border: 0;
+  background: transparent; color: var(--btv-muted); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.25;
+  text-align: left; cursor: pointer; transition: color 120ms;
+}
+/* the whole tile is pressed */
+.btv-tile-name::after { content: ''; position: absolute; inset: 0; }
+.btv-tile-name input { position: absolute; opacity: 0; pointer-events: none; }
+.btv-tile:hover .btv-tile-name, .btv-tile:has(input:checked, [aria-pressed='true']) .btv-tile-name { color: var(--btv-text); }
+.btv-tile:has(:focus-visible) { outline: 2px solid var(--btv-focus); outline-offset: 4px; border-radius: 4px; }
+.btv-tile .btv-tile-name:focus-visible { outline: none; }
+/* what lies over the stage lies over its picture, as large as the picture lets it */
+.btv-tile .btv-hud-rows, .btv-tile .btv-ko {
+  position: absolute; inset: 0; align-self: stretch; display: flex; flex-direction: row; align-items: center;
+  justify-content: center; font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.btv-tile .btv-hud-rows { gap: 0.25em; }
+.btv-tile .btv-hud-players { gap: 0.3em; margin-right: 0.5em; }
+.btv-tile .btv-hud-players + .btv-hud-players { margin-right: 0; }
+.btv-tile .btv-hud-name { display: none; }
+.btv-tile .btv-ko { font-size: 30px; }
+.btv-tile .btv-inputs { inset: auto 0 0; padding: 3px; }
+.btv-tile .btv-input-player { padding: 3px; }
+.btv-tile .btv-input-head { display: none; }
+.btv-tile .btv-keys { margin: 0; gap: 2px; }
+.btv-tile .btv-key { padding: 1px 4px; font-size: 10px; }
+.btv-view-speed, .btv-view-sound { display: none; }
+.btv-sound .btv-menu-panel { width: 19em; }
+.btv-sound-bars { display: grid; gap: 6px; }
+.btv-sound-row { display: flex; align-items: center; gap: 6px; }
+.btv-sound-row .btv-button.btv-icon-button.btv-button { flex: none; height: 36px; color: var(--btv-text); }
+.btv-sound-bar {
+  position: relative; flex: 1; min-width: 0; height: 36px; overflow: hidden; border-radius: 6px; cursor: ew-resize;
+  touch-action: pan-y; user-select: none;
+  background: color-mix(in srgb, var(--btv-text) 5%, transparent);
+}
+/* as far as the volume goes, and in it as far as the sound does */
+.btv-sound-bar::before, .btv-sound-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; }
+.btv-sound-bar::before { width: var(--btv-fill); background: color-mix(in srgb, var(--btv-accent) 16%, transparent); }
+.btv-sound-bar::after {
+  width: calc(var(--btv-fill) * var(--btv-level)); background: color-mix(in srgb, var(--btv-accent) 18%, transparent);
+  transition: width 60ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btv-sound-bar::after { transition: none; }
+  .btv-tile:active .btv-tile-picture { transform: none; }
+}
+.btv-sound-name {
+  position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 12px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.btv-sound-bar input {
+  appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+  pointer-events: none;
+}
+.btv-sound-bar:has(:focus-visible) { outline: 2px solid var(--btv-focus); outline-offset: 1px; }
 .btv-choices { display: flex; }
 .btv-speed .btv-choices { flex-direction: column; min-width: 5.5em; }
-.btv-choice, .btv-toggle {
-  min-height: 2.3em; box-sizing: border-box; padding: 0 8px; border-radius: 4px; color: var(--btv-muted);
-  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms;
-}
 .btv-choice {
-  appearance: none; border: 0; background: transparent; font-variant-numeric: tabular-nums; text-align: left;
+  appearance: none; min-height: 2.3em; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--btv-muted); font: inherit; font-weight: 500; font-variant-numeric: tabular-nums;
+  text-align: left; white-space: nowrap; cursor: pointer; transition: color 150ms, background-color 150ms;
 }
-.btv-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.btv-choice:hover, .btv-toggle:hover {
-  background: color-mix(in srgb, var(--btv-text) 6%, transparent); color: var(--btv-text);
-}
-.btv-choice[aria-pressed='true'] { background: color-mix(in srgb, var(--btv-text) 9%, transparent); color: var(--btv-text); }
-.btv-toggle:has(input:checked) { color: var(--btv-text); }
-.btv-toggles {
-  display: flex; flex-direction: column; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--btv-line);
-}
-/* the row is what is seen and pressed, the box itself only carries the keyboard and the screen reader */
-.btv-toggle input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.btv-check { flex: none; width: 1.2em; height: 1.2em; color: var(--btv-accent); opacity: 0; }
-@media (hover: hover) {
-  .btv-toggle:hover .btv-check { opacity: 0.3; }
-}
-.btv-toggle input:checked ~ .btv-check { opacity: 1; }
-/* in two columns before the stage gets too low for all of them under each other */
-@container (max-width: 680px) {
-  .btv-view .btv-menu-panel { --btv-menu-rows: calc(1 + round(up, var(--btv-switches) / 2, 1)); min-width: 28em; }
-  .btv-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
-  /* the tick goes before its label, as after it it's as close to the one beside it */
-  .btv-toggle { white-space: normal; justify-content: flex-start; gap: 8px; }
-  .btv-check { order: -1; }
-}
+.btv-choice:hover { background: color-mix(in srgb, var(--btv-text) 6%, transparent); color: var(--btv-text); }
+.btv-choice[aria-pressed='true'] { background: color-mix(in srgb, var(--btv-text) 14%, transparent); color: var(--btv-text); }
 /* a clip is picked on the seek line, which gets a row of its own where the bar would leave it too short to do that on.
    it keeps it until the clip is saved, so nothing moves meanwhile */
 @container (max-width: 900px) {
@@ -502,7 +526,7 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time { margin-right: 4px; }
   .btv-time-total, .btv-speed { display: none; }
   .btv-skips { margin-left: 0; }
-  .btv-skips .btv-button { width: 44px; height: 48px; }
+  .btv-skips .btv-button { width: min(44px, 11.5cqw); height: 48px; }
   .btv-controls > .btv-play, .btv-bar-end .btv-button:is(.btv-icon-button, .btv-menu-button) { min-width: min(44px, 11.5cqw); height: 44px; }
   /* those lines need the room */
   .btv-controls:has(.btv-bar-note, .btv-save-line) .btv-skips { display: none; }
@@ -514,21 +538,28 @@ export const VIEWER_CSS = withFallbacks(`
   }
   /* what stands in the bar is pressed before the line that hangs into it */
   .btv-controls:has(.btv-seek-page) > :not(.btv-seek-page) { z-index: 2; }
-  .btv-view-speed { display: flex; }
-  .btv-view-speed .btv-choices { flex-wrap: wrap; justify-content: flex-end; }
-  .btv-view-speed .btv-choice { padding: 0 6px; }
+  .btv-view-speed { display: grid; }
+  /* the viewer's own seek line leaves the bar no room for the sound's button */
+  .btv-controls:not(:has(.btv-seek-page)) .btv-sound { display: none; }
+  .btv-controls:not(:has(.btv-seek-page)) .btv-view-sound { display: grid; }
+  /* a title over its tiles, as there is no room beside them */
+  .btv-view-section { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .btv-view-title { flex-direction: row; align-items: center; justify-content: space-between; padding: 0; }
+  .btv-view-speed .btv-choices { justify-content: space-between; margin: 0 -6px; }
+  .btv-view-speed .btv-choice { min-height: 36px; padding: 0 9px; }
+  .btv-view .btv-menu-panel { gap: 10px; padding: 10px; }
+  .btv-view-speed .btv-view-title { display: none; }
+  .btv-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .btv-tile-name { font-size: 11px; }
   .btv-inputs { gap: 4px; padding: 4px; font-size: 11px; }
   .btv-input-player { padding: 3px 5px; }
   .btv-input-head { gap: 5px; }
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
   .btv-menu { position: static; }
   .btv-save .btv-menu-panel:has(.btv-save-videos) { right: 8px; bottom: 56px; width: 21.5em; max-width: calc(100% - 16px); }
-  .btv-view .btv-menu-panel {
-    --btv-menu-rows: calc(2 + round(up, var(--btv-switches) / 2, 1)); --btv-menu-room: calc(100% - 64px);
-    left: 8px; right: 8px; bottom: 56px; min-width: 0; max-height: var(--btv-menu-height); overflow-y: auto;
-    box-sizing: border-box;
-  }
-  .btv:fullscreen .btv-view .btv-menu-panel { bottom: calc(100% - 48px); }
+  .btv-view .btv-menu-panel { left: 8px; right: 8px; bottom: 56px; width: auto; max-height: calc(100% - 64px); }
+  .btv-sound .btv-menu-panel { right: 8px; bottom: 56px; }
+  .btv:fullscreen :is(.btv-view, .btv-sound) .btv-menu-panel { bottom: calc(100% - 48px); }
   /* one short row, which fits right over its button */
   .btv-save:not(:has(.btv-save-videos)) { position: relative; }
 }
@@ -537,5 +568,13 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-controls:has(.btv-save-line) :is(.btv-seek, .btv-track) { min-width: 0; }
   .btv-bar-note-copy { white-space: normal; line-height: 1.15; }
   .btv-controls:has(.btv-bar-note .btv-raised) .btv-time, .btv-controls:has(.btv-save-line) .btv-time { display: none; }
+  /* the sound's button and a match past ten minutes both fit */
+  .btv-controls:has(.btv-seek-page) { gap: 2px; padding: 0 2px; }
+  .btv-controls:has(.btv-seek-page) .btv-time { margin-right: 0; }
+}
+/* nor does a page's own line on the smallest phones */
+@container (max-width: 340px) {
+  .btv-controls .btv-sound { display: none; }
+  .btv-controls .btv-view-sound { display: grid; }
 }
 `)

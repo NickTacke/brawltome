@@ -3,8 +3,18 @@ import { fakeContext, viewerTimeline } from '@brawltome/match-drawing/testing'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
-import { createRoot } from 'react-dom/client'
-import { atPercent, defaultSound, keepSoundSettings, muteToggled, percentOf } from '../src/hooks/sound-settings'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+import {
+  atPercent,
+  defaultSound,
+  keepSoundSettings,
+  musicAtPercent,
+  musicPercentOf,
+  musicToggled,
+  muteToggled,
+  percentOf,
+} from '../src/hooks/sound-settings'
 import type { MatchPlayerProps } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
 
@@ -60,8 +70,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
-  localStorage.clear()
   keepSoundSettings(defaultSound)
+  localStorage.clear()
 })
 
 afterAll(async () => {
@@ -115,6 +125,174 @@ test('keeps what the visitor picks, and asks for nothing once it is muted', () =
 
   press('.btv-play')
   expect(asked).toEqual([])
+})
+
+// a press as a browser tells of it: which pointer, then the click
+const pressWith = (pointerType: string) =>
+  act(() => {
+    const target = soundButton()
+
+    target?.dispatchEvent(new PointerEvent('pointerdown', { pointerType, bubbles: true }))
+    target?.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }))
+  })
+
+const isOpen = () => soundButton()?.getAttribute('aria-expanded') === 'true'
+
+test('opens under a mouse, whose click mutes, and closes a little after it left', async () => {
+  render()
+  act(() => void soundButton()?.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true })))
+  expect(isOpen()).toBe(true)
+
+  pressWith('mouse')
+  expect(isOpen()).toBe(true)
+  expect(kept()).toMatchObject({ isOn: false })
+
+  act(() => void soundButton()?.dispatchEvent(new PointerEvent('pointerout', { pointerType: 'mouse', bubbles: true })))
+  expect(isOpen()).toBe(true)
+  await act(() => Bun.sleep(300))
+  expect(isOpen()).toBe(false)
+})
+
+const pointer = (target: Element | null, type: string, options: PointerEventInit) =>
+  act(() => void target?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, ...options })))
+
+test('stays open when the mouse comes back, or leaves in the middle of a drag', async () => {
+  render()
+  pointer(soundButton(), 'pointerover', { pointerType: 'mouse' })
+  pointer(soundButton(), 'pointerout', { pointerType: 'mouse' })
+  pointer(soundButton(), 'pointerover', { pointerType: 'mouse' })
+  await act(() => Bun.sleep(300))
+  expect(isOpen()).toBe(true)
+
+  pointer(soundButton(), 'pointerout', { pointerType: 'mouse', buttons: 1 })
+  await act(() => Bun.sleep(300))
+  expect(isOpen()).toBe(true)
+})
+
+test('opens under nothing but a mouse', () => {
+  render()
+  pointer(soundButton(), 'pointerover', { pointerType: 'touch' })
+
+  expect(isOpen()).toBe(false)
+})
+
+test('stays closed under a mouse that passes while another menu is open', () => {
+  render()
+  press('.btv-view .btv-menu-button')
+  pointer(soundButton(), 'pointerover', { pointerType: 'mouse' })
+
+  expect(isOpen()).toBe(false)
+})
+
+test('opens with a key after a mouse muted it', () => {
+  render()
+  pressWith('mouse')
+  // a key's click counts no presses
+  act(() => void soundButton()?.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true })))
+
+  expect(isOpen()).toBe(true)
+  expect(kept()).toMatchObject({ isOn: false })
+})
+
+// the bar is 640 px wide here
+const soundBar = () => container.querySelector('.btv-sound .btv-sound-bar')
+
+test('goes to where a mouse presses and along with it', () => {
+  render()
+  press('.btv-sound .btv-menu-button')
+  pointer(soundBar(), 'pointerdown', { pointerType: 'mouse', clientX: 320 })
+  expect(kept()).toMatchObject({ volume: 0.5 })
+
+  pointer(soundBar(), 'pointermove', { pointerType: 'mouse', clientX: 160 })
+  expect(kept()).toMatchObject({ volume: 0.25 })
+})
+
+test('keeps its volume under a finger that scrolls the menu', () => {
+  render()
+  press('.btv-sound .btv-menu-button')
+  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 64 })
+  pointer(soundBar(), 'pointermove', { pointerType: 'touch', clientX: 66 })
+  pointer(soundBar(), 'pointercancel', { pointerType: 'touch', clientX: 66 })
+  expect(kept()).toBeNull()
+
+  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 64 })
+  pointer(soundBar(), 'pointermove', { pointerType: 'touch', clientX: 128 })
+  expect(kept()).toMatchObject({ volume: 0.2 })
+})
+
+test('takes a tap of a finger', () => {
+  render()
+  press('.btv-sound .btv-menu-button')
+  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 320 })
+  pointer(soundBar(), 'pointerup', { pointerType: 'touch', clientX: 320 })
+
+  expect(kept()).toMatchObject({ volume: 0.5 })
+})
+
+test('has its bars in the view menu too, for a bar without room', () => {
+  render()
+  press('.btv-view .btv-menu-button')
+  expect(container.querySelectorAll('.btv-view .btv-sound-bar')).toHaveLength(2)
+
+  render({ soundLibraryUrl: undefined })
+  expect(container.querySelectorAll('.btv-view .btv-sound-bar')).toHaveLength(0)
+})
+
+test('opens at a touch, which mutes nothing', () => {
+  render()
+  pressWith('touch')
+
+  expect(isOpen()).toBe(true)
+  expect(kept()).toBeNull()
+})
+
+test('mutes with the M key', () => {
+  render()
+
+  act(() => {
+    const target = container.querySelector<HTMLElement>('.btv-play')
+
+    target?.focus()
+    target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
+  })
+
+  expect(kept()).toMatchObject({ isOn: false })
+})
+
+test('mutes the music alone', () => {
+  render()
+  press('.btv-sound .btv-menu-button')
+  press('.btv-sound [aria-label="Mute the music"]')
+
+  expect(kept()).toEqual({ ...defaultSound, hasMusic: false })
+  expect(soundButton()?.getAttribute('aria-label')).toBe('Sound, on')
+})
+
+test('asks for nothing on a server-rendered page whose visitor muted it', async () => {
+  keepSoundSettings({ ...defaultSound, isOn: false })
+
+  const player = <MatchPlayer timeline={timeline} art={art} players={[]} soundLibraryUrl="/sounds" defaultPlaying />
+
+  act(() => root.unmount())
+  container.innerHTML = renderToString(player)
+
+  await act(async () => {
+    root = hydrateRoot(container, player)
+  })
+
+  expect(asked).toEqual([])
+})
+
+test('has a volume of its own for the music, none of it at nothing', () => {
+  const quieter = musicAtPercent(defaultSound, 40)
+
+  expect(quieter).toMatchObject({ hasMusic: true, musicVolume: 0.4, volume: defaultSound.volume })
+  expect(musicPercentOf(quieter)).toBe(40)
+  expect(musicPercentOf(musicAtPercent(quieter, 0))).toBe(0)
+
+  const dragged = musicAtPercent(musicAtPercent(quieter, 1), 0)
+
+  expect(musicToggled(dragged)).toMatchObject({ hasMusic: true, musicVolume: 0.2 })
 })
 
 test('mutes at no volume, and is heard again when it is unmuted', () => {

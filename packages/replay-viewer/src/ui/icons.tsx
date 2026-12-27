@@ -58,6 +58,17 @@ export function SoundIcon({ isOn }: { isOn: boolean }) {
   )
 }
 
+export function MusicIcon({ isOn }: { isOn: boolean }) {
+  return (
+    <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 17.5V6l10-2v11.5" {...line} />
+      <circle cx="6.5" cy="17.5" r="2.5" {...line} />
+      <circle cx="16.5" cy="15.5" r="2.5" {...line} />
+      {isOn ? null : <path d="M4 4l16 16" {...line} />}
+    </svg>
+  )
+}
+
 export function ViewIcon() {
   return (
     <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -76,14 +87,6 @@ export function FullscreenIcon({ isFullscreen }: { isFullscreen: boolean }) {
   return (
     <svg className="btv-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d={corners} {...line} />
-    </svg>
-  )
-}
-
-export function CheckIcon() {
-  return (
-    <svg className="btv-icon btv-check" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" {...line} strokeWidth={2} />
     </svg>
   )
 }

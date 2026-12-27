@@ -135,7 +135,7 @@ that matches share. Without them in `img-src` the corner falls back as above.
 | `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer without a `timeline` then shows Try again, which calls this |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, a video that can't be saved, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
-| `soundLibraryUrl` | `string` | | the folder of the game's sound library, on your own host. With it, a match whose timeline has `sounds` plays with sound, and gets a sound button in the bar. Nothing loads before play, there is no sound with `controls` off, and what a visitor picks is kept in their browser |
+| `soundLibraryUrl` | `string` | | the folder of the game's sound library, on your own host. With it, a match whose timeline has `sounds` plays with sound, and gets a sound button in the bar, or in the View menu where the bar is too narrow. Nothing loads before play, there is no sound with `controls` off, and what a visitor picks is kept in their browser |
 
 ### Playback
 
@@ -355,7 +355,7 @@ the match.
 | ![A ring around the launched player, partly run down](https://api.brawltome.app/docs/stills/stun.webp) | ![Lines over the stage where both players went](https://api.brawltome.app/docs/stills/path.webp) | ![The whole stage with its collision lines and blast zones](https://api.brawltome.app/docs/stills/stage.webp) |
 | the stun left after a launch. Without launches in the replay, a dashed ring during hitstun | each path this stock, up to the step shown | collision lines, soft platforms dashed, and blast zones: solid for a player in hitstun, faint and dashed for one who isn't. Widens the whole-stage camera to the blast zones |
 
-The View menu has a toggle for each overlay the replay has data for. The viewer doesn't draw `casts` yet.
+The View menu has a picture of the match for each overlay the replay has data for, which turns it on and off. The viewer doesn't draw `casts` yet.
 
 ## Keyboard
 
@@ -382,6 +382,7 @@ itself.
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | Tab, held | the whole `names`, as in the game |
+| M | sound on or off |
 | F | fullscreen |
 
 ## Fullscreen
@@ -404,10 +405,17 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-muted` | `#9a9ea8` | the total time, labels, and the bar's buttons at rest |
 | `--btv-line` | `#2a2d33` | borders |
 | `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | the menus over the bar, and buttons under the pointer |
-| `--btv-accent` | `#e8e9ec` | the played part of the track, the ticks in the menus, and the volume |
+| `--btv-accent` | `#e8e9ec` | the played part of the track, the ring around what is on in the View menu, and the volume |
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
+
+## Updating from 0.13
+
+- The View menu shows pictures. Its classes `btv-toggle`, `btv-toggles` and `btv-check` are gone, for `btv-tile`,
+  `btv-tiles` and `btv-tile-picture`.
+- The menu calls `hud` "Damage" and `names` "Names".
+- With `soundLibraryUrl` a match plays with its sound.
 
 ## Updating from 0.12
 
