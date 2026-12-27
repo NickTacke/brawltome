@@ -34,7 +34,8 @@ export function DodgeListRow({ row, isChosen, pickProps, players, slot }: DodgeL
         <span className="leading-5 font-bold whitespace-nowrap text-strong">{row.name}</span>
         <Figure told={row} slot={slot} />
       </span>
-      <span className="flex h-5 min-w-0 flex-wrap content-start items-center gap-x-2 overflow-hidden text-[0.8125rem] leading-5 text-soft">
+      {/* the gap keeps the ring of a face in the hidden second line from showing under the first */}
+      <span className="flex h-5 min-w-0 flex-wrap content-start items-center gap-2 overflow-hidden text-[0.8125rem] leading-5 text-soft">
         <span className="whitespace-nowrap" title={wordHints[row.word]}>
           {row.word}
         </span>
