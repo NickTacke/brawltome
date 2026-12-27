@@ -525,7 +525,11 @@
         "animation": [[0, 53, 0.384, 0.384], [124, 53, 0, 0.384]],
         "transform": [[142, -1, 0, 0, 1, -1785, -1728], [143, 1, 0, 0, 1, -1752.6, -1697.8]]
       }
-    ]
+    ],
+    "sounds": {
+      "names": ["MUS_Level_BP_FortressOfTheLions_Play", "MVT_Drone_Down_Play"],
+      "played": [[0, 0, null, null], [16, 1, null, null]]
+    }
   },
   "replays.art": {
     "state": "ready",
