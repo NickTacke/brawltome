@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 're
 import { momentAddress } from '../link/moment-address'
 import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
+import { useKnownPlayers } from '../use-known-players'
 import type { Store } from '../viewer/time-store'
 import { createStore, createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
@@ -136,9 +137,12 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   const [tab, setTab] = useState<'openings' | 'review'>('openings')
   const isReview = tab === 'review'
 
+  const known = useKnownPlayers()
+
   const review = useReview({
     insights,
     story,
+    known,
     goTo: (moment) => inView.goTo(moment, 'review'),
     onLeave: () => {
       // a stop the page is still on its way up for
@@ -146,6 +150,15 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
       drive.leave('review')
     },
   })
+
+  // the review names its player, so from there on they stay
+  const showTab = (next: typeof tab) => {
+    setTab(next)
+
+    if (next === 'review') {
+      review.settle()
+    }
+  }
 
   // back at the mark, nothing is watched any more
   const goBackToMark = () => {
@@ -258,7 +271,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                 {/* the list is as tall as the replay beside it, however many openings it holds */}
                 <aside className="relative min-w-0 border-line/50 lg:border-x">
                   <div className="flex flex-col lg:absolute lg:inset-0">
-                    <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={setTab} />
+                    <PanelTabs tab={isReview ? 'review' : 'openings'} onPick={showTab} />
                     {isReview && review.picked ? (
                       <ReviewPanel
                         story={story}
@@ -304,7 +317,9 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
               <MatchStats
                 players={review.players}
                 picked={review.picked}
+                own={review.own}
                 onPick={review.pick}
+                onSeen={review.settle}
                 story={story}
                 replay={replay}
               />
