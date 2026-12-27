@@ -275,7 +275,7 @@ describe('the matches page', () => {
     expect(html).toContain('No matches yet')
   })
 
-  test('uploads still being read, and ones that failed today, are listed with plain reasons', async () => {
+  test('uploads still being read, and ones that failed in the last hour, are listed with plain reasons', async () => {
     const replays = [
       upload({ status: 'parsing', createdAt: '2026-11-18T21:59:00.000Z' }),
       upload({
@@ -283,14 +283,14 @@ describe('the matches page', () => {
         status: 'rejected',
         rejection: 'patch-not-supported',
         fileName: '[10.09] Old.replay',
-        createdAt: '2026-11-18T20:00:00.000Z',
+        createdAt: '2026-11-18T21:10:00.000Z',
       }),
       upload({
         uploadId: '0b0c8f3e-3333-4a6b-9f00-123456789abc',
         status: 'rejected',
         rejection: 'not-a-replay',
-        fileName: 'last-week.replay',
-        createdAt: '2026-11-10T20:00:00.000Z',
+        fileName: 'this-evening.replay',
+        createdAt: '2026-11-18T20:50:00.000Z',
       }),
     ]
 
@@ -298,7 +298,7 @@ describe('the matches page', () => {
 
     expect(html).toContain('Reading…')
     expect(html).toContain('Patch too old')
-    expect(html).not.toContain('last-week.replay')
+    expect(html).not.toContain('this-evening')
   })
 
   test('a match just uploaded has a link above the list, unless it leads the list anyway', async () => {
