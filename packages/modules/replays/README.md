@@ -202,8 +202,13 @@ on working and it can still hide what it sent.
 
 The first time the worker reports a build, every match whose file and line are kept is read again. One whose art was
 asked for before is drawn again, unless its art is drawn and nothing the art export reads changed in the new line
-(`domain/art/art-inputs.ts`): a build that only changes the sounds draws nothing again. To read fewer, register the
-build before the worker starts on it:
+(`domain/art/art-inputs.ts`): a build that only changes the sounds draws nothing again.
+
+So a change in the art export itself (brawlhalla-anims) doesn't reach matches already drawn with the next build. One
+that should raises the export's `FORMAT`: the worker reports the new art format, and `queueArtForFormat` draws every
+uploaded match and every one whose art was asked for again, from its stored line, without reading its replay.
+
+To read fewer matches, register the build before the worker starts on it:
 
 ```bash
 DATABASE_URL=... bun run replay-build --build <build> --reread incomplete
