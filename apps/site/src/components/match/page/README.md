@@ -97,7 +97,9 @@ two thirds of the line at most: with more KOs than that they overlap, so each st
 at shows in the replay's corner, and over the line for the moment pointed at. Pointing at a KO says who took it, with
 what and at how much damage in a line of words over it, with no picture: the replay is right above, and a press plays it
 there.
-On a phone the faces stand too close for a finger, so a press there only seeks.
+A finger's tap on or near a face plays that KO too (`timeline/ko-tap.ts`), as a face that moved on for its neighbour
+stands seconds after its moment. A tap further off goes to its spot on the line, and a drag always moves through the
+match.
 
 Moves are written as players write them, such as `dAir` and `nLight` (`replay/cast-code.ts`), and a gadget by what it
 is. A greatsword string is written as the light attacks that were pressed for it.

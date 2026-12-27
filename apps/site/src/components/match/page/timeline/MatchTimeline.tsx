@@ -1,6 +1,6 @@
 import type { ReplayClip } from '@brawltome/replay-viewer'
-import type { KeyboardEvent, PointerEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import { momentClock } from '../../match-format'
 import type { Store, TimeStore } from '../../viewer/time-store'
 import { useStoreValue } from '../../viewer/time-store'
@@ -11,6 +11,7 @@ import { FoundMarks } from './FoundMarks'
 import { HoverPicture } from './HoverPicture'
 import { KoMarks } from './KoMarks'
 import { shareOf, timeAfterKey } from './timeline-place'
+import { useTimePointer } from './use-time-pointer'
 
 type MatchTimelineProps = {
   story: MatchStory
@@ -45,42 +46,6 @@ function usePlayhead(time: TimeStore, durationMs: number) {
   }, [time, durationMs])
 
   return ref
-}
-
-function useTimePointer(durationMs: number, onSeek: (timeMs: number) => void) {
-  const trackRef = useRef<HTMLDivElement>(null)
-  const [hoverMs, setHoverMs] = useState<number | null>(null)
-
-  const timeAt = (event: PointerEvent) => {
-    const box = trackRef.current?.getBoundingClientRect()
-
-    return box && box.width > 0 ? shareOf(event.clientX - box.left, box.width) * durationMs : 0
-  }
-
-  return {
-    trackRef,
-    hoverMs,
-    handlers: {
-      onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-        if (event.button !== 0) {
-          return
-        }
-
-        event.currentTarget.setPointerCapture(event.pointerId)
-        onSeek(timeAt(event))
-      },
-      onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-        const isDragging = event.currentTarget.hasPointerCapture(event.pointerId)
-
-        setHoverMs(isDragging ? null : timeAt(event))
-
-        if (isDragging) {
-          onSeek(timeAt(event))
-        }
-      },
-      onPointerLeave: () => setHoverMs(null),
-    },
-  }
 }
 
 // as high as the controls' row it stands in, or as a finger needs where it is the replay's bottom edge
@@ -132,7 +97,7 @@ type SeekLineProps = Omit<MatchTimelineProps, 'onSeek'> & { onSeek: (timeMs: num
 function SeekLine({ story, replay, time, onSeek, picked, clipStartMs, found }: SeekLineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
-  const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
+  const { trackRef, facesRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
   const isPicking = useStoreValue(picked) !== null
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -168,7 +133,7 @@ function SeekLine({ story, replay, time, onSeek, picked, clipStartMs, found }: S
           )}
         </div>
       </div>
-      <KoMarks story={story} found={found} />
+      <KoMarks ref={facesRef} story={story} found={found} />
     </div>
   )
 }

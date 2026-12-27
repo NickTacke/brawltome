@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { memo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
@@ -73,11 +73,11 @@ function KoMark({ ko, left, story, isTabStop }: KoMarkProps) {
   )
 }
 
-type KoMarksProps = { story: MatchStory; found: FoundMoment[] | null }
+type KoMarksProps = { story: MatchStory; found: FoundMoment[] | null; ref?: Ref<HTMLDivElement> }
 
 // the KOs on the seek line. pointing at one says it in a line of words and a press plays it, with the line free to
-// press above and below them. a finger has no room between them on a small stage, where a press only seeks
-export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
+// press above and below them. on a small stage they are too small for that, and the line takes the taps for them
+export const KoMarks = memo(function KoMarks({ story, found, ref }: KoMarksProps) {
   // a line too short for all the faces has them closer together, on two thirds of it so they stay near their moment
   const faceStep = { '--face-step': `min(var(--face-room), 66% / ${Math.max(story.kos.length, 1)})` } as CSSProperties
   const places = koPlacesOf(story.kos.map((ko) => shareOf(ko.timeMs, story.durationMs)))
@@ -87,6 +87,7 @@ export const KoMarks = memo(function KoMarks({ story, found }: KoMarksProps) {
 
   return (
     <div
+      ref={ref}
       role="toolbar"
       tabIndex={-1}
       aria-label="KOs"
