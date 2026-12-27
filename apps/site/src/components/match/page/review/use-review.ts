@@ -1,5 +1,6 @@
 import type { MatchInsights } from '@brawltome/contracts'
 import { useCallback, useMemo, useState } from 'react'
+import type { KnownPlayers } from '../../opening-player'
 import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory, StoryMoment } from '../match-story'
 import { useLatest } from '../use-latest'
@@ -8,14 +9,15 @@ import { readReview } from './review-stops'
 type ReviewArgs = {
   insights: MatchInsights
   story: MatchStory
+  known: KnownPlayers
   goTo: (moment: StoryMoment) => void
   // the review is no longer what is watched
   onLeave: () => void
 }
 
-// one player's review and where in it the replay is
-export function useReview({ insights, story, goTo, onLeave }: ReviewArgs) {
-  const { players, picked, pick } = usePickedPlayer(insights, 'loser')
+// the page's one player, their review and where in it the replay is
+export function useReview({ insights, story, known, goTo, onLeave }: ReviewArgs) {
+  const { players, picked, own, pick, settle } = usePickedPlayer(insights, known)
   const [index, setIndex] = useState<number | null>(null)
   const onLeaveRef = useLatest(onLeave)
   const groups = useMemo(() => (picked ? readReview(story, picked) : []), [story, picked])
@@ -26,7 +28,9 @@ export function useReview({ insights, story, goTo, onLeave }: ReviewArgs) {
   const playAt = (next: number) => {
     const moment = stops[next]
 
-    if (moment) {
+    if (moment && picked) {
+      // the player who is watched stays, also when the account is read after this
+      pick(picked.slot)
       setIndex(next)
       goTo(moment)
     }
@@ -49,7 +53,9 @@ export function useReview({ insights, story, goTo, onLeave }: ReviewArgs) {
   return {
     players,
     picked,
+    own,
     pick: pickPlayer,
+    settle,
     groups,
     current,
     group: groups.find((group) => current !== null && group.stops.includes(current)) ?? null,

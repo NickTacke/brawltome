@@ -130,6 +130,9 @@ const tab = (name: string) =>
 const reviewPanel = () => container.querySelector('section[aria-label="Review"]')
 const press = (button: HTMLElement | null | undefined) => act(async () => button?.click())
 
+// the match has two players and opens on the one who lost it
+const pickOther = () => press(container.querySelector<HTMLElement>('.sticky button[aria-pressed="false"]'))
+
 const pressKey = (key: string) =>
   act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
 
@@ -444,6 +447,26 @@ describe('the match page', () => {
 
     expect(openingsOf(stocksSection()).some((mark) => mark.disabled)).toBe(false)
     expect(lit()).toBe(litBefore)
+  })
+
+  test('has one picked player, whether they are picked in the review or over the sections', async () => {
+    await open(match)
+    await press(tab('Review'))
+
+    const pressedIn = (part: Element | null | undefined) =>
+      part?.querySelector('button[aria-pressed="true"]')?.textContent
+
+    const bar = () => container.querySelector('.sticky button[aria-pressed]')?.closest('.sticky')
+    const opened = pressedIn(bar())
+
+    expect(pressedIn(reviewPanel())).toBe(opened)
+
+    await press(reviewPanel()?.querySelector<HTMLElement>('button[aria-pressed="false"]'))
+    expect(pressedIn(bar())).not.toBe(opened)
+    expect(pressedIn(bar())).toBe(pressedIn(reviewPanel()))
+
+    await pickOther()
+    expect(pressedIn(reviewPanel())).toBe(opened)
   })
 
   test('draws every stock of the picked player as the openings that took it', async () => {

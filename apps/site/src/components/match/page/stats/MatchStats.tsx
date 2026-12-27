@@ -11,18 +11,29 @@ import { PlayerBar } from './PlayerBar'
 type MatchStatsProps = {
   players: MatchPlayer[]
   picked: MatchPlayer
+  own: MatchPlayer | undefined
   onPick: (slot: number) => void
+  // the player bar came into view
+  onSeen: () => void
   story: MatchStory
   replay: MatchReplay | null
 }
 
 // what the match says: first everybody side by side, then one player at a time
-export const MatchStats = memo(function MatchStats({ players, picked, onPick, story, replay }: MatchStatsProps) {
+export const MatchStats = memo(function MatchStats({
+  players,
+  picked,
+  own,
+  onPick,
+  onSeen,
+  story,
+  replay,
+}: MatchStatsProps) {
   return (
     <>
       <MatchOverview story={story} players={players} replay={replay} />
       <div className="[&>section:nth-child(2)]:border-t-0">
-        <PlayerBar players={players} picked={picked} onPick={onPick} />
+        <PlayerBar players={players} picked={picked} own={own} onPick={onPick} onSeen={onSeen} />
         <StocksSection key={picked.slot} story={story} replay={replay} picked={picked} />
         <DodgesSection key={`dodges ${picked.slot}`} story={story} replay={replay} picked={picked} />
         <MovementSection story={story} players={players} picked={picked} replay={replay} />

@@ -118,6 +118,8 @@ export function MatchRow({ match: { line, partner, playedAt }, now }: { match: P
       <Link
         to="/match/$id"
         params={{ id: line.match.id }}
+        // the match opens on the player whose page this is, without a word of it in the address
+        state={{ cameFromPlayerId: line.followed?.brawlhallaId ?? undefined }}
         onPointerEnter={placeCard}
         className="group relative -mx-2 grid h-16 grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-x-4 rounded-md px-2 transition-colors hover:bg-white/[0.04] focus-visible:-outline-offset-2 active:bg-white/[0.07] @max-[36rem]:grid-cols-[auto_3.75rem_minmax(0,1fr)] @max-[36rem]:gap-x-2.5"
       >

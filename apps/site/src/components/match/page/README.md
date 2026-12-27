@@ -147,7 +147,7 @@ pressed. `/` opens the search, `N`, `P` and `R` step on, back and watch again.
 
 ## The review
 
-Beside the openings is the review of one player's match (`review/`), the loser's at first: what they kept doing that got
+Beside the openings is the review of the picked player's match (`review/`): what they kept doing that got
 them hit, each with its hardest times, and then every stock they lost. It is watched stop by stop to its end, and no
 moment is in it twice, so a habit says how many of its times it shows. A match without a habit begins with the hardest
 hits instead.
@@ -156,9 +156,28 @@ The habits are read in `player/lessons.ts`: an own move or a dodge that kept get
 kill chances that took no stock. Each has a smallest number of times, so one that happened once is no habit. They are
 ranked by the damage they cost. What a player was doing when hit is the lead of the opening in the insights.
 
+## The picked player
+
+The page is about one player at a time (`../use-picked-player.ts`): the review, the stocks, the dodges and the bright
+line of the movement table all follow the same pick, wherever it is made. A match opens on the visitor's own verified
+player if they played in it, else on the player whose page it was opened from, else on the first who
+lost (`../opening-player.ts`). The row of a player's page says where it came from in the history entry, not the address, so
+a link to a match is the same for everybody and a reload keeps it. The own player is known only once the rail has
+read the account, which every page does anyway; the server's html never knows it. Until that read is done the pick
+may still turn to the own player. After it, a player the visitor has seen, by the bar coming into view or the review
+being opened, stays, and what they pick themselves always stays, as does the player whose review they watch.
+
+The bar over the sections (`stats/PlayerBar.tsx`) picks the player and stays at the top of the window while they
+pass. It is one line, 3.75rem high in every match and at every width, as what sticks under it counts on that; what
+doesn't fit is never wrapped. Every player is a button with their picture in its frame and their name, the
+visitor's own with a quiet "you" where there is room. On a phone with more than two players the others only have their picture, 44px to
+touch, and with more than four the picked one too; what doesn't fit scrolls sideways, back to the picked one at a pick. The picked player leads as the title of all below, larger, followed
+by "with" their side and "vs" the others, and the keyboard goes with a player who is pressed to the front
+(`stats/bar/BarLead.tsx`). The review keeps its own small switch for the same pick.
+
 ## The stocks
 
-Under the scoreboard and the player switch every stock of the picked player is a bar as long as the damage it took, cut
+Under the player bar every stock of the picked player is a bar as long as the damage it took, cut
 into the openings that did it, with what the player dealt meanwhile under it (`stocks/StocksSection.tsx`, read in
 `player/lives.ts`). Damage no enemy's opening did, as a teammate's, is a grey piece at the end. Over the bars stand the
 same habits as in the review, and the enemy move that did the most: pointing at one lights its times up in the bars, a
