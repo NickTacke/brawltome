@@ -154,6 +154,7 @@ describe('the way through a set of moments', () => {
     expect(viewer.textContent).toBe('')
     expect(labels()).toContain('CloseEsc')
   })
+
   test('leaves fullscreen before going back to the page', async () => {
     const happened: string[] = []
 
