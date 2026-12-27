@@ -422,7 +422,12 @@ describe('the matches page for a signed-out visitor', () => {
 
     const calls = stubApi((path) => Response.json(answers[path] ?? {}))
 
-    expect(await loadMatchesPage(undefined)).toMatchObject({ kind: 'signedOut', recent: { nextCursor: 'next-page' } })
+    expect(await loadMatchesPage(undefined)).toMatchObject({
+      kind: 'signedOut',
+      signInUrl: 'https://api.test/auth/discord/login?from=matches',
+      recent: { nextCursor: 'next-page' },
+    })
+
     expect(calls.map((call) => call.path)).toEqual(['/me/replays/access', '/matches?limit=50'])
   })
 

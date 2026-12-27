@@ -146,7 +146,7 @@ export async function readSignedInAccount(session: AccountSession): Promise<Sign
 }
 
 async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage> {
-  const links = accountLinks(process.env.PUBLIC_API_URL)
+  const links = accountLinks(process.env.PUBLIC_API_URL, 'account')
   const signedIn = await readSignedInAccount(session)
 
   if (!signedIn || !session.token) {

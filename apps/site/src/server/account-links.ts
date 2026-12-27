@@ -1,3 +1,6 @@
+// the page a visitor signs in from, which the api sends them back to. it knows these by name
+export type SignInPage = 'account' | 'matches'
+
 export type AccountLinks = {
   signIn: string
   verifySteam: string
@@ -29,11 +32,11 @@ function readApiOrigin(publicApiUrl: string | undefined): string {
 }
 
 // plain links: the api runs sign-in and steam verification and sets the cookies itself
-export function accountLinks(publicApiUrl: string | undefined): AccountLinks {
+export function accountLinks(publicApiUrl: string | undefined, from: SignInPage): AccountLinks {
   const apiOrigin = readApiOrigin(publicApiUrl)
 
   return {
-    signIn: `${apiOrigin}/auth/discord/login`,
+    signIn: `${apiOrigin}/auth/discord/login?from=${from}`,
     verifySteam: `${apiOrigin}/auth/steam/link`,
   }
 }
