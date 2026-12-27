@@ -21,7 +21,8 @@ export function DodgeLayout({ list, listRef, screen, graph }: DodgeLayoutProps) 
       <div ref={listRef} className="grid min-h-0 content-start gap-1.5 xl:order-1 xl:auto-rows-[minmax(0,4rem)]">
         {list}
       </div>
-      <div className="grid min-h-0 min-w-0 xl:order-3">{graph}</div>
+      {/* isolated, so no part of it comes over the picture it passes under */}
+      <div className="isolate grid min-h-0 min-w-0 xl:order-3">{graph}</div>
     </div>
   )
 }

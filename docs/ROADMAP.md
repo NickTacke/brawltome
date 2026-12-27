@@ -9,7 +9,6 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 ## Live since the last review
 
 - **Replays and matches (#116):** people upload replays, every match gets its own page, and `/matches` lists them.
-  Marked WIP.
 - **Statistics (#244):** `/stats` shows the ladder, legend picks, busiest hours and climbers. Marked WIP. Season
   numbers are kept from Season 43 on.
 - **Learn:** `/learn` shows true combos and lets people try them in the real game. Marked WIP.

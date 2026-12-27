@@ -18,7 +18,7 @@ export const railItems: RailItem[] = [
   { to: '/', label: 'Home', icon: HouseOutline, exact: true },
   { to: '/leaderboard', label: 'Leaderboards', icon: Chart },
   { to: '/stats', label: 'Statistics', icon: PieChart, stage: 'wip' },
-  { to: '/matches', label: 'Matches', icon: Gamepad, stage: 'wip' },
+  { to: '/matches', label: 'Matches', icon: Gamepad },
   { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
   { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'wip' },
   { to: '/tournaments', label: 'Tournaments', icon: Cup, stage: 'soon' },

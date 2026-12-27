@@ -169,6 +169,25 @@ test('the theme properties are read with their defaults, never declared, so a pa
   expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
 })
 
+test('on a narrow stage the upper edge of every button in the bar is left to the seek line', () => {
+  const clipped = [...VIEWER_CSS.matchAll(/\.btv-controls:has\(\.btv-seek-page\) ([^{]+?) \{ clip-path: inset\(/g)]
+    .map(([, selector]) => selector)
+    .join(' ')
+
+  for (const button of [
+    '.btv-play',
+    '.btv-menu > .btv-button',
+    '.btv-bar-end > .btv-button',
+    '.btv-skips > .btv-button',
+  ]) {
+    expect(clipped).toContain(button)
+  }
+
+  // the groups let a press through to the line, and the buttons in them still take theirs
+  expect(VIEWER_CSS).toContain('is(.btv-skips, .btv-bar-end, .btv-menu) { pointer-events: none; }')
+  expect(VIEWER_CSS).toContain('is(.btv-skips, .btv-bar-end, .btv-menu) > :not(.btv-menu) { pointer-events: auto; }')
+})
+
 describe('late errors', () => {
   test('reach the onError the page passes at the time, and none after it stops listening', () => {
     const errors = lateErrors()

@@ -34,12 +34,17 @@ describe('the match page on a phone held sideways', () => {
     expect(css).toContain('grid-template-columns: minmax(0,calc((100svh - 48px) * 16 / 9)) minmax(10rem,1fr)')
   })
 
-  test('has the download under the result where the site’s menu stands beside the badge', () => {
+  test('has where it was played under the site’s menu, which stands over that column there', () => {
     const source = readFileSync(join(sourceRoot, 'components/match/page/header/MatchHeader.tsx'), 'utf8')
-    const download = /aria-label="Download the replay"[^>]*?className="([^"]*)"/.exec(source)?.[1]
-    const badge = /<span className="([^"]*)">\s*<WipBadge/.exec(source)?.[1]
+    const venue = /className="([^"]*)">\s*<Venue/.exec(source)?.[1]
 
-    expect(badge).toContain('max-md:sideways:row-start-1')
-    expect(download).toContain('max-md:sideways:row-start-4')
+    expect(venue).toContain('max-md:sideways:pt-19')
+  })
+
+  test('keeps no room for the download on a match without one', () => {
+    const source = readFileSync(join(sourceRoot, 'components/match/page/header/MatchHeader.tsx'), 'utf8')
+    const cell = /className="([^"]*)">\s*\{replayFile \?/.exec(source)?.[1]
+
+    expect(cell).toContain('sideways:empty:hidden')
   })
 })
