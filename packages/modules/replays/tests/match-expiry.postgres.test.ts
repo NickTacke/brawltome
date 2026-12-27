@@ -432,6 +432,24 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
+  test('a new build reading it again keeps it no longer, and a parse somebody asked for keeps it 30 days', async () => {
+    const match = await apiMatch()
+    const newBuild = { ...report, build: 'dev-2' }
+
+    await letDaysPass(27)
+    await noteWorkerReport(deps, newBuild)
+    await playNext(newBuild)
+
+    const [reread] = await database.sql`SELECT build FROM replays.matches WHERE id = ${match.id}`
+
+    expect(reread?.build).toBe('dev-2')
+    expect(await daysKept(match)).toBe(3)
+
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match.digest}, 'extract')`
+    await playNext(newBuild)
+    expect(await daysKept(match)).toBe(30)
+  })
+
   test('its insights stay when its map gets another layout afterwards', async () => {
     const match = await apiMatch()
 

@@ -30,8 +30,9 @@ The `replays` schema, made by `migrations/`. The main tables:
   `match_players.starting_stocks` the stocks they started with, which a custom room can set per player. The match
   answers have it, and `readLastSkins` says which one each player wore last on a legend, for the site's pictures.
   A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
-  was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
-  stay, the insights (`insights_key`) until their shape changes. Whoever opens it again has its file parsed again
+  was read, 90 days after somebody played it back (`match-expiry.ts`). A new bh-native build reading it again doesn't
+  count. Its result, stats, best strings and insights stay, the insights (`insights_key`) until their shape changes.
+  Whoever opens it again has its file parsed again
   (`reviveMatch`), while the file is kept. An uploaded match keeps everything, and so does one
   BrawlTome uses on its own pages, like the match in the docs (`keepMatch`).
 - `worker_reports`: the patches the worker plays, those it loads from its library included. A patch's replay files are

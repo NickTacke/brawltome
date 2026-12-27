@@ -356,6 +356,8 @@ async function writeMatch(
   const { matchId, timelineKey: key } = stored
   const match = line.match
   const reliability = line.reliability
+  // a new build reading every match again isn't somebody sending the file, so it keeps the match no longer
+  const isReread = job.kind === 'reparse'
 
   await transaction`
     INSERT INTO replays.matches (id, digest, candidate_key, patch, format, build, map_id, map_name, mode_name, queue,
@@ -373,7 +375,8 @@ async function writeMatch(
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
       has_timeline = excluded.has_timeline, insights_key = NULL, best_string_tried_at = NULL,
-      kept_until = greatest(replays.matches.kept_until, excluded.kept_until)
+      kept_until = CASE WHEN ${isReread}::boolean THEN replays.matches.kept_until
+        ELSE greatest(replays.matches.kept_until, excluded.kept_until) END
   `
 
   const bestStrings = await takeOutPlayers(transaction, matchId)
