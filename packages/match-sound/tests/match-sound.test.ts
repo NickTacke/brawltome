@@ -46,7 +46,7 @@ const sounds = {
   ] as Array<[number, number, (number | null)?, (number | null)?]>,
 }
 
-const on: SoundSettings = { isOn: true, hasMusic: false, volume: 1 }
+const on: SoundSettings = { isOn: true, volume: 1, hasMusic: false, musicVolume: 1 }
 
 let audio: FakeAudio
 let errors: Error[]
@@ -213,8 +213,139 @@ describe('createMatchSound', () => {
     await open(on, 90)
     playThrough(91, 95)
     at(1000)
+    // decoded by now, so only what is asked for keeps it from being heard
+    await settle()
+    at(1000)
     at(1000, { isPlaying: false })
     expect(heard()).toEqual([])
+  })
+
+  test('plays what sounds at the step the match is stopped at once it goes on', async () => {
+    await open(on, 90)
+    playThrough(91, 99)
+    at(100, { isPlaying: false })
+    await settle()
+
+    expect(heard()).toEqual(['jump'])
+    expect(audio.started[0]?.stoppedAtSec).toBeUndefined()
+    expect(audio.contexts[0]?.state).toBe('suspended')
+  })
+
+  test('gets no files once it is muted while the library is on its way, and all of them when it is unmuted', async () => {
+    sound = createMatchSound({ sounds, libraryUrl: '/sounds', settings: on, onError: (error) => errors.push(error) })
+    at(90)
+    sound.set({ ...on, isOn: false })
+    await settle()
+    expect(audio.asked).toEqual(['/sounds/index.json'])
+
+    sound.set(on)
+    expect(audio.asked).toContain('/sounds/files/knockout')
+  })
+
+  test('ends its downloads and fails nothing when it is closed', async () => {
+    audio.waitForPress()
+    sound = createMatchSound({ sounds, libraryUrl: '/sounds', settings: on, onError: (error) => errors.push(error) })
+    at(90)
+    sound.close()
+    await settle()
+
+    expect(audio.signals.every((signal) => signal?.aborted)).toBe(true)
+    expect(audio.contexts[0]?.state).toBe('closed')
+    expect(errors).toEqual([])
+  })
+
+  test('starts again after it was closed, with audio of its own', async () => {
+    await open(on, 90)
+    sound.close()
+    at(95)
+    await settle()
+    at(96)
+    await settle()
+    playThrough(97, 100)
+
+    expect(audio.contexts).toHaveLength(2)
+    expect(audio.contexts[1]?.state).toBe('running')
+    expect(heard()).toEqual(['jump'])
+  })
+
+  test('lets the audio rest a little after it is muted', async () => {
+    await open(on, 90)
+    sound.set({ ...on, isOn: false })
+    await Bun.sleep(600)
+
+    expect(audio.contexts[0]?.state).toBe('suspended')
+  })
+
+  test('stays still when its volume changes, before the next frame too', async () => {
+    await open(on, 90)
+    at(90, { isPlaying: false })
+    await settle()
+
+    sound.set({ ...on, volume: 0.5 })
+    await settle()
+    expect(audio.contexts[0]?.state).toBe('suspended')
+  })
+
+  test('asks again for a file that failed once the sound is turned on again', async () => {
+    audio.failFiles(true)
+    await open(on, 90)
+    expect(errors).toHaveLength(1)
+
+    audio.failFiles(false)
+    sound.set({ ...on, isOn: false })
+    sound.set(on)
+    at(91)
+    await settle()
+    playThrough(92, 100)
+    expect(heard()).toEqual(['jump'])
+  })
+
+  test('rests while a match that plays waits for its art, and is heard once that is there', async () => {
+    sound = createMatchSound({ sounds, libraryUrl: '/sounds', settings: on, onError: (error) => errors.push(error) })
+    at(90)
+    await Bun.sleep(600)
+    expect(audio.contexts[0]?.state).toBe('suspended')
+
+    at(91)
+    await settle()
+    playThrough(92, 100)
+    expect(heard()).toEqual(['jump'])
+  })
+
+  test('tells how loud the music is before its volume, and all of it as it is mixed', async () => {
+    await open({ ...on, hasMusic: true, musicVolume: 0.5 }, 1)
+    at(2)
+    await settle()
+    at(3)
+
+    const quiet = sound.levels()
+
+    expect(quiet.music).toBe(1)
+    expect(quiet.sound).toBeGreaterThan(0)
+    expect(quiet.sound).toBeLessThan(1)
+
+    sound.set({ ...on, hasMusic: true, musicVolume: 1 })
+    expect(sound.levels()).toEqual({ sound: 1, music: 1 })
+  })
+
+  test('tells of a sound without music', async () => {
+    await open(on, 90)
+    expect(sound.levels()).toEqual({ sound: 0, music: 0 })
+
+    playThrough(91, 100)
+    expect(sound.levels().sound).toBeGreaterThan(0)
+    expect(sound.levels().music).toBe(0)
+  })
+
+  test('fades the music out at the end', async () => {
+    await open({ ...on, hasMusic: true }, 990)
+    at(991)
+    await settle()
+    playThrough(992, 1000)
+
+    const music = audio.started.find(({ file: name }) => name === 'intro')
+
+    expect(music?.stoppedAtSec).toBe(2)
   })
 
   test('stands still when no frame comes, as in a hidden tab', async () => {

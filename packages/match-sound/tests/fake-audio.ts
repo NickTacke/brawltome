@@ -27,8 +27,19 @@ class Param {
 }
 
 class FakeNode extends EventTarget {
+  private readonly inputs = new Set<FakeNode>()
+
   connect(to: unknown) {
+    if (to instanceof FakeNode) {
+      to.inputs.add(this)
+    }
+
     return to
+  }
+
+  // the height of the loudest sound that reaches it
+  height(): number {
+    return Math.max(0, ...[...this.inputs].map((input) => input.height()))
   }
 
   disconnect() {
@@ -43,12 +54,20 @@ class Gain extends FakeNode {
     super()
     this.gain = new Param(gain)
   }
+
+  override height() {
+    return super.height() * this.gain.value
+  }
 }
 
 export type FakeAudio = {
   // every sound started so far, in order
   started: Started[]
   contexts: FakeContext[]
+  // every address asked for, and what would end it
+  asked: string[]
+  signals: Array<AbortSignal | undefined>
+  failFiles: (areFailing: boolean) => void
   // a browser that keeps audio still until the visitor presses something
   waitForPress: () => void
   press: () => void
@@ -65,8 +84,17 @@ export class FakeContext {
   state = 'suspended'
   destination = new FakeNode()
 
+  private failWaiting: Array<() => void> = []
+
+  // held back, it waits for a press. closing the audio meanwhile fails it, as in a browser
   resume() {
-    this.change(isHeldBack ? this.state : 'running')
+    if (isHeldBack) {
+      return new Promise<void>((_, reject) => {
+        this.failWaiting.push(() => reject(new Error('the audio is closed')))
+      })
+    }
+
+    this.change('running')
 
     return Promise.resolve()
   }
@@ -88,6 +116,10 @@ export class FakeContext {
 
   close() {
     this.state = 'closed'
+
+    for (const fail of this.failWaiting) {
+      fail()
+    }
 
     return Promise.resolve()
   }
@@ -117,7 +149,11 @@ export function installFakeAudio(library: unknown): FakeAudio {
     override connect(to: unknown) {
       this.gain = to instanceof Gain ? to.gain.value : 1
 
-      return to
+      return super.connect(to)
+    }
+
+    override height() {
+      return this.entry ? 1 : 0
     }
 
     start(atSec: number) {
@@ -139,8 +175,20 @@ export function installFakeAudio(library: unknown): FakeAudio {
     }
   }
 
-  const answer = (url: string) =>
-    Promise.resolve(url.endsWith('/index.json') ? Response.json(library) : new Response(url.split('/').at(-1)))
+  const asked: string[] = []
+  const signals: Array<AbortSignal | undefined> = []
+  let areFilesFailing = false
+
+  const answer = (url: string, { signal }: { signal?: AbortSignal } = {}) => {
+    asked.push(url)
+    signals.push(signal)
+
+    if (url.endsWith('/index.json')) {
+      return Promise.resolve(Response.json(library))
+    }
+
+    return Promise.resolve(new Response(url.split('/').at(-1), { status: areFilesFailing ? 503 : 200 }))
+  }
 
   const window = new EventTarget()
 
@@ -155,7 +203,7 @@ export function installFakeAudio(library: unknown): FakeAudio {
     BiquadFilterNode: FakeNode,
     AnalyserNode: class extends FakeNode {
       getFloatTimeDomainData(samples: Float32Array) {
-        samples.fill(0)
+        samples.fill(this.height())
       }
     },
     fetch: answer,
@@ -182,6 +230,11 @@ export function installFakeAudio(library: unknown): FakeAudio {
   return {
     started,
     contexts,
+    asked,
+    signals,
+    failFiles: (areFailing) => {
+      areFilesFailing = areFailing
+    },
     waitForPress: () => {
       isHeldBack = true
     },

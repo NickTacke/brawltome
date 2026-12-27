@@ -4,6 +4,7 @@ import type { Files } from './files'
 import { createFiles } from './files'
 import type { EventStop, SoundEvent, SoundIndex } from './library'
 import { filesOf, isSoundIndex, soundEventId } from './library'
+import { createMeter } from './meter'
 import type { Mixer, PlayingVoice } from './mixer'
 import { createMixer } from './mixer'
 import type { Music } from './music'
@@ -13,10 +14,15 @@ import { createChooser } from './voices'
 
 export type SoundSettings = {
   isOn: boolean
-  hasMusic: boolean
   // 0 to 1
   volume: number
+  hasMusic: boolean
+  // 0 to 1, of the volume
+  musicVolume: number
 }
+
+// how loud it sounds, 0 to 1 of the loudest
+export type SoundLevels = { sound: number; music: number }
 
 // the match as the page shows it at a frame
 export type Moment = { step: number; endStep: number; stepMs: number; isPlaying: boolean; speed: number }
@@ -25,6 +31,7 @@ export type MatchSound = {
   // plays what the match reached since the last frame. once a frame, also while it stands still
   update: (moment: Moment) => void
   set: (settings: SoundSettings) => void
+  levels: () => SoundLevels
   // ends all of it and lets the audio go. a later update starts again
   close: () => void
 }
@@ -56,9 +63,17 @@ const PRESSES = ['click', 'keydown'] as const
 // people hear loudness by its power, so half the slider is a quarter of the height
 const loudnessOf = (volume: number) => volume ** 2
 
+// closing the audio fails what it was still asked for, which nobody needs to hear of
+const ignoreClosed = () => undefined
+
 type Sounding = { event: number; stopStep: number | undefined; voices: Map<PlayingVoice, string> }
 
-type Library = { index: SoundIndex; files: Files; mixer: Mixer; output: GainNode }
+type Library = { index: SoundIndex; files: Files; mixer: Mixer; output: GainNode; music: MusicVolume; meters: Meters }
+
+// its level is read before its volume, as the sound's is
+type MusicVolume = { input: GainNode; output: GainNode }
+
+type Meters = { sound: () => number; music: () => number }
 
 async function readIndex(url: string, signal: AbortSignal): Promise<SoundIndex> {
   const response = await fetch(url, { signal })
@@ -116,7 +131,8 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
   const rest = () => {
     clearTimeout(restTimer)
     isWaking = false
-    void context?.suspend()
+    isPlayingOut = false
+    context?.suspend().catch(ignoreClosed)
   }
 
   const restIn = (delayMs: number) => {
@@ -128,7 +144,7 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
   // the first press
   const onPress = () => {
     if (isWaking) {
-      void context?.resume()
+      context?.resume().catch(ignoreClosed)
     }
   }
 
@@ -147,8 +163,14 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
   const wake = () => {
     if (!isWaking) {
       isWaking = true
-      void openContext().resume()
+      openContext().resume().catch(ignoreClosed)
     }
+  }
+
+  const fetchAll = ({ files }: Library) => {
+    const events = options.sounds.names.map(eventOf).filter((event) => event !== undefined)
+
+    files.fetch(events.filter((event) => !event.music).flatMap(filesOf))
   }
 
   const open = async () => {
@@ -157,6 +179,8 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
     isLoading = true
     // before the index is there, as some browsers only let audio start in the press that starts the match
     wake()
+    // a match that waits for its art has no frames until then
+    restIn(REST_AFTER_MS)
 
     try {
       const index = await readIndex(`${options.libraryUrl}/index.json`, signal)
@@ -169,18 +193,28 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
       const output = new GainNode(opened, { gain: loudnessOf(settings.volume) })
       const urlOf = (file: string) => `${options.libraryUrl}/files/${file}`
 
-      output.connect(opened.destination)
+      const mixed = new GainNode(opened)
+      const musicInput = new GainNode(opened)
+      const musicOutput = new GainNode(opened, { gain: loudnessOf(settings.musicVolume) })
+
+      mixed.connect(output).connect(opened.destination)
+      musicInput.connect(musicOutput)
 
       library = {
         index,
         output,
         files: createFiles({ context: opened, urlOf, signal, onError: options.onError }),
-        mixer: createMixer(opened, index.buses, output),
+        mixer: createMixer(opened, index.buses, mixed),
+        music: { input: musicInput, output: musicOutput },
+        meters: { sound: createMeter(opened, mixed), music: createMeter(opened, musicInput) },
       }
 
-      const events = options.sounds.names.map(eventOf).filter((event) => event !== undefined)
+      // muted since it was asked for
+      if (!settings.isOn) {
+        return
+      }
 
-      library.files.fetch(events.filter((event) => !event.music).flatMap(filesOf))
+      fetchAll(library)
 
       if (lastMoment) {
         prepareAhead(library, lastMoment)
@@ -284,7 +318,8 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
     const play = musicPlay()
 
     if (!music && play && context) {
-      music = createMusic({ context, mixer: current.mixer, files: current.files, play })
+      current.music.output.connect(current.mixer.inputOf(play.bus))
+      music = createMusic({ context, files: current.files, play, into: current.music.input })
     }
 
     music?.update()
@@ -297,17 +332,16 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
   }
 
   // the sounds between the last frame and this one
-  const playReached = (current: Library, { step, stepMs, endStep }: Moment) => {
+  const playReached = (current: Library, { step }: Moment) => {
     stopDue(step)
 
     for (const cue of cues.between(heardStep ?? step - 1, step)) {
       startCue(cue, current, 0)
     }
+  }
 
-    if (step < endStep || isPlayingOut) {
-      return
-    }
-
+  // the sounds after the match's last step, which no frame reaches
+  const playOut = (current: Library, { step, stepMs }: Moment) => {
     isPlayingOut = true
 
     for (const cue of cues.between(step, step + AFTER_END_MS / stepMs)) {
@@ -343,6 +377,10 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
         rest()
       }
 
+      if (moment.isPlaying && isLoading) {
+        restIn(REST_AFTER_MS)
+      }
+
       heardStep = moment.step
 
       return
@@ -360,10 +398,17 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
       isPlayingOut = false
     }
 
-    // the frame that reaches the end also stops the match
-    const hasArrived = isAtEnd && !hasJumped && (wasPlaying || isPlayingOut)
+    const hasPlayedOn = wasPlaying && !hasJumped && heardStep !== undefined && moment.step > heardStep
+    const hasArrived = isAtEnd && hasPlayedOn
 
-    if (!moment.isPlaying && !hasArrived) {
+    // the frame that reaches the end also stops the match
+    if (!moment.isPlaying && !hasArrived && !isPlayingOut) {
+      // so does the one that reaches where the page has it stop, whose sounds go on when the match does
+      if (hasPlayedOn && context?.state === 'running' && moment.speed <= FASTEST_HEARD) {
+        playReached(library, moment)
+        heardStep = moment.step
+      }
+
       standStill(moment.step)
 
       return
@@ -387,6 +432,10 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
       stopAll(JUMP_FADE_SEC)
     } else {
       playReached(library, moment)
+
+      if (hasArrived) {
+        playOut(library, moment)
+      }
     }
 
     if (!isAtEnd && moment.speed <= FASTEST_HEARD) {
@@ -398,15 +447,22 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
   }
 
   const set = (next: SoundSettings) => {
-    if (next.isOn && !settings.isOn) {
+    const isTurnedOn = next.isOn && !settings.isOn
+
+    settings = next
+
+    if (isTurnedOn) {
       hasFailed = false
       library?.files.retry()
     }
 
-    settings = next
+    if (isTurnedOn && library) {
+      fetchAll(library)
+    }
 
     if (library && context) {
       library.output.gain.setTargetAtTime(loudnessOf(next.volume), context.currentTime, 0.02)
+      library.music.output.gain.setTargetAtTime(loudnessOf(next.musicVolume), context.currentTime, 0.02)
     }
 
     if (!next.isOn) {
@@ -435,5 +491,10 @@ export function createMatchSound(options: MatchSoundOptions): MatchSound {
     }
   }
 
-  return { update, set, close }
+  const levels = (): SoundLevels =>
+    library && context?.state === 'running'
+      ? { sound: library.meters.sound(), music: library.meters.music() }
+      : { sound: 0, music: 0 }
+
+  return { update, set, levels, close }
 }

@@ -1,7 +1,6 @@
 import { gainOf } from './curve'
 import type { Files } from './files'
 import type { MusicPart, MusicPlay } from './library'
-import type { Mixer } from './mixer'
 
 export type Music = {
   // starts the music once its files are there, and lines up the next part before the last one ends. once a frame
@@ -12,7 +11,7 @@ export type Music = {
 // a part is lined up this long before it starts, longer than a slow frame takes
 const AHEAD_SEC = 1
 
-type MusicOptions = { context: BaseAudioContext; mixer: Mixer; files: Files; play: MusicPlay }
+type MusicOptions = { context: BaseAudioContext; files: Files; play: MusicPlay; into: AudioNode }
 
 // partAfter is the part that follows one played so many times, or nothing after the last
 function partAfter(parts: MusicPart[], at: number, timesPlayed: number): number | undefined {
@@ -27,13 +26,13 @@ function partAfter(parts: MusicPart[], at: number, timesPlayed: number): number 
 }
 
 // createMusic plays the level's music at its own speed, whatever speed the match plays at
-export function createMusic({ context, mixer, files, play }: MusicOptions): Music {
+export function createMusic({ context, files, play, into }: MusicOptions): Music {
   const output = new GainNode(context)
   const sources = new Set<AudioBufferSourceNode>()
   let next: { part: number; timesPlayed: number; atSec: number } | undefined = { part: 0, timesPlayed: 0, atSec: 0 }
   let hasStarted = false
 
-  output.connect(mixer.inputOf(play.bus))
+  output.connect(into)
 
   const startPart = (buffer: AudioBuffer, volumeDb: number, atSec: number) => {
     const source = new AudioBufferSourceNode(context, { buffer })
