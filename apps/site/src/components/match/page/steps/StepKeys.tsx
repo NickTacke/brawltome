@@ -5,6 +5,7 @@ import type { StepRun } from './step-run'
 export const restLabels: Record<NonNullable<Rest>, string> = { string: 'Play string', ko: 'Play KO' }
 
 type KeyProps = {
+  // null for a word no key does
   keyName: string | null
   // the one to press now
   isLit?: boolean
@@ -33,7 +34,7 @@ function lookOf(isLit: boolean, isOn: boolean): string {
 }
 
 // a word to press, with the key that does the same. not disabled where it has nowhere to go, so it keeps the focus
-function Key({ keyName, isLit = false, isOn = true, isWide = false, room = '', onPress, children }: KeyProps) {
+export function Key({ keyName, isLit = false, isOn = true, isWide = false, room = '', onPress, children }: KeyProps) {
   return (
     <button
       type="button"
@@ -58,17 +59,23 @@ type StepKeysProps = Pick<StepRun, 'onward' | 'again' | 'previous' | 'leave'> & 
   // the replay stands still, so going on is what is left to do
   isHalted: boolean
   rest: Rest
+  // there the browser has Escape for itself
+  isFullscreen: boolean
   onPlay: () => void
 }
 
+// a row of keys joined into one
+export const keyRow =
+  'flex h-[max(2rem,2.2em)] items-stretch gap-[0.15em] overflow-hidden rounded-[0.45em] pointer-coarse:h-11'
+
 // what can be done from the moment the replay is on: one joined row, back on the left and on on the right. each keeps its
 // place from one moment to the next. while the replay stands on a hit with more to come, playing that comes first
-export function StepKeys({ onward, again, previous, leave, isHalted, rest, onPlay }: StepKeysProps) {
+export function StepKeys({ onward, again, previous, leave, isHalted, rest, isFullscreen, onPlay }: StepKeysProps) {
   const hasRest = isHalted && rest !== null
 
   return (
-    <span className="pointer-events-auto flex h-[max(2rem,0.78em)] items-stretch gap-[0.6em] text-[max(0.875rem,0.33em)] pointer-coarse:h-11">
-      <span className="flex gap-[0.15em] overflow-hidden rounded-[0.45em]">
+    <span className="pointer-events-auto flex flex-wrap gap-[0.6em] text-[max(0.875rem,0.33em)]">
+      <span className={keyRow}>
         {previous ? (
           <Key keyName="P" isOn={previous.isOn} onPress={previous.go}>
             Previous
@@ -82,8 +89,8 @@ export function StepKeys({ onward, again, previous, leave, isHalted, rest, onPla
         </Key>
       </span>
       {leave ? (
-        <span className="flex overflow-hidden rounded-[0.45em]">
-          <Key keyName="Esc" onPress={leave.go}>
+        <span className={keyRow}>
+          <Key keyName={isFullscreen ? null : 'Esc'} onPress={leave.go}>
             {leave.label}
           </Key>
         </span>

@@ -31,9 +31,10 @@ import { foundIn } from './search/search-option'
 import { MatchStats } from './stats/MatchStats'
 import { pageSides } from './stats/page-sides'
 import { readWatched } from './steps/read-watched'
-import { StageCall } from './steps/StageCall'
+import { StageSteps } from './steps/StageSteps'
 import { StepBar } from './steps/StepBar'
 import { saidOf } from './steps/step-run'
+import { leaveFullscreen } from './steps/use-fullscreen-stage'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -148,10 +149,11 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
   })
 
   // back at the mark, nothing is watched any more
-  const goBackToMark = () => {
-    wayBack.goBack()
-    drive.leave('set')
-  }
+  const goBackToMark = () =>
+    leaveFullscreen(() => {
+      wayBack.goBack()
+      drive.leave('set')
+    })
 
   const { run, steps, advance, reviewRun } = readWatched({
     moments: story.moments,
@@ -163,6 +165,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
 
   // where the review is, once the replay was moved away from its stop
   const reviewSaid = reviewRun ? saidOf(reviewRun) : `${review.count} moments`
+  const start = isReview && canPlay && review.count > 0 ? { said: reviewSaid, advance } : null
 
   // a clip that is being picked plays over and over, so there is no moment to say anything of
   const isPicking = useSyncExternalStore(
@@ -243,9 +246,11 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                       onLooksChange={onLooksChange}
                       timeline={timeline}
                     />
-                    {run && !isPicking ? (
-                      <StageCall
+                    {!isPicking ? (
+                      <StageSteps
+                        stageRef={stageRef}
                         run={run}
+                        start={start}
                         players={story.players}
                         time={time}
                         isOnTheWay={drive.target !== null}
@@ -285,7 +290,7 @@ export function ReplayPage({ match, insights, openAtMs = null }: ReplayPageProps
                     {isInView && !isPicking ? (
                       <StepBar
                         run={run}
-                        start={isReview && canPlay && review.count > 0 ? { said: reviewSaid, advance } : null}
+                        start={start}
                         players={story.players}
                         time={time}
                         isOnTheWay={drive.target !== null}
