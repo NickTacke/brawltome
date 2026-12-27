@@ -276,6 +276,28 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(outcome).toBe('completed')
   }
 
+  // runs the first time the match's line is read, as a re-parse does before it keeps the new line. an art claim reads it
+  // too, so later reads pass through
+  async function onOldLineRead(matchId: string, run: () => Promise<void>): Promise<void> {
+    const [match] = await database.sql<Array<{ timelineKey: string }>>`
+      SELECT timeline_key AS "timelineKey" FROM replays.matches WHERE id = ${matchId}
+    `
+
+    const readObject = deps.objectStore.get
+    let hasRun = false
+
+    deps.objectStore.get = async (key) => {
+      const object = await readObject(key)
+
+      if (key === match?.timelineKey && !hasRun) {
+        hasRun = true
+        await run()
+      }
+
+      return object
+    }
+  }
+
   async function activeArtJobs() {
     return (await artJobs()).filter((job) => job.status === 'pending' || job.status === 'processing')
   }
@@ -332,6 +354,27 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
 
     await failArtJob(deps, claimed.jobId, claimed.leaseToken, { code: 'export-failed', message: 'failed for the test' })
+    await reread(matchId, withSounds)
+
+    expect((await artOf(matchId))?.state).toBe('queued')
+    expect(await activeArtJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
+
+  test('a re-parse draws art again that failed while it read the old line', async () => {
+    const matchId = await parsedMatch(report, makeArtLine())
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    // a job for a new art format is queued, claimed and fails for good meanwhile
+    await onOldLineRead(matchId, async () => {
+      await noteWorkerReport(deps, { ...report, artFormat: 4 })
+
+      const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+      await failArtJob(deps, claimed.jobId, claimed.leaseToken, { code: 'export-failed', message: 'for the test' })
+      expect((await artOf(matchId))?.state).toBe('failed')
+    })
+
     await reread(matchId, withSounds)
 
     expect((await artOf(matchId))?.state).toBe('queued')

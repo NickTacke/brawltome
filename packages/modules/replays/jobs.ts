@@ -210,13 +210,13 @@ async function storeLine(
   `
 
   const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, randomUUID()) }
-  const isArtUnchanged = await isArtUnchangedFor(deps.objectStore, existing, artDigest)
+  const isArtInputUnchanged = await isArtInputUnchangedFor(deps.objectStore, existing, artDigest)
 
   // written first, so a stored match always has its line; dropped again below if nothing keeps it
   await deps.objectStore.put(stored.lineKey, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')
 
   const kept = await deps.database.sql.begin((transaction) =>
-    keepLine(deps, transaction, job, line, { ...stored, isMatch: existing !== undefined, isArtUnchanged }),
+    keepLine(deps, transaction, job, line, { ...stored, isMatch: existing !== undefined, isArtInputUnchanged }),
   )
 
   if (kept === 'lease-lost') {
@@ -245,9 +245,10 @@ async function storeLine(
 
 type ExistingMatch = { id: string; build: string; timelineKey: string | null; isArtReady: boolean }
 
-// whether a match's drawn art is what the new line would draw. its old line is still stored, as it is deleted only once
-// the new one is kept. one that can't be read counts as changed, so the art is drawn again
-async function isArtUnchangedFor(
+// whether the new line gives the art export what the match's drawn art was made from, read outside the transaction so
+// no lock waits on the bucket. its old line is still stored, as it is deleted only once the new one is kept. one that
+// can't be read counts as changed, so the art is drawn again
+async function isArtInputUnchangedFor(
   objectStore: ObjectStore,
   existing: ExistingMatch | undefined,
   artDigest: string | null,
@@ -267,7 +268,7 @@ async function isArtUnchangedFor(
 
 type LeasedJob = LiveJob & { leaseToken: string }
 
-type StoredLine = { matchId: string; lineKey: string; isMatch: boolean; isArtUnchanged: boolean }
+type StoredLine = { matchId: string; lineKey: string; isMatch: boolean; isArtInputUnchanged: boolean }
 
 async function keepLine(
   deps: ReplaysDeps,
@@ -344,10 +345,9 @@ async function keepAsMatch(
   await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey, isKeptLonger }, job, line)
   await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
 
-  // a new build that changes nothing the art reads, like one that only adds sounds, leaves the art as it is
-  const hasNewArt = line.hasTimeline && !stored.isArtUnchanged
+  const isArtNew = deps.artStore !== null && (await hasNewArt(transaction, line, stored))
 
-  if (deps.artStore && hasNewArt && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
+  if (isArtNew && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
     await queueMatchArt(transaction, stored.matchId)
   }
 
@@ -358,6 +358,25 @@ async function keepAsMatch(
 
   await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
   await dropPendingExtract(transaction, job.digest)
+}
+
+// a new build that changes nothing the art reads, like one that only adds sounds, leaves drawn art as it is. whether the
+// art is drawn is read here, under the match's lock the write above took: since the old line was read, a job for a new
+// art format may have failed it for good
+async function hasNewArt(transaction: TransactionSql, line: PlayedLine, stored: StoredLine): Promise<boolean> {
+  if (!line.hasTimeline) {
+    return false
+  }
+
+  if (!stored.isArtInputUnchanged) {
+    return true
+  }
+
+  const [match] = await transaction<Array<{ isArtReady: boolean }>>`
+    SELECT art_state = 'ready' AS "isArtReady" FROM replays.matches WHERE id = ${stored.matchId} FOR UPDATE
+  `
+
+  return match?.isArtReady !== true
 }
 
 // art is drawn up front for a match somebody uploaded, or one whose art was asked for before. most replay api parses
