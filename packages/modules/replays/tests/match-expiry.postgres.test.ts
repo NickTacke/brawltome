@@ -432,6 +432,42 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
+  test('a new build reading it again keeps it no longer, and a parse somebody asked for keeps it 30 days', async () => {
+    const match = await apiMatch()
+    const newBuild = { ...report, build: 'dev-2' }
+
+    await letDaysPass(27)
+    await noteWorkerReport(deps, newBuild)
+    await playNext(newBuild)
+
+    const [reread] = await database.sql`SELECT build FROM replays.matches WHERE id = ${match.id}`
+
+    expect(reread?.build).toBe('dev-2')
+    expect(await daysKept(match)).toBe(3)
+
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match.digest}, 'extract')`
+    await playNext(newBuild)
+    expect(await daysKept(match)).toBe(30)
+  })
+
+  test('a re-read a partner waits on keeps it 30 days', async () => {
+    const match = await expiredMatch()
+
+    // queued by a new build that listed the match just before the cleanup took its line
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match.digest}, 'reparse')`
+    expect(await revive(match)).toBe(true)
+
+    const jobs = await database.sql`SELECT kind FROM replays.jobs WHERE status = 'pending'`
+
+    // the partner's parse waits on the re-read
+    expect(jobs.map((job) => job.kind)).toEqual(['reparse'])
+
+    await playNext()
+
+    expect(await daysKept(match)).toBe(30)
+    expect(await expireMatches(deps)).toBe(0)
+  })
+
   test('its insights stay when its map gets another layout afterwards', async () => {
     const match = await apiMatch()
 
