@@ -47,32 +47,25 @@ export function viewsOf({ mine, older }: Extract<MatchesPage, { kind: 'signedIn'
   return [...(hasOwn ? (['yours'] as const) : []), 'everyone', ...(older ? (['older'] as const) : [])]
 }
 
-// a failed upload stays in view for a day, long enough to be seen and not so long it clutters the page
-const failedUploadShownMs = 24 * 60 * 60 * 1000
+// long enough to look at a batch that just came in, whether it became a match or failed
+const readUploadShownMs = 60 * 60 * 1000
 
-export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayContract[] {
-  return replays.filter((replay) => {
-    if (isUnfinished(replay)) {
-      return true
-    }
-
-    const isRecent = now.getTime() - new Date(replay.createdAt).getTime() < failedUploadShownMs
-
-    return replay.status === 'rejected' && isRecent
-  })
+function isRecent({ createdAt }: MyReplayContract, now: Date): boolean {
+  return now.getTime() - new Date(createdAt).getTime() < readUploadShownMs
 }
 
-// long enough to look at a batch that just came in
-const readyUploadShownMs = 60 * 60 * 1000
+export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayContract[] {
+  return replays.filter((replay) => isUnfinished(replay) || (replay.status === 'rejected' && isRecent(replay, now)))
+}
 
 // an upload that became a match, or was one already
 export type ReadyMatch = { matchId: string; fileName: string | null }
 
 export function readyMatchesOf(replays: MyReplayContract[], now: Date): ReadyMatch[] {
-  return replays.flatMap(({ matchId, fileName, createdAt }) => {
-    const isRecent = now.getTime() - new Date(createdAt).getTime() < readyUploadShownMs
+  return replays.flatMap((replay) => {
+    const { matchId, fileName } = replay
 
-    return matchId && isRecent ? [{ matchId, fileName }] : []
+    return matchId && isRecent(replay, now) ? [{ matchId, fileName }] : []
   })
 }
 
