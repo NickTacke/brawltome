@@ -196,11 +196,13 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(claimed[2]?.digest).toBe(reparse)
   })
 
+  // neither the first nor the last patch the worker names, nor the greatest as text, is its newest
   test('an older patch’s match is read again before newer ones of the newest patch', async () => {
+    const severalPatches = { ...report, patches: ['10.09', '11.00', '9.05'] }
     const newest = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
     const older = await queueReparse({ listedAt: '2026-11-01T12:00:00Z', patch: '10.09' })
 
-    expect(await claimedDigests(2)).toEqual([older, newest])
+    expect(await claimedDigests(2, severalPatches)).toEqual([older, newest])
   })
 
   test('claims at the same moment each take another re-parse, until none is left', async () => {
