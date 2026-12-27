@@ -17,7 +17,14 @@ import { startMatchListUpkeep } from './match-list-upkeep'
 import { isFilePrivate, lockReplayFile } from './match-visibility'
 import type { ReplaysDeps, WorkerReport } from './model'
 import type { WaitingUpload } from './ownership'
-import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
+import {
+  isOpenToAnyone,
+  owningUploads,
+  readUploaderPlayers,
+  rejectWaitingUploads,
+  settleUploads,
+  waitingUploads,
+} from './ownership'
 import type { PatchReleaseDeps } from './patch-release-upkeep'
 import { startPatchReleaseUpkeep } from './patch-release-upkeep'
 import { noteWorkerReport } from './worker-report'
@@ -53,7 +60,8 @@ export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found
 
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
 
-// what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for it.
+// what a played line became. a match: it was one already, somebody who may show it uploaded it, or the replay api
+// asked for it.
 // nothing: neither
 type Kept = 'match' | 'nothing' | 'lease-lost'
 
@@ -250,10 +258,14 @@ async function keepLine(
   // or, once this commits, finds the match itself
   await lockReplayFile(transaction, job.digest)
 
-  const playerIds = line.players.map((player) => player.brawlhallaId)
-  const isPrivate = await isFilePrivate(transaction, job.digest)
+  const file = {
+    playerIds: line.players.map((player) => player.brawlhallaId),
+    isPrivate: await isFilePrivate(transaction, job.digest),
+  }
+
   const uploads = await waitingUploads(transaction, job.digest)
-  const owners = await owningUploads(deps, uploads, { playerIds, isPrivate })
+  const players = isOpenToAnyone(file) ? new Map() : await readUploaderPlayers(deps, uploads)
+  const owners = owningUploads(uploads, players, file)
   const isRequested = job.kind === 'extract' || (await isExtractPending(transaction, job.digest))
 
   // any game the replay api sent becomes a match with nobody as its uploader, a private one and a custom room too: its

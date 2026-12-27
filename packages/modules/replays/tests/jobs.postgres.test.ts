@@ -207,6 +207,32 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(await uploadStatus(refused?.uploadId ?? null)).toEqual({ status: 'done', code: null })
   })
 
+  test('an upload that waits for a site making the match private goes by what the site decided', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(await playerAccount(1001), replay.bytes)
+    await complete(await claimJob(deps, report))
+
+    const isLocked = Promise.withResolvers<void>()
+    const mayFinish = Promise.withResolvers<void>()
+
+    const site = database.sql.begin(async (transaction) => {
+      await transaction`UPDATE replays.replay_files SET is_private = true WHERE digest = ${replay.digest}`
+      isLocked.resolve()
+      await mayFinish.promise
+    })
+
+    await isLocked.promise
+
+    const upload = uploadAs(await playerAccount(5005), replay.bytes)
+
+    await untilLockWait(database)
+    mayFinish.resolve()
+    await site
+
+    expect(await upload).toMatchObject({ status: 'rejected', rejection: 'not-your-match' })
+  })
+
   async function keepPrivate(digest: string): Promise<void> {
     await database.sql`UPDATE replays.replay_files SET is_private = true WHERE digest = ${digest}`
   }

@@ -8,7 +8,7 @@ import { raiseWaitingJob } from './job-priority'
 import { noteTimeSentAgain } from './match-times'
 import { isFilePrivate, lockReplayFile } from './match-visibility'
 import type { ReplaysDeps } from './model'
-import { owningUploads, settleUploads, waitingUploads } from './ownership'
+import { owningUploads, readUploaderPlayers, settleUploads, waitingUploads } from './ownership'
 import type { ReplayFile, UploadFile } from './replay-files'
 import { readReplayFile, storeReplayFile, trackReplayFile } from './replay-files'
 
@@ -148,14 +148,16 @@ async function joinExistingMatch(deps: ReplaysDeps, digest: string): Promise<voi
   `
 
   const playerIds = players.map((player) => Number(player.brawlhallaId))
+  const uploaderPlayers = await readUploaderPlayers(deps, await waitingUploads(deps.database.sql, digest))
 
   const owners = await deps.database.sql.begin(async (transaction) => {
     // so a site that makes the match private or public at the same time comes before this or after it
     await lockReplayFile(transaction, digest)
 
     const isPrivate = await isFilePrivate(transaction, digest)
-    const uploads = await waitingUploads(transaction, digest)
-    const allowed = await owningUploads(deps, uploads, { playerIds, isPrivate })
+    // one recorded since its uploader was looked up is left to its own request
+    const uploads = (await waitingUploads(transaction, digest)).filter(({ id }) => uploaderPlayers.has(id))
+    const allowed = owningUploads(uploads, uploaderPlayers, { playerIds, isPrivate })
 
     await settleUploads(transaction, uploads, allowed, match.id)
 

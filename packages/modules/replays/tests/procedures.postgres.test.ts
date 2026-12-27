@@ -164,6 +164,40 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(operatorResult.outcomes[0]?.status).toBe('queued')
   })
 
+  // each asks for its uploader's player over a connection of its own, and there are fewer of those than uploads
+  test('many uploads of one private match at once are all answered', async () => {
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
+    const file = replayFile()
+    const first = await signIn()
+
+    await call(procedures.upload, { files: [file] }, visitor(first.sessionToken))
+
+    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine({
+        players: [
+          { slot: 1, brawlhallaId: ++brawlhallaIds, name: 'Alpha' },
+          { slot: 2, brawlhallaId: 1002, name: 'Bravo' },
+        ],
+      }),
+    })
+
+    await database.sql`UPDATE replays.replay_files SET is_private = true WHERE digest = ${claimed?.digest as string}`
+
+    const strangers = await Promise.all(Array.from({ length: 20 }, () => signIn()))
+
+    const answers = await Promise.all(
+      strangers.map(({ sessionToken }) => call(procedures.upload, { files: [file] }, visitor(sessionToken))),
+    )
+
+    const rejections = answers.map(({ outcomes }) => outcomes[0]?.rejection)
+
+    expect(rejections).toEqual(Array.from({ length: 20 }, () => 'not-your-match'))
+  })
+
   test('match answers NOT_FOUND for an unknown id', async () => {
     expect(await errorCode(call(procedures.match, { id: randomUUID() }, visitor()))).toBe('NOT_FOUND')
   })
