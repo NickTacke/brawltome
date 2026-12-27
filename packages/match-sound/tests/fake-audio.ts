@@ -49,10 +49,16 @@ export type FakeAudio = {
   // every sound started so far, in order
   started: Started[]
   contexts: FakeContext[]
+  // a browser that keeps audio still until the visitor presses something
+  waitForPress: () => void
+  press: () => void
   // moves the audio's clock, which also ends what stopped
   pass: (sec: number) => void
   restore: () => void
 }
+
+// a page before the visitor pressed anything, in a browser that waits for that
+let isHeldBack = false
 
 export class FakeContext {
   currentTime = 0
@@ -60,15 +66,24 @@ export class FakeContext {
   destination = new FakeNode()
 
   resume() {
-    this.state = 'running'
+    this.change(isHeldBack ? this.state : 'running')
 
     return Promise.resolve()
   }
 
   suspend() {
-    this.state = 'suspended'
+    this.change('suspended')
 
     return Promise.resolve()
+  }
+
+  // as in a browser, the state is another one a little later than it was asked for
+  private change(state: string) {
+    queueMicrotask(() => {
+      if (this.state !== 'closed') {
+        this.state = state
+      }
+    })
   }
 
   close() {
@@ -127,7 +142,12 @@ export function installFakeAudio(library: unknown): FakeAudio {
   const answer = (url: string) =>
     Promise.resolve(url.endsWith('/index.json') ? Response.json(library) : new Response(url.split('/').at(-1)))
 
+  const window = new EventTarget()
+
+  isHeldBack = false
+
   const fakes = {
+    window,
     AudioContext: Context,
     GainNode: Gain,
     AudioBufferSourceNode: Source,
@@ -144,7 +164,7 @@ export function installFakeAudio(library: unknown): FakeAudio {
   const { AudioContext, GainNode, AudioBufferSourceNode, DynamicsCompressorNode, BiquadFilterNode, AnalyserNode } =
     globalThis
 
-  const { fetch } = globalThis
+  const { fetch, window: windowBefore } = globalThis
 
   const before = {
     AudioContext,
@@ -154,6 +174,7 @@ export function installFakeAudio(library: unknown): FakeAudio {
     BiquadFilterNode,
     AnalyserNode,
     fetch,
+    window: windowBefore,
   }
 
   Object.assign(globalThis, fakes)
@@ -161,6 +182,13 @@ export function installFakeAudio(library: unknown): FakeAudio {
   return {
     started,
     contexts,
+    waitForPress: () => {
+      isHeldBack = true
+    },
+    press: () => {
+      isHeldBack = false
+      window.dispatchEvent(new Event('click'))
+    },
     pass: (sec) => {
       for (const context of contexts) {
         context.currentTime += sec

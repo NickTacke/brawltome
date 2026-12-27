@@ -10,17 +10,22 @@ export type Files = {
   prepare: (user: FilesUser, files: string[]) => void
   // gets the files without decoding them
   fetch: (files: string[]) => void
+  // lets files that failed be asked for again
+  retry: () => void
 }
 
 export type FilesOptions = {
   context: BaseAudioContext
   urlOf: (file: string) => string
+  // hears of the first file that fails, not of each, as they mostly fail together
   onError: (error: Error) => void
-  fetchBytes?: (url: string) => Promise<ArrayBuffer>
+  // ends what is still on its way
+  signal?: AbortSignal
+  fetchBytes?: (url: string, signal?: AbortSignal) => Promise<ArrayBuffer>
 }
 
-async function fetchFile(url: string): Promise<ArrayBuffer> {
-  const response = await fetch(url)
+async function fetchFile(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const response = await fetch(url, { signal })
 
   if (!response.ok) {
     throw new Error(`load the sound ${url}: status ${response.status}`)
@@ -32,7 +37,8 @@ async function fetchFile(url: string): Promise<ArrayBuffer> {
 const bytesOf = (buffer: AudioBuffer) => buffer.length * buffer.numberOfChannels * 4
 
 // createFiles loads sound files and keeps the ones used last decoded, since a whole match's take hundreds of MB that way
-export function createFiles({ context, urlOf, onError, fetchBytes = fetchFile }: FilesOptions): Files {
+export function createFiles(options: FilesOptions): Files {
+  const { context, urlOf, onError, signal, fetchBytes = fetchFile } = options
   const fetched = new Map<string, Promise<ArrayBuffer>>()
   // in the order they were last asked for
   const decoded = new Map<string, AudioBuffer>()
@@ -49,13 +55,19 @@ export function createFiles({ context, urlOf, onError, fetchBytes = fetchFile }:
       return known
     }
 
-    const loading = fetchBytes(urlOf(file))
+    const loading = fetchBytes(urlOf(file), signal)
 
     fetched.set(file, loading)
 
     loading.catch((error: unknown) => {
+      const isFirst = failed.size === 0
+
       failed.add(file)
-      onError(error instanceof Error ? error : new Error(String(error)))
+      fetched.delete(file)
+
+      if (isFirst && !signal?.aborted) {
+        onError(error instanceof Error ? error : new Error(String(error)))
+      }
     })
 
     return loading
@@ -120,5 +132,6 @@ export function createFiles({ context, urlOf, onError, fetchBytes = fetchFile }:
         void load(file).catch(() => undefined)
       }
     },
+    retry: () => failed.clear(),
   }
 }

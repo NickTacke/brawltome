@@ -9,6 +9,6 @@ Not published. `@brawltome/replay-viewer` bundles it into its build.
   kind of sound is, and the music going down under others) and the level music's repeats.
 - **Follows** the clock it is given: everything keeps its normal pitch at any speed, and it is silent above 2x, on a
   jump and while the match stands still. The music plays at its own speed and stands still with the match.
-- **Loads** nothing until the sound is turned on, and then only what the match uses.
+- **Loads** nothing until the match plays with its sound on, and then only what the match uses.
 - **Exposes** `createMatchSound` in `src/index.ts`.
 - **Depends on** the browser's Web Audio, and on a sound library made by brawlhalla-anims' `scripts/sounds.ts`.

@@ -22,8 +22,6 @@ export type Mixer = {
   play: (voice: Voice, buffer: AudioBuffer, onEnded?: () => void) => PlayingVoice
   // where a bus takes its sound, for the music, which keeps its own time
   inputOf: (bus: number) => AudioNode
-  // a sound on a bus turns others down until the function this gives is called
-  hold: (bus: number) => () => void
   // reads how loud the buses are. once a frame
   update: (elapsedSec: number) => void
 }
@@ -183,7 +181,7 @@ export function createMixer(context: BaseAudioContext, settings: Record<string, 
     }
   }
 
-  return { play, inputOf, hold, update }
+  return { play, inputOf, update }
 }
 
 const silenceDb = -96

@@ -62,4 +62,30 @@ describe('createFiles', () => {
     expect(files.ready('new-30')).toBeUndefined()
     expect(files.ready('next-30')).toBeDefined()
   })
+
+  test('tells once of files that fail together, and gets them again when asked to', async () => {
+    const errors: string[] = []
+    let isDown = true
+
+    const files = createFiles({
+      context: new FakeContext() as unknown as BaseAudioContext,
+      urlOf: (file) => file,
+      onError: (error) => errors.push(error.message),
+      fetchBytes: (url) =>
+        isDown ? Promise.reject(new Error(`no ${url}`)) : Promise.resolve(new TextEncoder().encode(url).buffer),
+    })
+
+    files.fetch(['hit', 'jump'])
+    await settle()
+    files.prepare('sounds', ['hit', 'jump'])
+    await settle()
+    expect(errors).toEqual(['no hit'])
+    expect(files.ready('hit')).toBeUndefined()
+
+    isDown = false
+    files.retry()
+    files.prepare('sounds', ['hit'])
+    await settle()
+    expect(files.ready('hit')).toBeDefined()
+  })
 })

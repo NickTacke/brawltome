@@ -93,6 +93,39 @@ describe('createMatchSound', () => {
     expect(audio.contexts).toHaveLength(0)
   })
 
+  test('opens and loads nothing before the match plays', async () => {
+    sound = createMatchSound({ sounds, libraryUrl: '/sounds', settings: on, onError: (error) => errors.push(error) })
+    sound.set(on)
+    at(90, { isPlaying: false })
+    await settle()
+    expect(audio.contexts).toHaveLength(0)
+
+    at(90)
+    // opened in the same turn as the press that plays the match, or some browsers keep it silent
+    expect(audio.contexts).toHaveLength(1)
+  })
+
+  test('is heard from the first press on when the match plays by itself', async () => {
+    audio.waitForPress()
+    await open(on, 90)
+    playThrough(91, 150)
+    expect(heard()).toEqual([])
+
+    audio.press()
+    await settle()
+    playThrough(151, 200)
+    expect(heard()).toEqual(['shield'])
+  })
+
+  test('stays still when the match is paused before the audio runs', async () => {
+    audio.waitForPress()
+    await open(on, 90)
+    at(90, { isPlaying: false })
+    audio.press()
+    await settle()
+    expect(audio.contexts[0]?.state).toBe('suspended')
+  })
+
   test('asks for a library that fails once, and again when the sound is turned on again', async () => {
     audio.restore()
     audio = installFakeAudio({ version: 0 })
@@ -144,12 +177,57 @@ describe('createMatchSound', () => {
     await open(on, 90)
     playThrough(91, 100)
     at(100, { isPlaying: false })
+    await settle()
     expect(audio.contexts[0]?.state).toBe('suspended')
     expect(audio.started[0]?.stoppedAtSec).toBeUndefined()
 
     at(101)
+    await settle()
     expect(audio.contexts[0]?.state).toBe('running')
     expect(heard()).toEqual(['jump'])
+  })
+
+  test('stays still when its volume changes while the match is paused', async () => {
+    await open(on, 90)
+    at(90, { isPlaying: false })
+    await settle()
+
+    sound.set({ ...on, volume: 0.5 })
+    at(90, { isPlaying: false })
+    await settle()
+    expect(audio.contexts[0]?.state).toBe('suspended')
+  })
+
+  test('stays still when a paused match is moved to its end', async () => {
+    await open({ ...on, hasMusic: true }, 90)
+    at(90, { isPlaying: false })
+    await settle()
+
+    at(1000, { isPlaying: false })
+    await settle()
+    expect(audio.contexts[0]?.state).toBe('suspended')
+    expect(heard()).not.toContain('knockout')
+  })
+
+  test('leaves out the last knock-out when the match is moved to its end while it plays', async () => {
+    await open(on, 90)
+    playThrough(91, 95)
+    at(1000)
+    at(1000, { isPlaying: false })
+    expect(heard()).toEqual([])
+  })
+
+  test('stands still when no frame comes, as in a hidden tab', async () => {
+    await open(on, 90)
+    playThrough(91, 100)
+    expect(audio.contexts[0]?.state).toBe('running')
+
+    await Bun.sleep(600)
+    expect(audio.contexts[0]?.state).toBe('suspended')
+
+    at(101)
+    await settle()
+    expect(audio.contexts[0]?.state).toBe('running')
   })
 
   test('ends a sound at the step the game ended it', async () => {
