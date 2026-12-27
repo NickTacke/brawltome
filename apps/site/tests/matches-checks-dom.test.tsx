@@ -39,8 +39,6 @@ function pageWith(status: MyReplayContract['status']): SignedInPage {
 
   return {
     kind: 'signedIn',
-    canUpload: true,
-    verifySteamUrl: '',
     replays: [replay],
     mine: { player: null, record: null, matches: [], nextCursor: null },
     recent: { matches: [], nextCursor: null },

@@ -4,17 +4,18 @@ import type { ListMatch, MatchList } from '../matches-model'
 type Listed = { id: string }
 
 // the visitor's own first page says how many matches they have in all, and how many a search found
-export type FirstPage<Match = ListMatch> = MatchList<Match> & Partial<Pick<MyMatchesContract, 'record' | 'found'>>
+export type FirstPage<Match = ListMatch> = MatchList<Match> &
+  Partial<Pick<MyMatchesContract, 'record' | 'others' | 'found'>>
 
 // the pages opened after the first, and the version of the first page they follow
 export type LaterPages<Match = ListMatch> = { version: string; pages: Array<MatchList<Match>> }
 
 // changes whenever a match came in or moved on the first page. an older one lands on a later page: the visitor's own
-// still change their record, but everyone's show it only after a reload
-export function versionOf({ matches, nextCursor, record }: FirstPage<Listed>): string {
+// still change their counts, but everyone's show it only after a reload
+export function versionOf({ matches, nextCursor, record, others }: FirstPage<Listed>): string {
   const ids = matches.map((match) => match.id)
 
-  return [...ids, nextCursor, record?.games, record?.lastParsedAt].join(' ')
+  return [...ids, nextCursor, record?.games, record?.lastParsedAt, others].join(' ')
 }
 
 function withoutThoseOn(ids: string[], { matches }: MatchList<Listed>): string[] {

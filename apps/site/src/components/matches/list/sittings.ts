@@ -38,15 +38,15 @@ function shared(ids: Set<number>, match: ListMatch): Set<number> {
   return new Set([...ids].filter((id) => others.has(id)))
 }
 
-function reaches(sitting: Open, match: ListMatch): boolean {
+function reaches(sitting: Pick<Open, 'matches'>, match: ListMatch): boolean {
   const last = sitting.matches.at(-1)
 
   return last !== undefined && isInReach(last, match)
 }
 
-// whether the list may go on with matches of this sitting
-function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
-  const last = sitting.matches.at(-1)
+// whether what follows the list may go on with this run of matches in it
+export function mayGoOn(run: Pick<Open, 'matches'>, matches: ListMatch[]): boolean {
+  const last = run.matches.at(-1)
   const oldest = matches.at(-1)
 
   if (!last || !oldest) {
@@ -63,11 +63,11 @@ function mayGoOn(sitting: Open, matches: ListMatch[]): boolean {
   if (playedAtOf(last) !== null) {
     const oldestKnown = matches.findLast((match) => playedAtOf(match) !== null)
 
-    return oldestKnown !== undefined && reaches(sitting, oldestKnown)
+    return oldestKnown !== undefined && reaches(run, oldestKnown)
   }
 
   // those of an old patch all stand at its end, in no order
-  return isOldestUnknown || reaches(sitting, oldest)
+  return isOldestUnknown || reaches(run, oldest)
 }
 
 // the side that is in every match, the winners of the newest when both are
@@ -104,8 +104,9 @@ function mostPlayedOf(matches: ListMatch[], player: KnownPlayer): WornLegend {
   return worn.find((entry) => entry?.legendKey === mostPlayed?.[0]) ?? player
 }
 
-// matches come newest first; each joins the sitting whose players it shares, or starts one
-export function sittingsOf(matches: ListMatch[], isCut: boolean): Sitting[] {
+// matches come newest first; each joins the sitting whose players it shares, or starts one. `listed` is the list they
+// were taken from, when it has others too
+export function sittingsOf(matches: ListMatch[], isCut: boolean, listed: ListMatch[] = matches): Sitting[] {
   const open: Open[] = []
 
   for (const match of matches) {
@@ -125,6 +126,6 @@ export function sittingsOf(matches: ListMatch[], isCut: boolean): Sitting[] {
       mostPlayed: mostPlayedOf(sitting.matches, player),
     })),
     matches: sitting.matches,
-    isWhole: !isCut || !mayGoOn(sitting, matches),
+    isWhole: !isCut || !mayGoOn(sitting, listed),
   }))
 }

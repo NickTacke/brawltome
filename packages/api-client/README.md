@@ -119,8 +119,8 @@ for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeAp
 ## Private replays
 
 A ranked or unranked replay you upload becomes a public match on BrawlTome with the file to download, from patch 10.09 on
-also on its players' profiles. A custom room doesn't, until one of its players uploads it on
-BrawlTome. When a player asks to keep theirs off BrawlTome, send it as `private`:
+also on its players' profiles. A custom room doesn't, until somebody uploads it on BrawlTome.
+When a player asks to keep theirs off BrawlTome, send it as `private`:
 
 ```ts
 const { id } = await brawltome.uploadReplay(file, { visibility: 'private' })
@@ -133,8 +133,9 @@ All your own calls work the same for a private replay, `getReplay` and its art t
 replays you sent before, and doesn't count as an upload. `private` is about what BrawlTome shows, it doesn't protect the
 data.
 
-It covers the file, not the game: the match still shows on BrawlTome when a player uploads the same file there, when
-another site sent it as `public`, or when an opponent uploads their own recording.
+It covers the file, not the game: the match still shows on BrawlTome when one of its players uploads the same file there,
+when somebody uploaded it there before you made it `private`, when another site sent it as `public`, or when an opponent
+uploads their own recording.
 
 ## Ladders
 

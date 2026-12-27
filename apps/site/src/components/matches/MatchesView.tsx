@@ -1,6 +1,6 @@
 import { getMatchesPage } from '../../server/replays'
 import { ComingSoonPage } from '../coming-soon/ComingSoonPage'
-import { HeadAction, UploadAction } from './head/HeadActions'
+import { SignInAction, UploadAction } from './head/HeadActions'
 import { MatchesHead } from './head/MatchesHead'
 import { FailedList } from './list/FailedList'
 import { PagedMatches } from './list/PagedMatches'
@@ -21,7 +21,7 @@ const widePage =
   'relative xl:[--page:min(calc(100vw-3.5625rem-8rem),102.5rem)] xl:ml-[calc((100%-var(--page))/2)] xl:w-[var(--page)]'
 
 type SignedInPage = Extract<MatchesPage, { kind: 'signedIn' }>
-type VisitorPage = Exclude<MatchesPage, { kind: 'comingSoon' }>
+type SignedOutPage = Extract<MatchesPage, { kind: 'signedOut' }>
 
 type MatchesViewProps = { page: LoadedPage; filter?: ListFilter; list?: ViewName | undefined }
 
@@ -45,7 +45,7 @@ export function MatchesView({ page: loaded, list, filter = {} }: MatchesViewProp
 
   return (
     <div className={widePage}>
-      {page.kind === 'signedIn' && page.canUpload ? (
+      {page.kind === 'signedIn' ? (
         <UploaderMatches
           page={page}
           list={list}
@@ -61,11 +61,16 @@ export function MatchesView({ page: loaded, list, filter = {} }: MatchesViewProp
   )
 }
 
-// a visitor who can't upload sees everyone's matches, with the one step that would let them
-function VisitorMatches({ page, filter, hasFailed, loadAgain }: FilteredProps<VisitorPage>) {
+// signed out, a visitor sees everyone's matches
+function VisitorMatches({ page, filter, hasFailed, loadAgain }: FilteredProps<SignedOutPage>) {
   return (
     <>
-      <MatchesHead action={<HeadAction page={page} />} views={['everyone']} current="everyone" filter={filter} />
+      <MatchesHead
+        action={<SignInAction signInUrl={page.signInUrl} />}
+        views={['everyone']}
+        current="everyone"
+        filter={filter}
+      />
       <SearchStatus q={filter.q} list={page.recent} hasFailed={hasFailed} />
       {hasFailed ? (
         <FailedList onRetry={loadAgain} />

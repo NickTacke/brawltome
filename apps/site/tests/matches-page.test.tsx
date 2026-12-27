@@ -100,8 +100,6 @@ const yourMatches = {
 function signedInPage(overrides: Partial<Extract<MatchesPage, { kind: 'signedIn' }>> = {}): MatchesPage {
   return {
     kind: 'signedIn',
-    canUpload: true,
-    verifySteamUrl: '',
     replays: [],
     mine: yourMatches,
     recent: { matches: [summary()], nextCursor: 'next' },
@@ -126,11 +124,22 @@ describe('the matches page', () => {
     expect(html).not.toContain('Yours')
   })
 
-  test('without a verified player, it sends the visitor to link Steam first', async () => {
-    const html = await renderInRouter(<MatchesView page={signedInPage({ canUpload: false })} />)
+  test('without a linked player or an upload, it lists everyone’s matches and takes replays', async () => {
+    const mine = { player: null, record: emptyRecord, matches: [], nextCursor: null }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
-    expect(html).toContain('href="/account"')
-    expect(html).not.toContain('type="file"')
+    expect(html).toContain('type="file"')
+    expect(html).toContain(`href="/match/${match.id}"`)
+    expect(html).not.toContain('>Yours<')
+    expect(html).not.toContain('Steam')
+  })
+
+  test('without a linked player, it lists what they uploaded under who played it', async () => {
+    const mine = { player: null, record: emptyRecord, others: 1, matches: [summary()], nextCursor: null }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
+
+    expect(html).toContain('>Yours</a>')
+    expect(html).toMatch(/<h2[^>]*>.*Alpha.*<\/h2>/s)
   })
 
   test('with a verified player, it lists their matches from their side, with the result', async () => {
@@ -377,7 +386,7 @@ describe('a search of the matches', () => {
     const recent = { matches: [summary()], nextCursor: null }
     const signedOut: MatchesPage = { kind: 'signedOut', signInUrl: 'https://api.test/login', recent, loadedAt }
 
-    for (const page of [signedInPage(), signedInPage({ canUpload: false }), signedOut]) {
+    for (const page of [signedInPage(), signedOut]) {
       const html = await renderInRouter(<MatchesView page={page} filter={filter} />, '/matches?q=alpha')
 
       expect(html).toMatch(/<input[^>]*type="search"[^>]*value="alpha"/)
@@ -400,6 +409,22 @@ describe('a search of the matches', () => {
     expect(await statusOf('everyone', 'alpha')).toBe('More than 1 matches found')
     expect(await statusOf('older', 'alpha')).toBe('No matches found')
     expect(await statusOf('yours')).toBe('')
+  })
+
+  test('counts what you uploaded for others too, and lists it below your own', async () => {
+    const [you, opponent] = summary().players.map((player, index) => ({ ...player, brawlhallaId: 90 + index }))
+
+    const onAnAlt = summary({
+      id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e98',
+      players: [you, opponent] as ListMatch['players'],
+    })
+
+    const found = { games: 1, wins: 1, draws: 0, others: 2 }
+    const mine = { ...yourMatches, others: 5, matches: [onAnAlt, summary()], found }
+    const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} list="yours" filter={filter} />)
+
+    expect(html).toContain('>3 matches found<')
+    expect(html.indexOf(`href="/match/${match.id}"`)).toBeLessThan(html.indexOf(`href="/match/${onAnAlt.id}"`))
   })
 
   test('leaves out the links to fresh uploads', async () => {
@@ -617,7 +642,7 @@ describe('match page wording', () => {
     expect(replayStatusText(upload({ status: 'waiting' }))).toBe('Waiting')
     expect(replayStatusText(upload({ status: 'parsing' }))).toBe('Reading…')
 
-    expect(replayStatusText(upload({ status: 'rejected', rejection: 'not-your-match' }))).toBe('Not your match')
+    expect(replayStatusText(upload({ status: 'rejected', rejection: 'not-your-match' }))).toBe('Private match')
 
     expect(replayStatusText(upload({ status: 'rejected', rejection: 'game-error' }))).toBe('Couldn’t read it')
   })

@@ -22,6 +22,7 @@ describe('legal pages', () => {
   test('privacy covers every kind of data the site keeps', () => {
     expect(privacySections.map(({ title }) => title)).toEqual([
       'Player statistics',
+      'Match replays',
       'Signing in',
       'Verifying your Brawlhalla account',
       'Measuring how the site is used',

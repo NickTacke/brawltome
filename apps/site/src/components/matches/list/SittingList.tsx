@@ -1,43 +1,12 @@
 import type { ListMatch } from '../matches-model'
-import { FoldLine } from './FoldLine'
-import { ListSection } from './ListSection'
-import { lineOf } from './line-of'
-import { MatchLine } from './MatchLine'
-import { SittingTitle } from './SittingTitle'
-import { recordOf } from './sessions'
-import type { Sitting } from './sittings'
+import { SittingSection } from './SittingSection'
 import { sittingsOf } from './sittings'
-import { foldedTo, useFold } from './use-fold'
 import { useKeptKeys } from './use-kept-keys'
-
-type SittingSectionProps = { id: string; sitting: Sitting; now: Date; showMoreCount: number }
-
-function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps) {
-  const { isLong, isOpen, toggle } = useFold(id, sitting.matches, showMoreCount)
-  const { matches, players, isWhole } = sitting
-  const lead = players[0]
-
-  if (!lead) {
-    return null
-  }
-
-  const record = isWhole ? recordOf(matches, lead.brawlhallaId) : null
-  const shown = isLong && !isOpen ? matches.slice(0, foldedTo) : matches
-
-  return (
-    <ListSection id={id} title={<SittingTitle sitting={sitting} now={now} />} record={record}>
-      <ul>
-        {shown.map((match) => (
-          <MatchLine key={match.id} line={lineOf(match, lead.brawlhallaId)} playerId={lead.brawlhallaId} />
-        ))}
-        {isLong ? <FoldLine matchCount={matches.length} isWhole={isWhole} isOpen={isOpen} toggle={toggle} /> : null}
-      </ul>
-    </ListSection>
-  )
-}
 
 type SittingListProps = {
   matches: ListMatch[]
+  // the list they were taken from, when it has others too
+  listed?: ListMatch[]
   now: Date
   // more matches wait behind Show more, so the sittings at the end may not be whole
   isCut: boolean
@@ -45,9 +14,9 @@ type SittingListProps = {
   showMoreCount: number
 }
 
-// everyone's matches, by the players who keep coming back in them, the latest played first
-export function SittingList({ matches, now, isCut, showMoreCount }: SittingListProps) {
-  const sittings = sittingsOf(matches, isCut)
+// matches by the players who keep coming back in them, the latest played first
+export function SittingList({ matches, listed, now, isCut, showMoreCount }: SittingListProps) {
+  const sittings = sittingsOf(matches, isCut, listed)
   const keys = useKeptKeys(sittings)
 
   return (

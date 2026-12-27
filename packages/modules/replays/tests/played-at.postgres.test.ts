@@ -80,6 +80,10 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     })
   }
 
+  async function keepPrivate(digest: string): Promise<void> {
+    await database.sql`UPDATE replays.replay_files SET is_private = true WHERE digest = ${digest}`
+  }
+
   async function parse(patch = '11.00'): Promise<void> {
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
@@ -213,11 +217,22 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toEqual(played)
   })
 
-  test('is not learned from somebody who did not play in the match, sent again too', async () => {
+  test('is learned from anyone who uploads the match, as it may be a player’s other account', async () => {
+    const replay = fakeReplay()
+
+    await send(1001, [{ replay, lastModified: laterCopy }])
+    await parse()
+    await send(5005, [{ replay, lastModified: played }])
+
+    expect(await playedAt(replay)).toEqual(played)
+  })
+
+  test('is not learned from somebody a private match turned away, sent again too', async () => {
     const replay = fakeReplay()
 
     await send(1001, [{ replay }])
     await parse()
+    await keepPrivate(replay.digest)
 
     const stranger = await send(5005, [{ replay, lastModified: played }])
 
@@ -270,10 +285,11 @@ describe.skipIf(!connectionString)('when a match was played', () => {
     expect(await playedAt(replay)).toEqual(played)
   })
 
-  test('ignores the file of somebody who did not play in it', async () => {
+  test('ignores the file of somebody a private match turns away', async () => {
     const replay = fakeReplay()
 
     await send(1001, [{ replay, lastModified: laterCopy }])
+    await keepPrivate(replay.digest)
     await send(9999, [{ replay, lastModified: played }])
     await parse()
     await send(9998, [{ replay, lastModified: played }])

@@ -41,9 +41,6 @@ export async function loadMatchesPage(
 
   return {
     kind: 'signedIn',
-    // a verified player, or an operator, who may upload without one
-    canUpload: access.canUpload,
-    verifySteamUrl: links.verifySteam,
     replays: uploads.replays,
     mine,
     recent,
