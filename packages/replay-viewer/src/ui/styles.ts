@@ -538,6 +538,11 @@ export const VIEWER_CSS = withFallbacks(`
   }
   /* what stands in the bar is pressed before the line that hangs into it */
   .btv-controls:has(.btv-seek-page) > :not(.btv-seek-page) { z-index: 2; }
+  /* but not where the marks of that line are: a press on the upper edge of the bar is the line's */
+  .btv-controls:has(.btv-seek-page) :is(.btv-skips, .btv-bar-end, .btv-menu) { pointer-events: none; }
+  .btv-controls:has(.btv-seek-page) :is(.btv-skips, .btv-bar-end, .btv-menu) > :not(.btv-menu) { pointer-events: auto; }
+  .btv-controls:has(.btv-seek-page) :is(.btv-play, .btv-menu > .btv-button, .btv-bar-end > .btv-button):not(:focus-visible) { clip-path: inset(8px 0 0); }
+  .btv-controls:has(.btv-seek-page) .btv-skips > .btv-button:not(:focus-visible) { clip-path: inset(10px 0 0); }
   .btv-view-speed { display: grid; }
   /* the viewer's own seek line leaves the bar no room for the sound's button */
   .btv-controls:not(:has(.btv-seek-page)) .btv-sound { display: none; }
