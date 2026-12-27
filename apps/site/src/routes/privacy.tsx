@@ -11,7 +11,7 @@ function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy"
-      updated="24 Dec 2026"
+      updated="27 Dec 2026"
       intro={
         <p>
           BrawlTome is a fan-made statistics site for Brawlhalla. We keep as little about you as we can. This page says

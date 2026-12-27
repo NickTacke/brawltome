@@ -94,6 +94,16 @@ describe('the head of a session', () => {
     expect(heads[2]).toContain('Friday')
   })
 
+  test('is known whole when older matches of others end the list', async () => {
+    const onAnAlt = matchSummary('alt', [matchPlayer(70), matchPlayer(80, { slot: 2, isWinner: false })], {
+      playedAt: new Date(2026, 11, 12, 20, 0).toISOString(),
+    })
+
+    await headsOf([...tonight, onAnAlt], true)
+
+    expect(dom.container.querySelector('h2')?.textContent).toContain(hour(21, 43))
+  })
+
   test('keeps room for the hours on a page from the server, which can’t know the visitor’s clock', () => {
     const html = renderToString(listOf(tonight, false))
 

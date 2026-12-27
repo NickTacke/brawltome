@@ -20,11 +20,14 @@ const listOptionsSchema = z.object(filterShape)
 
 export const getMatchesPage = createServerFn({ method: 'GET' })
   .validator((data: unknown) => listOptionsSchema.parse(data ?? {}))
-  .handler(({ data }) => {
+  .handler(async ({ data }) => {
     // one visitor's uploads, so no cache between the browser and the site may keep them
     setResponseHeader('cache-control', 'private, no-store')
 
-    return loadMatchesPage(currentSession().token, data)
+    const page = await loadMatchesPage(currentSession().token, data)
+
+    // a tab from before anyone signed in could upload asks for this, and hides its uploads without it
+    return page.kind === 'signedIn' ? { ...page, canUpload: true } : page
   })
 
 export const uploadReplays = createServerFn({ method: 'POST' })

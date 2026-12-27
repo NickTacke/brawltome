@@ -48,7 +48,7 @@ function YourMatches({ found, ...props }: YourMatchesProps) {
   return (
     <>
       {own.length > 0 ? <FoundList matches={own} found={found} yourId={yourId} now={list.now} /> : null}
-      <SittingList matches={others} {...list} />
+      <SittingList matches={others} listed={matches} {...list} />
     </>
   )
 }

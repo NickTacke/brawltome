@@ -3,7 +3,7 @@ import { entryOf } from './match-row-model'
 import type { Session } from './sessions'
 import { sessionsOf } from './sessions'
 import type { Sitting } from './sittings'
-import { sittingsOf } from './sittings'
+import { mayGoOn, sittingsOf } from './sittings'
 
 // false while a match behind Show more may still belong to it
 export type SessionRun = Session & { kind: 'session'; isWhole: boolean }
@@ -26,10 +26,10 @@ export function yourRunsOf(matches: ListMatch[], yourId: number, isCut: boolean)
   const sessions = sessionsOf(own).map((session, index, all) => ({
     ...session,
     kind: 'session' as const,
-    isWhole: !isCut || index < all.length - 1,
+    isWhole: !isCut || index < all.length - 1 || !mayGoOn(session, matches),
   }))
 
-  const sittings = sittingsOf(others, isCut).map((sitting) => ({ ...sitting, kind: 'sitting' as const }))
+  const sittings = sittingsOf(others, isCut, matches).map((sitting) => ({ ...sitting, kind: 'sitting' as const }))
   const places = new Map(matches.map((match, place) => [match.id, place]))
   const placeOf = ({ matches: [newest] }: YourRun) => (newest && places.get(newest.id)) ?? matches.length
 
