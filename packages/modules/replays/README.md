@@ -19,9 +19,14 @@ The `replays` schema, made by `migrations/`. The main tables:
 - `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
   itself, or because its match was private, is queued again when the player sends the file again, and counts as sent
   then. Any other refusal stays.
-- `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match
-  on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
-  waiting for.
+- `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match on
+  a new bh-native build. The worker claims them in that order. Of the re-parses, a match somebody uploaded goes first,
+  also one of the newest patch before an older patch's that nobody uploaded. Then those of older patches go before the
+  newest patch's, as the worker plays older patches on a process of their own, which keeps playing that way while the
+  others take the newest patch's. Within that, the newest by `listed_at` goes first. The re-parses of patches it has
+  replays waiting for stay back. A claim ranks every queued re-parse, which takes about 0.3 seconds with 300,000 of them
+  and 0.05 with 10,000. No index helps, as the order comes from the matches. A claim with an upload or a replay API
+  parse waiting doesn't look at them.
 - `matches`, `match_players`, `match_uploads`: a parsed file somebody uploaded, or one the replay API sent, which has no
   upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue

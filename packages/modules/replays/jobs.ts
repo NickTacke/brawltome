@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { Fragment } from 'postgres'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
 import { queueMatchArt, raiseWaitingArt } from './art-queue'
@@ -10,6 +11,7 @@ import { LEASE_SECONDS, MAX_ATTEMPTS } from './domain/limits'
 import type { PlayedLine } from './domain/line'
 import { candidateKey, readReplayLine, UnknownFormatError } from './domain/line'
 import type { ObjectStore } from './domain/object-store'
+import { comparePatchesNewestFirst } from './domain/patches'
 import { dropPendingExtract, isExtractPending } from './extracts'
 import { cleanupIfDue } from './file-cleanup'
 import { deleteLineAndCopies } from './line-copies'
@@ -123,24 +125,23 @@ async function failExhaustedJobs(sql: Sql): Promise<void> {
   }
 }
 
-// a new build can queue a re-parse of every match, and an old patch's play one at a time. the worker would hold them
-// all and an upload of an old replay would come last, so they stay here while it has old replays waiting
-async function takeNextJob(
-  sql: Sql,
-  { build, busyPatches = [] }: WorkerReport,
-): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
-  const [job] = await sql<Array<Omit<ClaimedJob, 'replayBytes'>>>`
-    WITH candidate AS (
-      SELECT id FROM replays.jobs
-      WHERE (status = 'pending'
-          OR (status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts < ${MAX_ATTEMPTS}))
-        AND (kind <> 'reparse' OR NOT EXISTS (
-          SELECT 1 FROM replays.replay_files
-          WHERE digest = jobs.digest AND patch = ANY(${busyPatches}::text[])))
-      ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, is_low_priority, created_at, id
-      FOR UPDATE SKIP LOCKED
-      LIMIT 1
-    )
+type TakenJob = Omit<ClaimedJob, 'replayBytes'>
+
+// the re-parse is only looked for when no upload or replay api parse waits
+async function takeNextJob(sql: Sql, report: WorkerReport): Promise<TakenJob | null> {
+  const parse = await takeJob(sql, report.build, nextParse(sql))
+
+  if (parse) {
+    return parse
+  }
+
+  return takeJob(sql, report.build, nextReparse(sql, report))
+}
+
+// locks and takes the candidate in one statement, so two claims never take the same job
+async function takeJob(sql: Sql, build: string, candidate: Fragment): Promise<TakenJob | null> {
+  const [job] = await sql<TakenJob[]>`
+    WITH candidate AS (${candidate})
     UPDATE replays.jobs AS job SET status = 'processing', attempts = job.attempts + 1, build = ${build},
       lease_token = gen_random_uuid(), lease_expires_at = clock_timestamp() + ${LEASE_SECONDS} * interval '1 second',
       updated_at = clock_timestamp()
@@ -149,6 +150,69 @@ async function takeNextJob(
   `
 
   return job ?? null
+}
+
+// a job nobody holds, or one whose holder ran out of time with attempts left
+function isClaimable(sql: Sql): Fragment {
+  return sql`
+    (job.status = 'pending'
+      OR (job.status = 'processing' AND job.lease_expires_at <= clock_timestamp() AND job.attempts < ${MAX_ATTEMPTS}))
+  `
+}
+
+// site uploads, then the replay api's parses, those of its public keys after the rest
+function nextParse(sql: Sql): Fragment {
+  return sql`
+    SELECT job.id FROM replays.jobs AS job
+    WHERE job.kind IN ('parse', 'extract') AND ${isClaimable(sql)}
+    ORDER BY job.kind = 'extract', job.is_low_priority, job.created_at, job.id
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+  `
+}
+
+// more than the worker's loops claim at once, so one claim still finds a job while the others hold theirs
+const RANKED_REPARSES = 8
+
+function reparseOrder(sql: Sql): Fragment {
+  return sql`is_uploaded DESC, is_newest_patch, listed_at DESC NULLS LAST, queued_at, id`
+}
+
+// one somebody uploaded first, then the newest. the worker plays older patches on a process of their own, so their
+// matches go before the newest patch's: that process keeps playing while the others take the newest patch's, instead of
+// waiting for all of them. ranked without locks first, so the sort keeps a few rows instead of every queued re-parse
+function nextReparse(sql: Sql, { patches, busyPatches = [] }: WorkerReport): Fragment {
+  const [newestPatch = null] = patches.toSorted(comparePatchesNewestFirst)
+
+  return sql`
+    SELECT id FROM (
+      SELECT job.id, job.created_at AS queued_at, match.listed_at,
+        EXISTS (SELECT 1 FROM replays.match_uploads WHERE match_id = match.id) AS is_uploaded,
+        match.patch IS NOT DISTINCT FROM ${newestPatch}::text AS is_newest_patch
+      FROM replays.jobs AS job
+      LEFT JOIN replays.matches AS match ON match.digest = job.digest
+      WHERE job.kind = 'reparse' AND ${isClaimable(sql)} AND NOT ${isOnBusyPatch(sql, busyPatches)}
+      ORDER BY ${reparseOrder(sql)}
+      LIMIT ${RANKED_REPARSES}
+    ) AS ranked
+    JOIN replays.jobs AS job USING (id)
+    WHERE ${isClaimable(sql)}
+    ORDER BY ${reparseOrder(sql)}
+    FOR UPDATE OF job SKIP LOCKED
+    LIMIT 1
+  `
+}
+
+// an old patch plays one at a time and the worker would hold them all, so they stay here while it has old replays
+// waiting. the statement is prepared once, so an empty list would still read every file's patch on each claim
+function isOnBusyPatch(sql: Sql, busyPatches: string[]): Fragment {
+  if (busyPatches.length === 0) {
+    return sql`false`
+  }
+
+  return sql`
+    EXISTS (SELECT 1 FROM replays.replay_files WHERE digest = job.digest AND patch = ANY(${busyPatches}::text[]))
+  `
 }
 
 // a line for a replay that didn't play becomes the job's failure
