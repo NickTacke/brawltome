@@ -3,6 +3,7 @@ import type { ReplayAnswer, ReplayMarker, ReplayViewerHandle } from '@brawltome/
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import type { ReactNode, Ref } from 'react'
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { soundLibraryUrl } from '../../site-art'
 import { PickedLead } from '../lead/PickedLead'
 import { slotColour } from '../match-styles'
 import { lanePlayersOf } from '../review/lane-players'
@@ -148,6 +149,7 @@ function ViewerStage(props: ViewerStageProps) {
   return (
     <Viewer
       ref={ref}
+      soundLibraryUrl={soundLibraryUrl}
       replay={answer}
       onRetry={onRetry}
       playerColors={playerColors}

@@ -50,8 +50,8 @@ export const DEFAULT_OVERLAYS: Overlays = {
 }
 
 export const OVERLAY_LABELS: Record<OverlayName, string> = {
-  hud: 'Damage and stocks',
-  names: 'Names over players',
+  hud: 'Damage',
+  names: 'Names',
   knockouts: 'KOs',
   shake: 'Screen shake',
   sidekicks: 'Sidekicks',

@@ -22,7 +22,7 @@ type ViewerShellProps = {
   children?: ReactNode
 }
 
-type ShellStyle = CSSProperties & { '--btv-reserved': string }
+type ShellStyle = CSSProperties & { '--btv-reserved': string; '--btv-shape': number }
 
 // the viewer's frame, the same size in every state, so the page never moves when the replay arrives
 export function ViewerShell(props: ViewerShellProps) {
@@ -33,7 +33,11 @@ export function ViewerShell(props: ViewerShellProps) {
   const underHeightPx = useElementHeight(under)
 
   // what lies over the stage's bottom in fullscreen, for anything on the stage that has to stay clear of it
-  const rootStyle: ShellStyle = { ...props.style, '--btv-reserved': `${underHeightPx}px` }
+  const rootStyle: ShellStyle = {
+    ...props.style,
+    '--btv-reserved': `${underHeightPx}px`,
+    '--btv-shape': props.aspectRatio,
+  }
 
   return (
     <div

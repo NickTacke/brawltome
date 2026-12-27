@@ -3505,6 +3505,18 @@ export interface operations {
                                 number
                             ][];
                         }[] | null;
+                        /** @description Each sound the game played, music and announcer included. Some come after `endStep` */
+                        sounds: {
+                            /** @description The sounds' names in the game's sound banks, each once */
+                            names: string[];
+                            /** @description `[step, name, strength, stopStep]`, in step order. `name` indexes `names`. `strength` is how hard the hit is that it is the sound of, `stopStep` where the game ends it; null for a sound without them */
+                            played: [
+                                number,
+                                number,
+                                number | null,
+                                number | null
+                            ][];
+                        } | null;
                     };
                 };
             };

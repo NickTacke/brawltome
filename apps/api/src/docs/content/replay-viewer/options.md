@@ -7,6 +7,7 @@
   onRetry={getAgain} // with `replay`: Try again on a failed answer
   onError={report} // something failed to load or draw
   onArtStateChange={(state) => {}} // 'loading', 'ready' or 'failed'
+  soundLibraryUrl="/sounds" // your folder with the game's sounds, for a match that plays with sound
 />
 ```
 
@@ -100,7 +101,7 @@ viewer.current?.makeVideo({ clip }) // an mp4 of a clip, or of the whole match w
   --btv-line: #2a2d33; // borders
   --btv-control: #1d1f24; // the menus over the bar
   --btv-control-hover: #272a30; // buttons under the pointer
-  --btv-accent: #e8e9ec; // the played part of the track, the ticks in the View menu
+  --btv-accent: #e8e9ec; // the played part of the track, what is on in the View menu, and the volume
   --btv-held: rgba(255, 255, 255, 0.18); // a held button
   --btv-focus: #8ab4f8; // the focus outline
   --btv-radius: 6px; // the corners

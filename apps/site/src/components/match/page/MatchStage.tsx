@@ -8,6 +8,7 @@ import type {
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import type { CSSProperties, ReactElement, Ref } from 'react'
 import { memo, useCallback, useMemo } from 'react'
+import { soundLibraryUrl } from '../../site-art'
 import type { Store, TimeStore } from '../viewer/time-store'
 import type { ViewerClock } from '../viewer/use-viewer-review'
 import { timeOfStep } from '../viewer/use-viewer-review'
@@ -117,6 +118,7 @@ export function MatchStage({
       skip={skip}
       replayFile={replayFile}
       momentLink={momentLink}
+      soundLibraryUrl={soundLibraryUrl}
       className={stageLook}
       style={stageTheme}
     />

@@ -176,6 +176,14 @@ const timeline: ReplayTimelineContract = {
       transform: [[142, 1, 0, 0, 1, -2608, -1667]],
     },
   ],
+  sounds: {
+    names: ['MUS_Level_Play', 'WEP_Hit_Play', 'MVT_Slide_Play'],
+    played: [
+      [0, 0, null, null],
+      [448, 1, 20.42, null],
+      [502, 2, null, 540],
+    ],
+  },
 }
 
 describe('replay timeline contract', () => {
@@ -185,7 +193,7 @@ describe('replay timeline contract', () => {
 
   test('reads a timeline from an older parser, without what later ones record', () => {
     const empty = { hitboxes: null, hurtboxes: null, launches: null, casts: null, shakes: null, sidekicks: null }
-    const older = { ...timeline, stage: null, motion: null, ...empty }
+    const older = { ...timeline, stage: null, motion: null, ...empty, sounds: null }
 
     expect(replayTimelineSchema.parse(older)).toEqual(older)
   })

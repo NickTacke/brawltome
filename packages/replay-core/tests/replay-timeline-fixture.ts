@@ -129,6 +129,7 @@ export function replayTimeline(): ReplayTimeline {
     casts: null,
     shakes: null,
     sidekicks: null,
+    sounds: null,
   }
 }
 

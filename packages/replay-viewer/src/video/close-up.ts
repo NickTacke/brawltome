@@ -4,12 +4,27 @@ import { positionAt } from '@brawltome/replay-core'
 
 // in level units. a position is where the feet are, so there has to be room above it for the body
 const bodyHeight = 260
-const padding = 230
-// two players on top of each other are still seen with some stage round them
-const leastWidth = 1150
+
+// how much is seen round the players. two on top of each other still get the least width
+export type Room = { padding: number; leastWidth: number }
+
+const someStage: Room = { padding: 230, leastWidth: 1150 }
+
+// for a picture so small that only the players themselves can be told apart
+export const tightRoom: Room = { padding: 50, leastWidth: 620 }
+// the sidekick flies over its player
+export const sidekickRoom: Room = { padding: 170, leastWidth: 900 }
+// for what reaches further than the players do
+export const wideRoom: Room = { padding: 380, leastWidth: 1800 }
 
 // closeUpOf is a view round a few players, or none when they aren't on the stage
-export function closeUpOf(match: Match, slots: number[], step: number, aspectRatio: number): Rect | undefined {
+export function closeUpOf(
+  match: Match,
+  slots: number[],
+  step: number,
+  aspectRatio: number,
+  { padding, leastWidth }: Room = someStage,
+): Rect | undefined {
   const places = slots.flatMap((slot) => positionAt(match.timeline, slot, step) ?? [])
 
   if (places.length === 0) {

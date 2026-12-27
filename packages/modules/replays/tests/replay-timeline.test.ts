@@ -29,6 +29,7 @@ type RawLine = {
     casts?: unknown
     shakes?: unknown
     sidekicks?: unknown
+    sounds?: unknown
   }
 }
 
@@ -39,7 +40,7 @@ const maxBytes: Record<'duel' | 'doubles', { raw: number; gzipped: number }> = {
 }
 
 // what the trim made of fullLine() at that trim number
-const keptTrim = { trim: 9, sha256: 'e8d6d3a577ccbc24350a2d19e03e73ec36bc371bf6df38193911130e86deb114' }
+const keptTrim = { trim: 10, sha256: '3fdf7be8835f5d06c954dc5095b5604ed77f2ffe22c589c7e37631aa638f1b1c' }
 
 // a real match with every part the fixture's older parser didn't write yet
 function fullLine(): RawLine {
@@ -76,6 +77,7 @@ function fullLine(): RawLine {
           tint: [0, 7563118, 0.44],
         },
       ],
+      sounds: { names: ['MVT_Jump_Play'], played: [[40, 0, null, 52]] },
     },
   }
 }
@@ -634,6 +636,61 @@ describe('replay timeline', () => {
     expect(dropped).toEqual([{ kind: 'entries', field: 'sidekicks', count: 1, isEmptied: false }])
   })
 
+  test('passes the sounds on, with null for a strength or stop the line leaves out', () => {
+    const line = readFixtureLine()
+
+    line.timeline.sounds = {
+      names: ['MUS_Level_Play', 'WEP_Hit_Play', 'MVT_Slide_Play'],
+      played: [
+        [0, 0],
+        [448, 1, 20.42],
+        [502, 2, null, 540],
+      ],
+    }
+
+    expect(trimmed(line).sounds).toEqual({
+      names: ['MUS_Level_Play', 'WEP_Hit_Play', 'MVT_Slide_Play'],
+      played: [
+        [0, 0, null, null],
+        [448, 1, 20.42, null],
+        [502, 2, null, 540],
+      ],
+    })
+  })
+
+  test('leaves out a sound that does not fit or names no sound', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    line.timeline.sounds = {
+      names: ['MVT_Jump_Play'],
+      played: [
+        [40, 0],
+        [null, 0],
+        [48, 1],
+        [50, 0, 'hard'],
+      ],
+    }
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.sounds?.played).toEqual([[40, 0, null, null]])
+    expect(dropped).toEqual([{ kind: 'entries', field: 'sounds', count: 3, isEmptied: false }])
+  })
+
+  test('drops only the sounds when their list cannot be read', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    line.timeline.sounds = { names: null, played: [] }
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.sounds).toBeNull()
+    expect(timeline?.events.length).toBe(line.timeline.events.length)
+    expect(dropped).toEqual([{ kind: 'field', field: 'sounds' }])
+  })
+
   test("passes a companion's colour on, null for any other object", () => {
     const line = readFixtureLine()
 
@@ -658,6 +715,7 @@ describe('replay timeline', () => {
       casts: null,
       shakes: null,
       sidekicks: null,
+      sounds: null,
       animations: [],
       playerLooks: [],
       objects: [],

@@ -23,6 +23,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/replay-core` | `@brawltome/replay-core`, published to npm: plays a replay timeline back without art (poses, objects, the game's camera). The match page and the viewer share it |
 | `packages/replay-art` | Loads and draws BrawlTome's converted game art, for the match page and `packages/match-drawing`. Not published |
 | `packages/match-drawing` | Draws one moment of a match on a canvas, for every package that shows one. Not published: the viewer's and the game player's builds bundle it in, so it stays a dev dependency there |
+| `packages/match-sound` | Plays a match's sounds with its clock, from the game's sound library. Not published: the viewer's build bundles it in |
 | `packages/replay-viewer` | `@brawltome/replay-viewer`, published to npm: the React replay viewer partner sites use, in BrawlTome's art |
 | `packages/game-core` | `@brawltome/game-core`, published to npm: runs the real game a step at a time without a picture, in a worker, Node or Bun. The game's files come from an address or a folder and are never in this repo |
 | `packages/game-player` | `@brawltome/game-player`, published to npm: shows a combo or an exercise and lets people try it in the real game, on `packages/game-core` |

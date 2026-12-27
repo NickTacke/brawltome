@@ -7,6 +7,7 @@ export type KeyAction =
   | { type: 'speed'; direction: -1 | 1 }
   | { type: 'camera' }
   | { type: 'fullscreen' }
+  | { type: 'mute' }
   | { type: 'knockout'; direction: -1 | 1 }
 
 // the shortcuts, as the README lists them
@@ -68,6 +69,11 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
     case 'f':
     case 'F': {
       return { type: 'fullscreen' }
+    }
+
+    case 'm':
+    case 'M': {
+      return { type: 'mute' }
     }
 
     case 'n':

@@ -224,6 +224,13 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/match-sound": {
+      "name": "@brawltome/match-sound",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/modules/accounts": {
       "name": "@brawltome/accounts",
       "dependencies": {
@@ -443,6 +450,7 @@
       "devDependencies": {
         "@brawltome/api-client": "workspace:*",
         "@brawltome/match-drawing": "workspace:*",
+        "@brawltome/match-sound": "workspace:*",
         "@happy-dom/global-registrator": "21.0.4",
         "@types/bun": "1.4.4",
         "@types/react": "^19.0.0",
@@ -645,6 +653,8 @@
     "@brawltome/match-drawing": ["@brawltome/match-drawing@workspace:packages/match-drawing"],
 
     "@brawltome/match-insights": ["@brawltome/match-insights@workspace:packages/modules/match-insights"],
+
+    "@brawltome/match-sound": ["@brawltome/match-sound@workspace:packages/match-sound"],
 
     "@brawltome/player": ["@brawltome/player@workspace:packages/modules/player"],
 

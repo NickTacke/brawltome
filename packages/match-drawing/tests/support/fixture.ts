@@ -110,6 +110,7 @@ export function viewerTimeline(): ReplayTimeline {
     casts: null,
     shakes: null,
     sidekicks: null,
+    sounds: null,
   }
 }
 

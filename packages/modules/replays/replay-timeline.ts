@@ -95,6 +95,7 @@ const timelineSchema = z.object({
   casts: z.unknown().optional(),
   shakes: z.unknown().optional(),
   sidekicks: z.unknown().optional(),
+  sounds: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -107,15 +108,24 @@ export type ReadReplayTimeline =
   // a custom room read by a build of bh-native that recorded no timeline for one
   | { status: 'no-timeline' }
 
-export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches' | 'casts' | 'shakes' | 'sidekicks'
+export type OwnField =
+  | 'stage'
+  | 'motion'
+  | 'hitboxes'
+  | 'hurtboxes'
+  | 'launches'
+  | 'casts'
+  | 'shakes'
+  | 'sidekicks'
+  | 'sounds'
 
-type EntryField = 'hitboxes' | 'launches' | 'casts' | 'shakes' | 'sidekicks'
+type EntryField = 'hitboxes' | 'launches' | 'casts' | 'shakes' | 'sidekicks' | 'sounds'
 
 export type Dropped =
   // a field the line has that doesn't fit the contract, which goes out as null
   | { kind: 'field'; field: OwnField }
-  // hitbox parts, launches, casts, shakes or sidekicks left out one by one; isEmptied when a list that had some comes
-  // out with none
+  // hitbox parts, launches, casts, shakes, sidekicks or sounds left out one by one; isEmptied when a list that had some
+  // comes out with none
   | { kind: 'entries'; field: EntryField; count: number; isEmptied: boolean }
 
 // null for a line without a timeline; throws for a line of a replay that didn't play. onDropped hears of what the
@@ -172,6 +182,7 @@ function ownFieldsOf(timeline: Timeline, onDropped: (dropped: Dropped) => void):
     casts: readField('casts', castsThatFit(timeline.casts, onDropped)),
     shakes: readField('shakes', entriesThatFit('shakes', timeline.shakes, onDropped)),
     sidekicks: readField('sidekicks', entriesThatFit('sidekicks', sidekicksOf(timeline.sidekicks), onDropped)),
+    sounds: readField('sounds', soundsThatFit(timeline.sounds, onDropped)),
   }
 }
 
@@ -315,6 +326,47 @@ function castsThatFit(casts: unknown, onDropped: (dropped: Dropped) => void): un
   tellOfDroppedEntries('casts', counts, onDropped)
 
   return kept
+}
+
+const soundsLineSchema = z.object({ names: z.array(z.string()), played: z.array(z.unknown()) })
+
+const soundLineSchema = z.tuple([
+  step,
+  index,
+  z.number().nonnegative().nullable().optional(),
+  step.nullable().optional(),
+])
+
+type PlayedSound = NonNullable<ReplayTimelineContract['sounds']>['played'][number]
+
+// the line leaves out a strength and a stop there is none of. one sound that doesn't fit, or that names none of the
+// names, drops out on its own
+function soundsThatFit(sounds: unknown, onDropped: (dropped: Dropped) => void): unknown {
+  const read = soundsLineSchema.safeParse(sounds)
+
+  if (!read.success) {
+    return sounds
+  }
+
+  const { names, played } = read.data
+
+  const kept = played.flatMap((entry): PlayedSound[] => {
+    const sound = soundLineSchema.safeParse(entry)
+
+    if (!sound.success || sound.data[1] >= names.length) {
+      return []
+    }
+
+    const [at, name, strength, stopStep] = sound.data
+
+    return [[at, name, strength ?? null, stopStep ?? null]]
+  })
+
+  const counts = { before: played.length, dropped: played.length - kept.length, isEmptied: kept.length === 0 }
+
+  tellOfDroppedEntries('sounds', counts, onDropped)
+
+  return { names, played: kept }
 }
 
 const bySlotLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))

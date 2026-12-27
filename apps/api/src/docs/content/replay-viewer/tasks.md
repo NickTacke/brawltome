@@ -110,4 +110,5 @@ The keys work once the reader has clicked the viewer.
 - Slower or faster <kbd>[</kbd><kbd>]</kbd>
 - Start or end <kbd>Home</kbd><kbd>End</kbd>
 - Whole stage <kbd>C</kbd>
+- Sound on or off <kbd>M</kbd>
 - Fullscreen <kbd>F</kbd>

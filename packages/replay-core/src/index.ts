@@ -41,6 +41,7 @@ export {
   type ReplayObject,
   type ReplayPlayerState,
   type ReplaySidekick,
+  type ReplaySounds,
   type ReplayStage,
   type ReplayTimelineInput,
   timelineFromReplay,

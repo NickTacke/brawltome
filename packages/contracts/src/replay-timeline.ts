@@ -290,6 +290,23 @@ const trackSchema = z.object({
   y: z.array(z.number()),
 })
 
+const playedSoundSchema = z.tuple([
+  step,
+  z.number().int().nonnegative(),
+  z.number().nonnegative().nullable(),
+  step.nullable(),
+])
+
+const soundsSchema = z.object({
+  names: z.array(z.string()).describe("The sounds' names in the game's sound banks, each once"),
+  played: z
+    .array(playedSoundSchema)
+    .describe(
+      '`[step, name, strength, stopStep]`, in step order. `name` indexes `names`. `strength` is how hard the hit is ' +
+        'that it is the sound of, `stopStep` where the game ends it; null for a sound without them',
+    ),
+})
+
 export const replayTimelineSchema = z
   .object({
     version: z.literal(REPLAY_TIMELINE_VERSION),
@@ -365,6 +382,9 @@ export const replayTimelineSchema = z
       .array(sidekickSchema)
       .nullable()
       .describe('Per player, the sidekick that carries them back in after a KO'),
+    sounds: soundsSchema
+      .nullable()
+      .describe('Each sound the game played, music and announcer included. Some come after `endStep`'),
   })
   .meta({ id: 'ReplayTimeline' })
 

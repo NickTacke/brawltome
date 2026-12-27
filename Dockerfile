@@ -72,6 +72,7 @@ COPY packages/game-data/package.json packages/game-data/
 COPY packages/replay-art/package.json packages/replay-art/
 COPY packages/replay-core/package.json packages/replay-core/
 COPY packages/match-drawing/package.json packages/match-drawing/
+COPY packages/match-sound/package.json packages/match-sound/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/replay-viewer/package.json packages/replay-viewer/
 COPY packages/game-core/package.json packages/game-core/
