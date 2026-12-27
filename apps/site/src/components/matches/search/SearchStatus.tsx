@@ -8,7 +8,7 @@ type SearchStatusProps = {
 }
 
 function resultOf({ matches, found, nextCursor }: SearchStatusProps['list']): string {
-  const count = found?.games ?? matches.length
+  const count = found ? found.games + (found.others ?? 0) : matches.length
 
   if (count === 0) {
     return 'No matches found'

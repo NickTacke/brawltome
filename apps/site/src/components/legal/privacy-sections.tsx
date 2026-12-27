@@ -20,6 +20,18 @@ export const privacySections: LegalSection[] = [
     ),
   },
   {
+    title: 'Match replays',
+    body: (
+      <>
+        <p>
+          Match pages are made from replay files that players upload, or that other sites send us. They show everyone in
+          the match by their Brawlhalla name, and anyone can watch the replay and download its file.
+        </p>
+        <p>If you want a match you played in removed, send us its link on {discordLink}.</p>
+      </>
+    ),
+  },
+  {
     title: 'Signing in',
     body: (
       <>

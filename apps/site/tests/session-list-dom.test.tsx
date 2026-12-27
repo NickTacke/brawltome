@@ -30,7 +30,7 @@ function listOf(matches: ListMatch[], isCut: boolean) {
 
   return (
     <RouterContextProvider router={router}>
-      <SessionList matches={matches} yourId={you} now={now} isCut={isCut} />
+      <SessionList matches={matches} yourId={you} now={now} isCut={isCut} showMoreCount={0} />
     </RouterContextProvider>
   )
 }
@@ -75,6 +75,23 @@ describe('the head of a session', () => {
 
     expect(dom.container.querySelector('h2')?.textContent).toBe('Patch 11.02')
     expect(dom.container.querySelector('li')?.textContent).not.toContain('Patch')
+  })
+
+  test('has what they uploaded for others below or above it, under who played it', async () => {
+    const [latest, first] = tonight as [ListMatch, ListMatch]
+
+    const onAnAlt = matchSummary('alt', [matchPlayer(70), matchPlayer(80, { slot: 2, isWinner: false })], {
+      playedAt: new Date(2026, 11, 20, 20, 0).toISOString(),
+    })
+
+    await headsOf([latest, first, onAnAlt, afterMidnight])
+
+    const heads = [...dom.container.querySelectorAll('h2')].map((head) => head.textContent)
+
+    expect(heads).toHaveLength(3)
+    expect(heads[0]).toContain('Tonight')
+    expect(heads[1]).toContain('Player 70')
+    expect(heads[2]).toContain('Friday')
   })
 
   test('keeps room for the hours on a page from the server, which can’t know the visitor’s clock', () => {

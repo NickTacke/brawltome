@@ -334,11 +334,11 @@ describe('the matches page for a signed-in visitor', () => {
     '/matches?limit=50&queue=2v2': { matches: [], nextCursor: null },
   }
 
-  test('shows the upload form when the api says they may upload, Steam link or not', async () => {
+  test('is there for anyone signed in, without a Steam link', async () => {
     process.env.PUBLIC_API_URL = 'https://api.test'
     stubApi((path) => Response.json(answers[path] ?? {}))
 
-    expect(await loadMatchesPage('raw-session-token')).toMatchObject({ kind: 'signedIn', canUpload: true })
+    expect(await loadMatchesPage('raw-session-token')).toMatchObject({ kind: 'signedIn', mine: { player: null } })
   })
 
   test('asks nothing more for one without older replays, or when an older api doesn’t say', async () => {

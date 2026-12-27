@@ -27,8 +27,6 @@ export type MatchesPage =
   | { kind: 'signedOut'; signInUrl: string; recent: MatchList; loadedAt: string }
   | {
       kind: 'signedIn'
-      canUpload: boolean
-      verifySteamUrl: string
       replays: MyReplayContract[]
       mine: MyMatchesContract
       recent: MatchList
@@ -42,7 +40,8 @@ export type LoadedPage = MatchesPage | { kind: 'failed'; error: unknown }
 
 // the lists there is something in for the visitor, the one the page opens with first. everyone's is always there
 export function viewsOf({ mine, older }: Extract<MatchesPage, { kind: 'signedIn' }>): ViewName[] {
-  const hasOwn = (mine.record?.games ?? 0) > 0 && mine.player !== null
+  const hasPlayed = (mine.record?.games ?? 0) > 0 && mine.player !== null
+  const hasOwn = hasPlayed || mine.others !== undefined
 
   return [...(hasOwn ? (['yours'] as const) : []), 'everyone', ...(older ? (['older'] as const) : [])]
 }
@@ -84,7 +83,7 @@ export function hiddenInList(ready: ReadyMatch[], list: Array<{ id: string }>): 
 
 // short enough to sit beside a file name on a phone
 const rejectionTexts: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
-  'not-your-match': 'Not your match',
+  'not-your-match': 'Private match',
   'patch-not-supported': 'Patch too old',
   'not-a-replay': 'Not a replay',
   'too-large': 'Too large',

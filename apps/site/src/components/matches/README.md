@@ -24,7 +24,9 @@ replays from old patches, and uploading.
   score, the other side. Every line says which match it was: from a tablet on by the map's picture, and beside
   one face also its name, on a phone by the name under the opponents and, beside one face, the picture as well. The
   map's name is never cut for the best string, which shows as many moves as fit in what is left (`BestString.tsx`).
-  `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played.
+  `sessions.ts` cuts the visitor's matches where they stopped playing, by when each was played. What they uploaded
+  without their linked player in it, such as another account's, stands between those as sittings (`your-runs.ts`), and
+  so does everything of a visitor who linked no player.
   `sittings.ts` does it for everyone's, by the same times and by the players who keep coming back.
   `played-at.ts` says when that was: by the uploaded file, or else by when another site sent the match, seconds after
   its end. A match nobody knows the time of shows its patch instead.

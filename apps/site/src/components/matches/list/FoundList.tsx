@@ -6,7 +6,7 @@ import { MatchLine } from './MatchLine'
 
 type FoundListProps = {
   matches: ListMatch[]
-  // of everything the search found, also what is still behind Show more
+  // of everything the search found with them in it, also what is still behind Show more
   found: FoundTally
   yourId: number
   now: Date
