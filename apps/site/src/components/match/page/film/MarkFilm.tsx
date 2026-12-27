@@ -68,11 +68,10 @@ export function MarkFilm({ replay, captionOf }: MarkFilmProps) {
           <MoveChips hits={clip.hits} attacker={clip.attacker} landed={film.landed} />
         </span>
         <span className="text-sm text-soft">{captionOf(clip)}</span>
-        {clip.ko ? (
-          <KoDamage koDamage={clip.ko.damage} lineHeight="leading-none" />
-        ) : (
+        {clip.ko ? <KoDamage koDamage={clip.ko.damage} lineHeight="leading-none" /> : null}
+        {clip.hits.length > 0 && !clip.ko ? (
           <span className="text-lg leading-none font-bold text-strong tabular-nums">{formatDamage(clip.damage)}</span>
-        )}
+        ) : null}
       </div>
     </div>,
     document.body,

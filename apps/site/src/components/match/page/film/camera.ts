@@ -27,7 +27,12 @@ const closestShare = 0.55
 // how far a glide reaches each way, in samples: a third of a second, twice over
 const glideReach = 10
 
-export type FilmShape = { aspectRatio: number; widthPx: number }
+export type FilmShape = {
+  aspectRatio: number
+  widthPx: number
+  // up to how many times its closest the picture stands still, for one that has to follow sooner than a film does
+  stillUpTo?: number
+}
 
 type Framing = { x: number; y: number; width: number }
 
@@ -190,7 +195,7 @@ function framingsOf(shot: Shot, { fromStep, toStep }: Range): Array<Framing | nu
 
   const whole = frame(bodies.slice(reach, reach + count).flat(), shot)
 
-  if (!whole || whole.width <= shot.narrowest * stillUpTo) {
+  if (!whole || whole.width <= shot.narrowest * (shot.shape.stillUpTo ?? stillUpTo)) {
     return [whole]
   }
 

@@ -104,8 +104,13 @@ function Before({ player, colour, move }: BeforeProps) {
 }
 
 function Cost({ called }: { called: Called }) {
-  const { ko, damage } = called
+  const { ko, damage, hits } = called
   const figure = `numeric text-[max(1.375rem,0.74em)] leading-none font-extrabold italic ${lettering}`
+
+  // a clip nothing landed in, such as a dodge that got away, cost nothing to say
+  if (!ko && hits.length === 0) {
+    return null
+  }
 
   if (!ko) {
     return <span className={figure}>{formatDamage(damage)}</span>
