@@ -12,7 +12,7 @@ export async function loadMatchesPage(
   sessionToken: string | undefined,
   options: MatchListOptions = {},
 ): Promise<MatchesPage> {
-  const links = accountLinks(process.env.PUBLIC_API_URL)
+  const links = accountLinks(process.env.PUBLIC_API_URL, 'matches')
   const headers = sessionHeaders(sessionToken)
   // until replays open to everyone, the page is still "coming soon" for all but the operators
   const access = await readApi('/me/replays/access', replayAccessSchema, 'load matches page', headers)

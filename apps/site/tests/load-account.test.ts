@@ -146,7 +146,7 @@ describe('loadAccount for a visitor without a session', () => {
 
     const page = await loadAccount(sessionWith(undefined).session)
 
-    expect(page).toEqual({ kind: 'signedOut', signInUrl: `${publicApiUrl}/auth/discord/login` })
+    expect(page).toEqual({ kind: 'signedOut', signInUrl: `${publicApiUrl}/auth/discord/login?from=account` })
     expect(calls).toEqual([])
   })
 })

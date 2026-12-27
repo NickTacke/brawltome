@@ -2,15 +2,17 @@ import { describe, expect, test } from 'bun:test'
 import { accountLinks } from '../src/server/account-links'
 
 describe('accountLinks', () => {
-  test('points sign-in and steam at the api routes the old site used', () => {
-    expect(accountLinks('https://api.brawltome.app')).toEqual({
-      signIn: 'https://api.brawltome.app/auth/discord/login',
+  test('points at the api’s routes, sign-in with the page to come back to', () => {
+    expect(accountLinks('https://api.brawltome.app', 'account')).toEqual({
+      signIn: 'https://api.brawltome.app/auth/discord/login?from=account',
       verifySteam: 'https://api.brawltome.app/auth/steam/link',
     })
   })
 
   test('accepts a trailing slash', () => {
-    expect(accountLinks('http://localhost:3000/').signIn).toBe('http://localhost:3000/auth/discord/login')
+    expect(accountLinks('http://localhost:3000/', 'matches').signIn).toBe(
+      'http://localhost:3000/auth/discord/login?from=matches',
+    )
   })
 
   test.each([
@@ -21,6 +23,6 @@ describe('accountLinks', () => {
     ['credentials', 'https://user:pass@api.brawltome.app'],
     ['a path', 'https://api.brawltome.app/v1'],
   ])('refuses a PUBLIC_API_URL that is %s', (_, value) => {
-    expect(() => accountLinks(value)).toThrow('account links: PUBLIC_API_URL')
+    expect(() => accountLinks(value, 'account')).toThrow('account links: PUBLIC_API_URL')
   })
 })
