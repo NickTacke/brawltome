@@ -89,8 +89,9 @@ export function DodgeScreen({ shown, saysReason, isAsked, pointProps, onLeft, ..
           />
         ) : null}
       </span>
-      {/* on a narrow screen the line can take four rows, and what is under the picture must not move with it */}
-      <span className="flex min-w-0 items-center gap-x-5 px-2 pt-2.5 pb-0.5 max-xl:min-h-[6.75rem] xl:h-16 xl:flex-none">
+      {/* the line's most rows are four on a narrow screen, three from xl and two from 2xl. it always has the room for
+          them, so nothing around it moves with the dodge it tells */}
+      <span className="flex min-w-0 items-center gap-x-5 px-2 pt-2.5 pb-0.5 max-xl:min-h-[6.75rem] xl:h-21 xl:flex-none 2xl:h-16">
         <DodgeLine
           dodge={dodge}
           place={film.index + 1}
