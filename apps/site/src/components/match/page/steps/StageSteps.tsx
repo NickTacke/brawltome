@@ -15,13 +15,14 @@ export type StepStart = { said: string; advance: PanelStep }
 
 // in the picture's top left, across from the game's own corner and laid out as that is: one em is a face there, with the
 // same room to the edges
-const corner = '@container pointer-events-none absolute inset-x-0 top-0 z-10 aspect-video'
+const corner = '@container pointer-events-none absolute inset-x-0 top-0 aspect-video'
 // a narrow page has it at its foot, which fullscreen hides
-const onPageOnly = 'max-lg:hidden sideways:block'
+const onPage = 'z-10 max-lg:hidden sideways:block'
 
-// goes with the viewer's own controls while the match plays, as nothing of a review is watched yet
+// goes with the viewer's own controls while the match plays, as nothing of a review is watched yet. like them it takes
+// nothing from the tap that brings it back
 const goesWhenIdle =
-  'transition-opacity duration-[180ms] in-data-[idle=true]:opacity-0 in-data-[idle=true]:*:pointer-events-none'
+  'transition-opacity duration-[180ms] motion-reduce:transition-none in-data-[idle=true]:opacity-0 in-data-[idle=true]:*:pointer-events-none in-data-[waking=true]:*:pointer-events-none'
 
 function StartCall({ said, advance }: StepStart) {
   return (
@@ -54,7 +55,7 @@ function Corner({ run, start, isFullscreen, ...playing }: CornerProps) {
   useFocusRelease(cornerRef)
 
   return (
-    <div ref={cornerRef} className={`${corner} ${isFullscreen ? '' : onPageOnly}`}>
+    <div ref={cornerRef} className={`${corner} ${isFullscreen ? '' : onPage}`}>
       <div className="absolute top-[0.2em] left-[0.4em] flex flex-col items-start text-[max(1.5rem,3.67cqw)]">
         {run ? <StageCall run={run} isFullscreen={isFullscreen} {...playing} /> : null}
         {!run && start ? <StartCall {...start} /> : null}

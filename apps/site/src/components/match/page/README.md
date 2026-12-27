@@ -127,8 +127,8 @@ and nothing once the replay was moved by hand or while a clip is picked. The key
 played from further down takes the page back to the replay first. A phone held sideways has it on the picture too.
 
 Fullscreen shows nothing of the page but the viewer, so what stands on the picture moves into it there, on any screen
-(`steps/use-fullscreen-stage.ts`), with the button that starts the review, which the page has beside the replay. The way
-back to a mark leaves fullscreen first.
+(`steps/use-fullscreen-stage.ts`), with the button that starts the review, which the page has beside the replay or at
+its foot. The way back to a mark leaves fullscreen first.
 
 A KO belongs to the opening whose last hit sent the player out, also when the insights credit none because the way to the
 blast line took a while. So every hit is in the list once, and only falls and KOs by a teammate stand there without an

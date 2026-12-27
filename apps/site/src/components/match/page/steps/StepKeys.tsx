@@ -64,9 +64,9 @@ type StepKeysProps = Pick<StepRun, 'onward' | 'again' | 'previous' | 'leave'> & 
   onPlay: () => void
 }
 
-// a row of keys joined into one
+// a row of keys joined into one. on a whole screen the words are larger and need a higher one
 export const keyRow =
-  'flex h-[max(2rem,2.2em)] items-stretch gap-[0.15em] overflow-hidden rounded-[0.45em] pointer-coarse:h-11'
+  'flex h-8 items-stretch gap-[0.15em] overflow-hidden rounded-[0.45em] pointer-fine:in-[:fullscreen]:h-[max(2rem,2.2em)] pointer-coarse:h-11'
 
 // what can be done from the moment the replay is on: one joined row, back on the left and on on the right. each keeps its
 // place from one moment to the next. while the replay stands on a hit with more to come, playing that comes first
